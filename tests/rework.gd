@@ -613,6 +613,15 @@ func _mists() -> void:
 				ray.exclude = [walker.get_rid()]
 				var hit := mw.get_world_3d().direct_space_state.intersect_ray(ray)
 				blocker = " blocked by %s at %s" % [str((hit["collider"] as Node).get_path()) if hit.has("collider") and hit["collider"] is Node else "nothing", str(hit.get("position", "-"))]
+				# And what holds the walker itself: its own state, and every body it stands in.
+				var touching := PhysicsShapeQueryParameters3D.new()
+				var probe := SphereShape3D.new()
+				probe.radius = walker.body_radius() + 0.3
+				touching.shape = probe
+				touching.transform = Transform3D(Basis(), walker.centre())
+				touching.exclude = [walker.get_rid()]
+				var near := mw.get_world_3d().direct_space_state.intersect_shape(touching, 8).map(func(h: Dictionary) -> String: return "%s(layer %d)" % [(h["collider"] as Node).name if h["collider"] is Node else "?", (h["collider"] as CollisionObject3D).collision_layer if h["collider"] is CollisionObject3D else -1])
+				blocker += "; speed %.1f hop %s vel %s sep %s tick %d gate %.1f layer %d shape_off %s; touching %s" % [walker._desired_speed(), walker._hop_walk, walker.velocity, walker._separation, walker._tick_every, walker._gate_wait, walker.collision_layer, walker._shape.disabled, near]
 			check(reached, "physical mob (%s) from %s reaches goal %s (ended %s, blocked %.1f s)%s" % [body, outside, goal, walker.position, walker._blocked_timer, blocker])
 		walker.release()
 	mp.position = Vector3(0, 10.06, 16)
@@ -1804,9 +1813,10 @@ func _ascendant() -> void:
 	check(d["weapon"] == "ruin_greataxe" and d.get("earned", "") == "archipelago" and not ClassDefs.for_sale().has("ascendant") and ClassDefs.available().has("ascendant") == Game.owns_class("ascendant"), "the Ascendant starts with the Ruin-Breaker Greataxe and is earned in the Archipelagos")
 	check(ClassDefs.weapon_categories("ascendant") == Array(["melee", "two_handed", "ranged"], TYPE_STRING, "", null), "it wields Melee, Two-Handed and Ranged weapons")
 	var specs: Array = AbilityData.tree("ascendant")["specs"]
-	check(specs.map(func(x: Dictionary) -> String: return x["id"]) == ["godslayer", "adorer"] and not specs[0].has("earned") and specs[1].get("earned", "") == "adorer", "two professions: the Godslayer, always open, and the Adorer of Al'quimelea, to be earned")
-	for id: String in ["crest_ascendant", "spec_godslayer", "spec_adorer", "ascend", "deicide", "elixir", "rite_break", "ruin_greataxe"]:
-		check(ResourceLoader.exists("res://assets/icons/%s.png" % id), "%s icon" % id)
+	check(specs.map(func(x: Dictionary) -> String: return x["id"]) == ["godslayer", "adorer", "adorer_pelagros"], "the Ascendant has the Godslayer and both god professions")
+	check(not specs[0].has("earned") and specs[1].get("earned", "") == "adorer" and specs[2].get("earned", "") == "adorer_pelagros", "the Godslayer is open and the two god professions must be earned")
+	for id: String in ["crest_ascendant", "spec_godslayer", "spec_adorer", "spec_adorer_pelagros", "ascend", "deicide", "elixir", "rite_break", "ruin_greataxe"]:
+		check(Icons.exists(id), "%s icon" % id)
 	for sound: String in ["ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end"]:
 		check(Sfx.NAMES.has(sound) and Net.SOUNDS.has(sound) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % sound), "%s sound" % sound)
 	check(ClassGear._pieces("ascendant").has("hips:glow") and Avatar.MODELS.has("ascendant") and ClassPresentation.COPY.has("ascendant"), "dressed, seen by others, and described")

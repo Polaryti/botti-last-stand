@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.24.0 — Thalys, the Island of Feasts (1 December 2026)
+
+- Sail from Fontanova to **Thalys**, a new **Defend the Fort** map on the sea chart. Explore terraced orchards, vineyards and kilns, and board the merchant ship at Lantern Quay.
+- Defend the Golden Cornucopia for ten minutes and defeat **Pelagros**, god of food and feasts. Attackers rise across the island and split between the Orchard, Vine and Hearth gates of a stepped pyramid. Repair gates with wood and use the stairs to reach the firing galleries.
+- **Pipburst** scatters sticky pips, **Ovenback** spits three bursts of kiln fire, and **Pepperwing** drops hot seeds from the air. Each has its own siege wave, sounds and death animation.
+- Pelagros arrives at 7:30 to his own bells. Strike him when he marks the Cornucopia to interrupt his offering. Defeat him to unlock **Adorer of Pelagros**, an Ascendant profession whose **Feast of Embers** heals nearby allies and strikes enemies in the same area.
+- Three apiaries outside the fortress house six live beehives. They release bees when disturbed and drop Honey and Royal Jelly when broken.
+- Everyone in a production multiplayer match needs version 0.24.0.
+
 ## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
 
 *After Port Vael, a ship sails on to Fontanova, the first island of an archipelago whose people worshipped gods now forgotten. One of them never left.* A new island with its own rites, creatures, cult and god, a new class, new weapons, a sea chart of the Archipelago and a random place to play.

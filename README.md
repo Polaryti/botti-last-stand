@@ -1,6 +1,6 @@
 # Botti's Last Stand
 
-**0.23.0 — Archipelagos of the Forgotten Gods** sails on from Port Vael to Fontanova, the first island of an archipelago of forgotten gods, with its own rites, creatures, cult and the fallen god Al'quimelea, the Ascendant, new weapons, a sea chart of the Archipelago and a random place to play. Read the [release notes](CHANGELOG.md).
+**0.24.0 — Thalys, the Island of Feasts** brings a new Defend the Fort siege to the Archipelago of the Forgotten Gods. Hold the Golden Cornucopia, defeat Pelagros, and unlock his Ascendant profession. Read the [release notes](CHANGELOG.md).
 
 A first-person, low-poly medieval zombie survival game built with **Godot 4.7.2**, designed for landscape play on Android phones. Fight through a ten-minute night, defend a fort, or compete with friends while the undead hunt everyone. Touch controls support moving, looking and attacking at the same time; keyboard and mouse are available for desktop development.
 

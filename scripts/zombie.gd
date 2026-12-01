@@ -73,6 +73,7 @@ var phases := false
 var hero := false
 var fort_gate := -1 # Defend the Fort: the gate this one was sent against
 var fort_shortcut := false # and whether it would rather take a breach somewhere else
+var fort_air_goal := Vector3.INF # Thalys siege flyers approach their gate before circling
 var bar_time := 0.0 # seconds left of the health bar shown after a hit
 var puppet := false # on a joined phone: the host decides, and this body only shows it
 var net_id := -1
@@ -548,6 +549,8 @@ func _set_enabled(on: bool) -> void:
 
 func spawn(id: String, at: Vector3, minute := 0) -> void:
 	spawn_generation += 1
+	fort_gate = -1
+	fort_air_goal = Vector3.INF
 	type_id = id
 	element = ""
 	haste_left = 0.0
@@ -568,7 +571,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 			_visual.set_meta("risen", 0.0)
 			VaelModels.bury(_visual) # it lies in wait in the sand
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -1314,7 +1317,7 @@ const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", 
 	"kraken_arm": "kraken_rise", "hollow_sovereign": "sovereign_voice", "leviathan": "leviathan_roar", "kraken": "kraken_roar",
 	"mutant_bee": "bee_buzz", "beehive": "hive_hum", "mutant_wasp": "wasp_buzz", "mutant_snail": "snail_squelch", "wasp_hive_snail": "snail_squelch",
 	"mutant_spider": "spider_hiss", "battle_ostrich": "ostrich_hiss", "ember_moth": "moth_flutter", "thornback": "thornback_grunt",
-	"cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice"}
+	"cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 
 
 ## How each of them sounds when struck, and when it dies.
@@ -1327,7 +1330,7 @@ const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist
 	"kraken_arm": "kraken_hurt", "hollow_sovereign": "sovereign_hurt", "leviathan": "leviathan_hurt", "kraken": "kraken_hurt",
 	"mutant_bee": "insect_hurt", "beehive": "hive_hurt", "mutant_wasp": "insect_hurt", "mutant_snail": "snail_hurt", "wasp_hive_snail": "snail_hurt",
 	"mutant_spider": "spider_hurt", "battle_ostrich": "ostrich_hurt", "ember_moth": "insect_hurt", "thornback": "thornback_grunt",
-	"cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt"}
+	"cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
 	"great_revenant_elemental": "revenant_death", "mist_elemental": "mist_dissipate", "storm_elemental": "storm_burst", "wyvern": "wyvern_death",
@@ -1338,7 +1341,7 @@ const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "
 	"kraken_arm": "kraken_death", "hollow_sovereign": "sovereign_death", "leviathan": "leviathan_death", "kraken": "kraken_end",
 	"mutant_bee": "insect_death", "beehive": "hive_break", "mutant_wasp": "insect_death", "mutant_snail": "snail_death", "wasp_hive_snail": "snail_death",
 	"mutant_spider": "spider_death", "battle_ostrich": "ostrich_death", "ember_moth": "insect_death", "thornback": "thornback_death",
-	"cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death"}
+	"cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
 
 
 ## The Shapeshifter speaks with whichever body it has: the stag's call, or the beast's growl.
@@ -2149,7 +2152,7 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 	if _special_think(dist):
 		return
 	_marching = false
-	_on_duty = world.fort != null and not flies and _fort_plan(target, dist)
+	_on_duty = world.fort != null and not flies and not def.get("fixture", false) and _fort_plan(target, dist)
 	if _on_duty:
 		return
 	if _sees:
@@ -2224,7 +2227,10 @@ func _fort_plan(target: Target, dist: float) -> bool:
 	var fort := world.fort
 	var me_inside := fort.inside(position)
 	var they_inside := fort.inside(target.global_position)
-	var they_reachable := not fort.on_wall(target.global_position) and (me_inside == they_inside or fort.any_open())
+	var on_wall := fort.on_wall(target.global_position)
+	if world.map_id == "thalys" and not they_inside:
+		on_wall = target.global_position.y > world.ground_at(target.global_position) + 3.0
+	var they_reachable := not on_wall and (me_inside == they_inside or fort.any_open())
 	if fort.has_lanes():
 		return _lane_plan(target, dist, me_inside, they_inside)
 	if _sees and they_reachable and dist < _sight:
@@ -2236,15 +2242,17 @@ func _fort_plan(target: Target, dist: float) -> bool:
 	_hold = false
 	var g := fort.gate_for(self)
 	if me_inside or phases or not g["closed"]:
-		var heart := fort.heart_at + (position - fort.heart_at).normalized() * 2.2
+		var heart := fort.heart_at + (position - fort.heart_at).normalized() * (fort.heart_reach - 1.6)
 		_fort_goal(heart)
-		if Vector2(position.x - fort.heart_at.x, position.z - fort.heart_at.z).length() < 3.8:
+		if Vector2(position.x - fort.heart_at.x, position.z - fort.heart_at.z).length() < fort.heart_reach:
 			_hold = true
 			_fort_strike(-1, fort.heart_at)
 		return true
 	var front := fort.gate_front(g, position)
-	_fort_goal(front)
-	if Vector2(position.x - front.x, position.z - front.z).length() < 1.6:
+	var to_front := Vector2(position.x - front.x, position.z - front.z).length()
+	_fort_goal(front, 0.6 if world.map_id == "thalys" else 2.0)
+	_marching = world.map_id == "thalys" and to_front > MARCH_UNTIL
+	if to_front < 1.6:
 		_hold = true
 		_fort_strike(g["i"], g["at"])
 	return true
@@ -2267,10 +2275,10 @@ func _lane_plan(target: Target, dist: float, me_inside: bool, they_inside: bool)
 	_direct = false
 	_hold = false
 	if me_inside or phases:
-		var heart := fort.heart_at + (position - fort.heart_at).normalized() * 2.2
+		var heart := fort.heart_at + (position - fort.heart_at).normalized() * (fort.heart_reach - 1.6)
 		_fort_goal(heart)
 		_marching = Vector2(position.x - heart.x, position.z - heart.z).length() > MARCH_UNTIL
-		if Vector2(position.x - fort.heart_at.x, position.z - fort.heart_at.z).length() < 3.8:
+		if Vector2(position.x - fort.heart_at.x, position.z - fort.heart_at.z).length() < fort.heart_reach:
 			_hold = true
 			_fort_strike(-1, fort.heart_at)
 		return true
@@ -2286,7 +2294,8 @@ func _lane_plan(target: Target, dist: float, me_inside: bool, they_inside: bool)
 		_fort_goal((g["at"] as Vector3) - (g["dir"] as Vector3) * (Fort.WALL_T * 0.5 + 1.6))
 		_marching = false
 		return true
-	_fort_goal(front)
+	# A marching waypoint can be close to the gate and still outside striking distance.
+	_fort_goal(front, 0.6)
 	_marching = to_front > MARCH_UNTIL
 	if to_front < 1.6:
 		_hold = true
@@ -2294,8 +2303,8 @@ func _lane_plan(target: Target, dist: float, me_inside: bool, they_inside: bool)
 	return true
 
 
-func _fort_goal(at: Vector3) -> void:
-	if not _has_goal or _goal.distance_squared_to(at) > 4.0:
+func _fort_goal(at: Vector3, tolerance := 2.0) -> void:
+	if not _has_goal or _goal.distance_squared_to(at) > tolerance * tolerance:
 		_set_goal(at)
 
 
@@ -2311,6 +2320,8 @@ func _fort_strike(gate: int, at: Vector3) -> void:
 	_attack_left = ATTACK_TIME
 	_current_anim = ""
 	_play(_blow_anim(), 1.2, 0.1)
+	if type_id in HarvestMind.KINDS:
+		_current_anim = "m_swipe"
 	var dmg := maxf(_melee_damage(), 8.0)
 	if gate >= 0:
 		world.fort.hit_gate(world.fort.gates[gate], dmg * Fort.WOOD_TOUGHNESS, position)
@@ -2435,7 +2446,7 @@ func _physics_process(delta: float) -> void:
 				_parts[i].position += Vector3(sin(i * 2.4), 1.0, cos(i * 2.4)) * t
 				_parts[i].scale *= maxf(0.01, 1.0 - t)
 		var floor_y := world.ground_at(position)
-		if position.y > floor_y:
+		if position.y > floor_y and model_id != "pepperwing":
 			# Flyers and leapers fall out of the air; Fontanova's insects tumble down under their own
 			# weight, so the fall can be seen, and the great moth glides down on its dead wings.
 			var drop := 14.0
@@ -2576,6 +2587,9 @@ func _physics_process(delta: float) -> void:
 			return
 	if mist_mind:
 		mist_mind.tick(self, target, delta)
+		return
+	if fort_air_goal != Vector3.INF and _approach_gate_in_air(delta):
+		_animate_custom(delta, velocity.length())
 		return
 	if mesenlla_mind and mesenlla_mind.tick(self, target, to, dist, delta):
 		if _custom:
@@ -3002,6 +3016,25 @@ func _tick_hero(target: Target, dist: float, delta: float) -> void:
 
 ## Flyers circle high and dive at you when they have a clear line. Roofs protect you.
 ## After a dive they hang low for a moment, so even a sword gets its chance.
+func _approach_gate_in_air(delta: float) -> bool:
+	var offset := fort_air_goal - position
+	offset.y = 0.0
+	if offset.length_squared() < 64.0:
+		_home = fort_air_goal
+		fort_air_goal = Vector3.INF
+		return false
+	var ahead := position + offset.limit_length(4.0)
+	var height := maxf(world.ground_at(ahead), world.ground_at(position)) + float(def["fly_height"])
+	var course := Vector3(offset.x, 0, offset.z).normalized() * _speed
+	course.y = clampf((height - position.y) * 2.0, -_speed, _speed)
+	if not world.has_line_of_sight(position, position + course * 0.65):
+		course = Vector3.UP * _speed
+	velocity = course
+	position += course * delta
+	rotation.y = lerp_angle(rotation.y, atan2(offset.x, offset.z), minf(delta * 4.0, 1.0))
+	return true
+
+
 func _fly(target: Target, _to: Vector3, dist: float, delta: float) -> void:
 	var high: float = def["fly_height"]
 	_orbit += delta * 1.1
@@ -3294,6 +3327,8 @@ func _combat(target: Target, dist: float, delta: float) -> void:
 		_attack_hit_pending = true
 		_current_anim = ""
 		_play(_blow_anim(), 1.4, 0.1)
+		if type_id in HarvestMind.KINDS:
+			_current_anim = "m_swipe"
 		world.sfx_at(_attack_sound(), position, -8.0)
 
 
