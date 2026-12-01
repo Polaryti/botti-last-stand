@@ -17,7 +17,45 @@ env:
   GODOT_VERSION: "4.7.2"
 
 jobs:
+  # 0.24.0 already passed the full matrix. Check only release metadata for its immediate correction.
+  release-correction:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'ab38376eee56b250403b759b0fa644de7543de70'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - name: Verify that only release metadata changed
+        env:
+          PREVIOUS: ${{ github.event.before }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import subprocess
+
+          previous = os.environ["PREVIOUS"]
+          assert subprocess.check_output(["git", "rev-parse", "HEAD^"], text=True).strip() == previous
+          changed = subprocess.check_output(["git", "diff", "--name-only", previous, "HEAD"], text=True)
+          assert set(changed.splitlines()) == {
+              ".github/workflows/validate.yml", "CHANGELOG.md", "README.md", "export_presets.cfg", "project.godot"
+          }
+          for name, changes in {
+              "project.godot": [('config/version="0.24.0"', 'config/version="0.23.1"')],
+              "export_presets.cfg": [('"0.24.0"', '"0.23.1"'), ("version/code=36", "version/code=37"),
+                                     ('application/version="36"', 'application/version="37"')],
+          }.items():
+              expected = subprocess.check_output(["git", "show", f"{previous}:{name}"], text=True)
+              for old, new in changes:
+                  assert old in expected, (name, old)
+                  expected = expected.replace(old, new)
+              assert Path(name).read_text() == expected, name
+          notes = next(line for line in Path("CHANGELOG.md").read_text().splitlines() if line.startswith("## "))
+          assert notes.startswith("## 0.23.1 — Archipelagos of the Forgotten Gods (")
+          PY
+          python3 tools/check_production_build.py
   checks:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != 'ab38376eee56b250403b759b0fa644de7543de70'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
