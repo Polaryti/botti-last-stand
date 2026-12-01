@@ -874,6 +874,14 @@ func _coop() -> void:
 		ok(pl.kills == 0, "the host did not get that kill")
 		ok(int(Net.roster[_other()]["score"]) == 1, "the host counted it for the other player")
 		ok(pl.xp > 0, "but learned something from it, because this is co-op")
+	if host:
+		var at := pl.global_position
+		Net.mastery_barrage(at, PackedVector3Array([at + Vector3.FORWARD * 2.0]), MasteryBarrage.STYLES.find("frost"), 2.5, 2.0)
+	else:
+		await until(func() -> bool: return w.get_children().any(func(node: Node) -> bool: return node is MasteryBarrage), 3.0)
+		var sequence := w.get_children().filter(func(node: Node) -> bool: return node is MasteryBarrage)
+		ok(not sequence.is_empty() and sequence[0]._source == null and sequence[0].skin_at(0) == "frost",
+			"the other phone renders a visual-only copy of the capstone")
 	await _clear_zombies_on_host()
 	# A zombie on the host goes for the player it is closest to, and hurts them on their phone.
 	await sync(6)
@@ -1061,7 +1069,8 @@ func _coop() -> void:
 	await wait(0.5)
 	await sync(46)
 	if not host:
-		ok(is_equal_approx(pl.hp, pl.max_hp() - 20), "profession healing reaches the nearby player once")
+		var healed := pl.hp - (pl.max_hp() - 30.0)
+		ok(healed >= 10.0 and healed < 14.0, "profession healing reaches the nearby player once, alongside passive regeneration")
 		ok(snake.hp == 60, "profession healing reaches the other phone's summon once")
 		w.remove_ally(snake)
 	await sync(47)

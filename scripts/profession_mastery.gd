@@ -62,6 +62,7 @@ static func attach(id: String, final: Dictionary) -> void:
 	final["desc"] += "\n" + str(rule[1])
 	var reactions: Array = final["on"]
 	reactions.append(AbilityData.t(rule[0], "mastery", rule[2]))
+	MasteryBarrage.decorate(id, final, rule)
 	if id == "stormcaller":
 		reactions.append(AbilityData.t("hit", "mastery", {"need": "soaked_trident", "cd": 3.0, "mana": 7.0, "heal": 5.0}))
 

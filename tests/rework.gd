@@ -2401,7 +2401,7 @@ func _tidecaller() -> void:
 	under.position = storm.global_position + Vector3(1.0, 0, 0)
 	var u0 := under.hp
 	for i in 90:
-		if under.hp < u0:
+		if under.hp < u0 and under.soaked_left > 0.0:
 			break
 		await frames(1)
 	check(under.hp < u0 and under.soaked_left > 0.0, "its bolts fall on what is under it, and soak it")

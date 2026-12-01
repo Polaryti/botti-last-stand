@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 76
+const PROTOCOL := 77
 const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -1164,6 +1164,23 @@ func _world_fx(kind: int, a: Vector3, b: Vector3, by: int) -> void:
 		Fx.BEES:
 			if a.distance_to(b) < 40.0:
 				world.bee_swarm_fx(a, b)
+
+
+func mastery_barrage(at: Vector3, sites: PackedVector3Array, style: int, radius: float, startup: float) -> void:
+	_mastery_barrage.rpc(at, sites, style, radius, startup)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _mastery_barrage(at: Vector3, sites: PackedVector3Array, style: int, radius: float, startup: float) -> void:
+	if not is_instance_valid(world) or not at.is_finite() or sites.is_empty() or sites.size() > MasteryBarrage.MAX_POINTS:
+		return
+	if style < 0 or style >= MasteryBarrage.STYLES.size() or not is_finite(radius) or not is_finite(startup):
+		return
+	for site: Vector3 in sites:
+		if not site.is_finite() or site.distance_squared_to(at) > 400.0:
+			return
+	if world.player and world.player.global_position.distance_to(at) <= MasteryBarrage.MAX_VIEW_DISTANCE:
+		MasteryBarrage.play(world, at, sites, style, clampf(radius, 1.5, 3.0), clampf(startup, 0.0, 5.0))
 
 
 func set_night_map(id: String) -> void:

@@ -4871,6 +4871,15 @@ func test_finals() -> void:
 func test_progression_mastery() -> void:
 	await build("heavy", 0)
 	w.director.set_process(false)
+	w.director.running = true
+	var difficulty := Game.difficulty
+	for tier in 3:
+		Game.difficulty = tier
+		pl.hp = pl.max_hp() - 20.0
+		pl._tick_ability_timers(2.0)
+		ok(is_equal_approx(pl.hp, pl.max_hp() - 20.0 + [4.0, 2.0, 1.0][tier]), "difficulty %d grants its expected regeneration" % tier)
+	Game.difficulty = difficulty
+	w.director.running = false
 	var gate := {20: Vector2i(180, 480), 10: Vector2i(150, 420), 5: Vector2i(144, 418), 0: Vector2i(198, 510)}
 	for seconds_per_kill: int in gate:
 		pl.level = 1
@@ -4900,6 +4909,9 @@ func test_progression_mastery() -> void:
 		for spec: Dictionary in AbilityData.tree(cls)["specs"]:
 			ok((spec["final"]["on"] as Array).any(func(effect: Dictionary) -> bool:
 				return effect["do"] == "mastery"), "%s learns a profession-specific mastery" % spec["name"])
+			if spec["id"] != "pyromaniac":
+				ok((spec["final"]["on"] as Array).any(func(effect: Dictionary) -> bool:
+					return effect["do"] == "barrage"), "%s learns a staged level-10 attack" % spec["name"])
 	pl.art_cd_left = 12.0
 	pl.hp = pl.max_hp() - 40.0
 	var before := pl.hp
@@ -4907,6 +4919,21 @@ func test_progression_mastery() -> void:
 	ok(pl.hp == before + 6.0 and pl.art_cd_left == 10.0, "Aegis turns a block into a party mend and shorter Dome cooldown")
 	pl.fire("block", {})
 	ok(pl.hp == before + 6.0 and pl.art_cd_left == 10.0, "Aegis respects its cooldown")
+	var enemy := spawn("normal", pl.position + Vector3.FORWARD * 0.4, true)
+	enemy.hp = 1000.0
+	await frames(2)
+	pl.raise_dome()
+	var shields := w.find_child("MasteryBarrage", false, false) as MasteryBarrage
+	ok(shields != null and shields.skin_at(0) == "shield" and shields._points.size() == 5,
+		"Aegis raises five shield impacts through the real Dome")
+	if shields:
+		shields.set_physics_process(false)
+		shields._physics_process(MasteryBarrage.MARK_TIME * 0.5)
+		ok(enemy.hp == 1000.0 and shields._tells[0].visible, "the first shield warns before it hits")
+		shields._physics_process(MasteryBarrage.MARK_TIME)
+		ok(enemy.hp < 1000.0 and shields._bursts[0].visible, "the eruption damages the enemy and shows its impact mesh")
+		shields.queue_free()
+	enemy.release()
 	await build("magician", 0)
 	var defeated := spawn("normal", front(2.0), true)
 	await frames(2)

@@ -312,6 +312,7 @@ static func stormspear(p: Player) -> void:
 	if Net.active():
 		Net.storm_arcs(p.net_id(), points)
 	p.world.sfx_here("stormspear", from, -2.0)
+	p.fire("storm_impact", {"at": end})
 	if points.size() > 2:
 		p.world.sfx_here("chain_lightning", points[points.size() - 1], -3.0)
 	if p.has_flag("squall_step"):

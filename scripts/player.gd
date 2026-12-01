@@ -229,6 +229,7 @@ var _void_hits := {}
 var _echo_left := -1.0
 var _second_sweep := -1.0
 var _last_hit := 0.0
+var _last_hit_from := Vector3.ZERO
 var _last_hit_left := 0.0
 var shield_tier := 0
 var horse_progress := 0
@@ -625,7 +626,7 @@ func readiness() -> Array[Dictionary]:
 	for event: String in ["hit", "melee_swing", "shot"]:
 		for e: Dictionary in _triggers.get(event, []):
 			var matching := kind in [WeaponDefs.Kind.RANGED, WeaponDefs.Kind.SPELL] if event == "shot" else kind == WeaponDefs.Kind.MELEE
-			if e.has("nth") and matching and (event != "shot" or e["do"] == "mastery") and float(e["cd_left"]) <= 0.0:
+			if e.has("nth") and matching and e["do"] != "barrage" and (event != "shot" or e["do"] == "mastery") and float(e["cd_left"]) <= 0.0:
 				every.call("nth_" + str(e.get("from", event)), {"name": e.get("from_name", ""), "icon": e.get("from_icon", "star+up")}, "fire", int(e["nth"]), int(e["count"]) % int(e["nth"]))
 	if wid == "trident" and has_flag("skewer"):
 		every.call("skewer", _ability_look("skewer"), "fire", TidecallerKit.SKEWER_EVERY, trident_thrusts % TidecallerKit.SKEWER_EVERY)
@@ -1169,6 +1170,7 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 			attacker.take_damage(AbilityNumbers.RECOIL_DAMAGE, attacker.position - global_position, 1.0, attacker.centre())
 	if has_flag("mirror_step"):
 		_last_hit = dmg
+		_last_hit_from = from
 		_last_hit_left = AbilityNumbers.LONG_MIRROR if has_flag("long_mirror") else MIRROR_WINDOW
 	if attacker and m("thorns") > 0.0:
 		attacker.take_damage(m("thorns"), attacker.position - global_position, 1.0, attacker.centre())
@@ -1923,7 +1925,7 @@ func fire(event: String, ctx: Dictionary) -> void:
 	for e: Dictionary in _triggers[event]:
 		if float(e["cd_left"]) > 0.0:
 			continue
-		if e["do"] == "mastery" and not ProfessionMastery.eligible(self, e, ctx):
+		if e["do"] in ["mastery", "barrage"] and not ProfessionMastery.eligible(self, e, ctx):
 			continue
 		if e.has("nth"):
 			e["count"] = int(e["count"]) + 1
@@ -1958,6 +1960,8 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 	var z: Zombie = ctx.get("z")
 	var here := global_position
 	match e["do"]:
+		"barrage":
+			MasteryBarrage.launch(self, e, ctx)
 		"mastery":
 			var was := world.begin_act(self)
 			ProfessionMastery.apply(self, e, ctx)
@@ -2816,6 +2820,8 @@ func _tick_ability_timers(delta: float) -> void:
 	if not is_riding():
 		_sacred_cd -= delta
 	var regen := m("regen") + (m("riding_regen") if is_riding() else 0.0)
+	if world.director and world.director.running and not world.director._won and not world.director.sandbox:
+		regen += Game.health_regeneration()
 	if regen > 0.0 and hp < max_hp():
 		hp = minf(max_hp(), hp + regen * delta)
 	if class_def().get("mana", false):
@@ -3408,7 +3414,7 @@ func _undo_hit() -> void:
 		for r: Target in world.rivals_near(global_position, REACH):
 			world.hit_rival(r, taken * 3.0, global_position)
 
-	fire("undo_hit", {})
+	fire("undo_hit", {"from": _last_hit_from})
 
 
 func _left_void() -> void:
@@ -3541,7 +3547,7 @@ func _tick_mist(delta: float) -> void:
 				say("Can't vanish for %d s" % ceili(invis_lockout))
 			world.fx_mist(global_position + Vector3.UP, 1.0)
 	if what.ends_with("_path"):
-		fire("path_cast", {"at": from, "success": path_art_cd_left > 0.5})
+		fire("path_cast", {"at": from, "from": from, "success": path_art_cd_left > 0.5})
 	elif what != "burst":
 		fire("art_cast", {"at": from, "success": art_cd_left > 0.5})
 
@@ -3587,6 +3593,7 @@ func raise_dome() -> void:
 		for z: Zombie in world.zombies:
 			if z.is_alive() and z.position.distance_to(global_position) < 22.0:
 				z.taunted_by(global_position)
+	fire("dome_raised", {})
 
 
 # --- The Artificer -----------------------------------------------------------
@@ -4085,6 +4092,7 @@ func _tick_rift(delta: float) -> void:
 			fire("rift_exit", {})
 		return
 	_rift_hopped = true
+	var last_step := global_position
 	var there: Vector3 = (z as Node3D).global_position
 	var away := global_position - there
 	away.y = 0.0
@@ -4117,7 +4125,7 @@ func _tick_rift(delta: float) -> void:
 		heal(AbilityNumbers.RIFT_FEAST_HEAL)
 	if _rift_targets.is_empty():
 		_rift_hopped = false
-		fire("rift_exit", {})
+		fire("rift_exit", {"from": last_step})
 	_swing_side = not _swing_side
 	_swing_keys = WeaponAnim.keys_for("claw", _swing_side)
 	_swing_time = 0.2

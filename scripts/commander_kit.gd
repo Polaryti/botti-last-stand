@@ -62,6 +62,8 @@ static func cast(p: Player) -> void:
 			if ally.master == p and ally.remote_owner == 0 and ally.kind == old_kind:
 				p.world.remove_ally(ally)
 		Net.command_field(p.spec_id, p.command_target if p.spec_id == "gunner" else p.global_position, p.world)
+		if p.spec_id == "gunner":
+			p.fire("bombardment", {"at": p.command_target})
 		# ...and calls a fresh one with it.
 		p.world.spawn_ally(old_kind, p.global_position + Vector3(2, 0, 0), 16.0 * p.m("ally_time"))
 	elif p.spec_id == "warlock":

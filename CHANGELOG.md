@@ -2,6 +2,11 @@
 
 ## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
 
+### Health regeneration and level-10 attacks
+- Players naturally regain 2 health per second on Easy, 1 on Normal and 0.5 on Hard, in addition to class and equipment effects.
+- Level-10 professions gain staged attacks built around their signature skills. Shield Dome calls spectral shields, Mountain Stomp opens two advancing faults, and Feast of Embers scatters erupting coals. Pyromaniac keeps its elemental bomblets.
+- Ground tells show where the follow-up impacts will land. Rival players take reduced follow-up damage and can only be hit once per sequence.
+
 ### Match progression and profession mastery
 - Living through the night and defeating enemies now contribute to the same level curve across modes. A steady match targets level 5 at 3:00 and level 10 at 8:00. Strong combat can bring those forward to 2:30 and 7:00.
 - In All vs All, the fog reaches its final circle at 8:30. Earlier eliminations can still end the match.

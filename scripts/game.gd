@@ -448,6 +448,10 @@ func enemy_speed() -> float:
 	return [0.95, 1.0, 1.08][difficulty]
 
 
+func health_regeneration() -> float:
+	return [2.0, 1.0, 0.5][difficulty]
+
+
 ## In a multiplayer game everyone uses the host's numbers of zombies.
 func zombie_quality() -> int:
 	return Net.forced_quality if Net.forced_quality >= 0 else quality
