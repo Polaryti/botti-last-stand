@@ -382,10 +382,8 @@ func lash(z: Zombie, amount: float) -> void:
 	_attack_left = 0.35
 	var me := _master()
 	var was := world.begin_act(me)
-	z.take_damage(amount, to, 1.5, z.centre())
+	z.take_damage(amount, to, 1.5, z.centre(), true)
 	world.end_act(was)
-	if not z.is_alive() and me:
-		me.on_ally_kill()
 
 
 ## Called up again while it is still here: it dives and rises anew.
@@ -540,12 +538,10 @@ func _tick_own(delta: float) -> void:
 			var bite := WeaponDefs.DAMAGE * dmg_mult * float(BEAST_BITE.get(kind, 0.7 if kind == "revenant" else 0.8 if kind == "skeleton" else 1.0))
 			if kind == "sea_serpent":
 				bite = _serpent_bite(_foe, bite, player)
-			_foe.take_damage(bite, to, 2.0, _foe.centre())
+			_foe.take_damage(bite, to, 2.0, _foe.centre(), player != null)
 			if _foe.is_alive() and kind == "artificer":
 				_foe.ignite(ZombieDefs.BURN_SECONDS)
-			if not _foe.is_alive() and player:
-				player.on_ally_kill()
-			elif BEASTS.has(kind) and player and player.has_flag("wolf_stun"):
+			if _foe.is_alive() and BEASTS.has(kind) and player and player.has_flag("wolf_stun"):
 				_foe.stun(AbilityNumbers.SAVAGE_BITE_STUN)
 			if _foe.is_alive() and kind == "snake" and randf() < SNAKE_POISON:
 				_foe.add_dot(10.0, 4.0)

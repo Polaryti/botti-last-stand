@@ -19,6 +19,7 @@ static func t(when: String, action: String, params := {}) -> Dictionary:
 
 ## `earned`: a profession that has to be earned before it can be taken (Game.earn_spec); its card says how.
 static func _spec(id: String, name: String, desc: String, color: Color, entry: Dictionary, path: Array, final: Dictionary, earned := "") -> Dictionary:
+	ProfessionMastery.attach(id, final)
 	final["final"] = true
 	entry["icon"] = "spec_%s" % id
 	final["icon"] = "spec_%s+crown" % id
@@ -300,7 +301,7 @@ static func _infantry() -> Dictionary:
 			[a("parry", "Parry Stance", "30% chance to avoid any hit", "shield_round+sword", {"dodge": 0.3}),
 			a("counterstroke", "Counterstroke", "When hit: +70% damage for 3 s", "swap+sword", {}, [t("hurt", "buff", {"stat": "melee_damage", "val": 0.7, "secs": 3.0, "key": "counter"})])],
 			[a("blade_dance", "Blade Dance", "+25% crit chance", "star+sword", {"crit_chance": 0.25}),
-			a("coup_de_grace", "Coup de Grace", "Melee kills enemies under 30% health", "skull+dagger", {}, [], "execution")]],
+			a("coup_de_grace", "Coup de Grace", "Melee finishes regular enemies below 30% health", "skull+dagger", {}, [], "execution")]],
 			a("perfect_riposte", "Perfect Riposte", "Every 8 s, the next blow is blocked and stuns all around you", "shield_round+crown", {}, [], "perfect_riposte")),
 		_spec("berserker", "Berserker", "Pain becomes power", Color(0.68, 0.14, 0.1),
 			a("berserker", "Berserker", "Up to +60% damage as your health falls", "axe+drop", {}, [], "rage"),
@@ -323,7 +324,7 @@ static func _infantry() -> Dictionary:
 			a("slip_away", "Slip Away", "+20% move speed", "wind+boot", {"speed": 0.2})],
 			[a("throat_cut", "Throat Cut", "Backstabs stun for 1.5 s", "dagger+tooth", {}, [t("backstab", "stun", {"secs": 1.5})]),
 			a("vanish", "Vanish", "Kills have a 25% chance to hide you for 3 s", "moon+skull", {}, [t("kill", "invis", {"chance": 0.25, "secs": 3.0})])]],
-			a("death_dark", "Death from the Dark", "Unaware enemies die in one hit, and those kills hide you for 3 s", "skull+crown", {}, [], "assassin")),
+			a("death_dark", "Death from the Dark", "Unaware regular enemies die in one hit and those kills hide you for 3 s", "skull+crown", {}, [], "assassin")),
 	]}
 
 
@@ -402,7 +403,7 @@ static func _heavy() -> Dictionary:
 			a("shield_faith", "Shield of Faith", "Under 30% health: no damage for 3 s, every 50 s", "shield+cross", {}, [t("low", "guard", {"secs": 3.0, "cd": 50.0})])],
 			[a("prayer", "Prayer", "Every 30 s, an Angel joins you for 10 s", "wings+cross", {}, [t("every", "power", {"secs_every": 30.0, "id": "angel", "time": 10.0})]),
 			a("zeal", "Zeal", "+30% melee speed", "cross+wind", {"melee_rate": 0.3})]],
-			a("divine_wrath", "Divine Wrath", "Every 15 s, lightning strikes all enemies within 12 m", "bolt+crown", {}, [t("every", "thunder_all", {"secs_every": 15.0, "r": 12.0})])),
+			a("divine_wrath", "Divine Wrath", "Every 15 s, lightning strikes and ignites all enemies within 12 m", "bolt+crown", {}, [t("every", "thunder_all", {"secs_every": 15.0, "r": 12.0, "ignite": true})])),
 		_spec("warlord", "Warlord", "Break whole crowds at once", Color(0.56, 0.24, 0.14),
 			a("warlord", "Warlord", "Swings are much wider and hit 2 more", "mace+spiral", {"melee_cone": 40.0, "melee_hits": 2, "knock": 0.5}),
 			[[a("great_swing", "Great Swing", "+35% melee damage", "hammer+up", {"melee_damage": 0.35}),
@@ -436,7 +437,7 @@ static func _chivalry() -> Dictionary:
 			a("heavy_hooves", "Heavy Hooves", "Trample twice as hard", "horseshoe+up", {"trample": 1.0})],
 			[a("charge", "Charge", "Mounting: +50% speed for 4 s", "wind+horse", {}, [t("mount", "buff", {"stat": "horse_speed", "val": 0.5, "secs": 4.0, "key": "charge"})]),
 			a("run_down", "Run Them Down", "Riding kills normal zombies outright, and each kill adds 1 s", "skull+horse", {}, [], "war_horse")]],
-			a("unstoppable", "Unstoppable Charge", "While riding you take no damage, and trampling kills anything but Beasts", "horse+crown", {}, [], "unstoppable")),
+			a("unstoppable", "Unstoppable Charge", "While riding you take no damage, and trampling kills regular enemies except Beasts", "horse+crown", {}, [], "unstoppable")),
 		_spec("paladin", "Paladin", "A holy knight who keeps riding", Color(0.8, 0.66, 0.26),
 			a("paladin", "Paladin", "Heal 0.5 per second, twice that while riding, and 10 on mounting", "sun+horse", {"regen": 0.5, "riding_regen": 0.5}, [t("mount", "heal", {"n": 10.0})]),
 			[[a("lay_hands", "Lay on Hands", "Heal 2 per kill", "hand+cross", {}, [t("kill", "heal", {"n": 2.0})]),

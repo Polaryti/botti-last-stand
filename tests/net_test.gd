@@ -861,9 +861,12 @@ func _coop() -> void:
 		w.damage_zombie(shared, 10.0, Vector3.FORWARD, 0.0, shared.centre(), false)
 		await wait(0.3)
 		ok(shared.is_alive() and shared.hp < hp0, "a small hit hurts it")
-		w.damage_zombie(shared, 9999.0, Vector3.FORWARD, 0.0, shared.centre(), false)
+		shared.add_dot(1.0, 3.0)
+		shared.take_damage(9999.0, Vector3.FORWARD, 0.0, shared.centre(), true)
 		await wait(0.5)
 		ok(not shared.is_alive(), "a big hit kills it, once the host agrees")
+		ok((shared.death_flags & (Zombie.DEATH_ALLY | Zombie.DEATH_POISON)) == (Zombie.DEATH_ALLY | Zombie.DEATH_POISON),
+			"the client gets the host-confirmed ally and poison flags for profession mastery")
 		ok(pl.kills == 1, "and the kill is mine")
 		ok(pl.xp > xp0 or pl.level > 1, "and so is the experience")
 	await sync(5)

@@ -50,7 +50,6 @@ const CORE_STEPS := 3
 const LEVEL_UP_GUARD := 3.0 # seconds nothing can hurt you after gaining a level
 const PVP_STATUS := 0.6 # a freeze or a stun lasts this much as long on a player
 const PVP_STATUS_GAP := 1.5
-const FOG_XP := 0.5
 const WADE_SPEED := 0.7
 const RAIN_REACH := 30.0
 const RAIN_RADIUS := 5.0
@@ -97,6 +96,11 @@ var powers := {} # power id -> seconds left
 # Progress and abilities.
 var level := 1
 var xp := 0
+var _survival_xp_paid := 0
+var _combat_xp_paid := 0
+var _combat_xp_waiting := 0.0
+var _shared_xp_waiting := 0.0
+var _shared_xp_paid := 0
 var points := 0
 var chosen := {} # step index -> ability id
 ## Every modifier at its starting value; the tree, items and buffs move them from here.
@@ -267,6 +271,7 @@ var _leap_from := Vector3.ZERO
 var _leap_to := Vector3.ZERO
 var _rift_targets: Array = [] # enemies and, in a fight, other players
 var _rift_timer := 0.0
+var _rift_hopped := false
 var _lit := false
 var _lit_timer := 0.0
 var _warm := false
@@ -617,9 +622,10 @@ func readiness() -> Array[Dictionary]:
 	if has_flag("bo_master") and d.get("swing", "") == "bo":
 		var n := 2 if has_flag("hundred_hands") else 3
 		every.call("bo_sweep", _ability_look("bo_master"), "fire", n, _bo_hits % n)
-	for event: String in ["hit", "melee_swing"]:
+	for event: String in ["hit", "melee_swing", "shot"]:
 		for e: Dictionary in _triggers.get(event, []):
-			if e.has("nth") and kind == WeaponDefs.Kind.MELEE:
+			var matching := kind in [WeaponDefs.Kind.RANGED, WeaponDefs.Kind.SPELL] if event == "shot" else kind == WeaponDefs.Kind.MELEE
+			if e.has("nth") and matching and (event != "shot" or e["do"] == "mastery") and float(e["cd_left"]) <= 0.0:
 				every.call("nth_" + str(e.get("from", event)), {"name": e.get("from_name", ""), "icon": e.get("from_icon", "star+up")}, "fire", int(e["nth"]), int(e["count"]) % int(e["nth"]))
 	if wid == "trident" and has_flag("skewer"):
 		every.call("skewer", _ability_look("skewer"), "fire", TidecallerKit.SKEWER_EVERY, trident_thrusts % TidecallerKit.SKEWER_EVERY)
@@ -1125,6 +1131,7 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 		world.stun_around(global_position, AbilityNumbers.RIPOSTE_REACH, AbilityNumbers.RIPOSTE_STUN)
 		sfx("block", 0.0)
 		say("Perfect Riposte!")
+		fire("riposte", {})
 		return
 	if stone_ward:
 		_ward_breaks(attacker)
@@ -1740,9 +1747,37 @@ func _kill() -> void:
 # --- Levels and abilities ----------------------------------------------------
 
 func xp_needed() -> int:
-	var needed := ClassDefs.xp_for_level(level)
-	# All vs All is short, and has fewer enemies in it.
-	return ceili(needed * FOG_XP) if Net.fog_rules() else needed
+	return ClassDefs.xp_for_level(level)
+
+
+func record_combat_xp(credit: float, shared := false) -> void:
+	if dead or level >= ClassDefs.MAX_LEVEL or world.director == null:
+		return
+	var elapsed := world.director.elapsed
+	if shared:
+		_shared_xp_waiting += ClassDefs.combat_xp(elapsed, credit)
+	else:
+		_combat_xp_waiting += ClassDefs.combat_xp(elapsed, credit)
+	_award_match_xp(elapsed, false)
+
+
+func _award_match_xp(elapsed: float, include_survival := true) -> void:
+	var earned := 0
+	if include_survival:
+		var survival := maxi(_survival_xp_paid, ClassDefs.survival_xp(elapsed))
+		earned = survival - _survival_xp_paid
+		_survival_xp_paid = survival
+	var room := maxi(0, ClassDefs.combat_allowance(elapsed) - _combat_xp_paid)
+	var personal := mini(room, floori(_combat_xp_waiting))
+	_combat_xp_waiting -= personal
+	# Team credit can contribute at most one tenth of the combat budget, even in a full lobby.
+	var shared_limit := ceili(ClassDefs.combat_allowance(elapsed) * ClassDefs.SHARED_COMBAT_LIMIT)
+	var shared := mini(room - personal, mini(floori(_shared_xp_waiting), maxi(0, shared_limit - _shared_xp_paid)))
+	_shared_xp_waiting -= shared
+	_shared_xp_paid += shared
+	_combat_xp_paid += personal + shared
+	if earned + personal + shared > 0:
+		add_xp(earned + personal + shared)
 
 
 func add_xp(n: int) -> void:
@@ -1759,7 +1794,7 @@ func add_xp(n: int) -> void:
 		# Everyone sees someone grow stronger: a golden ring, and motes rising around them.
 		world.fx_ring(global_position, 3.4, LEVEL_GOLD)
 		world.fx_rise(global_position, LEVEL_GOLD)
-		say("Level %d! Choose an ability" % level)
+		say("Level 10! Finish your skill tree" if level == ClassDefs.MAX_LEVEL else "Level %d! Choose an ability" % level)
 	if level >= ClassDefs.MAX_LEVEL:
 		xp = 0
 
@@ -1833,6 +1868,8 @@ func choose_ability(step: int, index: int) -> bool:
 	if class_id == "cartographer":
 		CartographerKit.retune(self)
 	sfx("ui_choose", -3.0)
+	if a.get("final", false):
+		say("%s unlocked" % a["name"])
 	return true
 
 
@@ -1879,10 +1916,12 @@ func _apply_ability(a: Dictionary) -> void:
 
 
 func fire(event: String, ctx: Dictionary) -> void:
-	if not _triggers.has(event):
+	if dead or not _triggers.has(event):
 		return
 	for e: Dictionary in _triggers[event]:
 		if float(e["cd_left"]) > 0.0:
+			continue
+		if e["do"] == "mastery" and not ProfessionMastery.eligible(self, e, ctx):
 			continue
 		if e.has("nth"):
 			e["count"] = int(e["count"]) + 1
@@ -1917,6 +1956,10 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 	var z: Zombie = ctx.get("z")
 	var here := global_position
 	match e["do"]:
+		"mastery":
+			var was := world.begin_act(self)
+			ProfessionMastery.apply(self, e, ctx)
+			world.end_act(was)
 		"heal":
 			if hp < max_hp():
 				heal(float(e["n"]))
@@ -1995,6 +2038,8 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 			var any := false
 			for t: Zombie in world.zombies.duplicate():
 				if t.is_alive() and t.position.distance_to(here) <= float(e["r"]):
+					if e.get("ignite", false):
+						t.ignite(3.0)
 					t.take_damage(PowerDefs.THUNDER_DAMAGE, t.position - here, 3.0, t.centre())
 					any = true
 			for r: Target in world.rivals_near(here, float(e["r"])):
@@ -2114,9 +2159,12 @@ func _on_kill(z: Zombie) -> void:
 		_fervour = mini(int(held["fervour"]), _fervour + 1)
 		_fervour_left = float(held["fervour_time"])
 	kills += 1
-	if z.poison_left > 0.0 and has_flag("plague_burst"):
+	if z.death_flags & Zombie.DEATH_ALLY:
+		on_ally_kill(z)
+	var poisoned := z.poison_left > 0.0 or (z.death_flags & Zombie.DEATH_POISON) != 0
+	if poisoned and has_flag("plague_burst"):
 		world.drop_poison(z.position)
-	if z.poison_left > 0.0 and has_flag("black_death"):
+	if poisoned and has_flag("black_death"):
 		world.fx_ring(z.position, AbilityNumbers.BLACK_DEATH_REACH, Color(0.5, 0.95, 0.25))
 		for near: Zombie in world.zombies_near(z.position, AbilityNumbers.BLACK_DEATH_REACH, 8):
 			near.add_dot(14.0, 5.0)
@@ -2129,7 +2177,7 @@ func _on_kill(z: Zombie) -> void:
 		Game.note_rider_killed()
 		if Game.unlocked.has("chivalry"):
 			say("Chivalry unlocked!")
-	add_xp(z.xp_value)
+	record_combat_xp(2.0 if z.is_boss() else 1.5 if z.is_miniboss() else 1.0)
 	mana = minf(max_mana(), mana + float(class_def().get("kill_mist", 0.0)))
 	if class_def().has("kill_heal") and hp < max_hp():
 		heal(float(class_def()["kill_heal"]))
@@ -2145,11 +2193,11 @@ func _on_kill(z: Zombie) -> void:
 		BanditKit.plunder(self, z.position, z.tolled())
 	if class_id == "harpooner":
 		HarpoonerKit.on_kill(self, z)
-	if class_id == "ferryman":
-		FerrymanKit.on_kill(self, z)
 	if class_id == "ascendant":
 		AscendantKit.on_kill(self, z)
 	fire("kill", {"z": z})
+	if class_id == "ferryman":
+		FerrymanKit.on_kill(self, z)
 	if _assassin_kill:
 		_assassin_kill = false
 		invis_left = maxf(invis_left, AbilityNumbers.ASSASSIN_HIDE)
@@ -2163,16 +2211,17 @@ func _on_kill(z: Zombie) -> void:
 		riding_left += AbilityNumbers.RUN_DOWN_TIME
 
 
-func on_ally_kill() -> void:
+func on_ally_kill(z: Zombie) -> void:
 	if has_flag("bond"):
 		heal(AbilityNumbers.BOND_HEAL)
+	fire("ally_kill", {"z": z})
 
 
 ## Crits, backstabs and other per-target rules for anything the player deals.
 func modify_damage(z: Zombie, base: float) -> float:
 	var dmg := base
 	var unaware := z.is_unaware()
-	if has_flag("assassin") and unaware and z.type_id != "beast" and not z.hero:
+	if has_flag("assassin") and unaware and z.type_id != "beast" and not z.hero and not z.control_immune():
 		_assassin_kill = true
 		return 99999.0
 	var crit := m("crit_chance") + (m("riding_crit") if is_riding() else 0.0)
@@ -2347,11 +2396,15 @@ func _tick_chariot(delta: float) -> void:
 		_spike_timer -= delta
 		if _spike_timer <= 0.0:
 			_spike_timer = 0.45 / m("turret_rate")
-			for z: Zombie in world.zombies_near(global_position, 2.5, 8):
+			var enemies := world.zombies_near(global_position, 2.5, 8)
+			var rivals := world.rivals_near(global_position, 2.5)
+			for z: Zombie in enemies:
 				z.take_damage(26.0 * m("turret_damage") * damage_multiplier(), z.position - global_position, 2.0, z.centre())
 				on_hit(false)
-			for r: Target in world.rivals_near(global_position, 2.5):
+			for r: Target in rivals:
 				world.hit_rival(r, 26.0 * m("turret_damage") * damage_multiplier(), global_position)
+			if not enemies.is_empty() or not rivals.is_empty():
+				fire("chariot_hit", {})
 
 
 func _trample(horiz: float) -> void:
@@ -2375,7 +2428,7 @@ func _trample(horiz: float) -> void:
 		var dmg := TRAMPLE_DAMAGE * m("trample") * damage_multiplier()
 		if has_flag("war_horse") and z.type_id == "normal":
 			dmg = 9999.0
-		if has_flag("unstoppable") and z.type_id != "beast":
+		if has_flag("unstoppable") and z.type_id != "beast" and not z.control_immune():
 			dmg = 9999.0
 		z.take_damage(dmg, ahead, 9.0, z.centre())
 		fire("trample", {"z": z})
@@ -3149,7 +3202,8 @@ func _vault_landing() -> void:
 	if has_item("dragon_spin"):
 		PathUpgrades.dragon_spin(self)
 	var crushing := has_flag("crushing")
-	_sweep(SWEEP_REACH + (AbilityNumbers.WIDE_SWEEP if has_flag("wide_sweep") else 0.0), VAULT_POWER * (AbilityNumbers.CRUSHING_POWER if crushing else 1.0), AbilityNumbers.CRUSHING_STUN if crushing else (AbilityNumbers.STUN_SWEEP if has_flag("stun_sweep") else 0.0))
+	var hits := _sweep(SWEEP_REACH + (AbilityNumbers.WIDE_SWEEP if has_flag("wide_sweep") else 0.0), VAULT_POWER * (AbilityNumbers.CRUSHING_POWER if crushing else 1.0), AbilityNumbers.CRUSHING_STUN if crushing else (AbilityNumbers.STUN_SWEEP if has_flag("stun_sweep") else 0.0))
+	fire("vault_land", {"hits": hits})
 
 
 ## The body stays and draws everything. The spirit walks away from it.
@@ -3206,6 +3260,8 @@ func _come_back() -> void:
 			world.hit_rival(r, dmg, global_position)
 			world.status_rival(r, Net.Status.STUN, AbilityNumbers.ENLIGHTENED_STUN)
 
+	fire("spirit_return", {})
+
 
 func _mountain_stomp() -> void:
 	var top := SKIN_UNMOVED if has_flag("unmoved") else SKIN_MAX
@@ -3236,6 +3292,7 @@ func _mountain_stomp() -> void:
 	stone_skin = 0.0
 	_skin_step = 0
 	_still_for = 0.0
+	fire("mountain_stomp", {"skin": built})
 	_land_dip = 1.0
 	shake(1.0)
 	sfx("blast", -2.0, 0.7)
@@ -3295,6 +3352,7 @@ func _change_stance() -> void:
 			CrownUpgrades.encore(self, STANCE_COLOURS[stance])
 		if has_flag("storm_of_steel"):
 			_second_sweep = 0.25
+		fire("stance_cast", {"mastered": _transition_power > 1.0})
 
 
 ## How far a Blade Dancer's sweep reaches.
@@ -3348,12 +3406,15 @@ func _undo_hit() -> void:
 		for r: Target in world.rivals_near(global_position, REACH):
 			world.hit_rival(r, taken * 3.0, global_position)
 
+	fire("undo_hit", {})
+
 
 func _left_void() -> void:
 	if has_flag("aftermath"):
 		world.stun_around(global_position, AbilityNumbers.AFTERMATH_REACH, AbilityNumbers.AFTERMATH_STUN)
 	CrownUpgrades.event_horizon(self)
 	invis_left = 0.0
+	fire("void_exit", {})
 
 
 func _tick_adept(delta: float) -> void:
@@ -3433,8 +3494,10 @@ func _tick_mist(delta: float) -> void:
 	var what := _cast_kind
 	_cast_kind = ""
 	# The Class Upgrades of the Cavalry and the Magician have abilities of their own.
+	var from := global_position
 	var item := ShopDefs.art_item(what)
 	if item != "" and has_item(item) and (UpgradeKit.cast(self, what) or PathUpgrades.cast(self, what)):
+		fire("art_cast", {"at": from, "success": art_cd_left > 0.5})
 		return
 	match what:
 		"burst": mist_burst_at(global_position + Vector3.UP, 1.0)
@@ -3475,6 +3538,10 @@ func _tick_mist(delta: float) -> void:
 			else:
 				say("Can't vanish for %d s" % ceili(invis_lockout))
 			world.fx_mist(global_position + Vector3.UP, 1.0)
+	if what.ends_with("_path"):
+		fire("path_cast", {"at": from, "success": path_art_cd_left > 0.5})
+	elif what != "burst":
+		fire("art_cast", {"at": from, "success": art_cd_left > 0.5})
 
 
 func mist_burst_at(at: Vector3, power: float) -> void:
@@ -3967,6 +4034,8 @@ func _tick_leap(delta: float) -> void:
 				elif stuns:
 					world.status_rival(r, Net.Status.STUN, 1.0)
 
+		fire("mist_land", {})
+
 
 func _rift_candidates() -> Array:
 	var out: Array = []
@@ -3989,6 +4058,7 @@ func _start_rift() -> void:
 		_rift_targets.append(all[i])
 	_rift_scarred.clear()
 	_rift_timer = 0.0
+	_rift_hopped = false
 	if _rift_targets.is_empty():
 		mana = minf(max_mana(), mana + art_cost())
 		art_cd_left = 0.0
@@ -4008,7 +4078,11 @@ func _tick_rift(delta: float) -> void:
 		if is_instance_valid(next) and ((next is Zombie and next.is_alive()) or (next is Target and not (next as Target).dead)):
 			z = next
 	if z == null:
+		if _rift_hopped:
+			_rift_hopped = false
+			fire("rift_exit", {})
 		return
+	_rift_hopped = true
 	var there: Vector3 = (z as Node3D).global_position
 	var away := global_position - there
 	away.y = 0.0
@@ -4039,6 +4113,9 @@ func _tick_rift(delta: float) -> void:
 		mana = minf(max_mana(), mana + AbilityNumbers.RIFT_MIST)
 	if has_flag("rift_feast") and hp < max_hp():
 		heal(AbilityNumbers.RIFT_FEAST_HEAL)
+	if _rift_targets.is_empty():
+		_rift_hopped = false
+		fire("rift_exit", {})
 	_swing_side = not _swing_side
 	_swing_keys = WeaponAnim.keys_for("claw", _swing_side)
 	_swing_time = 0.2
@@ -4344,6 +4421,8 @@ func _process_step(delta: float) -> void:
 	_cooldown -= delta
 	if dead:
 		return
+	if level < ClassDefs.MAX_LEVEL and world.director and world.director.is_processing() and world.director.running and not world.director._won:
+		_award_match_xp(world.director.elapsed)
 	if poison_left > 0.0 or bleed_left > 0.0:
 		poison_left -= delta
 		bleed_left -= delta
@@ -4817,6 +4896,7 @@ func _harpoon_to_hand() -> void:
 
 ## Rules applied to every zombie a melee swing connects with.
 func on_melee_connect(z: Zombie, d: Dictionary) -> void:
+	var was_soaked := z.soaked_left > 0.0
 	_ki_from_blow()
 	_comb_mark = z
 	if d.has("tide") and class_id == "tidecaller":
@@ -4829,7 +4909,7 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 		z.ignite(ZombieDefs.BURN_SECONDS)
 	if has_flag("void_walker") and STANCES.has(stance):
 		_void_hits[stance] = true
-	if has_flag("execution") and z.is_alive() and z.hp < z.max_hp * AbilityNumbers.EXECUTE_BELOW:
+	if has_flag("execution") and z.is_alive() and not z.control_immune() and z.hp < z.max_hp * AbilityNumbers.EXECUTE_BELOW:
 		z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
 		return
 	if has_flag("blood_frenzy") and hp < max_hp() * AbilityNumbers.FRENZY_BELOW:
@@ -4861,7 +4941,7 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 	_antler_root(z)
 	if class_id == "harpooner":
 		HarpoonerKit.on_blow(self)
-	fire("hit", {"z": z})
+	fire("hit", {"z": z, "was_soaked": was_soaked})
 
 
 ## A melee blow that lands on another player brings its rules along.

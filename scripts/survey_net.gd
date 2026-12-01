@@ -336,6 +336,8 @@ func _falling_star() -> void:
 			z.take_damage(FALL_DAMAGE, z.position - at, 3.0, z.centre())
 			z.stun(FALL_STUN)
 	var who := owner_player()
+	if who:
+		who.fire("chart_star", {"at": at})
 	if who and Net.pvp():
 		var was := world.begin_act(who)
 		for r in world.rivals_near(at, FALL_RADIUS):
@@ -539,6 +541,8 @@ func _travel(p: Player, j: int) -> void:
 		var was := world.begin_act(p)
 		world.blast(to, GATE_BURST_RADIUS, GATE_BURST)
 		world.end_act(was)
+	if p.net_id() == owner_peer:
+		p.fire("waygate_exit", {})
 	if p == world.player:
 		p.say("Through the Waygate")
 

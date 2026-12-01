@@ -4137,6 +4137,7 @@ func _tick_traps(_delta: float) -> void:
 			sfx_at("trap", at, 0.0)
 			hit_rival(caught[0], owner_player.m("trap_damage"), at)
 			status_rival(caught[0], Net.Status.STUN, 2.0 + owner_player.m("trap_stun"))
+			owner_player.fire("trap_sprung", {"at": at})
 			end_act(was)
 			continue
 		for z: Zombie in zombies:
@@ -4161,6 +4162,7 @@ func _spring_trap(i: int, z: Zombie, at: Vector3) -> void:
 		z.ignite(ZombieDefs.BURN_SECONDS)
 	if p.has_flag("trap_blast"):
 		blast(at + Vector3.UP * 0.4, 3.8, 60.0)
+	p.fire("trap_sprung", {"z": z, "at": at})
 	if p.has_flag("field_snares") and not z.is_alive():
 		place_trap(p, at)
 

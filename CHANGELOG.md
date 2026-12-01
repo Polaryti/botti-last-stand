@@ -2,6 +2,11 @@
 
 ## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
 
+### Match progression and profession mastery
+- Living through the night and defeating enemies now contribute to the same level curve across modes. A steady match targets level 5 at 3:00 and level 10 at 8:00. Strong combat can bring those forward to 2:30 and 7:00.
+- In All vs All, the fog reaches its final circle at 8:30. Earlier eliminations can still end the match.
+- Each profession's final skill adds an interaction with that build. Shield blocks can recharge a Guardian's Dome, a Beastmaster can signal the pack with an arrow, and Feast of Embers can follow a hit with a burst of attack speed.
+
 ### Thalys siege and apiaries
 - Attackers now rise across the island and split between the Orchard, Vine, and Hearth gates. Siege flyers approach their assigned gate before circling.
 - Rebuilt the firing-gallery stairs along the walls and added coloured mosaic approaches to the Cornucopia. Three exterior apiaries offer six live hives with Honey and Royal Jelly.

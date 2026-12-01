@@ -77,6 +77,10 @@ var fort_air_goal := Vector3.INF # Thalys siege flyers approach their gate befor
 var bar_time := 0.0 # seconds left of the health bar shown after a hit
 var puppet := false # on a joined phone: the host decides, and this body only shows it
 var net_id := -1
+const DEATH_BURN := 1
+const DEATH_POISON := 2
+const DEATH_ALLY := 4
+var death_flags := 0
 var last_hitter := 0 # which player gets the kill
 var next_hitter := 0
 var _net_pos := Vector3.ZERO
@@ -674,6 +678,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	position = at
 	last_hitter = 0
 	next_hitter = 0
+	death_flags = 0
 	var ground := world.ground_at(at)
 	if not _statue:
 		position.y = ground
@@ -1232,7 +1237,7 @@ func show_debuffs(poisoned: bool, bleeding: bool) -> void:
 
 # --- Damage ------------------------------------------------------------------
 
-func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector3) -> void:
+func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector3, ally_strike := false) -> void:
 	var dot := dot_kind
 	dot_kind = ""
 	if not is_alive():
@@ -1247,7 +1252,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		_flash_on()
 		world.fx_gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
 		world.sfx_at(_hurt_sound(), position, -8.0)
-		Net.hit_zombie(self, amount, from_dir, knock, hit_pos)
+		Net.hit_zombie(self, amount, from_dir, knock, hit_pos, ally_strike)
 		return
 	# Your side's blows (yours, your pet's, your summons') show what they took.
 	var ours := next_hitter == 0 and world.acting() == world.player
@@ -1292,6 +1297,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 	if Net.is_host():
 		Net.gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
 	if hp <= 0.0:
+		death_flags = (DEATH_BURN if burn_time > 0.0 or dot == "fire" else 0) | (DEATH_POISON if poison_left > 0.0 else 0) | (DEATH_ALLY if ally_strike else 0)
 		_die()
 		return
 	if _is_dummy:

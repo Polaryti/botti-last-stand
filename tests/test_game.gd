@@ -49,10 +49,10 @@ func _ready() -> void:
 	Game.night_map = "village"
 	Game.pet = "wolf"
 	var plan: Array[String] = ["test_map", "test_flow", "test_weapons", "test_touch", "test_auto_jump", "test_items", "test_powers", "test_zombies", "test_night",
-		"test_land", "test_version_20_1", "test_version_19_1", "test_version_20", "test_version_19", "test_version_18", "test_version_16", "test_version_15", "test_version_14", "test_version_13", "test_version_12_4", "test_version_12_2", "test_version_11", "test_version_10", "test_version_9", "test_version_8", "test_new_things", "test_fort", "test_crows", "test_revenant", "test_fire", "test_trees", "test_finals", "test_classes", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]
+		"test_land", "test_version_20_1", "test_version_19_1", "test_version_20", "test_version_19", "test_version_18", "test_version_16", "test_version_15", "test_version_14", "test_version_13", "test_version_12_4", "test_version_12_2", "test_version_11", "test_version_10", "test_version_9", "test_version_8", "test_new_things", "test_fort", "test_crows", "test_revenant", "test_fire", "test_trees", "test_finals", "test_progression_mastery", "test_classes", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]
 	var groups := {
 		"core": plan.slice(0, 9), "recent": plan.slice(9, 17), "legacy": plan.slice(17, 25),
-		"classes": ["test_new_things", "test_revenant", "test_trees", "test_finals", "test_classes"],
+		"classes": ["test_new_things", "test_revenant", "test_trees", "test_finals", "test_progression_mastery", "test_classes"],
 		"world": ["test_fort", "test_crows", "test_fire", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]}
 	var selected := "all"
 	for arg: String in args:
@@ -2729,7 +2729,7 @@ func test_version_10() -> void:
 	var bots: Array = Net.bot_players()
 	ok(bots.size() == 3, "with three bots")
 	var starts: Array = bots.map(func(b: BotPlayer) -> Vector3: return b.at)
-	ok(pl.xp_needed() < ClassDefs.xp_for_level(pl.level), "levels come faster in All vs All")
+	ok(pl.xp_needed() == ClassDefs.xp_for_level(pl.level), "All vs All shares the other modes’ level curve")
 	pl.guard_left = 99999.0
 	w.director.elapsed = 5.0
 	await seconds(4.0)
@@ -2935,7 +2935,7 @@ func test_version_9() -> void:
 	pvp_map.free()
 	ok(last_r >= fog_reach.length(), "the fog starts outside the whole PvP map, independently of the title backdrop")
 	var never_opens := true
-	for t in range(1, 430):
+	for t in range(1, int(ClosingFog.TOTAL) + 56):
 		var r := ClosingFog.radius_at(float(t))
 		if r > last_r + 0.001:
 			never_opens = false
@@ -4552,7 +4552,7 @@ func test_trees() -> void:
 	var z := spawn("normal", front(6.0), true)
 	await frames(2)
 	z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.position)
-	ok(pl.xp == 10 and pl.kills == 1 and pl.level == 1, "one kill is far from a level")
+	ok(pl.xp >= floori(ClassDefs.EARLY_KILL_XP) and pl.kills == 1 and pl.level == 1, "one kill advances experience without granting a level")
 	await seconds(2.4)
 	ok(not pl.choose_ability(0, 0), "no point, no ability")
 	pl.points = 20
@@ -4865,6 +4865,63 @@ func test_finals() -> void:
 	await kill_all()
 	for al: Ally in w.allies.duplicate():
 		w.remove_ally(al)
+	Game.player_class = "infantry"
+
+
+func test_progression_mastery() -> void:
+	await build("heavy", 0)
+	w.director.set_process(false)
+	var gate := {20: Vector2i(180, 480), 10: Vector2i(150, 420), 5: Vector2i(144, 418), 0: Vector2i(198, 510)}
+	for seconds_per_kill: int in gate:
+		pl.level = 1
+		pl.xp = 0
+		pl.points = 0
+		pl._survival_xp_paid = 0
+		pl._combat_xp_paid = 0
+		pl._combat_xp_waiting = 0.0
+		var reached := Vector2i.ZERO
+		for second in range(1, 601):
+			w.director.elapsed = float(second)
+			if seconds_per_kill > 0 and second % seconds_per_kill == 0:
+				pl.record_combat_xp(1.0)
+			pl._award_match_xp(w.director.elapsed)
+			if pl.level >= 5 and reached.x == 0:
+				reached.x = second
+			if pl.level == 10:
+				reached.y = second
+				break
+		var pace := "no kills" if seconds_per_kill == 0 else "one kill every %d s" % seconds_per_kill
+		ok(reached == gate[seconds_per_kill], "consistent progression with %s: %s" % [pace, reached])
+	ok(ClosingFog.TOTAL > float(gate[20].y), "All vs All leaves time to play the endgame")
+	for cls: String in ClassDefs.ALL:
+		for spec: Dictionary in AbilityData.tree(cls)["specs"]:
+			ok((spec["final"]["on"] as Array).any(func(effect: Dictionary) -> bool:
+				return effect["do"] == "mastery"), "%s learns a profession-specific mastery" % spec["name"])
+	pl.art_cd_left = 12.0
+	pl.hp = pl.max_hp() - 40.0
+	var before := pl.hp
+	pl.fire("block", {})
+	ok(pl.hp == before + 6.0 and pl.art_cd_left == 10.0, "Aegis turns a block into a party mend and shorter Dome cooldown")
+	pl.fire("block", {})
+	ok(pl.hp == before + 6.0 and pl.art_cd_left == 10.0, "Aegis respects its cooldown")
+	await build("magician", 0)
+	var defeated := spawn("normal", front(2.0), true)
+	await frames(2)
+	pl.hp = pl.max_hp() - 30.0
+	before = pl.hp
+	defeated.take_damage(9999.0, Vector3.ZERO, 0.0, defeated.centre(), true)
+	ok(defeated.death_flags & Zombie.DEATH_ALLY != 0 and pl.hp == before + 11.0, "a summon kill combines Life Tap with the Necromancer's life drain")
+	defeated.release()
+	await build("artificer", 2)
+	pl.hp = pl.max_hp() - 20.0
+	before = pl.hp
+	pl.use_art()
+	await seconds(0.5)
+	ok(pl.hp >= before + 8.0 and pl._buffs.has("mastery_speed") and pl._buffs.has("mastery_damage_taken"),
+		"Eureka grants an escape window through the real Invention button")
+	for shot: Projectile in w._projectiles:
+		if shot.active and shot.owner_player == pl:
+			shot.stop()
 	Game.player_class = "infantry"
 
 

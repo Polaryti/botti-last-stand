@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 75
+const PROTOCOL := 76
 const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -1351,7 +1351,7 @@ func _z_spawn(net_id: int, id: String, at: Vector3, minute: int) -> void:
 
 
 func zombie_died(z: Zombie, killer: int) -> void:
-	_z_died.rpc(z.net_id, killer)
+	_z_died.rpc(z.net_id, killer, z.death_flags)
 	if killer > 0 and roster.has(killer):
 		roster[killer]["score"] = int(roster[killer]["score"]) + 1
 		_score.rpc(killer, roster[killer]["score"], roster[killer]["deaths"], lives_of(killer))
@@ -1359,7 +1359,7 @@ func zombie_died(z: Zombie, killer: int) -> void:
 
 
 @rpc("authority", "reliable")
-func _z_died(net_id: int, killer: int) -> void:
+func _z_died(net_id: int, killer: int, death_flags: int) -> void:
 	if world == null or not is_instance_valid(world):
 		return
 	var z: Zombie = world.zombie_by_id(net_id)
@@ -1368,6 +1368,7 @@ func _z_died(net_id: int, killer: int) -> void:
 	if z.is_boss(): world.director._mist_boss_defeated = true
 	world.note_defeated(z)
 	z.net_die()
+	z.death_flags = death_flags
 	_credit(z, killer)
 
 
@@ -1380,7 +1381,7 @@ func _credit(z: Zombie, killer: int) -> void:
 		if killer == p.net_id():
 			p.on_kill(z)
 		elif not pvp():
-			p.add_xp(int(ceil(z.xp_value * 0.5)))
+			p.record_combat_xp(ClassDefs.SHARED_KILL_CREDIT, true)
 
 
 func zombie_gone(z: Zombie) -> void:
@@ -1461,18 +1462,18 @@ func _z_woke(net_id: int) -> void:
 
 # --- Zombies: everyone to host ----------------------------------------------
 
-func hit_zombie(z: Zombie, amount: float, dir: Vector3, knock: float, at: Vector3) -> void:
-	_z_hit.rpc_id(1, z.net_id, amount, dir, knock, at)
+func hit_zombie(z: Zombie, amount: float, dir: Vector3, knock: float, at: Vector3, ally_strike: bool) -> void:
+	_z_hit.rpc_id(1, z.net_id, amount, dir, knock, at, ally_strike)
 
 
 @rpc("any_peer", "reliable")
-func _z_hit(net_id: int, amount: float, dir: Vector3, knock: float, at: Vector3) -> void:
+func _z_hit(net_id: int, amount: float, dir: Vector3, knock: float, at: Vector3, ally_strike: bool) -> void:
 	if not is_host() or world == null:
 		return
 	var z: Zombie = world.zombie_by_id(net_id)
 	if z and z.is_alive():
 		z.next_hitter = multiplayer.get_remote_sender_id()
-		z.take_damage(amount, dir, knock, at)
+		z.take_damage(amount, dir, knock, at, ally_strike)
 
 
 func effect_zombie(z: Zombie, what: int, a := 0.0, b := 0.0) -> void:
@@ -2443,10 +2444,10 @@ func _note_pvp(killer: int, victim: int) -> void:
 		return
 	if is_host() and _bots.has(killer) and (_bots[killer] as BotPlayer).pawn:
 		var pawn: Player = (_bots[killer] as BotPlayer).pawn
-		pawn.add_xp(80 if fog_rules() else 50)
+		pawn.record_combat_xp(ClassDefs.RIVAL_KILL_CREDIT)
 		pawn.heal(25.0)
 	if killer == my_id():
-		world.player.add_xp(80 if fog_rules() else 50)
+		world.player.record_combat_xp(ClassDefs.RIVAL_KILL_CREDIT)
 		world.player.heal(25.0)
 		world.player.say("You defeated %s" % roster[victim]["name"])
 	elif victim != my_id():

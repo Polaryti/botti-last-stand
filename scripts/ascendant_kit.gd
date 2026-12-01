@@ -112,6 +112,7 @@ static func feast(p: Player) -> void:
 	for ally: Target in p.world.friends_near(at, radius):
 		Net.guard_peer(p.world.peer_of(ally), protection, healing)
 	var hits := _crash(p, radius, damage, 0.0, null)
+	p.fire("feast", {"hits": hits})
 	if hits > 0 and p.has_flag("feast_refund"):
 		p.art_cd_left = maxf(0.0, p.art_cd_left - FEAST_REFUND)
 	p.world.end_act(was)
@@ -167,6 +168,7 @@ static func land(p: Player) -> void:
 	p.ascending = ""
 	if how == "deicide":
 		_deicide_lands(p)
+		p.fire("deicide_land", {})
 	else:
 		_crash(p, ASCEND_RADIUS, ASCEND_DAMAGE, ASCEND_STUN, null)
 	p.world.sfx_at("ascend_crash", p.global_position, 0.0)
@@ -360,7 +362,7 @@ static func on_kill(p: Player, z: Zombie) -> void:
 			p.changed_left += ALEMBIC
 			if p._buffs.has("changed"):
 				p._buffs["changed"]["left"] = p.changed_left
-		if p.has_flag("spreading") and z.poison_left > 0.0:
+		if p.has_flag("spreading") and (z.poison_left > 0.0 or (z.death_flags & Zombie.DEATH_POISON) != 0):
 			open_field(p, z.position)
 
 

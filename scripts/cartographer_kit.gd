@@ -128,6 +128,7 @@ static func _try_find(p: Player, at: Vector3) -> void:
 	p.say("Unearthed: %s" % " and ".join(names))
 	p.world.fx_rise(at + Vector3.UP * 0.2, Color(1.0, 0.82, 0.4))
 	p.world.sfx_at("unearth", at, -3.0)
+	p.fire("chart_find", {"at": at})
 
 
 ## Something not already in hand, if there is one.
