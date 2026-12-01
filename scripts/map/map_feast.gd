@@ -17,12 +17,13 @@ const BOSS_FROM := Vector3(0, COURT, -12)
 const OUTLINE := [Vector3(-39, 0, -27), Vector3(39, 0, -27), Vector3(0, 0, 41)]
 const GATE_NAMES := ["Orchard", "Vine", "Hearth"]
 const POSTERNS := [-10.5, 10.5, -10.5]
+const GATE_TILES := [Color("ad425d"), Color("3b8f82"), Color("c57838")]
 # Bottom, top, exposed edge and inside edge of each stone course, in face space.
 const COURSES := [Vector4(-1.4, 1.8, 1.10, -6.50), Vector4(1.8, 3.4, 0.10, -5.95),
 	Vector4(3.4, 5.0, -0.90, -5.40), Vector4(5.0, 6.5, -1.90, -4.85),
 	Vector4(6.5, 7.95, -2.75, -4.70), Vector4(7.95, 9.05, -3.30, -4.48)]
 
-@export_enum("island", "court", "cornucopia", "orchard", "market", "kilns", "vineyard", "harbour", "ship", "shrine", "beacon", "grain", "bloom", "basin") var kind := "court"
+@export_enum("island", "court", "cornucopia", "orchard", "market", "kilns", "vineyard", "harbour", "ship", "shrine", "beacon", "grain", "bloom", "basin", "apiary") var kind := "court"
 @export var cloth := TEAL
 
 
@@ -51,6 +52,7 @@ func build(b: MapBuilder) -> void:
 		"grain": _grain(b)
 		"bloom": _bloom(b)
 		"basin": _basin(b)
+		"apiary": _apiary(b)
 
 
 func _court(b: MapBuilder) -> void:
@@ -86,41 +88,61 @@ func _court(b: MapBuilder) -> void:
 			b.w.fort.add_door(b.xf * postern, out)
 			b.w.add_enemy_block_xf(b.xf * face.translated_local(Vector3(door, 1.325, 0.22)), Vector3(2.08, 2.65, 2.2))
 		_gate(b, l, GATE_NAMES[side], anchor, out, along)
-		for offset: float in [-span * 0.52, span * 0.52]:
+		for offset: float in [-span * 0.52, 27.1]:
 			_wall_banner(l, face * Vector3(offset, 0, 6.57), along, out, PLUM if offset < 0 else TEAL)
+		for offset: float in [-span * 0.52, span * 0.52]:
 			_braziers_on_face(l, light, face, offset)
 		# A stair ramp leads onto an inside firing gallery above each doorway.
-		var ledge := face * Vector3(0, 4.75, 6.6)
+		var ledge := face * Vector3(0, 4.75, 7.0)
 		var deck_xf := Transform3D(face.basis, ledge - Vector3.UP * 0.28)
 		var walk_saved := l.base
 		l.base = b.xf * deck_xf
-		l.box(Vector3.ZERO, Vector3(24.0, 0.56, 3.1), STONE.darkened(0.17))
-		l.box(Vector3(0, 0.23, 1.52), Vector3(24.1, 0.16, 0.22), TEAL)
+		l.box(Vector3.ZERO, Vector3(24.0, 0.56, 4.4), STONE.darkened(0.17))
+		l.box(Vector3(0, 0.23, 2.12), Vector3(24.0, 0.16, 0.21), GATE_TILES[side])
 		# Stone brackets connect the gallery's underside to the sloped face, leaving both passages clear.
 		for offset: float in [-11.15, -5.9, 5.9, 11.15]:
 			l.prism(Vector3(offset, -2.15, -0.68), Vector3(offset, -0.22, 1.22), 0.29, 0.32, 6, STONE.darkened(0.31))
 			l.box(Vector3(offset, -0.34, 1.12), Vector3(0.9, 0.32, 0.55), CREAM.darkened(0.28))
 		l.base = walk_saved
-		b.w.add_collider_xf(b.xf * deck_xf, Vector3(24.0, 0.56, 3.1))
-		var stair_top := face * Vector3(-10 if door > 0 else 10, 4.75, 8.08)
-		var stair_foot := stair_top - Vector3.UP * 4.75 - out * 11.0
-		_walkway(b, l, stair_foot, stair_top, 2.55, CLAY)
-		for step: float in [0.43, 0.78]:
-			for edge: float in [-0.96, 0.96]:
-				var top := stair_foot.lerp(stair_top, step) + along * edge - Vector3.UP * 0.13
-				var foot := _ground_local(b, top) - Vector3.UP * 0.13
-				var h := top.y - foot.y
-				if h <= 0.15:
-					continue
-				var middle := foot + Vector3.UP * h * 0.5
-				b.collider(middle, Vector3(0.47, h, 0.47))
-				l.box(middle, Vector3(0.47, h, 0.47), STONE.darkened(0.22))
-				l.box(top - Vector3.UP * 0.06, Vector3(0.66, 0.18, 0.66), CREAM.darkened(0.22))
+		b.w.add_collider_xf(b.xf * deck_xf, Vector3(24.0, 0.56, 4.4))
+		_court_stair(b, l, face, GATE_TILES[side])
 	for vertex: Vector3 in OUTLINE:
 		_pyramid_corner(b, l, light, vertex)
 	b.add(l)
 	b.shine(light)
 	b._plant_clearings.append(Vector3(0, 0, 27))
+
+
+## A stone stair against each wall, outside the processional routes and the shrine.
+func _court_stair(b: MapBuilder, l: LowPoly, face: Transform3D, trim: Color) -> void:
+	const TOP := 11.9
+	const FOOT := 23.8
+	const FROM_WALL := 7.7
+	const HALF_WIDTH := 1.23
+	const HEIGHT := 4.75
+	const TREADS := 30
+	var footing := _ground_local(b, face * Vector3(FOOT, 0, FROM_WALL)).y
+	var base := minf(footing - 0.32, _ground_span(b, face * Vector3((FOOT + TOP) * 0.5, 0, FROM_WALL), Vector2(6.6, 6.6)).x - 0.18)
+	var saved := l.base
+	l.base *= face
+	var depth := (FOOT - TOP) / TREADS
+	for i in TREADS:
+		var ratio := (i + 1.0) / TREADS
+		var x := FOOT - depth * (i + 0.5)
+		var y := lerpf(footing, HEIGHT, ratio)
+		l.box(Vector3(x, (base + y) * 0.5, FROM_WALL), Vector3(depth + 0.008, y - base, HALF_WIDTH * 2.0), STONE.darkened(0.09 + (i % 3) * 0.035))
+		l.box(Vector3(x, y - 0.055, FROM_WALL), Vector3(depth + 0.035, 0.11, HALF_WIDTH * 2.0 + 0.09), CREAM.darkened(0.16))
+		for edge: float in [-1.0, 1.0]:
+			l.box(Vector3(x, y + 0.012, FROM_WALL + edge * 1.02), Vector3(depth + 0.025, 0.024, 0.18), trim)
+	l.base = saved
+	if not b.is_preview:
+		var points := PackedVector3Array()
+		for z: float in [FROM_WALL - HALF_WIDTH, FROM_WALL + HALF_WIDTH]:
+			points.append_array(PackedVector3Array([Vector3(TOP, base, z), Vector3(TOP, HEIGHT, z),
+				Vector3(FOOT, base, z), Vector3(FOOT, footing, z)]))
+		b.w.add_wedge(b.xf * face, points)
+		b.w.grid_block_turned(b.xf * face.translated_local(Vector3((TOP + FOOT) * 0.5, 0, FROM_WALL)),
+			Vector3(FOOT - TOP, 1, HALF_WIDTH * 2.0))
 
 
 func _courses(b: MapBuilder, l: LowPoly, face: Transform3D, start: float, end: float, opening: float) -> void:
@@ -181,22 +203,33 @@ func _pyramid_corner(b: MapBuilder, l: LowPoly, light: LowPoly, vertex: Vector3)
 
 
 func _pave_court(b: MapBuilder, l: LowPoly) -> void:
-	# A tiled ring and mosaic paths, with dirt recesses for supplies and unobstructed approaches.
-	var courtyard := PackedVector2Array([Vector2(-32, -24), Vector2(32, -24), Vector2(0, 31)])
-	for x in range(-23, 24):
-		for z in range(-19, 20):
-			var r := Vector2(x, z).length()
-			var radial := r > 6.3 and r < 8.3
-			var avenue := absi(x) <= 2 or absi(z) <= 2
-			if not Geometry2D.is_point_in_polygon(Vector2(x, z), courtyard) or (not radial and not avenue and r > 6.3):
+	# Each gate has a coloured avenue that meets the bronze ring at the Cornucopia.
+	var approaches := [Vector2(0, -28), Vector2(22, 8), Vector2(-22, 8), Vector2(0, 19)]
+	for x in range(-24, 25):
+		for z in range(-25, 22):
+			var point := Vector2(x, z)
+			var r := point.length()
+			var gap := INF
+			var road := 0
+			for i in approaches.size():
+				var d := point.distance_to(Geometry2D.get_closest_point_to_segment(point, Vector2.ZERO, approaches[i]))
+				if d < gap:
+					gap = d
+					road = i
+			if gap > 2.45 and r > 9.5:
 				continue
 			var at := Vector3(x, 0.042, z)
-			var col := CLAY if (x + z) % 2 == 0 else CREAM.darkened(0.17)
-			if radial:
-				col = TEAL if (x - z) % 2 == 0 else GOLD.darkened(0.23)
-			l.box(at, Vector3(0.965, 0.06, 0.965), col)
+			var paint: Color = GATE_TILES[road] if road < GATE_TILES.size() else TEAL
+			var col := STONE.lightened(0.06) if (x + z) % 2 == 0 else CREAM.darkened(0.21)
+			if r > 8.25 and r < 9.6:
+				col = GOLD.darkened(0.23) if (x + z) % 2 == 0 else PLUM
+			elif r > 9.6 and (gap > 1.70 or (gap < 0.55 and (x + z) % 4 == 0)):
+				col = paint
+			elif r < 8.25 and (x - z) % 5 == 0:
+				col = paint.darkened(0.12)
+			l.box(at, Vector3(0.983, 0.055, 0.983), col)
 	for side: int in [-1, 1]:
-		var table := Vector3(side * 9.0, 0, 8.3)
+		var table := Vector3(side * 8.5, 0, -4.7)
 		l.box(table + Vector3.UP * 0.9, Vector3(5.3, 0.16, 1.87), WOOD)
 		l.box(table + Vector3.UP * 1.0, Vector3(3.9, 0.05, 2.0), PLUM if side < 0 else TEAL)
 		for j: float in [-2.25, 2.25]:
@@ -540,6 +573,44 @@ func _vineyard(b: MapBuilder) -> void:
 	b.add(l)
 
 
+## A roofed honey press with drying combs, and two live hives in the surrounding flowers.
+func _apiary(b: MapBuilder) -> void:
+	var l := b.mesh()
+	var floor := _foundation(b, l, Vector3(0, 0, -1.7), Vector2(3.0, 1.48))
+	for side: float in [-1.0, 1.0]:
+		for z: float in [-1.16, 1.16]:
+			var post := floor + Vector3(side * 2.63, 0, z)
+			l.box(post + Vector3.UP * 0.12, Vector3(0.43, 0.24, 0.43), STONE)
+			l.box(post + Vector3.UP * 1.16, Vector3(0.22, 2.34, 0.22), WOOD)
+		var hive := Vector3(side * 3.75, 0, 2.35)
+		if not b.is_preview:
+			b.w.hive_spots.append(b.on_ground(hive))
+		_tile_on_ground(b, l, hive + Vector3(0, 0, 1.4), Vector2(1.38, 0.82), cloth, GOLD)
+		_lamp(b, _ground_local(b, Vector3(side * 2.32, 0, 1.65)), GOLD, true, 4.2)
+	for z: float in [-1.22, 1.22]:
+		l.box(floor + Vector3(0, 2.29, z), Vector3(5.93, 0.22, 0.22), WOOD)
+	for i in 12:
+		l.box(floor + Vector3((i - 5.5) * 0.51, 2.53, 0), Vector3(0.53, 0.17, 3.42),
+			cloth if i % 3 != 1 else CREAM, Vector3(-8, 0, 0))
+	l.box(floor + Vector3(0, 0.76, 0.22), Vector3(4.55, 0.16, 1.12), WOOD)
+	for side: float in [-1.0, 1.0]:
+		l.box(floor + Vector3(side * 1.9, 0.37, 0.22), Vector3(0.21, 0.73, 1.08), WOOD.darkened(0.18))
+	b.solid(floor + Vector3(0, 0.40, 0.22), Vector3(4.5, 0.8, 1.10))
+	for i in 3:
+		var jar := floor + Vector3(-1.6 + i * 0.68, 0.84, 0.32)
+		l.prism(jar, jar + Vector3.UP * 0.53, 0.27, 0.35, 10, CLAY)
+		l.prism(jar + Vector3.UP * 0.53, jar + Vector3.UP * 0.66, 0.35, 0.24, 10, CREAM)
+		l.prism(jar + Vector3.UP * 0.64, jar + Vector3.UP * 0.72, 0.24, 0.24, 10, GOLD)
+	for i in 3:
+		var comb := floor + Vector3(0.73 + i * 0.52, 1.14, 0.27)
+		l.box(comb, Vector3(0.46, 0.65, 0.095), WOOD)
+		for row in 4:
+			for col in 2:
+				var cell := comb + Vector3((col - 0.5) * 0.16 + (row % 2 - 0.5) * 0.055, (row - 1.5) * 0.125, 0.048)
+				l.prism(cell, cell + Vector3.BACK * 0.029, 0.072, 0.061, 6, GOLD.darkened(0.079 * ((row + col) % 3)))
+	b.add(l)
+
+
 func _harbour(b: MapBuilder) -> void:
 	var l := b.mesh()
 	var start := _ground_local(b, Vector3.ZERO)
@@ -585,17 +656,19 @@ func _shrine(b: MapBuilder) -> void:
 	b.add(l)
 
 
-func _lamp(b: MapBuilder, at: Vector3, colour: Color, tall := true) -> void:
+func _lamp(b: MapBuilder, at: Vector3, colour: Color, tall := true, reach := 5.2) -> void:
 	var l := b.cell()
 	var base := at + Vector3.UP * (2.65 if tall else 0.24)
 	if tall:
 		l.prism(at - Vector3.UP * 0.12, base, 0.095, 0.068, 6, WOOD)
+	else:
+		l.prism(at - Vector3.UP * 0.035, base, 0.21, 0.135, 8, GOLD.darkened(0.25))
 	l.prism(base, base + Vector3.UP * 0.15, 0.15, 0.35, 8, CLAY)
 	l.prism(base + Vector3.UP * 0.15, base + Vector3.UP * 0.38, 0.35, 0.36, 8, WOOD)
 	var light := b.mesh()
 	light.ovoid(base + Vector3.UP * 0.4, Vector3(0.29, 0.32, 0.29), colour, colour.darkened(0.47), 3, 7)
 	b.shine(light)
-	b.w.add_glow(b.xf * (base + Vector3.UP * 0.42), colour, 5.2)
+	b.w.add_glow(b.xf * (base + Vector3.UP * 0.42), colour, reach)
 
 
 ## Beds of tall flowers are laid out in drifts, with a different palette at each village.

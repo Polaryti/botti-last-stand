@@ -1974,6 +1974,11 @@ func _mesenlla() -> void:
 func _thalys() -> void:
 	ok(Game.mode == Game.Mode.FORT and w.map_id == "thalys" and w.fort.heart_name == "Cornucopia", "both phones enter the Cornucopia siege")
 	ok(not Game.owns_spec({"earned": "adorer_pelagros"}), "Adorer of Pelagros begins locked on this phone")
+	await until(func() -> bool: return w.count_type("beehive") == 6, 5.0)
+	ok(w.count_type("beehive") == 6 and w.zombies.filter(func(z: Zombie) -> bool:
+		return z.type_id == "beehive").all(func(z: Zombie) -> bool: return not w.fort.inside(z.position)),
+		"all six exterior hives appear on both phones")
+	await sync(772)
 	await _clear_zombies_on_host()
 	w.director.set_process(false)
 	await sync(773)

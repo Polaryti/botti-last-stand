@@ -73,6 +73,7 @@ var phases := false
 var hero := false
 var fort_gate := -1 # Defend the Fort: the gate this one was sent against
 var fort_shortcut := false # and whether it would rather take a breach somewhere else
+var fort_air_goal := Vector3.INF # Thalys siege flyers approach their gate before circling
 var bar_time := 0.0 # seconds left of the health bar shown after a hit
 var puppet := false # on a joined phone: the host decides, and this body only shows it
 var net_id := -1
@@ -548,6 +549,8 @@ func _set_enabled(on: bool) -> void:
 
 func spawn(id: String, at: Vector3, minute := 0) -> void:
 	spawn_generation += 1
+	fort_gate = -1
+	fort_air_goal = Vector3.INF
 	type_id = id
 	element = ""
 	haste_left = 0.0
@@ -2149,7 +2152,7 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 	if _special_think(dist):
 		return
 	_marching = false
-	_on_duty = world.fort != null and not flies and _fort_plan(target, dist)
+	_on_duty = world.fort != null and not flies and not def.get("fixture", false) and _fort_plan(target, dist)
 	if _on_duty:
 		return
 	if _sees:
@@ -2224,7 +2227,10 @@ func _fort_plan(target: Target, dist: float) -> bool:
 	var fort := world.fort
 	var me_inside := fort.inside(position)
 	var they_inside := fort.inside(target.global_position)
-	var they_reachable := not fort.on_wall(target.global_position) and (me_inside == they_inside or fort.any_open())
+	var on_wall := fort.on_wall(target.global_position)
+	if world.map_id == "thalys" and not they_inside:
+		on_wall = target.global_position.y > world.ground_at(target.global_position) + 3.0
+	var they_reachable := not on_wall and (me_inside == they_inside or fort.any_open())
 	if fort.has_lanes():
 		return _lane_plan(target, dist, me_inside, they_inside)
 	if _sees and they_reachable and dist < _sight:
@@ -2243,8 +2249,10 @@ func _fort_plan(target: Target, dist: float) -> bool:
 			_fort_strike(-1, fort.heart_at)
 		return true
 	var front := fort.gate_front(g, position)
-	_fort_goal(front)
-	if Vector2(position.x - front.x, position.z - front.z).length() < 1.6:
+	var to_front := Vector2(position.x - front.x, position.z - front.z).length()
+	_fort_goal(front, 0.6 if world.map_id == "thalys" else 2.0)
+	_marching = world.map_id == "thalys" and to_front > MARCH_UNTIL
+	if to_front < 1.6:
 		_hold = true
 		_fort_strike(g["i"], g["at"])
 	return true
@@ -2579,6 +2587,9 @@ func _physics_process(delta: float) -> void:
 			return
 	if mist_mind:
 		mist_mind.tick(self, target, delta)
+		return
+	if fort_air_goal != Vector3.INF and _approach_gate_in_air(delta):
+		_animate_custom(delta, velocity.length())
 		return
 	if mesenlla_mind and mesenlla_mind.tick(self, target, to, dist, delta):
 		if _custom:
@@ -3005,6 +3016,25 @@ func _tick_hero(target: Target, dist: float, delta: float) -> void:
 
 ## Flyers circle high and dive at you when they have a clear line. Roofs protect you.
 ## After a dive they hang low for a moment, so even a sword gets its chance.
+func _approach_gate_in_air(delta: float) -> bool:
+	var offset := fort_air_goal - position
+	offset.y = 0.0
+	if offset.length_squared() < 64.0:
+		_home = fort_air_goal
+		fort_air_goal = Vector3.INF
+		return false
+	var ahead := position + offset.limit_length(4.0)
+	var height := maxf(world.ground_at(ahead), world.ground_at(position)) + float(def["fly_height"])
+	var course := Vector3(offset.x, 0, offset.z).normalized() * _speed
+	course.y = clampf((height - position.y) * 2.0, -_speed, _speed)
+	if not world.has_line_of_sight(position, position + course * 0.65):
+		course = Vector3.UP * _speed
+	velocity = course
+	position += course * delta
+	rotation.y = lerp_angle(rotation.y, atan2(offset.x, offset.z), minf(delta * 4.0, 1.0))
+	return true
+
+
 func _fly(target: Target, _to: Vector3, dist: float, delta: float) -> void:
 	var high: float = def["fly_height"]
 	_orbit += delta * 1.1

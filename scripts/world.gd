@@ -14,6 +14,8 @@ const LANE_SPAWN_BACK := 4.5 # metres behind a lane's foot, towards its rift, wh
 const LANE_SPAWN_SPREAD := 4.0
 const REACH_EDGE := 5 # metres from the edge of the map that count as out of reach: the forest wall stands there
 var _reach := PackedByteArray() # see in_reach
+var _feast_spawn_bands: Array[Array] = []
+var _feast_spawn_count: Array[PackedInt32Array] = []
 const SHUN_WEIGHT := 12.0 # how much longer a way through shunned ground counts than one round it
 var shunned: Array[Vector3] = [] # circles to keep off: x, z, radius (see shun_ground)
 const PATHS_PER_FRAME := 1
@@ -131,7 +133,7 @@ const WOOD_NEAR_GATE_CLEARANCE := 9.0 # wood by the walls: off the gateway itsel
 ## Where new Fort wood lies: by the walls (6 to 15 m out), in the field (15 to 30 m) or in the woods.
 const WOOD_BANDS := {"near": 0.45, "field": 0.3, "forest": 0.25}
 var tree_spots: Array[Vector3] = []
-var hive_spots: Array[Vector3] = [] # Fontanova: where its beehives grow (MapSpot "hive")
+var hive_spots: Array[Vector3] = [] # Where the map grows its beehives (MapSpot "hive")
 var grotto_rites := {} # Fontanova: the Oracle's Grotto's braziers, sealed door and relic (FontaRites)
 var altar_spots: Array[Dictionary] = [] # Fontanova: the lesser gods' altars, {god, at} (FontaRites)
 var spider_trunks: Array[Dictionary] = [] # Fontanova: tree trunks a spider can cling to, {at, girth, high}
@@ -344,6 +346,8 @@ func setup(game_mode: int) -> void:
 			grid.fine_only = true
 		grid.astar.update()
 		grid.build_far_grid()
+		if map_id == "thalys" and not Net.is_client():
+			_prepare_feast_spawns()
 	prepare_forest_wood()
 	if terrain.has_islands():
 		_mists_look()
@@ -2639,11 +2643,16 @@ func spawn_zombie(id: String, at := Vector3.INF) -> bool:
 	if pool.is_empty():
 		return false
 	# Defend the Fort: each new zombie goes against the gate with the fewest, and rises on its side.
-	var gate := fort.least_pressed_gate(zombies) if fort and not fort.gates.is_empty() else -1
-	if at == Vector3.INF:
-		at = _pick_spawn_point(gate)
-		if at == Vector3.INF and gate >= 0:
-			at = _pick_spawn_point() # nowhere free on that side right now: rise anywhere, and keep the gate
+	var roaming := at == Vector3.INF
+	var feast := map_id == "thalys" and fort != null
+	var gate := fort.least_pressed_gate(zombies) if fort and not fort.gates.is_empty() and (roaming or not feast) else -1
+	if roaming:
+		if feast and gate >= 0:
+			at = _pick_feast_spawn(gate)
+		else:
+			at = _pick_spawn_point(gate)
+			if at == Vector3.INF and gate >= 0:
+				at = _pick_spawn_point() # nowhere free on that side right now: rise anywhere, and keep the gate
 	if at == Vector3.INF:
 		return false
 	var z: Zombie = pool.pop_back()
@@ -2655,6 +2664,8 @@ func spawn_zombie(id: String, at := Vector3.INF) -> bool:
 	if z.is_boss() and director and not _warming and not Net.is_client():
 		director.boss_entrance(id) # every boss enters with its card (Director.BOSS_CARDS)
 	z.fort_gate = gate
+	if feast and roaming and z.flies:
+		z.fort_air_goal = fort.gate_front(fort.gates[gate], at)
 	if fort and fort.has_lanes():
 		z.fort_gate = fort.lane_at(at) # wherever it rose, that lane is its own from now on
 	z.fort_shortcut = randf() < 0.25
@@ -2983,7 +2994,7 @@ func spawn_spider() -> bool:
 	return true
 
 
-## Fontanova: the beehives grow where the map says, once each night.
+## Beehives grow where the map says, once each night.
 func grow_hives() -> int:
 	var grown := 0
 	for at: Vector3 in hive_spots:
@@ -3046,6 +3057,81 @@ func raise_for(z: Zombie) -> void:
 func banner(text: String, seconds: float) -> void:
 	if director:
 		director.show_banner(text, seconds)
+
+
+## Build a connected exterior spawn table. Each gate has three distance bands so its entire
+## approach gets used over a siege, from the foothills to the outer coast.
+func _prepare_feast_spawns() -> void:
+	var fronts: Array[Vector3] = []
+	for gate: Dictionary in fort.gates:
+		var anchor: Vector3 = gate["at"]
+		var front := fort.gate_front(gate, anchor + (gate["dir"] as Vector3))
+		fronts.append(front)
+		_feast_spawn_bands.append([PackedVector3Array(), PackedVector3Array(), PackedVector3Array()])
+		_feast_spawn_count.append(PackedInt32Array([0, 0, 0]))
+	var exterior := grid.reach_from(fronts, func(cell: Vector2i) -> bool:
+		var at := grid.to_world(cell)
+		return not fort.inside(at) and terrain.is_walkable(at.x, at.z))
+	for row in range(2, grid.size - 2, 3):
+		for column in range(2, grid.size - 2, 3):
+			var cell := Vector2i(column, row)
+			if exterior[row * grid.size + column] == 0:
+				continue
+			var at := grid.to_world(cell)
+			var ground := ground_at(at)
+			if ground < 0.65 or terrain.in_water(at.x, at.z) or fort.outside_by(at) < 9.0:
+				continue
+			var gate := -1
+			var gap := INF
+			for i in fronts.size():
+				var offset := at - Vector3(fronts[i].x, 0, fronts[i].z)
+				if offset.dot(fort.gates[i]["dir"]) >= 0.0 and offset.length() < gap:
+					gate = i
+					gap = offset.length()
+			if gate < 0 or gap < 15.0:
+				continue
+			var band := 0 if gap < 33.0 else 1 if gap < 52.0 else 2
+			_feast_spawn_bands[gate][band].append(at)
+
+
+func _pick_feast_spawn(gate: int) -> Vector3:
+	var counts := _feast_spawn_count[gate]
+	var order := [0, 1, 2]
+	order.sort_custom(func(a: int, b: int) -> bool: return counts[a] < counts[b])
+	for band: int in order:
+		var sites: PackedVector3Array = _feast_spawn_bands[gate][band]
+		if sites.is_empty():
+			continue
+		var best := Vector3.INF
+		var best_score := -INF
+		for i in mini(sites.size(), 36):
+			var at: Vector3 = sites[randi() % sites.size()]
+			if not grid.is_free(grid.to_cell(at)) or storm_at(at) != null:
+				continue
+			var score := 0.0
+			var player_gap := INF
+			for pl: Target in players:
+				if not pl.dead:
+					var offset := at - pl.global_position
+					offset.y = 0.0
+					player_gap = minf(player_gap, offset.length())
+					if offset.length_squared() < 36.0 * 36.0 and offset.normalized().dot(pl.look_direction()) > 0.4:
+						score -= 20.0
+			if player_gap < 15.0:
+				continue
+			var crowd_gap := 24.0
+			for z: Zombie in zombies:
+				if z.is_alive():
+					crowd_gap = minf(crowd_gap, Vector2(at.x - z.position.x, at.z - z.position.z).length())
+			score += crowd_gap + randf_range(0.0, 6.0)
+			if crowd_gap > 3.0 and score > best_score:
+				best = at
+				best_score = score
+		if best != Vector3.INF:
+			counts[band] += 1
+			_feast_spawn_count[gate] = counts
+			return best
+	return Vector3.INF
 
 
 ## Out of sight and far from every player, at the edge of what they can hear. The map is big,

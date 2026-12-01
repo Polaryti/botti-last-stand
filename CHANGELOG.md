@@ -2,6 +2,10 @@
 
 ## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
 
+### Thalys siege and apiaries
+- Attackers now rise across the island and split between the Orchard, Vine, and Hearth gates. Siege flyers approach their assigned gate before circling.
+- Rebuilt the firing-gallery stairs along the walls and added coloured mosaic approaches to the Cornucopia. Three exterior apiaries offer six live hives with Honey and Royal Jelly.
+
 ### Thalys polish
 - Pipburst splits open and scatters its seeds. Ovenback buckles, lands on its side and goes cold. Pepperwing's wings falter as it falls to the ground.
 - Grounded the market stalls, hearth kilns and quay landing. Repositioned overlapping gardens and lamps, attached the pyramid's galleries and banners, and rebuilt the Golden Cornucopia's fruit spill.

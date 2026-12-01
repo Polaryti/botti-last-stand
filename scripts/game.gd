@@ -482,7 +482,7 @@ const BASTION_POOLS := {"woods_child": 26, "bear": 6, "mist_bear": 3, "eagle": 6
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
-	"polemarch": 1, "pelagros": 1}
+	"polemarch": 1, "pelagros": 1, "beehive": 6, "mutant_bee": 14}
 
 
 func zombie_pool_plan() -> Dictionary:

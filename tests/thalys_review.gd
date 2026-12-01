@@ -57,30 +57,55 @@ func _run() -> void:
 	var player := _world.player
 	player.set_physics_process(false)
 	check(fort.region.size() == 3 and fort.doors.size() == 3, "the pyramid has three faces and three gate complexes")
-	check(fort.has_lanes() and fort.heart_name == "Cornucopia" and fort.heart_hp == Fort.HEART_HP, "lanes lead to a healthy Cornucopia")
-	check(_world.count_type("cult_worshipper") >= 3, "opening attackers spawn without an exposed player")
+	check(not fort.has_lanes() and fort.heart_name == "Cornucopia" and fort.heart_hp == Fort.HEART_HP, "the Cornucopia uses the Fort's distributed siege")
+	check(_world.count_type("cult_worshipper") >= 6, "opening attackers spawn without an exposed player")
+	check(_world.count_type("beehive") == 6 and _world.count_living() == _world.count_type("cult_worshipper"), "six hives grow at match start outside the siege population")
+	var hive: Zombie
+	for z: Zombie in _world.zombies:
+		if z.type_id == "beehive":
+			check(fort.outside_by(z.position) > 4.0 and _world.terrain.is_walkable(z.position.x, z.position.z)
+				and _world.grid.is_free(_world.grid.to_cell(z.position)), "a live hive at %s sits on open ground outside the walls" % z.position)
+			hive = z
+	var pressure := PackedInt32Array([0, 0, 0])
+	for z: Zombie in _world.zombies.duplicate():
+		if z.fort_gate >= 0:
+			pressure[z.fort_gate] += 1
+			var gate := fort.gates[z.fort_gate]
+			var front := fort.gate_front(gate, z.position)
+			check(not _world.grid.path(z.position, front).is_empty(), "opening attacker has a route to its assigned %s gate" % gate["name"])
+			z.release()
+	check(pressure.count(2) == 3, "opening pressure is even at the three gates")
+	for i in 9:
+		director._spawn_roamer()
+	check(_world.count_type("cult_worshipper") == 9, "distributed spawns replenish the island")
+	for counts: PackedInt32Array in _world._feast_spawn_count:
+		check(counts.count(0) == 0, "a replenished gate draws enemies from all three distance bands")
+	for z: Zombie in _world.zombies.duplicate():
+		if z.fort_gate >= 0:
+			z.release()
 	for i in fort.gates.size():
 		var g := fort.gates[i]
-		var way: Array[Vector3] = g["way"]
-		var front := fort.gate_front(g, way[0])
-		check(not _world.grid.route(way[0], front).is_empty(), "%s attackers can reach the gate" % g["name"])
-		fort.hit_gate(g, Fort.GATE_HP, way[0])
+		var anchor: Vector3 = g["at"]
+		var out: Vector3 = g["dir"]
+		var front := fort.gate_front(g, anchor + out)
+		var sites: Array = _world._feast_spawn_bands[i]
+		check(sites.all(func(band: PackedVector3Array) -> bool: return band.size() >= 10), "%s has connected spawn sites in three distance bands" % g["name"])
+		fort.hit_gate(g, Fort.GATE_HP, front)
 		check(not g["closed"] and not _world.grid.route(front, Vector3(5.5, 4, 0)).is_empty(), "%s breach gives access to the heart" % g["name"])
 		fort.repair(i, Fort.GATE_HP)
 		check(g["closed"], "%s gate can be repaired" % g["name"])
+		check(_world.spawn_zombie("cult_worshipper", front + out * 2.4), "a Worshipper approaches %s" % g["name"])
+	await get_tree().create_timer(3.2).timeout
+	for gate: Dictionary in fort.gates:
+		check(float(gate["hp"]) < Fort.GATE_HP, "an attacker reaches and hits the %s gate" % gate["name"])
+		fort.repair(int(gate["i"]), Fort.GATE_HP)
 	for z: Zombie in _world.zombies.duplicate():
-		z.release()
+		if z.type_id != "beehive":
+			z.release()
 	var vine := fort.gates[1]
 	var vine_out: Vector3 = vine["dir"]
-	var vine_front := fort.gate_front(vine, (vine["at"] as Vector3) + vine_out * 12.0)
-	check(_world.spawn_zombie("cult_worshipper", vine_front + vine_out * 2.2), "a Worshipper joins the Vine lane")
-	var marcher: Zombie = _world.zombies.back()
-	marcher._set_goal(vine_front + vine_out * 1.4)
-	await get_tree().create_timer(2.4).timeout
-	check(float(vine["hp"]) < Fort.GATE_HP, "an attacker replaces the old lane waypoint and hits the Vine gate")
-	marcher.release()
-	fort.repair(1, Fort.GATE_HP)
 	if DisplayServer.get_name() != "headless" and _out != "":
+		_world.weather.set_kind(Weather.Kind.CLEAR)
 		_camera = Camera3D.new()
 		_camera.far = 550.0
 		add_child(_camera)
@@ -88,6 +113,19 @@ func _run() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var space := _world.get_world_3d().direct_space_state
+	for i in MapFeast.OUTLINE.size():
+		var a: Vector3 = MapFeast.OUTLINE[i]
+		var end: Vector3 = MapFeast.OUTLINE[(i + 1) % 3]
+		var along := a.direction_to(end)
+		var inward := along.cross(Vector3.UP)
+		var anchor := a.lerp(end, 0.5) + Vector3.UP * MapFeast.COURT
+		for x: float in [12.5, 18.0, 23.3]:
+			var at := anchor + along * x + inward * 7.7
+			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 5.2, at - Vector3.UP, 1)
+			var hit := space.intersect_ray(ray)
+			var expected := MapFeast.COURT + inverse_lerp(23.8, 11.9, x) * 4.75
+			check(not hit.is_empty() and absf((hit.get("position", Vector3.ZERO) as Vector3).y - expected) < 0.55,
+				"%s stair has a clear walking surface at %.1f m" % [MapFeast.GATE_NAMES[i], x])
 	for sample: Array in [[Vector3(-5, 6, -1.8), Vector3(5, 6, -1.8)], [Vector3(0, 5.55, 7), Vector3(0, 5.55, -5)], [Vector3(-5, 8.4, -3.6), Vector3(5, 8.4, -3.6)]]:
 		var ray := PhysicsRayQueryParameters3D.create(sample[0], sample[1], 1)
 		var hit := space.intersect_ray(ray)
@@ -110,6 +148,13 @@ func _run() -> void:
 	await shot("court", Vector3(3.5, 7.6, 13.5), Vector3(0, 8.3, -1), 65.0)
 	await shot("orchard", Vector3(-19, 9.5, -57), Vector3(-3, 9, -23), 65.0)
 	await shot("pyramid", Vector3(58, 37, 59), Vector3(0, 9, 0), 66.0)
+	await shot("stair", Vector3(10, 7.9, -12), Vector3(18, 7.0, -20), 68.0)
+	await shot("apiary", Vector3(-21, _world.ground_at(Vector3(-21, 0, 54)) + 4.5, 54), Vector3(-23, _world.ground_at(Vector3(-23, 0, 45)) + 1.3, 45), 65.0)
+	if hive:
+		hive.take_damage(8.0, Vector3.ZERO, 0.0, hive.centre())
+		check(_world.count_type("mutant_bee") == 2, "disturbing a Thalys hive releases two bees")
+		hive.take_damage(hive.hp + 1.0, Vector3.ZERO, 0.0, hive.centre())
+		check(_world.pickups.any(func(item: Pickup) -> bool: return item.item_id == "royal_jelly"), "a broken Thalys hive gives Royal Jelly")
 	await _harvest_review(player)
 	for z: Zombie in _world.zombies.duplicate():
 		z.release()
@@ -173,6 +218,9 @@ func _harvest_review(player: Player) -> void:
 		director.elapsed = float(ZombieDefs.ALL[id]["from"])
 		director._tick_thalys()
 		check(_world.count_type(id) > 0 and Icons.exists(id), "%s arrives in its own siege wave with a Codex icon" % id)
+	check(_world.zombies.any(func(z: Zombie) -> bool:
+		return z.type_id == "pepperwing" and z.fort_gate >= 0 and z.fort_air_goal != Vector3.INF),
+		"Pepperwing's siege wave starts with a flight path to its gate")
 	for enemy: Zombie in _world.zombies.duplicate():
 		enemy.release()
 	var spots := [Vector3(-4, 4, 12), Vector3(0, 4, 12), Vector3(4, 7.2, 12)]

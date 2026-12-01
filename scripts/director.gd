@@ -159,6 +159,8 @@ func begin(with_zombies: bool) -> void:
 		for i in world.wood_target():
 			world.stock_wood()
 	if running:
+		if world.map_id == "thalys":
+			_grow_map_hives()
 		_spawn_timer = 0.0
 		for i in target_population():
 			_spawn_roamer()
@@ -470,7 +472,7 @@ func _pick_roamer() -> String:
 	return "rift_stalker" if kind == "lantern_wisp" and world.count_type(kind) >= 3 else kind
 
 
-## Three ways in: a ground siege first, long-range priests and flyers as the feast draws near.
+## A ground siege first, then long-range priests and flyers as the feast draws near.
 func _thalys_roamer() -> String:
 	var roll := randf()
 	if elapsed >= float(ZombieDefs.ALL["pepperwing"]["from"]) and roll < 0.13 and world.count_type("pepperwing") < 3:
@@ -628,14 +630,18 @@ var _next_spider := SPIDERS_FROM
 func _tick_fontanova() -> void:
 	if _follows_host:
 		return
-	if not _hives_grown:
-		_hives_grown = true
-		world.grow_hives()
+	_grow_map_hives()
 	if elapsed >= _next_spider:
 		_next_spider = elapsed + SPIDER_EVERY
 		if world.count_type("mutant_spider") < MAX_SPIDERS:
 			world.spawn_spider()
 	_tick_cult()
+
+
+func _grow_map_hives() -> void:
+	if not _hives_grown:
+		_hives_grown = true
+		world.grow_hives()
 
 
 ## The cult of Fontanova by place and time: processions of three Worshippers down from their village
