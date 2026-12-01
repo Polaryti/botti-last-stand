@@ -361,6 +361,10 @@ func _mists() -> void:
 	pl.global_position = Vector3(0 if host else 1, 10.05, 16)
 	pl.hp = 100.0
 	pl.guard_left = 0.0
+	# Observe damage directly so passive healing on the joined phone cannot mask a hit.
+	var hits: Array[float] = []
+	var record_hit := func(amount: float, _source: String) -> void: hits.append(amount)
+	pl.damaged.connect(record_hit)
 	await wait(0.5)
 	await sync(15)
 	if host:
@@ -372,10 +376,10 @@ func _mists() -> void:
 	if host:
 		MistSeal.cast(w.zombies.back(), Vector3(0, 10.05, 16), 3.0, 1.5, 10.0)
 	await until(func() -> bool: return not w.mist_seals.is_empty(), 3.0)
-	ok(not w.mist_seals.is_empty() and pl.hp == 100.0, "mist warning appears before damage on both phones")
+	ok(not w.mist_seals.is_empty() and hits.is_empty(), "mist warning appears before damage on both phones")
 	await sync(17)
-	await until(func() -> bool: return pl.hp < 100.0, 3.0)
-	ok(pl.hp == 90.0 and pl.slowed_left > 0.0, "each phone receives exactly one mist hit and slow")
+	await until(func() -> bool: return not hits.is_empty(), 3.0)
+	ok(hits == [10.0] and pl.slowed_left > 0.0, "each phone receives exactly one mist hit and slow")
 	await until(func() -> bool: return w.mist_seals.is_empty(), 3.0)
 	await sync(18)
 	if not host:
@@ -398,16 +402,17 @@ func _mists() -> void:
 	if host: Net.start_mist_storm(0)
 	await until(func() -> bool: return w.mist_storm != null and not w.mist_storm.finale, 4.0)
 	ok(w.mist_storm != null, "Mist Storm warning replicates to both phones")
-	var storm_hp := pl.hp
+	hits.clear()
 	await wait(0.25)
-	ok(pl.hp == storm_hp, "network storm warning is damage-free")
+	ok(hits.is_empty(), "network storm warning is damage-free")
 	w.mist_storm.elapsed = MistStorm.WARNING
 	await wait(0.7)
-	ok(pl.hp < storm_hp and pl.hp > storm_hp - 7.0, "network storm applies damage once to each locally owned player")
+	ok(hits.size() == 1 and hits[0] > 0.0 and hits[0] < 7.0, "network storm applies damage once to each locally owned player")
 	pl.position = Vector3(0, 40.1, -122)
-	storm_hp = pl.hp
+	hits.clear()
 	await wait(0.7)
-	ok(pl.hp == storm_hp, "leaving the storm island stops its damage on both phones")
+	ok(hits.is_empty(), "leaving the storm island stops its damage on both phones")
+	pl.damaged.disconnect(record_hit)
 	await sync(20)
 	pl.guard_left = 0.0
 	pl.dome_left = 0.0
