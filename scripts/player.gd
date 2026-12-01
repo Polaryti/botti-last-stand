@@ -1777,10 +1777,10 @@ func _award_match_xp(elapsed: float, include_survival := true) -> void:
 	_shared_xp_paid += shared
 	_combat_xp_paid += personal + shared
 	if earned + personal + shared > 0:
-		add_xp(earned + personal + shared)
+		add_xp(earned + personal + shared, not include_survival and personal > 0)
 
 
-func add_xp(n: int) -> void:
+func add_xp(n: int, combat_guard := true) -> void:
 	if level >= ClassDefs.MAX_LEVEL:
 		return
 	xp += n
@@ -1789,7 +1789,9 @@ func add_xp(n: int) -> void:
 		level += 1
 		points += 1
 		level_flash = 1.0
-		guard_left = maxf(guard_left, LEVEL_UP_GUARD)
+		# A kill can grant breathing room. A timer or a teammate's kill cannot interrupt incoming damage.
+		if combat_guard:
+			guard_left = maxf(guard_left, LEVEL_UP_GUARD)
 		sfx("level", -2.0)
 		# Everyone sees someone grow stronger: a golden ring, and motes rising around them.
 		world.fx_ring(global_position, 3.4, LEVEL_GOLD)

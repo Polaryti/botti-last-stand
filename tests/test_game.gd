@@ -4879,6 +4879,7 @@ func test_progression_mastery() -> void:
 		pl._survival_xp_paid = 0
 		pl._combat_xp_paid = 0
 		pl._combat_xp_waiting = 0.0
+		pl.guard_left = 0.0
 		var reached := Vector2i.ZERO
 		for second in range(1, 601):
 			w.director.elapsed = float(second)
@@ -4892,6 +4893,8 @@ func test_progression_mastery() -> void:
 				break
 		var pace := "no kills" if seconds_per_kill == 0 else "one kill every %d s" % seconds_per_kill
 		ok(reached == gate[seconds_per_kill], "consistent progression with %s: %s" % [pace, reached])
+		if seconds_per_kill == 0:
+			ok(pl.guard_left == 0.0, "passive progression does not block incoming damage")
 	ok(ClosingFog.TOTAL > float(gate[20].y), "All vs All leaves time to play the endgame")
 	for cls: String in ClassDefs.ALL:
 		for spec: Dictionary in AbilityData.tree(cls)["specs"]:
