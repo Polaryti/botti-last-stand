@@ -88,7 +88,9 @@ func _layout() -> void:
 		"zoom": {"pos": Vector2(right - 208, bottom - 260), "r": 50.0},
 		# Up with the menu buttons, away from the thumb's fighting buttons.
 		"drop": {"pos": Vector2(right - (316 if Game.mode == Game.Mode.SANDBOX else 228), 46), "r": 38.0},
-		"take": {"pos": Vector2(s.x * 0.5, s.y * 0.68), "r": 62.0},
+		"take": {"pos": Vector2(s.x * 0.5, s.y * 0.68), "r": 52.0},
+		"keep_trial": {"pos": Vector2(s.x * 0.5 + 58, s.y * 0.56), "r": 42.0},
+		"return_trial": {"pos": Vector2(s.x * 0.5 - 58, s.y * 0.56), "r": 42.0},
 		"pause": {"pos": Vector2(right - 28, 46), "r": 32.0},
 		"tree": {"pos": Vector2(right - 124, 52), "r": 46.0},
 		"sandbox": {"pos": Vector2(right - 228, 46), "r": 38.0},
@@ -105,7 +107,11 @@ func _button_visible(id: String) -> bool:
 		return false
 	match id:
 		"take":
-			return player.nearby_weapon != null
+			return player.trial_weapon == "" and is_instance_valid(player.nearby_weapon)
+		"keep_trial":
+			return player.trial_weapon != "" and (WeaponDefs.own_ammo(player.trial_weapon) <= 0 or player._trial_ammo > 0)
+		"return_trial":
+			return player.trial_weapon != ""
 		"zoom":
 			return player.weapon_def().has("zoom_fov")
 		"bayonet":
@@ -180,7 +186,9 @@ func _touch_down(index: int, at: Vector2) -> void:
 			"drop": _drop_held = 0.0
 			"bayonet": player.use_bayonet()
 			"zoom": player.toggle_zoom()
-			"take": player.take_nearby_weapon()
+			"take": player.try_nearby_weapon()
+			"keep_trial": player.finish_weapon_trial(true)
+			"return_trial": player.finish_weapon_trial(false)
 			"pause": pause_requested.emit()
 			"tree": tree_requested.emit()
 			"sandbox": sandbox_requested.emit()
@@ -420,6 +428,8 @@ func _draw() -> void:
 	_draw_controls()
 	if player.toast_time > 0.0:
 		_centered(player.toast, Vector2(centre.x, s.y * 0.38), HUD_TOAST, Color(UiTheme.MOSS if "DODGE" in player.toast else (UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE), minf(1.0, player.toast_time * 2.0)))
+	if player.support_left > 0.0:
+		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
 		draw_boss_card(self, title, s, director.boss_card, Director.BOSS_CARD_TIME - director.boss_card_time, director.boss_card_time)
 	elif director and director.banner_time > 0.0:
@@ -1044,7 +1054,10 @@ func _draw_weapon(s: Vector2) -> void:
 	var name_text := str(d["name"])
 	var extra := ""
 	var extra_col := UiTheme.BONE
-	if d["kind"] == WeaponDefs.Kind.SPELL:
+	if player.trial_weapon != "":
+		extra = "%d tries · %ds" % [player.trial_uses, ceili(player.trial_left)] if player.trial_uses > 0 else "%ds to decide" % ceili(player.trial_left)
+		extra_col = UiTheme.EMBER
+	elif d["kind"] == WeaponDefs.Kind.SPELL:
 		extra = "%d mana" % int(player.mana)
 		extra_col = UiTheme.MIST
 	elif player.has_burst():
@@ -1147,8 +1160,11 @@ func _draw_controls() -> void:
 			draw_arc(pos, r - 4.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(_drop_held / DROP_HOLD, 0.0, 1.0), 32, UiTheme.EMBER, 7.0)
 		if id == "drop":
 			_centered("Hold to drop", pos + Vector2(0, r + 14), HUD_SMALL, UiTheme.BONE)
-		if id == "take" and player.nearby_weapon:
-			_chip(player.nearby_weapon.display_name(), "grab", UiTheme.BONE, pos + Vector2(0, -r - 18 - CHIP_H), true)
+		if id == "take" and is_instance_valid(player.nearby_weapon):
+			var verb := "Try" if player.can_trial(player.nearby_weapon) else "Take"
+			_chip("%s %s" % [verb, player.nearby_weapon.display_name()], "grab", UiTheme.BONE, pos + Vector2(0, -r - 18 - CHIP_H), true)
+		elif id == "keep_trial" or id == "return_trial":
+			_centered("Keep" if id == "keep_trial" else "Put back", pos + Vector2(0, r + 14), HUD_SMALL, UiTheme.BONE)
 		if id == "art" and player.class_id == "cartographer" and CartographerKit.would_stand_alone(player):
 			_centered("Too far to link", pos + Vector2(0, -r - 14), HUD_SMALL, UNLINKED.lightened(0.3))
 		elif id == "art" and player.class_id == "ferryman" and player.spec_id in ["tollkeeper", "psychopomp"]:
@@ -1194,7 +1210,8 @@ func _draw_controls() -> void:
 		if id == "tree":
 			# Always marked out from the other buttons, with the level under it.
 			draw_arc(pos, r + 2.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.9), 3.0)
-			_centered("Skills  Lv %d" % player.level, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.points > 0 else UiTheme.BONE)
+			var skills := "Choose style" if player.can_choose_match_style() else "Skills  Lv %d" % player.level
+			_centered(skills, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.points > 0 or player.can_choose_match_style() else UiTheme.BONE)
 			if player.points > 0:
 				_draw_points_badge(pos + Vector2(r * 0.74, -r * 0.62), player.points)
 
@@ -1223,7 +1240,8 @@ func _button_glyph(id: String) -> String:
 		"switch": return "swap"
 		"drop": return "let_go"
 		"zoom": return "eye"
-		"take": return "grab"
+		"take", "keep_trial": return "grab"
+		"return_trial": return "swap"
 		"pause": return "pause"
 		"tree": return "tree"
 		"sandbox": return "gear"

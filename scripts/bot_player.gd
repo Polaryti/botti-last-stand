@@ -214,6 +214,8 @@ func _live(delta: float) -> void:
 
 ## Each level brings a choice, as for a person: one of the options on its path, its branch included.
 func _spend_points() -> void:
+	if pawn.can_choose_match_style():
+		pawn.choose_match_style(randi_range(0, 1))
 	var tries := 0
 	while pawn.points > 0 and tries < 12:
 		tries += 1

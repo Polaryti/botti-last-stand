@@ -2,6 +2,12 @@
 
 ## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
 
+### Fighting styles, weapon trials and co-op support
+- Choose a fighting style in Skills at level 5. Each class gets two ways to build around its existing actions for the rest of the match.
+- Try spare weapons in combat for up to three attacks. Keep the weapon or put it back and return to your original loadout.
+- Enemies stagger their attack starts around each player. Enemy shots have a wind-up, and players get a brief recovery after stuns, roots, freezes and pulls.
+- Co-op credits control assists, interrupted attacks and saves. Support earns profession mastery alongside the match results.
+
 ### Encounters and balance
 - Graphics quality no longer changes enemy numbers. Difficulty, map, match time and party size set the pressure.
 - Port Vael redirects roaming enemies toward players who go too long without a reachable threat. Walkers keep pursuing around village walls and can vault low obstacles. The Kraken braces one arm and sweeps a marked arc with the other.

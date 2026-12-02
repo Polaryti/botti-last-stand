@@ -1079,6 +1079,59 @@ func _coop() -> void:
 		ok(snake.hp == 60, "profession healing reaches the other phone's summon once")
 		w.remove_ally(snake)
 	await sync(47)
+	# The joined player tries a weapon and keeps their original loadout. Simultaneously, an
+	# interrupt and a kill are credited to the distinct players whose actions enabled them.
+	if host:
+		w.spawn_pickup_at(grove + Vector3.LEFT * 2.15, Pickup.Kind.WEAPON, "bow", 6)
+		w.spawn_zombie("normal", grove + Vector3.BACK * 6.0)
+		var enemy := w.zombies[-1]
+		enemy.set_physics_process(false)
+		w.start_attack(enemy, pl, false)
+		enemy._attack_hit_pending = true
+	else:
+		pl.slots = ["dagger", "sword"]
+		pl.current = 0
+		pl._equip()
+	await sync(48)
+	await wait(0.45)
+	if not host:
+		var reserved := pl.slots.duplicate()
+		pl.try_nearby_weapon()
+		await until(func() -> bool: return pl.trial_weapon == "bow", 3.0)
+		ok(pl.trial_weapon == "bow" and pl.slots == reserved, "the host authorizes the client's weapon trial and the old loadout stays reserved")
+		pl.finish_weapon_trial(false)
+		ok(pl.trial_weapon == "" and pl.slots == reserved, "the client can put the trial weapon back")
+		w.zombies[-1].freeze(4.0)
+	await sync(49)
+	await wait(0.35)
+	if host:
+		ok(w.zombies[-1]._frozen > 0.0 and not w.zombies[-1]._attack_hit_pending, "the client's freeze breaks the attack aimed at the host")
+		var enemy := w.zombies[-1]
+		enemy.take_damage(9999.0, Vector3.ZERO, 0.0, enemy.centre())
+	await sync(50)
+	await wait(0.35)
+	if host:
+		ok(pl.kills == 1 and pl.support_message.begins_with("Kill assisted by"), "the host gets the finishing blow and sees who helped")
+	else:
+		ok(pl.support_counts[Net.Support.ASSIST] == 1 and pl.support_counts[Net.Support.INTERRUPT] == 1, "the client earns an assist and an interrupt separately")
+	# Shield cover saves the client from a hit that would otherwise be fatal.
+	if host:
+		pl.mods["cover"] = 0.5
+		pl.mods["cover_radius"] = 8.0
+		pl.hp = pl.max_hp()
+	await sync(51)
+	await wait(0.55)
+	if not host:
+		pl.guard_left = 0.0
+		pl.ward_hp = 0.0
+		pl.hp = 25.0
+		pl.hurt(35.0, pl.global_position + Vector3.FORWARD)
+		ok(not pl.dead, "Guardian cover leaves the victim standing")
+	await sync(52)
+	await wait(0.4)
+	if host:
+		ok(pl.support_counts[Net.Support.SAVE] == 1, "the Guardian gets a save for preventing a fatal hit")
+		pl.mods["cover"] = 0.0
 	# Everyone down ends the night for everyone.
 	if host:
 		print("  check at ", Time.get_ticks_msec(), " fps=", Engine.get_frames_per_second())
@@ -1089,6 +1142,8 @@ func _coop() -> void:
 	await wait(1.5)
 	await sync(19)
 	ok(m._run_over, "when everyone has fallen, the game ends on this phone")
+	var mastery_id := pl.spec_id if pl.spec_id != "" else pl.class_id
+	ok(int(Game.support_mastery.get(mastery_id, 0)) == (1 if host else 2), "the match banks support mastery separately from kills")
 	await snap("over")
 
 

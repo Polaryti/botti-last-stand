@@ -2297,6 +2297,14 @@ func _on_net_over(title: String, line: String, reached_dawn: bool) -> void:
 			Game.note_vael_night()
 	if won:
 		Game.note_beyond_win()
+	if not Net.pvp():
+		var p := world.player
+		var credit: int = p.support_counts[0] + p.support_counts[1] + p.support_counts[2]
+		line += "\nSupport · %d assists · %d interrupts · %d saves" % p.support_counts
+		if credit > 0:
+			var id := p.spec_id if p.spec_id != "" else p.class_id
+			var total := Game.award_support_mastery(id, credit)
+			_rewards.append({"text": "+%d support mastery for %s (%d total)" % [credit, _character_name(p), total]})
 	line += _earned_line(Game.award_doubloons(world.director.elapsed, world.player.kills, won, not Net.pvp() and Net.humans() > 1))
 	line += _board_line(world.director.elapsed, world.player.kills, won)
 	close_tree()

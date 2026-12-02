@@ -136,6 +136,12 @@ var _think := 0.0
 var _attack_cd := 0.0
 var _attack_left := 0.0
 var _attack_hit_pending := false
+var _attack_ranged := false
+var _attack_shot_at := Vector3.ZERO
+var attack_target: Target
+var effect_owner := 0
+var control_marks := {}
+var _interrupt_credited := false
 var _groan_cd := 0.0
 var _flash := 0.0
 var _dying := 0.0
@@ -590,6 +596,11 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_sight = def["sight"]
 	_roam_speed = def["roam_speed"]
 	flies = def.get("flies", false)
+	_attack_ranged = false
+	attack_target = null
+	effect_owner = 0
+	control_marks.clear()
+	_interrupt_credited = false
 	vael_roamer = false
 	phases = def.get("phases", false)
 	hero = def.get("hero", false)
@@ -1315,6 +1326,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 	if Net.is_host():
 		Net.gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
 	if hp <= 0.0:
+		credit_interrupt(last_hitter)
+		_cancel_windup()
 		death_flags = (DEATH_BURN if burn_time > 0.0 or dot == "fire" else 0) | (DEATH_POISON if poison_left > 0.0 else 0) | (DEATH_ALLY if ally_strike else 0)
 		_die()
 		return
@@ -1440,6 +1453,40 @@ func _show_awake() -> void:
 		world.sfx_at("gargoyle", position, -2.0)
 
 
+func note_control(seconds: float) -> void:
+	if not Net.is_host() or Net.pvp() or seconds <= 0.0:
+		return
+	var by := _controller()
+	if by > 0:
+		control_marks[by] = maxf(float(control_marks.get(by, 0.0)), world.now + clampf(seconds + 2.0, 2.0, 8.0))
+
+
+func _controller() -> int:
+	if effect_owner > 0:
+		return effect_owner
+	var actor := world.acting()
+	return actor.net_id() if actor else 0
+
+
+func credit_interrupt(by: int) -> void:
+	if not Net.is_host() or Net.pvp() or _interrupt_credited or not is_warning() or not is_instance_valid(attack_target) or attack_target.dead:
+		return
+	var protected := world.peer_of(attack_target)
+	if protected <= 0 or by <= 0 or protected == by:
+		return
+	_interrupt_credited = true
+	Net.credit_support(Net.Support.INTERRUPT, by, protected)
+
+
+func _cancel_windup() -> void:
+	if mesenlla_warning or (mist_mind and mist_mind.is_warning()):
+		MistSeal.break_from(world, net_id)
+	if mist_mind:
+		mist_mind.cancel_attack()
+	_windup = 0.0
+	_dive = 0.0
+
+
 ## Caught off guard: whatever blow it was winding up comes to nothing, and it cannot start another for
 ## a moment. It still moves and sees. (A Thief appearing in front of it with a blade, for one.)
 func flinch(seconds: float) -> void:
@@ -1449,6 +1496,9 @@ func flinch(seconds: float) -> void:
 	if puppet:
 		Net.effect_zombie(self, Effect.FLINCH, seconds)
 		return
+	credit_interrupt(_controller())
+	note_control(seconds)
+	_cancel_windup()
 	if mesenlla_mind:
 		mesenlla_mind.interrupt(self)
 	_attack_left = 0.0
@@ -1466,6 +1516,12 @@ func break_rite() -> void:
 		return
 	if not is_warning():
 		return
+	credit_interrupt(_controller())
+	note_control(1.0)
+	_attack_hit_pending = false
+	_attack_left = 0.0
+	if mist_mind:
+		mist_mind.cancel_attack()
 	if mesenlla_mind:
 		mesenlla_mind.interrupt(self)
 	mesenlla_warning = false
@@ -1493,6 +1549,9 @@ func stun(seconds: float) -> void:
 		return
 	if is_miniboss():
 		seconds *= 0.5
+	credit_interrupt(_controller())
+	note_control(seconds)
+	_cancel_windup()
 	if dormant:
 		_wake()
 	if mesenlla_mind:
@@ -1532,6 +1591,7 @@ func slow(seconds: float) -> void:
 	if puppet:
 		Net.effect_zombie(self, Effect.SLOW, seconds)
 		return
+	note_control(seconds)
 	_slow = maxf(_slow, seconds)
 
 
@@ -1686,6 +1746,9 @@ func root(seconds: float, pinned := false) -> void:
 		return
 	if world.now < _root_again and not pinned:
 		return
+	note_control(seconds)
+	if mesenlla_mind and mesenlla_mind.phase in ["charge", "leap"]:
+		credit_interrupt(_controller())
 	root_left = maxf(root_left, seconds)
 	if not pinned:
 		_root_again = world.now + PowerDefs.ANTLER_AGAIN
@@ -1889,7 +1952,7 @@ func soak(seconds: float) -> void:
 
 ## True while this flyer is about to come down on someone.
 func is_warning() -> bool:
-	return net_warning if puppet else (_windup > 0.0 or _dive > 0.0 or mesenlla_warning)
+	return net_warning if puppet else (_attack_hit_pending or _windup > 0.0 or _dive > 0.0 or mesenlla_warning or (mist_mind and mist_mind.is_warning()))
 
 
 func anim_speed() -> float:
@@ -2339,6 +2402,8 @@ func _fort_strike(gate: int, at: Vector3) -> void:
 	if _attack_cd > 0.0 or _attack_left > 0.0:
 		return
 	_attack_aim = at
+	attack_target = null
+	_attack_hit_pending = false
 	_attack_cd = _attack_interval()
 	_attack_left = ATTACK_TIME
 	_current_anim = ""
@@ -2533,6 +2598,8 @@ func _physics_process(delta: float) -> void:
 	delta = _tick_time
 	_tick_time = 0.0
 	var target := world.nearest_target(position)
+	if is_warning() and is_instance_valid(attack_target) and not attack_target.dead and not is_boss():
+		target = attack_target
 	if target == null:
 		return
 	var to := target.global_position - position
@@ -2614,10 +2681,19 @@ func _physics_process(delta: float) -> void:
 	if fort_air_goal != Vector3.INF and _approach_gate_in_air(delta):
 		_animate_custom(delta, velocity.length())
 		return
-	if mesenlla_mind and mesenlla_mind.tick(self, target, to, dist, delta):
-		if _custom:
-			_animate_custom(delta, velocity.length())
-		return
+	if mesenlla_mind:
+		var warning := mesenlla_warning
+		# An animation or attack already underway owns its timing. Idle enemies can reposition
+		# through the regular movement path while another creature has the opening.
+		var can_tick := mesenlla_mind.phase != "" or warning or (not _attack_hit_pending and world.attack_open(self, target))
+		if can_tick:
+			var busy := mesenlla_mind.tick(self, target, to, dist, delta)
+			if not warning and mesenlla_warning:
+				world.start_attack(self, target, true)
+			if busy:
+				if _custom:
+					_animate_custom(delta, velocity.length())
+				return
 	if flies:
 		_fly(target, to, dist, delta)
 		if mesenlla_mind:
@@ -3111,7 +3187,8 @@ func _fly(target: Target, _to: Vector3, dist: float, delta: float) -> void:
 		if world.map_id == "bastion" and world.fort and (type_id == "eagle" or type_id == "mist_eagle") and not _sees:
 			ground = world.fort.heart_at
 		aim = ground + Vector3(cos(_orbit) * 6.0, high, sin(_orbit) * 6.0)
-		if _clear and _special_cd <= 0.0 and dist < _sight and (_statue or world.take_dive_turn()):
+		if _clear and _special_cd <= 0.0 and dist < _sight and world.attack_open(self, target) and (type_id != "crow" or world.take_dive_turn()):
+			world.start_attack(self, target, true)
 			_windup = DIVE_WARNING
 			world.sfx_at("crow" if type_id == "crow" else "eagle_cry" if type_id.ends_with("eagle") else "wyvern_roar" if type_id.ends_with("wyvern") else "gargoyle", position, 0.0)
 	var dir := aim - position
@@ -3182,7 +3259,7 @@ func _desired_speed() -> float:
 	return _roam_speed * mult
 
 
-func _move(_target: Target, to: Vector3, dist: float, delta: float) -> void:
+func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 	if world.portals and not flies:
 		_gate_wait -= delta
 		if _gate_wait <= 0.0:
@@ -3218,9 +3295,16 @@ func _move(_target: Target, to: Vector3, dist: float, delta: float) -> void:
 				dir.y = 0.0
 				dir = dir.normalized()
 		elif _direct:
-			if dist > _melee_reach() * 0.7:
-				# Spreading out to surround you is for open ground. On a bridge there is only the one way.
-				var spread := 0.0 if world.terrain.has_islands() and world.terrain.near_deck(position.x, position.z) else 1.0
+			# Spread out on open ground. A bridge only has one way across.
+			var bridge := world.terrain.has_islands() and world.terrain.near_deck(position.x, position.z)
+			if not bridge and dist > 0.5 and dist < 4.0 and not world.attack_open(self, target):
+				var tangent := to.cross(Vector3.UP).normalized()
+				var side := tangent if _flank.dot(tangent) >= 0.0 else -tangent
+				var step := position + side * 0.85
+				if world.terrain.is_walkable(step.x, step.z) and world.grid.is_free(world.grid.to_cell(step)):
+					dir = side * 0.55
+			if dir == Vector3.ZERO and dist > _melee_reach() * 0.7:
+				var spread := 0.0 if bridge else 1.0
 				var approach := to + _flank * clampf(dist - 2.5, 0.0, 4.0) * spread
 				if world.vael_sites and not world.grid.line_is_open(position, position + approach):
 					approach = to # take the doorway or the ramp straight on
@@ -3287,7 +3371,10 @@ func _face(to: Vector3, dist: float, dir: Vector3, delta: float) -> void:
 	var look := Vector3.ZERO
 	var rate := 9.0
 	if _attack_left > 0.0:
-		look = _attack_aim - position if _attack_aim != Vector3.INF and _on_duty else to
+		if _attack_ranged and _attack_hit_pending:
+			look = _attack_shot_at - position
+		else:
+			look = _attack_aim - position if _attack_aim != Vector3.INF and _on_duty else to
 	elif _on_duty:
 		if _hold and _duty_face != Vector3.INF:
 			look = _duty_face - position
@@ -3309,50 +3396,65 @@ func _combat(target: Target, dist: float, delta: float) -> void:
 		_attack_left -= delta
 		if _attack_hit_pending and _attack_left <= ATTACK_TIME * 0.5:
 			_attack_hit_pending = false
-			var again := target.global_position - position
-			again.y = 0.0
-			if again.length() < _melee_reach() + 0.5 and absf(target.position.y - position.y) < 2.4:
-				if _damage > 0.0:
-					target.hurt(_melee_damage(), position, self)
-					if type_id == "hero_heavy" and hero_minute >= 4 and target is Player:
-						(target as Player).velocity += (target.global_position - position).normalized() * 5.0
+			_release_attack()
 		return
 	if _attack_cd > 0.0 or not _sees or _damage <= 0.0:
 		return
-	if _attack_style() == "ranged" and dist > 4.0:
-		# Up a stronghold's lane they do not stop to shoot at anyone further off than the next few steps.
-		if dist < _ranged_reach():
-			_attack_aim = Vector3.INF
-			_attack_cd = 2.4 if _caster else maxf(1.5, _attack_interval())
-			if hero and hero_minute >= 4:
-				_attack_cd *= 0.7
-			_attack_left = ATTACK_TIME
-			_current_anim = ""
-			var aim := target.eye_position() + Vector3.DOWN * 0.35
-			var from := position + Vector3.UP * height * 0.75
-			if _caster:
-				_play("Spellcast_Shoot", 1.3, 0.1)
-				world.spawn_fireball(from, aim, _damage, display_name())
-				if type_id == "hero_magician" and hero_minute >= 4:
-					world.spawn_fireball(from + Vector3.UP * 0.4, aim, _damage, display_name())
-			else:
-				_play("2H_Ranged_Shoot", 1.3, 0.1)
-				var fire_tip := type_id == "hero_ranger" and hero_minute >= 4
-				var reach := float(WeaponDefs.ALL[weapon_id]["range"])
-				world.spawn_enemy_arrow(from, aim, _armed_damage, reach, fire_tip, display_name())
-				if type_id == "hero_ranger" and hero_minute >= 7:
-					world.spawn_enemy_arrow(from, aim + Vector3(1.2, 0, 0), _armed_damage, reach, fire_tip, display_name())
+	var ranged := _attack_style() == "ranged" and dist > 4.0
+	if ranged and dist >= _ranged_reach():
 		return
-	if dist < _melee_reach() and absf(target.position.y - position.y) < 2.4:
-		_attack_aim = Vector3.INF
-		_attack_cd = _attack_interval()
-		_attack_left = ATTACK_TIME
-		_attack_hit_pending = true
-		_current_anim = ""
+	if not ranged and (dist >= _melee_reach() or absf(target.position.y - position.y) >= 2.4):
+		return
+	if not world.attack_open(self, target):
+		return
+	world.start_attack(self, target, ranged)
+	_attack_aim = Vector3.INF
+	_attack_ranged = ranged
+	_attack_cd = (2.4 if _caster else maxf(1.5, _attack_interval())) if ranged else _attack_interval()
+	if ranged and hero and hero_minute >= 4:
+		_attack_cd *= 0.7
+	_attack_left = ATTACK_TIME
+	_attack_hit_pending = true
+	_current_anim = ""
+	if ranged:
+		_attack_shot_at = target.eye_position() + Vector3.DOWN * 0.35
+		_play("Spellcast_Shoot" if _caster else "2H_Ranged_Shoot", 1.3, 0.1)
+	else:
 		_play(_blow_anim(), 1.4, 0.1)
 		if type_id in HarvestMind.KINDS:
 			_current_anim = "m_swipe"
-		world.sfx_at(_attack_sound(), position, -8.0)
+	world.sfx_at(_attack_sound(), position, -8.0)
+
+
+func _release_attack() -> void:
+	var target := attack_target
+	attack_target = null
+	if not is_instance_valid(target) or target.dead:
+		return
+	if _attack_ranged:
+		var from := position + Vector3.UP * height * 0.75
+		var aim := _attack_shot_at
+		if not world.has_line_of_sight(from, aim):
+			return
+		if _caster:
+			world.spawn_fireball(from, aim, _damage, display_name())
+			if type_id == "hero_magician" and hero_minute >= 4:
+				world.spawn_fireball(from + Vector3.UP * 0.4, aim, _damage, display_name())
+		elif WeaponDefs.ALL.has(weapon_id):
+			var fire_tip := type_id == "hero_ranger" and hero_minute >= 4
+			var reach := float(WeaponDefs.ALL[weapon_id]["range"])
+			world.spawn_enemy_arrow(from, aim, _armed_damage, reach, fire_tip, display_name())
+			if type_id == "hero_ranger" and hero_minute >= 7:
+				world.spawn_enemy_arrow(from, aim + Vector3(1.2, 0, 0), _armed_damage, reach, fire_tip, display_name())
+		return
+	var gap := target.global_position - position
+	if Vector2(gap.x, gap.z).length() >= _melee_reach() + 0.5 or absf(gap.y) >= 2.4:
+		return
+	if not phases and not world.has_line_of_sight(centre(), target.eye_position()):
+		return
+	target.hurt(_melee_damage(), position, self)
+	if type_id == "hero_heavy" and hero_minute >= 4 and target is Player:
+		(target as Player).velocity += gap.normalized() * 5.0
 
 
 ## Walking straight at someone and getting nowhere: something the grid does not know about is in the way.

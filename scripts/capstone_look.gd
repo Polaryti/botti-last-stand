@@ -31,17 +31,20 @@ var lifespan := 0.44
 var _prop: MeshInstance3D
 
 static func emit(p: Player, effect: String, start: Vector3, end: Vector3) -> void:
-	render(p.world, effect, start, end)
+	render(p.world, effect, start, end, p != p.world.player)
 	if Net.active():
 		Net.capstone_fx(effect, start, end)
 
-static func render(w: World, effect: String, start: Vector3, end: Vector3) -> void:
+static func render(w: World, effect: String, start: Vector3, end: Vector3, allied := false) -> void:
+	if allied and not Net.pvp() and w.player and w.threatened_near(w.player.global_position):
+		w.sfx_here("capstone_" + CUES[effect], start, -12.0)
+		return
 	var fx := CapstoneLook.new()
 	fx.kind = effect
 	fx.from = start
 	fx.to = end
 	w.add_child(fx)
-	w.sfx_at("capstone_" + CUES[effect], start, -6.0)
+	w.sfx_here("capstone_" + CUES[effect], start, -6.0)
 
 func _ready() -> void:
 	_prop = model(kind)

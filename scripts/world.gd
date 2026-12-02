@@ -56,6 +56,11 @@ var _glow_batches := {}
 var _scenery: Array[Array] = [] # [node, where, reach squared]: see add_scenery
 var _storm_inside := false # whether whoever is looking stood in a storm last frame
 var mist_seals: Array[MistSeal] = []
+var _support_save_windows := {} # victim -> next co-op save credit
+var _attack_windows := {} # target -> next opening; host-owned, independent for separated teammates
+var _heavy_attacks := {} # target -> enemy whose special warning is already in progress
+const ATTACK_GAP := 0.48
+const SPECIAL_GAP := 1.12
 var feast_pips: Array[FeastPips] = []
 var stone_chains: Array = [] # each line of stones in the Mists, in order, by the middle of each top
 var mode: int = Game.Mode.MENU
@@ -1376,6 +1381,36 @@ func _player_camera_position() -> Vector3:
 func _physics_process(delta: float) -> void:
 	_path_budget = PATHS_PER_FRAME
 	now += delta
+
+
+func attack_open(source: Zombie, target: Target) -> bool:
+	if source.is_boss() or (not target is Player and not target is Avatar):
+		return true
+	var id := target.get_instance_id()
+	var heavy: Zombie = _heavy_attacks.get(id)
+	if is_instance_valid(heavy) and heavy != source and heavy.attack_target == target and heavy.is_alive() and heavy.is_warning():
+		return false
+	return now >= float(_attack_windows.get(id, 0.0))
+
+
+func start_attack(source: Zombie, target: Target, heavy: bool) -> void:
+	source.attack_target = target
+	source._interrupt_credited = false
+	if target is Player or target is Avatar:
+		var id := target.get_instance_id()
+		_attack_windows[id] = now + (SPECIAL_GAP if heavy else ATTACK_GAP)
+		if heavy:
+			_heavy_attacks[id] = source
+
+
+func threatened_near(at: Vector3) -> bool:
+	for seal: MistSeal in mist_seals:
+		if not seal.struck and seal.position.distance_squared_to(at) <= (seal.radius + 3.0) ** 2.0:
+			return true
+	for z: Zombie in zombies:
+		if z.is_warning() and z.position.distance_squared_to(at) < 64.0:
+			return true
+	return false
 
 
 func take_path_budget() -> bool:
@@ -3371,13 +3406,13 @@ func _open_ground_near_players() -> Vector3:
 
 
 ## throws: for a weapon with its own ammunition, what it still has; -1 for a fresh one.
-func drop_weapon(at: Vector3, id: String, throws := -1) -> void:
+func drop_weapon(at: Vector3, id: String, throws := -1, arrows := 0) -> void:
 	# A class's own weapon never ends up on the ground for someone else to find.
 	if not WeaponDefs.lies_around(id):
 		return
 	var c := grid.nearest_free(grid.to_cell(at))
 	var target := at if grid.is_free(grid.to_cell(at)) else grid.to_world(c)
-	spawn_pickup_at(target, Pickup.Kind.WEAPON, id, throws + 1 if throws >= 0 and WeaponDefs.own_ammo(id) > 0 else 0)
+	spawn_pickup_at(target, Pickup.Kind.WEAPON, id, throws + 1 if throws >= 0 and WeaponDefs.own_ammo(id) > 0 else arrows)
 
 
 func remove_pickup(p: Pickup) -> void:
@@ -3462,6 +3497,8 @@ func _scan_pickups_for(who: Player) -> void:
 						who.add_arrows(p.bonus_arrows)
 						who.sfx("pickup", -5.0)
 						remove_pickup(p)
+				elif who.trial_weapon != "" or who._trial_request != 0:
+					continue
 				elif who.has_empty_slot():
 					collect_weapon(who, p)
 				elif distance_squared < near_distance_squared:

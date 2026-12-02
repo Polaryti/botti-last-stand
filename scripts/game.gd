@@ -86,6 +86,7 @@ func roll_random_map() -> void:
 	elif mode == Mode.NIGHT and night_random:
 		night_map = roll_map(MAPS.keys(), night_map)
 var fresh_unlocks: Array[String] = [] # opened just now, for the end screen to announce
+var support_mastery := {} # lifetime support credit by profession (or class before specializing)
 var earned_specs := {} # professions that have to be earned (AbilityData._spec), once they are
 var fresh_specs: Array[String] = [] # earned just now, for the end screen to announce
 const GAMES_FOR_MAGICIAN := 5
@@ -576,6 +577,7 @@ func load_settings() -> void:
 	player_name = str(_saved(c, "progress", "player_name", ""))
 	unlocked = _saved(c, "progress", "unlocked", {})
 	earned_specs = _saved(c, "progress", "earned_specs", {})
+	support_mastery = _saved(c, "progress", "support_mastery", {})
 	redeemed = _saved(c, "progress", "redeemed", {})
 	doubloons = maxi(0, _saved(c, "progress", "doubloons", 0))
 	board_prizes = _saved(c, "progress", "board_prizes", {})
@@ -616,6 +618,13 @@ func load_settings() -> void:
 	nights_survived = maxi(0, _saved(c, "progress", "nights_survived", 0))
 
 
+func award_support_mastery(id: String, credit: int) -> int:
+	var previous: Variant = support_mastery.get(id, 0)
+	var total := clampi((int(previous) if previous is int else 0) + maxi(0, credit), 0, 1000000000)
+	support_mastery[id] = total
+	return total
+
+
 func save_settings() -> void:
 	var c := ConfigFile.new()
 	c.set_value("input", "sensitivity", sensitivity)
@@ -634,6 +643,7 @@ func save_settings() -> void:
 	c.set_value("progress", "player_name", player_name)
 	c.set_value("progress", "unlocked", unlocked)
 	c.set_value("progress", "earned_specs", earned_specs)
+	c.set_value("progress", "support_mastery", support_mastery)
 	c.set_value("progress", "redeemed", redeemed)
 	c.set_value("progress", "doubloons", doubloons)
 	c.set_value("progress", "board_prizes", board_prizes)

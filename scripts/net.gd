@@ -22,12 +22,13 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 79
+const PROTOCOL := 80
 const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
 const BOT_NAMES := ["Aldric", "Mara", "Osric", "Ysolde", "Bram", "Wynn"]
 enum Fx { FIRE_PATCH, SPARK, SENTRY, POISON_PATCH, MIST_PATCH, FLARE, HARPOON_LIE, HARPOON_GONE, QUAKE, CENSER, CHANGE_FIELD, BEES }
+enum Support { ASSIST, INTERRUPT, SAVE }
 enum Status { FREEZE, STUN, SLOW, BURN, POISON, BLEED, ROOT, REVEAL, BLIND } # new ones go at the end: the number travels
 const LIVES := 3 # All vs All: how many times you can fall
 const FOG_RESPAWN := 6.0
@@ -1366,6 +1367,10 @@ func _z_spawn(net_id: int, id: String, at: Vector3, minute: int) -> void:
 
 
 func zombie_died(z: Zombie, killer: int) -> void:
+	if killer > 0 and not pvp():
+		for by: int in z.control_marks:
+			if by != killer and float(z.control_marks[by]) >= world.now:
+				credit_support(Support.ASSIST, by, killer)
 	_z_died.rpc(z.net_id, killer, z.death_flags)
 	if killer > 0 and roster.has(killer):
 		roster[killer]["score"] = int(roster[killer]["score"]) + 1
@@ -1502,7 +1507,9 @@ func _z_effect(net_id: int, what: int, a: float, b: float) -> void:
 	var z: Zombie = world.zombie_by_id(net_id)
 	if z == null or not z.is_alive():
 		return
-	z.last_hitter = multiplayer.get_remote_sender_id()
+	z.effect_owner = multiplayer.get_remote_sender_id()
+	if what in [Zombie.Effect.DOT, Zombie.Effect.BLEED, Zombie.Effect.IGNITE]:
+		z.last_hitter = z.effect_owner
 	match what:
 		Zombie.Effect.STUN: z.stun(a)
 		Zombie.Effect.SLOW: z.slow(a)
@@ -1524,6 +1531,7 @@ func _z_effect(net_id: int, what: int, a: float, b: float) -> void:
 		Zombie.Effect.BLIND: z.blind_for(clampf(a, 0.0, 20.0))
 		Zombie.Effect.UNGUARD: z.unguard()
 		Zombie.Effect.BREAK: z.break_rite()
+	z.effect_owner = 0
 
 
 func noise(at: Vector3, radius: float) -> void:
@@ -2183,6 +2191,32 @@ func _item_gone(net_id: int) -> void:
 		world.net_remove_pickup(net_id)
 
 
+func request_weapon_trial(id: int) -> void:
+	_request_weapon_trial.rpc_id(1, id)
+
+
+@rpc("any_peer", "reliable")
+func _request_weapon_trial(id: int) -> void:
+	if not is_host() or not is_instance_valid(world):
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	var who := avatar(peer)
+	var pickup: Pickup = world._pickup_ids.get(id)
+	if not is_instance_valid(who) or who.dead or not is_instance_valid(pickup) or pickup.kind != Pickup.Kind.WEAPON or who.global_position.distance_squared_to(pickup.global_position) > 9.0:
+		_weapon_trial_reply.rpc_id(peer, id, "", 0)
+		return
+	var weapon := pickup.weapon_id
+	var bonus := pickup.bonus_arrows
+	world.remove_pickup(pickup)
+	_weapon_trial_reply.rpc_id(peer, id, weapon, bonus)
+
+
+@rpc("authority", "reliable")
+func _weapon_trial_reply(id: int, weapon: String, bonus: int) -> void:
+	if is_instance_valid(world) and is_instance_valid(world.player):
+		world.player.weapon_trial_reply(id, weapon, bonus)
+
+
 func request_drop(at: Vector3, kind: int, item: String, bonus: int) -> void:
 	_item_drop.rpc_id(1, at, kind, item, bonus)
 
@@ -2603,6 +2637,63 @@ func watching_name() -> String:
 
 
 # --- Guardians and passengers -------------------------------------------------
+
+## The host awards support separately from kill score and match XP.
+func credit_support(kind: int, by: int, for_peer: int) -> void:
+	if not is_host() or pvp() or not in_game or by == for_peer or not roster.has(by) or not roster.has(for_peer):
+		return
+	_support_credit.rpc(kind, by, for_peer)
+
+
+@rpc("authority", "call_local", "reliable")
+func _support_credit(kind: int, by: int, for_peer: int) -> void:
+	if not is_instance_valid(world):
+		return
+	var helper := local_player(by)
+	var other := local_player(for_peer)
+	var helper_name := str(roster.get(by, {}).get("name", "Teammate"))
+	var other_name := str(roster.get(for_peer, {}).get("name", "teammate"))
+	if helper:
+		helper.note_support(kind, other_name)
+	if other and kind == Support.ASSIST:
+		other.show_support("Kill assisted by %s" % helper_name)
+	elif other and kind == Support.SAVE:
+		other.show_support("Saved by %s" % helper_name)
+
+
+func report_guardian_save(guardian: int, victim: int) -> void:
+	if pvp():
+		return
+	if is_host():
+		_accept_guardian_save(guardian, victim)
+	elif is_client():
+		_report_guardian_save.rpc_id(1, guardian)
+
+
+@rpc("any_peer", "reliable")
+func _report_guardian_save(guardian: int) -> void:
+	if is_host():
+		_accept_guardian_save(guardian, multiplayer.get_remote_sender_id())
+
+
+func _accept_guardian_save(guardian: int, victim: int) -> void:
+	if not in_game or pvp() or not is_instance_valid(world) or guardian == victim:
+		return
+	if world.now < float(world._support_save_windows.get(victim, 0.0)):
+		return
+	var protector: Target = local_player(guardian)
+	if protector == null:
+		protector = avatar(guardian)
+	var protected: Target = local_player(victim)
+	if protected == null:
+		protected = avatar(victim)
+	if not is_instance_valid(protector) or not is_instance_valid(protected) or protected.dead:
+		return
+	var radius: float = protector.m("cover_radius") if protector is Player else (protector as Avatar).cover_radius
+	if world.cover_of(protector) > 0.0 and protector.global_position.distance_to(protected.global_position) <= radius + 1.5:
+		world._support_save_windows[victim] = world.now + 2.0
+		credit_support(Support.SAVE, guardian, victim)
+
 
 func share_hit(peer: int, amount: float) -> void:
 	if is_bot(peer):
@@ -3177,7 +3268,7 @@ func _capstone_fx(kind: String, from: Vector3, to: Vector3) -> void:
 		return
 	if from.distance_squared_to(world.player.global_position) > 6400.0 and to.distance_squared_to(world.player.global_position) > 6400.0:
 		return
-	CapstoneLook.render(world, kind, from, to)
+	CapstoneLook.render(world, kind, from, to, true)
 
 
 func adjust_command_field(w: World, at: Vector3) -> void:

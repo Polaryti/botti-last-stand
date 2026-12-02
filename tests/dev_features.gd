@@ -46,6 +46,7 @@ func _ready() -> void:
 	await _coastal_campaign()
 	await _feedback_and_numbers()
 	await _wilds_of_mesenlla()
+	await _match_choices()
 	_text_audit()
 	Net.leave()
 	w.queue_free()
@@ -4373,3 +4374,80 @@ func _coastal_repairs(coast: World) -> void:
 	chest["taken"] = taken
 	Game.mode = saved_mode
 	check(ClassDefs.disabled("ferryman") and not ClassDefs.available().has("ferryman"),"Ferryman stays out of selection even when owned")
+
+
+func _match_choices() -> void:
+	Game.night_map = "village"
+	Game.mode = Game.Mode.NIGHT
+	Game.player_class = "infantry"
+	Game.quality = 1
+	var room := SubViewport.new()
+	room.own_world_3d = true
+	add_child(room)
+	var match_world := World.new()
+	room.add_child(match_world)
+	match_world.setup(Game.Mode.NIGHT)
+	match_world.director.set_process(false)
+	var you := match_world.player
+	you.set_physics_process(false)
+	you.set_process(false)
+	you.position = Vector3(0, 0.1, 36)
+	for z: Zombie in match_world.zombies.duplicate(): z.release()
+	await frames(2)
+	check(not you.choose_match_style(0), "the match style is locked before level five")
+	you.level = MatchStyle.LEVEL
+	you.points = 4
+	var tree := TreePanel.new()
+	tree.player = you
+	add_child(tree)
+	tree.build()
+	var row := tree._zone.get_child(1)
+	check(row.get_child_count() == 2, "Skills shows both level-five style cards")
+	(row.get_child(0) as Button).pressed.emit()
+	check(you.match_style == "skirmish" and you.points == 4, "selecting a style from Skills leaves points untouched")
+	tree.queue_free()
+	check(not you.choose_match_style(1), "the style can be committed once per match")
+	for cls: String in ClassDefs.ALL:
+		if not ClassDefs.disabled(cls):
+			check(MatchStyle.choices(cls).size() == 2, "two fighting styles for " + cls)
+	you.give_weapon("sword")
+	var saved := you.slots.duplicate()
+	var arrows := you.arrows
+	var bow := match_world.spawn_pickup_at(you.position, Pickup.Kind.WEAPON, "bow", 6)
+	you.nearby_weapon = bow
+	you.try_nearby_weapon()
+	check(you.slots == saved and you.weapon_id() == "bow" and you.trial_uses == 3, "the trial equips the spare bow and reserves both weapons")
+	you.input_fire = true
+	for i in 4:
+		you._cooldown = 0.0
+		you._handle_fire()
+	you.input_fire = false
+	check(you.trial_uses == 0 and you.arrows == arrows and you._trial_ammo == 3, "only three sample shots fire and original ammunition stays reserved")
+	you.finish_weapon_trial(false)
+	check(you.slots == saved and match_world.pickups.any(func(item: Pickup) -> bool: return item.weapon_id == "bow" and item.bonus_arrows == 3), "putting the bow back returns its remaining ammunition and restores the loadout")
+	you.begin_weapon_trial("flail", 0)
+	you.finish_weapon_trial(true)
+	check(you.carries("flail") and you.trial_weapon == "", "keeping a trial weapon equips it normally")
+	# Shared attack pacing leaves room between tells without making a second enemy harmless.
+	for i in 2:
+		match_world.spawn_zombie("normal", you.position + Vector3(0.7 * i, 0, -1.6))
+		match_world.zombies[-1].set_physics_process(false)
+		match_world.zombies[-1]._sees = true
+		match_world.zombies[-1]._attack_cd = 0.0
+	var first := match_world.zombies[0]
+	var second := match_world.zombies[1]
+	first._combat(you, 1.0, 0.016)
+	second._combat(you, 1.0, 0.016)
+	check(first.is_warning() and not second.is_warning(), "two enemies cannot start a wind-up together on the same player")
+	match_world._attack_windows.clear()
+	second._combat(you, 1.0, 0.016)
+	check(second.is_warning(), "the second enemy can start when its opening comes")
+	you.guard_left = 0.0
+	you.root_by_creature(0.1)
+	you.stun_by_creature(1.0)
+	check(you.rooted_left > 0.0 and you.frozen_left <= 0.0, "a stun cannot chain onto a root")
+	you._physics_step(0.11)
+	you.stun_by_creature(1.0)
+	check(you.frozen_left <= 0.0 and you._status_immune > 0.0, "the player gets a recovery window when the root wears off")
+	room.queue_free()
+	await frames(2)

@@ -198,6 +198,7 @@ func _build() -> void:
 				st.set_normal(Vector3.UP)
 				st.add_vertex(vertices[i])
 	_material = ShaderMaterial.new()
+	_material.render_priority = 4
 	_material.shader = preload("res://assets/shaders/mist_seal.gdshader")
 	_material.set_shader_parameter("eye", inner / radius)
 	if style == Style.KRAKEN_SWEEP:
@@ -492,8 +493,9 @@ func strike() -> void:
 					p.slow_by_creature(WAVE_SLOW)
 				Style.HOOK:
 					if source and source.is_alive():
-						p.drag_to(source.position, HOOK_STOP)
-					p.stun_by_creature(HOOK_STUN)
+						p.drag_to(source.position, HOOK_STOP, HOOK_STUN)
+					else:
+						p.stun_by_creature(HOOK_STUN)
 				Style.LAMP: p.ignite(LAMP_BURN)
 				Style.SLAM:
 					p.stun_by_creature(SLAM_STUN)
