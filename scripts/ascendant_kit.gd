@@ -89,17 +89,21 @@ static func cast(p: Player) -> void:
 	match p.spec_id:
 		"godslayer": deicide(p)
 		"adorer": drink(p)
-		"adorer_pelagros": feast(p)
+		"adorer_pelagros":
+			if ProfessionCapstone.owns(p, "adorer_pelagros"):
+				ProfessionCapstone.platter(p)
+			else:
+				feast(p)
 		_: ascend(p)
 
 
 ## Feast shares a meal with allies and brings the god's hearthfire down on nearby enemies.
-static func feast(p: Player) -> void:
+static func feast(p: Player, bonus_heal := 0.0, bonus_damage := 0.0) -> void:
 	var at := p.global_position
 	var radius := FEAST_RADIUS + p.m("feast_radius")
-	var healing := FEAST_HEAL + p.m("feast_heal")
+	var healing := FEAST_HEAL + p.m("feast_heal") + bonus_heal
 	var protection := FEAST_WARD if p.has_flag("feast_ward") else 0.0
-	var damage := FEAST_DAMAGE + p.m("feast_damage")
+	var damage := FEAST_DAMAGE + p.m("feast_damage") + bonus_damage
 	if p.has_flag("last_course"):
 		healing += FEAST_COURSE
 		damage += FEAST_LAST

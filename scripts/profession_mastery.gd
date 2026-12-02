@@ -58,6 +58,11 @@ const RULES := {
 
 
 static func attach(id: String, final: Dictionary) -> void:
+	if ProfessionCapstone.DETAILS.has(id):
+		final["desc"] += "\n" + ProfessionCapstone.DETAILS[id]
+		final["capstone"] = true
+		final["capstone_tuning"] = ProfessionCapstone.TUNING.get(id, {})
+		return
 	var rule: Array = RULES[id]
 	final["desc"] += "\n" + str(rule[1])
 	var reactions: Array = final["on"]

@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 77
+const PROTOCOL := 78
 const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -504,6 +504,7 @@ func leave(reason := "") -> void:
 	spectate_cam = null
 	_respawn_left = -1.0
 	_command_ready.clear()
+	_paladin_ready.clear()
 	_over = false
 	spectating = false
 	spectators.clear()
@@ -1003,6 +1004,7 @@ func _begin(new_rules: int, quality: int, difficulty: int, new_roster: Dictionar
 
 func attach(w: World) -> void:
 	_command_ready.clear()
+	_paladin_ready.clear()
 	world = w
 	for peer: int in roster:
 		if peer != my_id():
@@ -2877,6 +2879,7 @@ func class_slot_available(cls: String, peer: int) -> bool:
 
 
 var _command_ready := {} # host-only cooldowns, in this world's clock
+var _paladin_ready := {}
 
 
 func _commander_source(peer: int) -> Target:
@@ -3136,3 +3139,97 @@ func _heavy_mend(at: Vector3, radius: float, healing: float, owner: int) -> void
 	if owner != sender and not (sender == 1 and is_bot(owner)): return
 	if world and is_instance_valid(world) and at.is_finite() and is_finite(radius) and is_finite(healing):
 		HeavyArts.mend_summons(world, owner, at, clampf(radius, 0.0, 10.0), clampf(healing, 0.0, 50.0))
+
+
+func capstone_fx(kind: String, from: Vector3, to: Vector3) -> void:
+	_capstone_fx.rpc(kind, from, to)
+
+
+@rpc("any_peer", "unreliable_ordered", "call_remote")
+func _capstone_fx(kind: String, from: Vector3, to: Vector3) -> void:
+	if not is_instance_valid(world) or not is_instance_valid(world.player) or not CapstoneLook.CUES.has(kind):
+		return
+	if not from.is_finite() or not to.is_finite() or from.distance_squared_to(to) > 160000.0:
+		return
+	if from.distance_squared_to(world.player.global_position) > 6400.0 and to.distance_squared_to(world.player.global_position) > 6400.0:
+		return
+	CapstoneLook.render(world, kind, from, to)
+
+
+func adjust_command_field(w: World, at: Vector3) -> void:
+	if not active():
+		_adjust_artillery_here(w, 1, at)
+	elif is_host():
+		_accept_artillery_adjust(my_id(), at)
+	else:
+		_request_artillery_adjust.rpc_id(1, at)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _request_artillery_adjust(at: Vector3) -> void:
+	if is_host():
+		_accept_artillery_adjust(multiplayer.get_remote_sender_id(), at)
+
+
+func _accept_artillery_adjust(peer: int, at: Vector3) -> void:
+	var source := _commander_source(peer)
+	if source and at.is_finite() and absf(at.x) <= world.half_size and absf(at.z) <= world.half_size and at.distance_to(source.global_position) <= 56.0:
+		_adjust_artillery.rpc(peer, at)
+
+
+@rpc("authority", "reliable", "call_local")
+func _adjust_artillery(peer: int, at: Vector3) -> void:
+	if is_instance_valid(world):
+		_adjust_artillery_here(world, peer, at)
+
+
+func _adjust_artillery_here(w: World, peer: int, at: Vector3) -> void:
+	for node: Node in w.get_children():
+		if node is CommandField and node.peer == peer and node.kind == "gunner":
+			node.correct(at)
+
+
+func paladin_rescue(peer: int) -> void:
+	if is_host():
+		_accept_paladin_rescue(my_id(), peer)
+	else:
+		_request_paladin_rescue.rpc_id(1, peer)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _request_paladin_rescue(peer: int) -> void:
+	if is_host():
+		_accept_paladin_rescue(multiplayer.get_remote_sender_id(), peer)
+
+
+func _accept_paladin_rescue(by: int, peer: int) -> void:
+	if pvp() or not is_instance_valid(world) or by == peer:
+		return
+	var mount: Target = local_player(by)
+	if mount == null:
+		mount = avatar(by)
+	var fallen: Target = local_player(peer)
+	if fallen == null:
+		fallen = avatar(peer)
+	if not mount or mount.dead or not fallen or not fallen.dead or mount.global_position.distance_to(fallen.global_position) > 4.0:
+		return
+	if str(roster.get(by, {}).get("class", "")) != "chivalry" or world.now < float(_paladin_ready.get(by, -1.0)):
+		return
+	if mount is Player and (not mount.is_riding() or not ProfessionCapstone.owns(mount, "paladin")):
+		return
+	if mount is Avatar and not mount.is_mounted():
+		return
+	_paladin_ready[by] = world.now + 12.0
+	if peer == my_id():
+		_receive_paladin_rescue()
+	else:
+		_receive_paladin_rescue.rpc_id(peer)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_paladin_rescue() -> void:
+	if is_instance_valid(world) and is_instance_valid(world.player) and world.player.dead:
+		_respawn_left = -1.0
+		_stop_watching()
+		world.player.respawn(world.player.global_position)
+		world.player.hp = minf(float(ProfessionCapstone.TUNING["paladin"]["rescue_hp"]), world.player.max_hp())

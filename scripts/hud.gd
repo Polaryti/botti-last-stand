@@ -1115,9 +1115,9 @@ func _draw_controls() -> void:
 				tint = UiTheme.MIST if player.burst_cd_left <= 0.0 and player.mana >= player.burst_cost() else Color(0.6, 0.6, 0.6)
 			"path_art":
 				# Lit only when it would do something now: a Steal with nobody in reach stays grey.
-				tint = UiTheme.MIST if player.path_art_cd_left <= 0.0 and _path_art_useful else Color(0.6, 0.6, 0.6)
+				tint = UiTheme.MIST if (player.path_art_cd_left <= 0.0 or not ProfessionCapstone.follow_up(player, true).is_empty()) and _path_art_useful else Color(0.6, 0.6, 0.6)
 			"art":
-				tint = UiTheme.MIST if player.art_cd_left <= 0.0 and player.mana >= player.art_cost() else Color(0.6, 0.6, 0.6)
+				tint = UiTheme.MIST if not ProfessionCapstone.follow_up(player).is_empty() or (player.art_cd_left <= 0.0 and player.mana >= player.art_cost()) else Color(0.6, 0.6, 0.6)
 				if player.class_id == "harpooner" and not _haul_ready:
 					tint = Color(0.6, 0.6, 0.6)
 				if player.class_id == "ferryman" and not FerrymanKit.has_use(player):
@@ -1166,12 +1166,13 @@ func _draw_controls() -> void:
 		elif id == "art" and player.art_label() != "":
 			_centered(player.art_label(), pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE)
 		if id == "path_art":
-			var ready := player.path_art_cd_left <= 0.0
+			var follow := ProfessionCapstone.follow_up(player, true)
+			var ready := player.path_art_cd_left <= 0.0 or not follow.is_empty()
 			if ready and _path_art_useful and player.spec_id == "thief":
 				# Someone is in reach: a ring of the class's colour says Steal will find them.
 				var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.009) * 0.35
 				draw_arc(pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
-			var word := str(player.path_art_def().get("name", ""))
+			var word := str(player.path_art_def().get("name", "")) if follow.is_empty() else follow
 			if ready and not _path_art_useful:
 				word = "No one in reach"
 			_centered(word, pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if _path_art_useful or not ready else UiTheme.ASH)
@@ -1181,14 +1182,14 @@ func _draw_controls() -> void:
 				_centered("%d" % ceili(player.path_art_cd_left), pos, HUD_TOAST - 2, Color.WHITE)
 		if id == "burst" or id == "art":
 			var left: float = player.burst_cd_left if id == "burst" else player.art_cd_left
-			if id == "art" and player.spirit_left > 0.0:
+			if id == "art" and (player.spirit_left > 0.0 or not ProfessionCapstone.follow_up(player).is_empty()):
 				left = 0.0
 			var total: float = player.m("burst_cd") if id == "burst" else maxf(float(player.art_def().get("cd", 1.0)) * player.art_cd_scale(), 0.1)
 			if left > 0.0:
 				draw_arc(pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
 				_centered("%d" % ceili(left), pos, HUD_TOAST - 2, Color.WHITE)
 			var cost: float = player.burst_cost() if id == "burst" else player.art_cost()
-			if cost > 0.0:
+			if cost > 0.0 and (id != "art" or ProfessionCapstone.follow_up(player).is_empty()):
 				_centered("%d" % int(cost), pos + Vector2(0, r + 12), HUD_SMALL, UiTheme.MIST)
 		if id == "tree":
 			# Always marked out from the other buttons, with the level under it.

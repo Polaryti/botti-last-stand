@@ -1817,6 +1817,7 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 		damage_zombie(z, blow, push, knock, centre, false)
 		last_melee.append(z)
 		attacker.on_melee_connect(z, d)
+		ProfessionCapstone.melee(attacker, z, true)
 		hits += 1
 		left -= 1
 	if Net.pvp():
@@ -2191,7 +2192,7 @@ func spawn_axe(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: fl
 			Net.shot(1, at, vel, 0.0, max_range, false, Color.WHITE)
 
 
-func spawn_bolt(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: float, dmg: float, meteor: bool, element := "", empowered := false) -> void:
+func spawn_bolt(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: float, dmg: float, meteor: bool, element := "", empowered := false, loaded := -1) -> void:
 	var col := Color(0.7, 0.35, 1.0) if empowered else Color(0.55, 0.75, 1.0)
 	match element:
 		"fire": col = Color(1.0, 0.5, 0.12)
@@ -2205,6 +2206,7 @@ func spawn_bolt(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: f
 		shot.set_owner_player(p)
 		shot.from_player = true
 		shot.frost = element == "frost"
+		shot.loaded_element = loaded
 		if empowered:
 			shot.pierce = 2 if p.has_flag("war_shatter") else 1
 			shot.stagger = 0.8
@@ -3423,6 +3425,8 @@ func _scan_pickups_for(who: Player) -> void:
 		if not is_instance_valid(pickups[i]):
 			pickups.remove_at(i)
 	for p: Pickup in pickups.duplicate():
+		if p.has_meta("rat_fetch"):
+			continue
 		var distance_squared := p.global_position.distance_squared_to(here)
 		if distance_squared >= 12.25: continue
 		if p.kind == Pickup.Kind.WEAPON and p.weapon_id == who.shun_weapon and p.global_position.distance_squared_to(who.shun_at) < 6.25:
@@ -4103,6 +4107,20 @@ func place_trap(p: Player, at: Vector3, arming := 0.0) -> void:
 		for z in zombies:
 			if z.position.distance_to(at) < 22.0:
 				z.hear_bell(at)
+
+
+func spring_own_trap(p: Player) -> bool:
+	for i in _traps.size():
+		var entry: Dictionary = _traps[i]
+		var at: Vector3 = entry["at"]
+		if entry["owner"] != p or now < float(entry["armed_at"]) or at.distance_to(p.global_position) > 2.0:
+			continue
+		if not zombies_near(at, 1.2, 1).is_empty():
+			continue
+		(entry["node"] as Node3D).queue_free()
+		_traps.remove_at(i)
+		return true
+	return false
 
 
 func traps_of(p: Player) -> int:

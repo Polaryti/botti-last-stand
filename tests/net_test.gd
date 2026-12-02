@@ -880,13 +880,13 @@ func _coop() -> void:
 		ok(int(Net.roster[_other()]["score"]) == 1, "the host counted it for the other player")
 		ok(pl.xp > 0, "but learned something from it, because this is co-op")
 	if host:
-		var at := pl.global_position
-		Net.mastery_barrage(at, PackedVector3Array([at + Vector3.FORWARD * 2.0]), MasteryBarrage.STYLES.find("frost"), 2.5, 2.0)
+		var at := pl.global_position + Vector3.UP
+		CapstoneLook.emit(pl, "shield", at, at + Vector3.FORWARD * 2.0)
 	else:
-		await until(func() -> bool: return w.get_children().any(func(node: Node) -> bool: return node is MasteryBarrage), 3.0)
-		var sequence := w.get_children().filter(func(node: Node) -> bool: return node is MasteryBarrage)
-		ok(not sequence.is_empty() and sequence[0]._source == null and sequence[0].skin_at(0) == "frost",
-			"the other phone renders a visual-only copy of the capstone")
+		await until(func() -> bool:
+			return w.get_children().any(func(node: Node) -> bool: return node is CapstoneLook and node.kind == "shield"), 2.0)
+		ok(w.get_children().any(func(node: Node) -> bool: return node is CapstoneLook and node.kind == "shield"),
+			"the other phone renders a visual-only shield bash")
 	await _clear_zombies_on_host()
 	# A zombie on the host goes for the player it is closest to, and hurts them on their phone.
 	await sync(6)

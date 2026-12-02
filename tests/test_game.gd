@@ -4739,7 +4739,7 @@ func test_finals() -> void:
 	pl.hp = pl.max_hp()
 	pl.art_cd_left = 0.0
 	pl.use_art()
-	await seconds(0.3)
+	await seconds(2.3)
 	pl.hurt(50.0, front(2.0))
 	ok(pl.hp < pl.max_hp() and pl.max_hp() - pl.hp <= 20.01, "the Shield Dome mitigates damage without invulnerability")
 	ok(pl.art_cd_left > 0.0, "and it needs a long time to come back")
@@ -4907,51 +4907,45 @@ func test_progression_mastery() -> void:
 	ok(ClosingFog.TOTAL > float(gate[20].y), "All vs All leaves time to play the endgame")
 	for cls: String in ClassDefs.ALL:
 		for spec: Dictionary in AbilityData.tree(cls)["specs"]:
-			ok((spec["final"]["on"] as Array).any(func(effect: Dictionary) -> bool:
-				return effect["do"] == "mastery"), "%s learns a profession-specific mastery" % spec["name"])
-			if spec["id"] != "pyromaniac":
-				ok((spec["final"]["on"] as Array).any(func(effect: Dictionary) -> bool:
-					return effect["do"] == "barrage"), "%s learns a staged level-10 attack" % spec["name"])
-	pl.art_cd_left = 12.0
-	pl.hp = pl.max_hp() - 40.0
-	var before := pl.hp
-	pl.fire("block", {})
-	ok(pl.hp == before + 6.0 and pl.art_cd_left == 10.0, "Aegis turns a block into a party mend and shorter Dome cooldown")
-	pl.fire("block", {})
-	ok(pl.hp == before + 6.0 and pl.art_cd_left == 10.0, "Aegis respects its cooldown")
-	var enemy := spawn("normal", pl.position + Vector3.FORWARD * 0.4, true)
+			var finale: Dictionary = spec["final"]
+			if not ClassDefs.disabled(cls) and spec["id"] != "pyromaniac":
+				ok(finale.get("capstone", false), "%s learns a distinct capstone" % spec["name"])
+				ok((finale["on"] as Array).all(func(effect: Dictionary) -> bool:
+					return effect["do"] != "barrage"), "%s no longer inherits the ground barrage" % spec["name"])
+			else:
+				ok(not finale.get("capstone", false), "%s retains its existing final" % spec["name"])
+	var enemy := spawn("normal", front(2.2), true)
 	enemy.hp = 1000.0
 	await frames(2)
+	aim_at(enemy)
 	pl.raise_dome()
-	var shields := w.find_child("MasteryBarrage", false, false) as MasteryBarrage
-	ok(shields != null and shields.skin_at(0) == "shield" and shields._points.size() == 5,
-		"Aegis raises five shield impacts through the real Dome")
-	if shields:
-		shields.set_physics_process(false)
-		shields._physics_process(MasteryBarrage.MARK_TIME * 0.5)
-		ok(enemy.hp == 1000.0 and shields._tells[0].visible, "the first shield warns before it hits")
-		shields._physics_process(MasteryBarrage.MARK_TIME)
-		ok(enemy.hp < 1000.0 and shields._bursts[0].visible, "the eruption damages the enemy and shows its impact mesh")
-		shields.queue_free()
-	enemy.release()
-	await build("magician", 0)
-	var defeated := spawn("normal", front(2.0), true)
-	await frames(2)
-	pl.hp = pl.max_hp() - 30.0
-	before = pl.hp
-	defeated.take_damage(9999.0, Vector3.ZERO, 0.0, defeated.centre(), true)
-	ok(defeated.death_flags & Zombie.DEATH_ALLY != 0 and pl.hp == before + 11.0, "a summon kill combines Life Tap with the Necromancer's life drain")
-	defeated.release()
-	await build("artificer", 2)
-	pl.hp = pl.max_hp() - 20.0
-	before = pl.hp
+	var before := pl.hp
+	pl.guard_left = 0.0
+	pl.hurt(22.0, enemy.global_position, enemy)
+	ok(is_equal_approx(pl.hp, before) and ProfessionCapstone.number(pl, "caught") > 0.0,
+		"Guardian stores a blow absorbed by the real Dome")
+	ok(pl.art_label().begins_with("Bash"), "the art button shows the available shield bash")
 	pl.use_art()
-	await seconds(0.5)
-	ok(pl.hp >= before + 8.0 and pl._buffs.has("mastery_speed") and pl._buffs.has("mastery_damage_taken"),
-		"Eureka grants an escape window through the real Invention button")
-	for shot: Projectile in w._projectiles:
-		if shot.active and shot.owner_player == pl:
-			shot.stop()
+	ok(pl.dome_left == 0.0 and enemy.hp < 1000.0, "a second art press trades the Dome for directional damage")
+	enemy.release()
+
+	await build("magician", 0)
+	w.spawn_ally("skeleton", front(1.0), 30.0)
+	w.spawn_ally("skeleton", front(2.0), 30.0)
+	pl.use_art()
+	ok(ProfessionCapstone.owned_allies(pl, "skeleton").is_empty() and ProfessionCapstone.number(pl, "bone_hp") == 44.0,
+		"Necromancer turns two real skeletons into 44 armour")
+	pl.use_art()
+	ok(ProfessionCapstone.owned_allies(pl, "skeleton").size() == 2, "the second art press raises both skeletons")
+
+	await build("revenant", 0)
+	pl.capstone["bounces"] = 0
+	pl.fire("mist_land", {"hits": 1})
+	var mist := pl.mana
+	pl.art_cd_left = 2.0
+	pl.use_art()
+	ok(pl._leap_t == 0.0 and pl.mana == mist and ProfessionCapstone.number(pl, "bounces") == 1.0,
+		"Leaper can use a free follow-up while the ordinary art is on cooldown")
 	Game.player_class = "infantry"
 
 

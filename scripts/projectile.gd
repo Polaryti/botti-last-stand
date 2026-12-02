@@ -21,6 +21,7 @@ var frost := false
 var blast_radius := 0.0
 var sharp := false
 var from_player := false
+var loaded_element := -1
 var source := "" # who fired it, for the end screen
 var visual := false # someone else's shot: it flies here too, but only their phone decides what it hits
 var on_burst := Callable() # thrown things: what happens where it lands
@@ -149,6 +150,7 @@ func launch(k: int, m: Mesh, pos: Vector3, vel: Vector3, grav: float, max_range:
 	blast_radius = 0.0
 	sharp = false
 	from_player = false
+	loaded_element = -1
 	visual = false
 	on_burst = Callable()
 	chaos_left = 0
@@ -261,6 +263,13 @@ func _fly(delta: float) -> void:
 		var grazed := _grazed_body(position, step, hit)
 		if not grazed.is_empty():
 			hit = grazed
+		if from_player:
+			var p := _owner()
+			if p and ProfessionCapstone.owns(p, "worlds_traveler"):
+				var survey := world.survey_of(p.net_id())
+				if survey and survey.gate_shot(p, position, hit.get("position", next)):
+					stop()
+					return
 	if hit.is_empty():
 		position = next
 		_orient()
@@ -442,6 +451,7 @@ func _hit_zombie(z: Zombie, at: Vector3) -> void:
 		shooter.spark_from(z, sparks, amount)
 	if from_player and shooter:
 		shooter.on_shot_connect(z)
+		ProfessionCapstone.shot(shooter, z, head, amount, at, _vel.normalized(), loaded_element)
 		if harpoon_mark:
 			HarpoonerKit.on_harpoon_hit(shooter, z)
 	if fire:

@@ -47,6 +47,13 @@ var hp := 90.0
 var life := 20.0
 var height := 1.8
 var remote_owner := 0 # someone else's summon, shown here because it is there
+var formation_left := 0.0
+var fetch_item: Pickup
+var fetch_origin := Vector3.ZERO
+var fetching_back := false
+var fetch_left := 0.0
+var replay: Array = []
+var replay_clock := 0.0
 var master: Player # whose summon it is, on this phone: its player, or one of the host's bots
 var net_index := 0
 var net_target := Vector3.ZERO
@@ -158,6 +165,10 @@ func _init(owner_world: World, ally_kind: String) -> void:
 
 ## Takes a resting body back into the fight.
 func activate(seconds: float) -> void:
+	formation_left = 0.0
+	fetch_item = null
+	fetching_back = false
+	replay.clear()
 	guarded = 0.0
 	net_biting = false
 	_was_striking = false
@@ -403,6 +414,8 @@ func set_dying(seconds: float) -> void:
 
 
 func _die() -> void:
+	if is_instance_valid(fetch_item):
+		_drop_rat_cargo()
 	var me := _master()
 	var was := world.begin_act(me)
 	if kind == "revenant" and me and me.has_flag("host_burst"):
@@ -468,6 +481,16 @@ func _tick_own(delta: float) -> void:
 		_faded = true
 		_die()
 		return
+	if formation_left > 0.0:
+		formation_left -= delta
+		_play("Idle")
+		return
+	if kind == "rat" and (is_instance_valid(fetch_item) or fetching_back):
+		_fetch(delta)
+		return
+	if kind == "decoy" and not replay.is_empty():
+		_replay(delta)
+		return
 	_cooldown -= delta
 	_attack_left -= delta
 	_think -= delta
@@ -510,6 +533,20 @@ func _tick_own(delta: float) -> void:
 			rotation.y = lerp_angle(rotation.y, atan2(look.x, look.z), min(1.0, delta * 9.0))
 		return
 	var player := _master()
+	if player and kind == player.pet_kind() and ProfessionCapstone.owns(player, "beastmaster") and ProfessionCapstone.armed(player, "pincer"):
+		var marked := ProfessionCapstone.target(player, "pack")
+		if marked:
+			var opposite := (marked.global_position - player.global_position).slide(Vector3.UP).normalized()
+			var flank := marked.global_position + opposite * 2.3
+			var approach := (flank - global_position).slide(Vector3.UP)
+			if approach.length_squared() > 0.7 and world.has_line_of_sight(global_position + Vector3.UP, flank + Vector3.UP):
+				velocity = approach.normalized() * 7.0
+				rotation.y = atan2(approach.x, approach.z)
+				move_and_slide()
+				position.y = world.ground_at(position)
+				_move_wolf(delta, true)
+				return
+			_foe = marked
 	var dmg_mult: float = player.m("ally_damage") if player else 1.0
 	if _rival and not _rival.dead:
 		var to := _rival.global_position - position
@@ -910,3 +947,69 @@ func _equip_retinue() -> void:
 		flame.position.y = WeaponDefs.TORCH_FIRE
 		flame.scale = Vector3.ONE * 0.14
 		held.add_child(flame)
+
+
+func _fetch(delta: float) -> void:
+	var owner_player := _master()
+	fetch_left -= delta
+	if owner_player == null or owner_player.dead or fetch_left <= 0.0:
+		_drop_rat_cargo()
+		return
+	var there := owner_player.global_position if fetching_back else fetch_origin
+	var flat := (there - global_position).slide(Vector3.UP)
+	if flat.length_squared() < (1.45 if fetching_back else 0.75):
+		if fetching_back:
+			if is_instance_valid(fetch_item):
+				fetch_item.remove_meta("rat_fetch")
+				if fetch_item.kind == Pickup.Kind.FOOD:
+					owner_player.heal(float(PowerDefs.FOODS.get(fetch_item.item_id, {}).get("heal", 18.0)))
+				else:
+					owner_player.add_arrows(12)
+				world.remove_pickup(fetch_item)
+			fetch_item = null
+			fetching_back = false
+			owner_player.sfx("pickup", -4.0)
+		else:
+			fetching_back = true
+			CapstoneLook.emit(owner_player, "coins", global_position, global_position + Vector3.UP * 0.7)
+		return
+	velocity = flat.normalized() * 7.0
+	move_and_slide()
+	position.y = world.ground_at(position)
+	rotation.y = atan2(flat.x, flat.z)
+	_move_wolf(delta, true)
+	if fetching_back and is_instance_valid(fetch_item):
+		fetch_item.global_position = global_position + Vector3.UP * 0.52
+
+
+func _drop_rat_cargo() -> void:
+	if is_instance_valid(fetch_item):
+		fetch_item.global_position = fetch_origin
+		fetch_item.remove_meta("rat_fetch")
+	fetch_item = null
+	fetching_back = false
+
+
+func _replay(delta: float) -> void:
+	var before := floori(replay_clock * 10.0)
+	replay_clock += delta
+	var i := floori(replay_clock * 10.0)
+	if i >= replay.size():
+		replay.clear()
+		_play("Idle")
+		return
+	var sample: Array = replay[i]
+	var there: Vector3 = sample[0]
+	if world.grid.is_free(world.grid.to_cell(there)):
+		global_position = global_position.lerp(there, minf(1.0, delta * 14.0))
+	rotation.y = float(sample[1]) + PI
+	_play("Running_A")
+	if i != before and int(sample[2]) != int(replay[maxi(0, i - 1)][2]):
+		var owner_player := _master()
+		if owner_player and not owner_player.dead:
+			_current = ""
+			_play("1H_Melee_Attack_Chop", 1.4)
+			var from := global_position + Vector3.UP * 0.9
+			var to := from - Vector3(sample[3]) * 4.0
+			ProfessionCapstone.line_hit(owner_player, from, to, 0.85, ProfessionCapstone.tune(owner_player, "damage"))
+			CapstoneLook.emit(owner_player, "cut", from, to)

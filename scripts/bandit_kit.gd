@@ -105,6 +105,7 @@ static func steal(p: Player) -> void:
 		p.path_art_cd_left = 0.5
 		return
 	var from := p.global_position
+	ProfessionCapstone.steal(p, t)
 	var there: Vector3 = t.global_position
 	var front := _facing(t)
 	var spot := p.leap_landing(there, front, 1.3)
