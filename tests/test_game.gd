@@ -4130,19 +4130,15 @@ func test_items() -> void:
 	ok(w.pickups.is_empty(), "taken weapon leaves the map")
 	var p2 := w.spawn_pickup_at(near, Pickup.Kind.WEAPON, "bow", 8)
 	await seconds(0.4)
-	ok(pl.nearby_weapon == p2, "full slots offer a weapon trial")
+	ok(pl.nearby_weapon == p2, "full slots offer TAKE")
 	var prev: String = pl.weapon_id()
 	pl.arrows = 0
 	touch(4, hud._buttons["take"]["pos"], true)
 	touch(4, hud._buttons["take"]["pos"], false)
 	await frames(2)
-	ok(pl.weapon_id() == "bow" and pl.carries(prev) and pl.arrows == 0, "Try equips the bow with the old weapon reserved")
-	touch(4, hud._buttons["keep_trial"]["pos"], true)
-	touch(4, hud._buttons["keep_trial"]["pos"], false)
-	await frames(2)
-	ok(pl.weapon_id() == "bow" and pl.trial_weapon == "", "Keep equips the weapon after the trial")
-	ok(pl.arrows == 8, "a kept bow comes with its 8 arrows")
-	ok(w.pickups.size() == 1 and w.pickups[0].weapon_id == prev, "the replaced weapon drops on the ground")
+	ok(pl.weapon_id() == "bow", "TAKE swaps the weapon")
+	ok(pl.arrows == 8, "a found bow comes with 8 arrows")
+	ok(w.pickups.size() == 1 and w.pickups[0].weapon_id == prev, "swapped weapon drops on the ground")
 	clear_pickups()
 	for food: String in PowerDefs.FOODS:
 		pl.hp = 50.0

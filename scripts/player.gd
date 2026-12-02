@@ -93,16 +93,6 @@ var arrows := 0
 var own_ammo := {} # throws left for each weapon with its own ammunition that you carry (the Rift Chakram)
 var slots: Array = [null, null]
 var current := 0
-const TRIAL_ATTACKS := 3
-const TRIAL_TIME := 12.0
-const TRIAL_DECIDE := 4.0
-var trial_weapon := ""
-var trial_uses := 0
-var trial_left := 0.0
-var _trial_ammo := 0
-var _trial_request := 0
-var _trial_wait := 0.0
-var _tried_weapons := {}
 var yaw := 0.0
 var pitch := 0.0
 var powers := {} # power id -> seconds left
@@ -116,11 +106,6 @@ var _combat_xp_waiting := 0.0
 var _shared_xp_waiting := 0.0
 var _shared_xp_paid := 0
 var points := 0
-var match_style := ""
-var _style_still := 0.0
-var _style_speed := 0.0
-var _style_cd := 0.0
-var _style_counter := 0.0
 var chosen := {} # step index -> ability id
 ## Every modifier at its starting value; the tree, items and buffs move them from here.
 const BASE_MODS := {"melee_damage": 1.0, "melee_rate": 1.0, "melee_reach": 0.0, "melee_cone": 0.0, "melee_hits": 0.0,
@@ -469,12 +454,6 @@ func _add_lights(on: bool) -> void:
 func setup_class(id: String) -> void:
 	if bot_peer != 0 and ClassDefs.ALL.get(id, {}).get("no_bots", false):
 		id = "infantry"
-	if class_id != id:
-		match_style = ""
-		_style_still = 0.0
-		_style_speed = 0.0
-		_style_cd = 0.0
-		_style_counter = 0.0
 	class_id = id
 	var c: Dictionary = ClassDefs.ALL[id]
 	slots = [c["weapon"], c.get("second", null)]
@@ -557,14 +536,12 @@ func eye_position() -> Vector3:
 
 
 func weapon_id() -> String:
-	if trial_weapon != "":
-		return trial_weapon
 	var w: Variant = slots[current]
 	return w if w else ""
 
 
 func weapon_def() -> Dictionary:
-	var w := weapon_id()
+	var w: Variant = slots[current]
 	return WeaponDefs.ALL[w] if w else {}
 
 
@@ -934,8 +911,6 @@ func add_own_ammo(id: String, n: int) -> int:
 
 ## Nothing left to shoot from this weapon: no arrows for a bow, no throws for a Rift Chakram.
 func out_of_ammo(id: String) -> bool:
-	if trial_weapon != "" and id == trial_weapon:
-		return trial_uses <= 0
 	if id == "" or not WeaponDefs.ALL.has(id):
 		return false
 	var d: Dictionary = WeaponDefs.ALL[id]
@@ -1013,111 +988,15 @@ func say(text: String) -> void:
 	toast_time = 2.0
 
 
-func can_trial(p: Pickup) -> bool:
-	if not is_instance_valid(p) or p.is_queued_for_deletion() or dead or is_riding() or spirit_left > 0.0 or harpoon_out or _axe_out:
-		return false
-	var d: Dictionary = WeaponDefs.ALL.get(p.weapon_id, {})
-	return trial_weapon == "" and _trial_request == 0 and not p.weapon_id in _tried_weapons and can_use(p.weapon_id) and not d.has("tethered")
-
-
-func try_nearby_weapon() -> void:
-	var pickup := nearby_weapon
-	if not is_instance_valid(pickup) or trial_weapon != "" or _trial_request != 0:
-		return
-	if not can_trial(pickup):
-		take_nearby_weapon()
-		return
-	if global_position.distance_squared_to(pickup.global_position) > 4.0:
-		return
-	if Net.is_client():
-		if pickup.net_id <= 0:
-			return
-		_trial_request = pickup.net_id
-		_trial_wait = 4.0
-		Net.request_weapon_trial(pickup.net_id)
-	else:
-		var id := pickup.weapon_id
-		var bonus := pickup.bonus_arrows
-		world.remove_pickup(pickup)
-		begin_weapon_trial(id, bonus)
-	nearby_weapon = null
-
-
-func weapon_trial_reply(pickup_id: int, id: String, bonus: int) -> void:
-	if _trial_request != pickup_id:
-		# A slow reply may arrive after the local timeout.
-		if id != "":
-			world.spawn_pickup_at(global_position, Pickup.Kind.WEAPON, id, bonus)
-		return
-	_trial_request = 0
-	if id == "":
-		return
-	if dead or is_riding() or not can_use(id):
-		world.spawn_pickup_at(global_position, Pickup.Kind.WEAPON, id, bonus)
-		return
-	begin_weapon_trial(id, bonus)
-
-
-func begin_weapon_trial(id: String, bonus: int) -> void:
-	trial_weapon = id
-	_tried_weapons[id] = true
-	var own := WeaponDefs.own_ammo(id)
-	_trial_ammo = (bonus - 1 if bonus > 0 else own) if own > 0 else bonus
-	trial_uses = mini(TRIAL_ATTACKS, _trial_ammo) if own > 0 else TRIAL_ATTACKS
-	trial_left = TRIAL_TIME if trial_uses > 0 else TRIAL_DECIDE
-	_equip()
-	sfx("weapon_change", -3.0)
-
-
-func _spend_trial_attack(d: Dictionary) -> void:
-	trial_uses -= 1
-	if WeaponDefs.uses_arrows(d) or WeaponDefs.own_ammo(trial_weapon) > 0:
-		_trial_ammo = maxi(0, _trial_ammo - 1)
-	if trial_uses <= 0:
-		trial_left = TRIAL_DECIDE
-
-
-func finish_weapon_trial(keep: bool) -> void:
-	if trial_weapon == "":
-		return
-	var id := trial_weapon
-	var stock := _trial_ammo
-	trial_weapon = ""
-	trial_left = 0.0
-	trial_uses = 0
-	_trial_ammo = 0
-	var spot := global_position - camera.global_basis.z * 1.2
-	var own := WeaponDefs.own_ammo(id)
-	if keep and not dead and can_use(id) and (own <= 0 or stock > 0):
-		_make_weapon_room(spot)
-		give_weapon(id, stock if own > 0 else -1)
-		if own <= 0:
-			add_arrows(stock)
-	else:
-		if own <= 0 or stock > 0:
-			shun_weapon = id
-			shun_at = spot
-			world.drop_weapon(spot, id, stock if own > 0 else -1, stock if own <= 0 else 0)
-		_equip()
-	sfx("weapon_change", -3.0)
-
-
-func _make_weapon_room(spot: Vector3) -> void:
-	if has_empty_slot():
-		return
-	_swap_slot_index()
-	var old: Variant = slots[current]
-	if old and old != "fists":
-		world.drop_weapon(spot, old, _part_with(old))
-
-
 func take_nearby_weapon() -> void:
-	if trial_weapon != "" or _trial_request != 0:
-		return
 	var p := nearby_weapon
 	if p == null or not is_instance_valid(p) or not can_use(p.weapon_id):
 		return
-	_make_weapon_room(global_position - camera.global_basis.z * 1.2)
+	if not has_empty_slot():
+		_swap_slot_index()
+		var old: Variant = slots[current]
+		if old and old != "fists":
+			world.drop_weapon(global_position - camera.global_basis.z * 1.2, old, _part_with(old))
 	world.collect_weapon(self, p)
 	nearby_weapon = null
 
@@ -1126,7 +1005,7 @@ func take_nearby_weapon() -> void:
 ## something to fight with. A class's own weapon stays with it.
 func can_drop_weapon() -> bool:
 	var id: Variant = slots[current]
-	if trial_weapon != "" or id == null or dead or spirit_left > 0.0 or is_riding():
+	if id == null or dead or spirit_left > 0.0 or is_riding():
 		return false
 	if not WeaponDefs.lies_around(id):
 		return false
@@ -1153,8 +1032,6 @@ func drop_current_weapon() -> void:
 ## A weapon with throws of its own (a Rift Chakram) is gone once the last is thrown: its slot is
 ## left empty (a Monk's hand goes back to its fists), and you hold whatever is in the other.
 func _spent_weapon() -> void:
-	if trial_weapon != "":
-		return
 	var id := weapon_id()
 	if WeaponDefs.own_ammo(id) <= 0 or ammo_of(id) > 0:
 		return
@@ -1180,9 +1057,6 @@ func _part_with(id: String) -> int:
 
 
 func switch_weapon() -> void:
-	if trial_weapon != "":
-		finish_weapon_trial(false)
-		return
 	if slots[1 - current] == null:
 		return
 	current = 1 - current
@@ -1299,16 +1173,7 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 	if is_riding():
 		dmg *= m("riding_armor")
 	if _shield_blocks(from):
-		var block := minf(0.88, SHIELD_BASE + m("shield"))
-		if match_style == "advance" and _style_moving() and input_move.y < -0.3:
-			block = minf(0.95, block + 0.15)
-			if _style_cd <= 0.0:
-				_style_speed = 2.0
-				_style_cd = 5.0
-		elif match_style == "brace" and _style_ready() and _style_counter <= 0.0:
-			_style_counter = 6.0
-			say("Counter ready")
-		dmg *= 1.0 - block
+		dmg *= 1.0 - minf(0.88, SHIELD_BASE + m("shield"))
 		sfx("block", -6.0, 1.0, 0.1)
 		if has_item("oathkeeper") and amount > 0.0:
 			oath_reserve = minf(20.0, oath_reserve + 4.0)
@@ -1896,7 +1761,6 @@ func _kill() -> void:
 		return
 	hp = 0.0
 	dead = true
-	finish_weapon_trial(false)
 	obols = 0
 	set_souls(0)
 	debtors.clear()
@@ -1973,12 +1837,7 @@ func add_xp(n: int, combat_guard := true) -> void:
 		# Everyone sees someone grow stronger: a golden ring, and motes rising around them.
 		world.fx_ring(global_position, 3.4, LEVEL_GOLD)
 		world.fx_rise(global_position, LEVEL_GOLD)
-		var message := "Level %d! Choose an ability" % level
-		if level == MatchStyle.LEVEL and can_choose_match_style():
-			message = "Level 5! Choose a fighting style in Skills"
-		elif level == ClassDefs.MAX_LEVEL:
-			message = "Level 10! Finish your skill tree"
-		say(message)
+		say("Level 10! Finish your skill tree" if level == ClassDefs.MAX_LEVEL else "Level %d! Choose an ability" % level)
 	if level >= ClassDefs.MAX_LEVEL:
 		xp = 0
 
@@ -1988,50 +1847,6 @@ func grant_all_points() -> void:
 	level = ClassDefs.MAX_LEVEL
 	xp = 0
 	points = ClassDefs.MAX_LEVEL - 1 - chosen.size()
-
-
-func can_choose_match_style() -> bool:
-	return not dead and level >= MatchStyle.LEVEL and match_style == "" and not MatchStyle.choices(class_id).is_empty()
-
-
-func choose_match_style(index: int) -> bool:
-	var options := MatchStyle.choices(class_id)
-	if not can_choose_match_style() or index < 0 or index >= options.size():
-		return false
-	match_style = options[index]["id"]
-	say(options[index]["name"])
-	sfx("ui_choose", -3.0)
-	return true
-
-
-func _style_moving() -> bool:
-	return input_move.length_squared() > 0.12 and Vector2(velocity.x, velocity.z).length_squared() > 1.0
-
-
-func _style_ready() -> bool:
-	return _style_cd <= 0.0 and _style_still >= 0.8 and not _style_moving()
-
-
-func _style_cast(cost: float) -> void:
-	if match_style == "weave" and _style_cd <= 0.0 and _style_moving():
-		_style_speed = 2.0
-		_style_cd = 5.0
-	elif match_style == "focus" and _style_ready():
-		mana = minf(max_mana(), mana + cost * 0.25)
-		ward(10.0, 3.0)
-		_style_cd = 5.0
-		sfx("block", -8.0)
-
-
-func _style_shot_power() -> float:
-	if match_style == "strafe" and _style_cd <= 0.0 and _style_moving():
-		_style_speed = 2.0
-		_style_cd = 5.0
-	elif match_style == "steady" and _style_ready():
-		_style_cd = 4.0
-		sfx("chime", -9.0)
-		return 1.30
-	return 1.0
 
 
 func tree_data() -> Dictionary:
@@ -3116,7 +2931,6 @@ func use_path_art() -> void:
 	if d.is_empty() or _cast_kind != "" or _is_moved_by_mist() or path_art_cd_left > 0.0 or frozen_left > 0.0 or spirit_left > 0.0:
 		return
 	path_art_cd_left = maxf(0.5, float(d["cd"]) * path_cd_scale())
-	_style_cast(0.0)
 	_cast_kind = class_id + "_path"
 	_cast_left = float(d["cast"])
 	_cast_anim(str(d.get("anim", "")))
@@ -3291,7 +3105,6 @@ func use_burst() -> void:
 		say("Not enough mist")
 		return
 	mana -= burst_cost()
-	_style_cast(burst_cost())
 	burst_cd_left = m("burst_cd")
 	_cast_kind = "burst"
 	_cast_left = 0.45
@@ -3330,9 +3143,7 @@ func use_art() -> void:
 	if class_id == "commander" and spec_id == "gunner" and has_flag("last_command") and not command_target_ready:
 		command_target_requested.emit()
 		return
-	var cost := art_cost()
-	mana -= cost
-	_style_cast(cost)
+	mana -= art_cost()
 	# The Bandit's paths sharpen their own ability (on the second button), not Into the Shadows.
 	art_cd_left = maxf(3.5 if class_id == "adept" else 0.5, float(d["cd"]) * art_cd_scale())
 	_cast_kind = "command" if class_id == "commander" else "bandit" if class_id == "bandit" else "cartographer" if class_id == "cartographer" else "harpooner" if class_id == "harpooner" else "tidecaller" if class_id == "tidecaller" else "ferryman" if class_id == "ferryman" else "ascendant" if class_id == "ascendant" else "stance" if class_id == "adept" else "ki_blast" if d == WorldLight.ARTS["ki_blast"] else spec_id
@@ -4503,8 +4314,6 @@ func _physics_step(delta: float) -> void:
 	elif input_move.y > 0.0:
 		# Backing away is slower than walking on: straight back at BACK_SPEED, less so on a slant.
 		speed *= lerpf(1.0, BACK_SPEED, input_move.normalized().y)
-	if _style_speed > 0.0:
-		speed *= 1.25 if match_style == "weave" else 1.18 if match_style == "advance" else 1.20
 	if spirit_left > 0.0:
 		speed *= SPIRIT_SPEED * (SPIRIT_SPEED if has_flag("swift_spirit") else 1.0)
 	if slowed_left > 0.0:
@@ -4713,20 +4522,6 @@ func _process_step(delta: float) -> void:
 	_cooldown -= delta
 	if dead:
 		return
-	if _trial_request != 0:
-		_trial_wait -= delta
-		if _trial_wait <= 0.0:
-			_trial_request = 0
-	if trial_weapon != "":
-		trial_left -= delta
-		if (trial_left <= 0.0 and _melee_pending < 0.0) or is_riding() or not can_use(trial_weapon):
-			finish_weapon_trial(false)
-	if match_style != "":
-		_style_cd = maxf(0.0, _style_cd - delta)
-		_style_speed = maxf(0.0, _style_speed - delta)
-		_style_counter = maxf(0.0, _style_counter - delta)
-		var still := input_move.length_squared() < 0.02 and velocity.length_squared() < 0.25 and is_on_floor()
-		_style_still = minf(0.8, _style_still + delta) if still else 0.0
 	if level < ClassDefs.MAX_LEVEL and world.director and world.director.is_processing() and world.director.running and not world.director._won:
 		_award_match_xp(world.director.elapsed)
 	if poison_left > 0.0 or bleed_left > 0.0:
@@ -4831,13 +4626,10 @@ func _handle_fire() -> void:
 	var d := weapon_def()
 	if d.is_empty() or not input_fire or _cooldown > 0.0 or _is_moved_by_mist() or frozen_left > 0.0 or spirit_left > 0.0:
 		return
-	var sampling := trial_weapon != ""
-	if sampling and trial_uses <= 0:
-		return
-	if not sampling and WeaponDefs.uses_arrows(d) and arrows <= 0:
+	if WeaponDefs.uses_arrows(d) and arrows <= 0:
 		_bash("No arrows")
 		return
-	if not sampling and WeaponDefs.own_ammo(weapon_id()) > 0 and ammo_of(weapon_id()) <= 0:
+	if WeaponDefs.own_ammo(weapon_id()) > 0 and ammo_of(weapon_id()) <= 0:
 		_bash("No throws left")
 		return
 	if d["kind"] == WeaponDefs.Kind.SPELL and mana < float(d["cost"]) * m("spell_cost"):
@@ -4854,8 +4646,6 @@ func _handle_fire() -> void:
 		return
 	invis_left = 0.0
 	_cooldown = attack_interval(d)
-	if sampling:
-		_spend_trial_attack(d)
 	attack_count += 1
 	_vm_mesh.attack()
 	match d["kind"]:
@@ -4879,11 +4669,10 @@ func _handle_fire() -> void:
 			if d.get("returning", false):
 				_throw_axe(d)
 			else:
-				if not sampling:
-					if WeaponDefs.uses_arrows(d) and randf() >= m("arrow_save"):
-						arrows -= 1
-					elif WeaponDefs.own_ammo(weapon_id()) > 0:
-						own_ammo[weapon_id()] = ammo_of(weapon_id()) - 1
+				if WeaponDefs.uses_arrows(d) and randf() >= m("arrow_save"):
+					arrows -= 1
+				elif WeaponDefs.own_ammo(weapon_id()) > 0:
+					own_ammo[weapon_id()] = ammo_of(weapon_id()) - 1
 				_fire_arrow(d)
 				_spent_weapon()
 				if d.has("tethered"):
@@ -4960,7 +4749,6 @@ func _fire_arrow(d: Dictionary) -> void:
 	if has_flag("killing_shot") and _kill_shot_cd <= 0.0:
 		_kill_shot_cd = AbilityNumbers.KILLING_SHOT_EVERY
 		dmg = AbilityNumbers.KILLING_SHOT_DAMAGE # the HUD showed it armed before the shot
-	dmg *= _style_shot_power()
 	if weapon_id() == "musket" and PathUpgrades.grapeshot(self, start, dir, d):
 		_kick = 1.0
 		sfx("blast", -5.0, 1.5, 0.05)
@@ -5006,7 +4794,6 @@ func _throw_axe(d: Dictionary) -> void:
 	_swing = 0.0
 	_swing_keys = "throw"
 	var dmg := WeaponDefs.DAMAGE * float(d.get("power", 1.0)) * _ranged_mult()
-	dmg *= _style_shot_power()
 	world.spawn_axe(self, start, dir * float(d["speed"]) * m("ranged_power"), float(d["range"]) * m("ranged_power"), float(d["knock"]), dmg)
 	sfx("swing", -3.0, 0.8)
 	_noise(3.0)
@@ -5066,10 +4853,6 @@ func _do_melee_hit() -> void:
 	if d.is_empty() or d["kind"] != WeaponDefs.Kind.MELEE:
 		return
 	var stats := melee_stats(d)
-	if match_style == "brace" and _style_counter > 0.0:
-		stats["damage"] *= 1.5
-		_style_counter = 0.0
-		sfx("chime", -9.0)
 	# Battleaxe: every third blow in a row is a cleaving chop.
 	if int(d.get("cleave", 0)) > 0:
 		_cleave_count = _cleave_count + 1 if _cleave_idle < 2.0 else 1
@@ -5088,17 +4871,6 @@ func _do_melee_hit() -> void:
 		stats["hits"] = int(stats["hits"]) * 3
 		censer = 0
 	var hits := world.melee_hit(self, d, stats)
-	if hits > 0 and _style_cd <= 0.0:
-		if match_style == "skirmish" and _style_moving():
-			_style_cd = 5.0
-			_style_speed = 2.0
-		elif match_style == "hold" and _style_ready():
-			_style_cd = 5.0
-			for enemy: Zombie in world.zombies_near(global_position, 3.0, 8):
-				if world.has_line_of_sight(eye_position(), enemy.centre()):
-					enemy.slow(2.0)
-			world.fx_ring(global_position, 3.0, ClassDefs.color(class_id).lightened(0.35))
-			sfx("thunk", -6.0)
 	if _censer_release:
 		_censer_release = false
 		world.censer_fx(global_position, float(d["censer_reach"]))
@@ -5467,11 +5239,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match (event as InputEventKey).keycode:
 			KEY_Q: switch_weapon()
-			KEY_E:
-				if trial_weapon != "":
-					finish_weapon_trial(true)
-				else:
-					try_nearby_weapon()
+			KEY_E: take_nearby_weapon()
 			KEY_F: mount()
 			KEY_R: use_burst()
 			KEY_T: use_art()
@@ -5504,10 +5272,6 @@ func use_bayonet() -> void:
 	if weapon_id() != "musket" or dead or _cooldown > 0.0 or _cast_kind != "" or frozen_left > 0.0:
 		return
 	var d := musket_bayonet()
-	if trial_weapon != "":
-		if trial_uses <= 0:
-			return
-		_spend_trial_attack(d)
 	invis_left = 0.0
 	_cooldown = attack_interval(d)
 	_bayonet_pending = true

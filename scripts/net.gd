@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 80
+const PROTOCOL := 81
 const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -2189,32 +2189,6 @@ func pickup_gone(net_id: int) -> void:
 func _item_gone(net_id: int) -> void:
 	if world and is_instance_valid(world):
 		world.net_remove_pickup(net_id)
-
-
-func request_weapon_trial(id: int) -> void:
-	_request_weapon_trial.rpc_id(1, id)
-
-
-@rpc("any_peer", "reliable")
-func _request_weapon_trial(id: int) -> void:
-	if not is_host() or not is_instance_valid(world):
-		return
-	var peer := multiplayer.get_remote_sender_id()
-	var who := avatar(peer)
-	var pickup: Pickup = world._pickup_ids.get(id)
-	if not is_instance_valid(who) or who.dead or not is_instance_valid(pickup) or pickup.kind != Pickup.Kind.WEAPON or who.global_position.distance_squared_to(pickup.global_position) > 9.0:
-		_weapon_trial_reply.rpc_id(peer, id, "", 0)
-		return
-	var weapon := pickup.weapon_id
-	var bonus := pickup.bonus_arrows
-	world.remove_pickup(pickup)
-	_weapon_trial_reply.rpc_id(peer, id, weapon, bonus)
-
-
-@rpc("authority", "reliable")
-func _weapon_trial_reply(id: int, weapon: String, bonus: int) -> void:
-	if is_instance_valid(world) and is_instance_valid(world.player):
-		world.player.weapon_trial_reply(id, weapon, bonus)
 
 
 func request_drop(at: Vector3, kind: int, item: String, bonus: int) -> void:

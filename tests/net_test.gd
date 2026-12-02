@@ -1079,28 +1079,16 @@ func _coop() -> void:
 		ok(snake.hp == 60, "profession healing reaches the other phone's summon once")
 		w.remove_ally(snake)
 	await sync(47)
-	# The joined player tries a weapon and keeps their original loadout. Simultaneously, an
-	# interrupt and a kill are credited to the distinct players whose actions enabled them.
+	# The joined player interrupts an attack on the host. A later kill credits both players.
 	if host:
-		w.spawn_pickup_at(grove + Vector3.LEFT * 2.15, Pickup.Kind.WEAPON, "bow", 6)
 		w.spawn_zombie("normal", grove + Vector3.BACK * 6.0)
 		var enemy := w.zombies[-1]
 		enemy.set_physics_process(false)
 		w.start_attack(enemy, pl, false)
 		enemy._attack_hit_pending = true
-	else:
-		pl.slots = ["dagger", "sword"]
-		pl.current = 0
-		pl._equip()
 	await sync(48)
 	await wait(0.45)
 	if not host:
-		var reserved := pl.slots.duplicate()
-		pl.try_nearby_weapon()
-		await until(func() -> bool: return pl.trial_weapon == "bow", 3.0)
-		ok(pl.trial_weapon == "bow" and pl.slots == reserved, "the host authorizes the client's weapon trial and the old loadout stays reserved")
-		pl.finish_weapon_trial(false)
-		ok(pl.trial_weapon == "" and pl.slots == reserved, "the client can put the trial weapon back")
 		w.zombies[-1].freeze(4.0)
 	await sync(49)
 	await wait(0.35)

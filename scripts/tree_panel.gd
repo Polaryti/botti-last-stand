@@ -26,7 +26,6 @@ var _seen_points := -1
 var _seen_step := -1
 var _seen_level := -1
 var _seen_xp := -1
-const MATCH_STYLE_STEP := -1
 
 
 func build() -> void:
@@ -192,9 +191,6 @@ func _clear_zone() -> void:
 func _fill_zone() -> void:
 	_clear_zone()
 	_zone.custom_minimum_size.y = ZONE_HIGH
-	if player.can_choose_match_style():
-		_show_style_cards()
-		return
 	if _reading != null and is_instance_valid(_reading):
 		_show_reading()
 		return
@@ -217,19 +213,6 @@ func _title(text: String) -> Label:
 	l.add_theme_font_size_override("font_size", UiTheme.FS_LEAD)
 	l.add_theme_color_override("font_color", UiTheme.EMBER)
 	return l
-
-
-func _show_style_cards() -> void:
-	_zone.add_child(_title("Level 5 · Choose a fighting style for this match"))
-	var row := HBoxContainer.new()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 10)
-	_zone.add_child(row)
-	var options := MatchStyle.choices(player.class_id)
-	var col := ClassDefs.color(player.class_id)
-	var text_w := _zone_width() * 0.5 - 140.0
-	for i in options.size():
-		row.add_child(_card(MATCH_STYLE_STEP, i, options[i], col, options.size(), text_w, ZONE_HIGH - 68.0))
 
 
 func _show_cards(step: int, options: Array) -> void:
@@ -417,8 +400,7 @@ func read(n: TreeNodeButton) -> void:
 
 
 func choose(step: int, index: int) -> void:
-	var picked := player.choose_match_style(index) if step == MATCH_STYLE_STEP else player.choose_ability(step, index)
-	if picked:
+	if player.choose_ability(step, index):
 		_reading = null
 		refresh(true)
 

@@ -3406,13 +3406,13 @@ func _open_ground_near_players() -> Vector3:
 
 
 ## throws: for a weapon with its own ammunition, what it still has; -1 for a fresh one.
-func drop_weapon(at: Vector3, id: String, throws := -1, arrows := 0) -> void:
+func drop_weapon(at: Vector3, id: String, throws := -1) -> void:
 	# A class's own weapon never ends up on the ground for someone else to find.
 	if not WeaponDefs.lies_around(id):
 		return
 	var c := grid.nearest_free(grid.to_cell(at))
 	var target := at if grid.is_free(grid.to_cell(at)) else grid.to_world(c)
-	spawn_pickup_at(target, Pickup.Kind.WEAPON, id, throws + 1 if throws >= 0 and WeaponDefs.own_ammo(id) > 0 else arrows)
+	spawn_pickup_at(target, Pickup.Kind.WEAPON, id, throws + 1 if throws >= 0 and WeaponDefs.own_ammo(id) > 0 else 0)
 
 
 func remove_pickup(p: Pickup) -> void:
@@ -3450,6 +3450,10 @@ func collect_weapon(who: Player, p: Pickup) -> void:
 func _scan_pickups() -> void:
 	for p: Player in local_players():
 		_scan_pickups_for(p)
+
+
+func _wants_food(who: Player, food: Dictionary) -> bool:
+	return who.hp < who.max_hp() or food.get("jelly", false)
 
 
 ## What lies within reach of one player or bot: taken at once if it is wanted, or offered.
@@ -3497,8 +3501,6 @@ func _scan_pickups_for(who: Player) -> void:
 						who.add_arrows(p.bonus_arrows)
 						who.sfx("pickup", -5.0)
 						remove_pickup(p)
-				elif who.trial_weapon != "" or who._trial_request != 0:
-					continue
 				elif who.has_empty_slot():
 					collect_weapon(who, p)
 				elif distance_squared < near_distance_squared:
@@ -3506,9 +3508,7 @@ func _scan_pickups_for(who: Player) -> void:
 					near_distance_squared = distance_squared
 			Pickup.Kind.FOOD:
 				var food: Dictionary = PowerDefs.FOODS[p.item_id]
-				# Honey is worth taking even unhurt, for its speed: taken again, it starts the speed over.
-				var wanted: bool = who.hp < who.max_hp() or food.get("haste", false) or food.get("jelly", false)
-				if distance_squared < 1.6 * 1.6 and wanted:
+				if distance_squared < 1.6 * 1.6 and _wants_food(who, food):
 					who.heal(float(food["heal"]))
 					if food.get("jelly", false):
 						who.royal_jelly()
@@ -3674,7 +3674,7 @@ func imp_steal(p: Player) -> void:
 	for it in pickups:
 		if not is_instance_valid(it) or it.kind == Pickup.Kind.WEAPON:
 			continue
-		if it.kind == Pickup.Kind.FOOD and p.hp >= p.max_hp() and not PowerDefs.FOODS[it.item_id].get("haste", false) and not PowerDefs.FOODS[it.item_id].get("jelly", false):
+		if it.kind == Pickup.Kind.FOOD and not _wants_food(p, PowerDefs.FOODS[it.item_id]):
 			continue
 		if it.kind == Pickup.Kind.POWER and str(PowerDefs.ALL[it.item_id].get("spec", p.spec_id)) != p.spec_id:
 			continue

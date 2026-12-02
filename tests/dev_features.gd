@@ -46,7 +46,7 @@ func _ready() -> void:
 	await _coastal_campaign()
 	await _feedback_and_numbers()
 	await _wilds_of_mesenlla()
-	await _match_choices()
+	await _attack_pacing()
 	_text_audit()
 	Net.leave()
 	w.queue_free()
@@ -3798,20 +3798,22 @@ func _fonta_mutants(isle: World) -> void:
 	check((honey.call() as Array).size() == FontaMind.HIVE_HONEY, "broken, it spills %d Honey" % FontaMind.HIVE_HONEY)
 	for p: Pickup in honey.call(): isle.remove_pickup(p)
 	for z: Zombie in isle.zombies.duplicate(): z.release()
-	# Honey: worth eating unhurt, for its speed, but not twice over.
+	# Honey is saved for when the player is hurt.
 	ready_you.call()
 	you._buffs.erase("honey")
 	var pot := isle.spawn_pickup_at(you.position, Pickup.Kind.FOOD, "honey")
 	isle._scan_pickups_for(you)
-	check(not isle.pickups.has(pot) and you._buffs.has("honey") and is_equal_approx(float(you._buffs["honey"]["val"]), PowerDefs.HONEY_SPEED) and is_equal_approx(float(you._buffs["honey"]["left"]), PowerDefs.HONEY_HASTE), "Honey quickens you even unhurt")
+	check(isle.pickups.has(pot) and not you._buffs.has("honey"), "Honey stays on the ground at full health")
+	you.hp = you.max_hp() - 10.0
+	isle._scan_pickups_for(you)
+	check(not isle.pickups.has(pot) and is_equal_approx(you.hp, you.max_hp()) and you._buffs.has("honey") and is_equal_approx(float(you._buffs["honey"]["val"]), PowerDefs.HONEY_SPEED) and is_equal_approx(float(you._buffs["honey"]["left"]), PowerDefs.HONEY_HASTE), "an injured player collects Honey for healing and speed")
 	you._buffs["honey"]["left"] = 1.0
 	var pot2 := isle.spawn_pickup_at(you.position, Pickup.Kind.FOOD, "honey")
 	isle._scan_pickups_for(you)
-	check(not isle.pickups.has(pot2) and is_equal_approx(float(you._buffs["honey"]["left"]), PowerDefs.HONEY_HASTE), "a second pot, unhurt and still quick: you take it, and the speed starts over")
+	check(isle.pickups.has(pot2) and is_equal_approx(float(you._buffs["honey"]["left"]), 1.0), "at full health another Honey stays on the ground even while the boost is active")
 	you.hp = you.max_hp() - 40.0
-	var pot3 := isle.spawn_pickup_at(you.position, Pickup.Kind.FOOD, "honey")
 	isle._scan_pickups_for(you)
-	check(not isle.pickups.has(pot3) and is_equal_approx(you.hp, you.max_hp() - 40.0 + float(PowerDefs.FOODS["honey"]["heal"])), "hurt, you eat it for its healing")
+	check(not isle.pickups.has(pot2) and is_equal_approx(you.hp, you.max_hp() - 40.0 + float(PowerDefs.FOODS["honey"]["heal"])) and is_equal_approx(float(you._buffs["honey"]["left"]), PowerDefs.HONEY_HASTE), "a second Honey taken while injured heals and refreshes the boost")
 	# Something freed out from under the list of pickups does not stop you taking what is there.
 	var gone := isle.spawn_pickup_at(you.position + Vector3(30, 0, 0), Pickup.Kind.FOOD, "apple")
 	gone.free()
@@ -4376,7 +4378,7 @@ func _coastal_repairs(coast: World) -> void:
 	check(ClassDefs.disabled("ferryman") and not ClassDefs.available().has("ferryman"),"Ferryman stays out of selection even when owned")
 
 
-func _match_choices() -> void:
+func _attack_pacing() -> void:
 	Game.night_map = "village"
 	Game.mode = Game.Mode.NIGHT
 	Game.player_class = "infantry"
@@ -4394,40 +4396,6 @@ func _match_choices() -> void:
 	you.position = Vector3(0, 0.1, 36)
 	for z: Zombie in match_world.zombies.duplicate(): z.release()
 	await frames(2)
-	check(not you.choose_match_style(0), "the match style is locked before level five")
-	you.level = MatchStyle.LEVEL
-	you.points = 4
-	var tree := TreePanel.new()
-	tree.player = you
-	add_child(tree)
-	tree.build()
-	var row := tree._zone.get_child(1)
-	check(row.get_child_count() == 2, "Skills shows both level-five style cards")
-	(row.get_child(0) as Button).pressed.emit()
-	check(you.match_style == "skirmish" and you.points == 4, "selecting a style from Skills leaves points untouched")
-	tree.queue_free()
-	check(not you.choose_match_style(1), "the style can be committed once per match")
-	for cls: String in ClassDefs.ALL:
-		if not ClassDefs.disabled(cls):
-			check(MatchStyle.choices(cls).size() == 2, "two fighting styles for " + cls)
-	you.give_weapon("sword")
-	var saved := you.slots.duplicate()
-	var arrows := you.arrows
-	var bow := match_world.spawn_pickup_at(you.position, Pickup.Kind.WEAPON, "bow", 6)
-	you.nearby_weapon = bow
-	you.try_nearby_weapon()
-	check(you.slots == saved and you.weapon_id() == "bow" and you.trial_uses == 3, "the trial equips the spare bow and reserves both weapons")
-	you.input_fire = true
-	for i in 4:
-		you._cooldown = 0.0
-		you._handle_fire()
-	you.input_fire = false
-	check(you.trial_uses == 0 and you.arrows == arrows and you._trial_ammo == 3, "only three sample shots fire and original ammunition stays reserved")
-	you.finish_weapon_trial(false)
-	check(you.slots == saved and match_world.pickups.any(func(item: Pickup) -> bool: return item.weapon_id == "bow" and item.bonus_arrows == 3), "putting the bow back returns its remaining ammunition and restores the loadout")
-	you.begin_weapon_trial("flail", 0)
-	you.finish_weapon_trial(true)
-	check(you.carries("flail") and you.trial_weapon == "", "keeping a trial weapon equips it normally")
 	# Shared attack pacing leaves room between tells without making a second enemy harmless.
 	for i in 2:
 		match_world.spawn_zombie("normal", you.position + Vector3(0.7 * i, 0, -1.6))
