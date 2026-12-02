@@ -69,6 +69,8 @@ var reveal_left := 0.0
 var hero_minute := 0
 var dormant := false
 var flies := false
+var vael_roamer := false
+const SHADOW_DISTANCE_SQUARED := [576.0, 1600.0, 3136.0]
 var phases := false
 var hero := false
 var fort_gate := -1 # Defend the Fort: the gate this one was sent against
@@ -90,6 +92,7 @@ var _visual: Node3D
 var _anim: AnimationPlayer
 var _skeleton: Skeleton3D
 var _shape: CollisionShape3D
+var _wing_shape: CollisionShape3D
 var _capsule: CapsuleShape3D
 var _shadow: MeshInstance3D
 var _shadow_at := Vector2(INF, INF)
@@ -587,6 +590,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_sight = def["sight"]
 	_roam_speed = def["roam_speed"]
 	flies = def.get("flies", false)
+	vael_roamer = false
 	phases = def.get("phases", false)
 	hero = def.get("hero", false)
 	_statue = def.get("statue", false)
@@ -684,9 +688,23 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		position.y = ground
 	if flies and not dormant:
 		position.y = ground + float(def["fly_height"])
-	_capsule.radius = (0.7 if flies else float(def.get("radius", 0.36))) * s
-	_capsule.height = height
+	# Flyers have no movement collision. Give shots a little extra room along their silhouette.
+	_capsule.radius = (maxf(0.82, float(def.get("radius", 0.7)) * 1.15) if flies else float(def.get("radius", 0.36))) * s
+	_capsule.height = maxf(height, _capsule.radius * 2.0) if flies else height
 	_shape.position = Vector3(0, height * 0.5, 0)
+	if def.has("fly_hit_width"):
+		if _wing_shape == null:
+			_wing_shape = CollisionShape3D.new()
+			var wings := CapsuleShape3D.new()
+			wings.radius = 0.35
+			wings.height = float(def["fly_hit_width"])
+			_wing_shape.shape = wings
+			_wing_shape.rotation.z = PI * 0.5
+			add_child(_wing_shape)
+		_wing_shape.position.y = height * 0.5
+		_wing_shape.scale = Vector3.ONE * s
+	if _wing_shape:
+		_wing_shape.disabled = not def.has("fly_hit_width")
 	_visual.scale = Vector3.ONE * float(_fit[model_id]) * s
 	_shadow.scale = Vector3(s, 1, s)
 	_shadow.visible = position.y - ground < 0.5
@@ -1069,7 +1087,7 @@ func _play(anim_name: String, speed := 1.0, blend := 0.2) -> void:
 	_anim.play(anim_name, blend)
 
 
-## A boss of the Mists or of Mesenlla: shrugs off long stuns, and grows with the number of players.
+## Final bosses are immune to crowd control and scale with the number of players.
 func is_boss() -> bool:
 	return def.get("mist_boss", false) or def.get("mesenlla_boss", false) or def.get("vael_boss", false) or def.get("god_boss", false)
 
@@ -1109,7 +1127,7 @@ func centre() -> Vector3:
 ## How wide the body really is. Models are wider than the capsule they collide with, and a hit
 ## that lands on what you can see should count.
 func body_radius() -> float:
-	return _capsule.radius * 1.4
+	return maxf(_capsule.radius * 1.4, float(def.get("fly_hit_width", 0.0)) * _scale * 0.5)
 
 
 func is_unaware() -> bool:
@@ -1132,11 +1150,11 @@ func reveal(seconds: float) -> void:
 	revealed_left = maxf(revealed_left, seconds)
 
 
-## Small enough for a Boarding Hook to drag: not a boss, nor anything much bigger than a person.
 func control_immune() -> bool:
-	return is_boss() or is_miniboss()
+	return is_boss()
 
 
+## A Boarding Hook needs a target it can physically drag.
 func draggable() -> bool:
 	return not is_boss() and not def.get("miniboss", false) and _scale < 1.5 and not flies and carrier == null
 
@@ -1473,9 +1491,7 @@ func stun(seconds: float) -> void:
 	if puppet:
 		Net.effect_zombie(self, Effect.STUN, seconds)
 		return
-	if is_boss():
-		seconds = minf(seconds * 0.35, 0.6)
-	elif is_miniboss():
+	if is_miniboss():
 		seconds *= 0.5
 	if dormant:
 		_wake()
@@ -1501,7 +1517,7 @@ func freeze(seconds: float) -> void:
 		Net.effect_zombie(self, Effect.FREEZE, seconds)
 		return
 	stun(seconds)
-	_show_frozen(_stun if is_boss() else seconds)
+	_show_frozen(maxf(_frozen, seconds * (0.5 if is_miniboss() else 1.0)))
 
 
 func _show_frozen(seconds: float) -> void:
@@ -1512,7 +1528,7 @@ func _show_frozen(seconds: float) -> void:
 
 
 func slow(seconds: float) -> void:
-	if control_immune(): return
+	if not is_alive() or control_immune(): return
 	if puppet:
 		Net.effect_zombie(self, Effect.SLOW, seconds)
 		return
@@ -1670,8 +1686,6 @@ func root(seconds: float, pinned := false) -> void:
 		return
 	if world.now < _root_again and not pinned:
 		return
-	if is_boss():
-		seconds *= 0.5
 	root_left = maxf(root_left, seconds)
 	if not pinned:
 		_root_again = world.now + PowerDefs.ANTLER_AGAIN
@@ -2002,7 +2016,7 @@ func taunted_by(at: Vector3) -> void:
 ## Dragged to a point, as if on a rope.
 func pull_to(at: Vector3) -> void:
 	if control_immune(): return
-	if not is_alive():
+	if not is_alive() or def.get("rooted", false):
 		return
 	if puppet:
 		Net.effect_zombie(self, Effect.PULL, at.x, at.z)
@@ -2180,7 +2194,10 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 				if not _predicted and _lost > 0.5:
 					_predicted = true
 					_set_goal(target.global_position + target.velocity * 1.3)
-				if _lost > 9.0 or _arrived():
+				# At Vael, reaching the last opening beside a low wall still leaves time to vault.
+				var trying_vault := world.vael_sites != null and not flies and dist < 14.0
+				var pursuit_time := 17.0 if vael_roamer else 9.0
+				if _lost > pursuit_time or (_arrived() and not trying_vault):
 					state = State.SEARCH
 					_search_left = 12.0
 					_clear_goal()
@@ -2564,7 +2581,7 @@ func _physics_process(delta: float) -> void:
 		_stun -= delta
 		if _stun <= 0.0:
 			_show_stun(false)
-		velocity = _knock
+		velocity = Vector3.ZERO if def.get("rooted", false) else _knock
 		_knock = _knock.lerp(Vector3.ZERO, min(1.0, delta * 8.0))
 		if _perch_i >= 0:
 			pass # there is nowhere to stagger to on a stone
@@ -3423,6 +3440,11 @@ func _process(delta: float) -> void:
 
 
 func _update_ground_shadow() -> void:
+	# A local rendering decision. On a host this does not change remote enemies' AI or hitboxes.
+	var viewer := world.player
+	if viewer and position.distance_squared_to(viewer.global_position) > SHADOW_DISTANCE_SQUARED[Game.quality]:
+		_shadow.visible = false
+		return
 	var at := Vector2(position.x, position.z)
 	if at != _shadow_at or _shadow_terrain != world.terrain or _shadow_revision != world.terrain.bake_revision:
 		_shadow_at = at

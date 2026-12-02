@@ -452,16 +452,12 @@ func health_regeneration() -> float:
 	return [2.0, 1.0, 0.5][difficulty]
 
 
-## In a multiplayer game everyone uses the host's numbers of zombies.
-func zombie_quality() -> int:
-	return Net.forced_quality if Net.forced_quality >= 0 else quality
-
-
+## Solo baseline. The director adds the map, mode, time and party-size adjustments.
 func max_live_zombies() -> int:
-	return [10, 16, 24][zombie_quality()]
+	return [14, 16, 19][difficulty]
 
 
-## How many of each model to keep ready. Together they match max_live_zombies().
+## Pools are identical on all peers because each pooled body has a network ID.
 ## Beyond the Mists only its own creatures roam: the Children of the Woods and the beasts of the valleys.
 const MESENLLA_POOLS := {"woods_child": 12, "bear": 3, "mist_bear": 2, "eagle": 6, "mist_eagle": 3, "shapeshifter": 2,
 	"earth_elemental": 2, "mist_elemental": 2, "storm_elemental": 2, "wyvern": 2, "great_revenant_elemental": 1, "war_wyvern": 1}
@@ -534,10 +530,7 @@ func zombie_pool_plan() -> Dictionary:
 
 
 func _zombie_pools() -> Dictionary:
-	match zombie_quality():
-		0: return {"normal_a": 5, "normal_b": 5, "clever": 3, "magic": 3, "beast": 3, "crow": 3, "gargoyle": 1, "mimic": 1, "scarecrow": 2}
-		2: return {"normal_a": 9, "normal_b": 9, "clever": 6, "magic": 5, "beast": 4, "crow": 6, "gargoyle": 2, "mimic": 2, "scarecrow": 3}
-	return {"normal_a": 7, "normal_b": 6, "clever": 4, "magic": 4, "beast": 3, "crow": 6, "gargoyle": 2, "mimic": 2, "scarecrow": 3}
+	return {"normal_a": 9, "normal_b": 9, "clever": 6, "magic": 5, "beast": 4, "crow": 6, "gargoyle": 2, "mimic": 2, "scarecrow": 3}
 
 
 func grass_count() -> int:

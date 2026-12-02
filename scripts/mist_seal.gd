@@ -15,7 +15,7 @@ const LIMIT := 40 # at once on the field: a god's rain round four of you and its
 const STING_STUN := 0.8 # how long a Lantern Jelly's sting stuns you (ZombieDefs "sting_stun")
 ## How hard a closing circle hits a stronghold's portal it lands on, for each point it does to a player.
 const PORTAL_SHARE := 1.5
-enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER } # new ones go at the end
+enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP } # new ones go at the end
 const FROST_FREEZE := 0.6
 const FROST_SLOW := 2.0
 const LOOKS := {
@@ -31,6 +31,7 @@ const LOOKS := {
 	Style.STING: [Color(0.55, 1.0, 0.85), Color(0.8, 0.95, 1.0)],
 	Style.NET: [Color(0.85, 0.74, 0.5), Color(0.62, 0.5, 0.32)],
 	Style.WAVE: [Color(0.35, 0.8, 0.85), Color(0.75, 0.98, 1.0)],
+	Style.KRAKEN_SWEEP: [Color("64d1ae"), Color("c2ffdf")],
 	Style.HOOK: [Color(0.7, 0.72, 0.76), Color(0.95, 0.55, 0.2)],
 	Style.LAMP: [Color(1.0, 0.7, 0.25), Color(1.0, 0.36, 0.08)],
 	Style.SLAM: [Color(0.5, 0.85, 0.75), Color(0.85, 0.4, 0.55)],
@@ -55,11 +56,11 @@ const LOOKS := {
 }
 ## What each sounds like as its circle appears, and as it closes.
 const WARN_SOUNDS := {Style.MIST: "mist_warning", Style.QUAKE: "quake_warning", Style.STORM: "storm_call", Style.FIRE: "fire_warning",
-	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise",
+	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain",
 	Style.HOOK: "", Style.LAMP: "", Style.SLAM: "", Style.FLASH: "lamp_flare", Style.CROWN: "crown_toll", Style.SALT: "", Style.BRINE_BOLT: "", Style.KNELL: "", Style.INK: "",
 	Style.STINGER: "", Style.BITE: "", Style.WEB: "", Style.KICK: "", Style.DUST: "moth_flutter", Style.ELIXIR: "", Style.BASH: "", Style.SWEEP: "", Style.CHANGE: "transmute_rite", Style.NOVA: "alq_gather", Style.SHARD: ""}
 const STRIKE_SOUNDS := {Style.MIST: "mist_burst", Style.QUAKE: "earth_slam", Style.STORM: "thunder", Style.FIRE: "fire_breath",
-	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash",
+	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam",
 	Style.HOOK: "hook_catch", Style.LAMP: "lamp_smash", Style.SLAM: "kraken_slam", Style.FLASH: "lamp_blaze", Style.CROWN: "crown_fall", Style.SALT: "salt_splash", Style.BRINE_BOLT: "brine_crack", Style.KNELL: "knell_strike", Style.INK: "kraken_ink",
 	Style.STINGER: "bee_sting", Style.BITE: "wasp_bite", Style.WEB: "spider_bite", Style.KICK: "ostrich_kick", Style.DUST: "moth_dust", Style.ELIXIR: "elixir_shatter", Style.BASH: "shield_bash", Style.SWEEP: "spear_sweep", Style.CHANGE: "alq_change", Style.NOVA: "alq_nova", Style.SHARD: "alq_shard", Style.FEAST: "pelagros_crash", Style.PIPS: "pipburst_pop", Style.OVEN: "ovenback_crash", Style.PEPPER: "pepperwing_blast"}
 ## Thrown things (a net, a hook, a lamp) leave the thrower's hand for the last part of the tell.
@@ -108,9 +109,10 @@ var damage := 12.0
 var source_id := -1
 var elapsed := 0.0
 var struck := false
+var sweep_yaw := 0.0
 var _material: ShaderMaterial
 
-static func cast(z: Zombie, at: Vector3, reach: float, delay: float, amount: float, eye := 0.0, kind := 0) -> void:
+static func cast(z: Zombie, at: Vector3, reach: float, delay: float, amount: float, eye := 0.0, kind := 0, yaw := 0.0) -> void:
 	if z.world.mist_seals.size() >= LIMIT or not z.world.terrain.is_walkable(at.x, at.z):
 		return
 	# Aim at the surface below a jumping target, never at an invisible plane in mid-air.
@@ -120,9 +122,9 @@ static func cast(z: Zombie, at: Vector3, reach: float, delay: float, amount: flo
 	at.y = (hit["position"] as Vector3).y if not hit.is_empty() else ground
 	if Net.active():
 		if Net.is_host():
-			Net.mist_seal(at, reach, eye, delay, amount, z.net_id, kind)
+			Net.mist_seal(at, reach, eye, delay, amount, z.net_id, kind, yaw)
 	else:
-		create(z.world, at, reach, eye, delay, amount, z.net_id, kind)
+		create(z.world, at, reach, eye, delay, amount, z.net_id, kind, yaw)
 
 ## A caster's attack broken: each of its rings that has not landed fades without striking, on every phone.
 static func break_from(w: World, source: int, told := false) -> int:
@@ -145,7 +147,7 @@ func fizzle() -> void:
 	queue_free()
 
 
-static func create(w: World, at: Vector3, reach: float, eye: float, delay: float, amount: float, source: int, kind := 0) -> MistSeal:
+static func create(w: World, at: Vector3, reach: float, eye: float, delay: float, amount: float, source: int, kind := 0, yaw := 0.0) -> MistSeal:
 	var seal := MistSeal.new()
 	w.add_child(seal)
 	seal.world = w
@@ -153,6 +155,7 @@ static func create(w: World, at: Vector3, reach: float, eye: float, delay: float
 	seal.radius = reach
 	seal.inner = eye
 	seal.warning = delay
+	seal.sweep_yaw = yaw
 	seal.damage = amount
 	seal.source_id = source
 	seal.style = kind if LOOKS.has(kind) else 0
@@ -197,6 +200,9 @@ func _build() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = preload("res://assets/shaders/mist_seal.gdshader")
 	_material.set_shader_parameter("eye", inner / radius)
+	if style == Style.KRAKEN_SWEEP:
+		_material.set_shader_parameter("direction", Vector2(sin(sweep_yaw), cos(sweep_yaw)))
+		_material.set_shader_parameter("sector_cos", cos(VaelMind.KRAKEN_SWEEP_HALF_ANGLE))
 	_material.set_shader_parameter("col_a", LOOKS[style][0])
 	_material.set_shader_parameter("col_b", LOOKS[style][1])
 	var mesh_node := MeshInstance3D.new()
@@ -340,8 +346,9 @@ func _physics_process(delta: float) -> void:
 
 func strike() -> void:
 	var col: Color = LOOKS[style][1]
-	world.show_ring(position, radius, col)
-	if style != Style.KNELL:
+	if style != Style.KRAKEN_SWEEP:
+		world.show_ring(position, radius, col)
+	if style not in [Style.KNELL, Style.KRAKEN_SWEEP]:
 		world.fx_blast(position + Vector3.UP * 0.5, radius, Color(col, 0.65))
 	match style:
 		Style.SALT:
@@ -367,6 +374,12 @@ func strike() -> void:
 			world.fx_gore(position + Vector3.UP * 0.4, Color(0.42, 0.36, 0.3))
 			if _boulder:
 				_boulder.visible = false
+		Style.KRAKEN_SWEEP:
+			for i in 4:
+				var yaw := sweep_yaw + lerpf(-0.88, 0.88, float(i) / 3.0) * VaelMind.KRAKEN_SWEEP_HALF_ANGLE
+				var at := position + Vector3(sin(yaw), 0.0, cos(yaw)) * radius * 0.82
+				at.y = world.ground_at(at)
+				world.fx_water(at, 2.2, col)
 		Style.WAVE, Style.SLAM:
 			world.fx_water(position, radius * 0.8)
 		Style.LAMP:
@@ -440,6 +453,13 @@ func strike() -> void:
 			world.fx_gore(position + Vector3(-radius * 0.4, 0.4, 0), Color(0.16, 0.05, 0.18))
 			if _boulder:
 				_boulder.visible = false
+	if world.map_id == "thalys" and not Net.is_client():
+		if style == Style.PIPS:
+			_feast_patch(FeastPips.Change.DROP, position)
+		elif style == Style.OVEN:
+			for patch: FeastPips in world.feast_pips:
+				if not patch.baked and absf(position.y - patch.position.y) < 0.85 and Vector2(position.x - patch.position.x, position.z - patch.position.z).length() < radius + FeastPips.RADIUS and world.has_line_of_sight(position + Vector3.UP * 0.45, patch.position + Vector3.UP * 0.45):
+					_feast_patch(FeastPips.Change.BAKE, patch.position)
 	var strike_sound: String = STRIKE_SOUNDS.get(style, "")
 	if world.player and strike_sound != "":
 		Sfx.play_at(strike_sound, position, world.player.global_position, 0.0)
@@ -464,7 +484,7 @@ func strike() -> void:
 				Style.BRINE_BOLT: p.stun_by_creature(0.35)
 				Style.KNELL: p.slow_by_creature(2.0)
 				Style.NET: p.root_by_creature(NET_HOLD)
-				Style.WAVE:
+				Style.WAVE, Style.KRAKEN_SWEEP:
 					var away := Vector3(p.global_position.x - position.x, 0, p.global_position.z - position.z)
 					if source:
 						away = Vector3(p.global_position.x - source.position.x, 0, p.global_position.z - source.position.z)
@@ -541,6 +561,13 @@ func strike() -> void:
 	if style not in [Style.FEAST, Style.PIPS, Style.PEPPER, Style.OVEN] and world.fort and (not Net.active() or Net.is_host()) and Vector2(world.fort.heart_at.x - position.x, world.fort.heart_at.z - position.z).length() <= radius + 1.0:
 		world.fort.hit_heart(damage * PORTAL_SHARE)
 
+func _feast_patch(event: int, at: Vector3) -> void:
+	if Net.is_host():
+		Net.feast_pips(event, at)
+	else:
+		FeastPips.change(world, event, at)
+
+
 ## Whether someone is facing a point: within VaelMind.FLASH_CONE degrees of looking straight at it.
 static func looking_at(p: Player, at: Vector3) -> bool:
 	var look := -p.global_basis.z
@@ -555,5 +582,8 @@ static func looking_at(p: Player, at: Vector3) -> bool:
 
 
 func contains(at: Vector3) -> bool:
-	var distance := Vector2(at.x - position.x, at.z - position.z).length()
+	var offset := Vector2(at.x - position.x, at.z - position.z)
+	var distance := offset.length()
+	if style == Style.KRAKEN_SWEEP and offset.normalized().dot(Vector2(sin(sweep_yaw), cos(sweep_yaw))) < cos(VaelMind.KRAKEN_SWEEP_HALF_ANGLE):
+		return false
 	return distance <= radius and distance >= inner and absf(at.y - position.y) <= 3.5 and world.terrain.is_walkable(at.x, at.z)

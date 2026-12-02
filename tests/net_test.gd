@@ -2023,6 +2023,41 @@ func _thalys() -> void:
 	await until(seed_gone, 4.0)
 	ok(seed_gone.call(), "a destroyed Pepperwing cancels its hot seed on both phones")
 	await sync(775)
+	# Have the joined player shoot a crust created by a host-controlled Ovenback.
+	var at := w.fort.outside_point()
+	at.y = w.ground_at(at)
+	var bow_at := at + Vector3.LEFT * 5.0
+	bow_at.y = w.ground_at(bow_at)
+	if not host:
+		pl.global_position = bow_at
+	await wait(0.35)
+	var victim: Zombie
+	if host:
+		MistSeal.create(w, at, 1.0, 0.0, 0.1, 0.0, -1, MistSeal.Style.PIPS)
+	await until(func() -> bool: return not w.feast_pips.is_empty(), 2.0)
+	ok(FeastPips.find(w, at) != null, "sticky pips appear on both phones")
+	await sync(781)
+	if host:
+		MistSeal.create(w, at, 1.0, 0.0, 0.1, 0.0, -1, MistSeal.Style.OVEN)
+		w.spawn_zombie("cult_worshipper", at + Vector3.RIGHT * 2.5)
+		victim = w.zombies.back()
+		victim.set_physics_process(false)
+	var baked := func() -> bool:
+		var patch := FeastPips.find(w, at)
+		return patch != null and patch.baked
+	await until(baked, 2.0)
+	ok(baked.call(), "kiln fire bakes the pips on both phones")
+	await sync(782)
+	if not host:
+		var start := bow_at + Vector3.UP * 0.8
+		var aim := at + Vector3.UP * 0.3
+		w.spawn_player_arrow(pl, start, start.direction_to(aim) * 32.0, 0.0, 20.0, 0.0, 40.0)
+	await until(func() -> bool: return FeastPips.find(w, at) == null, 2.0)
+	ok(FeastPips.find(w, at) == null, "the client's projectile shatters the crust on both phones")
+	if host and victim:
+		ok(victim.hp < victim.max_hp, "the shards hurt the enemy on the far side")
+		victim.release()
+	await sync(783)
 	var boss: Zombie
 	var mind: FeastMind
 	if host:
@@ -2036,19 +2071,19 @@ func _thalys() -> void:
 		mind._offering = 0.01
 		mind.tick(boss, pl, Vector3.ZERO, 15.0, 0.04)
 	await wait(0.35)
-	await sync(777)
+	await sync(784)
 	ok(w.count_type(FeastMind.ID) == 1, "Pelagros is present on both phones")
 	ok(w.mist_seals.any(func(seal: MistSeal) -> bool: return seal.style == MistSeal.Style.FEAST and not seal.struck), "the offering's tell reaches both phones")
 	if host:
 		mind.tick(boss, pl, Vector3.ZERO, 15.0, FeastMind.CHEST_TELL + 0.05)
 	await until(func() -> bool: return w.fort.heart_hp < Fort.HEART_HP, 4.0)
-	await sync(778)
+	await sync(785)
 	ok(w.fort.heart_hp == Fort.HEART_HP - FeastMind.TRIBUTE_DAMAGE, "the offering drains the Cornucopia exactly once on both phones")
 	if host:
 		boss.next_hitter = pl.net_id()
 		boss.take_damage(boss.hp + 10.0, Vector3.BACK, 0.0, boss.centre())
 	await until(func() -> bool: return Game.owns_spec({"earned": "adorer_pelagros"}), 3.0)
-	await sync(779)
+	await sync(786)
 	ok(Game.owns_spec({"earned": "adorer_pelagros"}), "the boss defeat earns Adorer of Pelagros for both players")
 
 

@@ -7,6 +7,11 @@ enum Shore { ANY, DRY, WATERLINE, EXPOSED, FLOODED }
 const PLAYER_CLEARANCE := 3.5
 const MOB_CLEARANCE := 1.4
 const CACHE_CLEARANCE := 3.0
+const QUIET_LIMIT := 10.0
+const CONTACT_RANGE := 20.0
+const ROUTE_TRIES := 12
+
+var _quiet: Dictionary = {}
 
 var world: World
 
@@ -38,18 +43,18 @@ func _live_players() -> Array[Target]:
 
 ## Each candidate is checked against every living player. A separated group can get enemies on both
 ## sides of the map, while a doorway occupied by a teammate cannot become a spawn point.
-func enemy_site(lo := 16.0, hi := 38.0, shore := Shore.ANY) -> Vector3:
+func enemy_site(lo := 16.0, hi := 38.0, shore := Shore.ANY, focus: Target = null, hidden_only := false) -> Vector3:
 	var live := _live_players()
 	if live.is_empty():
 		return Vector3.INF
-	var focus: Target = live.pick_random()
+	if focus == null:
+		focus = live.pick_random()
 	var pool := world.vael_approaches.duplicate()
 	# A player off the marked routes still gets pressure, including in the back streets.
 	for i in 64:
 		var angle := randf() * TAU
 		pool.append(focus.global_position + Vector3(cos(angle), 0, sin(angle)) * randf_range(lo, hi))
-	var best := Vector3.INF
-	var score := -INF
+	var ranked: Array = []
 	var min_sq := lo * lo
 	var max_sq := hi * hi
 	for candidate: Vector3 in pool:
@@ -69,15 +74,117 @@ func enemy_site(lo := 16.0, hi := 38.0, shore := Shore.ANY) -> Vector3:
 			continue
 		if world.fog and not world.fog.contains(candidate, -4.0):
 			continue
-		var route := world.grid.route(candidate, focus.global_position)
-		if route.size() < 2:
-			continue
 		var behind := from_focus.normalized().dot(focus.look_direction()) < 0.25
 		var value := randf_range(0.0, 13.0) - sqrt(dist_sq) * 0.23 + (8.0 if behind else 0.0)
-		if value > score:
-			best = candidate
-			score = value
-	return best
+		ranked.append([candidate, value])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	var fallback := Vector3.INF
+	for i in mini(ROUTE_TRIES, ranked.size()):
+		var candidate: Vector3 = ranked[i][0]
+		if not _route_within(candidate, focus.global_position, hi * 1.8):
+			continue
+		if _hidden_from(candidate, live):
+			return candidate
+		if fallback == Vector3.INF:
+			fallback = candidate
+	return Vector3.INF if hidden_only else fallback
+
+
+func _hidden_from(at: Vector3, live: Array[Target]) -> bool:
+	for p: Target in live:
+		var to := at - p.global_position
+		var facing := _flat_delta(at, p.global_position).normalized()
+		if to.length_squared() < 64.0 or (facing.dot(p.look_direction()) > 0.25 and world.has_line_of_sight(p.eye_position(), at + Vector3.UP * 1.35)):
+			return false
+	return true
+
+
+func _route_within(from: Vector3, to: Vector3, limit: float) -> bool:
+	if world.grid.line_is_open(from, to):
+		return true
+	var route := world.grid.path(from, to)
+	if route.size() < 2:
+		return false
+	var distance := 0.0
+	for i in range(1, route.size()):
+		distance += route[i - 1].distance_to(route[i])
+		if distance > limit:
+			return false
+	return true
+
+
+## Keep a separate clock for each co-op player, including players who explore different streets.
+func maintain_pressure(id: String, budget: int, step: float) -> void:
+	var live := _live_players()
+	if live.is_empty():
+		_quiet.clear()
+		return
+	live.shuffle()
+	var quiet := {}
+	var focus: Target = live.front()
+	for p: Target in live:
+		quiet[p] = 0.0 if _has_contact(p) else minf(float(_quiet.get(p, 0.0)) + step, QUIET_LIMIT + 10.0)
+		if float(quiet[p]) > float(quiet[focus]):
+			focus = p
+	_quiet = quiet
+	var recovering := float(_quiet[focus]) >= QUIET_LIMIT
+	var full := world.count_living() >= budget
+	var stale: Zombie = null
+	if full:
+		if not recovering:
+			return
+		stale = _stale_roamer(live)
+		if stale == null:
+			return
+	var at := enemy_site(13.0, 29.0, Shore.ANY, focus, true) if recovering else Vector3.INF
+	if at == Vector3.INF:
+		at = enemy_site(16.0, 38.0, Shore.ANY, focus, full)
+	if at == Vector3.INF:
+		return
+	# A failed pool lookup leaves the old enemy in play.
+	if world.spawn_zombie(id, at, focus):
+		if stale:
+			stale.release()
+		_quiet[focus] = 0.0
+
+
+func _has_contact(p: Target) -> bool:
+	var walkers: Array[Zombie] = []
+	for z: Zombie in world.zombies:
+		if not z.is_alive() or z.dormant or z.def.get("fixture", false):
+			continue
+		var d := _flat_delta(z.global_position, p.global_position).length_squared()
+		if d >= CONTACT_RANGE * CONTACT_RANGE:
+			continue
+		if z._airborne:
+			return true
+		if z.flies or z.phases or z.is_boss() or d <= 16.0:
+			if world.has_line_of_sight(z.centre(), p.eye_position()):
+				return true
+		if not z.flies and not z.def.get("rooted", false):
+			walkers.append(z)
+	var at := p.global_position
+	walkers.sort_custom(func(a: Zombie, b: Zombie) -> bool:
+		return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
+	for i in mini(3, walkers.size()):
+		if _route_within(walkers[i].position, at, 24.0):
+			return true
+	return false
+
+func _stale_roamer(live: Array[Target]) -> Zombie:
+	var stale: Zombie = null
+	var distance := 18.0 * 18.0
+	for z: Zombie in world.zombies:
+		if not z.vael_roamer or not z.is_alive() or z.dormant or z.is_boss() or z.is_miniboss() or z._airborne or z.is_warning():
+			continue
+		var near := INF
+		for p: Target in live:
+			near = minf(near, _flat_delta(z.position, p.global_position).length_squared())
+		if near > distance and _hidden_from(z.position, live) and not live.any(func(p: Target) -> bool:
+			return near < CONTACT_RANGE * CONTACT_RANGE and _route_within(z.position, p.global_position, 24.0)):
+			distance = near
+			stale = z
+	return stale
 
 
 func spawn_pack(id: String, count: int, shore: Shore) -> int:

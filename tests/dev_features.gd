@@ -1803,6 +1803,13 @@ func _fontanova() -> void:
 	for z: Zombie in isle.zombies.duplicate(): z.release()
 	var you := isle.player
 	you.set_physics_process(false)
+	await frames(2)
+	var space_state := isle.get_world_3d().direct_space_state
+	for z in [80.0, 86.0, 92.0]:
+		var at := Vector3(14, 0, z)
+		at.y = isle.ground_at(at) + 1.0
+		var cross_hull := space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.LEFT * 7.0, at + Vector3.RIGHT * 7.0, 1))
+		check(not cross_hull.is_empty() and is_equal_approx(float(cross_hull.position.y), at.y), "the Fontanova wreck blocks a waist-height crossing at %.0f" % z)
 	var t := isle.terrain
 	check(isle.map_id == "fontanova" and isle.isle_sea != null and not t.isle.is_empty() and Ambience.wanted(isle), "Fontanova loads, an island in its sea, with its night air")
 	check(t.isle_depth(0, 160) > Terrain.ISLE_DROWN and t.isle_depth(160, 0) > Terrain.ISLE_DROWN and t.isle_depth(-160, -100) > Terrain.ISLE_DROWN, "deep sea all round it")
@@ -1931,6 +1938,17 @@ func _port_vael() -> void:
 	var road_route := vael.grid.route(Vector3(0, 0, -53), road_end)
 	check(road_route.size() > 1 and Vector2(road_route[-1].x - road_end.x, road_route[-1].z - road_end.z).length() < 2.5, "the market is linked to the lower end of Valley Road")
 	await _vael_pass(vael)
+	var saved_quality := Game.quality
+	var budget := vael.director.target_population()
+	for quality in 3:
+		Game.quality = quality
+		check(vael.director.target_population() == budget, "Vael enemy pressure is identical at graphics preset %d" % quality)
+	Game.quality = saved_quality
+	you.global_position = Vector3(15, vael.ground_at(Vector3(15, 0, -53)), -53)
+	for i in 6:
+		vael.vael_sites.maintain_pressure("drowned_sailor", 6, 2.5)
+	check(vael.count_living() > 0 and vael.vael_sites._has_contact(you), "a player waiting by Vael's market gets a reachable enemy")
+	for z: Zombie in vael.zombies.duplicate(): z.release()
 	check(t.height(40, -18) > 2.4 and t.height(40, -22) > 3.7, "the town terraces grade up from the Quay without a moat")
 	check(absf(t.height(0, -5) - 2.2) < 0.15 and t.height(0, -55) > 4.5, "the quay and the town above it")
 	check(t.height(0, 40) < MistTide.HIGH_Y - 0.3 and t.height(0, 40) > MistTide.LOW_Y + 0.2, "the flats between low and high water")
@@ -3946,6 +3964,11 @@ func _fonta_mutants(isle: World) -> void:
 	check(isle.spawn_zombie("ember_moth", at + Vector3(0, 0, -10)), "an Ember Moth spawns")
 	var moth: Zombie = isle.zombies.back()
 	moth.set_physics_process(false)
+	await frames(2)
+	var wing := moth.global_transform * Vector3(1.13, 0.53, 0)
+	var wing_hit := isle.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(wing + Vector3.BACK * 4.0, wing + Vector3.FORWARD * 4.0, Zombie.LAYER))
+	check(wing_hit.get("collider") == moth, "a ranged shot beside the Ember Moth's body hits its wing")
 	moth._sees = true
 	mind = moth.mesenlla_mind as FontaMind
 	mind.cooldown = 0.0
@@ -4212,6 +4235,20 @@ func _kraken_finale(coast: World) -> void:
 	you.position = Vector3(edge.x, coast.ground_at(edge), edge.z) + Vector3(0, 0, -8)
 	you.guard_left = 0.0
 	mind._decreed = 0
+	mind._cooldown_d = 0.0
+	var far_position := you.position
+	you.position = Vector3(edge.x, coast.ground_at(edge), edge.z)
+	beast._sees = true
+	mind._kraken(beast, you, 0.016)
+	var sweep: MistSeal = coast.mist_seals.back() if not coast.mist_seals.is_empty() else null
+	var back := beast.position + Vector3.BACK * (VaelMind.KRAKEN_BODY + 2.0)
+	back.y = coast.ground_at(back)
+	check(sweep != null and sweep.style == MistSeal.Style.KRAKEN_SWEEP and sweep.contains(you.position) and not sweep.contains(back), "the Kraken sweeps toward the player and leaves the other side safe")
+	if sweep:
+		sweep.queue_free()
+	await frames(2)
+	you.position = far_position
+	mind.phase = ""
 	mind.cooldown = 0.0
 	mind._cooldown_d = 99.0
 	mind._cooldown_e = 99.0
@@ -4297,7 +4334,13 @@ func _coastal_repairs(coast: World) -> void:
 		boss.flinch(5)
 		var hp_before := boss.hp
 		boss.take_damage(1,Vector3.RIGHT,100,boss.centre())
-		check(boss._stun == 0 and boss._frozen == 0 and boss._slow == 0 and boss.root_left == 0 and boss._pull_left == 0 and boss._drift_left == 0 and boss._knock.is_zero_approx(), id+" cannot be controlled or displaced")
+		if boss.is_miniboss():
+			check(is_equal_approx(boss._stun, 2.5) and is_equal_approx(boss._frozen, 2.5) and boss._slow == 5.0 and boss.root_left > 0.0, id + " can be frozen, slowed and rooted")
+			check(not boss.draggable() and boss._drift_left == 0.0, id + " is too large for a drag weapon")
+			if boss.def.get("rooted", false):
+				check(boss._pull_left == 0.0 and boss._knock.is_zero_approx(), id + " stays anchored while controlled")
+		else:
+			check(boss._stun == 0 and boss._frozen == 0 and boss._slow == 0 and boss.root_left == 0 and boss._pull_left == 0 and boss._drift_left == 0 and boss._knock.is_zero_approx(), id + " cannot be controlled or displaced")
 		check(boss.hp < hp_before, id+" still takes damage")
 		boss.release()
 	for id: String in ["angler", "siren", "kraken_arm"]:

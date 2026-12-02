@@ -300,7 +300,7 @@ func dawn_amount() -> float:
 	return minf(dawn, 0.45) if requires_regent() and not _mist_boss_defeated else dawn
 
 
-## The night starts calm and fills up to the phone's zombie limit.
+## The night starts calm and fills toward the match’s enemy budget.
 func target_population() -> int:
 	var cap := Game.max_live_zombies()
 	var mists := world.terrain.has_islands() and not Net.fog_rules()
@@ -378,8 +378,10 @@ func _process(delta: float) -> void:
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
 		_spawn_timer = 1.25 if _last_stand else 2.5
-		var living := world.count_living()
-		if living < target_population():
+		var budget := target_population()
+		if world.vael_sites and not Net.fog_rules():
+			world.vael_sites.maintain_pressure(_pick_roamer(), budget, _spawn_timer)
+		elif world.count_living() < budget:
 			_spawn_roamer()
 	if world.map_id != "thalys" and elapsed >= _next_beast:
 		_next_beast = elapsed + (LAST_STAND_BEAST_EVERY if _last_stand else BEAST_EVERY)
@@ -917,6 +919,9 @@ func _restock() -> void:
 
 
 func _spawn_roamer() -> void:
+	if world.vael_sites and not Net.fog_rules():
+		world.vael_sites.maintain_pressure(_pick_roamer(), target_population(), 0.0)
+		return
 	if not world.terrain.has_islands():
 		world.spawn_zombie(_pick_roamer())
 		return

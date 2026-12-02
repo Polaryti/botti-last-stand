@@ -2,6 +2,13 @@
 
 ## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
 
+### Encounters and balance
+- Graphics quality no longer changes enemy numbers. Difficulty, map, match time and party size set the pressure.
+- Port Vael redirects roaming enemies toward players who go too long without a reachable threat. Walkers keep pursuing around village walls and can vault low obstacles. The Kraken braces one arm and sweeps a marked arc with the other.
+- On Thalys, Ovenback fire bakes sticky Pipburst seeds into a crust. Strike, shoot or Mist Leap onto it to send shards through nearby enemies.
+- Minibosses can be controlled. Reduced the Polemarch’s base health from 1,100 to 700 and the Temple Guardian’s from 230 to 150.
+- Increased flying-enemy hitboxes and added wing collision for the Ember Moth. Fontanova’s beached ship now blocks movement along its hull.
+
 ### Level-10 professions
 - Reworked 44 profession finales around new actions and choices. Guardian catches damage for a shield bash, Necromancer wears the skeleton army as armour, and Leaper can chain Mist Leaps off enemies.
 - Adorer of Pelagros fights with a covered platter before serving Feast. Mechanic throws a chariot wheel and can catch it on its return. Reworked finales have concise descriptions and follow-up actions are labelled on the skill button.

@@ -33,8 +33,8 @@ func hold(z: Zombie, state: String, warn: bool, seconds: float) -> void:
 
 
 ## A ring of its, frozen at a given moment of its tell.
-func ring(z: Zombie, at: Vector3, reach: float, style: int, tell: float, gone: float, eye := 0.0) -> MistSeal:
-	var seal := MistSeal.create(w, at, reach, eye, tell, 0.0, z.net_id, style)
+func ring(z: Zombie, at: Vector3, reach: float, style: int, tell: float, gone: float, eye := 0.0, yaw := 0.0) -> MistSeal:
+	var seal := MistSeal.create(w, at, reach, eye, tell, 0.0, z.net_id, style, yaw)
 	seal.elapsed = gone
 	seal.set_physics_process(false)
 	seal._material.set_shader_parameter("progress", minf(gone / tell, 1.0))
@@ -107,9 +107,12 @@ func _ready() -> void:
 	# Too close: the sweep.
 	a.teleport(ground(-2.5, 18))
 	b.teleport(ground(3, 17.5))
-	ring(kraken, at, VaelMind.KRAKEN_SWEEP_REACH, MistSeal.Style.WAVE, VaelMind.KRAKEN_SWEEP_TELL, 1.0, VaelMind.KRAKEN_BODY)
+	var sweep := ring(kraken, at, VaelMind.KRAKEN_SWEEP_REACH, MistSeal.Style.KRAKEN_SWEEP, VaelMind.KRAKEN_SWEEP_TELL, 1.0, VaelMind.KRAKEN_BODY, PI)
 	hold(kraken, "m_sweep", true, 0.4)
-	await shot("kraken_sweep", ground(9, 8, 5.0), at + Vector3(0, 1.5, -2), 0.25)
+	await shot("kraken_sweep_tell", ground(9, 8, 5.0), at + Vector3(0, 1.5, -2), 0.25)
+	sweep.elapsed = sweep.warning + 0.13
+	hold(kraken, "m_sweep", true, 0.2)
+	await shot("kraken_sweep_release", ground(9, 8, 5.0), at + Vector3(0, 1.5, -2), 0.15)
 	await clear_rings()
 	# Ink spat at one of them.
 	a.teleport(ground(-6, 9))

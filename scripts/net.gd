@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 78
+const PROTOCOL := 79
 const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -117,7 +117,6 @@ var allow_spectators := true
 var _watching := 0
 var roster := {} # peer id -> {name, class, team, score, deaths}
 var rooms := {} # address -> {name, players, rules, seen}
-var forced_quality := -1
 var weather := 0 # tonight's Weather.Kind, as the host rolled it
 var fog_centre := Vector2.ZERO # where the fog closes in on, in All vs All
 var last_winner := 0
@@ -494,7 +493,6 @@ func leave(reason := "") -> void:
 	role = Role.OFFLINE
 	in_game = false
 	world = null
-	forced_quality = -1
 	started_loading = false
 	roster.clear()
 	_loaded.clear()
@@ -628,13 +626,13 @@ func _hello_spectator(protocol: int, watcher_name: String) -> void:
 	spectators[id] = {"name": watcher_name.substr(0, 16)}
 	_room_dirty = true
 	lobby_changed.emit()
-	_spectate_begin.rpc_id(id, rules, Game.quality, Game.difficulty, roster, weather, fog_centre, night_map, fort_map)
+	_spectate_begin.rpc_id(id, rules, Game.difficulty, roster, weather, fog_centre, night_map, fort_map)
 
 
 ## The host lets this phone watch: it builds the match's world as a player would, with nobody in it of
 ## its own.
 @rpc("authority", "reliable")
-func _spectate_begin(new_rules: int, quality: int, new_difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2, new_map: String, new_fort_map: String) -> void:
+func _spectate_begin(new_rules: int, new_difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2, new_map: String, new_fort_map: String) -> void:
 	spectating = true
 	rules = new_rules
 	roster = new_roster
@@ -642,7 +640,6 @@ func _spectate_begin(new_rules: int, quality: int, new_difficulty: int, new_rost
 	fog_centre = fog_at
 	night_map = new_map
 	fort_map = new_fort_map if Game.FORT_MAPS.has(new_fort_map) else "fort"
-	forced_quality = quality
 	Game.difficulty = new_difficulty
 	last_winner = 0
 	_started_with = roster.size()
@@ -977,13 +974,13 @@ func start_match() -> void:
 	_room_dirty = true
 	for p: int in roster:
 		roster[p]["lives"] = LIVES
-	_begin.rpc(rules, Game.quality, Game.difficulty, roster, tonight, fog_at)
-	_begin(rules, Game.quality, Game.difficulty, roster, tonight, fog_at)
+	_begin.rpc(rules, Game.difficulty, roster, tonight, fog_at)
+	_begin(rules, Game.difficulty, roster, tonight, fog_at)
 
 
 ## Everyone uses the host's numbers of zombies, because each zombie has the same id on every phone.
 @rpc("authority", "reliable")
-func _begin(new_rules: int, quality: int, difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2) -> void:
+func _begin(new_rules: int, difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2) -> void:
 	rules = new_rules
 	roster = new_roster
 	if roster.has(my_id()):
@@ -992,7 +989,6 @@ func _begin(new_rules: int, quality: int, difficulty: int, new_roster: Dictionar
 	fog_centre = fog_at
 	last_winner = 0
 	_started_with = roster.size()
-	forced_quality = quality
 	Game.difficulty = difficulty
 	Game.player_class = str(roster[my_id()]["class"])
 	in_game = true
@@ -3012,10 +3008,38 @@ func _command_impact_visual(at: Vector3, radius: float, storm: bool) -> void:
 		CommandField.visual_impact(world, at, radius, storm)
 
 
-## The authority starts each warning; every phone applies the eventual hit to its own player only.
-func mist_seal(at: Vector3, radius: float, eye: float, delay: float, damage: float, source: int, style := 0) -> void:
+func feast_pips(event: int, at: Vector3, direction := Vector3.ZERO) -> void:
 	if is_host():
-		_spawn_mist_seal.rpc(at, radius, eye, delay, damage, source, style)
+		_feast_pips.rpc(event, at, direction)
+
+
+@rpc("authority", "call_local", "reliable")
+func _feast_pips(event: int, at: Vector3, direction: Vector3) -> void:
+	if is_instance_valid(world):
+		FeastPips.change(world, event, at, direction)
+
+
+func break_feast_pips(at: Vector3, ranged: bool) -> void:
+	if is_client():
+		_break_feast_pips.rpc_id(1, at, ranged)
+
+
+@rpc("any_peer", "reliable")
+func _break_feast_pips(at: Vector3, ranged: bool) -> void:
+	if not is_host() or not is_instance_valid(world) or world.map_id != "thalys" or not at.is_finite():
+		return
+	var who := avatar(multiplayer.get_remote_sender_id())
+	if not is_instance_valid(who) or who.dead:
+		return
+	var patch := FeastPips.find(world, at)
+	if patch and patch.baked and who.eye_position().distance_to(at) <= (155.0 if ranged else 8.0) and world.has_line_of_sight(who.eye_position(), at + Vector3.UP * 0.35):
+		patch.shatter(who)
+
+
+## The authority starts each warning; every phone applies the eventual hit to its own player only.
+func mist_seal(at: Vector3, radius: float, eye: float, delay: float, damage: float, source: int, style := 0, yaw := 0.0) -> void:
+	if is_host():
+		_spawn_mist_seal.rpc(at, radius, eye, delay, damage, source, style, yaw)
 
 
 ## Every ring of one caster that has not landed yet, gone: its attack was broken (Zombie.break_rite).
@@ -3031,9 +3055,9 @@ func _seals_broken(source: int) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _spawn_mist_seal(at: Vector3, radius: float, eye: float, delay: float, damage: float, source: int, style: int) -> void:
+func _spawn_mist_seal(at: Vector3, radius: float, eye: float, delay: float, damage: float, source: int, style: int, yaw: float) -> void:
 	if world and is_instance_valid(world):
-		MistSeal.create(world, at, radius, eye, delay, damage, source, style)
+		MistSeal.create(world, at, radius, eye, delay, damage, source, style, yaw)
 
 
 @rpc("any_peer", "reliable")

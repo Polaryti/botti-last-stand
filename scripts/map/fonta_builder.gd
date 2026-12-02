@@ -695,22 +695,40 @@ static func sailboat(b: MapBuilder, size: float, docked := false) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = sm
 		b.w.add_child(mi)
-	# Bodies stop at the hull; it can be climbed by its low side.
-	for k in 5:
-		var t := (k + 0.5) / 5.0
-		var wide := beam * 0.9 * pow(sin(t * PI), 0.6)
-		var high := depth * (1.0 + 0.45 * pow(absf(t - 0.45) * 2.0, 2.2)) if docked else depth * 1.3
-		var bottom := 0.0 if docked else -depth * 0.1
-		b.solid(Vector3(0, bottom + high * 0.5, (t - 0.5) * len if docked else lerpf(-len * 0.46, len * 0.46, t)), Vector3(wide, high, len * 0.19))
-	b.solid(Vector3(0, deck_y + size * 0.3, len * 0.02), Vector3(0.4, size * 0.6, 0.4))
+	# On Fontanova the wreck is heeled and partly buried. Build the collision in
+	# the same transform as the strakes, with a deck surface that can be landed on.
+	if not docked:
+		for start in range(0, STATIONS, 3):
+			var points := PackedVector3Array()
+			for station in range(start, start + 4):
+				var ring: Array[Vector3] = rings[station]
+				for index in [0, 3, 6, 9, 12]:
+					points.append(ring[index])
+			b.w.add_wedge(base, points)
 	if docked:
-		b.collider(Vector3(0, deck_y + 0.75, -len * 0.3), Vector3(beam * 0.5, 1.5, len * 0.14))
+		_docked_hull_collision(b, len, beam, depth, deck_y)
+	else:
+		for k in 5:
+			var t := (k + 0.5) / 5.0
+			var width := beam * pow(sin(t * PI), 0.62)
+			var centre := Vector3(0, 0, (t - 0.5) * len)
+			b.w.grid_block_turned(b.xf.translated_local(centre), Vector3(width, depth, len / 5.0))
 	# A lantern hung at the deckhouse door, still burning: the one warm light on the beach.
 	var lamp := b.mesh()
 	lamp.base = base
 	lamp.box(Vector3(beam * 0.3, deck_y + 1.3, -len * 0.25), Vector3(0.2, 0.3, 0.2), Color(1.0, 0.75, 0.35))
 	MesenllaBuilder._shine(b, lamp)
 	b.w.add_glow(base * Vector3(beam * 0.3, deck_y + 1.4, -len * 0.25), Color(1.0, 0.7, 0.35), 5.0)
+
+
+static func _docked_hull_collision(b: MapBuilder, len: float, beam: float, depth: float, deck_y: float) -> void:
+	for k in 5:
+		var t := (k + 0.5) / 5.0
+		var wide := beam * 0.9 * pow(sin(t * PI), 0.6)
+		var high := depth * (1.0 + 0.45 * pow(absf(t - 0.45) * 2.0, 2.2))
+		b.solid(Vector3(0, high * 0.5, (t - 0.5) * len), Vector3(wide, high, len * 0.19))
+	b.solid(Vector3(0, deck_y + len * 0.3, len * 0.02), Vector3(0.4, len * 0.6, 0.4))
+	b.collider(Vector3(0, deck_y + 0.75, -len * 0.3), Vector3(beam * 0.5, 1.5, len * 0.14))
 
 
 ## What was carried ashore from the boat: crates, barrels, a coil of rope, sacks and an oar.

@@ -412,9 +412,13 @@ static func animate_kraken(z: Zombie, root: Node3D, delta: float, state: String,
 			seals.append(seal)
 	var taken := {}
 	var plan := {}
+	var sweep: MistSeal
 	for seal: MistSeal in seals:
+		if seal.style == MistSeal.Style.KRAKEN_SWEEP:
+			sweep = seal
+			continue
 		if seal.style == MistSeal.Style.WAVE:
-			continue # its waves and sweep belong to the whole body, not to one arm
+			continue
 		var rel := (seal.global_position - root.global_position)
 		var local := root.global_basis.inverse() * rel
 		var ang := atan2(local.x, local.z)
@@ -430,14 +434,33 @@ static func animate_kraken(z: Zombie, root: Node3D, delta: float, state: String,
 		if best >= 0:
 			taken[best] = true
 			plan[best] = {"seal": seal, "turn": wrapf(ang - arm_angle(best), -PI, PI), "reach": Vector2(local.x, local.z).length()}
-	var sweeping := state == "m_sweep"
+	var sweep_arm := -1
+	var brace_arm := -1
+	var sweep_angle := 0.0
+	var windup := 0.0
+	var swing := 0.0
+	if sweep:
+		sweep_angle = wrapf(sweep.sweep_yaw - z.rotation.y, -PI, PI)
+		sweep_arm = posmod(roundi((sweep_angle - VaelMind.KRAKEN_SWEEP_HALF_ANGLE - arm_angle(0)) * ARMS / TAU), ARMS)
+		brace_arm = (sweep_arm + ARMS / 2) % ARMS
+		windup = smoothstep(0.0, sweep.warning * 0.82, sweep.elapsed)
+		swing = smoothstep(sweep.warning - 0.17, sweep.warning + 0.18, sweep.elapsed)
+		var strain := windup * (1.0 - swing)
+		body.rotation.x = lerpf(body.rotation.x, -0.32 * strain + 0.2 * swing, k)
+		body.rotation.z = lerpf(body.rotation.z, -0.25 * sin(sweep_angle) * strain, k)
+		var look := clampf(sweep_angle, -0.75, 0.75)
+		eyes.rotation.y = lerpf(eyes.rotation.y, look * windup, k)
+		mantle.rotation.y = lerpf(mantle.rotation.y, look * windup, k)
+	else:
+		eyes.rotation.y = lerpf(eyes.rotation.y, 0.0, k)
+		mantle.rotation.y = lerpf(mantle.rotation.y, 0.0, k)
 	for i in ARMS:
 		var socket := body.get_node("Arm%d" % i) as Node3D
 		var limb := socket.get_node("Arm") as Node3D
 		var phase := i * 1.37
 		var base := 1.22 + sin(t * 0.7 + phase) * 0.06 # spread out over the water
 		var turn := sin(t * 0.5 + phase) * 0.12
-		var raised := (i == 1 or i == 6) and not sweeping
+		var raised := (i == 1 or i == 6) and sweep == null
 		var ks := k
 		var want := func(j: int, f: float) -> Vector2:
 			# Lying out over the water, drooping to it, the last third lifting and curling, a wave running down it.
@@ -468,12 +491,18 @@ static func animate_kraken(z: Zombie, root: Node3D, delta: float, state: String,
 				var reach := float(p["reach"]) / (SEGMENTS * SEGMENT * ARM_SCALE * BODY_SCALE)
 				want = func(_j: int, f: float) -> Vector2: return Vector2(0.015 + (0.25 if f > minf(0.95, reach) else 0.0), 0.0)
 				ks = minf(1.0, delta * 28.0)
-		elif sweeping:
-			var swing := clampf(act / 0.55, 0.0, 1.0)
-			base = lerpf(0.9, 1.4, swing)
-			turn = lerpf(-0.55, 0.55, swing) * (1.0 if i % 2 == 0 else -1.0)
-			want = func(_j: int, f: float) -> Vector2: return Vector2(0.03 - f * 0.05, 0.08 * sin(f * PI) * (1.0 if i % 2 == 0 else -1.0))
-			ks = minf(1.0, delta * 16.0)
+		elif i == sweep_arm:
+			var coil := windup * (1.0 - swing)
+			var span := VaelMind.KRAKEN_SWEEP_HALF_ANGLE
+			var heading := sweep_angle + lerpf(-span, span, swing)
+			base = lerpf(1.22 - 1.55 * coil, 1.49, swing)
+			turn = wrapf(heading - arm_angle(i), -PI, PI)
+			want = func(_j: int, f: float) -> Vector2:
+				return Vector2((0.07 + 0.19 * f) * coil - 0.04 * swing, (0.17 * coil - 0.13 * swing) * sin(f * PI))
+			ks = minf(1.0, delta * (26.0 if swing > 0.0 else 8.0))
+		elif i == brace_arm:
+			base = lerpf(base, 1.58, windup)
+			want = func(_j: int, f: float) -> Vector2: return Vector2(-0.12 * f * windup, 0.0)
 		elif state in ["m_roar", "m_pull"]:
 			base = -0.15 + sin(t * 3.0 + phase) * 0.15
 			want = func(j: int, f: float) -> Vector2: return Vector2(sin(t * 4.0 - j * 0.5 + phase) * 0.08 + f * 0.1, sin(t * 3.0 - j) * 0.05)

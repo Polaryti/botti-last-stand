@@ -2237,7 +2237,7 @@ func on_ally_kill(z: Zombie) -> void:
 func modify_damage(z: Zombie, base: float) -> float:
 	var dmg := base
 	var unaware := z.is_unaware()
-	if has_flag("assassin") and unaware and z.type_id != "beast" and not z.hero and not z.control_immune():
+	if has_flag("assassin") and unaware and z.type_id != "beast" and not z.hero and not z.is_boss() and not z.is_miniboss():
 		_assassin_kill = true
 		return 99999.0
 	var crit := m("crit_chance") + (m("riding_crit") if is_riding() else 0.0)
@@ -2444,7 +2444,7 @@ func _trample(horiz: float) -> void:
 		var dmg := TRAMPLE_DAMAGE * m("trample") * damage_multiplier()
 		if has_flag("war_horse") and z.type_id == "normal":
 			dmg = 9999.0
-		if has_flag("unstoppable") and z.type_id != "beast" and not z.control_immune():
+		if has_flag("unstoppable") and z.type_id != "beast" and not z.is_boss() and not z.is_miniboss():
 			dmg = 9999.0
 		z.take_damage(dmg, ahead, 9.0, z.centre())
 		fire("trample", {"z": z})
@@ -4063,6 +4063,9 @@ func _tick_leap(delta: float) -> void:
 			heal(AbilityNumbers.LEAP_MEND_HEAL if has_flag("leap_mend") else AbilityNumbers.LEAP_HEAL)
 		if has_flag("leap_mend"):
 			mana = minf(max_mana(), mana + AbilityNumbers.LEAP_MEND_MIST)
+		for patch: FeastPips in world.feast_pips.duplicate():
+			if patch.baked and global_position.distance_to(patch.position) < 3.2 and world.has_line_of_sight(global_position + Vector3.UP * 0.45, patch.position + Vector3.UP * 0.3):
+				patch.request_shatter(self)
 		var hit := m("leap_damage")
 		var stuns := has_flag("leap_stun")
 		var freezes := has_flag("leap_freeze")
@@ -4978,7 +4981,7 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 		z.ignite(ZombieDefs.BURN_SECONDS)
 	if has_flag("void_walker") and STANCES.has(stance):
 		_void_hits[stance] = true
-	if has_flag("execution") and z.is_alive() and not z.control_immune() and z.hp < z.max_hp * AbilityNumbers.EXECUTE_BELOW:
+	if has_flag("execution") and z.is_alive() and not z.is_boss() and not z.is_miniboss() and z.hp < z.max_hp * AbilityNumbers.EXECUTE_BELOW:
 		z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
 		return
 	if has_flag("blood_frenzy") and hp < max_hp() * AbilityNumbers.FRENZY_BELOW:

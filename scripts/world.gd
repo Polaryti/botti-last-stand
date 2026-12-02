@@ -56,6 +56,7 @@ var _glow_batches := {}
 var _scenery: Array[Array] = [] # [node, where, reach squared]: see add_scenery
 var _storm_inside := false # whether whoever is looking stood in a storm last frame
 var mist_seals: Array[MistSeal] = []
+var feast_pips: Array[FeastPips] = []
 var stone_chains: Array = [] # each line of stones in the Mists, in order, by the middle of each top
 var mode: int = Game.Mode.MENU
 var grid: PathGrid
@@ -1820,6 +1821,14 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 		ProfessionCapstone.melee(attacker, z, true)
 		hits += 1
 		left -= 1
+	if not feast_pips.is_empty():
+		for patch: FeastPips in feast_pips.duplicate():
+			var centre := patch.position + Vector3.UP * 0.3
+			var to := centre - origin
+			var flat := Vector3(to.x, 0, to.z)
+			var dist := flat.length()
+			if patch.baked and dist <= range_m + FeastPips.RADIUS and absf(to.y) < 3.0 and (dist <= 0.7 or flat.normalized().dot(flat_forward) >= cos(minf(half_cone + atan2(FeastPips.RADIUS, dist), PI))) and _reachable(origin, centre):
+				patch.request_shatter(attacker)
 	if Net.pvp():
 		hits += _melee_rivals(attacker, origin, flat_forward, range_m, cos_limit, float(stats["damage"]))
 	return hits
@@ -2634,7 +2643,7 @@ func spawn_map() -> String:
 	return map_id
 
 
-func spawn_zombie(id: String, at := Vector3.INF) -> bool:
+func spawn_zombie(id: String, at := Vector3.INF, chase: Target = null) -> bool:
 	var models: Array = ZombieDefs.def_of(id)["models"].duplicate()
 	models.shuffle()
 	var pool: Array = []
@@ -2662,9 +2671,10 @@ func spawn_zombie(id: String, at := Vector3.INF) -> bool:
 	var minute := director.minute() if director else 0
 	z.spawn(id, at, minute)
 	if vael_sites and not _warming and not Net.is_client() and not players.is_empty() and not z.dormant and not z.def.get("rooted", false):
-		z._start_chase(random_player_position())
+		z._start_chase(chase.global_position if chase else random_player_position())
 	if z.is_boss() and director and not _warming and not Net.is_client():
 		director.boss_entrance(id) # every boss enters with its card (Director.BOSS_CARDS)
+	z.vael_roamer = vael_sites != null and (roaming or chase != null)
 	z.fort_gate = gate
 	if feast and roaming and z.flies:
 		z.fort_air_goal = fort.gate_front(fort.gates[gate], at)

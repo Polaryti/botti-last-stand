@@ -2,7 +2,7 @@ extends Node
 ## Small fixed pool of non-positional players. Distance is faked with volume,
 ## which is much cheaper on phones than many 3D audio sources.
 
-const NAMES := ["bell", "blast", "block", "bow", "burn", "chime", "creak", "crossbow", "crow", "eat", "empty",
+const NAMES := ["feast_bake", "feast_shatter", "kraken_strain", "bell", "blast", "block", "bow", "burn", "chime", "creak", "crossbow", "crow", "eat", "empty",
 	"familiar", "fireball", "gallop", "gargoyle", "hammer", "howl", "banshee", "jump_a", "land", "leaper", "level",
 	"mimic", "pickup", "potion", "rooster", "spell", "thunder", "thunder_far", "thunk", "trap", "ui_choose", "ui_click",
 	"weapon_change", "wolf", "wraith",

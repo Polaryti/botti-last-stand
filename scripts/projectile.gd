@@ -270,6 +270,9 @@ func _fly(delta: float) -> void:
 				if survey and survey.gate_shot(p, position, hit.get("position", next)):
 					stop()
 					return
+	if from_player and not visual and not world.feast_pips.is_empty() and _hit_crust(hit.get("position", next)):
+		stop()
+		return
 	if hit.is_empty():
 		position = next
 		_orient()
@@ -349,6 +352,28 @@ func _fly(delta: float) -> void:
 		_explode(at)
 	else:
 		stop()
+
+
+func _hit_crust(end: Vector3) -> bool:
+	var shooter := _owner()
+	if not shooter or _through_wall:
+		return false
+	var nearest: FeastPips
+	var best := INF
+	for patch: FeastPips in world.feast_pips:
+		if not patch.baked:
+			continue
+		var centre := patch.position + Vector3.UP * 0.3
+		var point := Geometry3D.get_closest_point_to_segment(centre, position, end)
+		var offset := point - centre
+		var distance := position.distance_squared_to(point)
+		if distance < best and absf(offset.y) < 0.48 and Vector2(offset.x, offset.z).length_squared() < FeastPips.RADIUS * FeastPips.RADIUS and not _walled(point, centre):
+			best = distance
+			nearest = patch
+	if nearest == null:
+		return false
+	nearest.request_shatter(shooter, true)
+	return true
 
 
 ## Bodies look wider than the capsules they collide with, so a shot that passes close enough to
