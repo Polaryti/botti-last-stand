@@ -242,11 +242,15 @@ func _mist_bear() -> void:
 	var hp0 := p.hp
 	check(await until_state(z, "m_paw", 6.0), "a Mist Bear paws the ground before a charge")
 	var paw := z._visual.get_node("Rig/Hind/Torso/LegFR") as Node3D
-	var rakes := []
+	var head := z._visual.get_node("Rig/Hind/Torso/Head") as Node3D
+	var rakes: Array[float] = [paw.rotation.x]
+	var head_pitch := head.rotation.x
 	for i in 12:
 		await seconds(0.05)
-		rakes.append(paw.rotation.x)
-	check(rakes.max() - rakes.min() > 0.5 and (z._visual.get_node("Rig/Hind/Torso/Head") as Node3D).rotation.x > 0.25, "head down, raking the ground with a forepaw (%.2f)" % (rakes.max() - rakes.min()))
+		if z._current_anim == "m_paw":
+			rakes.append(paw.rotation.x)
+			head_pitch = maxf(head_pitch, head.rotation.x)
+	check(rakes.max() - rakes.min() > 0.5 and head_pitch > 0.25, "head down during the forepaw rake (%.2f, head %.2f)" % [rakes.max() - rakes.min(), head_pitch])
 	var charged := await until_state(z, "m_charge", 3.0)
 	if not charged:
 		print("DEBUG mist bear: state=%s phase=%s left=%.2f dist=%.1f" % [z._current_anim, z.mesenlla_mind.phase, z.mesenlla_mind.left, z.position.distance_to(p.global_position)])
