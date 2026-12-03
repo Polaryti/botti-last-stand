@@ -659,9 +659,10 @@ func _beyond_weapons() -> void:
 	var m := Main.new()
 	add_child(m)
 	await frames(2)
-	var had_magician := Game.unlocked.has("magician")
-	Game.unlocked["magician"] = true # the Armory shows a class's details only once it is yours
-	for id: String in ["infantry", "magician"]:
+	var owned_classes := Game.unlocked.duplicate()
+	for id: String in ["magician", "tidecaller", "ascendant"]:
+		Game.unlocked[id] = true
+	for id: String in ["infantry", "magician", "tidecaller", "ascendant"]:
 		var want := ClassDefs.weapon_categories(id).map(func(c: String) -> String: return WeaponDefs.CATEGORY_NAMES[c])
 		m.show_class_picker(Game.Mode.NIGHT)
 		m._fill_class_detail(m.panel.get_meta("detail"), id, Game.Mode.NIGHT)
@@ -675,8 +676,12 @@ func _beyond_weapons() -> void:
 		check(m.panel.find_children("*", "RichTextLabel", true, false).any(func(l: RichTextLabel) -> bool:
 			return l.get_parsed_text() == ClassPresentation.description(id)), "Armory uses the same class profile for " + id)
 		check(m.panel.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with(ClassPresentation.stats_line(id))), "Armory stat line for %s" % id)
-	if not had_magician:
-		Game.unlocked.erase("magician")
+		for spec: Dictionary in AbilityData.tree(id)["specs"]:
+			var emblem: String = spec["entry"]["icon"]
+			var icons := m.panel.find_children("*", "IconView", true, false)
+			check(icons.filter(func(i: IconView) -> bool: return i.icon == emblem).size() == 1 and Icons.exists(emblem),
+				"the Armory shows exactly one emblem for " + str(spec["name"]))
+	Game.unlocked = owned_classes
 	var codex := CodexPanel.new()
 	add_child(codex)
 	codex._list = VBoxContainer.new()

@@ -5037,11 +5037,35 @@ func test_ability_buttons() -> void:
 			"rat_tide":
 				w.spawn_ally("rat", front(2.0), 30.0)
 				var rat := ProfessionCapstone.owned_allies(pl, "rat")[0]
-				w.spawn_pickup_at(front(5.0), Pickup.Kind.FOOD, "apple")
+				var honey := w.spawn_pickup_at(front(5.0), Pickup.Kind.FOOD, "honey")
+				var honey_origin := honey.global_position
 				touch(6, secondary, true)
 				touch(6, secondary, false)
-				ok(rat.fetch_item != null and pl.path_art_cd_left > 0.0 and pl.art_cd_left > pl.path_art_cd_left,
-					"Fetch sends a rat for supplies while Rat Tide is cooling down")
+				ok(rat.fetch_item == null and pl.path_art_cd_left == 0.0, "Fetch leaves Honey alone while you are at full health")
+				pl.hp = pl.max_hp() - 30.0
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(rat.fetch_item == honey and pl.path_art_cd_left > 0.0 and pl.art_cd_left > pl.path_art_cd_left,
+					"Fetch sends a rat for Honey while Rat Tide is cooling down")
+				pl.hp = pl.max_hp()
+				_deliver_rat_supply(rat)
+				ok(w.pickups.has(honey) and not honey.has_meta("rat_fetch") and honey.global_position == honey_origin,
+					"the rat returns Honey to the ground if you heal before delivery")
+				pl.hp = pl.max_hp() - 30.0
+				pl.path_art_cd_left = 0.0
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				_deliver_rat_supply(rat)
+				ok(not w.pickups.has(honey) and pl._buffs.has("honey") and is_equal_approx(pl.hp, pl.max_hp() - 5.0),
+					"delivered Honey heals and grants its speed buff")
+				var jelly := w.spawn_pickup_at(front(5.0), Pickup.Kind.FOOD, "royal_jelly")
+				pl.hp = pl.max_hp()
+				pl.path_art_cd_left = 0.0
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(rat.fetch_item == jelly, "Fetch can still collect Royal Jelly at full health")
+				w.remove_ally(rat)
+				ok(w.pickups.has(jelly) and not jelly.has_meta("rat_fetch"), "removing a rat releases its reserved pickup")
 			"grave_call":
 				w.spawn_ally("skeleton", front(1.0), 30.0)
 				w.spawn_ally("skeleton", front(2.0), 30.0)
@@ -5095,6 +5119,13 @@ func test_ability_buttons() -> void:
 	Game.owned_items = owned
 	Game.switched_off = switched_off
 	Game.player_class = "infantry"
+
+
+func _deliver_rat_supply(rat: Ally) -> void:
+	rat.global_position = rat.fetch_origin
+	rat._fetch(0.01)
+	rat.global_position = pl.global_position
+	rat._fetch(0.01)
 
 
 func test_classes() -> void:

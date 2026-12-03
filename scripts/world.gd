@@ -3468,6 +3468,39 @@ func _wants_food(who: Player, food: Dictionary) -> bool:
 	return who.hp < who.max_hp() or food.get("jelly", false)
 
 
+## Food and ammo have the same rules whether found on foot or delivered by a rat.
+func wants_supply(who: Player, item: Pickup) -> bool:
+	match item.kind:
+		Pickup.Kind.FOOD:
+			return _wants_food(who, PowerDefs.FOODS[item.item_id])
+		Pickup.Kind.ARROWS:
+			return who.arrows < who.max_arrows() and not who.class_def().get("no_weapons", false)
+	return false
+
+
+func collect_supply(who: Player, item: Pickup) -> bool:
+	if not wants_supply(who, item):
+		return false
+	if item.kind == Pickup.Kind.FOOD:
+		var food: Dictionary = PowerDefs.FOODS[item.item_id]
+		who.heal(float(food["heal"]))
+		if food.get("jelly", false):
+			who.royal_jelly()
+		elif food.get("haste", false):
+			who._buffs["honey"] = {"stat": "speed", "val": PowerDefs.HONEY_SPEED, "left": PowerDefs.HONEY_HASTE, "stacks": 1}
+			who.say("+%d %s, and quicker for %d s" % [int(food["heal"]), item.display_name(), int(PowerDefs.HONEY_HASTE)])
+		else:
+			who.say("+%d %s" % [int(food["heal"]), item.display_name()])
+		who.sfx("eat", -2.0)
+	else:
+		var before := who.arrows
+		who.add_arrows(12)
+		who.say("+%d Arrows" % (who.arrows - before))
+		who.sfx("pickup", -5.0)
+	remove_pickup(item)
+	return true
+
+
 ## What lies within reach of one player or bot: taken at once if it is wanted, or offered.
 func _scan_pickups_for(who: Player) -> void:
 	if who.dead:
@@ -3518,25 +3551,9 @@ func _scan_pickups_for(who: Player) -> void:
 				elif distance_squared < near_distance_squared:
 					near = p
 					near_distance_squared = distance_squared
-			Pickup.Kind.FOOD:
-				var food: Dictionary = PowerDefs.FOODS[p.item_id]
-				if distance_squared < 1.6 * 1.6 and _wants_food(who, food):
-					who.heal(float(food["heal"]))
-					if food.get("jelly", false):
-						who.royal_jelly()
-					elif food.get("haste", false):
-						who._buffs["honey"] = {"stat": "speed", "val": PowerDefs.HONEY_SPEED, "left": PowerDefs.HONEY_HASTE, "stacks": 1}
-						who.say("+%d %s, and quicker for %d s" % [int(food["heal"]), p.display_name(), int(PowerDefs.HONEY_HASTE)])
-					else:
-						who.say("+%d %s" % [int(food["heal"]), p.display_name()])
-					who.sfx("eat", -2.0)
-					remove_pickup(p)
-			Pickup.Kind.ARROWS:
-				if distance_squared < 1.6 * 1.6 and who.arrows < who.max_arrows() and not who.class_def().get("no_weapons", false):
-					who.add_arrows(12)
-					who.say("+12 Arrows")
-					who.sfx("pickup", -5.0)
-					remove_pickup(p)
+			Pickup.Kind.FOOD, Pickup.Kind.ARROWS:
+				if distance_squared < 1.6 * 1.6:
+					collect_supply(who, p)
 			Pickup.Kind.POWER:
 				if distance_squared < 1.6 * 1.6 and who.spec_id == str(PowerDefs.ALL[p.item_id].get("spec", who.spec_id)):
 					who.activate_power(p.item_id)

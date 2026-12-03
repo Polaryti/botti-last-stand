@@ -112,7 +112,8 @@ func _fill(c: Control) -> void:
 ## models are read in the background as the menu first appears and kept, and one is drawn once out of
 ## sight a moment later, while nothing else is happening.
 func _warm_up() -> void:
-	if _warmed:
+	# A headless run has nothing to warm. Its dummy renderer can race with the threaded GLB loads.
+	if _warmed or DisplayServer.get_name() == "headless":
 		return
 	_warmed = true
 	var paths := PackedStringArray()
@@ -1514,16 +1515,24 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 	var items := ShopDefs.for_class(id)
 	for spec: Dictionary in tree["specs"]:
 		# Each path keeps its Class Upgrades close under its own words, apart from the next path.
+		var section := HBoxContainer.new()
+		section.name = "Profession_" + str(spec["id"])
+		section.add_theme_constant_override("separation", 12)
+		content.add_child(section)
+		var emblem := IconView.new(spec["entry"]["icon"], ClassDefs.color(id), 58.0)
+		emblem.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		section.add_child(emblem)
 		var block := VBoxContainer.new()
+		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		block.add_theme_constant_override("separation", 6)
-		content.add_child(block)
+		section.add_child(block)
 		block.add_child(_body(spec["name"], UiTheme.FS_HEAD))
 		block.add_child(EffectText.label(ClassPresentation.profession(spec), UiTheme.FS_BODY))
 		if not Game.owns_spec(spec):
 			block.add_child(_soft(Game.spec_earn_text(spec), UiTheme.FS_SMALL))
 		var upgrades := items.filter(func(item: String) -> bool: return ShopDefs.ITEMS[item]["spec"] == spec["id"])
 		if not upgrades.is_empty():
-			block.add_child(_armory_spec_row(id, spec["id"], upgrades))
+			block.add_child(_armory_profession_upgrades(id, upgrades))
 		else:
 			block.add_child(_soft("No Class Upgrades available for this profession.", UiTheme.FS_SMALL))
 	_wrap_labels(detail)
@@ -1723,24 +1732,17 @@ static func _look_worn(class_id: String, look: String) -> bool:
 	return true
 
 
-## One specialization: its emblem and name, and what you have for it.
-func _armory_spec_row(class_id: String, spec: String, items: Array) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var emblem := IconView.new("spec_%s" % spec, ClassDefs.color(class_id), 58.0)
-	emblem.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(emblem)
+## The upgrades available to one profession.
+func _armory_profession_upgrades(class_id: String, items: Array) -> Control:
 	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 4)
-	row.add_child(column)
 	column.add_child(_body("Class Upgrades", UiTheme.FS_BODY))
 	if ShopDefs.ITEMS[items[0]].get("pet", false):
 		column.add_child(_pet_row())
-		return row
-	for item: String in items:
-		column.add_child(_item_switch(class_id, item))
-	return row
+	else:
+		for item: String in items:
+			column.add_child(_item_switch(class_id, item))
+	return column
 
 
 ## One item's name and what it does, with Equipped / Not equipped when you own it, or the way to the

@@ -77,7 +77,7 @@ func _input(event: InputEvent) -> void:
 			if _touch == -1 and not _held and get_global_rect().has_point(t.position):
 				_press(t.position, t.index)
 		elif t.index == _touch:
-			_release()
+			_release(t.canceled)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _touch and _held:
@@ -164,8 +164,8 @@ func _move(at: Vector2) -> void:
 	_apply()
 
 
-func _release() -> void:
-	if _dragging and not _on_bar and _samples.size() >= 2:
+func _release(canceled := false) -> void:
+	if not canceled and _dragging and not _on_bar and _samples.size() >= 2:
 		var first := _samples[0]
 		var last := _samples[_samples.size() - 1]
 		var gap := (float(Time.get_ticks_msec()) - first.x)

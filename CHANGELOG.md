@@ -2,6 +2,11 @@
 
 ## Development — Class text, status indicators and ability controls
 
+### Fixes
+- Every profession has its emblem beside its name in the Armory.
+- Rat King’s Fetch applies food effects and releases supplies it cannot deliver.
+- Cancelled touches stop scrolling. Invalid download sizes no longer interfere with update selection.
+
 ### Ability controls
 - Equipped Class Upgrades and conflicting level-10 finales get separate buttons and cooldowns.
 - Rain of Arrows lands on its displayed aim point. Cancelling clears the aim. Throw Wheel requires a mounted Mechanic.
