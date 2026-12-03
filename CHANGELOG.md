@@ -1,53 +1,51 @@
 # Changelog
 
-## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
+## 0.23.2 — Archipelagos of the Forgotten Gods (3 December 2026)
 
-### Graphics and performance
-- Smoother shore foam and distant ripples, with less geometry in deep water. Ground rendering skips road and hearth effects outside their reach.
-- Wheat and flower beds sway from their roots with simpler geometry. Distant foliage spends less time on wind animation.
-- Enemy animation detail follows the active camera, including in co-op spectating. Nearby attack wind-ups stay smooth.
-
-### Combat pacing and co-op support
-- Enemies stagger their attack starts around each player. Enemy shots have a wind-up, and players get a brief recovery after stuns, roots, freezes and pulls.
-- Co-op credits control assists, interrupted attacks and saves. Support earns profession mastery alongside the match results.
-
-### Encounters and balance
-- Honey stays on the ground at full health. Injured players still get healing and a speed boost when they collect it.
-- Graphics quality no longer changes enemy numbers. Difficulty, map, match time and party size set the pressure.
-- Port Vael redirects roaming enemies toward players who go too long without a reachable threat. Walkers keep pursuing around village walls and can vault low obstacles. The Kraken braces one arm and sweeps a marked arc with the other.
-- On Thalys, Ovenback fire bakes sticky Pipburst seeds into a crust. Strike, shoot or Mist Leap onto it to send shards through nearby enemies.
-- Minibosses can be controlled. Reduced the Polemarch’s base health from 1,100 to 700 and the Temple Guardian’s from 230 to 150.
-- Increased flying-enemy hitboxes and added wing collision for the Ember Moth. Fontanova’s beached ship now blocks movement along its hull.
+Every profession gets a true finale at level 10, matches level up on one steady curve, and fights read better, especially together.
 
 ### Level-10 professions
 - Reworked 44 profession finales around new actions and choices. Guardian catches damage for a shield bash, Necromancer wears the skeleton army as armour, and Leaper can chain Mist Leaps off enemies.
-- Adorer of Pelagros fights with a covered platter before serving Feast. Mechanic throws a chariot wheel and can catch it on its return. Reworked finales have concise descriptions and follow-up actions are labelled on the skill button.
-- Players regain 2 HP per second on Easy, 1 on Normal and 0.5 on Hard, in addition to class and equipment effects.
+- Adorer of Pelagros fights with a covered platter before serving Feast. Mechanic throws a chariot wheel and can catch it on its return.
+- Finales have concise descriptions, and follow-up actions are labelled on the skill button.
 
-### Match progression and profession mastery
-- Living through the night and defeating enemies now contribute to the same level curve across modes. A steady match targets level 5 at 3:00 and level 10 at 8:00. Strong combat can bring those forward to 2:30 and 7:00.
+### Match progression and mastery
+- Living through the night and defeating enemies feed the same level curve in every mode. A steady match reaches level 5 at 3:00 and level 10 at 8:00; strong combat brings those forward to 2:30 and 7:00.
+- Co-op credits control assists, interrupted attacks and saves. Support earns profession mastery alongside the match results.
+- Players regain 2 health per second on Easy, 1 on Normal and 0.5 on Hard, on top of class and equipment effects.
 - In All vs All, the fog reaches its final circle at 8:30. Earlier eliminations can still end the match.
 
-### Thalys siege and apiaries
-- Attackers now rise across the island and split between the Orchard, Vine, and Hearth gates. Siege flyers approach their assigned gate before circling.
-- Rebuilt the firing-gallery stairs along the walls and added coloured mosaic approaches to the Cornucopia. Three exterior apiaries offer six live hives with Honey and Royal Jelly.
+### Combat pacing
+- Enemies stagger their attack starts around each player, and enemy shots have a wind-up.
+- After a stun, root, freeze or pull you get a brief recovery.
+- Stuns, roots and freezes now affect minibosses. The Polemarch's health drops from 1,100 to 700 and the Temple Guardian's from 230 to 150.
+- Flying enemies are easier to hit, and the Ember Moth's wings can be struck.
 
-### Thalys polish
-- Pipburst splits open and scatters its seeds. Ovenback buckles, lands on its side and goes cold. Pepperwing's wings falter as it falls to the ground.
-- Grounded the market stalls, hearth kilns and quay landing. Repositioned overlapping gardens and lamps, attached the pyramid's galleries and banners, and rebuilt the Golden Cornucopia's fruit spill.
+### Encounters
+- Graphics quality no longer changes enemy numbers. Difficulty, map, match time and party size set the pressure.
+- Port Vael sends roaming enemies toward players left too long without a threat. Walkers keep pursuing around village walls and vault low obstacles. The Kraken braces one arm and sweeps a marked arc with the other.
+- On Thalys, Ovenback's fire bakes sticky Pipburst seeds into a crust. Strike, shoot or Mist Leap onto it to send shards through nearby enemies.
+- Honey stays on the ground while you are at full health.
+- Fontanova's beached ship now blocks movement along its hull.
 
-### Thalys: Pyramid of the Feast
-- The three siege roads now climb to a stepped triangular pyramid, with one gate and a firing gallery on each face. The Golden Cornucopia and its spilled fruit block movement, and attackers can still reach the objective when a gate breaks.
-- Added flower gardens, lily basins, terraced hills and limestone ridges. The market road still leads to the merchant ship at Lantern Quay.
-- **Pipburst** swells and bursts into sticky pips. **Ovenback** spits three bursts of kiln fire. **Pepperwing** drops hot seeds from the air and dips after attacking. All three have their own models, animations, sounds and siege waves.
-- Pelagros enters to a dedicated bell melody. Background music fades down while it plays.
+### Graphics and performance
+- Smoother shore foam and distant ripples, with less geometry in deep water.
+- Wheat and flower beds sway from their roots, and distant foliage costs less to animate.
+- Enemy animation detail follows the active camera, including when spectating. Nearby attack wind-ups stay smooth.
 
-### Thalys, the island of feasts
-- New **Defend the Fort** map on the sea chart, playable solo or with a party. Three harvest roads lead through Pomegranate Rise, Purple Vines and the Hearth Kilns to the Golden Cornucopia. Follow the market road to Lantern Quay and board Fontanova's repaired merchant ship.
-- Repair the Orchard, Vine and Hearth gates with wood as Temple Guardians and Fontanova's mutants advance. Keep the cornucopia standing for ten minutes and defeat **Pelagros**, god of food and feasts.
-- Pelagros enters at 7:30 with a bronze ladle, a burning hearth and a wheel of gold. Evade the fire he sends down the court. When he marks the cornucopia, strike him repeatedly to break his offering. At half health he calls reinforcements.
-- Defeat Pelagros to unlock **Adorer of Pelagros**, a profession for the Ascendant. Its **Feast of Embers** heals nearby allies and strikes enemies in the same area. Its final ability serves a stronger feast.
+### Multiplayer
+- Everyone in an online match needs 0.23.2.
 
+## 0.23.1 — Archipelagos of the Forgotten Gods (1 December 2026)
+
+- Sail from Fontanova to **Thalys**, a new **Defend the Fort** map on the sea chart. Explore terraced orchards, vineyards and kilns, and board the merchant ship at Lantern Quay.
+- Defend the Golden Cornucopia for ten minutes and defeat **Pelagros**, god of food and feasts. Attackers rise across the island and split between the Orchard, Vine and Hearth gates of a stepped pyramid. Repair gates with wood and use the stairs to reach the firing galleries.
+- **Pipburst** scatters sticky pips, **Ovenback** spits three bursts of kiln fire, and **Pepperwing** drops hot seeds from the air. Each has its own siege wave, sounds and death animation.
+- Pelagros arrives at 7:30 to his own bells. Strike him when he marks the Cornucopia to interrupt his offering. Defeat him to unlock **Adorer of Pelagros**, an Ascendant profession whose **Feast of Embers** heals nearby allies and strikes enemies in the same area.
+- Three apiaries outside the fortress house six live beehives. They release bees when disturbed and drop Honey and Royal Jelly when broken.
+- Install 0.23.1 to get the corrected release. If you already installed the briefly published 0.24.0, download the corrected package from GitHub Releases.
+
+## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
 
 *After Port Vael, a ship sails on to Fontanova, the first island of an archipelago whose people worshipped gods now forgotten. One of them never left.* A new island with its own rites, creatures, cult and god, a new class, new weapons, a sea chart of the Archipelago and a random place to play.
 
