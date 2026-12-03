@@ -61,6 +61,10 @@ var _attack_windows := {} # target -> next opening; host-owned, independent for 
 var _heavy_attacks := {} # target -> enemy whose special warning is already in progress
 const ATTACK_GAP := 0.48
 const SPECIAL_GAP := 1.12
+const CROWD_CELL := 4.0
+const CROWD_INDEX_MIN := 64
+var _crowd_cells: Dictionary[Vector2i, Array] = {}
+var _crowd_index_dirty := true
 var feast_pips: Array[FeastPips] = []
 var stone_chains: Array = [] # each line of stones in the Mists, in order, by the middle of each top
 var mode: int = Game.Mode.MENU
@@ -1130,6 +1134,8 @@ func _build_environment() -> void:
 ## to flat white and gives the dark its depth; a little more contrast and colour; and on Medium and
 ## High, light blooms softly from whatever glows (cheaper on Medium: fewer, coarser layers).
 func _grade() -> void:
+	if _moon:
+		_moon.shadow_enabled = Game.quality == 2
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.tonemap_exposure = 1.18
 	_env.tonemap_white = 3.2
@@ -1383,6 +1389,7 @@ func _player_camera_position() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	_path_budget = PATHS_PER_FRAME
+	_crowd_index_dirty = true
 	now += delta
 
 
@@ -1554,6 +1561,43 @@ func peer_of(t: Target) -> int:
 
 
 # --- Queries -----------------------------------------------------------------
+
+## Use nearby cells for enemy spacing. Rebuild once per physics tick when it is needed.
+func crowd_separation(z: Zombie) -> Vector3:
+	if zombies.size() < CROWD_INDEX_MIN:
+		return _spacing_push(z, zombies) * 0.25
+	if _crowd_index_dirty:
+		_crowd_cells.clear()
+		for other: Zombie in zombies:
+			if not other.is_alive():
+				continue
+			var cell := Vector2i((Vector2(other.position.x, other.position.z) / CROWD_CELL).floor())
+			if not _crowd_cells.has(cell):
+				_crowd_cells[cell] = []
+			_crowd_cells[cell].append(other)
+		_crowd_index_dirty = false
+	var origin := Vector2i((Vector2(z.position.x, z.position.z) / CROWD_CELL).floor())
+	var spacing := Vector3.ZERO
+	for row in range(origin.y - 1, origin.y + 2):
+		for column in range(origin.x - 1, origin.x + 2):
+			var cell := Vector2i(column, row)
+			if _crowd_cells.has(cell):
+				spacing += _spacing_push(z, _crowd_cells[cell])
+	return spacing * 0.25
+
+
+func _spacing_push(z: Zombie, neighbours: Array) -> Vector3:
+	var at := z.position
+	var spacing := Vector3.ZERO
+	for other: Zombie in neighbours:
+		if other == z or not other.is_alive():
+			continue
+		var away := at - other.position
+		var gap := away.length_squared()
+		if gap < 1.3 and gap > 0.0001:
+			spacing += away / gap
+	return spacing
+
 
 func nearest_player(from: Vector3) -> Target:
 	var best: Target = null
@@ -2620,11 +2664,11 @@ func _launch(kind: int, m: Mesh, at: Vector3, vel: Vector3, grav: float, max_ran
 
 
 func burn_tick(z: Zombie) -> void:
-	var who := Net.local_player(z.last_hitter) if Net.active() else player
+	var who := Net.local_player(z.burn_owner) if Net.active() else player
 	var mult := who.m("burn_damage") if who else 1.0
 	if z.phases:
 		mult *= 2.0
-	z.next_hitter = z.last_hitter
+	z.next_hitter = z.burn_owner
 	z.dot_kind = "fire"
 	z.take_damage(6.0 * mult, Vector3.ZERO, 0.0, z.centre())
 	if who and who == player:
@@ -2715,6 +2759,7 @@ func spawn_zombie(id: String, at := Vector3.INF, chase: Target = null) -> bool:
 		return false
 	var z: Zombie = pool.pop_back()
 	zombies.append(z)
+	_crowd_index_dirty = true
 	var minute := director.minute() if director else 0
 	z.spawn(id, at, minute)
 	if vael_sites and not _warming and not Net.is_client() and not players.is_empty() and not z.dormant and not z.def.get("rooted", false):
@@ -3306,6 +3351,7 @@ func on_dawn() -> void:
 	for z: Zombie in zombies:
 		if z.is_alive():
 			z.ignite(ZombieDefs.BURN_SECONDS)
+			z.burn_owner = z.last_hitter
 	get_tree().create_timer(1.2).timeout.connect(_burn_all)
 	dawn_reached.emit()
 

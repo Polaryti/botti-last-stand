@@ -3,7 +3,7 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-Mario confirmed the ability controls on the Android dev build. The next dev build includes the Armory emblems and Fetch fixes for phone review. Production remains 0.23.2.
+The interruption, effect ownership, crowd spacing, shadow and frozen-death fixes are on `dev`. Verify the personal notices and late-night phone performance. Armory icons and Fetch are in the preceding Android dev build. Production remains 0.23.2.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.

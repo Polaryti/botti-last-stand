@@ -992,8 +992,10 @@ func note_support(kind: int, other: String) -> void:
 	if kind < 0 or kind >= support_counts.size():
 		return
 	support_counts[kind] += 1
-	var verbs := ["Assisted %s’s kill", "Interrupted an attack on %s", "Saved %s"]
-	show_support(verbs[kind] % other)
+	match kind:
+		Net.Support.ASSIST: show_support("Assisted %s’s kill" % other)
+		Net.Support.INTERRUPT: show_support("You interrupted an attack")
+		Net.Support.SAVE: show_support("Saved %s" % other)
 
 
 func say(text: String) -> void:

@@ -179,6 +179,8 @@ func _run() -> void:
 	mind._offering = 0.01
 	mind.tick(boss, player, Vector3.ZERO, 15.0, 0.03)
 	check(boss.is_warning() and mind.phase == "tribute" and _world.mist_seals.size() == 1, "the offering has a replicated tell")
+	var tell := _world.mist_seals[0].get_child(0) as MeshInstance3D
+	check(tell.mesh.surface_get_array_len(0) == 81 and tell.mesh.surface_get_array_index_len(0) == 384, "the offering retains all 128 triangles with shared vertices")
 	for i in 12:
 		boss._animate_custom(0.06, 0.0)
 	await shot("pelagros", Vector3(-8, 8.3, -0.5), Vector3(0, 8.7, -12), 62.0)

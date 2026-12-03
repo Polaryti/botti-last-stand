@@ -10,6 +10,7 @@ const TRIBUTE_DAMAGE := 210.0
 const BREAK_DAMAGE := 135.0
 const HEARTHFIRE := 1.15
 const FLOURISH := 1.0
+const OFFERING_WARNING := "Pelagros is draining the Golden Cornucopia. Strike him to interrupt."
 
 var _entered := false
 var _enraged := false
@@ -32,9 +33,6 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 		left = 1.8
 		phase = "arrival"
 		_show(z, "m_rise")
-	if phase == "tribute" and _hp_at_tell - z.hp >= BREAK_DAMAGE * (1.0 + 0.35 * (z.world.players.size() - 1)):
-		interrupt(z)
-		return true
 	if phase != "":
 		left -= delta
 		if left > 0.0:
@@ -80,7 +78,7 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 		var heart := z.world.fort.heart_at
 		MistSeal.cast(z, heart + Vector3.UP * 1.05, 6.1, CHEST_TELL, z._damage, 0.0, MistSeal.Style.FEAST)
 		z.world.sfx_at("pelagros_charge", z.position, 3.0)
-		z.world.banner("Pelagros is draining the Golden Cornucopia. Strike him to interrupt.", CHEST_TELL)
+		z.world.banner(OFFERING_WARNING, CHEST_TELL)
 	elif cooldown <= 0.0 and direction.length() < 30.0:
 		cooldown = 2.5 if _enraged else 4.0
 		if direction.length() < 7.5:
@@ -108,7 +106,19 @@ func _recover(z: Zombie, anim: String) -> void:
 
 
 func interrupt(z: Zombie) -> void:
+	_interrupt_by(z, z._controller())
+
+
+func on_hurt(z: Zombie) -> void:
+	if phase == "tribute" and _hp_at_tell - z.hp >= BREAK_DAMAGE * (1.0 + 0.35 * (z.world.players.size() - 1)):
+		_interrupt_by(z, z.last_hitter)
+
+
+func _interrupt_by(z: Zombie, by: int) -> void:
 	if phase == "tribute":
-		z.world.banner("Offering interrupted. Keep defending the cornucopia.", 2.8)
+		if not Net.active():
+			by = Net.my_id()
+		if by > 0:
+			z.world.director.show_banner("You interrupted Pelagros’s offering.", 2.8, by)
 	MistSeal.break_from(z.world, z.net_id)
 	_recover(z, z._current_anim)

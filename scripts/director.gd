@@ -220,12 +220,12 @@ func show_boss_card(kind: String) -> void:
 		Sfx.play(str(BOSS_CARDS[kind]["bells"]), 0.0, 1.0, 1.0)
 
 
-func show_banner(text: String, seconds: float) -> void:
-	banner = text
-	# Over a boss's card it waits its turn, and then shows for as long as it would have.
-	banner_time = seconds + boss_card_time
+func show_banner(text: String, seconds: float, peer := 0) -> void:
+	if peer == 0 or peer == Net.my_id():
+		# Over a boss's card it waits its turn, and then shows for as long as it would have.
+		local_banner(text, seconds + boss_card_time)
 	if Net.is_host():
-		Net.banner(text, seconds)
+		Net.banner(text, seconds, peer)
 
 
 ## The Mists' storms: one gathers a little after the last one ends, and from TWO_FROM on two can

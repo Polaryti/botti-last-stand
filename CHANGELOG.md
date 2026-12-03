@@ -3,6 +3,10 @@
 ## Development — Class text, status indicators and ability controls
 
 ### Fixes
+- Co-op interrupt messages only reach the player who stopped the attack. Cancelling Pelagros’s offering removes its warning.
+- Poison, bleed and fire keep their owner when another player hits.
+- Frozen enemies play their death animation. Auto graphics switches off High shadows when it drops to Medium.
+- Large crowds use local spacing checks. Attack warnings reuse vertices.
 - Every profession has its emblem beside its name in the Armory.
 - Rat King’s Fetch applies food effects and releases supplies it cannot deliver.
 - Cancelled touches stop scrolling. Invalid download sizes no longer interfere with update selection.

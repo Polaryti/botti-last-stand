@@ -141,6 +141,8 @@ static func break_from(w: World, source: int, told := false) -> int:
 ## Gone without landing: a flicker of light where it was.
 func fizzle() -> void:
 	struck = true
+	if style == Style.FEAST and world.director.banner == FeastMind.OFFERING_WARNING:
+		world.director.banner_time = 0.0
 	world.show_ring(position, radius * 0.6, Color(1.0, 0.95, 0.8))
 	world.fx_blast(position + Vector3.UP * 0.3, radius * 0.4, Color(1.0, 0.95, 0.8, 0.35))
 	world.mist_seals.erase(self)
@@ -173,8 +175,6 @@ func _build() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const STEPS := 8
-	var vertices := PackedVector3Array()
-	var colours := PackedColorArray()
 	var query := PhysicsRayQueryParameters3D.new()
 	query.collision_mask = 1
 	var space := world.get_world_3d().direct_space_state
@@ -187,16 +187,15 @@ func _build() -> void:
 			query.to = Vector3(at.x, ground - 0.5, at.z)
 			var hit := space.intersect_ray(query)
 			p.y = float((hit["position"] as Vector3).y) - position.y + 0.12 if not hit.is_empty() else ground - position.y + 0.12
-			vertices.append(p)
-			colours.append(Color(1, 1, 1, 1 if world.terrain.is_walkable(at.x, at.z) else 0))
+			st.set_color(Color(1, 1, 1, 1 if world.terrain.is_walkable(at.x, at.z) else 0))
+			st.set_uv(Vector2(float(col), float(row)) / STEPS)
+			st.set_normal(Vector3.UP)
+			st.add_vertex(p)
 	for row in STEPS:
 		for col in STEPS:
 			var a := row * (STEPS + 1) + col
 			for i: int in [a, a + STEPS + 1, a + 1, a + 1, a + STEPS + 1, a + STEPS + 2]:
-				st.set_color(colours[i])
-				st.set_uv(Vector2(vertices[i].x, vertices[i].z) / (radius * 2.0) + Vector2.ONE * 0.5)
-				st.set_normal(Vector3.UP)
-				st.add_vertex(vertices[i])
+				st.add_index(i)
 	_material = ShaderMaterial.new()
 	_material.render_priority = 4
 	_material.shader = preload("res://assets/shaders/mist_seal.gdshader")

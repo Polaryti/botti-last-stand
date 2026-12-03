@@ -3799,6 +3799,11 @@ func test_polish() -> void:
 	Game.quality = 1
 	auto.take(58.0, false)
 	ok(Game.quality == 2 and Game.quality_measured, "a phone that draws the title screen fast gets High")
+	w._grade()
+	ok(w._moon.shadow_enabled, "High uses moon shadows")
+	auto.take(30.0, true)
+	auto.take(30.0, true)
+	ok(Game.quality == 1 and not w._moon.shadow_enabled, "switching to Medium disables moon shadows immediately")
 	Game.quality = 1
 	auto.take(28.0, false)
 	ok(Game.quality == 0, "a slow one gets Low")

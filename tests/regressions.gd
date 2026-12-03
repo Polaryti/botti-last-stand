@@ -29,12 +29,38 @@ func _ready() -> void:
 	_test_meshes()
 	_test_water_mesh()
 	_test_paths()
+	_test_crowd()
 	_test_terrain_dimensions()
 	_test_fort_state()
 	_test_weather()
 	await _test_previews()
 	print("RESULT: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+func _test_crowd() -> void:
+	var w := World.new()
+	for at: Vector3 in [Vector3(-0.2, 0, 3.9), Vector3(0.1, 0, 4.1), Vector3(-0.2, 1.2, 3.9), Vector3(12, 0, 12)]:
+		var z := Zombie.new(w, "normal_a")
+		w.add_child(z)
+		z.position = at
+		z.active = true
+		w.zombies.append(z)
+	var first := w.zombies[0]
+	var second := w.zombies[1]
+	var offset := first.position - second.position
+	var expected := offset / offset.length_squared() * 0.25
+	check(w.crowd_separation(first).is_equal_approx(expected), "spacing preserves the vertical gap in small crowds")
+	for i in World.CROWD_INDEX_MIN - w.zombies.size():
+		var z := Zombie.new(w, "normal_a")
+		w.add_child(z)
+		z.position = Vector3(20 + i, 0, 20)
+		z.active = true
+		w.zombies.append(z)
+	check(w.crowd_separation(first).is_equal_approx(expected), "the large-crowd index sees neighbours across cell edges")
+	second.active = false
+	check(w.crowd_separation(first) == Vector3.ZERO, "spacing ignores a body deactivated during the tick")
+	w.free()
 
 
 func _test_packets() -> void:

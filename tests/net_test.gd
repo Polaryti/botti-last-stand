@@ -1091,13 +1091,17 @@ func _coop() -> void:
 	if not host:
 		w.zombies[-1].freeze(4.0)
 	await sync(49)
-	await wait(0.35)
+	if not host:
+		await until(func() -> bool: return pl.support_message.contains("interrupted an attack"), 2.0)
+	ok(pl.support_message.contains("interrupted an attack") == (not host), "only the player who stopped the attack sees the interrupt message")
+	await _looked("interrupt message")
 	if host:
 		ok(w.zombies[-1]._frozen > 0.0 and not w.zombies[-1]._attack_hit_pending, "the client's freeze breaks the attack aimed at the host")
 		var enemy := w.zombies[-1]
 		enemy.take_damage(9999.0, Vector3.ZERO, 0.0, enemy.centre())
 	await sync(50)
 	await wait(0.35)
+	ok(w.zombies[-1]._dying > 0.0 and w.zombies[-1]._frozen <= 0.0 and w.zombies[-1]._anim.current_animation_position > 0.0, "killing a frozen enemy plays its death animation on both phones")
 	if host:
 		ok(pl.kills == 1 and pl.support_message.begins_with("Kill assisted by"), "the host gets the finishing blow and sees who helped")
 	else:
@@ -1120,6 +1124,34 @@ func _coop() -> void:
 	if host:
 		ok(pl.support_counts[Net.Support.SAVE] == 1, "the Guardian gets a save for preventing a fatal hit")
 		pl.mods["cover"] = 0.0
+	var effect_kills_before := pl.kills
+	var afflicted: Array[Zombie] = []
+	if host:
+		for i in 3:
+			w.spawn_zombie("normal", grove + Vector3(3.0 * i, 0.0, 7.0))
+			var z: Zombie = w.zombies.back()
+			z.set_physics_process(false)
+			afflicted.append(z)
+	await sync(53)
+	if not host:
+		await until(func() -> bool: return w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).size() >= 3, 3.0)
+		afflicted.assign(w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).slice(-3))
+		if afflicted.size() == 3:
+			afflicted[0].add_dot(36.0, 1.0)
+			afflicted[1].add_dot(36.0, 1.0, true)
+			afflicted[2].ignite(2.0)
+	await sync(54)
+	if host:
+		await until(func() -> bool: return afflicted[0].poison_left > 0.0 and afflicted[1].bleed_left > 0.0 and afflicted[2].burn_time > 0.0, 3.0)
+		for z in afflicted:
+			z.hp = 5.0
+			z.take_damage(1.0, Vector3.ZERO, 0.0, z.centre())
+		afflicted[0]._tick_dot(0.25)
+		afflicted[1]._tick_dot(0.25)
+		w.burn_tick(afflicted[2])
+	await until(func() -> bool: return pl.kills >= effect_kills_before + 3, 1.2)
+	ok(pl.kills == effect_kills_before + (0 if host else 3), "poison, bleeding and fire kills stay with their caster after another player hits")
+	await sync(55)
 	# Everyone down ends the night for everyone.
 	if host:
 		print("  check at ", Time.get_ticks_msec(), " fps=", Engine.get_frames_per_second())
@@ -1128,7 +1160,7 @@ func _coop() -> void:
 	pl.guard_left = 0.0
 	pl.hurt(99999.0, pl.global_position + Vector3.FORWARD)
 	await wait(1.5)
-	await sync(19)
+	await sync(56)
 	ok(m._run_over, "when everyone has fallen, the game ends on this phone")
 	var mastery_id := pl.spec_id if pl.spec_id != "" else pl.class_id
 	ok(int(Game.support_mastery.get(mastery_id, 0)) == (1 if host else 2), "the match banks support mastery separately from kills")
@@ -2122,11 +2154,49 @@ func _thalys() -> void:
 	await until(func() -> bool: return w.fort.heart_hp < Fort.HEART_HP, 4.0)
 	await sync(785)
 	ok(w.fort.heart_hp == Fort.HEART_HP - FeastMind.TRIBUTE_DAMAGE, "the offering drains the Cornucopia exactly once on both phones")
+	var offering := func() -> bool:
+		return w.mist_seals.any(func(seal: MistSeal) -> bool: return seal.style == MistSeal.Style.FEAST and not seal.struck)
+	await until(func() -> bool: return not offering.call(), 4.0)
+	await sync(786)
+	if host:
+		mind._offering = 0.01
+		mind.tick(boss, pl, Vector3.ZERO, 15.0, 0.68)
+	await until(offering, 3.0)
+	ok(offering.call(), "the second offering appears on both phones")
+	await sync(787)
+	if not host:
+		var remote_boss: Zombie
+		for z: Zombie in w.zombies:
+			if z.type_id == FeastMind.ID:
+				remote_boss = z
+				break
+		if remote_boss:
+			remote_boss.take_damage(FeastMind.BREAK_DAMAGE * 1.4, Vector3.BACK, 0.0, remote_boss.centre())
+	await until(func() -> bool: return not offering.call(), 2.0)
+	await sync(788)
+	ok(not offering.call() and w.fort.heart_hp == Fort.HEART_HP - FeastMind.TRIBUTE_DAMAGE, "cancelled offering ends on both phones without draining the Cornucopia")
+	await until(func() -> bool: return w.director.banner.begins_with("You interrupted"), 0.35)
+	ok(w.director.banner.begins_with("You interrupted") == (not host), "only the client who interrupted the boss receives the banner")
+	if host:
+		ok(w.director.banner_time <= 0.0, "the host's shared warning clears when the client stops the offering")
+	await sync(789)
+	if host:
+		mind._offering = 0.01
+		mind.tick(boss, pl, Vector3.ZERO, 15.0, 0.68)
+	await until(offering, 3.0)
+	ok(offering.call(), "the third offering appears on both phones")
+	await sync(790)
+	if host:
+		boss.break_rite()
+	await until(func() -> bool: return not offering.call(), 2.0)
+	await sync(791)
+	ok(w.director.banner.begins_with("You interrupted") == host, "only the host sees the banner when the host breaks the offering")
+	await sync(792)
 	if host:
 		boss.next_hitter = pl.net_id()
 		boss.take_damage(boss.hp + 10.0, Vector3.BACK, 0.0, boss.centre())
 	await until(func() -> bool: return Game.owns_spec({"earned": "adorer_pelagros"}), 3.0)
-	await sync(786)
+	await sync(793)
 	ok(Game.owns_spec({"earned": "adorer_pelagros"}), "the boss defeat earns Adorer of Pelagros for both players")
 
 
