@@ -190,23 +190,54 @@ static func owned_allies(p: Player, kind: String) -> Array[Ally]:
 		return is_instance_valid(a) and not a.dead and a.master == p and a.remote_owner == 0 and a.kind == kind)
 
 const EXTRA_ARTS := {
-	"duelist": "Challenge", "shadow": "Vault", "trapper": "Spring Trap",
-	"mechanic": "Throw Wheel", "necromancer": "Bone Armour", "elementalist": "Load Element",
-	"pestilence": "Trigger Poison", "rat_king": "Fetch",
+	"duelist": {"name": "Challenge", "cd": 12.0, "icon": "spec_duelist", "finale_action": true},
+	"shadow": {"name": "Vault", "cd": 0.0, "icon": "spec_shadow", "finale_action": true},
+	"trapper": {"name": "Spring Trap", "cd": 0.0, "icon": "spec_trapper", "finale_action": true},
+	"mechanic": {"name": "Throw Wheel", "cd": 12.0, "icon": "spec_mechanic", "finale_action": true},
+	"necromancer": {"name": "Bone Armour", "cd": 12.0, "icon": "spec_necromancer", "finale_action": true},
+	"elementalist": {"name": "Load Element", "cd": 0.0, "icon": "spec_elementalist", "finale_action": true},
+	"pestilence": {"name": "Trigger Poison", "cd": 5.0, "icon": "spec_pestilence", "finale_action": true},
+	"rat_king": {"name": "Fetch", "cd": 8.0, "icon": "spec_rat_king", "finale_action": true},
 }
 
 static func added_art(p: Player) -> Dictionary:
-	if learned(p) and EXTRA_ARTS.has(p.spec_id):
-		return {"name": EXTRA_ARTS[p.spec_id], "cost": 0.0, "cast": 0.25, "cd": 6.0, "icon": "spec_" + p.spec_id}
-	return {}
+	return EXTRA_ARTS.get(p.spec_id, {}) if learned(p) else {}
+
+
+static func on_extra_button(p: Player) -> bool:
+	return learned(p) and EXTRA_ARTS.has(p.spec_id) and p.active_art_item() != ""
+
+
+static func _uses_path(p: Player) -> bool:
+	return p.spec_id in ["thief", "highwayman"] or on_extra_button(p)
+
+
+static func _cooldown_left(p: Player, path: bool) -> float:
+	return p.path_art_cd_left if path else p.art_cd_left
+
+
+static func _start_cooldown(p: Player, path: bool) -> void:
+	var duration := float(EXTRA_ARTS[p.spec_id]["cd"])
+	if path:
+		p.path_art_cd_left = duration
+	else:
+		p.art_cd_left = duration
+
+
+## Cheap prerequisites for the HUD. Aimed targets and usable landing points are checked on press.
+static func extra_available(p: Player) -> bool:
+	if p.ride_behind != 0:
+		return false
+	match p.spec_id:
+		"mechanic": return p.is_riding() and p.mount_kind() == "chariot"
+		"shadow": return armed(p, "vault_time")
+	return true
+
 
 static func press(p: Player, path := false) -> bool:
-	if not learned(p) or p.dead or p.frozen_left > 0.0 or p._cast_kind != "" or p.ride_behind != 0:
+	if not learned(p) or p.ride_behind != 0 or path != _uses_path(p):
 		return false
-	if path and p.spec_id not in ["spirit_walker", "thief", "highwayman"]:
-		return false
-	if not path and p.spec_id in ["thief", "highwayman"]:
-		return false
+	var left := _cooldown_left(p, path)
 	var at := p.global_position
 	var muzzle := at + Vector3.UP
 	var aim := -p.camera.global_basis.z
@@ -236,9 +267,9 @@ static func press(p: Player, path := false) -> bool:
 				return true
 		"spirit_walker":
 			if p.spirit_left > 0.0 and not p.capstone.has("body_moved"):
-				p.capstone["body_moved"] = true
 				var bodies := owned_allies(p, "body")
 				if not bodies.is_empty() and p.world.grid.is_free(p.world.grid.to_cell(at)):
+					p.capstone["body_moved"] = true
 					var from := p._spirit_home
 					p._spirit_home = Vector3(at.x, p.world.ground_at(at), at.z)
 					bodies[0].global_position = p._spirit_home
@@ -259,17 +290,20 @@ static func press(p: Player, path := false) -> bool:
 			if p._leap_t < 0.0 and p.world.spring_own_trap(p):
 				p._start_leap(8.5)
 				CapstoneLook.emit(p, "spring", at, at + Vector3.UP * 2.5)
-				return true
-			return not p.has_item("trap_satchel")
+			else:
+				p.say("Move next to an empty armed trap")
+			return true
 		"duelist":
-			if p.art_cd_left <= 0.0:
+			if left <= 0.0:
 				z = enemy(p, 8.0, 0.4)
 				if z:
 					mark(p, "challenge", z)
 					window(p, "challenge_time", tune(p, "challenge"))
 					p.flurry_left = maxf(p.flurry_left, p.FLURRY_TIME)
-					p.art_cd_left = 12.0
+					_start_cooldown(p, path)
 					CapstoneLook.emit(p, "challenge", muzzle, z.centre())
+				else:
+					p.say("Aim at an enemy in reach")
 				return true
 		"shadow":
 			if armed(p, "vault_time") and p._leap_t < 0.0:
@@ -283,10 +317,13 @@ static func press(p: Player, path := false) -> bool:
 					p.capstone.erase("vault_time")
 					window(p, "vault_cd", tune(p, "cooldown"))
 					CapstoneLook.emit(p, "cut", muzzle, landing + Vector3.UP)
-				return true
-			return not p.has_item("shadow_shroud")
+				else:
+					p.say("No room to vault")
+			else:
+				p.say("Backstab to open a vault")
+			return true
 		"necromancer":
-			if armed(p, "bone") or p.art_cd_left <= 0.0:
+			if armed(p, "bone") or left <= 0.0:
 				if armed(p, "bone"):
 					restore_bones(p)
 					return true
@@ -295,13 +332,15 @@ static func press(p: Player, path := false) -> bool:
 					p.capstone["skeletons"] = skeletons.size()
 					p.capstone["bone_hp"] = tune(p, "per_skeleton") * skeletons.size()
 					window(p, "bone", tune(p, "duration"))
-					p.art_cd_left = 12.0
+					_start_cooldown(p, path)
 					for ally: Ally in skeletons:
 						p.world.remove_ally(ally)
 					CapstoneLook.emit(p, "bones", at + Vector3.DOWN * 0.3, muzzle)
+				else:
+					p.say("Needs %d skeletons" % int(tune(p, "minimum")))
 				return true
 		"elementalist":
-			if p.art_cd_left <= 0.0:
+			if left <= 0.0:
 				p.capstone["element"] = (int(number(p, "element")) + 1) % 3
 				p.capstone["charged"] = true
 				CapstoneLook.emit(p, ["fire", "frost", "lightning"][int(number(p, "element"))], muzzle, muzzle + aim * 1.6)
@@ -326,10 +365,12 @@ static func press(p: Player, path := false) -> bool:
 					CapstoneLook.emit(p, "tether", muzzle, p.global_position + Vector3.UP)
 				return true
 		"mechanic":
-			if p.mount_kind() == "chariot" and not armed(p, "wheel_cd"):
-				window(p, "wheel_cd", 12.0)
+			if extra_available(p) and left <= 0.0:
+				_start_cooldown(p, path)
 				CapstoneFlight.launch(p, "wheel", muzzle - Vector3.UP * 0.6, muzzle + forward(p) * 11.0 - Vector3.UP * 0.6, 1.5)
-				return true
+			elif not p.is_riding():
+				p.say("Mount the chariot to throw")
+			return true
 		"apothecary":
 			if int(number(p, "bottles")) > 0:
 				z = enemy(p, 3.5, 0.3)
@@ -339,18 +380,20 @@ static func press(p: Player, path := false) -> bool:
 					CapstoneLook.emit(p, "glass", muzzle, z.centre())
 					return true
 		"pestilence":
-			if p.art_cd_left <= 0.0:
+			if left <= 0.0:
 				z = enemy(p, 14.0, 0.8)
 				if z and z.poison_left > 0.0:
-					p.art_cd_left = 5.0
+					_start_cooldown(p, path)
 					var dose := z.poison_left * z._poison_dps
 					z.poison_left = 0.0
 					strike(p, z, dose, muzzle)
 					CapstoneLook.emit(p, "glass", z.centre(), z.centre() + Vector3.UP * 1.1)
+				else:
+					p.say("Aim at a poisoned enemy")
 				return true
 		"rat_king":
-			if p.art_cd_left <= 0.0:
-				_fetch(p)
+			if left <= 0.0:
+				_fetch(p, path)
 				return true
 		"warlock":
 			if armed(p, "command"):
@@ -411,10 +454,11 @@ static func press(p: Player, path := false) -> bool:
 				return true
 		"tidewarden":
 			if armed(p, "plant_ready") and p.weapon_id() == "trident":
-				p.capstone.erase("plant_ready")
-				p.capstone["planted"] = p.leap_landing(at, forward(p), 2.0)
-				if at.distance_to(point(p, "planted")) < 1.2:
+				var landing := p.leap_landing(at, forward(p), 2.0)
+				if at.distance_to(landing) < 1.2:
 					return true
+				p.capstone.erase("plant_ready")
+				p.capstone["planted"] = landing
 				p.capstone["left_trident"] = true
 				CapstoneFlight.launch(p, "trident", point(p, "planted"), point(p, "planted") + Vector3.UP * 1.6, 3600.0)
 				return true
@@ -856,9 +900,10 @@ static func dismount_serpent(p: Player) -> void:
 	p.capstone.erase("riding_serpent")
 	p.velocity = Vector3.UP * 3.0
 
-static func _fetch(p: Player) -> void:
+static func _fetch(p: Player, path: bool) -> void:
 	var rats := owned_allies(p, "rat")
 	if rats.is_empty():
+		p.say("No rat to send")
 		return
 	var item: Pickup
 	var at := p.global_position
@@ -870,8 +915,9 @@ static func _fetch(p: Player) -> void:
 			if p.world.has_line_of_sight(at + Vector3.UP, q.global_position + Vector3.UP):
 				item = q
 	if item == null:
+		p.say("No food or arrows in reach")
 		return
-	p.art_cd_left = 8.0
+	_start_cooldown(p, path)
 	var rat := rats[0]
 	rat.fetch_item = item
 	rat.fetch_origin = item.global_position
@@ -972,9 +1018,9 @@ static func loaded_element(p: Player) -> int:
 	return int(number(p, "element"))
 
 static func follow_up(p: Player, path := false) -> String:
-	if not learned(p):
+	if not learned(p) or p.ride_behind != 0 or path != _uses_path(p):
 		return ""
-	if path:
+	if p.spec_id in ["thief", "highwayman"]:
 		if p.spec_id == "thief" and armed(p, "stolen"):
 			return "Use stolen " + str(p.capstone.get("stolen_move", "move"))
 		if p.spec_id == "highwayman" and armed(p, "knife"):
@@ -982,16 +1028,16 @@ static func follow_up(p: Player, path := false) -> String:
 		return ""
 	match p.spec_id:
 		"guardian":
-			if armed(p, "dome"):
+			if armed(p, "dome") and p.dome_left > 0.0:
 				return "Bash · %d" % int(number(p, "caught"))
 		"leaper", "bo_master":
-			if armed(p, "bounce"):
+			if armed(p, "bounce") and p._leap_t < 0.0:
 				return "Bounce"
 		"shadow":
-			if armed(p, "vault_time"):
+			if armed(p, "vault_time") and p._leap_t < 0.0:
 				return "Vault"
 		"rift":
-			if armed(p, "return"):
+			if armed(p, "return") and p._leap_t < 0.0 and p._rift_targets.is_empty():
 				return "Retrace"
 		"spirit_walker":
 			if p.spirit_left > 0.0 and not p.capstone.has("body_moved"):
@@ -1007,9 +1053,6 @@ static func follow_up(p: Player, path := false) -> String:
 		"necromancer":
 			if armed(p, "bone"):
 				return "Shed armour"
-		"mechanic":
-			if p.mount_kind() == "chariot" and not armed(p, "wheel_cd"):
-				return "Throw wheel"
 		"apothecary":
 			if number(p, "bottles") > 0.0:
 				return "Smash bottle"
@@ -1029,7 +1072,7 @@ static func follow_up(p: Player, path := false) -> String:
 			if armed(p, "rod"):
 				return "Recall spear"
 		"tidewarden":
-			if armed(p, "plant_ready"):
+			if armed(p, "plant_ready") and p.weapon_id() == "trident":
 				return "Plant trident"
 		"deepcaller":
 			if p.capstone.has("riding_serpent"):

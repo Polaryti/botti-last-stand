@@ -1,6 +1,10 @@
 # Changelog
 
-## Development — Class text and status indicators
+## Development — Class text, status indicators and ability controls
+
+### Ability controls
+- Equipped Class Upgrades and conflicting level-10 finales get separate buttons and cooldowns.
+- Cancelling Rain of Arrows clears its aim. Throw Wheel requires a mounted Mechanic.
 
 ### Classes and maps
 - Shared, shorter class and profession descriptions, with effect colours in menus and the Skill Tree.

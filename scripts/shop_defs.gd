@@ -121,12 +121,17 @@ static func skin_on(id: String) -> bool:
 	return ITEMS.has(id) and Game.item_active(id)
 
 
+static var _art_items: Dictionary = {}
+
+
 ## The item that gives a path its ability button.
 static func art_item(spec_id: String) -> String:
-	for id: String in ITEMS:
-		if ITEMS[id].get("spec", "") == spec_id and ITEMS[id].has("art"):
-			return id
-	return ""
+	if _art_items.is_empty():
+		for id: String in ITEMS:
+			var item: Dictionary = ITEMS[id]
+			if item.has("art"):
+				_art_items[item["spec"]] = id
+	return _art_items.get(spec_id, "")
 
 
 static func in_section(section: String) -> Array[String]:

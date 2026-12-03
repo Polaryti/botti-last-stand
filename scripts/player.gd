@@ -1731,6 +1731,7 @@ func respawn(at: Vector3) -> void:
 	changed_left = 0.0
 	_buffs.erase("changed")
 	_rift_targets.clear()
+	cancel_art_aim()
 	_cast_kind = ""
 	ride_behind = 0
 	passenger = 0
@@ -2895,12 +2896,12 @@ func _tick_ability_timers(delta: float) -> void:
 
 # --- The Revenant ------------------------------------------------------------
 
-## The second ability of a path. Most belong to the Revenant, one to the Guardian.
+## The main ability button, including an equipped Class Upgrade.
 func has_art() -> bool:
 	return not art_def().is_empty()
 
 
-## A second ability button, for a class whose path adds an ability beside its own (the Bandit's).
+## The second button holds an innate path ability or a finale beside an equipped upgrade.
 func has_path_art() -> bool:
 	return not path_art_def().is_empty()
 
@@ -2910,6 +2911,8 @@ func path_art_def() -> Dictionary:
 		return BanditKit.path_art(self)
 	if class_id == "harpooner":
 		return HarpoonerKit.path_art(self)
+	if ProfessionCapstone.on_extra_button(self):
+		return ProfessionCapstone.added_art(self)
 	return {}
 
 
@@ -2934,16 +2937,25 @@ func path_art_has_use() -> bool:
 		return true
 	if spec_id == "thief":
 		return BanditKit.steal_target(self) != null
-	return true
+	return ProfessionCapstone.extra_available(self)
+
+
+func ability_input_allowed() -> bool:
+	return not dead and frozen_left <= 0.0 and _cast_kind.is_empty()
 
 
 func use_path_art() -> void:
+	if not ability_input_allowed():
+		return
 	if ProfessionCapstone.press(self, true):
 		return
 	var d := path_art_def()
-	if d.is_empty() or _cast_kind != "" or _is_moved_by_mist() or path_art_cd_left > 0.0 or frozen_left > 0.0 or spirit_left > 0.0:
+	if d.is_empty() or d.get("finale_action", false) or _is_moved_by_mist() or path_art_cd_left > 0.0 or spirit_left > 0.0:
 		return
-	path_art_cd_left = maxf(0.5, float(d["cd"]) * path_cd_scale())
+	if spec_id == "thief" and not path_art_has_use():
+		say("No one in reach")
+		return
+	path_art_cd_left = art_cooldown(d, true)
 	_cast_kind = class_id + "_path"
 	_cast_left = float(d["cast"])
 	_cast_anim(str(d.get("anim", "")))
@@ -2974,10 +2986,17 @@ func art_def() -> Dictionary:
 		return WorldLight.ARTS["stance"]
 	if class_id == "monk" and spec_id == "":
 		return WorldLight.ARTS["ki_blast"]
-	var item := ShopDefs.art_item(spec_id)
-	if item != "" and _item_on(item):
+	var item := active_art_item()
+	if item != "":
 		return ShopDefs.ITEMS[item]["art"]
-	return WorldLight.ARTS.get(spec_id, ProfessionCapstone.added_art(self))
+	if WorldLight.ARTS.has(spec_id):
+		return WorldLight.ARTS[spec_id]
+	return ProfessionCapstone.added_art(self)
+
+
+func active_art_item() -> String:
+	var item := ShopDefs.art_item(spec_id)
+	return item if item != "" and _item_on(item) else ""
 
 
 func has_item(id: String) -> bool:
@@ -3008,29 +3027,45 @@ func art_is_held() -> bool:
 	return ProfessionCapstone.follow_up(self).is_empty() and art_def().get("hold", false)
 
 
-func art_aim() -> void:
-	if art_cd_left > 0.0 or _cast_kind != "":
-		return
+func press_art_button() -> bool:
+	if art_is_held():
+		return art_aim()
+	use_art()
+	return false
+
+
+func art_aim() -> bool:
+	if aiming_art or not ability_input_allowed() or _is_moved_by_mist() or art_cd_left > 0.0:
+		return false
 	aiming_art = true
+	return true
 
 
 func art_release() -> void:
 	if not aiming_art:
 		return
-	aiming_art = false
-	if bot_peer == 0:
-		world.show_aim(Vector3.ZERO, 0.0)
+	cancel_art_aim()
 	use_art()
+
+
+func cancel_art_aim() -> void:
+	if aiming_art:
+		aiming_art = false
+		if bot_peer == 0:
+			world.show_aim(Vector3.ZERO, 0.0)
 
 
 func _tick_art_aim() -> void:
 	if not aiming_art:
 		return
-	if dead or _cast_kind != "":
-		aiming_art = false
-		if bot_peer == 0:
-			world.show_aim(Vector3.ZERO, 0.0)
+	if not ability_input_allowed() or _is_moved_by_mist():
+		cancel_art_aim()
 		return
+	if bot_peer == 0:
+		world.show_aim(_rain_aim_point(), RAIN_RADIUS)
+
+
+func _rain_aim_point() -> Vector3:
 	var from := camera.global_position
 	var dir := -camera.global_basis.z
 	var reach := RAIN_REACH
@@ -3038,9 +3073,7 @@ func _tick_art_aim() -> void:
 		reach = minf(RAIN_REACH, (from.y - world.ground_at(from)) / -dir.y)
 	var spot := from + dir * reach
 	spot.y = world.ground_at(spot)
-	_rain_spot = spot
-	if bot_peer == 0:
-		world.show_aim(spot, RAIN_RADIUS)
+	return spot
 
 
 func _rain_tick(delta: float) -> void:
@@ -3064,16 +3097,20 @@ func _rain_tick(delta: float) -> void:
 
 
 ## The picture on the ability's button. For an Inventor, that is what will come out next.
-func art_glyph() -> String:
+func art_glyph(definition: Dictionary = {}) -> String:
+	if definition.is_empty():
+		definition = art_def()
 	if class_id == "adept":
 		return "moon" if _void_is_ready() else str(STANCE_ICONS.get(stance, "wind"))
 	if spec_id == "inventor" and _next_invention != "":
 		return WorldLight.INVENTIONS[_next_invention]["icon"]
-	return str(art_def().get("icon", "mist"))
+	return str(definition.get("icon", "mist"))
 
 
-func art_label() -> String:
-	var follow := ProfessionCapstone.follow_up(self)
+func art_label(definition: Dictionary = {}, follow := "") -> String:
+	if definition.is_empty():
+		definition = art_def()
+		follow = ProfessionCapstone.follow_up(self)
 	if not follow.is_empty():
 		return follow
 	if spec_id == "guardian" and has_item("oathkeeper"):
@@ -3090,27 +3127,41 @@ func art_label() -> String:
 		return "%d of %d" % [trap_charges, traps_carried()]
 	if has_item("shadow_shroud"):
 		return "%d of %d" % [shadow_kills, SHROUD_KILLS]
-	return ""
+	return definition.get("name", "")
 
 
 func burst_cost() -> float:
 	return m("burst_cost")
 
 
-func art_cost() -> float:
+func art_cost(definition: Dictionary = {}) -> float:
 	if spirit_left > 0.0 or (has_flag("unmoved") and stone_skin >= SKIN_UNMOVED - 0.001):
 		return 0.0
-	return float(art_def().get("cost", 0.0)) * m("art_cost")
+	if definition.is_empty():
+		definition = art_def()
+	return float(definition.get("cost", 0.0)) * m("art_cost")
+
+
+func art_cooldown(definition: Dictionary, path := false) -> float:
+	var seconds := float(definition.get("cd", 0.0))
+	if definition.get("finale_action", false):
+		return seconds
+	var scale := path_cd_scale() if path else art_cd_scale()
+	return maxf(3.5 if class_id == "adept" else 0.5, seconds * scale)
 
 
 ## What the bar is full of, for "Not enough...".
 func _art_fuel() -> String:
-	return "Ki" if class_def().get("ki", false) else "tide" if class_id == "tidecaller" else "mist"
+	if class_def().get("ki", false):
+		return "Ki"
+	if class_id == "tidecaller":
+		return "tide"
+	return "mist" if has_burst() else "mana"
 
 
 ## Mist Burst: gather the mist for a moment, then let it go.
 func use_burst() -> void:
-	if not has_burst() or _cast_kind != "" or _is_moved_by_mist() or frozen_left > 0.0:
+	if not has_burst() or not ability_input_allowed() or aiming_art or _is_moved_by_mist():
 		return
 	if burst_cd_left > 0.0:
 		return
@@ -3125,17 +3176,26 @@ func use_burst() -> void:
 	sfx("spell", -3.0, 0.55)
 
 
-## The second ability, from the chosen path.
+const CLASS_ART_CAST := {
+	"commander": "command", "bandit": "bandit", "cartographer": "cartographer", "harpooner": "harpooner",
+	"tidecaller": "tidecaller", "ferryman": "ferryman", "ascendant": "ascendant", "adept": "stance",
+}
+
+
+## Start the main ability or use its active follow-up.
 func use_art() -> void:
+	if not ability_input_allowed() or aiming_art:
+		return
 	if ProfessionCapstone.press(self):
 		return
 	if spirit_left > 0.0:
 		_come_back()
 		return
 	var d := art_def()
-	if d.is_empty() or _cast_kind != "" or _is_moved_by_mist() or art_cd_left > 0.0 or frozen_left > 0.0:
+	if d.is_empty() or d.get("finale_action", false) or _is_moved_by_mist() or art_cd_left > 0.0:
 		return
-	if mana < art_cost():
+	var cost := art_cost(d)
+	if mana < cost:
 		say("Not enough %s" % _art_fuel())
 		return
 	if spec_id == "rift" and _rift_candidates().is_empty():
@@ -3147,19 +3207,22 @@ func use_art() -> void:
 	if has_item("shadow_shroud") and shadow_kills < SHROUD_KILLS:
 		say("%d more kills" % (SHROUD_KILLS - shadow_kills))
 		return
+	if (class_id == "bandit" or has_item("shadow_shroud")) and not can_vanish():
+		say("Can't vanish for %d s" % ceili(invis_lockout))
+		return
 	if has_item("rain_of_arrows"):
 		if arrows < RAIN_ARROWS:
 			say("Needs %d arrows" % RAIN_ARROWS)
 			return
 		arrows -= RAIN_ARROWS
+		_rain_spot = _rain_aim_point()
 		_rain_wait = 0.0
 	if class_id == "commander" and spec_id == "gunner" and has_flag("last_command") and not command_target_ready:
 		command_target_requested.emit()
 		return
-	mana -= art_cost()
-	# The Bandit's paths sharpen their own ability (on the second button), not Into the Shadows.
-	art_cd_left = maxf(3.5 if class_id == "adept" else 0.5, float(d["cd"]) * art_cd_scale())
-	_cast_kind = "command" if class_id == "commander" else "bandit" if class_id == "bandit" else "cartographer" if class_id == "cartographer" else "harpooner" if class_id == "harpooner" else "tidecaller" if class_id == "tidecaller" else "ferryman" if class_id == "ferryman" else "ascendant" if class_id == "ascendant" else "stance" if class_id == "adept" else "ki_blast" if d == WorldLight.ARTS["ki_blast"] else spec_id
+	mana -= cost
+	art_cd_left = art_cooldown(d)
+	_cast_kind = "ki_blast" if class_id == "monk" and spec_id.is_empty() else CLASS_ART_CAST.get(class_id, spec_id)
 	_cast_left = float(d["cast"])
 	_cast_anim(str(d.get("anim", "")))
 	sfx("spell", -5.0, 1.3)
@@ -5249,13 +5312,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			input_fire = b.pressed
 		elif b.button_index == MOUSE_BUTTON_RIGHT and b.pressed:
 			toggle_zoom()
-	elif event is InputEventKey and event.pressed and not event.echo:
-		match (event as InputEventKey).keycode:
+	elif event is InputEventKey:
+		var key := event as InputEventKey
+		if not key.pressed:
+			if key.keycode == KEY_T:
+				art_release()
+			return
+		if key.echo:
+			return
+		match key.keycode:
 			KEY_Q: switch_weapon()
 			KEY_E: take_nearby_weapon()
 			KEY_F: mount()
 			KEY_R: use_burst()
-			KEY_T: use_art()
+			KEY_T: press_art_button()
 			KEY_G: use_path_art()
 			KEY_V: use_bayonet()
 			KEY_SPACE: input_jump = true
