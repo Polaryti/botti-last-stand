@@ -1,12 +1,14 @@
 # Changelog
 
-## Development — Class text, status indicators and ability controls
+## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
+
+Clearer class and map information, separate controls for overlapping abilities, and fixes for co-op combat and crowded fights.
 
 ### Fixes
 - Co-op interrupt messages only reach the player who stopped the attack. Cancelling Pelagros’s offering removes its warning.
 - Poison, bleed and fire keep their owner when another player hits. Guest Scorch and White Fire boost burns in co-op.
 - Frozen enemies play their death animation. Auto graphics switches off High shadows when it drops to Medium.
-- Large crowds use local spacing checks. Attack warnings reuse vertices.
+- Reduced processing in large crowds and when attack warnings overlap.
 - Every profession has its emblem beside its name in the Armory.
 - Rat King’s Fetch applies food effects and releases supplies it cannot deliver.
 - Cancelled touches stop scrolling. Invalid download sizes no longer interfere with update selection.
