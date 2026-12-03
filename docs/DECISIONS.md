@@ -39,3 +39,5 @@ All decisions are Mario's unless marked "Claude design" (proposed by Claude and 
 **DEC-018 · Visual direction.** "Luminous twilight" on the Mesenlla maps, dark firelit panels, Cinzel for titles and Fira Sans for text, CC0 models and icons drawn by the project. One unified full-screen UI frame (`UiScreen`). Active.
 
 **DEC-019 · Claude designs to revisit if Mario asks:** Al'quimelea's difficulty numbers (hp 7800, tells, `LANCE_FAN` 3), bots' god priority (48 m), the back-off fan angles, the atlas chart layout, bird timings, the Bastion lean angles and gate archer numbers. Active.
+
+**DEC-020 · Effect text and icons** (3 Dec). Keep source descriptions and network messages in plain text. `EffectText` applies a shared palette to mechanic terms at render time. `StatusCatalog` ties timed conditions to their Codex and HUD names, glyphs and colours. Tell players which effect is active in words as well as by colour and give a countdown only when it represents a duration. Active.

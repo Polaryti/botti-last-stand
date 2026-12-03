@@ -1,31 +1,22 @@
 # Handover
 
-**Updated:** 3 Dec 2026, after the 0.23.2 release.
+**Updated:** 3 Dec 2026.
 
 ## Last completed work
-- Released **0.23.2** at Mario's request (3 Dec): `dev` merged `main`'s 0.23.1, "Version 0.23.2" `d25c7a7` on `dev`, and merge `06684d8` on `main`. Validate, Android release and iOS build are green, and Release v0.23.2 is published.
-- `dev` and `main` are reconciled and have the same tree. The CHANGELOG keeps the released entries exactly, and the 0.23.2 entry covers only changes since 0.23.1.
 
-## Context the next session needs
-- Work from 28 Nov to 3 Dec (Thalys, profession finales, tuning) was done in sessions that left no Project notes. Read the commit messages and code before changing those systems; don't assume earlier designs still hold.
-- New development notes go in a `## Development — …` section at the top of `CHANGELOG.md`, never under a released heading (DEC-016).
+- `d2dbbd81eb0355c5d6b32b8fcf28cf145bc91779` on `dev` shares concise profiles and colour-coded effect terms across class screens, skill cards, map tips and field messages. The HUD and Codex share status colours and icons.
+- `main` still publishes v0.23.2 from `06684d8`. Development notes are above the released entries in `CHANGELOG.md`.
 
 ## Immediate next task
-None set. Wait for Mario's next request or his feedback on 0.23.2 from phones.
+
+Verify the development build on phones when its Android prerelease is published. Check narrow class cards and the Armory, a Mists storm and the Thalys offering warning in co-op, and the status row during poison, freeze, stun, a pull and recovery. Confirm a shared damage blessing shows one icon and maintained auras have no countdown.
 
 ## Files to inspect first
-`docs/PROJECT_STATE.md`, then whatever the request touches.
 
-## Pending tests
-None outstanding (CI green at `d25c7a7` and `06684d8`).
+`scripts/class_presentation.gd`, `scripts/ability_data.gd`, `scripts/effect_text.gd`, `scripts/status_catalog.gd` and `scripts/player.gd`. See DEC-020 and LL-023 before changing how effects are presented.
 
-## Outstanding problems
-LL-015 (rework shrine walk on CI) and the flaky network checks.
+## Pending tests and open problems
 
-## Unpublished or uncommitted
-Nothing known. Secrets stay in the Claude Project docs, never in Git.
-
-## Warnings
-- Do not merge to `main` or bump versions without Mario. The next fix release would be 0.23.3, but Mario names it.
-- Before telling Mario something is testable, confirm the Android dev release actually published (LL-016).
-- A parse error in a probe hangs Godot (LL-006). Bound scripted edits (LL-002).
+- The local results for this revision are in `docs/PROJECT_STATE.md`. The complete CI matrix, rendered UI and availability of the Android dev release are tracked by GitHub Actions.
+- LL-015 (Mists shrine walk) and intermittent network checks remain open. Read the failure log before rerunning a known flake.
+- Read the commit history and gameplay code before changing Thalys, profession finales or pacing. The earlier sessions left no design notes.

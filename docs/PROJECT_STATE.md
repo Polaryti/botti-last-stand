@@ -1,8 +1,8 @@
 # Project state
 
-**Verified on:** 3 Dec 2026 (release of 0.23.2): features 1982/0, gameplay `test_version_8`, pytest and the production build check locally. CI Validate green on `dev` and `main`.
-**Production:** `main` @ `06684d8` "Release 0.23.2: Archipelagos of the Forgotten Gods". Release **v0.23.2** published (latest) with APK, `.sha256` and iOS `.ipa`. Android and iOS build code 38, `Net.PROTOCOL` 81. The leaderboard needed no redeploy (no `server/` changes since 0.23.1).
-**Development branch:** `dev` @ `d25c7a7` "Version 0.23.2", with the same tree as `main`.
+**Verified on:** 3 Dec 2026 on Godot 4.7.2. The class-copy and status change passed features (2002), rework (1076), Armory Essentials (188), regressions (72), creatures (489), gameplay core (210) and classes (652), the Skill Tree fit case (257), LAN Mists, Fontanova, Thalys, Vael and Bastion, the Python tests and the production packaging check.
+**Production:** `main` @ `06684d8`, release **v0.23.2** with APK, checksum and iOS IPA. Android and iOS build code 38. The leaderboard needed no redeploy.
+**Development:** Class copy, map messages and status indicators are at `d2dbbd81eb0355c5d6b32b8fcf28cf145bc91779`. The app version is 0.23.2 and `Net.PROTOCOL` is 81. Phone layout and colour readability still need a device check.
 
 ## Version history
 0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later), 0.23.2 (3 Dec, professions and pacing). `dev` now contains main's f73010a. Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
@@ -15,6 +15,7 @@
 - CI: every suite and network mode green on `dev` @ `0cb343d`.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
+- Shared class descriptions, effect colours and revised map warnings. The HUD now colours conditions to match the Codex, shows pulls and control recovery, and gives maintained aura buffs an icon without a flickering countdown.
 - Everything since 0.23.0: Thalys (siege, Pelagros, Adorer of Pelagros), level-10 profession finales (44 professions), the shared level curve, co-op support credit, difficulty healing, combat pacing, encounter tuning, scenery optimisation. Done in sessions without Project notes: Claude has not reviewed their design. (Level-5 fighting styles and weapon trials were added on 2 Dec and removed the same day in 6972049; they are not in the game.)
 - The Pixel 8 Wi-Fi binding (0.9) was never confirmed by Mario.
 
