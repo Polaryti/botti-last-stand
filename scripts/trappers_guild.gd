@@ -405,7 +405,7 @@ func _fall_back() -> void:
 		hunter.post = h["post"]
 		hunter.arm("bow")
 	if not hunters.is_empty():
-		world.director.show_banner("The Lodge hunters fall back to the Ring of Stones", 3.5)
+		world.director.show_banner("Lodge hunters retreat to the Ring of Stones.", 3.5)
 
 
 ## Every so often a cache by the fire: food, arrows or a potion, in turn, if the last was taken.
@@ -430,7 +430,7 @@ func _tick_cache() -> void:
 	if Net.active():
 		Net.sound_at("cache_drop", at, -2.0)
 	if _caches == 1:
-		world.director.show_banner("The Lodge hunters left a cache by the fire", 3.0)
+		world.director.show_banner("Lodge supplies are by the fire.", 3.0)
 
 
 ## Where the next cache goes: by the camp's fire (MapSpot trap_cache, gate 0), or once the camp is
@@ -459,7 +459,7 @@ func _horn(at: Vector3) -> void:
 ## What the night says when the Guild arrives, by level.
 func banner() -> String:
 	match level:
-		1: return "Trappers' Guild: snare lines lie across the ways in"
-		2: return "Trappers' Guild, Level 2: Lodge hunters keep watch from the towers"
-		3: return "Trappers' Guild, Level 3: the hunters will leave caches by the fire"
-	return "Trappers' Guild, Level 4: a fallback camp waits at the Ring of Stones"
+		1: return "Trappers' Guild: snares cover the approaches."
+		2: return "Lodge hunters now guard the towers."
+		3: return "Lodge hunters will leave supplies by the fire."
+	return "Fallback camp unlocked at the Ring of Stones."

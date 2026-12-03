@@ -556,33 +556,46 @@ func has_flag(f: String) -> bool:
 ## What helps you right now, for the HUD's row of effects, besides powers and familiars: timed buffs
 ## from your own skills or from someone else (a Commander's rally), a Shield Dome over you, and a
 ## Guardian's cover while you stand near one. Each is {icon, color, left (-1 if it has no end), stacks}.
-const _BUFF_ICONS := {"speed": "boot+up", "melee_damage": "sword+up", "ranged_damage": "arrow+up", "spell_damage": "staff+up",
-	"melee_rate": "hand+clock", "ranged_rate": "arrow+clock", "damage_taken": "shield+up", "horse_speed": "horse+up", "regen": "lotus+clock"}
-
 func status_effects() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if dead:
+		return out
+	var class_color := ClassDefs.color(class_id)
 	for entry: Dictionary in StatusCatalog.TIMED:
-		var remaining := float(get(entry["field"]))
-		if remaining > 0 and remaining < 900 and entry["field"] == "friend_heal_left":
-			out.append({"icon": entry["icon"], "color": UiTheme.MOSS, "left": -1.0, "stacks": 1}) # for as long as it goes on: no count
-		elif remaining > 0 and remaining < 900:
-			var icon: String = ("status_frozen" if is_iced else "status_stunned") if entry["field"] == "frozen_left" else mount_kind() if entry["field"] == "riding_left" else entry["icon"]
-			out.append({"icon": icon, "color": UiTheme.BLOOD if entry["field"] in ["burn_time", "poison_left", "bleed_left", "frozen_left", "slowed_left", "night_blind_left"] else ClassDefs.color(class_id), "left": remaining, "stacks": 1})
-	for key: String in _buffs:
-		# Last Command raises melee, ranged and spell damage together: one icon says it.
-		if key in ["command_ranged", "command_spell", "shrine_bear_ranged_damage", "shrine_bear_spell_damage", "blood_guard"]:
+		var field: String = entry["field"]
+		var remaining := float(get(field))
+		if remaining <= 0.0 or remaining >= 900.0:
 			continue
+		var state := StatusCatalog.STUNNED if field == "frozen_left" and not is_iced else entry
+		if field == "riding_left" and ride_behind != 0:
+			continue
+		var icon := mount_kind() if field == "riding_left" else str(state["icon"])
+		out.append({"icon": icon, "color": StatusCatalog.color(state, class_color),
+			"left": -1.0 if state.get("no_timer", false) else remaining, "stacks": 1})
+	if ride_behind != 0:
+		out.append({"icon": ride_kind(), "color": EffectText.COLORS["speed"], "left": -1.0, "stacks": 1})
+	for key: String in _buffs:
 		var b: Dictionary = _buffs[key]
-		var from_command := key.begins_with("command_")
-		var buff_icon: String = {"blood_water": "drop+up", "lifeline": "boot+rope", "changed": "elixir"}.get(key, _BUFF_ICONS.get(b["stat"], "star+up"))
-		if b["stat"] == "horse_speed":
-			buff_icon = mount_kind() + "+up"
-		out.append({"icon": buff_icon, "color": ClassDefs.color("commander") if from_command else ClassDefs.color(class_id),
-			"left": float(b["left"]), "stacks": int(b["stacks"])})
+		var stat: String = b["stat"]
+		# Each of these sources raises all damage types together. Represent it once.
+		var all_damage := key.begins_with("shrine_bear_") or key.begins_with("god_ilyria_") or key.begins_with("flask_") or key.begins_with("stars_")
+		if (all_damage and stat in ["ranged_damage", "spell_damage"] and _buffs.has(key.trim_suffix(stat) + "melee_damage")) or key in ["command_ranged", "command_spell", "night_damage_ranged", "blood_guard"]:
+			continue
+		var look: Array = StatusCatalog.STATS.get(stat, ["star+up", ""])
+		var icon := str(look[0])
+		var color: Color = EffectText.COLORS.get(look[1], class_color)
+		if stat == "horse_speed":
+			icon = mount_kind() + "+up"
+		if (float(b["val"]) > 0.0 if stat == "damage_taken" else float(b["val"]) < 0.0):
+			icon = "shield+skull" if stat == "damage_taken" else "status_slowed" if stat in ["speed", "horse_speed"] else icon.get_slice("+", 0)
+			color = EffectText.COLORS["danger"]
+		icon = {"blood_water": "drop+up", "lifeline": "boot+rope", "changed": "elixir"}.get(key, icon)
+		var maintained := key == "beacon_speed" or key.begins_with("stars_") or key.begins_with("night_")
+		out.append({"icon": icon, "color": color, "left": -1.0 if maintained else float(b["left"]), "stacks": int(b["stacks"])})
 	var storm: MistStorm = world.storm_at(global_position) if world else null
 	if storm:
 		var remaining := storm.warning - storm.elapsed if storm.elapsed < storm.warning else (-1.0 if storm.finale else maxf(0, storm.warning + storm.duration - storm.elapsed))
-		out.append({"icon": "mist+clock", "color": Color(0.7, 0.4, 0.95), "left": remaining, "stacks": 1})
+		out.append({"icon": "storm", "color": EffectText.COLORS["danger"], "left": remaining, "stacks": 1})
 	if world and has_flag("falling_star"):
 		# The Star Reader's Falling Star: when the next one comes down.
 		var found: Variant = world.surveys.get(net_id())
@@ -590,7 +603,7 @@ func status_effects() -> Array[Dictionary]:
 		if fall >= 0.0:
 			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1})
 	if world and not is_bot() and world.best_cover(global_position) != null:
-		out.append({"icon": "shield_rect+heart", "color": ClassDefs.color("heavy"), "left": -1.0, "stacks": 1})
+		out.append({"icon": "shield_rect+heart", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
 	return out
 
 
@@ -1631,7 +1644,7 @@ func royal_jelly() -> void:
 	unbroken_cd = 0.0
 	for stat: String in ["melee_rate", "spell_rate"]:
 		_buffs["royal_jelly_" + stat] = {"stat": stat, "val": PowerDefs.JELLY_RATE, "left": PowerDefs.JELLY_TIME, "stacks": 1}
-	say("Royal Jelly: all your strength back, and quicker hands for %d s" % int(PowerDefs.JELLY_TIME))
+	say("Royal Jelly: heal, refill mana and attack faster for %d s" % int(PowerDefs.JELLY_TIME))
 	sfx("level", -2.0)
 
 
@@ -1649,10 +1662,10 @@ const GOD_HEAL := 30.0 # Thaleon's, at once
 static func god_gift(god: int) -> String:
 	var secs := int(BLESSING_TIME["god_%d" % god])
 	match god:
-		1: return "heals %d at once, then %d health a second for %d s" % [int(GOD_HEAL), int(GOD_REGEN), secs]
-		2: return "%d%% harder blows and shots for %d s" % [roundi(GOD_DAMAGE * 100.0), secs]
-		3: return "%d%% faster and %d%% less harm taken for %d s" % [roundi(GOD_SPEED * 100.0), roundi(-GOD_GUARD * 100.0), secs]
-		4: return "%d%% harder shots for %d s" % [roundi(GOD_AIM * 100.0), secs]
+		1: return "healing: %d now, then %d health/s for %d s" % [int(GOD_HEAL), int(GOD_REGEN), secs]
+		2: return "+%d%% damage for %d s" % [roundi(GOD_DAMAGE * 100.0), secs]
+		3: return "+%d%% speed and %d%% less damage for %d s" % [roundi(GOD_SPEED * 100.0), roundi(-GOD_GUARD * 100.0), secs]
+		4: return "+%d%% ranged damage for %d s" % [roundi(GOD_AIM * 100.0), secs]
 	return ""
 func bless(blessing: String) -> void:
 	var secs: float = BLESSING_TIME.get(blessing, 20.0)

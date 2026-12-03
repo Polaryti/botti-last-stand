@@ -3,72 +3,72 @@ extends RefCounted
 
 const COPY := {
 	"infantry": [
-		"The line holds while you stand.",
-		"Heal from kills and fight with melee or ranged weapons."
+		"Heal with every kill.",
+		"Use melee and ranged weapons, including two-handed weapons."
 	],
 	"ranger": [
-		"Every shot answers the dark.",
-		"Recover arrows from kills and specialize in archery, traps or pets."
+		"Recover arrows with every kill.",
+		"Specialize in headshots, traps or a fighting pet."
 	],
 	"heavy": [
-		"Iron stands between the living and the horde.",
-		"Block frontal attacks with a shield and wield melee weapons."
+		"Block frontal attacks with a shield.",
+		"Choose ally protection, healing or wide melee swings."
 	],
 	"chivalry": [
-		"Ride where the line would break.",
-		"Earn a summoned horse through kills and fight with your exclusive lance."
+		"Kills earn a mount.",
+		"Fight with an exclusive Lance or unlock ranged weapons as a Horse Archer."
 	],
 	"magician": [
-		"Old magic still burns in mortal hands.",
-		"Cast with a mana-powered staff, take up a one-handed blade when it counts, and master spells or summons."
+		"Cast bolts with a Staff that spends regenerating mana.",
+		"Use one-handed melee weapons when needed."
 	],
 	"revenant": [
-		"Death has left a debt unpaid.",
-		"Spend Mist to attack with spectral claws instead of weapons."
+		"Attack with spectral claws that spend Mist.",
+		"Regain Mist over time and from kills."
 	],
 	"monk": [
-		"Discipline survives where steel fails.",
-		"Build Ki with hits to fuel abilities and carry one weapon."
+		"Build Ki with hits and spend it on abilities.",
+		"Carry one weapon at a time or fight with your fists."
 	],
 	"adept": [
-		"Three paths meet at the edge of a blade.",
-		"Commit to timed stances with distinct combat bonuses."
+		"Switch between Wind for speed, Stone for defence and Flame to burn enemies at the cost of taking more damage.",
+		"Land consecutive hits in a stance to strengthen your next transition."
 	],
 	"artificer": [
-		"Ingenuity arms the last survivors.",
-		"Build devices and specialize in machines, explosives or constructs."
+		"Carry one weapon at a time and start with a Torch.",
+		"Choose incendiary bombs, a war chariot or rotating inventions."
 	],
 	"plague_doctor": [
-		"Carry the cure into the sickness.",
-		"Fight with an exclusive blowgun and master poison, medicine or vermin."
+		"Start with the exclusive Blowgun and recover darts on kills.",
+		"Take less damage and specialize in healing, poison or rat summons."
 	],
 	"bandit": [
-		"What the dark hides, the Bandit keeps.",
-		"Turn invisible on demand, and add a second ability by path: stealing, mercenary night or knife-throwing plunder."
+		"Use Into the Shadows to turn invisible.",
+		"Your profession adds Steal, Nightfall or Dagger Fan alongside it."
 	],
 	"cartographer": [
-		"Every road beyond the Mists was drawn by someone first.",
-		"Plant linked beacons that speed, mend and mark, and specialize in constellations, waygates or hidden finds."
+		"Place beacons that let nearby allies run faster and mark enemies.",
+		"Allies heal on lines between linked beacons."
 	],
 	"harpooner": [
 		"What climbs out of the sea answers to the rope.",
 		"Haul enemies in on a line, or yourself to the big ones, and specialize in boarding, rigging or great hunts."
 	],
 	"tidecaller": [
-		"The sea comes when it is called.",
-		"Draw tide with every Trident thrust and spend it on the sea, and specialize in a shell of seawater, the storm or a serpent from the deep."
+		"Build Tide over time and with Trident hits.",
+		"Spend it on a wave that knocks enemies back and slows them."
 	],
 	"ferryman": [
 		"Every soul pays for its passage.",
 		"Cross the dark in a ghostly skiff, through them, and specialize in tolls, the ferry itself, or the souls of the dead."
 	],
 	"ascendant": [
-		"What was worshipped can bleed.",
-		"Leap and crash down with Ascend, strike the divine and the changed harder, and take up a profession: hunt the gods as a Godslayer, or earn the elixir of the Adorer of Al'quimelea."
+		"Ascend lands in a shockwave that stuns nearby enemies.",
+		"Deal more damage to bosses, minibosses and Fontanova's mutants."
 	],
 	"commander": [
-		"A single voice can turn the battle.",
-		"Use Command and unlock a profession-specific Last Command at level ten."
+		"Command summons allies based on your profession.",
+		"It becomes a stronger, profession-specific Last Command at maximum level."
 	]
 }
 
@@ -128,4 +128,4 @@ static func map_tag(data: Dictionary) -> PanelContainer:
 	return tag("Map Exclusive · " + SpawnRules.names(data), style)
 
 static func profession(spec: Dictionary) -> String:
-	return spec["desc"].strip_edges().trim_suffix(".") + ". " + str(spec["entry"]["desc"]).split(". ")[0].trim_suffix(".") + "."
+	return str(spec["desc"]).strip_edges().trim_suffix(".") + "."

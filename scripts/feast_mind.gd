@@ -55,7 +55,7 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 		phase = "call"
 		left = 1.3
 		_show(z, "m_roar", true)
-		z.world.banner("Pelagros calls the last guests to the gates.", 4.0)
+		z.world.banner("Pelagros calls reinforcements to the gates.", 4.0)
 		z.world.sfx_at("pelagros_arrive", z.position, 3.0)
 		for kind in ["cult_guardian", "cult_worshipper", "thornback"]:
 			z.world.spawn_zombie(kind)
@@ -80,7 +80,7 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 		var heart := z.world.fort.heart_at
 		MistSeal.cast(z, heart + Vector3.UP * 1.05, 6.1, CHEST_TELL, z._damage, 0.0, MistSeal.Style.FEAST)
 		z.world.sfx_at("pelagros_charge", z.position, 3.0)
-		z.world.banner("Pelagros is draining the cornucopia! Strike him to break the offering.", CHEST_TELL)
+		z.world.banner("Pelagros is draining the Golden Cornucopia. Strike him to interrupt.", CHEST_TELL)
 	elif cooldown <= 0.0 and direction.length() < 30.0:
 		cooldown = 2.5 if _enraged else 4.0
 		if direction.length() < 7.5:
@@ -109,6 +109,6 @@ func _recover(z: Zombie, anim: String) -> void:
 
 func interrupt(z: Zombie) -> void:
 	if phase == "tribute":
-		z.world.banner("The offering breaks. The cornucopia is safe.", 2.8)
+		z.world.banner("Offering interrupted. Keep defending the cornucopia.", 2.8)
 	MistSeal.break_from(z.world, z.net_id)
 	_recover(z, z._current_anim)

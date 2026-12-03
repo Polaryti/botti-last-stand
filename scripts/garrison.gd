@@ -98,7 +98,7 @@ func tick(elapsed: float) -> void:
 		any = true
 	if any and not _announced:
 		_announced = true
-		world.director.show_banner("Mist Soldiers step out of the waystones to hold the lanes", 3.5)
+		world.director.show_banner("Mist Soldiers are defending the lanes.", 3.5)
 
 
 ## Mist Reinforcements: Mist Rangers on top of every gate, there all night, with a Long Bow for the lane
@@ -144,5 +144,5 @@ func banner() -> String:
 	match level:
 		1: return "Mist Reinforcements: a Mist Ranger stands on every gate"
 		2: return "Mist Reinforcements, Level 2: two Mist Rangers stand on every gate"
-		3: return "Mist Reinforcements, Level 3: Fire and Poison Arrows from every gate"
-	return "Mist Reinforcements, Level 4: Mist Heavies guard the Great Portal"
+		3: return "Mist Rangers now shoot Fire and Poison Arrows."
+	return "Mist Heavies now guard the Great Portal."

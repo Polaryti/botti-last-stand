@@ -317,7 +317,7 @@ func _tick_altars(delta: float) -> void:
 		altar_hold = 0.0
 		var at := _altar_at(altar_god)
 		if at != Vector3.INF:
-			world.director.show_banner("%s's altar wakes %s. Hold it, and all who stand there are blessed at once: %s" % [GOD_NAMES[altar_god], _bearing(at), Player.god_gift(altar_god)], 5.0)
+			world.director.show_banner("%s's altar %s. Hold for %s." % [GOD_NAMES[altar_god], _bearing(at), Player.god_gift(altar_god)], 5.0)
 			world.sfx_at("altar_wake", at, 4.0)
 			for k in ALTAR_GUARDS:
 				var a := TAU * k / ALTAR_GUARDS + randf() * 0.5
@@ -456,7 +456,7 @@ func _tick_tide() -> void:
 		var t: float = TIDES[i]
 		if now >= t - TIDE_WARN and now < t and _tide_warned != i:
 			_tide_warned = i
-			world.director.show_banner("The sea is rising! Get off the beaches.", 4.0)
+			world.director.show_banner("Rising tide. Leave the beaches.", 4.0)
 			world.sfx_at("tide_rising", world.player.global_position if world.player else Vector3.ZERO, 0.0)
 
 
@@ -498,7 +498,7 @@ func _tick_blooms(delta: float) -> void:
 		if _bloom_at == Vector3.INF:
 			return
 		_build_bloom()
-		world.director.show_banner("Violet buds are breaking through the ground at %s..." % BLOOM_PLACES[b.y], 4.0)
+		world.director.show_banner("Violet blooms are appearing at %s." % BLOOM_PLACES[b.y], 4.0)
 	if _bloom == null:
 		return
 	var open := b.z == 2

@@ -1007,9 +1007,7 @@ func _fill_class_detail(detail: VBoxContainer, id: String, mode: int, in_store :
 	prose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prose.add_theme_constant_override("separation", 12)
 	scroll.add_child(prose)
-	var desc := _body(ClassPresentation.description(id), UiTheme.FS_LEAD)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prose.add_child(desc)
+	prose.add_child(EffectText.label(ClassPresentation.description(id), UiTheme.FS_LEAD))
 	for spec: Dictionary in AbilityData.tree(id)["specs"]:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 12)
@@ -1022,9 +1020,8 @@ func _fill_class_detail(detail: VBoxContainer, id: String, mode: int, in_store :
 		spec_name.custom_minimum_size.x = 190
 		spec_name.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(spec_name)
-		var spec_desc := _soft(ClassPresentation.profession(spec) + ("" if Game.owns_spec(spec) else "\n" + Game.spec_earn_text(spec)), UiTheme.FS_BODY)
+		var spec_desc := EffectText.label(ClassPresentation.profession(spec) + ("" if Game.owns_spec(spec) else "\n" + Game.spec_earn_text(spec)), UiTheme.FS_BODY, UiTheme.ASH)
 		spec_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		spec_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.add_child(spec_desc)
 	if id == "ranger" and not in_store and ShopDefs.PETS.any(func(p: String) -> bool: return Game.owns_item(p)):
 		var pets := HBoxContainer.new()
@@ -1304,9 +1301,7 @@ func _fill_item_detail(detail: VBoxContainer, id: String, from_mode: int) -> voi
 	owner_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	owner_row.add_child(owner_words)
 	words.add_child(owner_row)
-	var desc := _body(d["desc"], UiTheme.FS_BODY)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_child(desc)
+	words.add_child(EffectText.label(d["desc"], UiTheme.FS_BODY))
 	if Game.owns_item(id):
 		var have := _body("You own this. Switch it On or Off in the Armory, under Map Upgrades." if d.has("map") else "You own this. Find it in the Armory.", UiTheme.FS_LEAD)
 		have.add_theme_color_override("font_color", UiTheme.MOSS)
@@ -1462,7 +1457,7 @@ func _fill_armory_maps(detail: VBoxContainer) -> void:
 			head.add_child(go)
 		var levels: Array = d.get("levels", [])
 		for i in levels.size():
-			block.add_child(_soft("Level %d: %s" % [i + 1, levels[i]], UiTheme.FS_SMALL))
+			block.add_child(EffectText.label("Level %d: %s" % [i + 1, levels[i]], UiTheme.FS_SMALL, UiTheme.ASH))
 		if Game.owns_item(id):
 			var item := id
 			var knob := _toggle("Bring it to my matches", func() -> bool: return Game.item_active(item), func(on: bool) -> void: Game.set_item_on(item, on))
@@ -1495,7 +1490,7 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 	var title := _body(ClassDefs.ALL[id]["name"], UiTheme.FS_HEAD)
 	title.add_theme_font_override("font", UiTheme.title_font())
 	words.add_child(title)
-	words.add_child(_body(ClassPresentation.COPY[id][0], UiTheme.FS_BODY))
+	words.add_child(EffectText.label(ClassPresentation.description(id), UiTheme.FS_BODY))
 	if looks_tab:
 		_armory_tabs(detail, id)
 		detail.add_child(_appearance(id))
@@ -1523,7 +1518,7 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 		block.add_theme_constant_override("separation", 6)
 		content.add_child(block)
 		block.add_child(_body(spec["name"], UiTheme.FS_HEAD))
-		block.add_child(_body(ClassPresentation.profession(spec), UiTheme.FS_BODY))
+		block.add_child(EffectText.label(ClassPresentation.profession(spec), UiTheme.FS_BODY))
 		if not Game.owns_spec(spec):
 			block.add_child(_soft(Game.spec_earn_text(spec), UiTheme.FS_SMALL))
 		var upgrades := items.filter(func(item: String) -> bool: return ShopDefs.ITEMS[item]["spec"] == spec["id"])
@@ -1760,9 +1755,7 @@ func _item_switch(class_id: String, item: String) -> Control:
 	var name_label := _soft(d["name"], UiTheme.FS_BODY)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(name_label)
-	var description := _soft(d["desc"], UiTheme.FS_SMALL)
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(description)
+	column.add_child(EffectText.label(d["desc"], UiTheme.FS_SMALL, UiTheme.ASH))
 	if Game.item_locked(item):
 		# The class first: the Store's page for it, and back here after (or, earned, how to earn it).
 		line.add_child(_unlock_class_button(class_id, func() -> void: show_armory(class_id), Vector2(190, UiTheme.BTN_SHORT)))
@@ -1985,9 +1978,8 @@ func _loading_screen() -> Control:
 	var hints: Array = place.get("tips", []).duplicate()
 	if where in ["village", "fort", ""]:
 		hints.append_array(TIPS)
-	var tip := _label(str(hints[randi() % hints.size()]), UiTheme.FS_BODY, UiTheme.ASH)
+	var tip := EffectText.label(str(hints[randi() % hints.size()]), UiTheme.FS_BODY, UiTheme.ASH)
 	tip.name = "Tip"
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size.x = 760
 	words.add_child(tip)
 	row.add_child(_expand())

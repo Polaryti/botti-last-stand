@@ -21,6 +21,8 @@ func _ready() -> void:
 		m._fill_armory(m.panel.get_meta("detail"), id)
 		await get_tree().process_frame
 		var labels := m.panel.find_children("*", "Label", true, false)
+		var descriptions := m.panel.find_children("*", "RichTextLabel", true, false)
+		assert(descriptions.any(func(l: RichTextLabel) -> bool: return l.get_parsed_text() == ClassPresentation.description(id)))
 		# The weapon tags sit in a row, each word on one line.
 		var tags := m.panel.find_child("WeaponTags", true, false) as HFlowContainer
 		assert(tags != null and tags.get_children().all(func(t: Control) -> bool: return (t.get_child(0) as Label).autowrap_mode == TextServer.AUTOWRAP_OFF))
@@ -31,7 +33,7 @@ func _ready() -> void:
 			for item: String in ShopDefs.for_class(id):
 				# The Paths tab lists Class Upgrades; looks are on the Appearance tab, pets as a row of choices.
 				if ShopDefs.ITEMS[item]["section"] == "upgrades" and not ShopDefs.ITEMS[item].get("pet", false):
-					assert(labels.any(func(l: Label) -> bool: return l.text == ShopDefs.ITEMS[item]["desc"]))
+					assert(descriptions.any(func(l: RichTextLabel) -> bool: return l.get_parsed_text() == ShopDefs.ITEMS[item]["desc"]))
 			checks += 3
 		checks += 2
 	Game.unlocked = saved_unlocked

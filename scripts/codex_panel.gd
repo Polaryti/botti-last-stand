@@ -61,12 +61,7 @@ func _row(icon: String, color: Color, title: String, text: String, note := "") -
 	head.add_theme_font_size_override("font_size", UiTheme.FS_LEAD)
 	head.add_theme_color_override("font_color", UiTheme.BONE)
 	words.add_child(head)
-	var body := Label.new()
-	body.text = text
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override("font_size", UiTheme.FS_BODY)
-	body.add_theme_color_override("font_color", UiTheme.ASH)
-	words.add_child(body)
+	words.add_child(EffectText.label(text, UiTheme.FS_BODY, UiTheme.ASH))
 	if note != "":
 		var extra := Label.new()
 		extra.text = note
@@ -231,11 +226,12 @@ static func acquisition(id: String) -> String:
 
 ## General conditions only. Profession skills remain in their class trees.
 func _statuses() -> void:
-	for entry: Dictionary in StatusCatalog.TIMED:
-		if entry["field"] not in ["burn_time", "bleed_left", "poison_left", "slowed_left", "invis_left", "invis_lockout", "night_blind_left", "guard_left"]: continue
-		_row(entry["icon"], UiTheme.BLOOD if entry["field"] in ["burn_time", "bleed_left", "poison_left", "night_blind_left"] else UiTheme.MIST, entry["name"], entry["desc"])
-	_row("status_frozen", UiTheme.MIST, "Frozen", "Ice prevents movement until its timer ends. You can still look around.")
-	_row("status_stunned", UiTheme.EMBER, "Stunned", "An impact briefly interrupts movement until its timer ends.")
+	for entry: Dictionary in StatusCatalog.TIMED + [StatusCatalog.STUNNED]:
+		if entry["field"] not in ["burn_time", "bleed_left", "poison_left", "slowed_left", "invis_left", "invis_lockout",
+				"night_blind_left", "guard_left", "rooted_left", "_drag_left", "_lure_left", "_status_immune", "frozen_left"]:
+			continue
+		_row(entry["icon"], StatusCatalog.color(entry, UiTheme.MIST), entry["name"], entry["desc"])
+
 
 func _maps() -> void:
 	for id: String in Places.ORDER:

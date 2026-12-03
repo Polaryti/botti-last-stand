@@ -1168,8 +1168,8 @@ func test_version_20_1() -> void:
 		if needed > card.size.y + 1.0:
 			print("CARD_OVERFLOW: ", labels[0].text if not labels.is_empty() else "", " needed=", needed, " available=", card.size.y)
 			fits = false
-		for l: Label in labels:
-			if l.get_theme_font_size("font_size") < 22:
+		for description: RichTextLabel in card.find_children("*", "RichTextLabel", true, false):
+			if description.get_theme_font_size("normal_font_size") < 22:
 				shrunk = true
 	ok(fits, "every specialization fits its card")
 	ok(shrunk, "long ones in smaller letters")

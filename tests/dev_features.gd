@@ -437,15 +437,38 @@ func _ui_initialization() -> void:
 		if part.has_meta("status_base") and part.material_override != part.get_meta("status_base"): restored = false
 	check(restored, "death and respawn restore base materials after overlapping status visuals")
 	avatar.queue_free()
+	var sample := "[literal] Poisoned, heal 5, take 30% less damage and move faster."
+	var parts := EffectText.spans(sample)
+	check(parts.map(func(span: Dictionary) -> String: return span["text"]).reduce(func(a: String, b: String) -> String: return a + b, "") == sample, "effect spans preserve literal text")
+	check(parts.map(func(span: Dictionary) -> String: return span["effect"]).filter(func(kind: String) -> bool: return kind != "") == ["poison", "heal", "defence", "speed"], "effect spans identify four different effects")
+	var formatted := EffectText.label(sample, UiTheme.FS_BODY)
+	check(formatted.get_parsed_text() == sample, "description displays literal brackets, without interpreting markup")
+	formatted.free()
+	check(EffectText.spans("Mist Storms in 20 s. Leave the outer islands.")[0]["effect"] == "danger", "map warnings use the same effect palette")
 	for entry: Dictionary in StatusCatalog.TIMED:
-		for glyph: String in entry["icon"].split("+"): check(Icons.exists(glyph), "status glyph exists: " + glyph)
+		for glyph: String in entry["icon"].split("+"):
+			check(Icons.exists(glyph), "status glyph exists: " + glyph)
 		p.set(entry["field"], 2.5)
-		var found := false
-		for effect: Dictionary in p.status_effects():
-			# Being mended lasts as long as the mending, so it shows no count, only that it is happening.
-			if is_equal_approx(float(effect["left"]), 2.5) or (entry["field"] == "friend_heal_left" and effect["icon"] == entry["icon"] and effect["left"] < 0.0): found = true
-		check(found, "temporary status exposes a duration: " + entry["name"])
+		p.is_iced = true
+		var duration := -1.0 if entry.get("no_timer", false) else 2.5
+		var effect_color := StatusCatalog.color(entry, ClassDefs.color(p.class_id))
+		check(p.status_effects().any(func(effect: Dictionary) -> bool:
+			return effect["icon"] == entry["icon"] and effect["color"] == effect_color and is_equal_approx(effect["left"], duration)),
+			"status shows the correct icon, colour and countdown: " + entry["name"])
 		p.set(entry["field"], 0.0)
+	p.is_iced = false
+	p.frozen_left = 2.5
+	check(Icons.exists(StatusCatalog.STUNNED["icon"]) and p.status_effects().any(func(effect: Dictionary) -> bool:
+		return effect["icon"] == StatusCatalog.STUNNED["icon"] and effect["color"] == EffectText.COLORS["control"]),
+		"a stun uses the impact icon and control colour")
+	p.frozen_left = 0.0
+	p._buffs["test_exposure"] = {"stat": "damage_taken", "val": 0.15, "left": 2.5, "stacks": 1}
+	p._buffs["test_guard"] = {"stat": "damage_taken", "val": -0.15, "left": 2.5, "stacks": 1}
+	var effects := p.status_effects()
+	check(effects.any(func(effect: Dictionary) -> bool: return effect["icon"] == "shield+skull" and effect["color"] == EffectText.COLORS["danger"]), "increased damage taken is a debuff")
+	check(effects.any(func(effect: Dictionary) -> bool: return effect["icon"] == "shield+up" and effect["color"] == EffectText.COLORS["defence"]), "reduced damage taken is a defence buff")
+	p._buffs.erase("test_exposure")
+	p._buffs.erase("test_guard")
 	w._warmed_quality = -1
 	await w.warm_up()
 	var clear := true
@@ -643,10 +666,14 @@ func _beyond_weapons() -> void:
 		m.show_class_picker(Game.Mode.NIGHT)
 		m._fill_class_detail(m.panel.get_meta("detail"), id, Game.Mode.NIGHT)
 		check(_tag_texts(m.panel) == want, "class screen tags for %s: %s" % [id, str(_tag_texts(m.panel))])
+		check(m.panel.find_children("*", "RichTextLabel", true, false).any(func(l: RichTextLabel) -> bool:
+			return l.get_parsed_text() == ClassPresentation.description(id)), "class screen renders the full profile for " + id)
 		check(m.panel.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == ClassPresentation.stats_line(id)), "class screen stat line for %s" % id)
 		m.show_armory(id)
 		m._fill_armory(m.panel.get_meta("detail"), id)
 		check(_tag_texts(m.panel) == want, "Armory tags for %s" % id)
+		check(m.panel.find_children("*", "RichTextLabel", true, false).any(func(l: RichTextLabel) -> bool:
+			return l.get_parsed_text() == ClassPresentation.description(id)), "Armory uses the same class profile for " + id)
 		check(m.panel.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with(ClassPresentation.stats_line(id))), "Armory stat line for %s" % id)
 	if not had_magician:
 		Game.unlocked.erase("magician")
@@ -731,7 +758,7 @@ func _together_store_and_dawn() -> void:
 	var locked_page := m.panel.find_child("LockedClass", true, false)
 	var requirement := m.panel.find_child("UnlockRequirement", true, false) as Label
 	check(locked_page != null and requirement != null and requirement.text == m.armory_unlock_text(bought_class) and requirement.text.contains(str(ClassDefs.price(bought_class))), "in the Armory, a class you don't own is locked and says only how to unlock it: %s" % (requirement.text if requirement else "nothing"))
-	check(m.panel.find_children("*", "ModelView", true, false).is_empty() and m.panel.find_child("CosmeticsSection", true, false) == null and not (m.panel.find_children("*", "Label", true, false) as Array).any(func(l: Label) -> bool: return l.text == ClassPresentation.COPY[bought_class][0]), "with nothing else of it shown: no model, description, paths or tabs")
+	check(m.panel.find_children("*", "ModelView", true, false).is_empty() and m.panel.find_child("CosmeticsSection", true, false) == null and not m.panel.find_children("*", "RichTextLabel", true, false).any(func(l: RichTextLabel) -> bool: return l.get_parsed_text() == ClassPresentation.description(bought_class)), "with nothing else of it shown: no model, description, paths or tabs")
 	var to_store := m.panel.find_child("ToStore", true, false) as Button
 	check(to_store != null, "and, sold in the Store, a button straight to it there")
 	if to_store:
@@ -842,7 +869,7 @@ func _together_store_and_dawn() -> void:
 	await frames(2)
 	var knob := m.panel.find_child("MapSwitch_mist_reinforcements", true, false) as Button
 	check(m.panel.find_child("MapUpgradesRow", true, false) != null and knob != null and (knob.find_child("Switch", true, false) as UiSwitch).on, "the Armory has a Map Upgrades section, with an On switch for Mist Reinforcements")
-	var level_lines: Array = m.panel.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text.begins_with("Level "))
+	var level_lines: Array = m.panel.find_children("*", "RichTextLabel", true, false).filter(func(l: RichTextLabel) -> bool: return l.get_parsed_text().begins_with("Level "))
 	check(level_lines.size() == ShopDefs.MAP_LEVELS * ShopDefs.in_section("maps").size(), "it lists all %d levels of each Map Upgrade (%d lines)" % [ShopDefs.MAP_LEVELS, level_lines.size()])
 	knob.pressed.emit()
 	check(not Game.item_active("mist_reinforcements") and Game.owns_item("mist_reinforcements") and not (knob.find_child("Switch", true, false) as UiSwitch).on and Game.map_upgrades_on().is_empty(), "switched Off there, it stays owned but you do not bring it")
@@ -1593,8 +1620,9 @@ func _requests_1116() -> void:
 	codex._list = VBoxContainer.new()
 	codex.add_child(codex._list)
 	codex._enemies()
-	var codex_texts: Array = codex._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	check(not codex_texts.has(ZombieDefs.ALL["wyvern_rider"]["name"]), "the Codex has no War Wyvern Rider of its own")
+	var codex_texts := codex._list.find_children("*", "RichTextLabel", true, false).map(func(l: RichTextLabel) -> String: return l.get_parsed_text())
+	var enemy_names := codex._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(not enemy_names.has(ZombieDefs.ALL["wyvern_rider"]["name"]), "the Codex has no War Wyvern Rider of its own")
 	check(codex_texts.has(ZombieDefs.ALL["bear"]["desc"]) and not codex_texts.has(ZombieDefs.ALL["mist_bear"]["desc"]) and codex_texts.has(CodexPanel.HIDDEN_ENEMY), "it tells you about the enemies you have killed, and not yet the others")
 	codex.queue_free()
 	var saved_mode := Game.mode
@@ -2703,7 +2731,7 @@ func _vael_weapons() -> void:
 	codex._list = VBoxContainer.new()
 	codex.add_child(codex._list)
 	codex._weapons()
-	var texts: Array = codex._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var texts := codex._list.find_children("*", "RichTextLabel", true, false).map(func(l: RichTextLabel) -> String: return l.get_parsed_text())
 	check(ids.all(func(id: String) -> bool: return texts.has(WeaponDefs.ALL[id]["desc"] + "\n" + WeaponDefs.ALL[id]["lore"])), "the Codex tells what each does and where it comes from")
 	codex.queue_free()
 	p.setup_class("infantry")
@@ -3027,8 +3055,8 @@ func _fonta_rites(isle: World) -> void:
 	rites._bless_claimed()
 	check(rites.claims == 1 and you._buffs.has("god_ilyria_melee_damage"), "held for %d s, Ilyria blesses whoever stands there: blows %d%% harder" % [int(FontaRites.ALTAR_HOLD), int(Player.GOD_DAMAGE * 100.0)])
 	check(isle.director.banner.contains("Ilyria's blessing is yours now") and isle.director.banner.contains(Player.god_gift(2)), "and says so at once, with what it gives and for how long")
-	check(Player.god_gift(1).contains("%d at once" % int(Player.GOD_HEAL)) and Player.god_gift(1).contains("%d health a second" % int(Player.GOD_REGEN)) and Player.god_gift(3).contains("%d%% faster" % roundi(Player.GOD_SPEED * 100.0))
-		and Player.god_gift(4).contains("%d%% harder shots" % roundi(Player.GOD_AIM * 100.0)) and [1, 2, 3, 4].all(func(g: int) -> bool: return Player.god_gift(g).contains("%d s" % int(Player.BLESSING_TIME["god_%d" % g]))), "each god's blessing in its own words, with its numbers")
+	check(Player.god_gift(1).contains("%d now" % int(Player.GOD_HEAL)) and Player.god_gift(1).contains("%d health/s" % int(Player.GOD_REGEN)) and Player.god_gift(3).contains("%d%% speed" % roundi(Player.GOD_SPEED * 100.0))
+		and Player.god_gift(4).contains("%d%% ranged damage" % roundi(Player.GOD_AIM * 100.0)) and [1, 2, 3, 4].all(func(g: int) -> bool: return Player.god_gift(g).contains("%d s" % int(Player.BLESSING_TIME["god_%d" % g]))), "each god's blessing in its own words, with its numbers")
 	for key: String in you._buffs.keys():
 		if key.begins_with("god_"):
 			you._buffs.erase(key)

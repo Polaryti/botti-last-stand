@@ -342,10 +342,29 @@ static func draw_banner(ci: CanvasItem, title: Font, t: String, centre: Vector2,
 	var full_width := title.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if full_width > width - 100.0:
 		fs = maxi(18, int(fs * (width - 100.0) / full_width))
-	var w := title.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var at := centre - Vector2(w * 0.5, -fs * 0.32)
-	ci.draw_string_outline(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 7, Color(0, 0, 0, 0.6 * a))
-	ci.draw_string(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(UiTheme.BONE, a))
+	_draw_effect_line(ci, title, t, centre, fs, Color(UiTheme.BONE, a), 7)
+
+
+static var _message_spans: Dictionary = {}
+
+
+## Banners and toasts are redrawn each frame, so only split the words when the message changes.
+static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: Vector2, fs: int, base: Color, outline: int) -> void:
+	if not _message_spans.has(text):
+		if _message_spans.size() >= 32:
+			_message_spans.clear()
+		_message_spans[text] = EffectText.spans(text)
+	var spans: Array[Dictionary] = _message_spans[text]
+	var width := 0.0
+	for span: Dictionary in spans:
+		width += face.get_string_size(span["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := centre - Vector2(width * 0.5, -fs * 0.32)
+	for span: Dictionary in spans:
+		var words: String = span["text"]
+		var tint: Color = EffectText.COLORS.get(span["effect"], base)
+		ci.draw_string_outline(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, outline, Color(0, 0, 0, 0.6 * base.a))
+		ci.draw_string(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(tint, base.a))
+		at.x += face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
 func _text(t: String, at: Vector2, fs: int, col: Color) -> void:
@@ -419,7 +438,8 @@ func _draw() -> void:
 	_draw_weapon(s)
 	_draw_controls()
 	if player.toast_time > 0.0:
-		_centered(player.toast, Vector2(centre.x, s.y * 0.38), HUD_TOAST, Color(UiTheme.MOSS if "DODGE" in player.toast else (UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE), minf(1.0, player.toast_time * 2.0)))
+		var tint := UiTheme.MOSS if "DODGE" in player.toast else UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE
+		_draw_effect_line(self, font, player.toast, Vector2(centre.x, s.y * 0.38), HUD_TOAST, Color(tint, minf(1.0, player.toast_time * 2.0)), 4)
 	if player.support_left > 0.0:
 		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
@@ -706,7 +726,7 @@ func _draw_chips(s: Vector2) -> void:
 		chips.append(["The fog is closing" if ClosingFog.is_closing(director.elapsed if director else 0.0) else "The fog holds", "mist", UiTheme.MIST])
 	for storm: MistStorm in player.world.mist_storms:
 		if is_instance_valid(storm) and storm.hud_line != "":
-			chips.append([storm.hud_line, "storm", Color(0.85, 0.7, 1.0)])
+			chips.append([storm.hud_line, "storm", EffectText.COLORS["danger"]])
 	var tide := player.world.tide
 	var ll := player.world.last_light
 	if ll and not ll.lit:
@@ -1246,10 +1266,10 @@ func _draw_stance(s: Vector2) -> void:
 	draw_style_box(_backing, Rect2(at - Vector2(158, 26), Vector2(316, 74)))
 	Icons.draw(self, Rect2(at - Vector2(146, 19), Vector2(38, 38)), str(Player.STANCE_ICONS[player.stance]), tint)
 	_centered("%s stance" % str(Player.STANCE_NAMES[player.stance]), at + Vector2(14, 0), HUD_TEXT + 2, tint)
-	var detail: String = {"wind": "Speed / echo strikes", "stone": "Protection / knockback", "flame": "Burning strikes / exposed", "void": "Invisible / double damage"}[player.stance]
+	var detail: String = {"wind": "Speed / echo strikes", "stone": "Protection / knockback", "flame": "Burning strikes / more damage taken", "void": "Invisible / double damage"}[player.stance]
 	if player.stance_hits >= 3:
-		detail = "+15% damage / transition ready"
-	_centered(detail, at + Vector2(0, 27), HUD_SMALL, UiTheme.BONE)
+		detail = "+%d%% melee damage / transition ready" % roundi(AbilityNumbers.STANCE_MASTERY * 100.0)
+	_draw_effect_line(self, font, detail, at + Vector2(0, 27), HUD_SMALL, UiTheme.BONE, 4)
 	for i in 3:
 		draw_circle(at + Vector2(130 + i * 9, -17), 3.0, tint if player.stance_hits > i else UiTheme.ASH.darkened(0.5))
 	_centre_y = at.y + 52.0

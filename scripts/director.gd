@@ -174,7 +174,7 @@ func opening_line() -> String:
 	if world.last_light:
 		opening = "Walk with the Lantern Barge to the Isle of Lamps"
 	elif world.map_id == "thalys":
-		opening = "Defend the Golden Cornucopia. Defeat Pelagros at the feast."
+		opening = "Defend the Golden Cornucopia. Stop Pelagros."
 	elif world.map_id == "bastion":
 		opening = "Defend the Great Portal until the dawn"
 	elif world.fort:
@@ -509,7 +509,7 @@ func _tick_thalys() -> void:
 	if elapsed >= 240.0 and not _court_came.has("polemarch"):
 		if world.spawn_zombie("polemarch"):
 			_court_came["polemarch"] = true
-			show_banner("The Polemarch leads the attack on the feast.", 4.0)
+			show_banner("The Polemarch is attacking the Feast Court.", 4.0)
 			_sound("polemarch_voice", 1.0)
 	if elapsed >= FeastMind.ARRIVAL and not _mist_boss_spawned:
 		if world.spawn_zombie(FeastMind.ID, MapFeast.BOSS_FROM):
@@ -587,13 +587,13 @@ func _raise_sovereign() -> void:
 func boss_fallen(_z: Zombie) -> void:
 	if _z.type_id == KRAKEN:
 		_kraken_fallen = true
-		show_banner("The Kraken sinks. The deep is still, and Vael is free.", 6.0)
+		show_banner("The Kraken is down. Port Vael is clear.", 6.0)
 	elif _z.type_id == FeastMind.ID:
 		_mist_boss_defeated = true
 		MistSeal.break_from(world, _z.net_id)
 	elif _z.type_id == ALQUIMELEA:
 		_mist_boss_defeated = true
-		show_banner("Al'quimelea is gone. Nothing on Fontanova will change again.", 6.0)
+		show_banner("Al'quimelea is defeated.", 6.0)
 	elif _z.type_id != "leviathan":
 		_mist_boss_defeated = true
 
@@ -677,7 +677,7 @@ func _tick_cult() -> void:
 					came += 1
 			if came > 0:
 				_sound("cult_chant", 2.0)
-				show_banner("A procession of worshippers comes chanting from %s..." % _site_name(site), 3.5)
+				show_banner("Cultists are approaching from %s." % _site_name(site), 3.5)
 	# The cult's great ones, once each: the Hierophant down the Sacred Way, the Polemarch out of the village.
 	if not _court_came.has("hierophant") and elapsed >= HIEROPHANT_AT:
 		if _summon("hierophant", _cult_mark("Sacred Way"), "hierophant_voice"):
@@ -693,7 +693,7 @@ func _tick_cult() -> void:
 			at.y = world.ground_at(at)
 			if world.spawn_zombie("ostrich_rider", at):
 				_sound("ostrich_screech", 2.0)
-				show_banner("Claws on the stones: a Guardian rides out on its war-bird...", 3.5)
+				show_banner("A mounted Temple Guardian is approaching.", 3.5)
 
 
 ## Where a named place of the island is (the Landing if it has none).
@@ -739,7 +739,7 @@ func _tick_vael() -> void:
 			var came := world.vael_sites.spawn_pack("brine_hound", pack, VaelSites.Shore.WATERLINE) if world.vael_sites else _lantern_pack("brine_hound", pack, 26.0, 40.0)
 			if came > 0:
 				_sound("hound_snarl", 0.0)
-				show_banner("Hounds out of the sea...", 3.0)
+				show_banner("Drowned hounds are coming ashore.", 3.0)
 	if elapsed >= _next_wyvern and world.tide and world.tide.high() and elapsed >= ZombieDefs.ALL["lantern_jelly"]["from"]:
 		_next_wyvern = elapsed + JELLIES_EVERY
 		for i in JELLIES_AT_ONCE:
@@ -767,7 +767,7 @@ func _tick_kraken() -> void:
 	if _kraken_at < 0.0:
 		if _mist_boss_defeated and _coastal_leviathan and world.count_type("leviathan") == 0:
 			_kraken_at = elapsed + KRAKEN_AFTER
-			show_banner("The harbour goes still. Something vast is moving under it...", 5.0)
+			show_banner("Something large is moving under the harbour.", 5.0)
 			_sound("kraken_whirlpool", 2.0)
 		return
 	if elapsed >= _kraken_at:
@@ -801,7 +801,7 @@ func _tick_court() -> void:
 			var came := world.vael_sites.spawn_pack("press_gang", gang, VaelSites.Shore.DRY) if world.vael_sites else _lantern_pack("press_gang", gang, 24.0, 38.0)
 			if came > 0:
 				_sound("press_shout", 2.0)
-				show_banner("A Press Gang is looking for hands...", 3.0)
+				show_banner("A Press Gang is approaching. Watch for nets.", 3.0)
 	if world.map_id != "vael":
 		return # on the Lantern Road the court waits at the waystations instead (LastLight)
 	if Net.fog_rules():
@@ -810,7 +810,7 @@ func _tick_court() -> void:
 			_crown_washed = true
 			world.spawn_pickup_at(CROWN_SPOT, Pickup.Kind.POWER, PowerDefs.CROWN)
 			world.fx_water(CROWN_SPOT, 2.0, Color(0.95, 0.82, 0.4), true)
-			show_banner("The Sunken Crown has washed up at the Drowned Bell", 4.0)
+			show_banner("Sunken Crown available at the Drowned Bell.", 4.0)
 			_sound("crown_toll", 4.0)
 		return
 	if not _court_came.has("harbourmaster") and elapsed >= HARBOURMASTER_AT:
@@ -820,7 +820,7 @@ func _tick_court() -> void:
 	if not _court_came.has("kraken_arm") and elapsed >= KRAKEN_AT and world.tide and world.tide.high() and world.tide.level > MistTide.HIGH_Y - 0.3:
 		_court_came["kraken_arm"] = true
 		if world.raise_kraken() > 0:
-			show_banner("The Kraken wakes. Its arms close around the harbour.", 4.0)
+			show_banner("The Kraken is awake. Watch its arms.", 4.0)
 	if not _court_came.has("lighthouse_keeper") and elapsed >= KEEPER_AT:
 		if _summon("lighthouse_keeper", KEEPER_FROM, "keeper_laugh"):
 			show_banner("The Mad Lighthouse Keeper comes down the East Mole: \u201c%s\u201d" % ZombieDefs.ALL["lighthouse_keeper"]["first_words"], 4.5)

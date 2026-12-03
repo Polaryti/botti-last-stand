@@ -55,9 +55,9 @@ static func create(w: World, index: int, final_storm := false) -> MistStorm:
 		var land := MapIslands.ISLANDS[n]
 		storm._ring(Vector3(land.x, land.w, land.y), land.z, final_storm)
 	if final_storm:
-		w.director.show_banner("The Veil Regent awakens — return to the arena! Outer-island storms strike in 20 seconds", 8.0)
+		w.director.show_banner("Mist Storms in %d s. Leave the outer islands and return to the arena!" % int(storm.warning), 8.0)
 	else:
-		w.director.show_banner("Mist Storm gathering on %s — evacuate in 8 seconds" % NAMES[index], 8.0)
+		w.director.show_banner("Mist Storm on %s in %d s. Evacuate!" % [NAMES[index], int(storm.warning)], 8.0)
 	return storm
 
 

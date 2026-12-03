@@ -108,8 +108,8 @@ func is_wet() -> bool:
 func opening_words() -> String:
 	match kind:
 		Kind.RAIN: return "Rain tonight"
-		Kind.STORM: return "Storm tonight. Run from the glow"
-		Kind.WINDY: return "The wind is up tonight"
+		Kind.STORM: return "Lightning storm. Move away from glowing ground."
+		Kind.WINDY: return "Strong winds tonight."
 	return ""
 
 

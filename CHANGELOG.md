@@ -1,5 +1,15 @@
 # Changelog
 
+## Development — Class text and status indicators
+
+### Classes and maps
+- Shared, shorter class and profession descriptions, with effect colours in menus and the Skill Tree.
+- Clearer loading tips and map warnings for storms, tides, altars and siege objectives.
+
+### HUD and Codex
+- Matching effect colours and clearer icons for poison, freeze, stun, defence and other conditions.
+- Show control recovery, pulls, lures and passenger mounts. Group buffs that raise all damage types together.
+
 ## 0.23.2 — Archipelagos of the Forgotten Gods (3 December 2026)
 
 Every profession gets a true finale at level 10, matches level up on one steady curve, and fights read better, especially together.

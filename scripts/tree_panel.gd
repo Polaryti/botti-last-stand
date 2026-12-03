@@ -161,22 +161,23 @@ static func fit_size(font: Font, text: String, width: float, height: float, size
 ## A name over its description, sized so that both fit the space they have. Long descriptions get
 ## smaller letters first, then the name. If nothing fits at the smallest, the top half grows instead,
 ## up to most of the panel, and the map below gives way.
-func _fit_pair(name_label: Label, desc: Label, width: float, height: float, name_sizes: Array, desc_sizes: Array) -> void:
+func _fit_pair(name_label: Label, desc: RichTextLabel, width: float, height: float, name_sizes: Array, desc_sizes: Array) -> void:
 	var bold := UiTheme.bold_font()
-	var plain := get_theme_font("font", "Label")
-	var spacing := get_theme_constant("line_spacing", "Label")
+	var plain := get_theme_font("normal_font", "RichTextLabel")
+	var words := desc.get_parsed_text()
+	var spacing := get_theme_constant("line_separation", "RichTextLabel")
 	var name_size: int = name_sizes[0]
 	var desc_size: int = desc_sizes[0]
 	var need := 0.0
 	for n: int in name_sizes:
 		name_size = n
 		var name_h := text_height(bold, name_label.text, width, n, spacing)
-		desc_size = fit_size(plain, desc.text, width, height - name_h - 6.0, desc_sizes, spacing)
-		need = name_h + 6.0 + text_height(plain, desc.text, width, desc_size, spacing)
+		desc_size = fit_size(plain, words, width, height - name_h - 6.0, desc_sizes, spacing)
+		need = name_h + 6.0 + text_height(plain, words, width, desc_size, spacing)
 		if need <= height:
 			break
 	name_label.add_theme_font_size_override("font_size", name_size)
-	desc.add_theme_font_size_override("font_size", desc_size)
+	desc.add_theme_font_size_override("normal_font_size", desc_size)
 	if need > height:
 		var most := get_viewport_rect().size.y * ZONE_MOST
 		_zone.custom_minimum_size.y = minf(maxf(_zone.custom_minimum_size.y, ZONE_HIGH + need - height), most)
@@ -276,11 +277,7 @@ func _card(step: int, index: int, a: Dictionary, col: Color, count: int, text_w 
 	name_label.add_theme_font_size_override("font_size", UiTheme.FS_HEAD if count < 3 else UiTheme.FS_LEAD)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_child(name_label)
-	var desc := Label.new()
-	desc.text = a["desc"]
-	desc.add_theme_font_size_override("font_size", UiTheme.FS_LEAD if count < 3 else UiTheme.FS_BODY)
-	desc.add_theme_color_override("font_color", UiTheme.BONE)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var desc := EffectText.label(a["desc"], UiTheme.FS_LEAD if count < 3 else UiTheme.FS_BODY)
 	text.add_child(desc)
 	if text_w > 0.0:
 		var big := 30 if count < 3 else 27
@@ -294,10 +291,11 @@ func _lock_card(card: Button, how: String) -> void:
 	card.disabled = true
 	card.modulate = Color(1, 1, 1, 0.62)
 	card.name = "LockedCard"
-	var labels := card.find_children("*", "Label", true, false)
-	if labels.size() >= 2:
-		(labels[1] as Label).text = how
-		(labels[1] as Label).add_theme_color_override("font_color", UiTheme.ASH)
+	var descriptions := card.find_children("*", "RichTextLabel", true, false)
+	if not descriptions.is_empty():
+		var desc := descriptions[0] as RichTextLabel
+		desc.add_theme_color_override("default_color", UiTheme.ASH)
+		EffectText.set_text(desc, how)
 	card.add_theme_stylebox_override("disabled", UiTheme.flat(UiTheme.DUSK, UiTheme.STEEL, 10, 0.0))
 	var lock := IconView.new("lock", UiTheme.STEEL, 40.0)
 	lock.name = "Padlock"
@@ -341,10 +339,7 @@ func _show_reading() -> void:
 	name_label.add_theme_font_override("font", UiTheme.bold_font())
 	name_label.add_theme_font_size_override("font_size", UiTheme.FS_HEAD)
 	text.add_child(name_label)
-	var desc := Label.new()
-	desc.text = a["desc"]
-	desc.add_theme_font_size_override("font_size", UiTheme.FS_LEAD)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var desc := EffectText.label(a["desc"], UiTheme.FS_LEAD)
 	text.add_child(desc)
 	# Room for the words: the width left beside the picture and the buttons, and the height left
 	# under the name, above the line that says where it stands. That line wraps too (a profession still
