@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
+
+Clearer class and map information, separate controls for overlapping abilities, and fixes for co-op combat and crowded fights.
+
+### Fixes
+- Co-op interrupt messages only reach the player who stopped the attack. Cancelling Pelagros’s offering removes its warning.
+- Poison, bleed and fire keep their owner when another player hits. Guest Scorch and White Fire boost burns in co-op.
+- Frozen enemies play their death animation. Auto graphics switches off High shadows when it drops to Medium.
+- Reduced processing in large crowds and when attack warnings overlap.
+- Every profession has its emblem beside its name in the Armory.
+- Rat King’s Fetch applies food effects and releases supplies it cannot deliver.
+- Cancelled touches stop scrolling. Invalid download sizes no longer interfere with update selection.
+
+### Ability controls
+- Equipped Class Upgrades and conflicting level-10 finales get separate buttons and cooldowns.
+- Rain of Arrows lands on its displayed aim point. Cancelling clears the aim. Throw Wheel requires a mounted Mechanic.
+
+### Classes and maps
+- Shared, shorter class and profession descriptions, with effect colours in menus and the Skill Tree.
+- Clearer loading tips and map warnings for storms, tides, altars and siege objectives.
+
+### HUD and Codex
+- Matching effect colours and clearer icons for poison, freeze, stun, defence and other conditions.
+- Show control recovery, pulls, lures and passenger mounts. Group buffs that raise all damage types together.
+
 ## 0.23.2 — Archipelagos of the Forgotten Gods (3 December 2026)
 
 Every profession gets a true finale at level 10, matches level up on one steady curve, and fights read better, especially together.

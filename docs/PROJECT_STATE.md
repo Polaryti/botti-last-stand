@@ -1,22 +1,23 @@
 # Project state
 
-**Verified on:** 3 Dec 2026, by reading the repository, CI and releases (no tests were run for this record).
-**Development branch:** `dev` @ `0cb343d` ("Keep the title flyover within its existing foliage budget"). Validate and Android dev release green (prerelease `dev-149-0cb343d`).
-**Production:** `main` @ `f73010a`, Release **v0.23.1** "Archipelagos of the Forgotten Gods" (1 Dec, Android code 37, PROTOCOL 75; Thalys). v0.24.0 was published 24 min earlier with the same content and superseded.
+**Verified on:** 3 Dec 2026 with Godot 4.7.2. Thalys solo passed 103 checks. LAN co-op passed 46 host and 52 client checks, including White Fire and Scorch damage as a guest, and LAN Thalys passed 33 host and 27 client checks. The graphics case passed 29 checks, regressions passed 83, features passed 2028, and Python and production packaging checks passed.
+**Production:** `main` @ `06684d8`, release **v0.23.2** with APK, checksum and iOS IPA. Android and iOS build code 38.
+**Development:** Personal interruption feedback, ongoing-damage ownership, guest burn multipliers, a large-crowd spacing index, indexed attack warnings, frozen death playback and live shadow changes. See `MOBILE_REVIEW.md` for the CPU benchmark. App version 0.23.2 and `Net.PROTOCOL` 81.
 
-## Versions in play (inconsistent, see HANDOVER)
-- `main`: `project.godot` 0.23.1, code 37.
-- `dev`: `project.godot` still **0.23.0**, code 35, `Net.PROTOCOL` **81**. `dev` does not contain main's f73010a (the version swap and a one-off `release-correction` job in `validate.yml`).
+## Version history
+0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later), 0.23.2 (3 Dec, professions and pacing). `dev` now contains main's f73010a. Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
 
 ## Verified working (tests or Mario on phones)
 - Modes: solo night, Defend the Fort, Sandbox, co-op, All vs All, Teams, Spectator Mode; LAN and Epic online (Mario on phones, Nov). iOS sideload works.
 - Maps: village, fort, mists, mesenlla, bastion, vael, fontanova, thalys, plus the atlas with two charts and Random place.
 - Classes: Infantry, Ranger, Heavy Infantry, Chivalry, Magician, Revenant, Artificer, Monk, Plague Doctor, Adept, Commander, Bandit, Cartographer, Tidecaller, Ascendant. Store, Armory, Class and Map Upgrades, cosmetics.
 - Leaderboard: dev and production boards, admin page, weekly prizes.
-- CI: every suite and network mode green on `dev` @ `0cb343d`.
+- Mario confirmed the level-10 ability controls and Rain of Arrows phone checks on Android dev build `dev-155-4f9516a`.
+- CI: every suite and network mode passed on `dev` build `7593548`. Follow GitHub Actions for this revision.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
-- Everything since 0.23.0: Thalys (siege, Pelagros, Adorer of Pelagros), level-10 profession mastery and capstones (44 professions), level-5 styles, weapon trials, co-op support credit, encounter tuning, scenery optimisation. Done in sessions without Project notes: Claude has not reviewed their design.
+- Shared class descriptions, effect colours and revised map warnings. The HUD now colours conditions to match the Codex, shows pulls and control recovery, and gives maintained aura buffs an icon without a flickering countdown.
+- Everything since 0.23.0: Thalys (siege, Pelagros, Adorer of Pelagros), level-10 profession finales (44 professions), the shared level curve, co-op support credit, difficulty healing, combat pacing, encounter tuning, scenery optimisation. Done in sessions without Project notes: Claude has not reviewed their design. (Level-5 fighting styles and weapon trials were added on 2 Dec and removed the same day in 6972049; they are not in the game.)
 - The Pixel 8 Wi-Fi binding (0.9) was never confirmed by Mario.
 
 ## Partial or disabled
@@ -30,7 +31,6 @@
 - On quit, the Epic plugin can corrupt memory during shutdown (valgrind; exit only).
 - Rotation and brightness controls are Android-only.
 - If the host's phone sleeps, the match stops for everyone.
-- `dev` CHANGELOG lists post-release work under the released `0.23.0` heading (LL-021).
 - Old CI note: one "axe is thrown" regression timing flake.
 
 ## Unrecoverable or unverified

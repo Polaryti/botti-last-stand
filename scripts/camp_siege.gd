@@ -50,7 +50,7 @@ func tick(elapsed: float) -> void:
 		return
 	if elapsed >= WARN_AT and not _warned:
 		_warned = true
-		world.director.show_banner("The mist gathers over the camp. Get out: the barrage falls in %d seconds!" % int(BARRAGE_AT - WARN_AT), 6.0)
+		world.director.show_banner("Camp barrage in %d s. Get out!" % int(BARRAGE_AT - WARN_AT), 6.0)
 		world.director._sound("storm_call", 2.0)
 		world.shun_ground(centre, RADIUS + 2.0) # bots heed the warning too, and plan their ways round
 	if elapsed >= BARRAGE_AT:
@@ -63,13 +63,13 @@ func tick(elapsed: float) -> void:
 				Net.camp_falls(centre, RADIUS)
 			else:
 				world.fall_camp(centre, RADIUS)
-			world.director.show_banner("The camp has fallen to the mist", 5.0)
+			world.director.show_banner("The camp is lost. Stay clear.", 5.0)
 		return
 	if elapsed >= _next_volley:
 		_next_volley = elapsed + STRIKE_EVERY + randf_range(-4.0, 4.0)
 		if not _told_strikes:
 			_told_strikes = true
-			world.director.show_banner("Storm and mist are falling on the camp", 4.0)
+			world.director.show_banner("The camp is under attack. Stay clear.", 4.0)
 		for i in VOLLEY:
 			_strike(STRIKE_RADIUS, STRIKE_TELL + i * 0.35, STRIKE_DAMAGE)
 

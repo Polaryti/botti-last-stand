@@ -6,7 +6,7 @@ All decisions are Mario's unless marked "Claude design" (proposed by Claude and 
 
 **DEC-002 · Branching and releases.** All work on `dev` (its own app `com.botti.laststand.dev` and prereleases). `main` only on Mario's word. Release = version commit on `dev` + merge `Release X.Y.Z: <name>` to `main`. Rejected: working on `main`. Active.
 
-**DEC-003 · Versioning.** Fixes and small changes raise only the last number. Mario picks the number: 0.21.1 over 0.22.0, 0.22.1 over 0.23.0, and Thalys re-released as **0.23.1** after briefly going out as 0.24.0 (1 Dec; the reason isn't recorded). Implication: dev builds are labelled `<version>-dev.<run>`. Active.
+**DEC-003 · Versioning.** Fixes and small changes raise only the last number. Mario picks the number: 0.21.1 over 0.22.0, 0.22.1 over 0.23.0, Thalys re-released as **0.23.1** after briefly going out as 0.24.0 (1 Dec; the reason isn't recorded), and **0.23.2** for the profession finales and pacing (3 Dec). All 0.23.x releases share the name "Archipelagos of the Forgotten Gods". Implication: dev builds are labelled `<version>-dev.<run>`. Active.
 
 **DEC-004 · Distribution.** Free for friends, no ads, no Play Store or TestFlight. GitHub Releases plus an in-game updater (`scripts/updates.gd`). Unsigned iOS `.ipa` sideloaded with Sideloadly. No translations for now. Active.
 
@@ -39,3 +39,7 @@ All decisions are Mario's unless marked "Claude design" (proposed by Claude and 
 **DEC-018 · Visual direction.** "Luminous twilight" on the Mesenlla maps, dark firelit panels, Cinzel for titles and Fira Sans for text, CC0 models and icons drawn by the project. One unified full-screen UI frame (`UiScreen`). Active.
 
 **DEC-019 · Claude designs to revisit if Mario asks:** Al'quimelea's difficulty numbers (hp 7800, tells, `LANCE_FAN` 3), bots' god priority (48 m), the back-off fan angles, the atlas chart layout, bird timings, the Bastion lean angles and gate archer numbers. Active.
+
+**DEC-020 · Effect text and icons** (3 Dec). Keep source descriptions and network messages in plain text. `EffectText` applies a shared palette to mechanic terms at render time. `StatusCatalog` ties timed conditions to their Codex and HUD names, glyphs and colours. Tell players which effect is active in words as well as by colour and give a countdown only when it represents a duration. Active.
+
+**DEC-021 · Level-10 ability controls** (3 Dec). When a Class Upgrade supplies an active ability and the finale has its own action, show the upgrade on the primary control and the finale on the secondary control. Give the actions independent cooldowns. Follow-ups belonging to an existing class or profession cast stay on that cast's control. Active.

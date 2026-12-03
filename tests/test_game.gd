@@ -49,10 +49,10 @@ func _ready() -> void:
 	Game.night_map = "village"
 	Game.pet = "wolf"
 	var plan: Array[String] = ["test_map", "test_flow", "test_weapons", "test_touch", "test_auto_jump", "test_items", "test_powers", "test_zombies", "test_night",
-		"test_land", "test_version_20_1", "test_version_19_1", "test_version_20", "test_version_19", "test_version_18", "test_version_16", "test_version_15", "test_version_14", "test_version_13", "test_version_12_4", "test_version_12_2", "test_version_11", "test_version_10", "test_version_9", "test_version_8", "test_new_things", "test_fort", "test_crows", "test_revenant", "test_fire", "test_trees", "test_finals", "test_progression_mastery", "test_classes", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]
+		"test_land", "test_version_20_1", "test_version_19_1", "test_version_20", "test_version_19", "test_version_18", "test_version_16", "test_version_15", "test_version_14", "test_version_13", "test_version_12_4", "test_version_12_2", "test_version_11", "test_version_10", "test_version_9", "test_version_8", "test_new_things", "test_fort", "test_crows", "test_revenant", "test_fire", "test_trees", "test_finals", "test_progression_mastery", "test_ability_buttons", "test_classes", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]
 	var groups := {
 		"core": plan.slice(0, 9), "recent": plan.slice(9, 17), "legacy": plan.slice(17, 25),
-		"classes": ["test_new_things", "test_revenant", "test_trees", "test_finals", "test_progression_mastery", "test_classes"],
+		"classes": ["test_new_things", "test_revenant", "test_trees", "test_finals", "test_progression_mastery", "test_ability_buttons", "test_classes"],
 		"world": ["test_fort", "test_crows", "test_fire", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]}
 	var selected := "all"
 	for arg: String in args:
@@ -1168,8 +1168,8 @@ func test_version_20_1() -> void:
 		if needed > card.size.y + 1.0:
 			print("CARD_OVERFLOW: ", labels[0].text if not labels.is_empty() else "", " needed=", needed, " available=", card.size.y)
 			fits = false
-		for l: Label in labels:
-			if l.get_theme_font_size("font_size") < 22:
+		for description: RichTextLabel in card.find_children("*", "RichTextLabel", true, false):
+			if description.get_theme_font_size("normal_font_size") < 22:
 				shrunk = true
 	ok(fits, "every specialization fits its card")
 	ok(shrunk, "long ones in smaller letters")
@@ -1311,8 +1311,9 @@ func _bots_are_players() -> void:
 	w.end_act(was)
 	await frames(2)
 	ok(monk.pawn.kills == kills + 1 and pl.kills == my_kills, "a bot's kill counts for the bot, not for you (%d, %d)" % [monk.pawn.kills - kills, pl.kills - my_kills])
-	# In co-op, friends' skills help it, and blows from friends do nothing.
+	# The FFA Ki Blast may have killed the other bot. Start the co-op check with a live ally.
 	Net.rules = Net.Rules.COOP
+	_revive(other)
 	other.pawn.hp = 20.0
 	other.pawn.guard_left = 0.0
 	Net.guard_peer(other.peer, 2.0, 25.0)
@@ -3798,6 +3799,11 @@ func test_polish() -> void:
 	Game.quality = 1
 	auto.take(58.0, false)
 	ok(Game.quality == 2 and Game.quality_measured, "a phone that draws the title screen fast gets High")
+	w._grade()
+	ok(w._moon.shadow_enabled, "High uses moon shadows")
+	auto.take(30.0, true)
+	auto.take(30.0, true)
+	ok(Game.quality == 1 and not w._moon.shadow_enabled, "switching to Medium disables moon shadows immediately")
 	Game.quality = 1
 	auto.take(28.0, false)
 	ok(Game.quality == 0, "a slow one gets Low")
@@ -4947,6 +4953,184 @@ func test_progression_mastery() -> void:
 	ok(pl._leap_t == 0.0 and pl.mana == mist and ProfessionCapstone.number(pl, "bounces") == 1.0,
 		"Leaper can use a free follow-up while the ordinary art is on cooldown")
 	Game.player_class = "infantry"
+
+
+func test_ability_buttons() -> void:
+	var owned := Game.owned_items.duplicate()
+	var switched_off := Game.switched_off.duplicate()
+	var conflicts := [
+		["infantry", 0, "blade_flurry", "Challenge"],
+		["infantry", 2, "shadow_shroud", "Vault"],
+		["ranger", 1, "trap_satchel", "Spring Trap"],
+		["artificer", 1, "field_turret", "Throw Wheel"],
+		["magician", 0, "grave_call", "Bone Armour"],
+		["magician", 1, "frost_nova", "Load Element"],
+		["plague_doctor", 1, "plague_censer", "Trigger Poison"],
+		["plague_doctor", 2, "rat_tide", "Fetch"],
+	]
+	for entry: Array in conflicts:
+		var upgrade: String = entry[2]
+		Game.owned_items[upgrade] = true
+		Game.switched_off.erase(upgrade)
+		await build(entry[0], entry[1])
+		pl.level = ClassDefs.MAX_LEVEL
+		pl.mana = pl.max_mana()
+		var took_finale := pl.flags.erase("profession_capstone")
+		ok(took_finale and not hud._button_visible("path_art"), "%s alone before learning the finale" % upgrade)
+		pl.flags["profession_capstone"] = true
+		ok(hud._button_visible("art") and hud._button_visible("path_art")
+			and pl.art_def() == ShopDefs.ITEMS[upgrade]["art"] and pl.path_art_def()["name"] == entry[3],
+			"%s and %s have separate controls at level 10" % [upgrade, entry[3]])
+		Game.switched_off[upgrade] = true
+		ok(not hud._button_visible("path_art") and pl.art_def().get("name") == entry[3], "turning off %s restores the primary finale" % upgrade)
+		Game.switched_off.erase(upgrade)
+		var primary: Vector2 = hud._buttons["art"]["pos"]
+		var secondary: Vector2 = hud._buttons["path_art"]["pos"]
+		if upgrade == "field_turret":
+			touch(6, secondary, true)
+			touch(6, secondary, false)
+			ok(pl.path_art_cd_left == 0.0, "Throw Wheel cannot launch on foot")
+			pl.horse_progress = pl.horses_needed()
+			pl.mount()
+		if upgrade == "trap_satchel":
+			pl.trap_charges = 1
+		if upgrade == "shadow_shroud":
+			pl.shadow_kills = Player.SHROUD_KILLS
+			pl.invis_lockout = 5.0
+			touch(6, primary, true)
+			touch(6, primary, false)
+			ok(pl.art_cd_left == 0.0 and pl.shadow_kills == Player.SHROUD_KILLS, "reveal does not spend the Shroud")
+			pl.invis_lockout = 0.0
+		touch(6, primary, true)
+		touch(6, primary, false)
+		ok(pl._cast_kind == pl.spec_id and pl.art_cd_left > 0.0 and pl.path_art_cd_left == 0.0,
+			"primary button starts the %s cast only" % upgrade)
+		pl._tick_mist(0.5)
+		match upgrade:
+			"frost_nova":
+				ok(pl.mana <= pl.max_mana() - pl.art_cost() + 0.1 and pl.art_cd_left > 0.0,
+					"Frost Nova spends mana and keeps its cooldown")
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(pl.capstone.get("charged", false) and pl.art_cd_left > 0.0, "Load Element works during Frost Nova's cooldown")
+			"field_turret":
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(pl.path_art_cd_left > 0.0 and pl.art_cd_left > pl.path_art_cd_left,
+					"Throw Wheel and Field Turret cool down independently while driving")
+			"blade_flurry":
+				var opponent := spawn("normal", front(2.5), true)
+				await frames(2)
+				aim_at(opponent)
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(pl.flurry_left > 0.0 and pl.art_cd_left > pl.path_art_cd_left and ProfessionCapstone.armed(pl, "challenge_time"),
+					"Challenge can mark a target while Blade Flurry is cooling down")
+				opponent.release()
+			"plague_censer":
+				var victim := spawn("normal", front(3.0), true)
+				victim.hp = 1500.0
+				victim.poison_left = 4.0
+				victim._poison_dps = 10.0
+				await frames(2)
+				aim_at(victim)
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(victim.hp < 1500.0 and victim.poison_left == 0.0 and pl.path_art_cd_left > 0.0 and pl.art_cd_left > pl.path_art_cd_left,
+					"Trigger Poison works while Plague Censer is cooling down")
+				victim.release()
+			"rat_tide":
+				w.spawn_ally("rat", front(2.0), 30.0)
+				var rat := ProfessionCapstone.owned_allies(pl, "rat")[0]
+				var honey := w.spawn_pickup_at(front(5.0), Pickup.Kind.FOOD, "honey")
+				var honey_origin := honey.global_position
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(rat.fetch_item == null and pl.path_art_cd_left == 0.0, "Fetch leaves Honey alone while you are at full health")
+				pl.hp = pl.max_hp() - 30.0
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(rat.fetch_item == honey and pl.path_art_cd_left > 0.0 and pl.art_cd_left > pl.path_art_cd_left,
+					"Fetch sends a rat for Honey while Rat Tide is cooling down")
+				pl.hp = pl.max_hp()
+				_deliver_rat_supply(rat)
+				ok(w.pickups.has(honey) and not honey.has_meta("rat_fetch") and honey.global_position == honey_origin,
+					"the rat returns Honey to the ground if you heal before delivery")
+				pl.hp = pl.max_hp() - 30.0
+				pl.path_art_cd_left = 0.0
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				_deliver_rat_supply(rat)
+				ok(not w.pickups.has(honey) and pl._buffs.has("honey") and is_equal_approx(pl.hp, pl.max_hp() - 5.0),
+					"delivered Honey heals and grants its speed buff")
+				var jelly := w.spawn_pickup_at(front(5.0), Pickup.Kind.FOOD, "royal_jelly")
+				pl.hp = pl.max_hp()
+				pl.path_art_cd_left = 0.0
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(rat.fetch_item == jelly, "Fetch can still collect Royal Jelly at full health")
+				w.remove_ally(rat)
+				ok(w.pickups.has(jelly) and not jelly.has_meta("rat_fetch"), "removing a rat releases its reserved pickup")
+			"grave_call":
+				w.spawn_ally("skeleton", front(1.0), 30.0)
+				w.spawn_ally("skeleton", front(2.0), 30.0)
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(ProfessionCapstone.number(pl, "bone_hp") > 0.0 and pl.path_art_cd_left > 0.0, "the second control creates Bone Armour")
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(ProfessionCapstone.owned_allies(pl, "skeleton").size() >= 2, "the second control sheds armour during its cooldown")
+			"trap_satchel":
+				ok(pl.trap_charges == 0 and w.traps_of(pl) == 1, "Set Trap spends a charge and places a trap")
+				await seconds(Player.TRAP_ARMING + 0.15)
+				touch(6, secondary, true)
+				touch(6, secondary, false)
+				ok(pl._leap_t >= 0.0, "Spring Trap still launches with the Trap Satchel equipped")
+		Game.owned_items.erase(upgrade)
+	Game.owned_items["rain_of_arrows"] = true
+	Game.switched_off.erase("rain_of_arrows")
+	await build("ranger", 0)
+	pl.level = ClassDefs.MAX_LEVEL
+	pl.arrows = 30
+	var aim_button: Vector2 = hud._buttons["art"]["pos"]
+	touch(6, aim_button, true)
+	ok(pl.aiming_art, "Rain of Arrows starts aiming on touch down")
+	touch(7, aim_button, true)
+	touch(7, aim_button, false)
+	ok(pl.aiming_art and pl.arrows == 30, "a second finger cannot release a held art")
+	hud.release_all()
+	touch(6, aim_button, false)
+	ok(not pl.aiming_art and pl.arrows == 30 and pl.art_cd_left == 0.0, "cancelling controls clears aim without spending arrows")
+	touch(6, aim_button, true)
+	var marked := pl._rain_spot
+	ok(w._aim_ring != null and w._aim_ring.visible and marked != Vector3.ZERO, "the first touch frame sets the target and shows the circle")
+	pl.rotate_y(0.5)
+	touch(6, aim_button, false)
+	ok(pl._cast_kind == "sharpshooter" and pl.arrows == 30 - Player.RAIN_ARROWS and pl._rain_spot == marked,
+		"a quick tap fires Rain of Arrows at the last displayed target")
+	pl._tick_mist(3.0)
+	pl.art_cd_left = 0.0
+	pl.frozen_left = 1.0
+	ok(not pl.press_art_button() and not pl.aiming_art, "freeze blocks the aiming gesture")
+	pl.frozen_left = 0.0
+	var key := InputEventKey.new()
+	key.keycode = KEY_T
+	key.pressed = true
+	pl._unhandled_input(key)
+	ok(pl.aiming_art, "the keyboard shares hold-to-aim")
+	key.pressed = false
+	pl._unhandled_input(key)
+	ok(not pl.aiming_art and pl._cast_kind == "sharpshooter", "releasing the keyboard shortcut casts")
+	Game.owned_items = owned
+	Game.switched_off = switched_off
+	Game.player_class = "infantry"
+
+
+func _deliver_rat_supply(rat: Ally) -> void:
+	rat.global_position = rat.fetch_origin
+	rat._fetch(0.01)
+	rat.global_position = pl.global_position
+	rat._fetch(0.01)
 
 
 func test_classes() -> void:

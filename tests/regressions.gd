@@ -25,15 +25,42 @@ func _ready() -> void:
 	_test_packets()
 	_test_settings()
 	_test_dev_channel()
+	_test_cancelled_scroll()
 	_test_meshes()
 	_test_water_mesh()
 	_test_paths()
+	_test_crowd()
 	_test_terrain_dimensions()
 	_test_fort_state()
 	_test_weather()
 	await _test_previews()
 	print("RESULT: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+func _test_crowd() -> void:
+	var w := World.new()
+	for at: Vector3 in [Vector3(-0.2, 0, 3.9), Vector3(0.1, 0, 4.1), Vector3(-0.2, 1.2, 3.9), Vector3(12, 0, 12)]:
+		var z := Zombie.new(w, "normal_a")
+		w.add_child(z)
+		z.position = at
+		z.active = true
+		w.zombies.append(z)
+	var first := w.zombies[0]
+	var second := w.zombies[1]
+	var offset := first.position - second.position
+	var expected := offset / offset.length_squared() * 0.25
+	check(w.crowd_separation(first).is_equal_approx(expected), "spacing preserves the vertical gap in small crowds")
+	for i in World.CROWD_INDEX_MIN - w.zombies.size():
+		var z := Zombie.new(w, "normal_a")
+		w.add_child(z)
+		z.position = Vector3(20 + i, 0, 20)
+		z.active = true
+		w.zombies.append(z)
+	check(w.crowd_separation(first).is_equal_approx(expected), "the large-crowd index sees neighbours across cell edges")
+	second.active = false
+	check(w.crowd_separation(first) == Vector3.ZERO, "spacing ignores a body deactivated during the tick")
+	w.free()
 
 
 func _test_packets() -> void:
@@ -98,6 +125,14 @@ func _test_dev_channel() -> void:
 	bad["assets"][0]["browser_download_url"] = "https://example.invalid/fake.apk"
 	updates.apply_dev_releases([bad, releases[1]])
 	check(updates.latest == "dev-7-abcdef0", "malformed dev download cannot hide a valid update")
+	for size: Variant in [{}, [], "100", 100.5, INF]:
+		bad = releases[0].duplicate(true)
+		bad["assets"][0]["size"] = size
+		updates.apply_dev_releases([bad, releases[1]])
+		check(updates.latest == "dev-7-abcdef0", "an invalid APK size cannot hide an older valid update")
+	var parsed: Variant = JSON.parse_string(JSON.stringify(releases[0]))
+	updates.apply_dev_releases([parsed])
+	check(updates.latest == "dev-9-abcdef0" and updates.apk_size == 100, "a JSON integer byte count remains eligible")
 	bad["draft"] = true
 	updates.apply_dev_releases([bad, {"tag_name": "v999.0.0", "prerelease": false}])
 	check(updates.state == Updates.State.NONE, "drafts and stable releases cannot cross into dev")
@@ -134,6 +169,25 @@ func _test_dev_channel() -> void:
 	check(updates.state == Updates.State.CHECKING, "a stale download callback cannot replace the current update state")
 	updates.free()
 	ProjectSettings.set_setting(key, previous)
+
+
+func _test_cancelled_scroll() -> void:
+	var scroll := DragScroll.new()
+	add_child(scroll)
+	scroll.set_process(false)
+	var release := InputEventScreenTouch.new()
+	release.index = 3
+	release.pressed = false
+	for canceled in [true, false]:
+		scroll._press(Vector2.ZERO, release.index)
+		scroll._dragging = true
+		var now := float(Time.get_ticks_msec())
+		scroll._samples.assign([Vector2(now - 30.0, 100.0), Vector2(now, 60.0)])
+		release.canceled = canceled
+		scroll._input(release)
+		check(not scroll._held and (scroll._speed == 0.0 if canceled else scroll._speed > 0.0),
+			"a cancelled touch releases the list without a fling" if canceled else "an ordinary drag can still fling")
+	scroll.free()
 
 
 func _test_meshes() -> void:

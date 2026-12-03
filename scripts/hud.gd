@@ -130,7 +130,8 @@ func _button_visible(id: String) -> bool:
 func _input(event: InputEvent) -> void:
 	# A finger lifted always counts, whatever happened while it was down.
 	if event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed:
-		_touch_up((event as InputEventScreenTouch).index)
+		var touch := event as InputEventScreenTouch
+		_touch_up(touch.index, touch.canceled or get_tree().paused or menu_open or not visible)
 		return
 	if player == null or get_tree().paused or menu_open or not visible:
 		return
@@ -187,10 +188,8 @@ func _touch_down(index: int, at: Vector2) -> void:
 			"burst": player.use_burst()
 			"path_art": player.use_path_art()
 			"art":
-				if player.art_is_held():
-					player.art_aim()
-				else:
-					player.use_art()
+				if player.press_art_button():
+					_fingers[index] = "aim_art"
 			"horse":
 				if player.ride_behind != 0:
 					player.leave_horse()
@@ -211,7 +210,7 @@ func _touch_down(index: int, at: Vector2) -> void:
 		_fingers[index] = "look"
 
 
-func _touch_up(index: int) -> void:
+func _touch_up(index: int, canceled := false) -> void:
 	var role: String = _fingers.get(index, "")
 	_fingers.erase(index)
 	if role == "joy":
@@ -219,8 +218,11 @@ func _touch_up(index: int) -> void:
 		player.input_move = Vector2.ZERO
 	elif role == "fire":
 		player.input_fire = false
-	elif role == "art":
-		player.art_release()
+	elif role == "aim_art":
+		if canceled:
+			player.cancel_art_aim()
+		else:
+			player.art_release()
 
 
 func _touch_drag(e: InputEventScreenDrag) -> void:
@@ -234,7 +236,7 @@ func _touch_drag(e: InputEventScreenDrag) -> void:
 				off = e.position - _joy_origin
 			_joy_pos = e.position
 			player.input_move = (off / JOY_R).limit_length(1.0)
-		"look", "fire", "art":
+		"look", "fire", "art", "aim_art":
 			# Aiming also works while a thumb holds ATTACK.
 			player.apply_look(e.relative.x, e.relative.y)
 
@@ -245,6 +247,7 @@ func release_all() -> void:
 	if player:
 		player.input_move = Vector2.ZERO
 		player.input_fire = false
+		player.cancel_art_aim()
 
 
 func _process(delta: float) -> void:
@@ -342,10 +345,29 @@ static func draw_banner(ci: CanvasItem, title: Font, t: String, centre: Vector2,
 	var full_width := title.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	if full_width > width - 100.0:
 		fs = maxi(18, int(fs * (width - 100.0) / full_width))
-	var w := title.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var at := centre - Vector2(w * 0.5, -fs * 0.32)
-	ci.draw_string_outline(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 7, Color(0, 0, 0, 0.6 * a))
-	ci.draw_string(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(UiTheme.BONE, a))
+	_draw_effect_line(ci, title, t, centre, fs, Color(UiTheme.BONE, a), 7)
+
+
+static var _message_spans: Dictionary = {}
+
+
+## Banners and toasts are redrawn each frame, so only split the words when the message changes.
+static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: Vector2, fs: int, base: Color, outline: int) -> void:
+	if not _message_spans.has(text):
+		if _message_spans.size() >= 32:
+			_message_spans.clear()
+		_message_spans[text] = EffectText.spans(text)
+	var spans: Array[Dictionary] = _message_spans[text]
+	var width := 0.0
+	for span: Dictionary in spans:
+		width += face.get_string_size(span["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := centre - Vector2(width * 0.5, -fs * 0.32)
+	for span: Dictionary in spans:
+		var words: String = span["text"]
+		var tint: Color = EffectText.COLORS.get(span["effect"], base)
+		ci.draw_string_outline(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, outline, Color(0, 0, 0, 0.6 * base.a))
+		ci.draw_string(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(tint, base.a))
+		at.x += face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
 func _text(t: String, at: Vector2, fs: int, col: Color) -> void:
@@ -419,7 +441,8 @@ func _draw() -> void:
 	_draw_weapon(s)
 	_draw_controls()
 	if player.toast_time > 0.0:
-		_centered(player.toast, Vector2(centre.x, s.y * 0.38), HUD_TOAST, Color(UiTheme.MOSS if "DODGE" in player.toast else (UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE), minf(1.0, player.toast_time * 2.0)))
+		var tint := UiTheme.MOSS if "DODGE" in player.toast else UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE
+		_draw_effect_line(self, font, player.toast, Vector2(centre.x, s.y * 0.38), HUD_TOAST, Color(tint, minf(1.0, player.toast_time * 2.0)), 4)
 	if player.support_left > 0.0:
 		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
@@ -706,7 +729,7 @@ func _draw_chips(s: Vector2) -> void:
 		chips.append(["The fog is closing" if ClosingFog.is_closing(director.elapsed if director else 0.0) else "The fog holds", "mist", UiTheme.MIST])
 	for storm: MistStorm in player.world.mist_storms:
 		if is_instance_valid(storm) and storm.hud_line != "":
-			chips.append([storm.hud_line, "storm", Color(0.85, 0.7, 1.0)])
+			chips.append([storm.hud_line, "storm", EffectText.COLORS["danger"]])
 	var tide := player.world.tide
 	var ll := player.world.last_light
 	if ll and not ll.lit:
@@ -1080,7 +1103,6 @@ func _draw_weapon(s: Vector2) -> void:
 		_text(extra, Vector2(r.position.x + 14.0 + name_w + 10.0, r.position.y + 21.0), HUD_SMALL, extra_col)
 
 
-var _path_art_useful := true
 var _haul_ready := true # a Harpooner has something in reach to Haul (looked at a few times a second)
 var _haul_looked := 0.0
 
@@ -1096,17 +1118,28 @@ func _draw_controls() -> void:
 		var hint := Vector2(_pad + JOY_R + 22, size.y - JOY_R - 48)
 		draw_arc(hint, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.2), 3.0)
 		draw_circle(hint, 36.0, Color(1, 1, 1, 0.12))
-	_path_art_useful = player.has_path_art() and player.path_art_has_use()
+	var art := player.art_def()
+	var path_art := player.path_art_def()
+	var art_follow := ProfessionCapstone.follow_up(player)
+	var path_follow := ProfessionCapstone.follow_up(player, true)
+	var path_ready := player.path_art_cd_left <= 0.0 or not path_follow.is_empty()
+	var path_useful := path_ready and not path_art.is_empty() and player.path_art_has_use()
+	var can_press := player.ability_input_allowed()
+	var art_left := 0.0 if player.spirit_left > 0.0 or not art_follow.is_empty() else player.art_cd_left
+	var art_cost := 0.0 if not art_follow.is_empty() else player.art_cost(art)
+	var art_useful: bool = not art.get("finale_action", false) or ProfessionCapstone.extra_available(player)
+	var unlinked := player.class_id == "cartographer" and CartographerKit.would_stand_alone(player)
 	if player.class_id == "harpooner" and Time.get_ticks_msec() * 0.001 - _haul_looked > 0.15:
 		_haul_looked = Time.get_ticks_msec() * 0.001
 		_haul_ready = HarpoonerKit.haul_target(player) != null
 	for id: String in _buttons:
-		if not _button_visible(id) or (player.dead and id != "pause" and id != "tree"):
+		var shown := not art.is_empty() if id == "art" else not path_art.is_empty() if id == "path_art" else _button_visible(id)
+		if not shown or (player.dead and id != "pause" and id != "tree"):
 			continue
 		var b: Dictionary = _buttons[id]
 		var pos: Vector2 = b["pos"]
 		var r: float = b["r"]
-		var held := _fingers.values().has(id)
+		var held := _fingers.values().has(id) or (id == "art" and player.aiming_art)
 		var rect := Rect2(pos - Vector2.ONE * r, Vector2.ONE * r * 2.0)
 		var tint := Color(1, 1, 1, 1)
 		match id:
@@ -1114,17 +1147,17 @@ func _draw_controls() -> void:
 			"take": tint = UiTheme.EMBER
 			"horse": tint = UiTheme.EMBER
 			"burst":
-				tint = UiTheme.MIST if player.burst_cd_left <= 0.0 and player.mana >= player.burst_cost() else Color(0.6, 0.6, 0.6)
+				tint = UiTheme.MIST if can_press and not player._is_moved_by_mist() and player.burst_cd_left <= 0.0 and player.mana >= player.burst_cost() else Color(0.6, 0.6, 0.6)
 			"path_art":
 				# Lit only when it would do something now: a Steal with nobody in reach stays grey.
-				tint = UiTheme.MIST if (player.path_art_cd_left <= 0.0 or not ProfessionCapstone.follow_up(player, true).is_empty()) and _path_art_useful else Color(0.6, 0.6, 0.6)
+				tint = UiTheme.MIST if can_press and path_useful else Color(0.6, 0.6, 0.6)
 			"art":
-				tint = UiTheme.MIST if not ProfessionCapstone.follow_up(player).is_empty() or (player.art_cd_left <= 0.0 and player.mana >= player.art_cost()) else Color(0.6, 0.6, 0.6)
+				tint = UiTheme.MIST if can_press and art_useful and art_left <= 0.0 and player.mana >= art_cost else Color(0.6, 0.6, 0.6)
 				if player.class_id == "harpooner" and not _haul_ready:
 					tint = Color(0.6, 0.6, 0.6)
 				if player.class_id == "ferryman" and not FerrymanKit.has_use(player):
 					tint = Color(0.6, 0.6, 0.6)
-				if player.class_id == "cartographer" and CartographerKit.would_stand_alone(player):
+				if can_press and unlinked and art_follow.is_empty():
 					# Planted here, the beacon would link to none of the others.
 					tint = UNLINKED if player.art_cd_left <= 0.0 else UNLINKED.darkened(0.35)
 			"zoom":
@@ -1139,7 +1172,7 @@ func _draw_controls() -> void:
 		if id == "tree" and player.points > 0:
 			_draw_points_call(pos, r)
 		draw_texture_rect(_glass, rect, false, tint)
-		var glyph := _button_glyph(id)
+		var glyph := player.art_glyph(art) if id == "art" else str(path_art.get("icon", "mist")) if id == "path_art" else _button_glyph(id)
 		var inset := r * 0.42
 		draw_texture_rect(Icons.glyph(glyph), rect.grow(-inset), false, Color.WHITE)
 		draw_texture_rect(_ring, rect, false, Color(1, 1, 1, 0.6) if not held else UiTheme.EMBER)
@@ -1151,7 +1184,7 @@ func _draw_controls() -> void:
 			_centered("Hold to drop", pos + Vector2(0, r + 14), HUD_SMALL, UiTheme.BONE)
 		if id == "take" and player.nearby_weapon:
 			_chip(player.nearby_weapon.display_name(), "grab", UiTheme.BONE, pos + Vector2(0, -r - 18 - CHIP_H), true)
-		if id == "art" and player.class_id == "cartographer" and CartographerKit.would_stand_alone(player):
+		if id == "art" and unlinked and art_follow.is_empty():
 			_centered("Too far to link", pos + Vector2(0, -r - 14), HUD_SMALL, UNLINKED.lightened(0.3))
 		elif id == "art" and player.class_id == "ferryman" and player.spec_id in ["tollkeeper", "psychopomp"]:
 			# What the Tollkeeper holds and what the Psychopomp has gathered, over the button.
@@ -1165,33 +1198,35 @@ func _draw_controls() -> void:
 				var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.009) * 0.35
 				draw_arc(pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
 			_centered("Haul" if _haul_ready or player.art_cd_left > 0.0 else "Nothing in reach", pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if _haul_ready or player.art_cd_left > 0.0 else UiTheme.ASH)
-		elif id == "art" and player.art_label() != "":
-			_centered(player.art_label(), pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE)
+		elif id == "art":
+			var word := player.art_label(art, art_follow)
+			if not art_useful and player.spec_id == "mechanic":
+				word = "Mount to throw"
+			_centered(word, pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if art_useful else UiTheme.ASH)
 		if id == "path_art":
-			var follow := ProfessionCapstone.follow_up(player, true)
-			var ready := player.path_art_cd_left <= 0.0 or not follow.is_empty()
-			if ready and _path_art_useful and player.spec_id == "thief":
+			if path_useful and can_press and player.spec_id == "thief":
 				# Someone is in reach: a ring of the class's colour says Steal will find them.
 				var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.009) * 0.35
 				draw_arc(pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
-			var word := str(player.path_art_def().get("name", "")) if follow.is_empty() else follow
-			if ready and not _path_art_useful:
-				word = "No one in reach"
-			_centered(word, pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if _path_art_useful or not ready else UiTheme.ASH)
-			if not ready:
-				var total := maxf(float(player.path_art_def().get("cd", 1.0)) * player.path_cd_scale(), 0.1)
+			var word := str(path_art.get("name", "")) if path_follow.is_empty() else path_follow
+			if path_ready and not path_useful:
+				if player.spec_id == "thief":
+					word = "No one in reach"
+				elif player.spec_id == "mechanic":
+					word = "Mount to throw"
+			_centered(word, pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if path_useful or not path_ready else UiTheme.ASH)
+			if not path_ready:
+				var total := maxf(player.art_cooldown(path_art, true), 0.1)
 				draw_arc(pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(player.path_art_cd_left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
 				_centered("%d" % ceili(player.path_art_cd_left), pos, HUD_TOAST - 2, Color.WHITE)
 		if id == "burst" or id == "art":
-			var left: float = player.burst_cd_left if id == "burst" else player.art_cd_left
-			if id == "art" and (player.spirit_left > 0.0 or not ProfessionCapstone.follow_up(player).is_empty()):
-				left = 0.0
-			var total: float = player.m("burst_cd") if id == "burst" else maxf(float(player.art_def().get("cd", 1.0)) * player.art_cd_scale(), 0.1)
+			var left: float = player.burst_cd_left if id == "burst" else art_left
 			if left > 0.0:
+				var total := player.m("burst_cd") if id == "burst" else maxf(player.art_cooldown(art), 0.1)
 				draw_arc(pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
 				_centered("%d" % ceili(left), pos, HUD_TOAST - 2, Color.WHITE)
-			var cost: float = player.burst_cost() if id == "burst" else player.art_cost()
-			if cost > 0.0 and (id != "art" or ProfessionCapstone.follow_up(player).is_empty()):
+			var cost := player.burst_cost() if id == "burst" else art_cost
+			if cost > 0.0:
 				_centered("%d" % int(cost), pos + Vector2(0, r + 12), HUD_SMALL, UiTheme.MIST)
 		if id == "tree":
 			# Always marked out from the other buttons, with the level under it.
@@ -1246,10 +1281,10 @@ func _draw_stance(s: Vector2) -> void:
 	draw_style_box(_backing, Rect2(at - Vector2(158, 26), Vector2(316, 74)))
 	Icons.draw(self, Rect2(at - Vector2(146, 19), Vector2(38, 38)), str(Player.STANCE_ICONS[player.stance]), tint)
 	_centered("%s stance" % str(Player.STANCE_NAMES[player.stance]), at + Vector2(14, 0), HUD_TEXT + 2, tint)
-	var detail: String = {"wind": "Speed / echo strikes", "stone": "Protection / knockback", "flame": "Burning strikes / exposed", "void": "Invisible / double damage"}[player.stance]
+	var detail: String = {"wind": "Speed / echo strikes", "stone": "Protection / knockback", "flame": "Burning strikes / more damage taken", "void": "Invisible / double damage"}[player.stance]
 	if player.stance_hits >= 3:
-		detail = "+15% damage / transition ready"
-	_centered(detail, at + Vector2(0, 27), HUD_SMALL, UiTheme.BONE)
+		detail = "+%d%% melee damage / transition ready" % roundi(AbilityNumbers.STANCE_MASTERY * 100.0)
+	_draw_effect_line(self, font, detail, at + Vector2(0, 27), HUD_SMALL, UiTheme.BONE, 4)
 	for i in 3:
 		draw_circle(at + Vector2(130 + i * 9, -17), 3.0, tint if player.stance_hits > i else UiTheme.ASH.darkened(0.5))
 	_centre_y = at.y + 52.0

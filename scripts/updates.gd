@@ -169,7 +169,13 @@ func _select_asset(release: Dictionary, tag: String, exact_name := "") -> bool:
 		var url := str(asset.get("browser_download_url", ""))
 		if asset_name != exact_name:
 			continue
-		if not url.begins_with(DOWNLOADS + tag + "/") or url.get_file() != asset_name or int(asset.get("size", 0)) <= 0:
+		if not url.begins_with(DOWNLOADS + tag + "/") or url.get_file() != asset_name:
+			continue
+		var size: Variant = asset.get("size", 0)
+		if (not size is int and not size is float) or not is_finite(float(size)):
+			continue
+		var bytes := int(size)
+		if bytes <= 0 or bytes != size:
 			continue
 		var digest: Variant = asset.get("digest")
 		var checksum := ""
@@ -180,7 +186,7 @@ func _select_asset(release: Dictionary, tag: String, exact_name := "") -> bool:
 			if checksum.length() != 64 or not checksum.is_valid_hex_number():
 				continue
 		apk_url = url
-		apk_size = int(asset["size"])
+		apk_size = bytes
 		apk_digest = checksum
 		latest = tag if Game.is_dev_build() else tag.trim_prefix("v")
 		page = "https://github.com/Polaryti/botti-last-stand/releases/tag/" + tag

@@ -1,6 +1,6 @@
 # Botti's Last Stand
 
-**0.23.2 — Archipelagos of the Forgotten Gods** gives all 44 professions a true finale at level 10, one steady level curve in every mode, credit for helping in co-op, and clearer combat pacing, after 0.23.1 brought the Thalys siege and Pelagros. Read the [release notes](CHANGELOG.md).
+**0.23.3 — Archipelagos of the Forgotten Gods** improves class descriptions and status indicators, gives overlapping level-10 abilities separate controls, and fixes co-op damage credit and performance in crowded fights. Read the [release notes](CHANGELOG.md).
 
 A first-person, low-poly medieval zombie survival game built with **Godot 4.7.2**, designed for landscape play on Android phones. Fight through a ten-minute night, defend a fort, or compete with friends while the undead hunt everyone. Touch controls support moving, looking and attacking at the same time; keyboard and mouse are available for desktop development.
 

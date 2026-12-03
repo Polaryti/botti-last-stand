@@ -687,7 +687,11 @@ func _enemies_within(radius: float) -> int:
 
 ## A Bandit bot: Into the Shadows when hurt or closing in, and its path's ability on the second button.
 func _bandit_skills(p: Player, has_target: bool, dist: float) -> void:
-	if p._cast_kind != "":
+	if not p.ability_input_allowed():
+		return
+	if has_target and dist < 12.0 and not ProfessionCapstone.follow_up(p, true).is_empty():
+		_face(_target_point(), false)
+		p.use_path_art()
 		return
 	var low := p.hp < p.max_hp() * 0.4
 	var near := _enemies_within(4.5)
@@ -834,6 +838,14 @@ func _use_skills() -> void:
 	if p.class_id == "ascendant":
 		_ascendant_skills(p, has_target, dist)
 		return
+	if p.ability_input_allowed() and ProfessionCapstone.on_extra_button(p):
+		if not ProfessionCapstone.follow_up(p, true).is_empty():
+			p.use_path_art()
+			return
+		if has_target and p.art_cd_left > 0.0 and p.path_art_cd_left <= 0.0 and _can_use_extra_finale(p, dist):
+			_face(_target_point(), false)
+			p.use_path_art()
+			return
 	if not p.has_art() or p.art_cd_left > 0.0 or p._cast_kind != "" or p.aiming_art:
 		return
 	if p.spirit_left > 0.0:
@@ -944,6 +956,19 @@ func _use_skills() -> void:
 		_:
 			if has_target and dist < 12.0:
 				p.use_art()
+
+
+## Use the finale between casts of the equipped upgrade when there is a suitable fight.
+func _can_use_extra_finale(p: Player, dist: float) -> bool:
+	match p.spec_id:
+		"duelist": return dist < 8.0
+		"trapper": return dist > 5.0 and dist < 10.0
+		"mechanic": return p.is_riding() and dist < 11.0
+		"necromancer": return dist < 8.0 and ProfessionCapstone.owned_allies(p, "skeleton").size() >= int(ProfessionCapstone.tune(p, "minimum"))
+		"elementalist": return dist < 18.0 and not p.capstone.get("charged", false)
+		"pestilence": return dist < 14.0 and _target is Zombie and (_target as Zombie).poison_left > 0.0
+		"rat_king": return p.hp < p.max_hp() * 0.55
+	return false
 
 
 ## A friend close by who is badly hurt, for an Apothecary's tonic.

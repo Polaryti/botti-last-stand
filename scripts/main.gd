@@ -112,7 +112,8 @@ func _fill(c: Control) -> void:
 ## models are read in the background as the menu first appears and kept, and one is drawn once out of
 ## sight a moment later, while nothing else is happening.
 func _warm_up() -> void:
-	if _warmed:
+	# A headless run has nothing to warm. Its dummy renderer can race with the threaded GLB loads.
+	if _warmed or DisplayServer.get_name() == "headless":
 		return
 	_warmed = true
 	var paths := PackedStringArray()
@@ -1007,9 +1008,7 @@ func _fill_class_detail(detail: VBoxContainer, id: String, mode: int, in_store :
 	prose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prose.add_theme_constant_override("separation", 12)
 	scroll.add_child(prose)
-	var desc := _body(ClassPresentation.description(id), UiTheme.FS_LEAD)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prose.add_child(desc)
+	prose.add_child(EffectText.label(ClassPresentation.description(id), UiTheme.FS_LEAD))
 	for spec: Dictionary in AbilityData.tree(id)["specs"]:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 12)
@@ -1022,9 +1021,8 @@ func _fill_class_detail(detail: VBoxContainer, id: String, mode: int, in_store :
 		spec_name.custom_minimum_size.x = 190
 		spec_name.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(spec_name)
-		var spec_desc := _soft(ClassPresentation.profession(spec) + ("" if Game.owns_spec(spec) else "\n" + Game.spec_earn_text(spec)), UiTheme.FS_BODY)
+		var spec_desc := EffectText.label(ClassPresentation.profession(spec) + ("" if Game.owns_spec(spec) else "\n" + Game.spec_earn_text(spec)), UiTheme.FS_BODY, UiTheme.ASH)
 		spec_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		spec_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.add_child(spec_desc)
 	if id == "ranger" and not in_store and ShopDefs.PETS.any(func(p: String) -> bool: return Game.owns_item(p)):
 		var pets := HBoxContainer.new()
@@ -1304,9 +1302,7 @@ func _fill_item_detail(detail: VBoxContainer, id: String, from_mode: int) -> voi
 	owner_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	owner_row.add_child(owner_words)
 	words.add_child(owner_row)
-	var desc := _body(d["desc"], UiTheme.FS_BODY)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_child(desc)
+	words.add_child(EffectText.label(d["desc"], UiTheme.FS_BODY))
 	if Game.owns_item(id):
 		var have := _body("You own this. Switch it On or Off in the Armory, under Map Upgrades." if d.has("map") else "You own this. Find it in the Armory.", UiTheme.FS_LEAD)
 		have.add_theme_color_override("font_color", UiTheme.MOSS)
@@ -1462,7 +1458,7 @@ func _fill_armory_maps(detail: VBoxContainer) -> void:
 			head.add_child(go)
 		var levels: Array = d.get("levels", [])
 		for i in levels.size():
-			block.add_child(_soft("Level %d: %s" % [i + 1, levels[i]], UiTheme.FS_SMALL))
+			block.add_child(EffectText.label("Level %d: %s" % [i + 1, levels[i]], UiTheme.FS_SMALL, UiTheme.ASH))
 		if Game.owns_item(id):
 			var item := id
 			var knob := _toggle("Bring it to my matches", func() -> bool: return Game.item_active(item), func(on: bool) -> void: Game.set_item_on(item, on))
@@ -1495,7 +1491,7 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 	var title := _body(ClassDefs.ALL[id]["name"], UiTheme.FS_HEAD)
 	title.add_theme_font_override("font", UiTheme.title_font())
 	words.add_child(title)
-	words.add_child(_body(ClassPresentation.COPY[id][0], UiTheme.FS_BODY))
+	words.add_child(EffectText.label(ClassPresentation.description(id), UiTheme.FS_BODY))
 	if looks_tab:
 		_armory_tabs(detail, id)
 		detail.add_child(_appearance(id))
@@ -1519,16 +1515,24 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 	var items := ShopDefs.for_class(id)
 	for spec: Dictionary in tree["specs"]:
 		# Each path keeps its Class Upgrades close under its own words, apart from the next path.
+		var section := HBoxContainer.new()
+		section.name = "Profession_" + str(spec["id"])
+		section.add_theme_constant_override("separation", 12)
+		content.add_child(section)
+		var emblem := IconView.new(spec["entry"]["icon"], ClassDefs.color(id), 58.0)
+		emblem.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		section.add_child(emblem)
 		var block := VBoxContainer.new()
+		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		block.add_theme_constant_override("separation", 6)
-		content.add_child(block)
+		section.add_child(block)
 		block.add_child(_body(spec["name"], UiTheme.FS_HEAD))
-		block.add_child(_body(ClassPresentation.profession(spec), UiTheme.FS_BODY))
+		block.add_child(EffectText.label(ClassPresentation.profession(spec), UiTheme.FS_BODY))
 		if not Game.owns_spec(spec):
 			block.add_child(_soft(Game.spec_earn_text(spec), UiTheme.FS_SMALL))
 		var upgrades := items.filter(func(item: String) -> bool: return ShopDefs.ITEMS[item]["spec"] == spec["id"])
 		if not upgrades.is_empty():
-			block.add_child(_armory_spec_row(id, spec["id"], upgrades))
+			block.add_child(_armory_profession_upgrades(id, upgrades))
 		else:
 			block.add_child(_soft("No Class Upgrades available for this profession.", UiTheme.FS_SMALL))
 	_wrap_labels(detail)
@@ -1728,24 +1732,17 @@ static func _look_worn(class_id: String, look: String) -> bool:
 	return true
 
 
-## One specialization: its emblem and name, and what you have for it.
-func _armory_spec_row(class_id: String, spec: String, items: Array) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	var emblem := IconView.new("spec_%s" % spec, ClassDefs.color(class_id), 58.0)
-	emblem.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(emblem)
+## The upgrades available to one profession.
+func _armory_profession_upgrades(class_id: String, items: Array) -> Control:
 	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 4)
-	row.add_child(column)
 	column.add_child(_body("Class Upgrades", UiTheme.FS_BODY))
 	if ShopDefs.ITEMS[items[0]].get("pet", false):
 		column.add_child(_pet_row())
-		return row
-	for item: String in items:
-		column.add_child(_item_switch(class_id, item))
-	return row
+	else:
+		for item: String in items:
+			column.add_child(_item_switch(class_id, item))
+	return column
 
 
 ## One item's name and what it does, with Equipped / Not equipped when you own it, or the way to the
@@ -1760,9 +1757,7 @@ func _item_switch(class_id: String, item: String) -> Control:
 	var name_label := _soft(d["name"], UiTheme.FS_BODY)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(name_label)
-	var description := _soft(d["desc"], UiTheme.FS_SMALL)
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(description)
+	column.add_child(EffectText.label(d["desc"], UiTheme.FS_SMALL, UiTheme.ASH))
 	if Game.item_locked(item):
 		# The class first: the Store's page for it, and back here after (or, earned, how to earn it).
 		line.add_child(_unlock_class_button(class_id, func() -> void: show_armory(class_id), Vector2(190, UiTheme.BTN_SHORT)))
@@ -1985,9 +1980,8 @@ func _loading_screen() -> Control:
 	var hints: Array = place.get("tips", []).duplicate()
 	if where in ["village", "fort", ""]:
 		hints.append_array(TIPS)
-	var tip := _label(str(hints[randi() % hints.size()]), UiTheme.FS_BODY, UiTheme.ASH)
+	var tip := EffectText.label(str(hints[randi() % hints.size()]), UiTheme.FS_BODY, UiTheme.ASH)
 	tip.name = "Tip"
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size.x = 760
 	words.add_child(tip)
 	row.add_child(_expand())

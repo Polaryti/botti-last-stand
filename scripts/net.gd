@@ -1508,12 +1508,12 @@ func _z_effect(net_id: int, what: int, a: float, b: float) -> void:
 	if z == null or not z.is_alive():
 		return
 	z.effect_owner = multiplayer.get_remote_sender_id()
-	if what in [Zombie.Effect.DOT, Zombie.Effect.BLEED, Zombie.Effect.IGNITE]:
-		z.last_hitter = z.effect_owner
 	match what:
 		Zombie.Effect.STUN: z.stun(a)
 		Zombie.Effect.SLOW: z.slow(a)
-		Zombie.Effect.IGNITE: z.ignite(a)
+		Zombie.Effect.IGNITE:
+			# The host has no copy of a guest's chosen skills. Scorch is the strongest burn upgrade.
+			z.ignite(a, clampf(b, 1.0, 2.0) if is_finite(b) else 1.0)
 		Zombie.Effect.MARK: z.mark(a, b)
 		Zombie.Effect.DOT: z.add_dot(a, b)
 		Zombie.Effect.BLEED: z.add_dot(a, b, true)
@@ -2270,8 +2270,11 @@ func _gore(at: Vector3, col: Color) -> void:
 		world.fx_gore(at, col)
 
 
-func banner(text: String, seconds: float) -> void:
-	_banner.rpc(text, seconds)
+func banner(text: String, seconds: float, peer := 0) -> void:
+	if peer == 0:
+		_banner.rpc(text, seconds)
+	elif peer != my_id() and roster.has(peer) and not is_bot(peer):
+		_banner.rpc_id(peer, text, seconds)
 
 
 @rpc("authority", "reliable")
@@ -2615,6 +2618,12 @@ func watching_name() -> String:
 ## The host awards support separately from kill score and match XP.
 func credit_support(kind: int, by: int, for_peer: int) -> void:
 	if not is_host() or pvp() or not in_game or by == for_peer or not roster.has(by) or not roster.has(for_peer):
+		return
+	if kind == Support.INTERRUPT:
+		if by == my_id() or is_bot(by):
+			_support_credit(kind, by, for_peer)
+		else:
+			_support_credit.rpc_id(by, kind, by, for_peer)
 		return
 	_support_credit.rpc(kind, by, for_peer)
 

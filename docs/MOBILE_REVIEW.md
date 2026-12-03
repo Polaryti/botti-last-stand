@@ -68,6 +68,18 @@ its five empty village viewpoints at high quality, and 351 draw calls / 138,358 
 23-enemy crowd. These are post-change measurements on Mesa llvmpipe, not Android/iOS timings
 or a controlled before/after frame-time comparison.
 
+At a count of 96 enemies with eight spacing queries per simulated physics tick, the former full
+scan took 0.259 ms per tick and the current search took 0.162 ms. With 144 enemies and twelve
+queries, the same test measured 0.604 ms and 0.264 ms. Both totals include index rebuilds and
+produced matching spacing results for the test positions. Godot 4.7.2, desktop headless CPU
+microbenchmark, stationary test bodies, 1,920 ticks per implementation and enemy count.
+The indexed path starts at 64 bodies in the world list. Smaller groups use the direct scan.
+
+Each attack warning now stores 81 unique vertices rather than 384 duplicated vertices. It keeps
+128 triangles and the same terrain samples. Auto’s High-to-Medium transition switches off
+directional shadows in the current world, along with updating render scale and bloom. Phone frame rates
+and thermal behaviour require separate device measurements.
+
 ## Build and test maintenance
 
 `Validate game` runs on pull requests as well as `main`, with read-only repository permissions.

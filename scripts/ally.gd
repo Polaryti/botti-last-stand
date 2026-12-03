@@ -213,6 +213,8 @@ func activate(seconds: float) -> void:
 
 
 func deactivate() -> void:
+	if kind == "rat":
+		_drop_rat_cargo()
 	visible = false
 	collision_layer = 0
 	process_mode = Node.PROCESS_MODE_DISABLED
@@ -952,23 +954,18 @@ func _equip_retinue() -> void:
 func _fetch(delta: float) -> void:
 	var owner_player := _master()
 	fetch_left -= delta
-	if owner_player == null or owner_player.dead or fetch_left <= 0.0:
+	if owner_player == null or owner_player.dead or fetch_left <= 0.0 or not is_instance_valid(fetch_item) or fetch_item.is_queued_for_deletion():
 		_drop_rat_cargo()
 		return
 	var there := owner_player.global_position if fetching_back else fetch_origin
 	var flat := (there - global_position).slide(Vector3.UP)
 	if flat.length_squared() < (1.45 if fetching_back else 0.75):
 		if fetching_back:
-			if is_instance_valid(fetch_item):
-				fetch_item.remove_meta("rat_fetch")
-				if fetch_item.kind == Pickup.Kind.FOOD:
-					owner_player.heal(float(PowerDefs.FOODS.get(fetch_item.item_id, {}).get("heal", 18.0)))
-				else:
-					owner_player.add_arrows(12)
-				world.remove_pickup(fetch_item)
-			fetch_item = null
-			fetching_back = false
-			owner_player.sfx("pickup", -4.0)
+			if world.collect_supply(owner_player, fetch_item):
+				fetch_item = null
+				fetching_back = false
+			else:
+				_drop_rat_cargo()
 		else:
 			fetching_back = true
 			CapstoneLook.emit(owner_player, "coins", global_position, global_position + Vector3.UP * 0.7)
@@ -983,7 +980,7 @@ func _fetch(delta: float) -> void:
 
 
 func _drop_rat_cargo() -> void:
-	if is_instance_valid(fetch_item):
+	if is_instance_valid(fetch_item) and not fetch_item.is_queued_for_deletion():
 		fetch_item.global_position = fetch_origin
 		fetch_item.remove_meta("rat_fetch")
 	fetch_item = null

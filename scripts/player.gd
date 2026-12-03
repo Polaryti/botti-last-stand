@@ -556,33 +556,46 @@ func has_flag(f: String) -> bool:
 ## What helps you right now, for the HUD's row of effects, besides powers and familiars: timed buffs
 ## from your own skills or from someone else (a Commander's rally), a Shield Dome over you, and a
 ## Guardian's cover while you stand near one. Each is {icon, color, left (-1 if it has no end), stacks}.
-const _BUFF_ICONS := {"speed": "boot+up", "melee_damage": "sword+up", "ranged_damage": "arrow+up", "spell_damage": "staff+up",
-	"melee_rate": "hand+clock", "ranged_rate": "arrow+clock", "damage_taken": "shield+up", "horse_speed": "horse+up", "regen": "lotus+clock"}
-
 func status_effects() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if dead:
+		return out
+	var class_color := ClassDefs.color(class_id)
 	for entry: Dictionary in StatusCatalog.TIMED:
-		var remaining := float(get(entry["field"]))
-		if remaining > 0 and remaining < 900 and entry["field"] == "friend_heal_left":
-			out.append({"icon": entry["icon"], "color": UiTheme.MOSS, "left": -1.0, "stacks": 1}) # for as long as it goes on: no count
-		elif remaining > 0 and remaining < 900:
-			var icon: String = ("status_frozen" if is_iced else "status_stunned") if entry["field"] == "frozen_left" else mount_kind() if entry["field"] == "riding_left" else entry["icon"]
-			out.append({"icon": icon, "color": UiTheme.BLOOD if entry["field"] in ["burn_time", "poison_left", "bleed_left", "frozen_left", "slowed_left", "night_blind_left"] else ClassDefs.color(class_id), "left": remaining, "stacks": 1})
-	for key: String in _buffs:
-		# Last Command raises melee, ranged and spell damage together: one icon says it.
-		if key in ["command_ranged", "command_spell", "shrine_bear_ranged_damage", "shrine_bear_spell_damage", "blood_guard"]:
+		var field: String = entry["field"]
+		var remaining := float(get(field))
+		if remaining <= 0.0 or remaining >= 900.0:
 			continue
+		var state := StatusCatalog.STUNNED if field == "frozen_left" and not is_iced else entry
+		if field == "riding_left" and ride_behind != 0:
+			continue
+		var icon := mount_kind() if field == "riding_left" else str(state["icon"])
+		out.append({"icon": icon, "color": StatusCatalog.color(state, class_color),
+			"left": -1.0 if state.get("no_timer", false) else remaining, "stacks": 1})
+	if ride_behind != 0:
+		out.append({"icon": ride_kind(), "color": EffectText.COLORS["speed"], "left": -1.0, "stacks": 1})
+	for key: String in _buffs:
 		var b: Dictionary = _buffs[key]
-		var from_command := key.begins_with("command_")
-		var buff_icon: String = {"blood_water": "drop+up", "lifeline": "boot+rope", "changed": "elixir"}.get(key, _BUFF_ICONS.get(b["stat"], "star+up"))
-		if b["stat"] == "horse_speed":
-			buff_icon = mount_kind() + "+up"
-		out.append({"icon": buff_icon, "color": ClassDefs.color("commander") if from_command else ClassDefs.color(class_id),
-			"left": float(b["left"]), "stacks": int(b["stacks"])})
+		var stat: String = b["stat"]
+		# Each of these sources raises all damage types together. Represent it once.
+		var all_damage := key.begins_with("shrine_bear_") or key.begins_with("god_ilyria_") or key.begins_with("flask_") or key.begins_with("stars_")
+		if (all_damage and stat in ["ranged_damage", "spell_damage"] and _buffs.has(key.trim_suffix(stat) + "melee_damage")) or key in ["command_ranged", "command_spell", "night_damage_ranged", "blood_guard"]:
+			continue
+		var look: Array = StatusCatalog.STATS.get(stat, ["star+up", ""])
+		var icon := str(look[0])
+		var color: Color = EffectText.COLORS.get(look[1], class_color)
+		if stat == "horse_speed":
+			icon = mount_kind() + "+up"
+		if (float(b["val"]) > 0.0 if stat == "damage_taken" else float(b["val"]) < 0.0):
+			icon = "shield+skull" if stat == "damage_taken" else "status_slowed" if stat in ["speed", "horse_speed"] else icon.get_slice("+", 0)
+			color = EffectText.COLORS["danger"]
+		icon = {"blood_water": "drop+up", "lifeline": "boot+rope", "changed": "elixir"}.get(key, icon)
+		var maintained := key == "beacon_speed" or key.begins_with("stars_") or key.begins_with("night_")
+		out.append({"icon": icon, "color": color, "left": -1.0 if maintained else float(b["left"]), "stacks": int(b["stacks"])})
 	var storm: MistStorm = world.storm_at(global_position) if world else null
 	if storm:
 		var remaining := storm.warning - storm.elapsed if storm.elapsed < storm.warning else (-1.0 if storm.finale else maxf(0, storm.warning + storm.duration - storm.elapsed))
-		out.append({"icon": "mist+clock", "color": Color(0.7, 0.4, 0.95), "left": remaining, "stacks": 1})
+		out.append({"icon": "storm", "color": EffectText.COLORS["danger"], "left": remaining, "stacks": 1})
 	if world and has_flag("falling_star"):
 		# The Star Reader's Falling Star: when the next one comes down.
 		var found: Variant = world.surveys.get(net_id())
@@ -590,7 +603,7 @@ func status_effects() -> Array[Dictionary]:
 		if fall >= 0.0:
 			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1})
 	if world and not is_bot() and world.best_cover(global_position) != null:
-		out.append({"icon": "shield_rect+heart", "color": ClassDefs.color("heavy"), "left": -1.0, "stacks": 1})
+		out.append({"icon": "shield_rect+heart", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
 	return out
 
 
@@ -979,8 +992,10 @@ func note_support(kind: int, other: String) -> void:
 	if kind < 0 or kind >= support_counts.size():
 		return
 	support_counts[kind] += 1
-	var verbs := ["Assisted %s’s kill", "Interrupted an attack on %s", "Saved %s"]
-	show_support(verbs[kind] % other)
+	match kind:
+		Net.Support.ASSIST: show_support("Assisted %s’s kill" % other)
+		Net.Support.INTERRUPT: show_support("You interrupted an attack")
+		Net.Support.SAVE: show_support("Saved %s" % other)
 
 
 func say(text: String) -> void:
@@ -1631,7 +1646,7 @@ func royal_jelly() -> void:
 	unbroken_cd = 0.0
 	for stat: String in ["melee_rate", "spell_rate"]:
 		_buffs["royal_jelly_" + stat] = {"stat": stat, "val": PowerDefs.JELLY_RATE, "left": PowerDefs.JELLY_TIME, "stacks": 1}
-	say("Royal Jelly: all your strength back, and quicker hands for %d s" % int(PowerDefs.JELLY_TIME))
+	say("Royal Jelly: heal, refill mana and attack faster for %d s" % int(PowerDefs.JELLY_TIME))
 	sfx("level", -2.0)
 
 
@@ -1649,10 +1664,10 @@ const GOD_HEAL := 30.0 # Thaleon's, at once
 static func god_gift(god: int) -> String:
 	var secs := int(BLESSING_TIME["god_%d" % god])
 	match god:
-		1: return "heals %d at once, then %d health a second for %d s" % [int(GOD_HEAL), int(GOD_REGEN), secs]
-		2: return "%d%% harder blows and shots for %d s" % [roundi(GOD_DAMAGE * 100.0), secs]
-		3: return "%d%% faster and %d%% less harm taken for %d s" % [roundi(GOD_SPEED * 100.0), roundi(-GOD_GUARD * 100.0), secs]
-		4: return "%d%% harder shots for %d s" % [roundi(GOD_AIM * 100.0), secs]
+		1: return "healing: %d now, then %d health/s for %d s" % [int(GOD_HEAL), int(GOD_REGEN), secs]
+		2: return "+%d%% damage for %d s" % [roundi(GOD_DAMAGE * 100.0), secs]
+		3: return "+%d%% speed and %d%% less damage for %d s" % [roundi(GOD_SPEED * 100.0), roundi(-GOD_GUARD * 100.0), secs]
+		4: return "+%d%% ranged damage for %d s" % [roundi(GOD_AIM * 100.0), secs]
 	return ""
 func bless(blessing: String) -> void:
 	var secs: float = BLESSING_TIME.get(blessing, 20.0)
@@ -1718,6 +1733,7 @@ func respawn(at: Vector3) -> void:
 	changed_left = 0.0
 	_buffs.erase("changed")
 	_rift_targets.clear()
+	cancel_art_aim()
 	_cast_kind = ""
 	ride_behind = 0
 	passenger = 0
@@ -2882,12 +2898,12 @@ func _tick_ability_timers(delta: float) -> void:
 
 # --- The Revenant ------------------------------------------------------------
 
-## The second ability of a path. Most belong to the Revenant, one to the Guardian.
+## The main ability button, including an equipped Class Upgrade.
 func has_art() -> bool:
 	return not art_def().is_empty()
 
 
-## A second ability button, for a class whose path adds an ability beside its own (the Bandit's).
+## The second button holds an innate path ability or a finale beside an equipped upgrade.
 func has_path_art() -> bool:
 	return not path_art_def().is_empty()
 
@@ -2897,6 +2913,8 @@ func path_art_def() -> Dictionary:
 		return BanditKit.path_art(self)
 	if class_id == "harpooner":
 		return HarpoonerKit.path_art(self)
+	if ProfessionCapstone.on_extra_button(self):
+		return ProfessionCapstone.added_art(self)
 	return {}
 
 
@@ -2921,16 +2939,25 @@ func path_art_has_use() -> bool:
 		return true
 	if spec_id == "thief":
 		return BanditKit.steal_target(self) != null
-	return true
+	return ProfessionCapstone.extra_available(self)
+
+
+func ability_input_allowed() -> bool:
+	return not dead and frozen_left <= 0.0 and _cast_kind.is_empty()
 
 
 func use_path_art() -> void:
+	if not ability_input_allowed():
+		return
 	if ProfessionCapstone.press(self, true):
 		return
 	var d := path_art_def()
-	if d.is_empty() or _cast_kind != "" or _is_moved_by_mist() or path_art_cd_left > 0.0 or frozen_left > 0.0 or spirit_left > 0.0:
+	if d.is_empty() or d.get("finale_action", false) or _is_moved_by_mist() or path_art_cd_left > 0.0 or spirit_left > 0.0:
 		return
-	path_art_cd_left = maxf(0.5, float(d["cd"]) * path_cd_scale())
+	if spec_id == "thief" and not path_art_has_use():
+		say("No one in reach")
+		return
+	path_art_cd_left = art_cooldown(d, true)
 	_cast_kind = class_id + "_path"
 	_cast_left = float(d["cast"])
 	_cast_anim(str(d.get("anim", "")))
@@ -2961,10 +2988,17 @@ func art_def() -> Dictionary:
 		return WorldLight.ARTS["stance"]
 	if class_id == "monk" and spec_id == "":
 		return WorldLight.ARTS["ki_blast"]
-	var item := ShopDefs.art_item(spec_id)
-	if item != "" and _item_on(item):
+	var item := active_art_item()
+	if item != "":
 		return ShopDefs.ITEMS[item]["art"]
-	return WorldLight.ARTS.get(spec_id, ProfessionCapstone.added_art(self))
+	if WorldLight.ARTS.has(spec_id):
+		return WorldLight.ARTS[spec_id]
+	return ProfessionCapstone.added_art(self)
+
+
+func active_art_item() -> String:
+	var item := ShopDefs.art_item(spec_id)
+	return item if item != "" and _item_on(item) else ""
 
 
 func has_item(id: String) -> bool:
@@ -2995,29 +3029,52 @@ func art_is_held() -> bool:
 	return ProfessionCapstone.follow_up(self).is_empty() and art_def().get("hold", false)
 
 
-func art_aim() -> void:
-	if art_cd_left > 0.0 or _cast_kind != "":
-		return
+func press_art_button() -> bool:
+	if art_is_held():
+		return art_aim()
+	use_art()
+	return false
+
+
+func art_aim() -> bool:
+	if aiming_art or not ability_input_allowed() or _is_moved_by_mist() or art_cd_left > 0.0:
+		return false
 	aiming_art = true
+	_update_rain_aim()
+	return true
 
 
 func art_release() -> void:
 	if not aiming_art:
 		return
-	aiming_art = false
-	if bot_peer == 0:
-		world.show_aim(Vector3.ZERO, 0.0)
-	use_art()
+	var target := _rain_spot
+	cancel_art_aim()
+	use_art(target)
+
+
+func cancel_art_aim() -> void:
+	if aiming_art:
+		aiming_art = false
+		if bot_peer == 0:
+			world.show_aim(Vector3.ZERO, 0.0)
 
 
 func _tick_art_aim() -> void:
 	if not aiming_art:
 		return
-	if dead or _cast_kind != "":
-		aiming_art = false
-		if bot_peer == 0:
-			world.show_aim(Vector3.ZERO, 0.0)
+	if not ability_input_allowed() or _is_moved_by_mist():
+		cancel_art_aim()
 		return
+	_update_rain_aim()
+
+
+func _update_rain_aim() -> void:
+	_rain_spot = _rain_aim_point()
+	if bot_peer == 0:
+		world.show_aim(_rain_spot, RAIN_RADIUS)
+
+
+func _rain_aim_point() -> Vector3:
 	var from := camera.global_position
 	var dir := -camera.global_basis.z
 	var reach := RAIN_REACH
@@ -3025,9 +3082,7 @@ func _tick_art_aim() -> void:
 		reach = minf(RAIN_REACH, (from.y - world.ground_at(from)) / -dir.y)
 	var spot := from + dir * reach
 	spot.y = world.ground_at(spot)
-	_rain_spot = spot
-	if bot_peer == 0:
-		world.show_aim(spot, RAIN_RADIUS)
+	return spot
 
 
 func _rain_tick(delta: float) -> void:
@@ -3051,16 +3106,20 @@ func _rain_tick(delta: float) -> void:
 
 
 ## The picture on the ability's button. For an Inventor, that is what will come out next.
-func art_glyph() -> String:
+func art_glyph(definition: Dictionary = {}) -> String:
+	if definition.is_empty():
+		definition = art_def()
 	if class_id == "adept":
 		return "moon" if _void_is_ready() else str(STANCE_ICONS.get(stance, "wind"))
 	if spec_id == "inventor" and _next_invention != "":
 		return WorldLight.INVENTIONS[_next_invention]["icon"]
-	return str(art_def().get("icon", "mist"))
+	return str(definition.get("icon", "mist"))
 
 
-func art_label() -> String:
-	var follow := ProfessionCapstone.follow_up(self)
+func art_label(definition: Dictionary = {}, follow := "") -> String:
+	if definition.is_empty():
+		definition = art_def()
+		follow = ProfessionCapstone.follow_up(self)
 	if not follow.is_empty():
 		return follow
 	if spec_id == "guardian" and has_item("oathkeeper"):
@@ -3077,27 +3136,41 @@ func art_label() -> String:
 		return "%d of %d" % [trap_charges, traps_carried()]
 	if has_item("shadow_shroud"):
 		return "%d of %d" % [shadow_kills, SHROUD_KILLS]
-	return ""
+	return definition.get("name", "")
 
 
 func burst_cost() -> float:
 	return m("burst_cost")
 
 
-func art_cost() -> float:
+func art_cost(definition: Dictionary = {}) -> float:
 	if spirit_left > 0.0 or (has_flag("unmoved") and stone_skin >= SKIN_UNMOVED - 0.001):
 		return 0.0
-	return float(art_def().get("cost", 0.0)) * m("art_cost")
+	if definition.is_empty():
+		definition = art_def()
+	return float(definition.get("cost", 0.0)) * m("art_cost")
+
+
+func art_cooldown(definition: Dictionary, path := false) -> float:
+	var seconds := float(definition.get("cd", 0.0))
+	if definition.get("finale_action", false):
+		return seconds
+	var scale := path_cd_scale() if path else art_cd_scale()
+	return maxf(3.5 if class_id == "adept" else 0.5, seconds * scale)
 
 
 ## What the bar is full of, for "Not enough...".
 func _art_fuel() -> String:
-	return "Ki" if class_def().get("ki", false) else "tide" if class_id == "tidecaller" else "mist"
+	if class_def().get("ki", false):
+		return "Ki"
+	if class_id == "tidecaller":
+		return "tide"
+	return "mist" if has_burst() else "mana"
 
 
 ## Mist Burst: gather the mist for a moment, then let it go.
 func use_burst() -> void:
-	if not has_burst() or _cast_kind != "" or _is_moved_by_mist() or frozen_left > 0.0:
+	if not has_burst() or not ability_input_allowed() or aiming_art or _is_moved_by_mist():
 		return
 	if burst_cd_left > 0.0:
 		return
@@ -3112,17 +3185,26 @@ func use_burst() -> void:
 	sfx("spell", -3.0, 0.55)
 
 
-## The second ability, from the chosen path.
-func use_art() -> void:
+const CLASS_ART_CAST := {
+	"commander": "command", "bandit": "bandit", "cartographer": "cartographer", "harpooner": "harpooner",
+	"tidecaller": "tidecaller", "ferryman": "ferryman", "ascendant": "ascendant", "adept": "stance",
+}
+
+
+## Start the main ability or use its active follow-up.
+func use_art(held_target := Vector3.INF) -> void:
+	if not ability_input_allowed() or aiming_art:
+		return
 	if ProfessionCapstone.press(self):
 		return
 	if spirit_left > 0.0:
 		_come_back()
 		return
 	var d := art_def()
-	if d.is_empty() or _cast_kind != "" or _is_moved_by_mist() or art_cd_left > 0.0 or frozen_left > 0.0:
+	if d.is_empty() or d.get("finale_action", false) or _is_moved_by_mist() or art_cd_left > 0.0:
 		return
-	if mana < art_cost():
+	var cost := art_cost(d)
+	if mana < cost:
 		say("Not enough %s" % _art_fuel())
 		return
 	if spec_id == "rift" and _rift_candidates().is_empty():
@@ -3134,19 +3216,22 @@ func use_art() -> void:
 	if has_item("shadow_shroud") and shadow_kills < SHROUD_KILLS:
 		say("%d more kills" % (SHROUD_KILLS - shadow_kills))
 		return
+	if (class_id == "bandit" or has_item("shadow_shroud")) and not can_vanish():
+		say("Can't vanish for %d s" % ceili(invis_lockout))
+		return
 	if has_item("rain_of_arrows"):
 		if arrows < RAIN_ARROWS:
 			say("Needs %d arrows" % RAIN_ARROWS)
 			return
 		arrows -= RAIN_ARROWS
+		_rain_spot = _rain_aim_point() if held_target == Vector3.INF else held_target
 		_rain_wait = 0.0
 	if class_id == "commander" and spec_id == "gunner" and has_flag("last_command") and not command_target_ready:
 		command_target_requested.emit()
 		return
-	mana -= art_cost()
-	# The Bandit's paths sharpen their own ability (on the second button), not Into the Shadows.
-	art_cd_left = maxf(3.5 if class_id == "adept" else 0.5, float(d["cd"]) * art_cd_scale())
-	_cast_kind = "command" if class_id == "commander" else "bandit" if class_id == "bandit" else "cartographer" if class_id == "cartographer" else "harpooner" if class_id == "harpooner" else "tidecaller" if class_id == "tidecaller" else "ferryman" if class_id == "ferryman" else "ascendant" if class_id == "ascendant" else "stance" if class_id == "adept" else "ki_blast" if d == WorldLight.ARTS["ki_blast"] else spec_id
+	mana -= cost
+	art_cd_left = art_cooldown(d)
+	_cast_kind = "ki_blast" if class_id == "monk" and spec_id.is_empty() else CLASS_ART_CAST.get(class_id, spec_id)
 	_cast_left = float(d["cast"])
 	_cast_anim(str(d.get("anim", "")))
 	sfx("spell", -5.0, 1.3)
@@ -5236,13 +5321,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			input_fire = b.pressed
 		elif b.button_index == MOUSE_BUTTON_RIGHT and b.pressed:
 			toggle_zoom()
-	elif event is InputEventKey and event.pressed and not event.echo:
-		match (event as InputEventKey).keycode:
+	elif event is InputEventKey:
+		var key := event as InputEventKey
+		if not key.pressed:
+			if key.keycode == KEY_T:
+				art_release()
+			return
+		if key.echo:
+			return
+		match key.keycode:
 			KEY_Q: switch_weapon()
 			KEY_E: take_nearby_weapon()
 			KEY_F: mount()
 			KEY_R: use_burst()
-			KEY_T: use_art()
+			KEY_T: press_art_button()
 			KEY_G: use_path_art()
 			KEY_V: use_bayonet()
 			KEY_SPACE: input_jump = true

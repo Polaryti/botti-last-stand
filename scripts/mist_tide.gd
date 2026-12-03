@@ -193,17 +193,17 @@ func _process(delta: float) -> void:
 	var n := turns(e)
 	if turns_in(e) <= WARN and _warned_turn != n and not surging():
 		_warned_turn = n
-		world.banner("The tide is about to come in..." if not h else "The tide will soon go out...", 3.0)
+		world.banner("Rising tide. Leave the flats." if not h else "Low tide is approaching.", 3.0)
 		Sfx.play("tide_bell", -4.0)
 	_tick_salvage(e)
 
 
 func _turned(h: bool) -> void:
 	if h:
-		world.banner("High tide: the Mist rolls in over the flats", 3.5)
+		world.banner("High tide. Use the quay and moles.", 3.5)
 		Sfx.play("tide_in", -2.0)
 	else:
-		world.banner("Low tide: the seabed is bare. Salvage the wrecks!", 3.5)
+		world.banner("Low tide. Salvage the wrecks.", 3.5)
 		Sfx.play("tide_out", -2.0)
 
 

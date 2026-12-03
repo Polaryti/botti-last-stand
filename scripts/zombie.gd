@@ -147,6 +147,8 @@ var _flash := 0.0
 var _dying := 0.0
 var _death_total := 0.0 # how long this death takes, for creatures that fall in their own way
 var _burn_tick := 0.0
+var burn_owner := 0
+var burn_remote_multiplier := 1.0
 var _stuck_timer := 0.0
 var _stuck_from := Vector3.ZERO
 var _anim_accum := 0.0
@@ -161,8 +163,10 @@ var _custom := false
 var _dot_pending := 0.0
 var _dot_wait := 0.25
 var _poison_dps := 0.0
+var _poison_owner := 0
 var dot_kind := "" # set just before a damage-over-time tick's take_damage: "poison", "bleed", "fire"
 var _bleed_dps := 0.0
+var _bleed_owner := 0
 var poison_left := 0.0
 var _unguarded := false # the next blow ignores its shield
 var bleed_left := 0.0
@@ -670,6 +674,10 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_dot_wait = 0.25
 	_poison_dps = 0.0
 	_bleed_dps = 0.0
+	_poison_owner = 0
+	_bleed_owner = 0
+	burn_owner = 0
+	burn_remote_multiplier = 1.0
 	poison_left = 0.0
 	bleed_left = 0.0
 	show_debuffs(false, false)
@@ -1189,7 +1197,7 @@ func _show_dot(amount: float, kind: String) -> void:
 	var by := last_hitter
 	if not Net.active() or by == 0 or by == Net.my_id():
 		world.damage_numbers.show_dot(get_instance_id(), centre() + Vector3.UP * 0.5, amount, kind)
-	elif Net.is_host() and not Net.is_bot(by) and net_id >= 0:
+	elif Net.is_host() and Net.roster.has(by) and not Net.is_bot(by) and net_id >= 0:
 		Net.dot_number(by, net_id, amount, kind)
 
 
@@ -1201,9 +1209,13 @@ func add_dot(dps: float, seconds: float, bleeding := false) -> void:
 	if not is_finite(dps) or not is_finite(seconds) or dps < 0.0 or seconds <= 0.0:
 		return
 	if bleeding:
+		if bleed_left <= 0.0 or dps > _bleed_dps:
+			_bleed_owner = _controller()
 		_bleed_dps = maxf(_bleed_dps if bleed_left > 0.0 else 0.0, dps)
 		bleed_left = maxf(bleed_left, seconds)
 	else:
+		if poison_left <= 0.0 or dps > _poison_dps:
+			_poison_owner = _controller()
 		_poison_dps = maxf(_poison_dps if poison_left > 0.0 else 0.0, dps)
 		poison_left = maxf(poison_left, seconds)
 	show_debuffs(poison_left > 0.0, bleed_left > 0.0)
@@ -1595,12 +1607,16 @@ func slow(seconds: float) -> void:
 	_slow = maxf(_slow, seconds)
 
 
-func ignite(seconds: float) -> void:
+func ignite(seconds: float, remote_multiplier := 1.0) -> void:
 	if not is_alive():
 		return
 	if puppet:
-		Net.effect_zombie(self, Effect.IGNITE, seconds)
+		var by := world.acting()
+		Net.effect_zombie(self, Effect.IGNITE, seconds, by.m("burn_damage") if by else 1.0)
 		return
+	if burn_time <= 0.0 or seconds > burn_time:
+		burn_owner = _controller()
+		burn_remote_multiplier = remote_multiplier
 	_show_burning(seconds)
 
 
@@ -1708,6 +1724,7 @@ func _show_death() -> void:
 	_airborne = false
 	_tick_every = 1
 	_stop_flames()
+	_show_frozen(0.0)
 	collision_layer = 0
 	_shape.set_deferred("disabled", true)
 	_shadow.visible = false
@@ -2034,7 +2051,7 @@ func _puppet_tick(delta: float) -> void:
 	if _mounted:
 		_tick_mount(delta, was.distance_to(position) / maxf(delta, 0.001))
 	_tick_mount_fall(delta)
-	if _custom and not dormant:
+	if _custom and not dormant and _frozen <= 0.0:
 		# The host's creatures move here by snapshots: their pace is how far they came this frame.
 		var pace := was.distance_to(position) / maxf(delta, 0.001) if model_id in MesenllaModels.KINDS else was.distance_squared_to(position)
 		_animate_custom(delta, pace)
@@ -2296,14 +2313,7 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		_watched = _is_watched(target, dist)
 	_separation = Vector3.ZERO
 	if dist < 30.0:
-		for other in world.zombies:
-			if other == self or not other.is_alive():
-				continue
-			var away := position - other.position
-			var d2 := away.length_squared()
-			if d2 < 1.3 and d2 > 0.0001:
-				_separation += away / d2
-		_separation *= 0.25
+		_separation = world.crowd_separation(self)
 
 
 ## In the fort: a zombie goes for the players only if it can actually get to them. Otherwise it
@@ -2758,9 +2768,10 @@ func _tick_dot(delta: float) -> void:
 	_dot_pending += amount
 	_dot_wait -= delta
 	if _dot_pending > 0.0 and (_dot_wait <= 0.0 or maxf(poison_left, bleed_left) <= delta):
-		next_hitter = last_hitter
+		var poison_dominates := _poison_dps * float(poison_left > 0.0) >= _bleed_dps * float(bleed_left > 0.0)
+		next_hitter = _poison_owner if poison_dominates else _bleed_owner
 		var previous_flinch := _hurt_stun
-		dot_kind = "poison" if _poison_dps * float(poison_left > 0.0) >= _bleed_dps * float(bleed_left > 0.0) else "bleed"
+		dot_kind = "poison" if poison_dominates else "bleed"
 		take_damage(_dot_pending, Vector3.ZERO, 0.0, centre())
 		_hurt_stun = previous_flinch
 		_dot_pending = 0.0
