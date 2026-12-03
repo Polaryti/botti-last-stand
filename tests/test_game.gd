@@ -1311,8 +1311,9 @@ func _bots_are_players() -> void:
 	w.end_act(was)
 	await frames(2)
 	ok(monk.pawn.kills == kills + 1 and pl.kills == my_kills, "a bot's kill counts for the bot, not for you (%d, %d)" % [monk.pawn.kills - kills, pl.kills - my_kills])
-	# In co-op, friends' skills help it, and blows from friends do nothing.
+	# The FFA Ki Blast may have killed the other bot. Start the co-op check with a live ally.
 	Net.rules = Net.Rules.COOP
+	_revive(other)
 	other.pawn.hp = 20.0
 	other.pawn.guard_left = 0.0
 	Net.guard_peer(other.peer, 2.0, 25.0)
@@ -5072,9 +5073,12 @@ func test_ability_buttons() -> void:
 	touch(6, aim_button, false)
 	ok(not pl.aiming_art and pl.arrows == 30 and pl.art_cd_left == 0.0, "cancelling controls clears aim without spending arrows")
 	touch(6, aim_button, true)
+	var marked := pl._rain_spot
+	ok(w._aim_ring != null and w._aim_ring.visible and marked != Vector3.ZERO, "the first touch frame sets the target and shows the circle")
+	pl.rotate_y(0.5)
 	touch(6, aim_button, false)
-	ok(pl._cast_kind == "sharpshooter" and pl.arrows == 30 - Player.RAIN_ARROWS and pl._rain_spot != Vector3.ZERO,
-		"a quick tap fires Rain of Arrows at its current aim")
+	ok(pl._cast_kind == "sharpshooter" and pl.arrows == 30 - Player.RAIN_ARROWS and pl._rain_spot == marked,
+		"a quick tap fires Rain of Arrows at the last displayed target")
 	pl._tick_mist(3.0)
 	pl.art_cd_left = 0.0
 	pl.frozen_left = 1.0

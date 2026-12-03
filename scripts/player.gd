@@ -3038,14 +3038,16 @@ func art_aim() -> bool:
 	if aiming_art or not ability_input_allowed() or _is_moved_by_mist() or art_cd_left > 0.0:
 		return false
 	aiming_art = true
+	_update_rain_aim()
 	return true
 
 
 func art_release() -> void:
 	if not aiming_art:
 		return
+	var target := _rain_spot
 	cancel_art_aim()
-	use_art()
+	use_art(target)
 
 
 func cancel_art_aim() -> void:
@@ -3061,8 +3063,13 @@ func _tick_art_aim() -> void:
 	if not ability_input_allowed() or _is_moved_by_mist():
 		cancel_art_aim()
 		return
+	_update_rain_aim()
+
+
+func _update_rain_aim() -> void:
+	_rain_spot = _rain_aim_point()
 	if bot_peer == 0:
-		world.show_aim(_rain_aim_point(), RAIN_RADIUS)
+		world.show_aim(_rain_spot, RAIN_RADIUS)
 
 
 func _rain_aim_point() -> Vector3:
@@ -3183,7 +3190,7 @@ const CLASS_ART_CAST := {
 
 
 ## Start the main ability or use its active follow-up.
-func use_art() -> void:
+func use_art(held_target := Vector3.INF) -> void:
 	if not ability_input_allowed() or aiming_art:
 		return
 	if ProfessionCapstone.press(self):
@@ -3215,7 +3222,7 @@ func use_art() -> void:
 			say("Needs %d arrows" % RAIN_ARROWS)
 			return
 		arrows -= RAIN_ARROWS
-		_rain_spot = _rain_aim_point()
+		_rain_spot = _rain_aim_point() if held_target == Vector3.INF else held_target
 		_rain_wait = 0.0
 	if class_id == "commander" and spec_id == "gunner" and has_flag("last_command") and not command_target_ready:
 		command_target_requested.emit()

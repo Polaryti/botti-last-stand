@@ -4,7 +4,7 @@
 
 ### Ability controls
 - Equipped Class Upgrades and conflicting level-10 finales get separate buttons and cooldowns.
-- Cancelling Rain of Arrows clears its aim. Throw Wheel requires a mounted Mechanic.
+- Rain of Arrows lands on its displayed aim point. Cancelling clears the aim. Throw Wheel requires a mounted Mechanic.
 
 ### Classes and maps
 - Shared, shorter class and profession descriptions, with effect colours in menus and the Skill Tree.

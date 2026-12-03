@@ -1,6 +1,6 @@
 # Project state
 
-**Verified on:** 3 Dec 2026 with Godot 4.7.2. Ability buttons passed their 51-check touch/keyboard regression, the classes (703), features (2002), rework (1076) and regressions (72) suites, LAN bots, pytest and production packaging.
+**Verified on:** 3 Dec 2026 with Godot 4.7.2. The 52-check ability-button test and all 827 legacy checks passed after anchoring Rain of Arrows to its displayed target. Also verified the class (703), recent gameplay (647), features (2002), rework (1076) and regression (72) suites, LAN ability modes, pytest and production packaging.
 **Production:** `main` @ `06684d8`, release **v0.23.2** with APK, checksum and iOS IPA. Android and iOS build code 38.
 **Development:** Ability controls and Class Upgrade routing are at `9abdd4a61a8e75cd3282a11e48b610d5ae9b484c`. The app version is 0.23.2 and `Net.PROTOCOL` is 81.
 

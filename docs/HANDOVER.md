@@ -4,7 +4,7 @@
 
 ## Last completed work
 
-- `9abdd4a61a8e75cd3282a11e48b610d5ae9b484c` on `dev` gives conflicting level-10 finales a second control when a Class Upgrade supplies the main ability. Both actions keep their own cooldown. It also fixes held Rain of Arrows cancellation and ground use of Throw Wheel.
+- `9abdd4a61a8e75cd3282a11e48b610d5ae9b484c` on `dev` gives conflicting level-10 finales a second control when a Class Upgrade supplies the main ability. Both actions keep their own cooldown. It also fixes held Rain of Arrows cancellation and ground use of Throw Wheel. The follow-up pins Rain of Arrows to its last displayed circle, including on a quick tap.
 - The previous presentation pass (`d2dbbd8`) shares class descriptions, effect colours and HUD status definitions. Production is v0.23.2 from `06684d8`.
 
 ## Immediate next task
