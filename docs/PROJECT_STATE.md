@@ -1,11 +1,11 @@
 # Project state
 
 **Verified on:** 3 Dec 2026 with Godot 4.7.2. Thalys solo passed 103 checks. LAN co-op passed 46 host and 52 client checks, including White Fire and Scorch damage as a guest, and LAN Thalys passed 33 host and 27 client checks. The graphics case passed 29 checks, regressions passed 83, features passed 2028, and Python and production packaging checks passed.
-**Production:** `main` @ `06684d8`, release **v0.23.2** with APK, checksum and iOS IPA. Android and iOS build code 38.
-**Development:** Personal interruption feedback, ongoing-damage ownership, guest burn multipliers, a large-crowd spacing index, indexed attack warnings, frozen death playback and live shadow changes. See `MOBILE_REVIEW.md` for the CPU benchmark. App version 0.23.2 and `Net.PROTOCOL` 81.
+**Production:** `main` @ `c212101`, version **0.23.3**, Android and iOS build code 39. [Stable release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3) and [validation](https://github.com/Polaryti/botti-last-stand/actions/runs/47179448524).
+**Development:** Personal interruption feedback, ongoing-damage ownership, guest burn multipliers, a large-crowd spacing index, indexed attack warnings, frozen death playback and live shadow changes. See `MOBILE_REVIEW.md` for the CPU benchmark. App version 0.23.3 and `Net.PROTOCOL` 81.
 
 ## Version history
-0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later), 0.23.2 (3 Dec, professions and pacing). `dev` now contains main's f73010a. Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
+0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
 
 ## Verified working (tests or Mario on phones)
 - Modes: solo night, Defend the Fort, Sandbox, co-op, All vs All, Teams, Spectator Mode; LAN and Epic online (Mario on phones, Nov). iOS sideload works.
@@ -13,7 +13,7 @@
 - Classes: Infantry, Ranger, Heavy Infantry, Chivalry, Magician, Revenant, Artificer, Monk, Plague Doctor, Adept, Commander, Bandit, Cartographer, Tidecaller, Ascendant. Store, Armory, Class and Map Upgrades, cosmetics.
 - Leaderboard: dev and production boards, admin page, weekly prizes.
 - Mario confirmed the level-10 ability controls and Rain of Arrows phone checks on Android dev build `dev-155-4f9516a`.
-- CI: every suite and network mode passed on `dev` build `7593548`. Follow GitHub Actions for this revision.
+- CI: every suite and network mode passed on `dev` build `e3217e2` before the patch bump. Godot regressions (83), Python tests and production packaging also passed with version 0.23.3.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
 - Shared class descriptions, effect colours and revised map warnings. The HUD now colours conditions to match the Codex, shows pulls and control recovery, and gives maintained aura buffs an icon without a flickering countdown.
