@@ -315,3 +315,13 @@ static func visual_impact(w: World, at: Vector3, radius: float, storm: bool) -> 
 			w.player.shake(proximity * 0.45)
 		w.fx_ring(at + Vector3.UP * 0.1, radius * 1.4, Color(1, 0.55, 0.16))
 	w.fx_blast(at + Vector3.UP, radius, Color(0.75, 0.6, 1.0, 0.6) if storm else Color(1, 0.55, 0.2, 0.6))
+
+
+var _corrected := false
+
+func correct(at: Vector3) -> void:
+	if kind != "gunner" or _corrected or elapsed > 3.3:
+		return
+	_corrected = true
+	global_position = Vector3(at.x, world.ground_at(at), at.z)
+	_sound("capstone_impact", global_position, -5.0)

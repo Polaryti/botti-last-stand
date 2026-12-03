@@ -8,12 +8,24 @@ var leap_left := 0.0
 var leap_to := Vector3.ZERO
 ## A Fallen Revenant's claws, between the start of a swing and the blow landing.
 var swing_left := 0.0
+var warning_left := 0.0
 const REVENANT_SWING := 0.28 # seconds into the swing that the claws land
 const REVENANT_DRAIN := 8.0 # health a blow that lands gives back to it
 const REVENANT_REACH := 2.2
 
+func is_warning() -> bool:
+	return swing_left > 0.0 or leap_left > 0.0 or warning_left > 0.0
+
+
+func cancel_attack() -> void:
+	swing_left = 0.0
+	leap_left = 0.0
+	warning_left = 0.0
+
+
 func tick(z: Zombie, target: Target, delta: float) -> void:
 	cooldown -= delta
+	warning_left = maxf(0.0, warning_left - delta)
 	var boss := z.type_id == "veil_regent"
 	if leap_left > 0.0:
 		leap_left -= delta
@@ -25,7 +37,9 @@ func tick(z: Zombie, target: Target, delta: float) -> void:
 	if swing_left > 0.0:
 		swing_left -= delta
 		if swing_left <= 0.0:
-			_claws_land(z, target)
+			var aimed := z.attack_target
+			if is_instance_valid(aimed) and not aimed.dead:
+				_claws_land(z, aimed)
 	if boss and not enraged and z.hp <= z.max_hp * 0.5:
 		enraged = true
 		z.world.fx_blast(z.centre(), 8.0, Color(0.6, 0.3, 1.0, 0.7))
@@ -65,7 +79,8 @@ func tick(z: Zombie, target: Target, delta: float) -> void:
 	if not visible:
 		return
 	z.state = Zombie.State.CHASE
-	if distance < 1.8 and absf(to.y) < 3.0 and z._attack_cd <= 0.0:
+	if distance < 1.8 and absf(to.y) < 3.0 and z._attack_cd <= 0.0 and z.world.attack_open(z, target):
+		z.world.start_attack(z, target, false)
 		z._attack_cd = 1.4
 		if z.type_id == "fallen_revenant":
 			# A Revenant's own blow: the swing its claws make in a player's hands, then the hit.
@@ -76,11 +91,12 @@ func tick(z: Zombie, target: Target, delta: float) -> void:
 			z.world.sfx_at("swing", z.position, -6.0)
 		else:
 			target.hurt(z._damage, z.position, z)
-	if cooldown > 0.0 or distance > (55.0 if boss else 30.0):
+	if cooldown > 0.0 or distance > (55.0 if boss else 30.0) or not z.world.attack_open(z, target):
 		return
 	if not z.world.has_line_of_sight(z.centre(), target.eye_position()):
 		cooldown = 0.5
 		return
+	z.world.start_attack(z, target, true)
 	if z.type_id == "fallen_revenant":
 		cooldown = 9.0
 		leap_left = 1.2
@@ -90,6 +106,7 @@ func tick(z: Zombie, target: Target, delta: float) -> void:
 		MistSeal.cast(z, target.global_position, 3.5, 1.2, 18.0 * Game.enemy_damage())
 		return
 	casts += 1
+	warning_left = 1.8 if boss else 1.5
 	cooldown = (5.5 if enraged else 7.0) if boss else 8.0 if z.type_id == "mist_weaver" else 5.5
 	if boss and (not enraged or casts % 2 == 0) and distance < 16.0:
 		MistSeal.cast(z, z.position, 9.0, 1.8, 22.0 * Game.enemy_damage(), 3.0)

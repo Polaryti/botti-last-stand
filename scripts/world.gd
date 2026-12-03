@@ -56,6 +56,12 @@ var _glow_batches := {}
 var _scenery: Array[Array] = [] # [node, where, reach squared]: see add_scenery
 var _storm_inside := false # whether whoever is looking stood in a storm last frame
 var mist_seals: Array[MistSeal] = []
+var _support_save_windows := {} # victim -> next co-op save credit
+var _attack_windows := {} # target -> next opening; host-owned, independent for separated teammates
+var _heavy_attacks := {} # target -> enemy whose special warning is already in progress
+const ATTACK_GAP := 0.48
+const SPECIAL_GAP := 1.12
+var feast_pips: Array[FeastPips] = []
 var stone_chains: Array = [] # each line of stones in the Mists, in order, by the middle of each top
 var mode: int = Game.Mode.MENU
 var grid: PathGrid
@@ -223,6 +229,8 @@ var _moon_now := 0.5
 var _moon_colour := Color(0.6, 0.7, 1.0)
 var _fog_now := 0.03
 var _fog_thick := 1.0
+var view_at := Vector3.ZERO
+var view_forward := Vector3.ZERO
 var surveys := {} # Cartographer's peer -> SurveyNet
 var map_id := "village" # which map: village, mists, fort, mesenlla
 var now := 0.0 # game seconds: unlike the system clock, these stop during a pause
@@ -1363,8 +1371,9 @@ func _sun_direction(dawn: float) -> Vector3:
 
 
 func _player_camera_position() -> Vector3:
-	if Net.spectate_cam and is_instance_valid(Net.spectate_cam) and Net.spectate_cam.current:
-		return Net.spectate_cam.global_position
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		return camera.global_position
 	if player:
 		return player.camera.global_position
 	return menu_camera.global_position if menu_camera else Vector3.ZERO
@@ -1377,6 +1386,36 @@ func _physics_process(delta: float) -> void:
 	now += delta
 
 
+func attack_open(source: Zombie, target: Target) -> bool:
+	if source.is_boss() or (not target is Player and not target is Avatar):
+		return true
+	var id := target.get_instance_id()
+	var heavy: Zombie = _heavy_attacks.get(id)
+	if is_instance_valid(heavy) and heavy != source and heavy.attack_target == target and heavy.is_alive() and heavy.is_warning():
+		return false
+	return now >= float(_attack_windows.get(id, 0.0))
+
+
+func start_attack(source: Zombie, target: Target, heavy: bool) -> void:
+	source.attack_target = target
+	source._interrupt_credited = false
+	if target is Player or target is Avatar:
+		var id := target.get_instance_id()
+		_attack_windows[id] = now + (SPECIAL_GAP if heavy else ATTACK_GAP)
+		if heavy:
+			_heavy_attacks[id] = source
+
+
+func threatened_near(at: Vector3) -> bool:
+	for seal: MistSeal in mist_seals:
+		if not seal.struck and seal.position.distance_squared_to(at) <= (seal.radius + 3.0) ** 2.0:
+			return true
+	for z: Zombie in zombies:
+		if z.is_warning() and z.position.distance_squared_to(at) < 64.0:
+			return true
+	return false
+
+
 func take_path_budget() -> bool:
 	if _path_budget <= 0:
 		return false
@@ -1385,6 +1424,15 @@ func take_path_budget() -> bool:
 
 
 func _process(delta: float) -> void:
+	# All enemies use the same local view for animation detail, including while spectating.
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		var view := camera.global_transform
+		view_at = view.origin
+		view_forward = -view.basis.z
+	else:
+		view_at = _player_camera_position()
+		view_forward = Vector3.ZERO
 	_tick_fx(delta)
 	VaelMind.sing(self) # any Siren singing draws this phone's players in (at Port Vael, or in the Sandbox)
 	VaelMind.whirl(self) # and so does the Kraken's whirlpool
@@ -1395,7 +1443,7 @@ func _process(delta: float) -> void:
 		storm_air()
 	if not shrines.is_empty():
 		_tick_shrines()
-	_sky_root.position = _player_camera_position()
+	_sky_root.position = view_at
 	if mode == Game.Mode.MENU:
 		_orbit += delta * 0.05
 		_menu_view()
@@ -1817,8 +1865,17 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 		damage_zombie(z, blow, push, knock, centre, false)
 		last_melee.append(z)
 		attacker.on_melee_connect(z, d)
+		ProfessionCapstone.melee(attacker, z, true)
 		hits += 1
 		left -= 1
+	if not feast_pips.is_empty():
+		for patch: FeastPips in feast_pips.duplicate():
+			var centre := patch.position + Vector3.UP * 0.3
+			var to := centre - origin
+			var flat := Vector3(to.x, 0, to.z)
+			var dist := flat.length()
+			if patch.baked and dist <= range_m + FeastPips.RADIUS and absf(to.y) < 3.0 and (dist <= 0.7 or flat.normalized().dot(flat_forward) >= cos(minf(half_cone + atan2(FeastPips.RADIUS, dist), PI))) and _reachable(origin, centre):
+				patch.request_shatter(attacker)
 	if Net.pvp():
 		hits += _melee_rivals(attacker, origin, flat_forward, range_m, cos_limit, float(stats["damage"]))
 	return hits
@@ -2191,7 +2248,7 @@ func spawn_axe(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: fl
 			Net.shot(1, at, vel, 0.0, max_range, false, Color.WHITE)
 
 
-func spawn_bolt(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: float, dmg: float, meteor: bool, element := "", empowered := false) -> void:
+func spawn_bolt(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: float, dmg: float, meteor: bool, element := "", empowered := false, loaded := -1) -> void:
 	var col := Color(0.7, 0.35, 1.0) if empowered else Color(0.55, 0.75, 1.0)
 	match element:
 		"fire": col = Color(1.0, 0.5, 0.12)
@@ -2205,6 +2262,7 @@ func spawn_bolt(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: f
 		shot.set_owner_player(p)
 		shot.from_player = true
 		shot.frost = element == "frost"
+		shot.loaded_element = loaded
 		if empowered:
 			shot.pierce = 2 if p.has_flag("war_shatter") else 1
 			shot.stagger = 0.8
@@ -2632,7 +2690,7 @@ func spawn_map() -> String:
 	return map_id
 
 
-func spawn_zombie(id: String, at := Vector3.INF) -> bool:
+func spawn_zombie(id: String, at := Vector3.INF, chase: Target = null) -> bool:
 	var models: Array = ZombieDefs.def_of(id)["models"].duplicate()
 	models.shuffle()
 	var pool: Array = []
@@ -2660,9 +2718,10 @@ func spawn_zombie(id: String, at := Vector3.INF) -> bool:
 	var minute := director.minute() if director else 0
 	z.spawn(id, at, minute)
 	if vael_sites and not _warming and not Net.is_client() and not players.is_empty() and not z.dormant and not z.def.get("rooted", false):
-		z._start_chase(random_player_position())
+		z._start_chase(chase.global_position if chase else random_player_position())
 	if z.is_boss() and director and not _warming and not Net.is_client():
 		director.boss_entrance(id) # every boss enters with its card (Director.BOSS_CARDS)
+	z.vael_roamer = vael_sites != null and (roaming or chase != null)
 	z.fort_gate = gate
 	if feast and roaming and z.flies:
 		z.fort_air_goal = fort.gate_front(fort.gates[gate], at)
@@ -3405,6 +3464,10 @@ func _scan_pickups() -> void:
 		_scan_pickups_for(p)
 
 
+func _wants_food(who: Player, food: Dictionary) -> bool:
+	return who.hp < who.max_hp() or food.get("jelly", false)
+
+
 ## What lies within reach of one player or bot: taken at once if it is wanted, or offered.
 func _scan_pickups_for(who: Player) -> void:
 	if who.dead:
@@ -3423,6 +3486,8 @@ func _scan_pickups_for(who: Player) -> void:
 		if not is_instance_valid(pickups[i]):
 			pickups.remove_at(i)
 	for p: Pickup in pickups.duplicate():
+		if p.has_meta("rat_fetch"):
+			continue
 		var distance_squared := p.global_position.distance_squared_to(here)
 		if distance_squared >= 12.25: continue
 		if p.kind == Pickup.Kind.WEAPON and p.weapon_id == who.shun_weapon and p.global_position.distance_squared_to(who.shun_at) < 6.25:
@@ -3455,9 +3520,7 @@ func _scan_pickups_for(who: Player) -> void:
 					near_distance_squared = distance_squared
 			Pickup.Kind.FOOD:
 				var food: Dictionary = PowerDefs.FOODS[p.item_id]
-				# Honey is worth taking even unhurt, for its speed: taken again, it starts the speed over.
-				var wanted: bool = who.hp < who.max_hp() or food.get("haste", false) or food.get("jelly", false)
-				if distance_squared < 1.6 * 1.6 and wanted:
+				if distance_squared < 1.6 * 1.6 and _wants_food(who, food):
 					who.heal(float(food["heal"]))
 					if food.get("jelly", false):
 						who.royal_jelly()
@@ -3623,7 +3686,7 @@ func imp_steal(p: Player) -> void:
 	for it in pickups:
 		if not is_instance_valid(it) or it.kind == Pickup.Kind.WEAPON:
 			continue
-		if it.kind == Pickup.Kind.FOOD and p.hp >= p.max_hp() and not PowerDefs.FOODS[it.item_id].get("haste", false) and not PowerDefs.FOODS[it.item_id].get("jelly", false):
+		if it.kind == Pickup.Kind.FOOD and not _wants_food(p, PowerDefs.FOODS[it.item_id]):
 			continue
 		if it.kind == Pickup.Kind.POWER and str(PowerDefs.ALL[it.item_id].get("spec", p.spec_id)) != p.spec_id:
 			continue
@@ -4105,6 +4168,20 @@ func place_trap(p: Player, at: Vector3, arming := 0.0) -> void:
 				z.hear_bell(at)
 
 
+func spring_own_trap(p: Player) -> bool:
+	for i in _traps.size():
+		var entry: Dictionary = _traps[i]
+		var at: Vector3 = entry["at"]
+		if entry["owner"] != p or now < float(entry["armed_at"]) or at.distance_to(p.global_position) > 2.0:
+			continue
+		if not zombies_near(at, 1.2, 1).is_empty():
+			continue
+		(entry["node"] as Node3D).queue_free()
+		_traps.remove_at(i)
+		return true
+	return false
+
+
 func traps_of(p: Player) -> int:
 	var n := 0
 	for t: Dictionary in _traps:
@@ -4137,6 +4214,7 @@ func _tick_traps(_delta: float) -> void:
 			sfx_at("trap", at, 0.0)
 			hit_rival(caught[0], owner_player.m("trap_damage"), at)
 			status_rival(caught[0], Net.Status.STUN, 2.0 + owner_player.m("trap_stun"))
+			owner_player.fire("trap_sprung", {"at": at})
 			end_act(was)
 			continue
 		for z: Zombie in zombies:
@@ -4161,6 +4239,7 @@ func _spring_trap(i: int, z: Zombie, at: Vector3) -> void:
 		z.ignite(ZombieDefs.BURN_SECONDS)
 	if p.has_flag("trap_blast"):
 		blast(at + Vector3.UP * 0.4, 3.8, 60.0)
+	p.fire("trap_sprung", {"z": z, "at": at})
 	if p.has_flag("field_snares") and not z.is_alive():
 		place_trap(p, at)
 

@@ -89,17 +89,21 @@ static func cast(p: Player) -> void:
 	match p.spec_id:
 		"godslayer": deicide(p)
 		"adorer": drink(p)
-		"adorer_pelagros": feast(p)
+		"adorer_pelagros":
+			if ProfessionCapstone.owns(p, "adorer_pelagros"):
+				ProfessionCapstone.platter(p)
+			else:
+				feast(p)
 		_: ascend(p)
 
 
 ## Feast shares a meal with allies and brings the god's hearthfire down on nearby enemies.
-static func feast(p: Player) -> void:
+static func feast(p: Player, bonus_heal := 0.0, bonus_damage := 0.0) -> void:
 	var at := p.global_position
 	var radius := FEAST_RADIUS + p.m("feast_radius")
-	var healing := FEAST_HEAL + p.m("feast_heal")
+	var healing := FEAST_HEAL + p.m("feast_heal") + bonus_heal
 	var protection := FEAST_WARD if p.has_flag("feast_ward") else 0.0
-	var damage := FEAST_DAMAGE + p.m("feast_damage")
+	var damage := FEAST_DAMAGE + p.m("feast_damage") + bonus_damage
 	if p.has_flag("last_course"):
 		healing += FEAST_COURSE
 		damage += FEAST_LAST
@@ -112,6 +116,7 @@ static func feast(p: Player) -> void:
 	for ally: Target in p.world.friends_near(at, radius):
 		Net.guard_peer(p.world.peer_of(ally), protection, healing)
 	var hits := _crash(p, radius, damage, 0.0, null)
+	p.fire("feast", {"hits": hits})
 	if hits > 0 and p.has_flag("feast_refund"):
 		p.art_cd_left = maxf(0.0, p.art_cd_left - FEAST_REFUND)
 	p.world.end_act(was)
@@ -167,6 +172,7 @@ static func land(p: Player) -> void:
 	p.ascending = ""
 	if how == "deicide":
 		_deicide_lands(p)
+		p.fire("deicide_land", {})
 	else:
 		_crash(p, ASCEND_RADIUS, ASCEND_DAMAGE, ASCEND_STUN, null)
 	p.world.sfx_at("ascend_crash", p.global_position, 0.0)
@@ -360,7 +366,7 @@ static func on_kill(p: Player, z: Zombie) -> void:
 			p.changed_left += ALEMBIC
 			if p._buffs.has("changed"):
 				p._buffs["changed"]["left"] = p.changed_left
-		if p.has_flag("spreading") and z.poison_left > 0.0:
+		if p.has_flag("spreading") and (z.poison_left > 0.0 or (z.death_flags & Zombie.DEATH_POISON) != 0):
 			open_field(p, z.position)
 
 

@@ -361,6 +361,10 @@ func _mists() -> void:
 	pl.global_position = Vector3(0 if host else 1, 10.05, 16)
 	pl.hp = 100.0
 	pl.guard_left = 0.0
+	# Observe damage directly so passive healing on the joined phone cannot mask a hit.
+	var hits: Array[float] = []
+	var record_hit := func(amount: float, _source: String) -> void: hits.append(amount)
+	pl.damaged.connect(record_hit)
 	await wait(0.5)
 	await sync(15)
 	if host:
@@ -372,10 +376,10 @@ func _mists() -> void:
 	if host:
 		MistSeal.cast(w.zombies.back(), Vector3(0, 10.05, 16), 3.0, 1.5, 10.0)
 	await until(func() -> bool: return not w.mist_seals.is_empty(), 3.0)
-	ok(not w.mist_seals.is_empty() and pl.hp == 100.0, "mist warning appears before damage on both phones")
+	ok(not w.mist_seals.is_empty() and hits.is_empty(), "mist warning appears before damage on both phones")
 	await sync(17)
-	await until(func() -> bool: return pl.hp < 100.0, 3.0)
-	ok(pl.hp == 90.0 and pl.slowed_left > 0.0, "each phone receives exactly one mist hit and slow")
+	await until(func() -> bool: return not hits.is_empty(), 3.0)
+	ok(hits == [10.0] and pl.slowed_left > 0.0, "each phone receives exactly one mist hit and slow")
 	await until(func() -> bool: return w.mist_seals.is_empty(), 3.0)
 	await sync(18)
 	if not host:
@@ -398,16 +402,17 @@ func _mists() -> void:
 	if host: Net.start_mist_storm(0)
 	await until(func() -> bool: return w.mist_storm != null and not w.mist_storm.finale, 4.0)
 	ok(w.mist_storm != null, "Mist Storm warning replicates to both phones")
-	var storm_hp := pl.hp
+	hits.clear()
 	await wait(0.25)
-	ok(pl.hp == storm_hp, "network storm warning is damage-free")
+	ok(hits.is_empty(), "network storm warning is damage-free")
 	w.mist_storm.elapsed = MistStorm.WARNING
 	await wait(0.7)
-	ok(pl.hp < storm_hp and pl.hp > storm_hp - 7.0, "network storm applies damage once to each locally owned player")
+	ok(hits.size() == 1 and hits[0] > 0.0 and hits[0] < 7.0, "network storm applies damage once to each locally owned player")
 	pl.position = Vector3(0, 40.1, -122)
-	storm_hp = pl.hp
+	hits.clear()
 	await wait(0.7)
-	ok(pl.hp == storm_hp, "leaving the storm island stops its damage on both phones")
+	ok(hits.is_empty(), "leaving the storm island stops its damage on both phones")
+	pl.damaged.disconnect(record_hit)
 	await sync(20)
 	pl.guard_left = 0.0
 	pl.dome_left = 0.0
@@ -861,9 +866,12 @@ func _coop() -> void:
 		w.damage_zombie(shared, 10.0, Vector3.FORWARD, 0.0, shared.centre(), false)
 		await wait(0.3)
 		ok(shared.is_alive() and shared.hp < hp0, "a small hit hurts it")
-		w.damage_zombie(shared, 9999.0, Vector3.FORWARD, 0.0, shared.centre(), false)
+		shared.add_dot(1.0, 3.0)
+		shared.take_damage(9999.0, Vector3.FORWARD, 0.0, shared.centre(), true)
 		await wait(0.5)
 		ok(not shared.is_alive(), "a big hit kills it, once the host agrees")
+		ok((shared.death_flags & (Zombie.DEATH_ALLY | Zombie.DEATH_POISON)) == (Zombie.DEATH_ALLY | Zombie.DEATH_POISON),
+			"the client gets the host-confirmed ally and poison flags for profession mastery")
 		ok(pl.kills == 1, "and the kill is mine")
 		ok(pl.xp > xp0 or pl.level > 1, "and so is the experience")
 	await sync(5)
@@ -871,6 +879,14 @@ func _coop() -> void:
 		ok(pl.kills == 0, "the host did not get that kill")
 		ok(int(Net.roster[_other()]["score"]) == 1, "the host counted it for the other player")
 		ok(pl.xp > 0, "but learned something from it, because this is co-op")
+	if host:
+		var at := pl.global_position + Vector3.UP
+		CapstoneLook.emit(pl, "shield", at, at + Vector3.FORWARD * 2.0)
+	else:
+		await until(func() -> bool:
+			return w.get_children().any(func(node: Node) -> bool: return node is CapstoneLook and node.kind == "shield"), 2.0)
+		ok(w.get_children().any(func(node: Node) -> bool: return node is CapstoneLook and node.kind == "shield"),
+			"the other phone renders a visual-only shield bash")
 	await _clear_zombies_on_host()
 	# A zombie on the host goes for the player it is closest to, and hurts them on their phone.
 	await sync(6)
@@ -1058,10 +1074,52 @@ func _coop() -> void:
 	await wait(0.5)
 	await sync(46)
 	if not host:
-		ok(is_equal_approx(pl.hp, pl.max_hp() - 20), "profession healing reaches the nearby player once")
+		var healed := pl.hp - (pl.max_hp() - 30.0)
+		ok(healed >= 10.0 and healed < 14.0, "profession healing reaches the nearby player once, alongside passive regeneration")
 		ok(snake.hp == 60, "profession healing reaches the other phone's summon once")
 		w.remove_ally(snake)
 	await sync(47)
+	# The joined player interrupts an attack on the host. A later kill credits both players.
+	if host:
+		w.spawn_zombie("normal", grove + Vector3.BACK * 6.0)
+		var enemy := w.zombies[-1]
+		enemy.set_physics_process(false)
+		w.start_attack(enemy, pl, false)
+		enemy._attack_hit_pending = true
+	await sync(48)
+	await wait(0.45)
+	if not host:
+		w.zombies[-1].freeze(4.0)
+	await sync(49)
+	await wait(0.35)
+	if host:
+		ok(w.zombies[-1]._frozen > 0.0 and not w.zombies[-1]._attack_hit_pending, "the client's freeze breaks the attack aimed at the host")
+		var enemy := w.zombies[-1]
+		enemy.take_damage(9999.0, Vector3.ZERO, 0.0, enemy.centre())
+	await sync(50)
+	await wait(0.35)
+	if host:
+		ok(pl.kills == 1 and pl.support_message.begins_with("Kill assisted by"), "the host gets the finishing blow and sees who helped")
+	else:
+		ok(pl.support_counts[Net.Support.ASSIST] == 1 and pl.support_counts[Net.Support.INTERRUPT] == 1, "the client earns an assist and an interrupt separately")
+	# Shield cover saves the client from a hit that would otherwise be fatal.
+	if host:
+		pl.mods["cover"] = 0.5
+		pl.mods["cover_radius"] = 8.0
+		pl.hp = pl.max_hp()
+	await sync(51)
+	await wait(0.55)
+	if not host:
+		pl.guard_left = 0.0
+		pl.ward_hp = 0.0
+		pl.hp = 25.0
+		pl.hurt(35.0, pl.global_position + Vector3.FORWARD)
+		ok(not pl.dead, "Guardian cover leaves the victim standing")
+	await sync(52)
+	await wait(0.4)
+	if host:
+		ok(pl.support_counts[Net.Support.SAVE] == 1, "the Guardian gets a save for preventing a fatal hit")
+		pl.mods["cover"] = 0.0
 	# Everyone down ends the night for everyone.
 	if host:
 		print("  check at ", Time.get_ticks_msec(), " fps=", Engine.get_frames_per_second())
@@ -1072,6 +1130,8 @@ func _coop() -> void:
 	await wait(1.5)
 	await sync(19)
 	ok(m._run_over, "when everyone has fallen, the game ends on this phone")
+	var mastery_id := pl.spec_id if pl.spec_id != "" else pl.class_id
+	ok(int(Game.support_mastery.get(mastery_id, 0)) == (1 if host else 2), "the match banks support mastery separately from kills")
 	await snap("over")
 
 
@@ -2006,6 +2066,41 @@ func _thalys() -> void:
 	await until(seed_gone, 4.0)
 	ok(seed_gone.call(), "a destroyed Pepperwing cancels its hot seed on both phones")
 	await sync(775)
+	# Have the joined player shoot a crust created by a host-controlled Ovenback.
+	var at := w.fort.outside_point()
+	at.y = w.ground_at(at)
+	var bow_at := at + Vector3.LEFT * 5.0
+	bow_at.y = w.ground_at(bow_at)
+	if not host:
+		pl.global_position = bow_at
+	await wait(0.35)
+	var victim: Zombie
+	if host:
+		MistSeal.create(w, at, 1.0, 0.0, 0.1, 0.0, -1, MistSeal.Style.PIPS)
+	await until(func() -> bool: return not w.feast_pips.is_empty(), 2.0)
+	ok(FeastPips.find(w, at) != null, "sticky pips appear on both phones")
+	await sync(781)
+	if host:
+		MistSeal.create(w, at, 1.0, 0.0, 0.1, 0.0, -1, MistSeal.Style.OVEN)
+		w.spawn_zombie("cult_worshipper", at + Vector3.RIGHT * 2.5)
+		victim = w.zombies.back()
+		victim.set_physics_process(false)
+	var baked := func() -> bool:
+		var patch := FeastPips.find(w, at)
+		return patch != null and patch.baked
+	await until(baked, 2.0)
+	ok(baked.call(), "kiln fire bakes the pips on both phones")
+	await sync(782)
+	if not host:
+		var start := bow_at + Vector3.UP * 0.8
+		var aim := at + Vector3.UP * 0.3
+		w.spawn_player_arrow(pl, start, start.direction_to(aim) * 32.0, 0.0, 20.0, 0.0, 40.0)
+	await until(func() -> bool: return FeastPips.find(w, at) == null, 2.0)
+	ok(FeastPips.find(w, at) == null, "the client's projectile shatters the crust on both phones")
+	if host and victim:
+		ok(victim.hp < victim.max_hp, "the shards hurt the enemy on the far side")
+		victim.release()
+	await sync(783)
 	var boss: Zombie
 	var mind: FeastMind
 	if host:
@@ -2019,19 +2114,19 @@ func _thalys() -> void:
 		mind._offering = 0.01
 		mind.tick(boss, pl, Vector3.ZERO, 15.0, 0.04)
 	await wait(0.35)
-	await sync(777)
+	await sync(784)
 	ok(w.count_type(FeastMind.ID) == 1, "Pelagros is present on both phones")
 	ok(w.mist_seals.any(func(seal: MistSeal) -> bool: return seal.style == MistSeal.Style.FEAST and not seal.struck), "the offering's tell reaches both phones")
 	if host:
 		mind.tick(boss, pl, Vector3.ZERO, 15.0, FeastMind.CHEST_TELL + 0.05)
 	await until(func() -> bool: return w.fort.heart_hp < Fort.HEART_HP, 4.0)
-	await sync(778)
+	await sync(785)
 	ok(w.fort.heart_hp == Fort.HEART_HP - FeastMind.TRIBUTE_DAMAGE, "the offering drains the Cornucopia exactly once on both phones")
 	if host:
 		boss.next_hitter = pl.net_id()
 		boss.take_damage(boss.hp + 10.0, Vector3.BACK, 0.0, boss.centre())
 	await until(func() -> bool: return Game.owns_spec({"earned": "adorer_pelagros"}), 3.0)
-	await sync(779)
+	await sync(786)
 	ok(Game.owns_spec({"earned": "adorer_pelagros"}), "the boss defeat earns Adorer of Pelagros for both players")
 
 

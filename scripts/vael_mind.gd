@@ -123,8 +123,9 @@ const KRAKEN_SLAM_RADIUS := 2.8
 const KRAKEN_SLAM_POWER := 1.3
 const KRAKEN_SLAM_REACH := 17.0 # as far as its arms come down
 const KRAKEN_SWEEP_EVERY := 9.0
-const KRAKEN_SWEEP_REACH := 7.5
-const KRAKEN_SWEEP_TELL := 1.5
+const KRAKEN_SWEEP_REACH := 10.0
+const KRAKEN_SWEEP_TELL := 1.45
+const KRAKEN_SWEEP_HALF_ANGLE := PI / 3.0
 const KRAKEN_GRASP_EVERY := 14.0
 const KRAKEN_GRASP_REACH := 26.0
 const KRAKEN_GRASP_RADIUS := 2.2
@@ -780,14 +781,14 @@ func _kraken(z: Zombie, target: Target, delta: float) -> bool:
 				_show(z, "m_roar")
 				z.world.sfx_at("kraken_roar", z.position, 6.0)
 			return true
-		"roar", "slam", "sweep", "ink", "grasp", "wrath":
+		"roar", "slam", "ink", "grasp", "wrath":
 			left -= delta
 			_face(z, target.global_position, delta, 0.8)
 			if left <= 0.0:
 				phase = ""
 				_show(z, "")
 			return true
-		"pull":
+		"pull", "sweep":
 			left -= delta
 			if left <= 0.0:
 				phase = ""
@@ -812,15 +813,13 @@ func _kraken(z: Zombie, target: Target, delta: float) -> bool:
 	_face(z, target.global_position, delta, 0.6)
 	if not z._sees:
 		return true
-	var near := _players_within(z, KRAKEN_SWEEP_REACH)
-	if _cooldown_d <= 0.0 and near > 0:
-		# Too close: every arm sweeps round low and throws you back into the sea.
+	if _cooldown_d <= 0.0 and dist <= KRAKEN_SWEEP_REACH and absf(target.global_position.y - z.position.y) <= 3.5:
+		var aim := target.global_position - z.position
 		_cooldown_d = KRAKEN_SWEEP_EVERY
 		phase = "sweep"
-		left = KRAKEN_SWEEP_TELL + 0.6
+		left = KRAKEN_SWEEP_TELL + 0.55
 		_show(z, "m_sweep", true)
-		MistSeal.cast(z, _ground(z, z.position), KRAKEN_SWEEP_REACH, KRAKEN_SWEEP_TELL, z._damage, KRAKEN_BODY, MistSeal.Style.WAVE)
-		z.world.sfx_at("kraken_roar", z.position, 0.0)
+		MistSeal.cast(z, _ground(z, z.position), KRAKEN_SWEEP_REACH, KRAKEN_SWEEP_TELL, z._damage, KRAKEN_BODY, MistSeal.Style.KRAKEN_SWEEP, atan2(aim.x, aim.z))
 		return true
 	if stage >= 2 and _cooldown_c <= 0.0:
 		# The sea rolls out from it in waves, a line toward each of you.

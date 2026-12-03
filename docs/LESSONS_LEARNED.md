@@ -1,0 +1,47 @@
+# Lessons learned
+
+Each entry: system · problem · root cause · failed approach · solution · **rule** · files · status. "Confirmed" means fixed and covered by a test or a render. Entries come from the Nov 2026 sessions recorded in the Claude Project docs. Later sessions (from 28 Nov) left no notes, so their mistakes are not recorded here.
+
+**LL-001 · Enemy visuals · hit flash wipes materials.** Bears stopped walking (0.22), and striking the Kraken crashed every frame (0.22.1). Cause: the hit flash set `material_override` and then restored it to `null`, or swapped a ShaderMaterial for the flash material. Fix: parts keep `own_material`, and meshes with meta `no_flash` stay out of `Zombie._parts`. **Rule:** any mesh with its own shader or material must survive a flash and a freeze; test a hit on it. `zombie.gd` `_parts`. Confirmed.
+
+**LL-002 · Tooling · unbounded text edits.** Python `s.index(text)` matched the same text in an earlier function and wiped about 400 lines of `path_scenes.gd` (restored from git). **Rule:** bound every scripted edit to the target function and assert the match count and slice length. Confirmed.
+
+**LL-003 · GDScript · lambdas capture locals by value.** A button variable assigned after the lambda was created stayed `null` inside it (atlas Random button). **Rule:** share state through a Dictionary or Array, or assign before creating the lambda. `main.gd` `_show_atlas`. Confirmed.
+
+**LL-004 · GDScript · a runtime error ends the function silently.** The checks after the error never run, and the suite can still look green. **Rule:** read for `SCRIPT ERROR` and watch check counts, not only PASS. Confirmed.
+
+**LL-005 · GDScript · typed arrays holding freed objects.** `has`/`erase` on a typed list with freed entries raised engine ERRORs, and one freed pickup stopped the whole pickup scan. Fix: remove freed entries by index first, guarded by `is_instance_valid`. **Rule:** never call typed-array methods on lists that can hold freed nodes. `World._scan_pickups_for`. Confirmed.
+
+**LL-006 · GDScript · inference from a Variant.** `var x := callable.call()` is a parse error, and a parse error makes headless Godot **hang**, not exit. **Rule:** type the variable explicitly. Run probes with `timeout` and write output to a file. Confirmed.
+
+**LL-007 · Tests · physics off in tests.** With `set_physics_process(false)`, timers never decay: a respawned player's `guard_left` blocked all damage, and a test failed far from its cause. 150 physics frames at `--fixed-fps 240` was too short for a walk. **Rule:** reset timers explicitly, size walks by distance and stop when the goal is reached. `tests/dev_features.gd`. Confirmed.
+
+**LL-008 · Network tests · races.** Counts read on the wrong side of a `sync()`, or a host clearing up before the client looked, failed intermittently. Fix: `_looked(what)` handshakes, and meeting points only count upwards. **Rule:** every cross-phone check reads after a barrier that both sides passed. `tests/net_test.gd`. Confirmed.
+
+**LL-009 · Water depth · measured from the ground.** Bridges slowed players like deep water: `IsleSea.depth_at` used the ravine floor 7 m below the sea. Fix: measure from the feet (`maxf(ground, at.y - 0.1)`), as `MistTide.depth_at` does. **Rule:** depth is from the body, never from terrain under a deck. Confirmed.
+
+**LL-010 · Maps · invisible walls.** The temple steps had a 1 m lip because the ramps were tilted the wrong way, and a flipped tilt still left 0.14 m. Fix: build each ramp from two endpoints with the outer end buried. Earlier: deep-water barriers on any low ground (Bastion), and steep tide flats (`PathGrid.block_steep`). **Rule:** every step, ramp, bridge and doorway gets a walking test; a probe that "looks right" is not proof. `fonta_builder.gd`. Confirmed.
+
+**LL-011 · Art · floating elements in 2D paintings.** Fontanova's loading view and the boot splash drew a temple or trees at fixed heights over a curved outline. Mario reported it twice: the second time it was the *first* loading screen (the splash), which wasn't checked. Fix: read the ground from the outline polygon (`PlaceVista` `ground_at`), and redraw the splash island as a flat crag (`tools/make_launcher.py`). **Rule:** "loading screen" means both the splash and `PlaceVista`; check both, zoomed in. Confirmed.
+
+**LL-012 · Enemy animation · weapon held inside out.** Cult staffs and spears pointed behind the fist and enemies punched. Cause: `CultGear.TURNS` turned held pieces about Z, plus the default `mob_attack` punch. A first fix (an Overhead blow) didn't fix the grip, and Mario was testing an older build anyway (LL-016). Fix: no turn in the hand, and `"blow": "Thrust"` / `Sweep`. **Rule:** measure a held item's direction in body space across the poses, compare with how the player holds the same weapon (`WeaponDefs.hand_rotation`), and render the strike from the front. Confirmed.
+
+**LL-013 · Combat · silent caps.** `MistSeal.LIMIT` 16 silently dropped telegraphs (a god's 3 lances = 21, rain for four players = 24). Raised to 40. **Rule:** when raising counts, check every global cap they feed. Confirmed.
+
+**LL-014 · AI · targets out of reach.** Bots ignored a floating god: she was beyond `SEE_ZOMBIES`, line of sight to her centre 6.6 m up was blocked, and nearer mutants won. Fix: `BotPlayer._god_in_sight` (48 m, three sight heights). Enemies backing away walked into walls: `MesenllaMind._back_way` / `_backed`. **Rule:** test AI against the extreme geometry (height, walls, corners). Confirmed.
+
+**LL-015 · CI · rework shrine-walk flake (UNRESOLVED).** "physical mob (normal_a) … reaches goal" fails at the first two Mists rotundas with identical coordinates on some CI runs, and once locally under load. It passes on rerun, alone, after regressions and under load (8+ local runs). The reported "blocker" was only the stand-in player at the goal. Confirmed: not save state (each run has its own profile), not seeded randomness (`seed(81731)`). Hypothesis: runner-dependent timing or physics. 31e4bd9 makes the failure print the walker's speed, hop point, velocity and overlapping bodies. **Rule:** when it fails, read that line before rerunning, and record the finding here. `tests/rework.gd` `_mists`. Open.
+
+**LL-016 · CI and release · cancelled or failed Validate hides builds.** When Validate is cancelled or fails, `android-dev.yml` / `android.yml` report failure and publish nothing, so Mario keeps the older build. Main's first 0.23.0 Validate failed (LL-015). Fix: rerun the failed jobs, then rerun Android and iOS. **Rule:** after a push, confirm the build was actually *published* before telling Mario it is testable. Rerun only flakes whose logs you have read. Confirmed (procedure).
+
+**LL-017 · Performance · rebuilding heavy maps.** Returning to the title took 2.8 s because the menu world rebuilt all of Fontanova. Fix: `FontaFlora._memo` caches meshes, and `MapBuilder.walkless` skips walkers and the path grid in the menu. **Rule:** profile screen transitions after adding a map. Confirmed.
+
+**LL-018 · Net · reliable traffic over Epic.** `EOSGMultiplayerPeer` sends UNRELIABLE_ORDERED as reliable, so poses queued and one player lagged by 30 s (0.21.3). Fix: "unreliable" plus sequence numbers (`Net.next_seq`/`fresh`) and chunked snapshots. **Rule:** high-rate RPCs are unreliable with a sequence number, and `ANIMS` and RPC enums are append-only. Confirmed on LAN; Epic is tested on phones only.
+
+**LL-019 · Net · `Net.pvp()` needs an active session.** It returns false in a lobby or in tests. Read `Net.rules` instead. `Net.playable_maps`. Confirmed.
+
+**LL-020 · Misreading requests.** "Delay" read as a cooldown (Artificer), "3-second delay" as an arm time (traps), and "Sons of the Forest" (no enemy has that name) as the Children of the Woods. **Rule:** when a name or number doesn't match the game, ask, or state the reading in the reply. Process.
+
+**LL-021 · Changelog filing.** Dev bullets were filed under the already-released `0.23.0` heading, and main's 0.23.1 entry never came back to `dev`. **Rule:** DEC-016. Keep dev notes in a "Development" section and rewrite them at release. Open (needs reconciling, see `docs/HANDOVER.md`).
+
+**LL-022 · Environment · shell state and container replacement.** The shell's `cd` resets between calls, and files can vanish when the container is replaced. **Rule:** use absolute paths, keep nothing important outside the repo or the Project docs, and push often. Process.

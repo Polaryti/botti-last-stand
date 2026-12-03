@@ -2,7 +2,7 @@ extends Node
 ## Small fixed pool of non-positional players. Distance is faked with volume,
 ## which is much cheaper on phones than many 3D audio sources.
 
-const NAMES := ["bell", "blast", "block", "bow", "burn", "chime", "creak", "crossbow", "crow", "eat", "empty",
+const NAMES := ["feast_bake", "feast_shatter", "kraken_strain", "bell", "blast", "block", "bow", "burn", "chime", "creak", "crossbow", "crow", "eat", "empty",
 	"familiar", "fireball", "gallop", "gargoyle", "hammer", "howl", "banshee", "jump_a", "land", "leaper", "level",
 	"mimic", "pickup", "potion", "rooster", "spell", "thunder", "thunder_far", "thunk", "trap", "ui_choose", "ui_click",
 	"weapon_change", "wolf", "wraith",
@@ -104,6 +104,8 @@ func _ready() -> void:
 		_streams["mist_" + kind] = _mist_sound(kind)
 	for sound in ["warning", "fall", "impact"]:
 		_streams["artillery_" + sound] = _artillery_sound(sound)
+	for kind: String in ["metal", "spring", "blade", "bell", "wood", "impact", "glass", "storm", "cloth", "lance"]:
+		_streams["capstone_" + kind] = _capstone_sound(kind)
 	_music = [_stem("night"), _stem("hunted"), _stem("dawn")]
 	_music_cache["village"] = _music.map(func(p: AudioStreamPlayer) -> AudioStream: return p.stream)
 	for i in POOL:
@@ -363,6 +365,43 @@ func _mist_sound(kind: String) -> AudioStreamWAV:
 		elif kind == "regent":
 			tone = sin(TAU * 73.4 * t) * 0.22 + sin(TAU * 110.0 * t) * 0.15 + sin(TAU * 155.6 * t) * 0.12 + air * 0.1
 		data.encode_s16(i * 2, int(clampf(tone * envelope, -0.8, 0.8) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.data = data
+	return stream
+
+
+
+## Short, deterministic cues keyed to physical materials and movement.
+func _capstone_sound(kind: String) -> AudioStreamWAV:
+	const RATE := 16000
+	var recipe: Array = {
+		"metal": [0.36, 201.0, -180.0, 0.40, 2.74],
+		"spring": [0.23, 164.0, 840.0, 0.32, 1.97],
+		"blade": [0.18, 501.0, -1000.0, 0.69, 2.67],
+		"bell": [0.38, 560.0, -30.0, 0.04, 2.39],
+		"wood": [0.19, 129.0, -140.0, 0.32, 1.46],
+		"impact": [0.34, 96.0, -100.0, 0.62, 1.63],
+		"glass": [0.35, 1085.0, -240.0, 0.42, 2.10],
+		"storm": [0.42, 93.0, 200.0, 0.68, 3.13],
+		"cloth": [0.25, 115.0, 200.0, 0.78, 1.50],
+		"lance": [0.23, 298.0, 610.0, 0.21, 2.42],
+	}[kind]
+	var count := int(RATE * float(recipe[0]))
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var random := RandomNumberGenerator.new()
+	random.seed = kind.hash()
+	var hiss := 0.0
+	for i in count:
+		var t := float(i) / RATE
+		var fraction := float(i) / count
+		var phase := TAU * (float(recipe[1]) * t + float(recipe[2]) * t * t)
+		hiss = lerpf(hiss, random.randf_range(-1, 1), 0.56)
+		var sound := lerpf(sin(phase) * 0.7 + sin(phase * float(recipe[4])) * 0.3, hiss, float(recipe[3]))
+		var envelope := minf(1.0, t * 280.0) * pow(1.0 - fraction, 2.6)
+		data.encode_s16(i * 2, int(sound * envelope * 23000.0))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = RATE

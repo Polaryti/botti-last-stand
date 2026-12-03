@@ -2,8 +2,15 @@ class_name ClassDefs
 ## Classes, their prices and how fast they level. Their abilities are in AbilityData.
 
 const MAX_LEVEL := 10
-## Experience from each level to the next. A good night reaches the final ability around minute 7.
+## Experience from each level to the next.
 const XP_TO_NEXT := [45, 65, 80, 110, 160, 220, 270, 330, 420]
+const EARLY_XP_END := 180.0
+const ENDGAME_XP_CATCHUP := 480.0
+const EARLY_KILL_XP := 7.4
+const LATE_KILL_XP := 18.0
+const SHARED_KILL_CREDIT := 0.15
+const SHARED_COMBAT_LIMIT := 0.1
+const RIVAL_KILL_CREDIT := 2.0
 
 const ALL := {
 	"infantry": {"two_handed": true, "name": "Infantry", "weapon": "dagger", "arrows": 0, "hp": 110.0, "speed": 1.0, "ranged": true, "kill_heal": 2.0,
@@ -106,3 +113,20 @@ static func price(id: String) -> int:
 
 static func xp_for_level(level: int) -> int:
 	return XP_TO_NEXT[clampi(level - 1, 0, XP_TO_NEXT.size() - 1)]
+
+
+## All maps share the same clock. Combat fills the remaining gap, with stronger rewards once
+## professions are online. The allowance caps the lead even if an encounter spawns many targets.
+static func survival_xp(seconds: float) -> int:
+	var opening := minf(seconds, EARLY_XP_END) * 1.3
+	var middle := clampf(seconds - EARLY_XP_END, 0.0, ENDGAME_XP_CATCHUP - EARLY_XP_END) * 3.77
+	var catchup := maxf(0.0, seconds - ENDGAME_XP_CATCHUP) * 11.2
+	return floori(opening + middle + catchup + 0.0001)
+
+
+static func combat_xp(seconds: float, credit: float) -> float:
+	return credit * (EARLY_KILL_XP if seconds < EARLY_XP_END else LATE_KILL_XP)
+
+
+static func combat_allowance(seconds: float) -> int:
+	return floori(EARLY_KILL_XP + minf(seconds, EARLY_XP_END) * 0.74 + maxf(0.0, seconds - EARLY_XP_END) * 1.8)

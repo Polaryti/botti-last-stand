@@ -328,6 +328,16 @@ func _falling_star() -> void:
 	if best == null:
 		return
 	var at := best.position
+	var who := owner_player()
+	if who and ProfessionCapstone.owns(who, "star_reader"):
+		var warning := ProfessionCapstone.tune(who, "warning")
+		CapstoneFlight.launch(who, "star", at, at, warning)
+		who._later.append({"left": warning, "do": func() -> void: _land_star(at)})
+		return
+	_land_star(at)
+
+
+func _land_star(at: Vector3) -> void:
 	show_falling_star(world, at)
 	if Net.active():
 		Net.survey_fx(0, at)
@@ -336,6 +346,8 @@ func _falling_star() -> void:
 			z.take_damage(FALL_DAMAGE, z.position - at, 3.0, z.centre())
 			z.stun(FALL_STUN)
 	var who := owner_player()
+	if who:
+		who.fire("chart_star", {"at": at})
 	if who and Net.pvp():
 		var was := world.begin_act(who)
 		for r in world.rivals_near(at, FALL_RADIUS):
@@ -539,6 +551,8 @@ func _travel(p: Player, j: int) -> void:
 		var was := world.begin_act(p)
 		world.blast(to, GATE_BURST_RADIUS, GATE_BURST)
 		world.end_act(was)
+	if p.net_id() == owner_peer:
+		p.fire("waygate_exit", {})
 	if p == world.player:
 		p.say("Through the Waygate")
 
@@ -875,3 +889,24 @@ func _rebuild_lines() -> void:
 			tw.tween_property(mote, "scale", Vector3.ONE * size * 0.35, 0.5).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(mote, "scale", Vector3.ONE * size, 0.5).set_trans(Tween.TRANS_SINE)
 			_lines.append(mote)
+
+
+
+func gate_shot(p: Player, from: Vector3, to: Vector3) -> bool:
+	if kind() != "gates":
+		return false
+	var direction := (to - from).normalized()
+	for i in beacons.size():
+		var entry: Vector3 = beacons[i]["at"] + Vector3.UP
+		if entry.distance_to(Geometry3D.get_closest_point_to_segment(entry, from, to)) > 1.15:
+			continue
+		var j := _next_gate(i)
+		if j < 0:
+			continue
+		var exit: Vector3 = beacons[j]["at"] + Vector3.UP
+		var finish := exit + direction * 13.0
+		ProfessionCapstone.line_hit(p, exit, finish, 0.75, ProfessionCapstone.tune(p, "damage"), null, 2)
+		CapstoneLook.emit(p, "fold", from, entry)
+		CapstoneLook.emit(p, "lance", exit, finish)
+		return true
+	return false

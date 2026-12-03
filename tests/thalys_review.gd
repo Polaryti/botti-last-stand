@@ -209,6 +209,17 @@ func _run() -> void:
 	check(AscendantKit.art(player)["name"] == "Feast of Embers", "Adorer of Pelagros takes the new cast")
 	AscendantKit.cast(player)
 	check(player.hp == 20.0 + AscendantKit.FEAST_HEAL and foe.hp < before, "Feast heals the caster and damages a nearby enemy")
+	player.flags["profession_capstone"] = true
+	player.hp = 20.0
+	before = foe.hp
+	AscendantKit.cast(player)
+	check(player.hp == 20.0 and foe.hp == before and ProfessionCapstone.armed(player, "platter"),
+		"the learned Feast equips the platter before healing or dealing its feast damage")
+	player.capstone["courses"] = 2
+	player.art_cd_left = 12.0
+	player.use_art()
+	check(player.hp == 20.0 + AscendantKit.FEAST_HEAL + 16.0 and not ProfessionCapstone.armed(player, "platter"),
+		"serving spends the platter and adds eight health per hit while Feast is on cooldown")
 	_finish()
 
 

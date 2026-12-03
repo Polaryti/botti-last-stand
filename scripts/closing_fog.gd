@@ -4,9 +4,9 @@ extends Node3D
 ## ends up in the same place. Outside it you lose health quickly. The clock in a match counts down to
 ## the moment it has closed: after that it keeps going until only one player is standing.
 
-const TOTAL := 360.0
-const STAGES := [[0.0, 190.0], [40.0, 190.0], [130.0, 85.0], [170.0, 85.0], [240.0, 48.0], [275.0, 48.0], [360.0, 8.0], [415.0, 0.0]]
-const DAMAGE := [[0.0, 5.0], [170.0, 8.0], [275.0, 12.0], [360.0, 20.0]]
+const TOTAL := 510.0
+const STAGES := [[0.0, 190.0], [40.0, 190.0], [130.0, 85.0], [170.0, 85.0], [240.0, 48.0], [290.0, 48.0], [370.0, 30.0], [415.0, 30.0], [TOTAL, 8.0], [TOTAL + 55.0, 0.0]]
+const DAMAGE := [[0.0, 5.0], [170.0, 8.0], [290.0, 12.0], [TOTAL, 20.0]]
 const WALL_HEIGHT := 50.0
 
 var world: World

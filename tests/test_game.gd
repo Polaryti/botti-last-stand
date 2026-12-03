@@ -49,10 +49,10 @@ func _ready() -> void:
 	Game.night_map = "village"
 	Game.pet = "wolf"
 	var plan: Array[String] = ["test_map", "test_flow", "test_weapons", "test_touch", "test_auto_jump", "test_items", "test_powers", "test_zombies", "test_night",
-		"test_land", "test_version_20_1", "test_version_19_1", "test_version_20", "test_version_19", "test_version_18", "test_version_16", "test_version_15", "test_version_14", "test_version_13", "test_version_12_4", "test_version_12_2", "test_version_11", "test_version_10", "test_version_9", "test_version_8", "test_new_things", "test_fort", "test_crows", "test_revenant", "test_fire", "test_trees", "test_finals", "test_classes", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]
+		"test_land", "test_version_20_1", "test_version_19_1", "test_version_20", "test_version_19", "test_version_18", "test_version_16", "test_version_15", "test_version_14", "test_version_13", "test_version_12_4", "test_version_12_2", "test_version_11", "test_version_10", "test_version_9", "test_version_8", "test_new_things", "test_fort", "test_crows", "test_revenant", "test_fire", "test_trees", "test_finals", "test_progression_mastery", "test_classes", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]
 	var groups := {
 		"core": plan.slice(0, 9), "recent": plan.slice(9, 17), "legacy": plan.slice(17, 25),
-		"classes": ["test_new_things", "test_revenant", "test_trees", "test_finals", "test_classes"],
+		"classes": ["test_new_things", "test_revenant", "test_trees", "test_finals", "test_progression_mastery", "test_classes"],
 		"world": ["test_fort", "test_crows", "test_fire", "test_enemies", "test_new_stuff", "test_review", "test_beyond_review", "test_polish", "test_third_review"]}
 	var selected := "all"
 	for arg: String in args:
@@ -2729,7 +2729,7 @@ func test_version_10() -> void:
 	var bots: Array = Net.bot_players()
 	ok(bots.size() == 3, "with three bots")
 	var starts: Array = bots.map(func(b: BotPlayer) -> Vector3: return b.at)
-	ok(pl.xp_needed() < ClassDefs.xp_for_level(pl.level), "levels come faster in All vs All")
+	ok(pl.xp_needed() == ClassDefs.xp_for_level(pl.level), "All vs All shares the other modes’ level curve")
 	pl.guard_left = 99999.0
 	w.director.elapsed = 5.0
 	await seconds(4.0)
@@ -2935,7 +2935,7 @@ func test_version_9() -> void:
 	pvp_map.free()
 	ok(last_r >= fog_reach.length(), "the fog starts outside the whole PvP map, independently of the title backdrop")
 	var never_opens := true
-	for t in range(1, 430):
+	for t in range(1, int(ClosingFog.TOTAL) + 56):
 		var r := ClosingFog.radius_at(float(t))
 		if r > last_r + 0.001:
 			never_opens = false
@@ -4552,7 +4552,7 @@ func test_trees() -> void:
 	var z := spawn("normal", front(6.0), true)
 	await frames(2)
 	z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.position)
-	ok(pl.xp == 10 and pl.kills == 1 and pl.level == 1, "one kill is far from a level")
+	ok(pl.xp >= floori(ClassDefs.EARLY_KILL_XP) and pl.kills == 1 and pl.level == 1, "one kill advances experience without granting a level")
 	await seconds(2.4)
 	ok(not pl.choose_ability(0, 0), "no point, no ability")
 	pl.points = 20
@@ -4739,7 +4739,7 @@ func test_finals() -> void:
 	pl.hp = pl.max_hp()
 	pl.art_cd_left = 0.0
 	pl.use_art()
-	await seconds(0.3)
+	await seconds(2.3)
 	pl.hurt(50.0, front(2.0))
 	ok(pl.hp < pl.max_hp() and pl.max_hp() - pl.hp <= 20.01, "the Shield Dome mitigates damage without invulnerability")
 	ok(pl.art_cd_left > 0.0, "and it needs a long time to come back")
@@ -4865,6 +4865,87 @@ func test_finals() -> void:
 	await kill_all()
 	for al: Ally in w.allies.duplicate():
 		w.remove_ally(al)
+	Game.player_class = "infantry"
+
+
+func test_progression_mastery() -> void:
+	await build("heavy", 0)
+	w.director.set_process(false)
+	w.director.running = true
+	var difficulty := Game.difficulty
+	for tier in 3:
+		Game.difficulty = tier
+		pl.hp = pl.max_hp() - 20.0
+		pl._tick_ability_timers(2.0)
+		ok(is_equal_approx(pl.hp, pl.max_hp() - 20.0 + [4.0, 2.0, 1.0][tier]), "difficulty %d grants its expected regeneration" % tier)
+	Game.difficulty = difficulty
+	w.director.running = false
+	var gate := {20: Vector2i(180, 480), 10: Vector2i(150, 420), 5: Vector2i(144, 418), 0: Vector2i(198, 510)}
+	for seconds_per_kill: int in gate:
+		pl.level = 1
+		pl.xp = 0
+		pl.points = 0
+		pl._survival_xp_paid = 0
+		pl._combat_xp_paid = 0
+		pl._combat_xp_waiting = 0.0
+		pl.guard_left = 0.0
+		var reached := Vector2i.ZERO
+		for second in range(1, 601):
+			w.director.elapsed = float(second)
+			if seconds_per_kill > 0 and second % seconds_per_kill == 0:
+				pl.record_combat_xp(1.0)
+			pl._award_match_xp(w.director.elapsed)
+			if pl.level >= 5 and reached.x == 0:
+				reached.x = second
+			if pl.level == 10:
+				reached.y = second
+				break
+		var pace := "no kills" if seconds_per_kill == 0 else "one kill every %d s" % seconds_per_kill
+		ok(reached == gate[seconds_per_kill], "consistent progression with %s: %s" % [pace, reached])
+		if seconds_per_kill == 0:
+			ok(pl.guard_left == 0.0, "passive progression does not block incoming damage")
+	ok(ClosingFog.TOTAL > float(gate[20].y), "All vs All leaves time to play the endgame")
+	for cls: String in ClassDefs.ALL:
+		for spec: Dictionary in AbilityData.tree(cls)["specs"]:
+			var finale: Dictionary = spec["final"]
+			if not ClassDefs.disabled(cls) and spec["id"] != "pyromaniac":
+				ok(finale.get("capstone", false), "%s learns a distinct capstone" % spec["name"])
+				ok((finale["on"] as Array).all(func(effect: Dictionary) -> bool:
+					return effect["do"] != "barrage"), "%s no longer inherits the ground barrage" % spec["name"])
+			else:
+				ok(not finale.get("capstone", false), "%s retains its existing final" % spec["name"])
+	var enemy := spawn("normal", front(2.2), true)
+	enemy.hp = 1000.0
+	await frames(2)
+	aim_at(enemy)
+	pl.raise_dome()
+	var before := pl.hp
+	pl.guard_left = 0.0
+	pl.hurt(22.0, enemy.global_position, enemy)
+	ok(is_equal_approx(pl.hp, before) and ProfessionCapstone.number(pl, "caught") > 0.0,
+		"Guardian stores a blow absorbed by the real Dome")
+	ok(pl.art_label().begins_with("Bash"), "the art button shows the available shield bash")
+	pl.use_art()
+	ok(pl.dome_left == 0.0 and enemy.hp < 1000.0, "a second art press trades the Dome for directional damage")
+	enemy.release()
+
+	await build("magician", 0)
+	w.spawn_ally("skeleton", front(1.0), 30.0)
+	w.spawn_ally("skeleton", front(2.0), 30.0)
+	pl.use_art()
+	ok(ProfessionCapstone.owned_allies(pl, "skeleton").is_empty() and ProfessionCapstone.number(pl, "bone_hp") == 44.0,
+		"Necromancer turns two real skeletons into 44 armour")
+	pl.use_art()
+	ok(ProfessionCapstone.owned_allies(pl, "skeleton").size() == 2, "the second art press raises both skeletons")
+
+	await build("revenant", 0)
+	pl.capstone["bounces"] = 0
+	pl.fire("mist_land", {"hits": 1})
+	var mist := pl.mana
+	pl.art_cd_left = 2.0
+	pl.use_art()
+	ok(pl._leap_t == 0.0 and pl.mana == mist and ProfessionCapstone.number(pl, "bounces") == 1.0,
+		"Leaper can use a free follow-up while the ordinary art is on cooldown")
 	Game.player_class = "infantry"
 
 

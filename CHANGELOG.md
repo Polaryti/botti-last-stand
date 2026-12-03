@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.23.2 — Archipelagos of the Forgotten Gods (3 December 2026)
+
+Every profession gets a true finale at level 10, matches level up on one steady curve, and fights read better, especially together.
+
+### Level-10 professions
+- Reworked 44 profession finales around new actions and choices. Guardian catches damage for a shield bash, Necromancer wears the skeleton army as armour, and Leaper can chain Mist Leaps off enemies.
+- Adorer of Pelagros fights with a covered platter before serving Feast. Mechanic throws a chariot wheel and can catch it on its return.
+- Finales have concise descriptions, and follow-up actions are labelled on the skill button.
+
+### Match progression and mastery
+- Living through the night and defeating enemies feed the same level curve in every mode. A steady match reaches level 5 at 3:00 and level 10 at 8:00; strong combat brings those forward to 2:30 and 7:00.
+- Co-op credits control assists, interrupted attacks and saves. Support earns profession mastery alongside the match results.
+- Players regain 2 health per second on Easy, 1 on Normal and 0.5 on Hard, on top of class and equipment effects.
+- In All vs All, the fog reaches its final circle at 8:30. Earlier eliminations can still end the match.
+
+### Combat pacing
+- Enemies stagger their attack starts around each player, and enemy shots have a wind-up.
+- After a stun, root, freeze or pull you get a brief recovery.
+- Stuns, roots and freezes now affect minibosses. The Polemarch's health drops from 1,100 to 700 and the Temple Guardian's from 230 to 150.
+- Flying enemies are easier to hit, and the Ember Moth's wings can be struck.
+
+### Encounters
+- Graphics quality no longer changes enemy numbers. Difficulty, map, match time and party size set the pressure.
+- Port Vael sends roaming enemies toward players left too long without a threat. Walkers keep pursuing around village walls and vault low obstacles. The Kraken braces one arm and sweeps a marked arc with the other.
+- On Thalys, Ovenback's fire bakes sticky Pipburst seeds into a crust. Strike, shoot or Mist Leap onto it to send shards through nearby enemies.
+- Honey stays on the ground while you are at full health.
+- Fontanova's beached ship now blocks movement along its hull.
+
+### Graphics and performance
+- Smoother shore foam and distant ripples, with less geometry in deep water.
+- Wheat and flower beds sway from their roots, and distant foliage costs less to animate.
+- Enemy animation detail follows the active camera, including when spectating. Nearby attack wind-ups stay smooth.
+
+### Multiplayer
+- Everyone in an online match needs 0.23.2.
+
 ## 0.23.1 — Archipelagos of the Forgotten Gods (1 December 2026)
 
 - Sail from Fontanova to **Thalys**, a new **Defend the Fort** map on the sea chart. Explore terraced orchards, vineyards and kilns, and board the merchant ship at Lantern Quay.

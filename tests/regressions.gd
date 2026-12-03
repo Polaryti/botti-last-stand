@@ -26,6 +26,7 @@ func _ready() -> void:
 	_test_settings()
 	_test_dev_channel()
 	_test_meshes()
+	_test_water_mesh()
 	_test_paths()
 	_test_terrain_dimensions()
 	_test_fort_state()
@@ -226,6 +227,26 @@ func _test_terrain_dimensions() -> void:
 	check(small.height(0, 0) == 3.0 and small.ground_height(4, 4) == 2.0, "a different map cannot change an existing terrain's sampling dimensions")
 	check(large.height(12, 12) == 7.0 and large.vertices_per_side > small.vertices_per_side, "mixed-size terrain instances retain independent extents")
 	Terrain.use_half(previous)
+
+
+func _test_water_mesh() -> void:
+	var previous := Terrain.HALF
+	Terrain.use_half(4)
+	var terrain := Terrain.new()
+	Terrain.use_half(previous)
+	var bed := [-5.0, -4.5, -4.0, 0.5, 2.1]
+	for i in terrain.visual.size():
+		terrain.visual[i] = bed[i % terrain.vertices_per_side]
+	var water := WaterMesh.build(terrain, Terrain.CELL, MistTide.LOW_Y, MistTide.HIGH_Y, [])
+	check(water != null, "sea mesh covers the low and high tide range")
+	if water:
+		var surface := water.surface_get_arrays(0)
+		var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+		var heights: PackedVector2Array = surface[Mesh.ARRAY_TEX_UV2]
+		check(vertices.size() == 72, "deep cells are merged into one strip per row")
+		check(vertices.has(Vector3(4, 0, -4)) and heights.has(Vector2(0.5, 0)), "intertidal cells retain the shore's sampled heights")
+	terrain.visual.fill(2.1)
+	check(WaterMesh.build(terrain, Terrain.CELL, MistTide.LOW_Y, MistTide.HIGH_Y, []) == null, "dry ground does not create water geometry")
 
 
 func _test_fort_state() -> void:

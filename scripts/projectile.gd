@@ -21,6 +21,7 @@ var frost := false
 var blast_radius := 0.0
 var sharp := false
 var from_player := false
+var loaded_element := -1
 var source := "" # who fired it, for the end screen
 var visual := false # someone else's shot: it flies here too, but only their phone decides what it hits
 var on_burst := Callable() # thrown things: what happens where it lands
@@ -149,6 +150,7 @@ func launch(k: int, m: Mesh, pos: Vector3, vel: Vector3, grav: float, max_range:
 	blast_radius = 0.0
 	sharp = false
 	from_player = false
+	loaded_element = -1
 	visual = false
 	on_burst = Callable()
 	chaos_left = 0
@@ -261,6 +263,16 @@ func _fly(delta: float) -> void:
 		var grazed := _grazed_body(position, step, hit)
 		if not grazed.is_empty():
 			hit = grazed
+		if from_player:
+			var p := _owner()
+			if p and ProfessionCapstone.owns(p, "worlds_traveler"):
+				var survey := world.survey_of(p.net_id())
+				if survey and survey.gate_shot(p, position, hit.get("position", next)):
+					stop()
+					return
+	if from_player and not visual and not world.feast_pips.is_empty() and _hit_crust(hit.get("position", next)):
+		stop()
+		return
 	if hit.is_empty():
 		position = next
 		_orient()
@@ -340,6 +352,28 @@ func _fly(delta: float) -> void:
 		_explode(at)
 	else:
 		stop()
+
+
+func _hit_crust(end: Vector3) -> bool:
+	var shooter := _owner()
+	if not shooter or _through_wall:
+		return false
+	var nearest: FeastPips
+	var best := INF
+	for patch: FeastPips in world.feast_pips:
+		if not patch.baked:
+			continue
+		var centre := patch.position + Vector3.UP * 0.3
+		var point := Geometry3D.get_closest_point_to_segment(centre, position, end)
+		var offset := point - centre
+		var distance := position.distance_squared_to(point)
+		if distance < best and absf(offset.y) < 0.48 and Vector2(offset.x, offset.z).length_squared() < FeastPips.RADIUS * FeastPips.RADIUS and not _walled(point, centre):
+			best = distance
+			nearest = patch
+	if nearest == null:
+		return false
+	nearest.request_shatter(shooter, true)
+	return true
 
 
 ## Bodies look wider than the capsules they collide with, so a shot that passes close enough to
@@ -442,6 +476,7 @@ func _hit_zombie(z: Zombie, at: Vector3) -> void:
 		shooter.spark_from(z, sparks, amount)
 	if from_player and shooter:
 		shooter.on_shot_connect(z)
+		ProfessionCapstone.shot(shooter, z, head, amount, at, _vel.normalized(), loaded_element)
 		if harpoon_mark:
 			HarpoonerKit.on_harpoon_hit(shooter, z)
 	if fire:

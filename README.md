@@ -1,6 +1,6 @@
 # Botti's Last Stand
 
-**0.23.1 — Archipelagos of the Forgotten Gods** brings a new Defend the Fort siege to the Archipelago of the Forgotten Gods. Hold the Golden Cornucopia, defeat Pelagros, and unlock his Ascendant profession. Read the [release notes](CHANGELOG.md).
+**0.23.2 — Archipelagos of the Forgotten Gods** gives all 44 professions a true finale at level 10, one steady level curve in every mode, credit for helping in co-op, and clearer combat pacing, after 0.23.1 brought the Thalys siege and Pelagros. Read the [release notes](CHANGELOG.md).
 
 A first-person, low-poly medieval zombie survival game built with **Godot 4.7.2**, designed for landscape play on Android phones. Fight through a ten-minute night, defend a fort, or compete with friends while the undead hunt everyone. Touch controls support moving, looking and attacking at the same time; keyboard and mouse are available for desktop development.
 
@@ -37,7 +37,7 @@ Bots occupy player slots and support multiplayer rules, levelling, skill choices
 
 Fight with melee weapons, bows, crossbows, thrown weapons and class-specific attacks. Collect food, ammunition, potions, powers and familiars. Familiars last 20 seconds before duration upgrades. Chivalry’s Lance is class-exclusive and cannot be dropped or found as loot. Weapons fall into Melee, Two-Handed, Ranged and Exclusive groups; only Infantry, Chivalry, Monk, Adept, Artificer, Ascendant and Commander wield Two-Handed weapons (Bell Hammer, Pitchfork, Scythe, Greatsword, Battleaxe, Ship's Anchor, Ferryman's Oar, Ruin-Breaker Greataxe). Port Vael adds the coast weapons: Cutlass, Boarding Hook, Whaler's Harpoon, Flare Pistol, Ship's Anchor and Ferryman's Oar. Fontanova adds the Censer Flail, the Resin Repeater, the Ruin-Breaker Greataxe, the Honeycomb familiar and the Mysterious Flask. Invisibility cannot be regained for 3 seconds after it ends. Enemy types include ordinary zombies, beasts, spellcasters, ambushers, flying enemies, Dread Riders and Fallen Heroes. Most nights are clear; rain and thunderstorms alter visibility, and lightning warns with a glowing ground marker before it strikes.
 
-Each match build progresses to **level 10**: three early choices, one of three specializations, four branch choices and a final ability. Builds combine damage, movement, defence, status effects, summons and active skills.
+Each match build progresses to **level 10**: three early choices, one of three specializations, four branch choices and a final ability. Surviving and fighting feed one level curve in every mode: a steady match reaches level 5 at 3:00 and level 10 at 8:00. At level 10 every profession gets its own finale with follow-up actions. Builds combine damage, movement, defence, status effects, summons and active skills.
 
 ## Classes and permanent progression
 

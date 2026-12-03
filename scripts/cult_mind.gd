@@ -221,7 +221,7 @@ func _guardian(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 		"rush":
 			left -= delta
 			var before := z.position
-			z.velocity = heading * z._speed * RUSH_BURST
+			z.velocity = heading * z._speed * RUSH_BURST * (0.5 if z._slow > 0.0 else 1.0)
 			z.move_and_slide()
 			z.position.y = z.world.ground_at(z.position)
 			_face(z, z.position + heading, delta, 12.0)
@@ -401,7 +401,7 @@ func _charge(z: Zombie, target: Target, delta: float) -> bool:
 		"rush":
 			left -= delta
 			var before := z.position
-			z.velocity = heading * z._speed * CHARGE_BURST
+			z.velocity = heading * z._speed * CHARGE_BURST * (0.5 if z._slow > 0.0 else 1.0)
 			z.move_and_slide()
 			z.position.y = z.world.ground_at(z.position)
 			_face(z, z.position + heading, delta, 12.0)

@@ -384,7 +384,7 @@ static func wildflowers(b: MapBuilder, size: float) -> void:
 	if not b._plant_allowed(b.xf.origin, 0.5):
 		return
 	var r := b.seeded()
-	var l := _herb_cell(b)
+	var l := herb_cell(b)
 	var count := int(size * size * [0.25, 0.45, 0.7][b.quality])
 	var drift := r.randi_range(0, FLOWERS.size() - 1)
 	for k in count:
@@ -399,7 +399,7 @@ static func wildflowers(b: MapBuilder, size: float) -> void:
 		var tall := r.randf_range(0.25, 0.55)
 		var top := at + Vector3(r.randf_range(-0.05, 0.05), tall, r.randf_range(-0.05, 0.05))
 		l.base = Transform3D.IDENTITY
-		l.root_y = at.y
+		l.plant_root = at
 		l.prism(at, top, 0.012, 0.008, 3, STEM)
 		var petal := r.randf_range(0.07, 0.11)
 		l.box(top, Vector3(petal, 0.03, petal), c, Vector3(0, r.randf() * 90, 0))
@@ -413,7 +413,7 @@ static func maquis(b: MapBuilder, size: float) -> void:
 	if not b._plant_allowed(b.xf.origin, 0.8):
 		return
 	var r := b.seeded()
-	var l := _herb_cell(b)
+	var l := herb_cell(b)
 	var count := int(size * [1.0, 1.6, 2.2][b.quality])
 	for k in count:
 		var a := r.randf() * TAU
@@ -422,7 +422,7 @@ static func maquis(b: MapBuilder, size: float) -> void:
 		if at.y < Terrain.ISLE_SEA_Y + 0.5 and not b.terrain.isle.is_empty():
 			continue
 		l.base = Transform3D.IDENTITY
-		l.root_y = at.y
+		l.plant_root = at
 		var bush := r.randf_range(0.35, 0.75)
 		var col := [Color(0.24, 0.33, 0.2), Color(0.3, 0.36, 0.24), Color(0.2, 0.28, 0.18)][k % 3] as Color
 		clump(l, at + Vector3.UP * bush * 0.6, bush, 0.75, col, r, 6)
@@ -432,7 +432,7 @@ static func maquis(b: MapBuilder, size: float) -> void:
 				l.box(at + Vector3(r.randf_range(-bush, bush) * 0.6, bush * 1.1 + r.randf() * 0.2, r.randf_range(-bush, bush) * 0.6), Vector3(0.09, 0.09, 0.09), FLOWERS[1])
 
 
-static func _herb_cell(b: MapBuilder) -> LowPoly:
+static func herb_cell(b: MapBuilder) -> LowPoly:
 	var key := Vector2i(int(floor(b.xf.origin.x / 24.0)), int(floor(b.xf.origin.z / 24.0)))
 	if not _herbs.has(key):
 		var l := LowPoly.new()
@@ -444,6 +444,9 @@ static func _herb_cell(b: MapBuilder) -> LowPoly:
 ## The flowers and shrubs, one mesh per square, all moving in the wind.
 static func flush(b: MapBuilder) -> void:
 	var meshes: Array[Mesh] = []
+	var reach: float = [55.0, 78.0, 130.0][b.quality]
+	if b.sight > 1.0: # The title-screen flyover needs its wider planting range.
+		reach = [70.0, 95.0, 130.0][b.quality]
 	if _replay_herbs.is_empty():
 		for key: Vector2i in _herbs:
 			var m := (_herbs[key] as LowPoly).commit()
@@ -460,7 +463,9 @@ static func flush(b: MapBuilder) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = [70.0, 95.0, 130.0][b.quality]
+		mi.visibility_range_end = reach
+		mi.visibility_range_end_margin = 5.0
+		mi.extra_cull_margin = 0.4 # plant tips travel outside their original mesh bounds
 		b.w.add_child(mi)
 	_herbs.clear()
 	_replay_herbs = []
@@ -670,7 +675,7 @@ static func field(b: MapBuilder, radius: float, kept := {}) -> void:
 			var main := _pick(zone["herbs"], drift)
 			var other := _pick(zone["herbs"], fposmod(drift + 0.37, 1.0))
 			b.stand_at(Transform3D(Basis.IDENTITY, Vector3(cx, t.height(cx, cz), cz)))
-			var l := _herb_cell(b)
+			var l := herb_cell(b)
 			for k in count:
 				var x := cx + r.randf_range(-HERB_CELL * 0.5, HERB_CELL * 0.5)
 				var z := cz + r.randf_range(-HERB_CELL * 0.5, HERB_CELL * 0.5)
@@ -834,7 +839,7 @@ static func _plantable(t: Terrain, x: float, z: float, steep: float) -> bool:
 
 ## One plant of the kind, its root at `at` (the wind bends it from there).
 static func herb(l: LowPoly, kind: String, at: Vector3, r: RandomNumberGenerator) -> void:
-	l.root_y = at.y
+	l.plant_root = at
 	l.base = Transform3D.IDENTITY
 	match kind:
 		"poppy": _flower(l, at, r, POPPY, r.randf_range(0.3, 0.55), 0.09, Color(0.1, 0.06, 0.06), 5)
@@ -885,7 +890,17 @@ static func _lavender(l: LowPoly, at: Vector3, r: RandomNumberGenerator, col: Co
 		var lean := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.04, 0.14)
 		var top := at + lean + Vector3.UP * r.randf_range(0.3, 0.48)
 		l.leaf(at - Vector3(0.01, 0, 0), top, at + Vector3(0.01, 0, 0), Color(0.42, 0.5, 0.38))
-		l.box(top + Vector3.UP * 0.04, Vector3(0.035, 0.11, 0.035), col.darkened(r.randf() * 0.15))
+		var colour := col.darkened(r.randf() * 0.15)
+		var middle := top + Vector3.UP * 0.04
+		var side := Vector3(cos(a), 0.0, sin(a)) * 0.025
+		_bloom_face(l, middle, side, Vector3.UP * 0.065, colour)
+		_bloom_face(l, middle, side.rotated(Vector3.UP, PI * 0.5), Vector3.UP * 0.065, colour)
+
+
+## A two-tone flower face visible from both sides in the foliage shader.
+static func _bloom_face(l: LowPoly, at: Vector3, side: Vector3, up: Vector3, col: Color) -> void:
+	l.leaf(at - up, at + side, at + up, col)
+	l.leaf(at - up, at + up, at - side, col.lightened(0.12))
 
 
 static func _thyme(l: LowPoly, at: Vector3, r: RandomNumberGenerator) -> void:
@@ -893,7 +908,8 @@ static func _thyme(l: LowPoly, at: Vector3, r: RandomNumberGenerator) -> void:
 	for k in 6:
 		var a := r.randf() * TAU
 		var d := r.randf() * 0.18
-		l.box(at + Vector3(cos(a) * d, 0.11, sin(a) * d), Vector3(0.05, 0.03, 0.05), THYME.darkened(r.randf() * 0.15))
+		var centre := at + Vector3(cos(a) * d, 0.11, sin(a) * d)
+		_bloom_face(l, centre, Vector3(cos(a), 0, sin(a)) * 0.032, Vector3(-sin(a), 0.55, cos(a)) * 0.025, THYME.darkened(r.randf() * 0.15))
 
 
 ## A tall flowering spike (asphodel, gladiolus): a stem with flowers set up its upper half.
@@ -904,7 +920,8 @@ static func _spike(l: LowPoly, at: Vector3, r: RandomNumberGenerator, col: Color
 	for k in 6:
 		var p := at.lerp(top, 0.5 + k * 0.09)
 		var a := k * 2.1
-		l.box(p + Vector3(cos(a), 0, sin(a)) * 0.03, Vector3(0.06, 0.05, 0.06), col.darkened(0.05 * (k % 2)), Vector3(0, a * 57.0, 20))
+		var out := Vector3(cos(a), 0, sin(a))
+		_bloom_face(l, p + out * 0.033, out.cross(Vector3.UP) * 0.04, (Vector3.UP + out * 0.8) * 0.03, col.darkened(0.05 * (k % 2)))
 	# Long strap leaves at the foot.
 	for k in 4:
 		var a := r.randf() * TAU
@@ -945,7 +962,9 @@ static func _shrub(l: LowPoly, at: Vector3, r: RandomNumberGenerator, leaf: Colo
 	for k in 7:
 		var a := r.randf() * TAU
 		var d := size * r.randf_range(0.3, 0.6)
-		l.box(at + Vector3(cos(a) * d, size * r.randf_range(0.6, 1.0), sin(a) * d), Vector3(0.07, 0.07, 0.07), bloom)
+		var out := Vector3(cos(a), 0, sin(a))
+		var centre := at + out * d + Vector3.UP * size * r.randf_range(0.6, 1.0)
+		_bloom_face(l, centre, out.cross(Vector3.UP) * 0.047, (Vector3.UP + out * 0.9) * 0.039, bloom)
 
 
 ## The olive terraces' risers faced with dry stone: a wall of rough, weathered blocks laid along the

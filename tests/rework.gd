@@ -688,7 +688,10 @@ func _mists() -> void:
 	check(mw.mist_seals.size() == before and spirit.velocity == Vector3.ZERO, "unaware spirits do not track or cast at unseen players")
 	spirit._sees = true
 	spirit.mist_mind.tick(spirit, mp, 0.016)
-	check(mw.mist_seals.size() == before + 1, "a spirit that sees its target casts a warning")
+	check(mw.mist_seals.size() == before, "the spirit waits for the previous attack's opening to clear")
+	await get_tree().create_timer(World.ATTACK_GAP + 0.05, false, true).timeout
+	spirit.mist_mind.tick(spirit, mp, 0.016)
+	check(mw.mist_seals.size() == before + 1, "a spirit that sees its target casts a warning when the opening comes")
 	for seal: MistSeal in mw.mist_seals.duplicate():
 		seal.free()
 	MistSeal.cast(spirit, mp.position + Vector3.UP * 6.0, 3.0, 1.5, 10.0)
@@ -2401,7 +2404,7 @@ func _tidecaller() -> void:
 	under.position = storm.global_position + Vector3(1.0, 0, 0)
 	var u0 := under.hp
 	for i in 90:
-		if under.hp < u0:
+		if under.hp < u0 and under.soaked_left > 0.0:
 			break
 		await frames(1)
 	check(under.hp < u0 and under.soaked_left > 0.0, "its bolts fall on what is under it, and soak it")

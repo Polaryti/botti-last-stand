@@ -220,52 +220,25 @@ func set_dawn(k: float) -> void:
 func _build_water() -> void:
 	var t := world.terrain
 	var half := float(t.half_extent)
-	var side := int(half * 2.0 / CELL)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var any := false
-	for j in side:
-		for i in side:
-			var x0 := -half + i * CELL
-			var z0 := -half + j * CELL
-			var corners := [Vector2(x0, z0), Vector2(x0 + CELL, z0), Vector2(x0 + CELL, z0 + CELL), Vector2(x0, z0 + CELL)]
-			var lowest := INF
-			for c: Vector2 in corners:
-				lowest = minf(lowest, t.ground_height(c.x, c.y))
-			if lowest > HIGH_Y + 0.05:
-				continue
-			any = true
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				var c: Vector2 = corners[k]
-				st.set_uv2(Vector2(t.ground_height(c.x, c.y), 0.0))
-				st.set_uv(c * 0.1)
-				st.add_vertex(Vector3(c.x, 0.0, c.y))
-	if not any:
-		return
+	var horizon: Array[Rect2] = []
 	if not t.coast.is_empty() or not t.sea.is_empty():
-		# The open sea, out past the edge of the land to the horizon: to the south off Port Vael, all
-		# round the Lantern Road.
+		# The open sea extends south of Port Vael and surrounds the Lantern Road.
 		var far := 900.0
-		var coast := not t.coast.is_empty()
-		var south := half if coast else half - 1.0
-		var quads: Array = [[Vector2(-far, south), Vector2(far, south), Vector2(far, half + far), Vector2(-far, half + far)]]
-		if coast:
+		horizon.append(Rect2(-far, half, 2.0 * far, far))
+		if not t.coast.is_empty():
 			var outer_bay := float(t.coast["end"])
-			quads.append([Vector2(-far, outer_bay), Vector2(-half, outer_bay), Vector2(-half, half), Vector2(-far, half)])
-			quads.append([Vector2(half, outer_bay), Vector2(far, outer_bay), Vector2(far, half), Vector2(half, half)])
+			horizon.append(Rect2(-far, outer_bay, far - half, half - outer_bay))
+			horizon.append(Rect2(half, outer_bay, far - half, half - outer_bay))
 		if not t.sea.is_empty():
-			quads.append([Vector2(-far, -half - far), Vector2(far, -half - far), Vector2(far, -half + 1.0), Vector2(-far, -half + 1.0)])
-			quads.append([Vector2(-half - far, -half + 1.0), Vector2(-half + 1.0, -half + 1.0), Vector2(-half + 1.0, half - 1.0), Vector2(-half - far, half - 1.0)])
-			quads.append([Vector2(half - 1.0, -half + 1.0), Vector2(half + far, -half + 1.0), Vector2(half + far, half - 1.0), Vector2(half - 1.0, half - 1.0)])
-		for q: Array in quads:
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				var c: Vector2 = q[k]
-				st.set_uv2(Vector2(Terrain.SEA_Y - 6.0, 0.0))
-				st.set_uv(c * 0.1)
-				st.add_vertex(Vector3(c.x, 0.0, c.y))
+			horizon.append(Rect2(-far, -half - far, 2.0 * far, far))
+			horizon.append(Rect2(-half - far, -half, far, 2.0 * half))
+			horizon.append(Rect2(half, -half, far, 2.0 * half))
+	var mesh := WaterMesh.build(t, CELL, LOW_Y, HIGH_Y, horizon)
+	if mesh == null:
+		return
 	_water = MeshInstance3D.new()
 	_water.name = "TideWater"
-	_water.mesh = st.commit()
+	_water.mesh = mesh
 	# The mesh is flat at 0 and lifted in the shader, so its bounds must cover every height it reaches.
 	_water.extra_cull_margin = 4.0
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -22,12 +22,13 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 75
+const PROTOCOL := 81
 const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
 const BOT_NAMES := ["Aldric", "Mara", "Osric", "Ysolde", "Bram", "Wynn"]
 enum Fx { FIRE_PATCH, SPARK, SENTRY, POISON_PATCH, MIST_PATCH, FLARE, HARPOON_LIE, HARPOON_GONE, QUAKE, CENSER, CHANGE_FIELD, BEES }
+enum Support { ASSIST, INTERRUPT, SAVE }
 enum Status { FREEZE, STUN, SLOW, BURN, POISON, BLEED, ROOT, REVEAL, BLIND } # new ones go at the end: the number travels
 const LIVES := 3 # All vs All: how many times you can fall
 const FOG_RESPAWN := 6.0
@@ -117,7 +118,6 @@ var allow_spectators := true
 var _watching := 0
 var roster := {} # peer id -> {name, class, team, score, deaths}
 var rooms := {} # address -> {name, players, rules, seen}
-var forced_quality := -1
 var weather := 0 # tonight's Weather.Kind, as the host rolled it
 var fog_centre := Vector2.ZERO # where the fog closes in on, in All vs All
 var last_winner := 0
@@ -494,7 +494,6 @@ func leave(reason := "") -> void:
 	role = Role.OFFLINE
 	in_game = false
 	world = null
-	forced_quality = -1
 	started_loading = false
 	roster.clear()
 	_loaded.clear()
@@ -504,6 +503,7 @@ func leave(reason := "") -> void:
 	spectate_cam = null
 	_respawn_left = -1.0
 	_command_ready.clear()
+	_paladin_ready.clear()
 	_over = false
 	spectating = false
 	spectators.clear()
@@ -627,13 +627,13 @@ func _hello_spectator(protocol: int, watcher_name: String) -> void:
 	spectators[id] = {"name": watcher_name.substr(0, 16)}
 	_room_dirty = true
 	lobby_changed.emit()
-	_spectate_begin.rpc_id(id, rules, Game.quality, Game.difficulty, roster, weather, fog_centre, night_map, fort_map)
+	_spectate_begin.rpc_id(id, rules, Game.difficulty, roster, weather, fog_centre, night_map, fort_map)
 
 
 ## The host lets this phone watch: it builds the match's world as a player would, with nobody in it of
 ## its own.
 @rpc("authority", "reliable")
-func _spectate_begin(new_rules: int, quality: int, new_difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2, new_map: String, new_fort_map: String) -> void:
+func _spectate_begin(new_rules: int, new_difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2, new_map: String, new_fort_map: String) -> void:
 	spectating = true
 	rules = new_rules
 	roster = new_roster
@@ -641,7 +641,6 @@ func _spectate_begin(new_rules: int, quality: int, new_difficulty: int, new_rost
 	fog_centre = fog_at
 	night_map = new_map
 	fort_map = new_fort_map if Game.FORT_MAPS.has(new_fort_map) else "fort"
-	forced_quality = quality
 	Game.difficulty = new_difficulty
 	last_winner = 0
 	_started_with = roster.size()
@@ -976,13 +975,13 @@ func start_match() -> void:
 	_room_dirty = true
 	for p: int in roster:
 		roster[p]["lives"] = LIVES
-	_begin.rpc(rules, Game.quality, Game.difficulty, roster, tonight, fog_at)
-	_begin(rules, Game.quality, Game.difficulty, roster, tonight, fog_at)
+	_begin.rpc(rules, Game.difficulty, roster, tonight, fog_at)
+	_begin(rules, Game.difficulty, roster, tonight, fog_at)
 
 
 ## Everyone uses the host's numbers of zombies, because each zombie has the same id on every phone.
 @rpc("authority", "reliable")
-func _begin(new_rules: int, quality: int, difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2) -> void:
+func _begin(new_rules: int, difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2) -> void:
 	rules = new_rules
 	roster = new_roster
 	if roster.has(my_id()):
@@ -991,7 +990,6 @@ func _begin(new_rules: int, quality: int, difficulty: int, new_roster: Dictionar
 	fog_centre = fog_at
 	last_winner = 0
 	_started_with = roster.size()
-	forced_quality = quality
 	Game.difficulty = difficulty
 	Game.player_class = str(roster[my_id()]["class"])
 	in_game = true
@@ -1003,6 +1001,7 @@ func _begin(new_rules: int, quality: int, difficulty: int, new_roster: Dictionar
 
 func attach(w: World) -> void:
 	_command_ready.clear()
+	_paladin_ready.clear()
 	world = w
 	for peer: int in roster:
 		if peer != my_id():
@@ -1164,6 +1163,23 @@ func _world_fx(kind: int, a: Vector3, b: Vector3, by: int) -> void:
 		Fx.BEES:
 			if a.distance_to(b) < 40.0:
 				world.bee_swarm_fx(a, b)
+
+
+func mastery_barrage(at: Vector3, sites: PackedVector3Array, style: int, radius: float, startup: float) -> void:
+	_mastery_barrage.rpc(at, sites, style, radius, startup)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _mastery_barrage(at: Vector3, sites: PackedVector3Array, style: int, radius: float, startup: float) -> void:
+	if not is_instance_valid(world) or not at.is_finite() or sites.is_empty() or sites.size() > MasteryBarrage.MAX_POINTS:
+		return
+	if style < 0 or style >= MasteryBarrage.STYLES.size() or not is_finite(radius) or not is_finite(startup):
+		return
+	for site: Vector3 in sites:
+		if not site.is_finite() or site.distance_squared_to(at) > 400.0:
+			return
+	if world.player and world.player.global_position.distance_to(at) <= MasteryBarrage.MAX_VIEW_DISTANCE:
+		MasteryBarrage.play(world, at, sites, style, clampf(radius, 1.5, 3.0), clampf(startup, 0.0, 5.0))
 
 
 func set_night_map(id: String) -> void:
@@ -1351,7 +1367,11 @@ func _z_spawn(net_id: int, id: String, at: Vector3, minute: int) -> void:
 
 
 func zombie_died(z: Zombie, killer: int) -> void:
-	_z_died.rpc(z.net_id, killer)
+	if killer > 0 and not pvp():
+		for by: int in z.control_marks:
+			if by != killer and float(z.control_marks[by]) >= world.now:
+				credit_support(Support.ASSIST, by, killer)
+	_z_died.rpc(z.net_id, killer, z.death_flags)
 	if killer > 0 and roster.has(killer):
 		roster[killer]["score"] = int(roster[killer]["score"]) + 1
 		_score.rpc(killer, roster[killer]["score"], roster[killer]["deaths"], lives_of(killer))
@@ -1359,7 +1379,7 @@ func zombie_died(z: Zombie, killer: int) -> void:
 
 
 @rpc("authority", "reliable")
-func _z_died(net_id: int, killer: int) -> void:
+func _z_died(net_id: int, killer: int, death_flags: int) -> void:
 	if world == null or not is_instance_valid(world):
 		return
 	var z: Zombie = world.zombie_by_id(net_id)
@@ -1368,6 +1388,7 @@ func _z_died(net_id: int, killer: int) -> void:
 	if z.is_boss(): world.director._mist_boss_defeated = true
 	world.note_defeated(z)
 	z.net_die()
+	z.death_flags = death_flags
 	_credit(z, killer)
 
 
@@ -1380,7 +1401,7 @@ func _credit(z: Zombie, killer: int) -> void:
 		if killer == p.net_id():
 			p.on_kill(z)
 		elif not pvp():
-			p.add_xp(int(ceil(z.xp_value * 0.5)))
+			p.record_combat_xp(ClassDefs.SHARED_KILL_CREDIT, true)
 
 
 func zombie_gone(z: Zombie) -> void:
@@ -1461,18 +1482,18 @@ func _z_woke(net_id: int) -> void:
 
 # --- Zombies: everyone to host ----------------------------------------------
 
-func hit_zombie(z: Zombie, amount: float, dir: Vector3, knock: float, at: Vector3) -> void:
-	_z_hit.rpc_id(1, z.net_id, amount, dir, knock, at)
+func hit_zombie(z: Zombie, amount: float, dir: Vector3, knock: float, at: Vector3, ally_strike: bool) -> void:
+	_z_hit.rpc_id(1, z.net_id, amount, dir, knock, at, ally_strike)
 
 
 @rpc("any_peer", "reliable")
-func _z_hit(net_id: int, amount: float, dir: Vector3, knock: float, at: Vector3) -> void:
+func _z_hit(net_id: int, amount: float, dir: Vector3, knock: float, at: Vector3, ally_strike: bool) -> void:
 	if not is_host() or world == null:
 		return
 	var z: Zombie = world.zombie_by_id(net_id)
 	if z and z.is_alive():
 		z.next_hitter = multiplayer.get_remote_sender_id()
-		z.take_damage(amount, dir, knock, at)
+		z.take_damage(amount, dir, knock, at, ally_strike)
 
 
 func effect_zombie(z: Zombie, what: int, a := 0.0, b := 0.0) -> void:
@@ -1486,7 +1507,9 @@ func _z_effect(net_id: int, what: int, a: float, b: float) -> void:
 	var z: Zombie = world.zombie_by_id(net_id)
 	if z == null or not z.is_alive():
 		return
-	z.last_hitter = multiplayer.get_remote_sender_id()
+	z.effect_owner = multiplayer.get_remote_sender_id()
+	if what in [Zombie.Effect.DOT, Zombie.Effect.BLEED, Zombie.Effect.IGNITE]:
+		z.last_hitter = z.effect_owner
 	match what:
 		Zombie.Effect.STUN: z.stun(a)
 		Zombie.Effect.SLOW: z.slow(a)
@@ -1508,6 +1531,7 @@ func _z_effect(net_id: int, what: int, a: float, b: float) -> void:
 		Zombie.Effect.BLIND: z.blind_for(clampf(a, 0.0, 20.0))
 		Zombie.Effect.UNGUARD: z.unguard()
 		Zombie.Effect.BREAK: z.break_rite()
+	z.effect_owner = 0
 
 
 func noise(at: Vector3, radius: float) -> void:
@@ -2443,10 +2467,10 @@ func _note_pvp(killer: int, victim: int) -> void:
 		return
 	if is_host() and _bots.has(killer) and (_bots[killer] as BotPlayer).pawn:
 		var pawn: Player = (_bots[killer] as BotPlayer).pawn
-		pawn.add_xp(80 if fog_rules() else 50)
+		pawn.record_combat_xp(ClassDefs.RIVAL_KILL_CREDIT)
 		pawn.heal(25.0)
 	if killer == my_id():
-		world.player.add_xp(80 if fog_rules() else 50)
+		world.player.record_combat_xp(ClassDefs.RIVAL_KILL_CREDIT)
 		world.player.heal(25.0)
 		world.player.say("You defeated %s" % roster[victim]["name"])
 	elif victim != my_id():
@@ -2587,6 +2611,63 @@ func watching_name() -> String:
 
 
 # --- Guardians and passengers -------------------------------------------------
+
+## The host awards support separately from kill score and match XP.
+func credit_support(kind: int, by: int, for_peer: int) -> void:
+	if not is_host() or pvp() or not in_game or by == for_peer or not roster.has(by) or not roster.has(for_peer):
+		return
+	_support_credit.rpc(kind, by, for_peer)
+
+
+@rpc("authority", "call_local", "reliable")
+func _support_credit(kind: int, by: int, for_peer: int) -> void:
+	if not is_instance_valid(world):
+		return
+	var helper := local_player(by)
+	var other := local_player(for_peer)
+	var helper_name := str(roster.get(by, {}).get("name", "Teammate"))
+	var other_name := str(roster.get(for_peer, {}).get("name", "teammate"))
+	if helper:
+		helper.note_support(kind, other_name)
+	if other and kind == Support.ASSIST:
+		other.show_support("Kill assisted by %s" % helper_name)
+	elif other and kind == Support.SAVE:
+		other.show_support("Saved by %s" % helper_name)
+
+
+func report_guardian_save(guardian: int, victim: int) -> void:
+	if pvp():
+		return
+	if is_host():
+		_accept_guardian_save(guardian, victim)
+	elif is_client():
+		_report_guardian_save.rpc_id(1, guardian)
+
+
+@rpc("any_peer", "reliable")
+func _report_guardian_save(guardian: int) -> void:
+	if is_host():
+		_accept_guardian_save(guardian, multiplayer.get_remote_sender_id())
+
+
+func _accept_guardian_save(guardian: int, victim: int) -> void:
+	if not in_game or pvp() or not is_instance_valid(world) or guardian == victim:
+		return
+	if world.now < float(world._support_save_windows.get(victim, 0.0)):
+		return
+	var protector: Target = local_player(guardian)
+	if protector == null:
+		protector = avatar(guardian)
+	var protected: Target = local_player(victim)
+	if protected == null:
+		protected = avatar(victim)
+	if not is_instance_valid(protector) or not is_instance_valid(protected) or protected.dead:
+		return
+	var radius: float = protector.m("cover_radius") if protector is Player else (protector as Avatar).cover_radius
+	if world.cover_of(protector) > 0.0 and protector.global_position.distance_to(protected.global_position) <= radius + 1.5:
+		world._support_save_windows[victim] = world.now + 2.0
+		credit_support(Support.SAVE, guardian, victim)
+
 
 func share_hit(peer: int, amount: float) -> void:
 	if is_bot(peer):
@@ -2859,6 +2940,7 @@ func class_slot_available(cls: String, peer: int) -> bool:
 
 
 var _command_ready := {} # host-only cooldowns, in this world's clock
+var _paladin_ready := {}
 
 
 func _commander_source(peer: int) -> Target:
@@ -2991,10 +3073,38 @@ func _command_impact_visual(at: Vector3, radius: float, storm: bool) -> void:
 		CommandField.visual_impact(world, at, radius, storm)
 
 
-## The authority starts each warning; every phone applies the eventual hit to its own player only.
-func mist_seal(at: Vector3, radius: float, eye: float, delay: float, damage: float, source: int, style := 0) -> void:
+func feast_pips(event: int, at: Vector3, direction := Vector3.ZERO) -> void:
 	if is_host():
-		_spawn_mist_seal.rpc(at, radius, eye, delay, damage, source, style)
+		_feast_pips.rpc(event, at, direction)
+
+
+@rpc("authority", "call_local", "reliable")
+func _feast_pips(event: int, at: Vector3, direction: Vector3) -> void:
+	if is_instance_valid(world):
+		FeastPips.change(world, event, at, direction)
+
+
+func break_feast_pips(at: Vector3, ranged: bool) -> void:
+	if is_client():
+		_break_feast_pips.rpc_id(1, at, ranged)
+
+
+@rpc("any_peer", "reliable")
+func _break_feast_pips(at: Vector3, ranged: bool) -> void:
+	if not is_host() or not is_instance_valid(world) or world.map_id != "thalys" or not at.is_finite():
+		return
+	var who := avatar(multiplayer.get_remote_sender_id())
+	if not is_instance_valid(who) or who.dead:
+		return
+	var patch := FeastPips.find(world, at)
+	if patch and patch.baked and who.eye_position().distance_to(at) <= (155.0 if ranged else 8.0) and world.has_line_of_sight(who.eye_position(), at + Vector3.UP * 0.35):
+		patch.shatter(who)
+
+
+## The authority starts each warning; every phone applies the eventual hit to its own player only.
+func mist_seal(at: Vector3, radius: float, eye: float, delay: float, damage: float, source: int, style := 0, yaw := 0.0) -> void:
+	if is_host():
+		_spawn_mist_seal.rpc(at, radius, eye, delay, damage, source, style, yaw)
 
 
 ## Every ring of one caster that has not landed yet, gone: its attack was broken (Zombie.break_rite).
@@ -3010,9 +3120,9 @@ func _seals_broken(source: int) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _spawn_mist_seal(at: Vector3, radius: float, eye: float, delay: float, damage: float, source: int, style: int) -> void:
+func _spawn_mist_seal(at: Vector3, radius: float, eye: float, delay: float, damage: float, source: int, style: int, yaw: float) -> void:
 	if world and is_instance_valid(world):
-		MistSeal.create(world, at, radius, eye, delay, damage, source, style)
+		MistSeal.create(world, at, radius, eye, delay, damage, source, style, yaw)
 
 
 @rpc("any_peer", "reliable")
@@ -3118,3 +3228,97 @@ func _heavy_mend(at: Vector3, radius: float, healing: float, owner: int) -> void
 	if owner != sender and not (sender == 1 and is_bot(owner)): return
 	if world and is_instance_valid(world) and at.is_finite() and is_finite(radius) and is_finite(healing):
 		HeavyArts.mend_summons(world, owner, at, clampf(radius, 0.0, 10.0), clampf(healing, 0.0, 50.0))
+
+
+func capstone_fx(kind: String, from: Vector3, to: Vector3) -> void:
+	_capstone_fx.rpc(kind, from, to)
+
+
+@rpc("any_peer", "unreliable_ordered", "call_remote")
+func _capstone_fx(kind: String, from: Vector3, to: Vector3) -> void:
+	if not is_instance_valid(world) or not is_instance_valid(world.player) or not CapstoneLook.CUES.has(kind):
+		return
+	if not from.is_finite() or not to.is_finite() or from.distance_squared_to(to) > 160000.0:
+		return
+	if from.distance_squared_to(world.player.global_position) > 6400.0 and to.distance_squared_to(world.player.global_position) > 6400.0:
+		return
+	CapstoneLook.render(world, kind, from, to, true)
+
+
+func adjust_command_field(w: World, at: Vector3) -> void:
+	if not active():
+		_adjust_artillery_here(w, 1, at)
+	elif is_host():
+		_accept_artillery_adjust(my_id(), at)
+	else:
+		_request_artillery_adjust.rpc_id(1, at)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _request_artillery_adjust(at: Vector3) -> void:
+	if is_host():
+		_accept_artillery_adjust(multiplayer.get_remote_sender_id(), at)
+
+
+func _accept_artillery_adjust(peer: int, at: Vector3) -> void:
+	var source := _commander_source(peer)
+	if source and at.is_finite() and absf(at.x) <= world.half_size and absf(at.z) <= world.half_size and at.distance_to(source.global_position) <= 56.0:
+		_adjust_artillery.rpc(peer, at)
+
+
+@rpc("authority", "reliable", "call_local")
+func _adjust_artillery(peer: int, at: Vector3) -> void:
+	if is_instance_valid(world):
+		_adjust_artillery_here(world, peer, at)
+
+
+func _adjust_artillery_here(w: World, peer: int, at: Vector3) -> void:
+	for node: Node in w.get_children():
+		if node is CommandField and node.peer == peer and node.kind == "gunner":
+			node.correct(at)
+
+
+func paladin_rescue(peer: int) -> void:
+	if is_host():
+		_accept_paladin_rescue(my_id(), peer)
+	else:
+		_request_paladin_rescue.rpc_id(1, peer)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _request_paladin_rescue(peer: int) -> void:
+	if is_host():
+		_accept_paladin_rescue(multiplayer.get_remote_sender_id(), peer)
+
+
+func _accept_paladin_rescue(by: int, peer: int) -> void:
+	if pvp() or not is_instance_valid(world) or by == peer:
+		return
+	var mount: Target = local_player(by)
+	if mount == null:
+		mount = avatar(by)
+	var fallen: Target = local_player(peer)
+	if fallen == null:
+		fallen = avatar(peer)
+	if not mount or mount.dead or not fallen or not fallen.dead or mount.global_position.distance_to(fallen.global_position) > 4.0:
+		return
+	if str(roster.get(by, {}).get("class", "")) != "chivalry" or world.now < float(_paladin_ready.get(by, -1.0)):
+		return
+	if mount is Player and (not mount.is_riding() or not ProfessionCapstone.owns(mount, "paladin")):
+		return
+	if mount is Avatar and not mount.is_mounted():
+		return
+	_paladin_ready[by] = world.now + 12.0
+	if peer == my_id():
+		_receive_paladin_rescue()
+	else:
+		_receive_paladin_rescue.rpc_id(peer)
+
+
+@rpc("authority", "reliable", "call_remote")
+func _receive_paladin_rescue() -> void:
+	if is_instance_valid(world) and is_instance_valid(world.player) and world.player.dead:
+		_respawn_left = -1.0
+		_stop_watching()
+		world.player.respawn(world.player.global_position)
+		world.player.hp = minf(float(ProfessionCapstone.TUNING["paladin"]["rescue_hp"]), world.player.max_hp())

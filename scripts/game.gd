@@ -86,6 +86,7 @@ func roll_random_map() -> void:
 	elif mode == Mode.NIGHT and night_random:
 		night_map = roll_map(MAPS.keys(), night_map)
 var fresh_unlocks: Array[String] = [] # opened just now, for the end screen to announce
+var support_mastery := {} # lifetime support credit by profession (or class before specializing)
 var earned_specs := {} # professions that have to be earned (AbilityData._spec), once they are
 var fresh_specs: Array[String] = [] # earned just now, for the end screen to announce
 const GAMES_FOR_MAGICIAN := 5
@@ -448,16 +449,16 @@ func enemy_speed() -> float:
 	return [0.95, 1.0, 1.08][difficulty]
 
 
-## In a multiplayer game everyone uses the host's numbers of zombies.
-func zombie_quality() -> int:
-	return Net.forced_quality if Net.forced_quality >= 0 else quality
+func health_regeneration() -> float:
+	return [2.0, 1.0, 0.5][difficulty]
 
 
+## Solo baseline. The director adds the map, mode, time and party-size adjustments.
 func max_live_zombies() -> int:
-	return [10, 16, 24][zombie_quality()]
+	return [14, 16, 19][difficulty]
 
 
-## How many of each model to keep ready. Together they match max_live_zombies().
+## Pools are identical on all peers because each pooled body has a network ID.
 ## Beyond the Mists only its own creatures roam: the Children of the Woods and the beasts of the valleys.
 const MESENLLA_POOLS := {"woods_child": 12, "bear": 3, "mist_bear": 2, "eagle": 6, "mist_eagle": 3, "shapeshifter": 2,
 	"earth_elemental": 2, "mist_elemental": 2, "storm_elemental": 2, "wyvern": 2, "great_revenant_elemental": 1, "war_wyvern": 1}
@@ -530,10 +531,7 @@ func zombie_pool_plan() -> Dictionary:
 
 
 func _zombie_pools() -> Dictionary:
-	match zombie_quality():
-		0: return {"normal_a": 5, "normal_b": 5, "clever": 3, "magic": 3, "beast": 3, "crow": 3, "gargoyle": 1, "mimic": 1, "scarecrow": 2}
-		2: return {"normal_a": 9, "normal_b": 9, "clever": 6, "magic": 5, "beast": 4, "crow": 6, "gargoyle": 2, "mimic": 2, "scarecrow": 3}
-	return {"normal_a": 7, "normal_b": 6, "clever": 4, "magic": 4, "beast": 3, "crow": 6, "gargoyle": 2, "mimic": 2, "scarecrow": 3}
+	return {"normal_a": 9, "normal_b": 9, "clever": 6, "magic": 5, "beast": 4, "crow": 6, "gargoyle": 2, "mimic": 2, "scarecrow": 3}
 
 
 func grass_count() -> int:
@@ -579,6 +577,7 @@ func load_settings() -> void:
 	player_name = str(_saved(c, "progress", "player_name", ""))
 	unlocked = _saved(c, "progress", "unlocked", {})
 	earned_specs = _saved(c, "progress", "earned_specs", {})
+	support_mastery = _saved(c, "progress", "support_mastery", {})
 	redeemed = _saved(c, "progress", "redeemed", {})
 	doubloons = maxi(0, _saved(c, "progress", "doubloons", 0))
 	board_prizes = _saved(c, "progress", "board_prizes", {})
@@ -619,6 +618,13 @@ func load_settings() -> void:
 	nights_survived = maxi(0, _saved(c, "progress", "nights_survived", 0))
 
 
+func award_support_mastery(id: String, credit: int) -> int:
+	var previous: Variant = support_mastery.get(id, 0)
+	var total := clampi((int(previous) if previous is int else 0) + maxi(0, credit), 0, 1000000000)
+	support_mastery[id] = total
+	return total
+
+
 func save_settings() -> void:
 	var c := ConfigFile.new()
 	c.set_value("input", "sensitivity", sensitivity)
@@ -637,6 +643,7 @@ func save_settings() -> void:
 	c.set_value("progress", "player_name", player_name)
 	c.set_value("progress", "unlocked", unlocked)
 	c.set_value("progress", "earned_specs", earned_specs)
+	c.set_value("progress", "support_mastery", support_mastery)
 	c.set_value("progress", "redeemed", redeemed)
 	c.set_value("progress", "doubloons", doubloons)
 	c.set_value("progress", "board_prizes", board_prizes)

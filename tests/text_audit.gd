@@ -378,7 +378,7 @@ func run() -> Array[String]:
 			all.append(spec["final"])
 			_audit("spec:" + str(spec["id"]), str(spec["desc"]), [spec["entry"]["add"], spec["entry"]["on"]])
 		for ab: Dictionary in all:
-			_audit(str(ab["id"]), str(ab["desc"]), [ab["add"], ab["on"], WorldLight.ARTS.get(ab["id"], {}), BanditKit.ARTS.get(ab["id"], {})])
+			_audit(str(ab["id"]), str(ab["desc"]), [ab["add"], ab["on"], ab.get("capstone_tuning", {}), WorldLight.ARTS.get(ab["id"], {}), BanditKit.ARTS.get(ab["id"], {})])
 	for id: String in ShopDefs.ITEMS:
 		var item: Dictionary = ShopDefs.ITEMS[id]
 		# A Map Upgrade's levels, as the Armory lists them, are held to the same numbers.

@@ -446,7 +446,7 @@ static func _wheat(l: LowPoly, at: Vector3, tall: float, stalks: int) -> void:
 		for k in 3:
 			var side := -1.0 if k % 2 else 1.0
 			var seed := head + Vector3(side * 0.065, k * 0.09, 0) * tall
-			l.ovoid(seed, Vector3(0.062, 0.115, 0.048) * tall, GOLD, CLAY, 3, 5, Basis(Vector3.BACK, -side * 0.44))
+			l.ovoid(seed, Vector3(0.062, 0.115, 0.048) * tall, GOLD, CLAY, 2, 4, Basis(Vector3.BACK, -side * 0.44))
 
 
 func _orchard(b: MapBuilder) -> void:
@@ -460,14 +460,16 @@ func _orchard(b: MapBuilder) -> void:
 
 
 func _grain(b: MapBuilder) -> void:
-	var l := b.cell()
+	var l := FontaFlora.herb_cell(b)
+	l.base = b.xf
 	var rng := b.seeded()
+	var to_local := b.xf.affine_inverse()
 	for i in (84 if b.quality > 0 else 40):
 		var x := rng.randf_range(-6.1, 6.1)
 		var row := i % 7 - 3
 		var z := row * 0.77 + rng.randf_range(-0.2, 0.2)
-		var at := b.xf.affine_inverse() * b.on_ground(Vector3(x, 0, z))
-		_wheat(l, at, rng.randf_range(0.63, 1.2), 2)
+		l.plant_root = b.on_ground(Vector3(x, 0, z))
+		_wheat(l, to_local * l.plant_root, rng.randf_range(0.63, 1.2), 2)
 
 
 func _ground_local(b: MapBuilder, at: Vector3) -> Vector3:
@@ -673,7 +675,8 @@ func _lamp(b: MapBuilder, at: Vector3, colour: Color, tall := true, reach := 5.2
 
 ## Beds of tall flowers are laid out in drifts, with a different palette at each village.
 func _bloom(b: MapBuilder) -> void:
-	var l := b.cell()
+	var l := FontaFlora.herb_cell(b)
+	l.base = b.xf
 	var rng := b.seeded()
 	var colours := [cloth, cloth.lightened(0.27), CREAM, Color("a84d78"), Color("f2a545")]
 	var to_local := b.xf.affine_inverse()
@@ -681,19 +684,27 @@ func _bloom(b: MapBuilder) -> void:
 		var row := i % 4
 		var x := rng.randf_range(-5.55, 5.55)
 		var z := (row - 1.5) * 0.85 + 0.45 * sin(x * 0.56) + rng.randf_range(-0.28, 0.28)
-		var base := to_local * b.on_ground(Vector3(x, 0, z))
+		l.plant_root = b.on_ground(Vector3(x, 0, z))
+		var base := to_local * l.plant_root
 		var tall := rng.randf_range(0.36, 1.23)
 		var head := base + Vector3(rng.randf_range(-0.08, 0.08), tall, rng.randf_range(-0.09, 0.09))
 		var dye: Color = colours[(row + rng.randi_range(0, 2)) % colours.size()]
 		l.prism(base, head, 0.021, 0.011, 4, MOSS)
 		for side: float in [-1.0, 1.0]:
 			var leaf := base.lerp(head, 0.28 if side > 0.0 else 0.54)
-			l.ovoid(leaf + Vector3(side * 0.13, 0.06, 0), Vector3(0.17, 0.045, 0.075), MOSS.lightened(0.13), TEAL, 2, 5, Basis(Vector3.BACK, side * 0.36))
+			var mid := leaf + Vector3(side * 0.14, 0.085, 0)
+			var tip := leaf + Vector3(side * 0.3, 0.12, 0)
+			l.leaf(leaf, mid + Vector3.BACK * 0.065, tip, MOSS.lightened(0.16))
+			l.leaf(leaf, tip, mid + Vector3.FORWARD * 0.065, MOSS)
 		for j in 5:
 			var a := TAU * j / 5.0 + x
-			var petal := Vector3(cos(a), 0.03, sin(a))
-			l.ovoid(head + petal * 0.106, Vector3(0.116, 0.049, 0.067), dye, dye.darkened(0.24), 2, 5, Basis(Vector3.UP, -a))
-		l.ovoid(head + Vector3.UP * 0.04, Vector3(0.065, 0.055, 0.065), GOLD, CLAY, 2, 6)
+			var out := Vector3(cos(a), 0, sin(a))
+			var edge := out.cross(Vector3.UP) * 0.064
+			var middle := head + out * 0.12 + Vector3.UP * 0.017
+			var tip := head + out * 0.216 + Vector3.UP * 0.058
+			l.leaf(head, middle + edge, tip, dye)
+			l.leaf(head, tip, middle - edge, dye.darkened(0.15))
+		l.ovoid(head + Vector3.UP * 0.04, Vector3(0.065, 0.055, 0.065), GOLD, CLAY, 2, 4)
 
 
 func _basin(b: MapBuilder) -> void:

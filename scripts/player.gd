@@ -49,8 +49,7 @@ const TRAMPLE_DAMAGE := 40.0
 const CORE_STEPS := 3
 const LEVEL_UP_GUARD := 3.0 # seconds nothing can hurt you after gaining a level
 const PVP_STATUS := 0.6 # a freeze or a stun lasts this much as long on a player
-const PVP_STATUS_GAP := 1.5
-const FOG_XP := 0.5
+const CONTROL_RECOVERY := 1.5
 const WADE_SPEED := 0.7
 const RAIN_REACH := 30.0
 const RAIN_RADIUS := 5.0
@@ -86,6 +85,10 @@ var shun_at := Vector3.INF
 var _ki_swing := -1
 var hp := 100.0
 var kills := 0
+var support_counts := [0, 0, 0]
+var support_message := ""
+var support_left := 0.0
+var _support_saved_at := -5.0
 var arrows := 0
 var own_ammo := {} # throws left for each weapon with its own ammunition that you carry (the Rift Chakram)
 var slots: Array = [null, null]
@@ -97,6 +100,11 @@ var powers := {} # power id -> seconds left
 # Progress and abilities.
 var level := 1
 var xp := 0
+var _survival_xp_paid := 0
+var _combat_xp_paid := 0
+var _combat_xp_waiting := 0.0
+var _shared_xp_waiting := 0.0
+var _shared_xp_paid := 0
 var points := 0
 var chosen := {} # step index -> ability id
 ## Every modifier at its starting value; the tree, items and buffs move them from here.
@@ -225,6 +233,8 @@ var _void_hits := {}
 var _echo_left := -1.0
 var _second_sweep := -1.0
 var _last_hit := 0.0
+var _last_hit_from := Vector3.ZERO
+var capstone: Dictionary = {} # transient state for this match’s learned Level 10 action
 var _last_hit_left := 0.0
 var shield_tier := 0
 var horse_progress := 0
@@ -267,6 +277,7 @@ var _leap_from := Vector3.ZERO
 var _leap_to := Vector3.ZERO
 var _rift_targets: Array = [] # enemies and, in a fight, other players
 var _rift_timer := 0.0
+var _rift_hopped := false
 var _lit := false
 var _lit_timer := 0.0
 var _warm := false
@@ -617,9 +628,10 @@ func readiness() -> Array[Dictionary]:
 	if has_flag("bo_master") and d.get("swing", "") == "bo":
 		var n := 2 if has_flag("hundred_hands") else 3
 		every.call("bo_sweep", _ability_look("bo_master"), "fire", n, _bo_hits % n)
-	for event: String in ["hit", "melee_swing"]:
+	for event: String in ["hit", "melee_swing", "shot"]:
 		for e: Dictionary in _triggers.get(event, []):
-			if e.has("nth") and kind == WeaponDefs.Kind.MELEE:
+			var matching := kind in [WeaponDefs.Kind.RANGED, WeaponDefs.Kind.SPELL] if event == "shot" else kind == WeaponDefs.Kind.MELEE
+			if e.has("nth") and matching and e["do"] != "barrage" and (event != "shot" or e["do"] == "mastery") and float(e["cd_left"]) <= 0.0:
 				every.call("nth_" + str(e.get("from", event)), {"name": e.get("from_name", ""), "icon": e.get("from_icon", "star+up")}, "fire", int(e["nth"]), int(e["count"]) % int(e["nth"]))
 	if wid == "trident" and has_flag("skewer"):
 		every.call("skewer", _ability_look("skewer"), "fire", TidecallerKit.SKEWER_EVERY, trident_thrusts % TidecallerKit.SKEWER_EVERY)
@@ -958,6 +970,19 @@ func _report_mending(delta: float) -> void:
 	_mended_by.clear()
 
 
+func show_support(message: String) -> void:
+	support_message = message
+	support_left = 2.8
+
+
+func note_support(kind: int, other: String) -> void:
+	if kind < 0 or kind >= support_counts.size():
+		return
+	support_counts[kind] += 1
+	var verbs := ["Assisted %s’s kill", "Interrupted an attack on %s", "Saved %s"]
+	show_support(verbs[kind] % other)
+
+
 func say(text: String) -> void:
 	toast = text
 	toast_time = 2.0
@@ -1125,16 +1150,21 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 		world.stun_around(global_position, AbilityNumbers.RIPOSTE_REACH, AbilityNumbers.RIPOSTE_STUN)
 		sfx("block", 0.0)
 		say("Perfect Riposte!")
+		fire("riposte", {"z": attacker})
 		return
 	if stone_ward:
 		_ward_breaks(attacker)
 		return
 	var dmg := amount * (1.0 - WorldLight.DOME_REDUCTION if dome_left > 0.0 else 1.0) * m("damage_taken") * (0.3 if mirror_guard_left > 0.0 else 1.0) * (POISON_HURT if poison_left > 0.0 else 1.0) * FerrymanKit.ward(self) * AscendantKit.hurt_scale(self)
+	var guardian := 0
+	var share := 0.0
 	if Net.active():
 		# A Guardian nearby takes part of it.
 		var cover: Target = world.best_cover(global_position)
 		if cover:
 			var pct := world.cover_of(cover)
+			guardian = world.peer_of(cover)
+			share = pct
 			if cover is Player:
 				(cover as Player).take_shared(dmg * pct * 0.6)
 			else:
@@ -1162,13 +1192,20 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 			attacker.take_damage(AbilityNumbers.RECOIL_DAMAGE, attacker.position - global_position, 1.0, attacker.centre())
 	if has_flag("mirror_step"):
 		_last_hit = dmg
+		_last_hit_from = from
 		_last_hit_left = AbilityNumbers.LONG_MIRROR if has_flag("long_mirror") else MIRROR_WINDOW
 	if attacker and m("thorns") > 0.0:
 		attacker.take_damage(m("thorns"), attacker.position - global_position, 1.0, attacker.centre())
 	dmg = PathUpgrades.soul_link(self, dmg)
 	dmg = TidecallerKit.on_hurt(self, dmg, attacker)
+	dmg = ProfessionCapstone.catch_hit(self, dmg, from, attacker, amount)
 	if dmg <= 0.0:
 		return
+	if guardian > 0 and share > 0.0 and world.now - _support_saved_at >= 2.0:
+		var possible := dmg / maxf(1.0 - share, 0.01) - ward_hp
+		if possible >= hp and dmg - ward_hp < hp:
+			_support_saved_at = world.now
+			Net.report_guardian_save(guardian, net_id())
 	if ward_hp > 0.0:
 		var stopped := minf(ward_hp, dmg)
 		ward_hp -= stopped
@@ -1227,7 +1264,7 @@ func ignite(seconds: float) -> void:
 ## A creature's sting or blow that stuns: for just as long as it says (not shortened, as another
 ## player's stun is), unless you are already stunned or just shook one off.
 func stun_by_creature(seconds: float) -> void:
-	if dead or guard_left > 0.0 or frozen_left > 0.0 or _status_immune > 0.0 or TidecallerKit.steady(self):
+	if _hard_control_blocked() or TidecallerKit.steady(self):
 		return
 	frozen_left = seconds
 	is_iced = false
@@ -1285,8 +1322,12 @@ func _tick_sea(delta: float) -> void:
 
 
 ## Caught in a Press Gang's net: you can fight and turn, but not move, for as long as it says.
+func _hard_control_blocked() -> bool:
+	return dead or guard_left > 0.0 or frozen_left > 0.0 or rooted_left > 0.0 or _drag_left > 0.0 or _status_immune > 0.0
+
+
 func root_by_creature(seconds: float) -> void:
-	if dead or guard_left > 0.0 or TidecallerKit.steady(self):
+	if _hard_control_blocked() or TidecallerKit.steady(self):
 		return
 	rooted_left = maxf(rooted_left, seconds)
 	say("Caught in a net!")
@@ -1315,12 +1356,15 @@ const DRAG_MAX := 1.4 # however far it is, the haul ends after this long
 var _drag_to := Vector3.INF
 var _drag_stop := 2.0
 var _drag_left := 0.0
-func drag_to(at: Vector3, stop: float) -> void:
-	if dead or guard_left > 0.0 or is_riding() or TidecallerKit.steady(self):
+func drag_to(at: Vector3, stop: float, stun_on_catch := 0.0) -> void:
+	if _hard_control_blocked() or is_riding() or TidecallerKit.steady(self):
 		return
 	_drag_to = at
 	_drag_stop = stop
 	_drag_left = DRAG_MAX
+	if stun_on_catch > 0.0:
+		frozen_left = stun_on_catch
+		is_iced = false
 	say("Hooked!")
 
 
@@ -1496,7 +1540,7 @@ func apply_status(kind: int, seconds: float) -> void:
 	if dead or guard_left > 0.0:
 		return
 	var secs := seconds * PVP_STATUS
-	if (kind == Net.Status.FREEZE or kind == Net.Status.STUN) and (frozen_left > 0.0 or _status_immune > 0.0):
+	if kind in [Net.Status.FREEZE, Net.Status.STUN, Net.Status.ROOT] and _hard_control_blocked():
 		return
 	match kind:
 		Net.Status.FREEZE:
@@ -1548,6 +1592,8 @@ func fog_hurt(amount: float) -> void:
 
 
 func _on_fatal() -> void:
+	if ProfessionCapstone.lethal(self):
+		return
 	if class_id == "ferryman" and FerrymanKit.gate_of_the_dead(self):
 		return
 	_kill()
@@ -1701,6 +1747,8 @@ func look_direction() -> Vector3:
 
 
 func _kill() -> void:
+	if not capstone.is_empty():
+		ProfessionCapstone.cleanup(self)
 	if has_item("undying_rage") and _rage_cd <= 0.0:
 		_rage_cd = RAGE_COOLDOWN
 		rage_left = RAGE_TIME
@@ -1740,12 +1788,40 @@ func _kill() -> void:
 # --- Levels and abilities ----------------------------------------------------
 
 func xp_needed() -> int:
-	var needed := ClassDefs.xp_for_level(level)
-	# All vs All is short, and has fewer enemies in it.
-	return ceili(needed * FOG_XP) if Net.fog_rules() else needed
+	return ClassDefs.xp_for_level(level)
 
 
-func add_xp(n: int) -> void:
+func record_combat_xp(credit: float, shared := false) -> void:
+	if dead or level >= ClassDefs.MAX_LEVEL or world.director == null:
+		return
+	var elapsed := world.director.elapsed
+	if shared:
+		_shared_xp_waiting += ClassDefs.combat_xp(elapsed, credit)
+	else:
+		_combat_xp_waiting += ClassDefs.combat_xp(elapsed, credit)
+	_award_match_xp(elapsed, false)
+
+
+func _award_match_xp(elapsed: float, include_survival := true) -> void:
+	var earned := 0
+	if include_survival:
+		var survival := maxi(_survival_xp_paid, ClassDefs.survival_xp(elapsed))
+		earned = survival - _survival_xp_paid
+		_survival_xp_paid = survival
+	var room := maxi(0, ClassDefs.combat_allowance(elapsed) - _combat_xp_paid)
+	var personal := mini(room, floori(_combat_xp_waiting))
+	_combat_xp_waiting -= personal
+	# Team credit can contribute at most one tenth of the combat budget, even in a full lobby.
+	var shared_limit := ceili(ClassDefs.combat_allowance(elapsed) * ClassDefs.SHARED_COMBAT_LIMIT)
+	var shared := mini(room - personal, mini(floori(_shared_xp_waiting), maxi(0, shared_limit - _shared_xp_paid)))
+	_shared_xp_waiting -= shared
+	_shared_xp_paid += shared
+	_combat_xp_paid += personal + shared
+	if earned + personal + shared > 0:
+		add_xp(earned + personal + shared, not include_survival and personal > 0)
+
+
+func add_xp(n: int, combat_guard := true) -> void:
 	if level >= ClassDefs.MAX_LEVEL:
 		return
 	xp += n
@@ -1754,12 +1830,14 @@ func add_xp(n: int) -> void:
 		level += 1
 		points += 1
 		level_flash = 1.0
-		guard_left = maxf(guard_left, LEVEL_UP_GUARD)
+		# A kill can grant breathing room. A timer or a teammate's kill cannot interrupt incoming damage.
+		if combat_guard:
+			guard_left = maxf(guard_left, LEVEL_UP_GUARD)
 		sfx("level", -2.0)
 		# Everyone sees someone grow stronger: a golden ring, and motes rising around them.
 		world.fx_ring(global_position, 3.4, LEVEL_GOLD)
 		world.fx_rise(global_position, LEVEL_GOLD)
-		say("Level %d! Choose an ability" % level)
+		say("Level 10! Finish your skill tree" if level == ClassDefs.MAX_LEVEL else "Level %d! Choose an ability" % level)
 	if level >= ClassDefs.MAX_LEVEL:
 		xp = 0
 
@@ -1833,10 +1911,14 @@ func choose_ability(step: int, index: int) -> bool:
 	if class_id == "cartographer":
 		CartographerKit.retune(self)
 	sfx("ui_choose", -3.0)
+	if a.get("final", false):
+		say("%s unlocked" % a["name"])
 	return true
 
 
 func _apply_ability(a: Dictionary) -> void:
+	if a.get("capstone", false):
+		flags["profession_capstone"] = true
 	var was_hp := max_hp()
 	var add: Dictionary = a.get("add", {})
 	for k: String in add:
@@ -1879,10 +1961,14 @@ func _apply_ability(a: Dictionary) -> void:
 
 
 func fire(event: String, ctx: Dictionary) -> void:
-	if not _triggers.has(event):
+	if not dead and ProfessionCapstone.learned(self):
+		ProfessionCapstone.event(self, event, ctx)
+	if dead or not _triggers.has(event):
 		return
 	for e: Dictionary in _triggers[event]:
 		if float(e["cd_left"]) > 0.0:
+			continue
+		if e["do"] in ["mastery", "barrage"] and not ProfessionMastery.eligible(self, e, ctx):
 			continue
 		if e.has("nth"):
 			e["count"] = int(e["count"]) + 1
@@ -1917,6 +2003,12 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 	var z: Zombie = ctx.get("z")
 	var here := global_position
 	match e["do"]:
+		"barrage":
+			MasteryBarrage.launch(self, e, ctx)
+		"mastery":
+			var was := world.begin_act(self)
+			ProfessionMastery.apply(self, e, ctx)
+			world.end_act(was)
 		"heal":
 			if hp < max_hp():
 				heal(float(e["n"]))
@@ -1995,6 +2087,8 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 			var any := false
 			for t: Zombie in world.zombies.duplicate():
 				if t.is_alive() and t.position.distance_to(here) <= float(e["r"]):
+					if e.get("ignite", false):
+						t.ignite(3.0)
 					t.take_damage(PowerDefs.THUNDER_DAMAGE, t.position - here, 3.0, t.centre())
 					any = true
 			for r: Target in world.rivals_near(here, float(e["r"])):
@@ -2114,9 +2208,12 @@ func _on_kill(z: Zombie) -> void:
 		_fervour = mini(int(held["fervour"]), _fervour + 1)
 		_fervour_left = float(held["fervour_time"])
 	kills += 1
-	if z.poison_left > 0.0 and has_flag("plague_burst"):
+	if z.death_flags & Zombie.DEATH_ALLY:
+		on_ally_kill(z)
+	var poisoned := z.poison_left > 0.0 or (z.death_flags & Zombie.DEATH_POISON) != 0
+	if poisoned and has_flag("plague_burst"):
 		world.drop_poison(z.position)
-	if z.poison_left > 0.0 and has_flag("black_death"):
+	if poisoned and has_flag("black_death"):
 		world.fx_ring(z.position, AbilityNumbers.BLACK_DEATH_REACH, Color(0.5, 0.95, 0.25))
 		for near: Zombie in world.zombies_near(z.position, AbilityNumbers.BLACK_DEATH_REACH, 8):
 			near.add_dot(14.0, 5.0)
@@ -2129,7 +2226,7 @@ func _on_kill(z: Zombie) -> void:
 		Game.note_rider_killed()
 		if Game.unlocked.has("chivalry"):
 			say("Chivalry unlocked!")
-	add_xp(z.xp_value)
+	record_combat_xp(2.0 if z.is_boss() else 1.5 if z.is_miniboss() else 1.0)
 	mana = minf(max_mana(), mana + float(class_def().get("kill_mist", 0.0)))
 	if class_def().has("kill_heal") and hp < max_hp():
 		heal(float(class_def()["kill_heal"]))
@@ -2145,11 +2242,11 @@ func _on_kill(z: Zombie) -> void:
 		BanditKit.plunder(self, z.position, z.tolled())
 	if class_id == "harpooner":
 		HarpoonerKit.on_kill(self, z)
-	if class_id == "ferryman":
-		FerrymanKit.on_kill(self, z)
 	if class_id == "ascendant":
 		AscendantKit.on_kill(self, z)
 	fire("kill", {"z": z})
+	if class_id == "ferryman":
+		FerrymanKit.on_kill(self, z)
 	if _assassin_kill:
 		_assassin_kill = false
 		invis_left = maxf(invis_left, AbilityNumbers.ASSASSIN_HIDE)
@@ -2163,16 +2260,17 @@ func _on_kill(z: Zombie) -> void:
 		riding_left += AbilityNumbers.RUN_DOWN_TIME
 
 
-func on_ally_kill() -> void:
+func on_ally_kill(z: Zombie) -> void:
 	if has_flag("bond"):
 		heal(AbilityNumbers.BOND_HEAL)
+	fire("ally_kill", {"z": z})
 
 
 ## Crits, backstabs and other per-target rules for anything the player deals.
 func modify_damage(z: Zombie, base: float) -> float:
 	var dmg := base
 	var unaware := z.is_unaware()
-	if has_flag("assassin") and unaware and z.type_id != "beast" and not z.hero:
+	if has_flag("assassin") and unaware and z.type_id != "beast" and not z.hero and not z.is_boss() and not z.is_miniboss():
 		_assassin_kill = true
 		return 99999.0
 	var crit := m("crit_chance") + (m("riding_crit") if is_riding() else 0.0)
@@ -2347,11 +2445,15 @@ func _tick_chariot(delta: float) -> void:
 		_spike_timer -= delta
 		if _spike_timer <= 0.0:
 			_spike_timer = 0.45 / m("turret_rate")
-			for z: Zombie in world.zombies_near(global_position, 2.5, 8):
+			var enemies := world.zombies_near(global_position, 2.5, 8)
+			var rivals := world.rivals_near(global_position, 2.5)
+			for z: Zombie in enemies:
 				z.take_damage(26.0 * m("turret_damage") * damage_multiplier(), z.position - global_position, 2.0, z.centre())
 				on_hit(false)
-			for r: Target in world.rivals_near(global_position, 2.5):
+			for r: Target in rivals:
 				world.hit_rival(r, 26.0 * m("turret_damage") * damage_multiplier(), global_position)
+			if not enemies.is_empty() or not rivals.is_empty():
+				fire("chariot_hit", {})
 
 
 func _trample(horiz: float) -> void:
@@ -2375,7 +2477,7 @@ func _trample(horiz: float) -> void:
 		var dmg := TRAMPLE_DAMAGE * m("trample") * damage_multiplier()
 		if has_flag("war_horse") and z.type_id == "normal":
 			dmg = 9999.0
-		if has_flag("unstoppable") and z.type_id != "beast":
+		if has_flag("unstoppable") and z.type_id != "beast" and not z.is_boss() and not z.is_miniboss():
 			dmg = 9999.0
 		z.take_damage(dmg, ahead, 9.0, z.centre())
 		fire("trample", {"z": z})
@@ -2761,6 +2863,8 @@ func _tick_ability_timers(delta: float) -> void:
 	if not is_riding():
 		_sacred_cd -= delta
 	var regen := m("regen") + (m("riding_regen") if is_riding() else 0.0)
+	if world.director and world.director.running and not world.director._won and not world.director.sandbox:
+		regen += Game.health_regeneration()
 	if regen > 0.0 and hp < max_hp():
 		hp = minf(max_hp(), hp + regen * delta)
 	if class_def().get("mana", false):
@@ -2813,12 +2917,16 @@ func path_cd_scale() -> float:
 
 ## Whether the path's ability would do anything if used now (Steal needs someone in reach).
 func path_art_has_use() -> bool:
+	if not ProfessionCapstone.follow_up(self, true).is_empty():
+		return true
 	if spec_id == "thief":
 		return BanditKit.steal_target(self) != null
 	return true
 
 
 func use_path_art() -> void:
+	if ProfessionCapstone.press(self, true):
+		return
 	var d := path_art_def()
 	if d.is_empty() or _cast_kind != "" or _is_moved_by_mist() or path_art_cd_left > 0.0 or frozen_left > 0.0 or spirit_left > 0.0:
 		return
@@ -2856,7 +2964,7 @@ func art_def() -> Dictionary:
 	var item := ShopDefs.art_item(spec_id)
 	if item != "" and _item_on(item):
 		return ShopDefs.ITEMS[item]["art"]
-	return WorldLight.ARTS.get(spec_id, {})
+	return WorldLight.ARTS.get(spec_id, ProfessionCapstone.added_art(self))
 
 
 func has_item(id: String) -> bool:
@@ -2884,7 +2992,7 @@ func pet_kind() -> String:
 
 ## Some abilities are aimed first: the button goes down, a circle shows where, and letting go does it.
 func art_is_held() -> bool:
-	return art_def().get("hold", false)
+	return ProfessionCapstone.follow_up(self).is_empty() and art_def().get("hold", false)
 
 
 func art_aim() -> void:
@@ -2952,6 +3060,9 @@ func art_glyph() -> String:
 
 
 func art_label() -> String:
+	var follow := ProfessionCapstone.follow_up(self)
+	if not follow.is_empty():
+		return follow
 	if spec_id == "guardian" and has_item("oathkeeper"):
 		return "Oath %d / 20" % int(oath_reserve)
 	if class_id == "commander":
@@ -3003,6 +3114,8 @@ func use_burst() -> void:
 
 ## The second ability, from the chosen path.
 func use_art() -> void:
+	if ProfessionCapstone.press(self):
+		return
 	if spirit_left > 0.0:
 		_come_back()
 		return
@@ -3149,7 +3262,8 @@ func _vault_landing() -> void:
 	if has_item("dragon_spin"):
 		PathUpgrades.dragon_spin(self)
 	var crushing := has_flag("crushing")
-	_sweep(SWEEP_REACH + (AbilityNumbers.WIDE_SWEEP if has_flag("wide_sweep") else 0.0), VAULT_POWER * (AbilityNumbers.CRUSHING_POWER if crushing else 1.0), AbilityNumbers.CRUSHING_STUN if crushing else (AbilityNumbers.STUN_SWEEP if has_flag("stun_sweep") else 0.0))
+	var hits := _sweep(SWEEP_REACH + (AbilityNumbers.WIDE_SWEEP if has_flag("wide_sweep") else 0.0) + (1.4 if int(ProfessionCapstone.number(self, "bounces")) > 0 else 0.0), VAULT_POWER * (AbilityNumbers.CRUSHING_POWER if crushing else 1.0), AbilityNumbers.CRUSHING_STUN if crushing else (AbilityNumbers.STUN_SWEEP if has_flag("stun_sweep") else 0.0))
+	fire("vault_land", {"hits": hits})
 
 
 ## The body stays and draws everything. The spirit walks away from it.
@@ -3173,7 +3287,9 @@ func body_hit(amount: float) -> void:
 
 ## Called when the body falls before the spirit is back: it returns at once, to what is left.
 func body_lost() -> void:
-	if spirit_left > 0.0:
+	if capstone.has("possession"):
+		ProfessionCapstone.end_possession(self)
+	elif spirit_left > 0.0:
 		_come_back()
 
 
@@ -3206,6 +3322,8 @@ func _come_back() -> void:
 			world.hit_rival(r, dmg, global_position)
 			world.status_rival(r, Net.Status.STUN, AbilityNumbers.ENLIGHTENED_STUN)
 
+	fire("spirit_return", {})
+
 
 func _mountain_stomp() -> void:
 	var top := SKIN_UNMOVED if has_flag("unmoved") else SKIN_MAX
@@ -3236,6 +3354,8 @@ func _mountain_stomp() -> void:
 	stone_skin = 0.0
 	_skin_step = 0
 	_still_for = 0.0
+	ProfessionCapstone.finish_charged_stomp(self)
+	fire("mountain_stomp", {"skin": built})
 	_land_dip = 1.0
 	shake(1.0)
 	sfx("blast", -2.0, 0.7)
@@ -3295,6 +3415,7 @@ func _change_stance() -> void:
 			CrownUpgrades.encore(self, STANCE_COLOURS[stance])
 		if has_flag("storm_of_steel"):
 			_second_sweep = 0.25
+		fire("stance_cast", {"mastered": _transition_power > 1.0})
 
 
 ## How far a Blade Dancer's sweep reaches.
@@ -3348,12 +3469,19 @@ func _undo_hit() -> void:
 		for r: Target in world.rivals_near(global_position, REACH):
 			world.hit_rival(r, taken * 3.0, global_position)
 
+	fire("undo_hit", {"from": _last_hit_from})
+
 
 func _left_void() -> void:
+	if capstone.get("void_extended", false):
+		capstone.erase("void_extended")
+		invis_left = 0.0
+		return
 	if has_flag("aftermath"):
 		world.stun_around(global_position, AbilityNumbers.AFTERMATH_REACH, AbilityNumbers.AFTERMATH_STUN)
 	CrownUpgrades.event_horizon(self)
 	invis_left = 0.0
+	fire("void_exit", {})
 
 
 func _tick_adept(delta: float) -> void:
@@ -3415,6 +3543,7 @@ func _is_moved_by_mist() -> bool:
 
 
 func _tick_mist(delta: float) -> void:
+	ProfessionCapstone.tick(self, delta)
 	burst_cd_left = maxf(0.0, burst_cd_left - delta)
 	art_cd_left = maxf(0.0, art_cd_left - delta)
 	path_art_cd_left = maxf(0.0, path_art_cd_left - delta)
@@ -3433,8 +3562,11 @@ func _tick_mist(delta: float) -> void:
 	var what := _cast_kind
 	_cast_kind = ""
 	# The Class Upgrades of the Cavalry and the Magician have abilities of their own.
+	var from := global_position
 	var item := ShopDefs.art_item(what)
 	if item != "" and has_item(item) and (UpgradeKit.cast(self, what) or PathUpgrades.cast(self, what)):
+		ProfessionCapstone.cast(self, what, from)
+		fire("art_cast", {"at": from, "success": art_cd_left > 0.5})
 		return
 	match what:
 		"burst": mist_burst_at(global_position + Vector3.UP, 1.0)
@@ -3475,6 +3607,12 @@ func _tick_mist(delta: float) -> void:
 			else:
 				say("Can't vanish for %d s" % ceili(invis_lockout))
 			world.fx_mist(global_position + Vector3.UP, 1.0)
+	if what != "guardian":
+		ProfessionCapstone.cast(self, what, from)
+	if what.ends_with("_path"):
+		fire("path_cast", {"at": from, "from": from, "success": path_art_cd_left > 0.5})
+	elif what != "burst":
+		fire("art_cast", {"at": from, "success": art_cd_left > 0.5})
 
 
 func mist_burst_at(at: Vector3, power: float) -> void:
@@ -3518,6 +3656,8 @@ func raise_dome() -> void:
 		for z: Zombie in world.zombies:
 			if z.is_alive() and z.position.distance_to(global_position) < 22.0:
 				z.taunted_by(global_position)
+	ProfessionCapstone.cast(self, "guardian", global_position)
+	fire("dome_raised", {})
 
 
 # --- The Artificer -----------------------------------------------------------
@@ -3674,6 +3814,9 @@ func _invent() -> void:
 		_roll_invention()
 		what = _next_invention
 	_run_invention(what)
+	if ProfessionCapstone.owns(self, "inventor") and not _last_invention.is_empty() and _last_invention != what:
+		_run_invention(_last_invention)
+		CapstoneLook.emit(self, "wheel", eye_position(), eye_position() - global_basis.z * 1.1)
 	if has_flag("eureka"):
 		_later.append({"left": 0.5, "do": func() -> void: _run_invention(what)})
 	if m("inv_heal") > 0.0:
@@ -3814,6 +3957,11 @@ func _mirror_swap() -> void:
 	var side := Vector3(-dir.z, 0, dir.x)
 	for i in int(m("swap_decoys")):
 		world.spawn_ally("decoy", from + side * (i * 1.6), m("swap_decoy_time") * m("ally_time"))
+		if i == 0 and ProfessionCapstone.owns(self, "illusionist"):
+			var copies := ProfessionCapstone.owned_allies(self, "decoy")
+			if not copies.is_empty():
+				copies[-1].replay = (capstone.get("history", []) as Array).duplicate()
+				copies[-1].replay_clock = 0.0
 	# Everything close turns to look at what is still standing there.
 	for z: Zombie in world.zombies_near(from, 14.0, 16):
 		z.taunted_by(from)
@@ -3927,6 +4075,9 @@ func _tick_leap(delta: float) -> void:
 	if _leap_t >= 1.0:
 		_leap_t = -1.0
 		global_position = _leap_to + Vector3.UP * 0.04
+		if capstone.has("vault_face"):
+			ProfessionCapstone.face(self, capstone["vault_face"])
+			capstone.erase("vault_face")
 		_was_on_floor = true
 		_land_dip = 1.0
 		sfx("land", -3.0, 0.8)
@@ -3945,9 +4096,13 @@ func _tick_leap(delta: float) -> void:
 			heal(AbilityNumbers.LEAP_MEND_HEAL if has_flag("leap_mend") else AbilityNumbers.LEAP_HEAL)
 		if has_flag("leap_mend"):
 			mana = minf(max_mana(), mana + AbilityNumbers.LEAP_MEND_MIST)
+		for patch: FeastPips in world.feast_pips.duplicate():
+			if patch.baked and global_position.distance_to(patch.position) < 3.2 and world.has_line_of_sight(global_position + Vector3.UP * 0.45, patch.position + Vector3.UP * 0.3):
+				patch.request_shatter(self)
 		var hit := m("leap_damage")
 		var stuns := has_flag("leap_stun")
 		var freezes := has_flag("leap_freeze")
+		var bounce_targets := world.zombies_near(global_position, 3.2, 8).size() if ProfessionCapstone.owns(self, "leaper") else 0
 		if hit > 0.0 or stuns or freezes:
 			var col := Color(0.62, 0.92, 0.95, 0.4)
 			world.fx_blast(global_position + Vector3.UP * 0.2, 2.6, col)
@@ -3966,6 +4121,8 @@ func _tick_leap(delta: float) -> void:
 					world.status_rival(r, Net.Status.FREEZE, WorldLight.BURST_FREEZE)
 				elif stuns:
 					world.status_rival(r, Net.Status.STUN, 1.0)
+
+		fire("mist_land", {"hits": bounce_targets})
 
 
 func _rift_candidates() -> Array:
@@ -3989,6 +4146,7 @@ func _start_rift() -> void:
 		_rift_targets.append(all[i])
 	_rift_scarred.clear()
 	_rift_timer = 0.0
+	_rift_hopped = false
 	if _rift_targets.is_empty():
 		mana = minf(max_mana(), mana + art_cost())
 		art_cd_left = 0.0
@@ -4008,7 +4166,12 @@ func _tick_rift(delta: float) -> void:
 		if is_instance_valid(next) and ((next is Zombie and next.is_alive()) or (next is Target and not (next as Target).dead)):
 			z = next
 	if z == null:
+		if _rift_hopped:
+			_rift_hopped = false
+			fire("rift_exit", {})
 		return
+	_rift_hopped = true
+	var last_step := global_position
 	var there: Vector3 = (z as Node3D).global_position
 	var away := global_position - there
 	away.y = 0.0
@@ -4019,6 +4182,10 @@ func _tick_rift(delta: float) -> void:
 	spot.y = world.ground_at(spot) + 0.05
 	world.fx_blast(global_position + Vector3.UP, 0.8, Color(0.62, 0.92, 0.95, 0.35))
 	global_position = spot
+	if capstone.has("route"):
+		var travelled: PackedVector3Array = capstone["route"]
+		travelled.append(spot)
+		capstone["route"] = travelled
 	if z is Target:
 		world.hit_rival(z, m("rift_damage") * damage_multiplier(), spot)
 		if has_flag("rift_freeze"):
@@ -4039,6 +4206,9 @@ func _tick_rift(delta: float) -> void:
 		mana = minf(max_mana(), mana + AbilityNumbers.RIFT_MIST)
 	if has_flag("rift_feast") and hp < max_hp():
 		heal(AbilityNumbers.RIFT_FEAST_HEAL)
+	if _rift_targets.is_empty():
+		_rift_hopped = false
+		fire("rift_exit", {"from": last_step})
 	_swing_side = not _swing_side
 	_swing_keys = WeaponAnim.keys_for("claw", _swing_side)
 	_swing_time = 0.2
@@ -4079,8 +4249,11 @@ func _physics_step(delta: float) -> void:
 		head.position.y = lerp(head.position.y, 0.3, delta * 4.0)
 		return
 	slowed_left = maxf(0.0, slowed_left - delta)
-	rooted_left = maxf(0.0, rooted_left - delta)
 	_status_immune = maxf(0.0, _status_immune - delta)
+	if rooted_left > 0.0:
+		rooted_left = maxf(0.0, rooted_left - delta)
+		if rooted_left == 0.0:
+			_status_immune = CONTROL_RECOVERY
 	if _drag_left > 0.0:
 		# Hauled in on the chain, whatever else is happening; a stun waits until it is over.
 		_drag_left -= delta
@@ -4091,6 +4264,8 @@ func _physics_step(delta: float) -> void:
 			if slam_on_arrival:
 				slam_on_arrival = false
 				HarpoonerKit.land_slam(self)
+			else:
+				_status_immune = CONTROL_RECOVERY
 		else:
 			velocity.x = haul.normalized().x * DRAG_SPEED
 			velocity.z = haul.normalized().z * DRAG_SPEED
@@ -4100,7 +4275,7 @@ func _physics_step(delta: float) -> void:
 	if frozen_left > 0.0:
 		frozen_left -= delta
 		if frozen_left <= 0.0:
-			_status_immune = PVP_STATUS_GAP
+			_status_immune = CONTROL_RECOVERY
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if not is_on_floor():
@@ -4108,6 +4283,8 @@ func _physics_step(delta: float) -> void:
 		input_jump = false
 		move_and_slide()
 		_tick_riding(delta)
+		return
+	if capstone.has("riding_serpent"):
 		return
 	if ride_behind != 0:
 		_tick_seat(delta)
@@ -4341,9 +4518,12 @@ func _process_step(delta: float) -> void:
 	_tick_primed_glow(delta)
 	hit_marker = maxf(0.0, hit_marker - delta * 4.0)
 	toast_time = maxf(0.0, toast_time - delta)
+	support_left = maxf(0.0, support_left - delta)
 	_cooldown -= delta
 	if dead:
 		return
+	if level < ClassDefs.MAX_LEVEL and world.director and world.director.is_processing() and world.director.running and not world.director._won:
+		_award_match_xp(world.director.elapsed)
 	if poison_left > 0.0 or bleed_left > 0.0:
 		poison_left -= delta
 		bleed_left -= delta
@@ -4434,6 +4614,15 @@ func attack_interval(d: Dictionary) -> float:
 
 
 func _handle_fire() -> void:
+	if ProfessionCapstone.owns(self, "adorer_pelagros") and ProfessionCapstone.armed(self, "platter") and input_fire and _cooldown <= 0.0 and frozen_left <= 0.0:
+		ProfessionCapstone.swing_platter(self)
+		return
+	if capstone.has("possession"):
+		if input_fire and _cooldown <= 0.0 and frozen_left <= 0.0:
+			ProfessionCapstone.weapon_started(self)
+		return
+	if capstone.get("left_trident", false) and weapon_id() == "trident":
+		return
 	var d := weapon_def()
 	if d.is_empty() or not input_fire or _cooldown > 0.0 or _is_moved_by_mist() or frozen_left > 0.0 or spirit_left > 0.0:
 		return
@@ -4566,6 +4755,7 @@ func _fire_arrow(d: Dictionary) -> void:
 		_noise(6.0)
 		return
 	world.spawn_player_arrow(self, start, dir * speed + Vector3.UP * 0.5, float(d["gravity"]), max_range, float(d["knock"]), dmg)
+	ProfessionCapstone.mounted_shot(self)
 	if has_flag("twin_shot"):
 		var side := dir.rotated(Vector3.UP, deg_to_rad(4.0))
 		world.spawn_player_arrow(self, start, side * speed + Vector3.UP * 0.5, float(d["gravity"]), max_range, float(d["knock"]), dmg)
@@ -4625,7 +4815,7 @@ func _cast_bolt(d: Dictionary) -> void:
 	var element := ""
 	if has_flag("elements"):
 		element = ["fire", "frost", "storm"][_shot_count % 3]
-	world.spawn_bolt(self, start, dir * float(d["speed"]), float(d["range"]), float(d["knock"]), dmg, meteor, element, weapon_id() == "war_staff")
+	world.spawn_bolt(self, start, dir * float(d["speed"]), float(d["range"]), float(d["knock"]), dmg, meteor, element, weapon_id() == "war_staff", ProfessionCapstone.loaded_element(self))
 	_swing_time = clampf(_cooldown * 0.85, 0.2, 0.6)
 	_swing = 0.0
 	_swing_keys = "cast"
@@ -4817,6 +5007,7 @@ func _harpoon_to_hand() -> void:
 
 ## Rules applied to every zombie a melee swing connects with.
 func on_melee_connect(z: Zombie, d: Dictionary) -> void:
+	var was_soaked := z.soaked_left > 0.0
 	_ki_from_blow()
 	_comb_mark = z
 	if d.has("tide") and class_id == "tidecaller":
@@ -4829,7 +5020,7 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 		z.ignite(ZombieDefs.BURN_SECONDS)
 	if has_flag("void_walker") and STANCES.has(stance):
 		_void_hits[stance] = true
-	if has_flag("execution") and z.is_alive() and z.hp < z.max_hp * AbilityNumbers.EXECUTE_BELOW:
+	if has_flag("execution") and z.is_alive() and not z.is_boss() and not z.is_miniboss() and z.hp < z.max_hp * AbilityNumbers.EXECUTE_BELOW:
 		z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
 		return
 	if has_flag("blood_frenzy") and hp < max_hp() * AbilityNumbers.FRENZY_BELOW:
@@ -4861,7 +5052,7 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 	_antler_root(z)
 	if class_id == "harpooner":
 		HarpoonerKit.on_blow(self)
-	fire("hit", {"z": z})
+	fire("hit", {"z": z, "was_soaked": was_soaked})
 
 
 ## A melee blow that lands on another player brings its rules along.
