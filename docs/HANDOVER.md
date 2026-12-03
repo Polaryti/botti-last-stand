@@ -1,31 +1,31 @@
 # Handover
 
-**Updated:** 3 Dec 2026, by the session that set up this memory (no game code changed).
+**Updated:** 3 Dec 2026, after the 0.23.2 release.
 
 ## Last completed work
-- Last commit on `dev`: `0cb343d` (3 Dec, scenery budget), CI green. Released: v0.23.1 (Thalys) from `main` @ `f73010a`.
-- This session: created `CLAUDE.md` and the `docs/` memory files from the Nov Project notes, this conversation and the repo.
+- Released **0.23.2** at Mario's request (3 Dec): `dev` merged `main`'s 0.23.1, "Version 0.23.2" `d25c7a7` on `dev`, and merge `06684d8` on `main`. Validate, Android release and iOS build are green, and Release v0.23.2 is published.
+- `dev` and `main` are reconciled and have the same tree. The CHANGELOG keeps the released entries exactly, and the 0.23.2 entry covers only changes since 0.23.1.
 
 ## Context the next session needs
-- Work from 28 Nov to 3 Dec (Thalys, profession mastery and capstones, tuning) was done in sessions that left no Project notes. Read the commit messages and code before changing those systems; don't assume earlier designs still hold.
-- `dev` and `main` have diverged: `dev` lacks f73010a, and `dev` still says version 0.23.0 with dev bullets under the released 0.23.0 heading (PROJECT_STATE, LL-021).
+- Work from 28 Nov to 3 Dec (Thalys, profession finales, tuning) was done in sessions that left no Project notes. Read the commit messages and code before changing those systems; don't assume earlier designs still hold.
+- New development notes go in a `## Development — …` section at the top of `CHANGELOG.md`, never under a released heading (DEC-016).
 
 ## Immediate next task
-Ask Mario before starting. Proposal: reconcile `dev` with `main` (merge f73010a, fix the CHANGELOG sections, set the dev version: ROADMAP "Now"), then continue with whatever he asks.
+None set. Wait for Mario's next request or his feedback on 0.23.2 from phones.
 
 ## Files to inspect first
-`docs/PROJECT_STATE.md`, `CHANGELOG.md` (top 40 lines on `dev` and on `main`), `project.godot`, `export_presets.cfg`, `.github/workflows/validate.yml` (main's `release-correction` job), `scripts/net.gd` (`PROTOCOL`).
+`docs/PROJECT_STATE.md`, then whatever the request touches.
 
 ## Pending tests
-None outstanding for committed work (CI green at `0cb343d`). After any reconcile: `features` (Changelog screen) and `pytest`.
+None outstanding (CI green at `d25c7a7` and `06684d8`).
 
 ## Outstanding problems
-LL-015 (rework shrine walk on CI), the flaky network checks, and LL-021.
+LL-015 (rework shrine walk on CI) and the flaky network checks.
 
 ## Unpublished or uncommitted
 Nothing known. Secrets stay in the Claude Project docs, never in Git.
 
 ## Warnings
-- Do not merge to `main` or bump versions without Mario.
+- Do not merge to `main` or bump versions without Mario. The next fix release would be 0.23.3, but Mario names it.
 - Before telling Mario something is testable, confirm the Android dev release actually published (LL-016).
 - A parse error in a probe hangs Godot (LL-006). Bound scripted edits (LL-002).

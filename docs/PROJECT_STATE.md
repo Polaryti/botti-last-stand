@@ -1,12 +1,11 @@
 # Project state
 
-**Verified on:** 3 Dec 2026, by reading the repository, CI and releases (no tests were run for this record).
-**Development branch:** `dev` @ `0cb343d` ("Keep the title flyover within its existing foliage budget"). Validate and Android dev release green (prerelease `dev-149-0cb343d`).
-**Production:** `main` @ `f73010a`, Release **v0.23.1** "Archipelagos of the Forgotten Gods" (1 Dec, Android code 37, PROTOCOL 75; Thalys). v0.24.0 was published 24 min earlier with the same content and superseded.
+**Verified on:** 3 Dec 2026 (release of 0.23.2): features 1982/0, gameplay `test_version_8`, pytest and the production build check locally. CI Validate green on `dev` and `main`.
+**Production:** `main` @ `06684d8` "Release 0.23.2: Archipelagos of the Forgotten Gods". Release **v0.23.2** published (latest) with APK, `.sha256` and iOS `.ipa`. Android and iOS build code 38, `Net.PROTOCOL` 81. The leaderboard needed no redeploy (no `server/` changes since 0.23.1).
+**Development branch:** `dev` @ `d25c7a7` "Version 0.23.2", with the same tree as `main`.
 
-## Versions in play (inconsistent, see HANDOVER)
-- `main`: `project.godot` 0.23.1, code 37.
-- `dev`: `project.godot` still **0.23.0**, code 35, `Net.PROTOCOL` **81**. `dev` does not contain main's f73010a (the version swap and a one-off `release-correction` job in `validate.yml`).
+## Version history
+0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later), 0.23.2 (3 Dec, professions and pacing). `dev` now contains main's f73010a. Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
 
 ## Verified working (tests or Mario on phones)
 - Modes: solo night, Defend the Fort, Sandbox, co-op, All vs All, Teams, Spectator Mode; LAN and Epic online (Mario on phones, Nov). iOS sideload works.
@@ -16,7 +15,7 @@
 - CI: every suite and network mode green on `dev` @ `0cb343d`.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
-- Everything since 0.23.0: Thalys (siege, Pelagros, Adorer of Pelagros), level-10 profession mastery and capstones (44 professions), level-5 styles, weapon trials, co-op support credit, encounter tuning, scenery optimisation. Done in sessions without Project notes: Claude has not reviewed their design.
+- Everything since 0.23.0: Thalys (siege, Pelagros, Adorer of Pelagros), level-10 profession finales (44 professions), the shared level curve, co-op support credit, difficulty healing, combat pacing, encounter tuning, scenery optimisation. Done in sessions without Project notes: Claude has not reviewed their design. (Level-5 fighting styles and weapon trials were added on 2 Dec and removed the same day in 6972049; they are not in the game.)
 - The Pixel 8 Wi-Fi binding (0.9) was never confirmed by Mario.
 
 ## Partial or disabled
@@ -30,7 +29,6 @@
 - On quit, the Epic plugin can corrupt memory during shutdown (valgrind; exit only).
 - Rotation and brightness controls are Android-only.
 - If the host's phone sleeps, the match stops for everyone.
-- `dev` CHANGELOG lists post-release work under the released `0.23.0` heading (LL-021).
 - Old CI note: one "axe is thrown" regression timing flake.
 
 ## Unrecoverable or unverified

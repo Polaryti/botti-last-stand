@@ -6,7 +6,7 @@ All decisions are Mario's unless marked "Claude design" (proposed by Claude and 
 
 **DEC-002 · Branching and releases.** All work on `dev` (its own app `com.botti.laststand.dev` and prereleases). `main` only on Mario's word. Release = version commit on `dev` + merge `Release X.Y.Z: <name>` to `main`. Rejected: working on `main`. Active.
 
-**DEC-003 · Versioning.** Fixes and small changes raise only the last number. Mario picks the number: 0.21.1 over 0.22.0, 0.22.1 over 0.23.0, and Thalys re-released as **0.23.1** after briefly going out as 0.24.0 (1 Dec; the reason isn't recorded). Implication: dev builds are labelled `<version>-dev.<run>`. Active.
+**DEC-003 · Versioning.** Fixes and small changes raise only the last number. Mario picks the number: 0.21.1 over 0.22.0, 0.22.1 over 0.23.0, Thalys re-released as **0.23.1** after briefly going out as 0.24.0 (1 Dec; the reason isn't recorded), and **0.23.2** for the profession finales and pacing (3 Dec). All 0.23.x releases share the name "Archipelagos of the Forgotten Gods". Implication: dev builds are labelled `<version>-dev.<run>`. Active.
 
 **DEC-004 · Distribution.** Free for friends, no ads, no Play Store or TestFlight. GitHub Releases plus an in-game updater (`scripts/updates.gd`). Unsigned iOS `.ipa` sideloaded with Sideloadly. No translations for now. Active.
 
