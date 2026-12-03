@@ -229,6 +229,8 @@ var _moon_now := 0.5
 var _moon_colour := Color(0.6, 0.7, 1.0)
 var _fog_now := 0.03
 var _fog_thick := 1.0
+var view_at := Vector3.ZERO
+var view_forward := Vector3.ZERO
 var surveys := {} # Cartographer's peer -> SurveyNet
 var map_id := "village" # which map: village, mists, fort, mesenlla
 var now := 0.0 # game seconds: unlike the system clock, these stop during a pause
@@ -1369,8 +1371,9 @@ func _sun_direction(dawn: float) -> Vector3:
 
 
 func _player_camera_position() -> Vector3:
-	if Net.spectate_cam and is_instance_valid(Net.spectate_cam) and Net.spectate_cam.current:
-		return Net.spectate_cam.global_position
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		return camera.global_position
 	if player:
 		return player.camera.global_position
 	return menu_camera.global_position if menu_camera else Vector3.ZERO
@@ -1421,6 +1424,15 @@ func take_path_budget() -> bool:
 
 
 func _process(delta: float) -> void:
+	# All enemies use the same local view for animation detail, including while spectating.
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		var view := camera.global_transform
+		view_at = view.origin
+		view_forward = -view.basis.z
+	else:
+		view_at = _player_camera_position()
+		view_forward = Vector3.ZERO
 	_tick_fx(delta)
 	VaelMind.sing(self) # any Siren singing draws this phone's players in (at Port Vael, or in the Sandbox)
 	VaelMind.whirl(self) # and so does the Kraken's whirlpool
@@ -1431,7 +1443,7 @@ func _process(delta: float) -> void:
 		storm_air()
 	if not shrines.is_empty():
 		_tick_shrines()
-	_sky_root.position = _player_camera_position()
+	_sky_root.position = view_at
 	if mode == Game.Mode.MENU:
 		_orbit += delta * 0.05
 		_menu_view()

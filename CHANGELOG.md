@@ -2,6 +2,11 @@
 
 ## 0.23.0 — Archipelagos of the Forgotten Gods (27 November 2026)
 
+### Graphics and performance
+- Smoother shore foam and distant ripples, with less geometry in deep water. Ground rendering skips road and hearth effects outside their reach.
+- Wheat and flower beds sway from their roots with simpler geometry. Distant foliage spends less time on wind animation.
+- Enemy animation detail follows the active camera, including in co-op spectating. Nearby attack wind-ups stay smooth.
+
 ### Combat pacing and co-op support
 - Enemies stagger their attack starts around each player. Enemy shots have a wind-up, and players get a brief recovery after stuns, roots, freezes and pulls.
 - Co-op credits control assists, interrupted attacks and saves. Support earns profession mastery alongside the match results.

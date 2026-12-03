@@ -3520,10 +3520,14 @@ func _process(delta: float) -> void:
 		var want := KEEPER_LAMP * (6.0 if lifting and is_warning() else 9.0 if lifting else 1.0)
 		_court_light.light_energy = move_toward(_court_light.light_energy, want, delta * 14.0)
 		_court_light.omni_range = 9.0 + (_court_light.light_energy - KEEPER_LAMP) * 0.8
-	var p := world.player
+	if _frozen > 0.0:
+		_anim_accum = 0.0
+		return
+	if _anim == null:
+		return
 	var every := 1
-	if p:
-		var to := position - p.global_position
+	if world.view_forward != Vector3.ZERO:
+		var to := position - world.view_at
 		var distance_squared := to.length_squared()
 		if distance_squared > 45.0 * 45.0:
 			every = 12
@@ -3531,20 +3535,18 @@ func _process(delta: float) -> void:
 			every = 4
 		elif distance_squared > 10.0 * 10.0:
 			every = 2
-		if distance_squared > 4.0 * 4.0 and to.dot(-p.camera.global_basis.z) < 0.0:
+		if distance_squared > 4.0 * 4.0 and to.dot(world.view_forward) < 0.0:
 			every = maxi(every, 6)
-	if _frozen > 0.0:
-		_anim_accum = 0.0
-		return
-	if _anim != null and (_frame + get_instance_id()) % every == 0:
+		elif distance_squared < 18.0 * 18.0 and is_warning():
+			every = 1
+	if (_frame + get_instance_id()) % every == 0:
 		_anim.advance(_anim_accum)
 		_anim_accum = 0.0
 
 
 func _update_ground_shadow() -> void:
 	# A local rendering decision. On a host this does not change remote enemies' AI or hitboxes.
-	var viewer := world.player
-	if viewer and position.distance_squared_to(viewer.global_position) > SHADOW_DISTANCE_SQUARED[Game.quality]:
+	if world.view_forward != Vector3.ZERO and position.distance_squared_to(world.view_at) > SHADOW_DISTANCE_SQUARED[Game.quality]:
 		_shadow.visible = false
 		return
 	var at := Vector2(position.x, position.z)

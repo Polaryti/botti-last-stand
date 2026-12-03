@@ -27,26 +27,42 @@ float wave(vec2 p, float t) {
 
 void fragment() {
 	float depth = level - ground;
-	if (depth <= 0.0) {
+	float shore_aa = clamp(fwidth(depth) * 0.5, 0.002, 0.075);
+	float ripple_step = max(length(dFdx(at)), length(dFdy(at)));
+	if (depth <= -shore_aa) {
 		discard;
 	}
-	float n = wave(at, TIME) + 0.4 * wave(at * 2.3 + 17.0, TIME * 1.3);
-	// Threads of mist drifting on the surface.
-	float threads = pow(0.5 + 0.5 * sin(n * 4.0 + at.x * 0.05 - TIME * 0.3), 6.0);
-	vec3 water = mix(shallow, deep, smoothstep(0.0, 1.6, depth));
-	water += mist * threads * 0.22;
-	// A line of foam that comes and goes where the water laps the land.
-	float lap = 0.06 + 0.05 * sin(TIME * 1.4 + at.x * 0.35 + at.y * 0.2);
-	float edge = 1.0 - smoothstep(lap * 0.4, lap + 0.12, depth);
-	float froth = 0.6 + 0.4 * sin(at.x * 3.1 + TIME * 2.0) * sin(at.y * 2.7 - TIME * 1.6);
-	if (coastal > 0.0) {
-		float wash = depth - (0.27 + 0.09 * n + 0.08 * sin(TIME * 1.1 + at.y * 0.19));
-		float receding = 1.0 - smoothstep(0.03, 0.15, abs(wash));
-		water = mix(water, vec3(0.12, 0.38, 0.37), 0.32 * (1.0 - smoothstep(0.25, 1.55, depth)));
-		water = mix(water, foam, receding * (0.15 + 0.12 * threads));
+	// Fine ripples dissolve into the broad swell when they become smaller than a pixel.
+	float detail = 1.0 - smoothstep(0.1, 0.7, ripple_step);
+	float n = wave(at, TIME);
+	if (detail > 0.0) {
+		n += detail * 0.4 * wave(at * 2.3 + 17.0, TIME * 1.3);
 	}
-	water = mix(water, foam, edge * froth);
+	float threads = 0.5 + 0.5 * sin(n * 4.0 + at.x * 0.05 - TIME * 0.3);
+	threads *= threads;
+	threads = threads * threads * threads;
+	vec3 water = deep;
+	float edge = 0.0;
+	float froth = 0.6;
+	float alpha = 0.9;
+	if (depth < 1.6) {
+		water = mix(shallow, deep, smoothstep(0.0, 1.6, depth));
+		float lap = 0.06 + 0.05 * sin(TIME * 1.4 + at.x * 0.35 + at.y * 0.2);
+		edge = 1.0 - smoothstep(lap * 0.4 - shore_aa, lap + 0.12 + shore_aa, depth);
+		if (detail > 0.0 && edge > 0.0) {
+			froth += detail * 0.4 * sin(at.x * 3.1 + TIME * 2.0) * sin(at.y * 2.7 - TIME * 1.6);
+		}
+		if (coastal > 0.0) {
+			float wash = depth - (0.27 + 0.09 * n + 0.08 * sin(TIME * 1.1 + at.y * 0.19));
+			float receding = 1.0 - smoothstep(0.03, 0.15 + shore_aa, abs(wash));
+			water = mix(water, vec3(0.12, 0.38, 0.37), 0.32 * (1.0 - smoothstep(0.25, 1.55, depth)));
+			water = mix(water, foam, receding * (0.17 + 0.16 * threads));
+		}
+		water = mix(water, foam, edge * froth);
+		alpha = clamp(0.45 + depth * 0.5, 0.0, 0.9) * mix(1.0, 0.55, edge * 0.6) + edge * froth * 0.3;
+	}
+	water += mist * threads * 0.22;
 	vec3 morning = mix(vec3(0.42, 0.46, 0.5), vec3(0.96, 0.74, 0.55), threads * 0.6 + edge * 0.4);
 	ALBEDO = mix(water, morning, dawn * 0.6);
-	ALPHA = clamp(0.45 + depth * 0.5, 0.0, 0.9) * mix(1.0, 0.55, edge * 0.6) + edge * froth * 0.3;
+	ALPHA = alpha * smoothstep(-shore_aa, shore_aa, depth);
 }

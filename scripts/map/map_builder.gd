@@ -1850,21 +1850,38 @@ func _plant_allowed(at: Vector3, margin := 0.0) -> bool:
 
 ## GLES limits point lights per mesh. Consistent ground warmth avoids square light seams between patches.
 func _warm_ground() -> void:
-	if is_preview: return
+	if is_preview or w.fires.is_empty():
+		return
+	var sources: Array[Vector4] = []
+	for fire: Dictionary in w.fires:
+		var at: Vector3 = fire["at"]
+		var radius := 8.0 if fire["heals"] else 5.0
+		sources.append(Vector4(at.x, at.y + 1.2, at.z, 1.0 / (radius * radius)))
+	var warmed := {}
 	for patch: MeshInstance3D in _ground_patches:
-		var centre := patch.get_aabb().get_center()
-		var nearby: Array = w.fires.duplicate()
-		nearby.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return centre.distance_squared_to(a["at"]) < centre.distance_squared_to(b["at"]))
-		var hearths := PackedVector4Array()
+		var bounds := patch.get_aabb()
+		var nearby: Array[Vector4] = []
+		for source: Vector4 in sources:
+			var at := Vector3(source.x, source.y, source.z)
+			var nearest := at.clamp(bounds.position, bounds.end)
+			if nearest.distance_squared_to(at) * source.w < 1.0:
+				nearby.append(source)
+		if nearby.is_empty():
+			continue
+		if nearby.size() > 8:
+			var centre := bounds.get_center()
+			nearby.sort_custom(func(a: Vector4, b: Vector4) -> bool:
+				return centre.distance_squared_to(Vector3(a.x, a.y, a.z)) < centre.distance_squared_to(Vector3(b.x, b.y, b.z)))
+			nearby.resize(8)
+		var hearths := PackedVector4Array(nearby)
+		var count := hearths.size()
 		hearths.resize(8)
-		for i in mini(8, nearby.size()):
-			var fire: Dictionary = nearby[i]
-			var at: Vector3 = fire["at"]
-			var radius := 8.0 if fire["heals"] else 5.0
-			hearths[i] = Vector4(at.x, at.y + 1.2, at.z, 1.0 / (radius * radius))
-		var material := _ground_material.duplicate() as ShaderMaterial
-		material.set_shader_parameter("hearths", hearths)
-		patch.material_override = material
+		if not warmed.has(hearths):
+			var material := _ground_material.duplicate() as ShaderMaterial
+			material.set_shader_parameter("hearths", hearths)
+			material.set_shader_parameter("hearth_count", count)
+			warmed[hearths] = material
+		patch.material_override = warmed[hearths]
 
 
 ## Rest boulders on the actual slope rather than floating their downhill edge above it.

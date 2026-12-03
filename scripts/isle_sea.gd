@@ -66,41 +66,20 @@ func set_dawn(k: float) -> void:
 func _build_water() -> void:
 	var t := world.terrain
 	var half := float(t.half_extent)
-	var side := int(half * 2.0 / CELL)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in side:
-		for i in side:
-			var x0 := -half + i * CELL
-			var z0 := -half + j * CELL
-			var corners := [Vector2(x0, z0), Vector2(x0 + CELL, z0), Vector2(x0 + CELL, z0 + CELL), Vector2(x0, z0 + CELL)]
-			var lowest := INF
-			for c: Vector2 in corners:
-				lowest = minf(lowest, t.ground_height(c.x, c.y))
-			if lowest > Terrain.ISLE_SEA_Y + FontaRites.TIDE_RISE + 0.05:
-				continue
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				var c: Vector2 = corners[k]
-				st.set_uv2(Vector2(t.ground_height(c.x, c.y), 0.0))
-				st.set_uv(c * 0.1)
-				st.add_vertex(Vector3(c.x, 0.0, c.y))
-	# Out past the edge of the map, open sea to the horizon on every side.
+	# Beyond the terrain, four large rectangles carry the sea to the horizon.
 	var far := 900.0
-	var e := half - 1.0
-	var quads: Array = [
-		[Vector2(-far, -far), Vector2(far, -far), Vector2(far, -e), Vector2(-far, -e)],
-		[Vector2(-far, e), Vector2(far, e), Vector2(far, far), Vector2(-far, far)],
-		[Vector2(-far, -e), Vector2(-e, -e), Vector2(-e, e), Vector2(-far, e)],
-		[Vector2(e, -e), Vector2(far, -e), Vector2(far, e), Vector2(e, e)]]
-	for q: Array in quads:
-		for k: int in [0, 1, 2, 0, 2, 3]:
-			var c: Vector2 = q[k]
-			st.set_uv2(Vector2(Terrain.ISLE_FLOOR - 4.0, 0.0))
-			st.set_uv(c * 0.1)
-			st.add_vertex(Vector3(c.x, 0.0, c.y))
+	var horizon: Array[Rect2] = [
+		Rect2(-far, -far, far * 2.0, far - half),
+		Rect2(-far, half, far * 2.0, far - half),
+		Rect2(-far, -half, far - half, 2.0 * half),
+		Rect2(half, -half, far - half, 2.0 * half),
+	]
+	var mesh := WaterMesh.build(t, CELL, Terrain.ISLE_SEA_Y, Terrain.ISLE_SEA_Y + FontaRites.TIDE_RISE, horizon)
+	if mesh == null:
+		return
 	_water = MeshInstance3D.new()
 	_water.name = "IsleWater"
-	_water.mesh = st.commit()
+	_water.mesh = mesh
 	_water.extra_cull_margin = 4.0
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mat = ShaderMaterial.new()
