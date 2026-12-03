@@ -4,7 +4,7 @@
 
 ### Fixes
 - Co-op interrupt messages only reach the player who stopped the attack. Cancelling Pelagros’s offering removes its warning.
-- Poison, bleed and fire keep their owner when another player hits.
+- Poison, bleed and fire keep their owner when another player hits. Guest Scorch and White Fire boost burns in co-op.
 - Frozen enemies play their death animation. Auto graphics switches off High shadows when it drops to Medium.
 - Large crowds use local spacing checks. Attack warnings reuse vertices.
 - Every profession has its emblem beside its name in the Armory.

@@ -4,7 +4,7 @@
 
 ## Last completed work
 
-- Combat interruption messages go only to the player who stopped the attack. Pelagros’s shared warning and damage ring end when the offering is broken. Poison, bleed and fire retain their owner after another player hits.
+- Combat interruption messages go only to the player who stopped the attack. Pelagros’s shared warning and damage ring end when the offering is broken. Poison, bleed and fire retain their owner after another player hits. Co-op guests get the Scorch and White Fire damage boosts.
 - Large groups use a local spacing index. Attack rings use indexed geometry. Auto lowers directional shadow cost immediately and frozen enemies play their death animation.
 - The previous Android build fixed all 45 Armory emblems and Rat King’s Fetch. Mario confirmed the level-10 buttons and Rain of Arrows on the preceding build.
 

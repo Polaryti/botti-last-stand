@@ -148,6 +148,7 @@ var _dying := 0.0
 var _death_total := 0.0 # how long this death takes, for creatures that fall in their own way
 var _burn_tick := 0.0
 var burn_owner := 0
+var burn_remote_multiplier := 1.0
 var _stuck_timer := 0.0
 var _stuck_from := Vector3.ZERO
 var _anim_accum := 0.0
@@ -676,6 +677,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_poison_owner = 0
 	_bleed_owner = 0
 	burn_owner = 0
+	burn_remote_multiplier = 1.0
 	poison_left = 0.0
 	bleed_left = 0.0
 	show_debuffs(false, false)
@@ -1605,14 +1607,16 @@ func slow(seconds: float) -> void:
 	_slow = maxf(_slow, seconds)
 
 
-func ignite(seconds: float) -> void:
+func ignite(seconds: float, remote_multiplier := 1.0) -> void:
 	if not is_alive():
 		return
 	if puppet:
-		Net.effect_zombie(self, Effect.IGNITE, seconds)
+		var by := world.acting()
+		Net.effect_zombie(self, Effect.IGNITE, seconds, by.m("burn_damage") if by else 1.0)
 		return
 	if burn_time <= 0.0 or seconds > burn_time:
 		burn_owner = _controller()
+		burn_remote_multiplier = remote_multiplier
 	_show_burning(seconds)
 
 

@@ -2665,7 +2665,7 @@ func _launch(kind: int, m: Mesh, at: Vector3, vel: Vector3, grav: float, max_ran
 
 func burn_tick(z: Zombie) -> void:
 	var who := Net.local_player(z.burn_owner) if Net.active() else player
-	var mult := who.m("burn_damage") if who else 1.0
+	var mult := who.m("burn_damage") if who else z.burn_remote_multiplier
 	if z.phases:
 		mult *= 2.0
 	z.next_hitter = z.burn_owner

@@ -1127,30 +1127,39 @@ func _coop() -> void:
 	var effect_kills_before := pl.kills
 	var afflicted: Array[Zombie] = []
 	if host:
-		for i in 3:
+		for i in 4:
 			w.spawn_zombie("normal", grove + Vector3(3.0 * i, 0.0, 7.0))
 			var z: Zombie = w.zombies.back()
 			z.set_physics_process(false)
 			afflicted.append(z)
 	await sync(53)
 	if not host:
-		await until(func() -> bool: return w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).size() >= 3, 3.0)
-		afflicted.assign(w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).slice(-3))
-		if afflicted.size() == 3:
+		await until(func() -> bool: return w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).size() >= 4, 3.0)
+		afflicted.assign(w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).slice(-4))
+		if afflicted.size() == 4:
 			afflicted[0].add_dot(36.0, 1.0)
 			afflicted[1].add_dot(36.0, 1.0, true)
+			var burn_was: float = pl.mods["burn_damage"]
+			pl._apply_ability(Player._find_ability(AbilityData.tree("magician"), "scorch"))
 			afflicted[2].ignite(2.0)
+			pl.mods["burn_damage"] = burn_was
+			pl._apply_ability(Player._find_ability(AbilityData.tree("artificer"), "white_fire"))
+			afflicted[3].ignite(2.0)
+			pl.mods["burn_damage"] = burn_was
 	await sync(54)
 	if host:
-		await until(func() -> bool: return afflicted[0].poison_left > 0.0 and afflicted[1].bleed_left > 0.0 and afflicted[2].burn_time > 0.0, 3.0)
-		for z in afflicted:
-			z.hp = 5.0
+		await until(func() -> bool: return afflicted[0].poison_left > 0.0 and afflicted[1].bleed_left > 0.0 and afflicted[2].burn_time > 0.0 and afflicted[3].burn_time > 0.0, 3.0)
+		for i in afflicted.size():
+			var z := afflicted[i]
+			z.hp = [5.0, 5.0, 12.0, 10.0][i]
 			z.take_damage(1.0, Vector3.ZERO, 0.0, z.centre())
 		afflicted[0]._tick_dot(0.25)
 		afflicted[1]._tick_dot(0.25)
 		w.burn_tick(afflicted[2])
-	await until(func() -> bool: return pl.kills >= effect_kills_before + 3, 1.2)
-	ok(pl.kills == effect_kills_before + (0 if host else 3), "poison, bleeding and fire kills stay with their caster after another player hits")
+		w.burn_tick(afflicted[3])
+		ok(is_equal_approx(afflicted[2].hp, -1.0) and is_equal_approx(afflicted[3].hp, -0.6), "guest Scorch deals 12 burn damage and White Fire deals 9.6")
+	await until(func() -> bool: return pl.kills >= effect_kills_before + 4, 1.2)
+	ok(pl.kills == effect_kills_before + (0 if host else 4), "poison, bleeding and fire kills stay with their caster after another player hits")
 	await sync(55)
 	# Everyone down ends the night for everyone.
 	if host:

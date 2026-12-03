@@ -1511,7 +1511,9 @@ func _z_effect(net_id: int, what: int, a: float, b: float) -> void:
 	match what:
 		Zombie.Effect.STUN: z.stun(a)
 		Zombie.Effect.SLOW: z.slow(a)
-		Zombie.Effect.IGNITE: z.ignite(a)
+		Zombie.Effect.IGNITE:
+			# The host has no copy of a guest's chosen skills. Scorch is the strongest burn upgrade.
+			z.ignite(a, clampf(b, 1.0, 2.0) if is_finite(b) else 1.0)
 		Zombie.Effect.MARK: z.mark(a, b)
 		Zombie.Effect.DOT: z.add_dot(a, b)
 		Zombie.Effect.BLEED: z.add_dot(a, b, true)
