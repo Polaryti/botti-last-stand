@@ -3,7 +3,7 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-Class descriptions, map warnings and status indicators are implemented on `dev`. Phone validation is pending. Production remains 0.23.2.
+Class descriptions, map warnings, status indicators and level-10 ability control fixes are implemented on `dev`. Phone validation is pending. Production remains 0.23.2.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.

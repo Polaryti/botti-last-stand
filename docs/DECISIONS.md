@@ -41,3 +41,5 @@ All decisions are Mario's unless marked "Claude design" (proposed by Claude and 
 **DEC-019 · Claude designs to revisit if Mario asks:** Al'quimelea's difficulty numbers (hp 7800, tells, `LANCE_FAN` 3), bots' god priority (48 m), the back-off fan angles, the atlas chart layout, bird timings, the Bastion lean angles and gate archer numbers. Active.
 
 **DEC-020 · Effect text and icons** (3 Dec). Keep source descriptions and network messages in plain text. `EffectText` applies a shared palette to mechanic terms at render time. `StatusCatalog` ties timed conditions to their Codex and HUD names, glyphs and colours. Tell players which effect is active in words as well as by colour and give a countdown only when it represents a duration. Active.
+
+**DEC-021 · Level-10 ability controls** (3 Dec). When a Class Upgrade supplies an active ability and the finale has its own action, show the upgrade on the primary control and the finale on the secondary control. Give the actions independent cooldowns. Follow-ups belonging to an existing class or profession cast stay on that cast's control. Active.
