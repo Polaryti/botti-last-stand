@@ -444,6 +444,9 @@ static func herb_cell(b: MapBuilder) -> LowPoly:
 ## The flowers and shrubs, one mesh per square, all moving in the wind.
 static func flush(b: MapBuilder) -> void:
 	var meshes: Array[Mesh] = []
+	var reach: float = [55.0, 78.0, 130.0][b.quality]
+	if b.sight > 1.0: # The title-screen flyover needs its wider planting range.
+		reach = [70.0, 95.0, 130.0][b.quality]
 	if _replay_herbs.is_empty():
 		for key: Vector2i in _herbs:
 			var m := (_herbs[key] as LowPoly).commit()
@@ -460,7 +463,7 @@ static func flush(b: MapBuilder) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = [55.0, 78.0, 130.0][b.quality] * b.sight
+		mi.visibility_range_end = reach
 		mi.visibility_range_end_margin = 5.0
 		mi.extra_cull_margin = 0.4 # plant tips travel outside their original mesh bounds
 		b.w.add_child(mi)
