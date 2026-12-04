@@ -522,6 +522,8 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = mini(int(VAEL_POOLS[model]), 4)
 		for model: String in FONTA_POOLS:
 			plan[model] = mini(int(FONTA_POOLS[model]), 4)
+		for model: String in SELVA_POOLS:
+			plan[model] = mini(int(SELVA_POOLS[model]), 4)
 		plan["leviathan"] = 1
 		plan["pelagros"] = 1
 		for model: String in HarvestMind.KINDS:
