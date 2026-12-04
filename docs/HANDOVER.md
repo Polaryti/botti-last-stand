@@ -7,11 +7,14 @@
 - Nearby pickups, pickup notices and Codex entries share exact effects and the combat palette. This includes Honey and Royal Jelly, arrow potions, familiars and the actual Mysterious Flask result.
 - Ranger, Bandit and Plague Doctor each add two bundles to the opening arrow stock and restock target. Weapon permissions determine who can take arrow ammo and arrow potions. The Thief Imp checks usefulness before fetch and on arrival.
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
-- Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`.
+- Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
+- Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
 
 ## Immediate next task
 
-On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed. The pending stable co-op interruption and late-night phone performance checks still apply.
+On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
+
+Design the next Archipelago island, its god and that god's Ascendant profession (Mario's request, 4 Dec). Claude proposed concepts in chat; Mario has not chosen. Record the choice as a DEC entry before implementing. Relevant code: `scripts/world_atlas.gd` (`UNCHARTED`, `SEA_SPOTS`, `LINKS`), `scripts/places.gd`, `scripts/ascendant_kit.gd`, `scripts/god_mind.gd`, `scripts/feast_mind.gd`.
 
 ## Files to inspect first
 

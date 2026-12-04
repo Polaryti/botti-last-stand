@@ -1,11 +1,11 @@
 # Project state
 
-**Verified on:** 3 Dec 2026 with Godot 4.7.2. Thalys solo passed 103 checks. LAN co-op passed 46 host and 52 client checks, including White Fire and Scorch damage as a guest, and LAN Thalys passed 33 host and 27 client checks. The graphics case passed 29 checks, regressions passed 83, features passed 2028, and Python and production packaging checks passed.
+**Verified on:** 3 Dec 2026 with Godot 4.7.2 (phone checks 4 Dec, below). Thalys solo passed 103 checks. LAN co-op passed 46 host and 52 client checks, including White Fire and Scorch damage as a guest, and LAN Thalys passed 33 host and 27 client checks. The graphics case passed 29 checks, regressions passed 83, features passed 2028, and Python and production packaging checks passed.
 **Production:** `main` @ `c212101`, version **0.23.3**, Android and iOS build code 39. [Stable release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3) and [validation](https://github.com/Polaryti/botti-last-stand/actions/runs/47179448524).
 **Development:** Pickup text and class-aware loot, increased arrow stock for Ranger, Bandit and Plague Doctor, usefulness checks for Thief Imp delivery, and the Gunner's Breach Round. Verified with Godot 4.7.2 on 4 Dec 2026, from development base `b6a44ee`. Features passed 2,032 checks, rework 1,090, regressions 83, item and power gameplay cases 88 combined, and LAN co-op and Commander passed on both peers. Python and production packaging checks passed. Phone acceptance is pending. App version 0.23.3 and `Net.PROTOCOL` 81.
 
 ## Version history
-0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
+0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
 
 ## Verified working (tests or Mario on phones)
 - Modes: solo night, Defend the Fort, Sandbox, co-op, All vs All, Teams, Spectator Mode; LAN and Epic online (Mario on phones, Nov). iOS sideload works.
@@ -13,6 +13,7 @@
 - Classes: Infantry, Ranger, Heavy Infantry, Chivalry, Magician, Revenant, Artificer, Monk, Plague Doctor, Adept, Commander, Bandit, Cartographer, Tidecaller, Ascendant. Store, Armory, Class and Map Upgrades, cosmetics.
 - Leaderboard: dev and production boards, admin page, weekly prizes.
 - Mario confirmed the level-10 ability controls and Rain of Arrows phone checks on Android dev build `dev-155-4f9516a`.
+- 4 Dec: Mario reported that every open 0.23.3 phone check passed: Pelagros interruption as guest and host, the late four-player Mist Bastion run, the Armory emblems and the Rat King Fetch.
 - CI: every suite and network mode passed on `dev` build `e3217e2` before the patch bump. Godot regressions (83), Python tests and production packaging also passed with version 0.23.3.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
