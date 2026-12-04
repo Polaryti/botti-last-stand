@@ -1,0 +1,166 @@
+# Selvaria: design brief
+
+**Status:** approved concept (DEC-022, 4 Dec 2026), not implemented. Numbers marked *start* are starting values for tuning, not commitments. Once a number ships in a text, `tests/text_audit.gd` must tie it to its constant.
+
+## The pitch
+
+The ship sails on from Thalys to a forest island. Venadora, the goddess of the hunt, was once honoured with the first kill of every season. Forgotten, she now hunts the people who forgot her. On Selvaria the party is the quarry. There are no walls to hold. Players move between sanctuaries through an old forest and hide in its undergrowth. At the end they turn the hunt on the goddess herself.
+
+- **Place:** Selvaria. Sea chart: the uncharted south-east spot (`WorldAtlas.UNCHARTED` 0.91, 0.82), linked from Thalys (`LINKS` gains `["thalys", "selvaria", false]`). The large north-east spot stays reserved for a later island.
+- **Modes:** Survive the Night and Co-op (`Game.ARCHIPELAGO_MAPS`, `SpawnRules.ARCHIPELAGO`). Not in All vs All or Teams in this version (`Game.VERSUS_MAPS` unchanged).
+- **Night:** *start* 12 minutes (`Game.night_length`). Dawn waits for Venadora's fall (`Director.requires_regent` already covers `SpawnRules.ARCHIPELAGO`).
+- **Release:** the next patch number after the current version (Mario, 4 Dec). Mario names the version when he asks for the release.
+- **Naming:** the profession is "Adorer of Venadora". "Wild Hunt" is already the Horse Archer upgrade (`UpgradeKit`), so the island's mode and texts do not use that name.
+
+## The island
+
+Old forest of oak and beech, dense enough to hide in, on real elevation (DEC-012).
+
+- **Landing beach:** the ship from Thalys. Players start here.
+- **Five hunting lodges** in a ring round the island: the sanctuaries (below). Each has a different setting: a lakeside boathouse, a ruined tower in the beeches, a lodge over a gorge with a fallen-tree bridge, a charcoal-burners' clearing, and a hermit's cave.
+- **The Heart Oak:** a vast hollow oak in a central glade. It is Venadora's arena and the end of her flight.
+- **The Trophy Hall:** a sunken hunting palace, its hall hung with the antlered crowns of beasts the goddess has killed. It is a hidden reward (DEC-012), with a rare weapon and a relic behind a lock that needs the island's mechanics to open (detail to be designed with the map).
+- **A stream** crosses the island from the lake to the sea, with fords and one waterfall.
+- **Thickets:** fern beds, bramble and hazel undergrowth, placed in clusters along every route between lodges.
+
+## How it plays: the hunted night
+
+1. **Hiding.** In a thicket, enemies see you as if you were much further away (`Target.sight_factor`). Firelight and burning still show you (`Player.is_lit`, `WorldLight.SEEN_IN_LIGHT`). Attacking from cover reveals you for a few seconds. Hiding slows the hunt down without stopping it: enemies already chasing you still follow you in.
+2. **Sanctuaries.** One lodge is lit at a time. Inside it, players slowly heal and the forest's pressure on them drops. When Venadora's horn sounds (*start* every 2 min 30 s, with a warning), the lit lodge goes dark and another one lights elsewhere. The party has to cross the forest to reach it. The schedule follows the clock, the same on every phone, as Fontanova's tides do (`FontaRites`).
+3. **The quarry.** At every horn, the hunt picks one player as its quarry. Hunters prefer the quarry and see them from further away. The quarry changes at the next horn. The quarry gets a personal notice and the others get a shared one. Send these as separate messages (LL-027). In solo play the player is always the quarry, and the pressure is tuned for that.
+4. **Venadora arrives** (*start* 8:00) and hunts the party herself (boss section below).
+5. **The turn.** At a third of her health she breaks off and flees for the Heart Oak, leaving a glowing trail. The party chases her. If she reaches the oak, she heals once (*start* a fifth of her health) and the fight resumes there. Catching her on the way is the reward for a fast party. Bots already prioritise gods in sight (`BotPlayer.GOD_SIGHT`); they also need to follow the trail.
+
+## Venadora, the Huntress (god boss)
+
+A tall huntress, antlered, in a cloak of leaves and pelts. Bow, spear and horn. Built to the boss pattern of `GodMind` and `FeastMind`. The host resolves everything, and every attack is warned before it lands (pose plus `MistSeal` ring).
+
+- **Volley:** she draws and looses into the sky. Marked circles fall round each player.
+- **Antler Charge:** she lowers her antlers and charges along a marked line. If she runs into a large tree trunk, she is stunned for a moment. Dodging in front of a tree is the counter.
+- **Snare Ring:** a ring of roots marks the ground under one player. Whoever is still inside when it closes is rooted (`StatusCatalog` "Rooted").
+- **The Horn Call (interruptible):** she raises the horn for a few seconds. Damage past a threshold breaks it (`Zombie.break_rite`), with credit and a personal notice to the player who broke it (LL-027). If it completes, every player is revealed for a while (thickets stop hiding them) and a Stampede (below) is sent across the glade.
+- **Into the Green:** she vanishes into the undergrowth. Only moving ferns and a glint of eyes show where she is. She reappears with a pounce on the quarry. Light reveals her early (`Zombie.reveal`).
+- **Flight:** at a third of her health (see The turn).
+
+## New enemies
+
+Each one serves the hunt and does something no current enemy does. Checked against `ZombieDefs.ALL` for overlaps with Brine Hound, Mist Wolf, Shapeshifter, Banshee, Scarecrow, Gargoyle, Mutant Spider, Lantern Wisp and Ember Moth. Each one needs its own model, tells, death animation rendered to the end, sounds and icon, judged from the game camera in game light (DEC-012).
+
+### Beaters
+
+Wicker-masked figures with clattering rattles. In real hunts, beaters drive game towards the waiting hunters.
+
+- They arrive as a **line of four or five**, side by side, and walk forward together.
+- The line is a **moving wall:** a player it reaches is shoved along in front of it, towards waiting hunters or out of cover.
+- Killing one **opens a gap** in the line, and the others close ranks more slowly.
+- Each one is weak on its own. Their only blow is a short rattle strike.
+- **Tell:** they raise their rattles and the clatter quickens before the line lunges forward.
+
+### Springbough
+
+A creature of bent saplings and cord that lies flat and hidden across a path, like the spring-pole snare it grew from.
+
+- When a player crosses its loop, it **springs up and hoists the player into the air**, hanging by one ankle. While hanging, the player can still aim and shoot but cannot move.
+- **An ally cuts the player down** by striking the cord. Alone, the player struggles free after a few seconds. This needs a new player state, "Hoisted", in `StatusCatalog`.
+- While someone hangs from it, it **lashes nearby players** with whipping branches.
+- **Tell:** a loop of cord shows in the leaves, and the creak of bending wood sounds when someone is close.
+
+### Glowcap
+
+A shuffling mound of pale mushrooms on root-feet.
+
+- When struck, or when it bursts at the end of its life, it releases a cloud of **luminous spores**.
+- Anyone the spores coat **glows** for a while. They count as lit, so thickets stop hiding them and enemies see them from further away.
+- **The spores work both ways:** enemies coated in them also glow, and can be seen through the undergrowth and from further away. Bursting a Glowcap among the hunters is a tactic.
+- **Tell:** its caps swell and brighten before it bursts.
+
+### The Hunted (stampede)
+
+Spectral herds of the beasts Venadora has killed, running from the hunt for ever.
+
+- They are **not on either side**. A herd runs across the island along a line and **tramples everything** in its way, enemies included.
+- Luring a Beater line or a pack of hunters into their path is a tactic.
+- **Tell:** a rumble first, then birds rising from the trees ahead of the herd, and a marked lane on the ground before the herd arrives. Bots treat the lane as shunned ground (`World.ground_shunned`).
+- They cannot be killed. They are a hazard with an enemy's tells and sounds, so they appear in the Codex.
+
+### The Master of the Horn (miniboss)
+
+Venadora's huntsman: tall, in a mantle of pelts, carrying the great hunting horn.
+
+- He arrives with the **second horn**. While he lives, lodges stay lit for a shorter time and every horn also sends a Stampede.
+- **Attacks:**
+  - a thrown boar spear along a marked line;
+  - bolas that root a player inside a marked circle;
+  - a horn blast in a cone that throws players back.
+- **Killing him** silences the extra Stampedes and lengthens the time each lodge stays lit.
+
+## Ascendant profession: Adorer of Venadora
+
+The Ascendant's first ally-support profession. It is earned by defeating Venadora on Selvaria (`Game.earn_spec`, `Game.spec_earn_text`; open question 3).
+
+- **Button, Venadora's Horn:** the player sounds the horn. The player and nearby allies join the **Pack** for a few seconds and move faster.
+- While the Pack lasts, every hit by a Pack member on an enemy adds a mark of **Harried**. Hits from different members add marks faster.
+- At three marks the enemy is **Brought Down**: knocked to the ground for a moment and struck with a burst of damage. This rewards focusing on the same target together, and it still works alone.
+- **This differs from the other three professions:**
+  - Godslayer: Deicide marks a single target, which then takes more damage from everyone.
+  - Adorer of Al'quimelea: a self-buff and a poison field.
+  - Adorer of Pelagros: a heal and damage around the player.
+- **Possible tree nodes** (names and values to be designed with the tree):
+  - Long Call: a wider horn.
+  - Swift Pack: more speed.
+  - Blood Trail: Harried enemies can be seen through walls by the Pack.
+  - Kill Sign: kills by the Pack while the horn lasts shorten its cooldown.
+  - Quarry's Dread: Brought Down enemies hit more weakly for a while.
+- **Level-10 finale, The Turned Hunt** (secondary control, DEC-021): the player names the enemy they face as the quarry. A spectral hunt of antlered riders made of light streams past it for a few seconds and damages it and everything along their path. The Ascendant's extra damage against bosses applies (`AscendantKit.BANE`).
+
+## Map weapons (optional, like Fontanova's)
+
+- **Boar Spear:** a long spear with a crossbar. While braced, the first charging enemy that hits it is stopped and badly wounded. This counters the Antler Charge and the Beaters' shove.
+- **Hunter's Bolas:** a thrown weapon that roots the first enemy hit for a moment.
+
+## Technical notes
+
+- **New code** follows existing patterns:
+  - a map system like `FontaRites` for the lodges, horns, quarry and Stampedes;
+  - a mind like `GodMind` / `FeastMind` for Venadora;
+  - minds for the new enemies;
+  - a builder and flora for the map like `FontaBuilder` / `FontaFlora`, with a generator script if the map is generated like Fontanova's.
+- **Multiplayer:**
+  - The lodge and horn schedule follows the clock on every phone.
+  - The quarry, Stampede lanes, the Horn Call and the flight are host-resolved and sent.
+  - Hoisting and its cut-down must work for guests (host-owned enemies, client-owned players).
+  - Raise `Net.PROTOCOL` when messages change.
+- **Performance:** the forest is the risk. Use batched foliage and the single-triangle leaves (see `docs/MOBILE_REVIEW.md`). Measure draw calls and triangles from the player's eye against Mesenlla's figures before adding density.
+- **Bots** need these errands:
+  - go to the lit lodge when the horn sounds;
+  - break Beater lines;
+  - cut a hoisted friend down;
+  - avoid Stampede lanes;
+  - follow Venadora's trail.
+- **Tests:**
+  - text-audit facts for every number in a text;
+  - a Selvaria solo gameplay case: horn schedule, quarry, Venadora's phases and dawn;
+  - a LAN case: personal versus shared notices, horn interruption credit on both sides, and hoist and cut-down for a guest;
+  - creature checks for each new enemy;
+  - renders from the player's camera.
+
+## Open questions for Mario
+
+1. Is All vs All and Teams on Selvaria excluded for this version? (Proposed: yes.)
+2. Are the map weapons wanted in this version?
+3. How is the profession earned: by defeating Venadora with any class (like Pelagros), or by winning as the Ascendant (like Al'quimelea)?
+4. Should the Trophy Hall's reward tie into the Armory or cosmetics?
+
+## Build order on `dev`
+
+1. Map blockout and walk test.
+2. Lodges, horn and quarry.
+3. Beaters and Springbough.
+4. Glowcap and the Hunted.
+5. Master of the Horn.
+6. Venadora.
+7. Profession and finale.
+8. Atlas, place texts, loading painting, music and Codex.
+9. Bots, network and performance pass.
+
+Each step lands with its tests.

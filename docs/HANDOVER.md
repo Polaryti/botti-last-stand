@@ -14,7 +14,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Design the next Archipelago island, its god and that god's Ascendant profession (Mario's request, 4 Dec). Claude proposed concepts in chat; Mario has not chosen. Record the choice as a DEC entry before implementing. Relevant code: `scripts/world_atlas.gd` (`UNCHARTED`, `SEA_SPOTS`, `LINKS`), `scripts/places.gd`, `scripts/ascendant_kit.gd`, `scripts/god_mind.gd`, `scripts/feast_mind.gd`.
+Next feature: Selvaria (DEC-022). The brief is `docs/SELVARIA.md`; follow its build order on `dev`, starting with the map blockout. Before building the profession and map weapons, get Mario's answers to its open questions. Relevant code: `scripts/world_atlas.gd` (`UNCHARTED`, `SEA_SPOTS`, `LINKS`), `scripts/places.gd`, `scripts/ascendant_kit.gd`, `scripts/god_mind.gd`, `scripts/feast_mind.gd`.
 
 ## Files to inspect first
 

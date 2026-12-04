@@ -3,7 +3,7 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-Version 0.23.3 includes the Armory emblems, Fetch, interruption, effect ownership, crowd spacing, shadow and frozen-death fixes. Verify the personal notices and late-night phone performance on the stable build. On `dev`, verify pickup text, class-aware loot and Breach Round on phones.
+Selvaria, the next Archipelago island (DEC-022, brief in `docs/SELVARIA.md`): the hunted night, the goddess Venadora, four new enemies and a miniboss, and the Adorer of Venadora. It ships as the next patch number. On `dev`, also verify pickup text, class-aware loot and Breach Round on phones.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.
@@ -14,7 +14,7 @@ Version 0.23.3 includes the Armory emblems, Fetch, interruption, effect ownershi
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.
 
 ## Waiting on Mario (feedback)
-- Playtest of 0.23.3 (co-op interruption notices, Armory emblems, Fetch and crowd performance) on phones.
+- The open questions at the end of `docs/SELVARIA.md`.
 - Whether Al'quimelea's difficulty and the bots' god priority feel right (DEC-019).
 - Pixel 8 Wi-Fi binding (old, may no longer matter).
 
