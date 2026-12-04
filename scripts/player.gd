@@ -142,6 +142,12 @@ var _triggers := {} # event -> list of effect dictionaries with runtime counters
 ## runs out nothing can make you invisible again (an invisibility still running can be lengthened).
 const INVIS_LOCKOUT := 3.0
 var invis_lockout := 0.0
+# Selvaria's hunt (SelvaHunt), set by it each tick: hidden in a thicket, sheltered in the lit lodge, the
+# hunt's quarry; and how long attacking keeps you out of cover.
+var hidden_left := 0.0
+var sanctuary_left := 0.0
+var quarry_left := 0.0
+var cover_broken_left := 0.0
 var charge_left := 0.0 # Lance Charge under way (UpgradeKit)
 var charge_dir := Vector3.FORWARD
 var charge_hit := {}
@@ -1762,9 +1768,13 @@ func is_unseen() -> bool:
 	return invis_left > 0.0 or spirit_left > 0.0 or in_mist
 
 
-## Firelight shows you to everything out in the dark, and so does a torch in your hand.
+## Firelight shows you to everything out in the dark, and so does a torch in your hand. On Selvaria a
+## thicket hides you, and the hunt's quarry is seen from further (SelvaHunt.sight_for).
 func sight_factor() -> float:
-	return maxf(0.15, m("sight")) * (WorldLight.SEEN_IN_LIGHT if is_lit() else 1.0)
+	var f := maxf(0.15, m("sight")) * (WorldLight.SEEN_IN_LIGHT if is_lit() else 1.0)
+	if world and world.selva_hunt:
+		f *= world.selva_hunt.sight_for(self)
+	return f
 
 
 ## Burning counts: you are your own torch.

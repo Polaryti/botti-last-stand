@@ -179,6 +179,7 @@ func night_length() -> float:
 	match current_map():
 		"vael": return 900.0
 		"fontanova": return 720.0
+		"selvaria": return 720.0
 		"thalys": return 600.0
 	return NIGHT_LENGTH
 

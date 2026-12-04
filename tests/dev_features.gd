@@ -2969,6 +2969,8 @@ func _selvaria() -> void:
 	for s: Dictionary in isle.sanctuary_spots:
 		lodges[int(s["lodge"])] = str(s["name"])
 	check(lodges.size() == 5 and lodges.values().all(func(n: String) -> bool: return n != ""), "five hunting lodges, each named: %s" % ", ".join(lodges.values()))
+	var named := isle.map_marks.map(func(mark: Dictionary) -> String: return str(mark["name"]))
+	check(lodges.values().all(func(n: String) -> bool: return n in named), "every lodge is named on the map, so a horn's lodge can be found")
 	check(isle.thickets.size() >= 40, "thickets to hide in all over the island (%d)" % isle.thickets.size())
 	# The lake: its shore everywhere above its water, so no sheet of water hangs past the bank.
 	var lake: MapSelva = null
@@ -3026,9 +3028,103 @@ func _selvaria() -> void:
 	var north: Vector2 = a + along * 1.5
 	await _walk_surface(you, Vector3(south.x, isle.ground_at(Vector3(south.x, 0, south.y)), south.y), Vector3(north.x, t.deck_y(deck, 0.1), north.y), "you can walk over the fallen tree")
 	await _walk_surface(you, Vector3(-26, isle.ground_at(Vector3(-26, 0, -84)), -84), Vector3(-26, isle.ground_at(Vector3(-26, 0, -101)), -101), "you can walk down into the Trophy Hall")
+	await _selva_hunt(isle)
 	space.queue_free()
 	Game.night_map = was_map
 	Game.mode = was_mode
+	await frames(2)
+
+
+## Selvaria's hunted night (SelvaHunt): the lodges on the clock, hiding in thickets, the sanctuary,
+## and the quarry the hunt goes for first.
+func _selva_hunt(isle: World) -> void:
+	var hunt := isle.selva_hunt
+	check(hunt != null and is_equal_approx(Game.night_length(), 720.0), "the hunt runs on Selvaria, and a night there lasts twelve minutes")
+	var order: Array[int] = []
+	for n in SelvaHunt.LODGE_ORDER.size():
+		order.append(SelvaHunt.lodge_at(n * SelvaHunt.HORN_EVERY + 1.0))
+	var unique := {}
+	for n: int in order:
+		unique[n] = true
+	check(unique.size() == 5 and order.all(func(n: int) -> bool: return not hunt.lodge(n).is_empty()) and SelvaHunt.lodge_at(SelvaHunt.HORN_EVERY - 1.0) == order[0],
+		"the horn moves the lit lodge on through all five, in turn")
+	check(int(ceil(Game.night_length() / SelvaHunt.HORN_EVERY)) == SelvaHunt.LODGE_ORDER.size(), "one lodge for each stretch of the night between horns")
+	var moves := true
+	for n in order.size() - 1:
+		moves = moves and Vector3(hunt.lodge(order[n])["at"]).distance_to(hunt.lodge(order[n + 1])["at"]) > 100.0
+	check(moves, "each horn sends the party across the island")
+	var you := isle.player
+	you.dead = false
+	isle.director.elapsed = 1.0
+	hunt.set_physics_process(false) # each step by hand below
+	hunt.quarry = 0
+	# Hiding.
+	var thicket: Vector3 = isle.thickets[0]
+	var open_ground := Vector3(4, 0, 96)
+	you.global_position = Vector3(open_ground.x, isle.ground_at(open_ground), open_ground.z)
+	hunt._tick_player(you, 0.1)
+	var seen_open := you.sight_factor()
+	you.global_position = Vector3(thicket.x, isle.ground_at(Vector3(thicket.x, 0, thicket.y)), thicket.y)
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left > 0.0 and is_equal_approx(you.sight_factor(), seen_open * SelvaHunt.THICKET_SIGHT) and
+		you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "tree+eye_closed"), "in a thicket enemies see you only from close by, and the status bar says you are hidden")
+	var watcher_at := you.global_position + Vector3(9.0, 0, 0)
+	isle.spawn_zombie("cult_worshipper", watcher_at)
+	var watcher: Zombie = isle.zombies.back()
+	watcher.position = watcher_at
+	watcher.look_at(you.global_position, Vector3.UP, true)
+	var near := watcher._sight * SelvaHunt.THICKET_SIGHT
+	check(not watcher._can_see(you, you.global_position - watcher.position, near + 1.0) and watcher._sight > near + 1.0, "an enemy a little further off than that does not see you there")
+	watcher.release()
+	you.attack_count += 1
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left <= 0.0 and is_equal_approx(you.cover_broken_left, SelvaHunt.COVER_BREAK), "attacking gives you away for a moment")
+	hunt._tick_player(you, SelvaHunt.COVER_BREAK + 0.1)
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left > 0.0, "and then you are hidden again")
+	you.burn_time = 2.0
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left <= 0.0, "burning, you are your own torch: no thicket hides you")
+	you.burn_time = 0.0
+	# The sanctuary.
+	var lit := hunt.lit_lodge()
+	you.global_position = Vector3(lit["at"].x, isle.ground_at(lit["at"]), lit["at"].z)
+	you.hp = you.max_hp() * 0.5
+	var before := you.hp
+	hunt._tick_player(you, 1.0)
+	check(you.sanctuary_left > 0.0 and is_equal_approx(you.hp - before, SelvaHunt.LODGE_MEND), "the lit lodge mends you, %s health a second" % SelvaHunt.LODGE_MEND)
+	var rose_near := false
+	for k in 40:
+		var at := isle._pick_spawn_point()
+		rose_near = rose_near or (at != Vector3.INF and Vector2(at.x - lit["at"].x, at.z - lit["at"].z).length() < SelvaHunt.LODGE_CALM)
+	check(not rose_near, "nothing rises near the lit lodge")
+	var dark := hunt.lodge(order[1])
+	you.global_position = Vector3(dark["at"].x, isle.ground_at(dark["at"]), dark["at"].z)
+	hunt._tick_player(you, 1.0)
+	check(you.sanctuary_left <= 0.0, "a dark lodge is no sanctuary")
+	# The quarry.
+	hunt._pick_quarry()
+	check(hunt.quarry == isle.peer_of(you), "alone, you are always the quarry")
+	hunt._tick_player(you, 0.1)
+	you.global_position = Vector3(open_ground.x, isle.ground_at(open_ground), open_ground.z)
+	hunt._tick_player(you, 0.1)
+	check(is_equal_approx(you.sight_factor(), seen_open * SelvaHunt.QUARRY_SIGHT) and you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "antlers+target"),
+		"the quarry is seen from further away, and the status bar says so")
+	var info := {"name": "Wren", "class": "infantry", "team": 0}
+	var other := Avatar.new(isle, Net.BOT_BASE + 91, info)
+	isle.add_child(other)
+	isle.players.append(other)
+	other.global_position = you.global_position + Vector3(3, 0, 0)
+	var from := you.global_position + Vector3(10, 0, 0)
+	check(isle.nearest_player(from) == you, "enemies go for the quarry before a nearer player (%.0f m against %.0f m)" % [from.distance_to(you.global_position), from.distance_to(other.global_position)])
+	hunt.quarry = isle.peer_of(other)
+	check(isle.nearest_player(from) == other, "and for the nearer player once someone else is the quarry")
+	hunt._pick_quarry()
+	check(hunt.quarry == isle.peer_of(you), "the next horn picks someone other than the last quarry")
+	isle.players.erase(other)
+	other.queue_free()
+	hunt.quarry = 0
+	hunt.set_physics_process(true)
 	await frames(2)
 
 

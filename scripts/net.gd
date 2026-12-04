@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 81
+const PROTOCOL := 82
 const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -2326,6 +2326,18 @@ func fonta_rites(lit: int, door: bool, god: int, hold: float, claims: int) -> vo
 func _fonta_rites(lit: int, door: bool, god: int, hold: float, claims: int) -> void:
 	if world and is_instance_valid(world) and world.fonta_rites and is_finite(hold):
 		world.fonta_rites.follow(lit & 7, door, clampi(god, 0, 4), clampf(hold, 0.0, 60.0), maxi(claims, 0))
+
+
+## Selvaria's hunt: who its quarry is (SelvaHunt), from the host, whenever it changes and now and then
+## for a phone that has just joined.
+func selva_hunt(quarry: int) -> void:
+	_selva_hunt.rpc(quarry)
+
+
+@rpc("authority", "reliable")
+func _selva_hunt(quarry: int) -> void:
+	if world and is_instance_valid(world) and world.selva_hunt:
+		world.selva_hunt.follow(maxi(quarry, 0))
 
 
 func last_light(progress: float, bits: int, dim: float) -> void:

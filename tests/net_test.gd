@@ -142,10 +142,16 @@ func _as_host() -> void:
 	if rules == "fontanova":
 		Net.set_night_map("fontanova")
 		ok(Net.night_map == "fontanova", "the host picks Fontanova")
+	if rules == "selvaria":
+		# Selvaria is not offered yet (DEC-022), so the lobby cannot pick it: the test sets it directly.
+		Net.night_map = "selvaria"
+		Net.map_random = false
+		Net._share_lobby()
+		ok(Net.night_map == "selvaria", "the host takes the party to Selvaria")
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"thalys": Net.Rules.FORT, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -315,6 +321,8 @@ func _play() -> void:
 		await _vael()
 	elif rules == "fontanova":
 		await _fontanova()
+	elif rules == "selvaria":
+		await _selvaria()
 	elif rules == "lantern":
 		await _lantern()
 	elif rules == "coop":
@@ -2207,6 +2215,78 @@ func _thalys() -> void:
 	await until(func() -> bool: return Game.owns_spec({"earned": "adorer_pelagros"}), 3.0)
 	await sync(793)
 	ok(Game.owns_spec({"earned": "adorer_pelagros"}), "the boss defeat earns Adorer of Pelagros for both players")
+
+
+## Selvaria's hunt on two phones: the same lit lodge, the quarry told in its own words and the other
+## player in theirs, both ways round (LL-027), and a guest hidden in a thicket hidden on the host too.
+func _selvaria() -> void:
+	var hunt := w.selva_hunt
+	ok(w.map_id == "selvaria" and hunt != null and w.sanctuary_spots.size() == 5, "both phones are on Selvaria, with its five lodges")
+	if hunt == null:
+		return
+	w.director.set_process(false)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	var base := w.start_spots[0] if not w.start_spots.is_empty() else Vector3.ZERO
+	pl.global_position = Vector3(base.x + (-2.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	pl.guard_left = 0.0
+	await wait(0.6)
+	await sync(900)
+	if not host:
+		told.rpc(str(SelvaHunt.lodge_at(w.director.elapsed)))
+	await wait(0.4)
+	await sync(901)
+	if host:
+		ok(_told == str(SelvaHunt.lodge_at(w.director.elapsed)), "the same lodge is lit on both phones (%s)" % _told)
+	var me := Net.my_id()
+	var them := 0
+	for p: int in Net.roster:
+		if p != me and not Net.is_bot(p):
+			them = p
+	# The guest is the quarry: it hears so in its own words, the host hears the guest's name.
+	if host:
+		hunt.quarry = them
+		Net.selva_hunt(them)
+		hunt._tell_quarry()
+	await wait(1.2)
+	await sync(902)
+	if host:
+		ok(w.director.banner == "The hunt has chosen %s as its quarry." % Net.roster[them]["name"], "the host is told who the quarry is: %s" % w.director.banner)
+	else:
+		ok(hunt.quarry == me and pl.quarry_left > 0.0, "the guest knows it is the quarry")
+		ok(w.director.banner.begins_with("The hunt has chosen you."), "the guest is told in its own words: %s" % w.director.banner)
+	await sync(903)
+	# And the other way round.
+	if host:
+		hunt.quarry = me
+		Net.selva_hunt(me)
+		hunt._tell_quarry()
+	await wait(1.2)
+	await sync(904)
+	if host:
+		ok(w.director.banner.begins_with("The hunt has chosen you."), "the host, now the quarry, is told in its own words")
+	else:
+		ok(hunt.quarry == Net.roster.keys().filter(func(p: int) -> bool: return p != me)[0] and pl.quarry_left <= 0.0, "the guest is no longer the quarry")
+		ok(w.director.banner == "The hunt has chosen %s as its quarry." % Net.roster[hunt.quarry]["name"], "the guest is told the host's name: %s" % w.director.banner)
+	await sync(905)
+	# The guest steps into a thicket: hidden on its own phone, and so on the host, where enemies are run.
+	var thicket: Vector3 = w.thickets[0]
+	if not host:
+		pl.global_position = Vector3(thicket.x, w.ground_at(Vector3(thicket.x, 0, thicket.y)) + 0.05, thicket.y)
+	await wait(1.0)
+	await sync(906)
+	if not host:
+		ok(pl.hidden_left > 0.0 and pl.sight_factor() < 0.5, "the guest is hidden in the thicket (%.2f)" % pl.sight_factor())
+	else:
+		var guest: Avatar = null
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				guest = p
+		ok(guest != null and guest.sight_factor() < 0.5, "the host sees the guest as hidden (%.2f)" % (guest.sight_factor() if guest else -1.0))
+	await sync(907)
+	hunt.quarry = 0
+	w.director.set_process(true)
 
 
 func _fontanova() -> void:

@@ -159,7 +159,16 @@ All vs All and Teams excluded: yes. Map weapons: yes. Profession: earned by winn
 - the far islands and sea stacks are Fontanova's;
 - the music is the Village's.
 
-Hiding in thickets is not wired yet (step 2). The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
+**Step 2, hiding, the lodges, the horn and the quarry: done (4 Dec 2026).** `SelvaHunt` (`scripts/selva_hunt.gd`) holds every number:
+- **Thickets:** enemies see you from 0.35 of their reach; firelight, burning or attacking (3 s) gives you away.
+- **Lodges:** the lit lodge mends 2 health a second within 7 m, and nothing rises within 40 m. The horn sounds every 150 s with 20 s' warning, through the lodges in the order Charcoal Burners', Ruined Tower, Hermit's Cave, Lakeside Boathouse, Gorge Lodge: one lodge for each stretch of the 12-minute night, and each move crosses the island.
+- **Quarry:** enemies weigh the quarry as if 0.6 of its distance away and see it from 1.4 of their reach. It is picked at the start and at each horn, never the same player twice running when there is a choice. The quarry hears it in its own words and the others hear its name, 4 s after the horn's notice, and only when it changes.
+- **Status bar:** Hidden, Sanctuary and Quarry (not in the Codex while the island is unoffered).
+- **Tests:** features `_selva_hunt` and the new LAN mode `network --mode selvaria` (notices both ways, a hidden guest hidden on the host). `Net.PROTOCOL` is 82.
+
+Still to do for the lodges: a lit hearth worth the name (the column of light is a stand-in), a pointer to the lit lodge on the HUD, and bots that run for it (step 9).
+
+The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
 
 ## Build order on `dev`
 

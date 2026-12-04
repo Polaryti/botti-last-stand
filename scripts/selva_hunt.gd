@@ -1,0 +1,276 @@
+class_name SelvaHunt
+extends Node
+## The hunted night on Selvaria (docs/SELVARIA.md, DEC-022): the party is Venadora's quarry.
+##   Thickets (World.thickets): standing in one, enemies see you only from THICKET_SIGHT of their usual
+##     reach (Player.sight_factor). Firelight or burning shows you all the same, and so does attacking
+##     (COVER_BREAK seconds).
+##   The sanctuaries (World.sanctuary_spots): one hunting lodge at a time is lit. Within LODGE_REACH of
+##     its hearth you mend LODGE_MEND health a second, and nothing rises within LODGE_CALM of it. Every
+##     HORN_EVERY seconds Venadora's horn sounds: the lit lodge goes dark and the next in LODGE_ORDER
+##     lights, HORN_WARN seconds' warning before. The lodges keep the clock, the same on every phone.
+##   The quarry: at the start and at every horn the hunt picks one player. Enemies weigh the quarry as if
+##     QUARRY_PULL of its distance away (World.nearest_player) and see it from QUARRY_SIGHT of their reach.
+##     The host (or a phone alone) picks, and tells every phone (Net.selva_hunt) as soon as it changes. The quarry is told in
+##     its own words and the others in theirs, a moment after the horn's own notice (LL-027).
+## Every phone hides and mends its own players; the deciding phone also its bots.
+
+const THICKET_SIGHT := 0.35
+const THICKET_DEPTH := 0.85 # of a thicket's radius: its thin edge hides nobody
+const COVER_BREAK := 3.0
+const LODGE_REACH := 7.0
+const LODGE_MEND := 2.0
+const LODGE_CALM := 40.0
+const HORN_EVERY := 150.0
+const HORN_WARN := 20.0
+const LODGE_ORDER := [3, 1, 4, 0, 2] # each move crosses the island: south-west, north-east, south-east, north-west, east
+const QUARRY_PULL := 0.6
+const QUARRY_SIGHT := 1.4
+const QUARRY_NOTICE := 4.0 # seconds after the horn's notice
+const SEND_EVERY := 2.0 # and at once whenever the quarry changes
+const LODGE_COLOUR := Color(0.78, 0.95, 0.55)
+
+var world: World
+var quarry := 0 # the quarry's peer (World.peer_of), or 0
+var _horn := -1 # which horn the night is at (0 is the start)
+var _warned := -1
+var _picked_at := -1.0 # when the quarry was picked, for its notice
+var _told := true
+var _send := 0.0
+var _sent := -1 # the quarry last told to the other phones
+var _fx: Node3D
+var _light: OmniLight3D
+var _glow: StandardMaterial3D
+var _acts := {} # per player: what it last did (attacks made, ability waits), to see it act again
+
+
+func _init(owner_world: World) -> void:
+	world = owner_world
+	name = "SelvaHunt"
+
+
+func _elapsed() -> float:
+	return world.director.elapsed if world.director else 0.0
+
+
+func _deciding() -> bool:
+	return not Net.active() or Net.is_host()
+
+
+func _running() -> bool:
+	return world.director != null and world.director.running
+
+
+## This phone's own players: its player, and on the deciding phone its bots.
+func _mine(p: Target) -> bool:
+	return p == world.player or (p is Player and (p as Player).is_bot() and _deciding())
+
+
+# --- The clock -----------------------------------------------------------------------------------
+
+## Which horn the night is at, at this time: 0 from the start until the first horn.
+static func horn_at(elapsed: float) -> int:
+	return maxi(0, int(floor(elapsed / HORN_EVERY)))
+
+
+## Which lodge is lit at this time (its `lodge` number).
+static func lodge_at(elapsed: float) -> int:
+	return LODGE_ORDER[horn_at(elapsed) % LODGE_ORDER.size()]
+
+
+## The hearth of a lodge, or {} if the map has none by that number.
+func lodge(number: int) -> Dictionary:
+	for s: Dictionary in world.sanctuary_spots:
+		if int(s["lodge"]) == number:
+			return s
+	return {}
+
+
+func lit_lodge() -> Dictionary:
+	return lodge(lodge_at(_elapsed()))
+
+
+## Whether something rising here would rise too near the lit lodge.
+func calm_at(at: Vector3) -> bool:
+	var s := lit_lodge()
+	return not s.is_empty() and Vector2(at.x - s["at"].x, at.z - s["at"].z).length() < LODGE_CALM
+
+
+func in_lodge(at: Vector3) -> bool:
+	var s := lit_lodge()
+	return not s.is_empty() and Vector2(at.x - s["at"].x, at.z - s["at"].z).length() < LODGE_REACH
+
+
+func in_thicket(at: Vector3) -> bool:
+	for t: Vector3 in world.thickets:
+		if Vector2(at.x - t.x, at.z - t.y).length() < t.z * THICKET_DEPTH:
+			return true
+	return false
+
+
+# --- What it does to how far you are seen (Player.sight_factor) ------------------------------------
+
+func sight_for(p: Player) -> float:
+	var f := 1.0
+	if p.hidden_left > 0.0:
+		f *= THICKET_SIGHT
+	if quarry != 0 and world.peer_of(p) == quarry:
+		f *= QUARRY_SIGHT
+	return f
+
+
+## How much nearer the quarry seems to whatever is choosing whom to go for (World.nearest_player).
+func pull(t: Target) -> float:
+	return QUARRY_PULL if quarry != 0 and world.peer_of(t) == quarry else 1.0
+
+
+# --- Every tick ------------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if not _running():
+		_show_lodge()
+		return
+	var now := _elapsed()
+	var horn := horn_at(now)
+	if horn != _horn:
+		var first := _horn < 0
+		_horn = horn
+		_sound_horn(first)
+		if _deciding():
+			_pick_quarry()
+	var next_at := (horn + 1) * HORN_EVERY
+	if now >= next_at - HORN_WARN and _warned != horn:
+		_warned = horn
+		var next := lodge(lodge_at(next_at))
+		if not next.is_empty():
+			world.director.local_banner("Venadora's horn will sound soon. The %s will be lit next." % next["name"], 4.0)
+	if _deciding():
+		if quarry != 0 and not world.players.any(func(p: Target) -> bool: return not p.dead and world.peer_of(p) == quarry):
+			_pick_quarry() # the quarry left the game
+		if not _told and now >= _picked_at + QUARRY_NOTICE:
+			_told = true
+			_tell_quarry()
+		_send -= delta
+		if Net.active() and (_send <= 0.0 or quarry != _sent):
+			_send = SEND_EVERY
+			_sent = quarry
+			Net.selva_hunt(quarry)
+	for p: Target in world.players:
+		if p is Player and _mine(p):
+			_tick_player(p as Player, delta)
+	_show_lodge()
+
+
+func _tick_player(p: Player, delta: float) -> void:
+	# Attacking, or setting off an ability (its wait starts again), gives you away for a moment.
+	var key := p.get_instance_id()
+	var acts := Vector4(p.attack_count, p.art_cd_left, p.path_art_cd_left, p.burst_cd_left)
+	var was: Vector4 = _acts.get(key, acts)
+	if acts.x != was.x or acts.y > was.y + 0.01 or acts.z > was.z + 0.01 or acts.w > was.w + 0.01:
+		p.cover_broken_left = COVER_BREAK
+	else:
+		p.cover_broken_left = maxf(0.0, p.cover_broken_left - delta)
+	_acts[key] = acts
+	var hidden := not p.dead and in_thicket(p.global_position) and not p.is_lit() and p.cover_broken_left <= 0.0
+	p.hidden_left = 1.0 if hidden else 0.0
+	var sheltered := not p.dead and in_lodge(p.global_position)
+	p.sanctuary_left = 1.0 if sheltered else 0.0
+	if sheltered and p.hp < p.max_hp():
+		p.hp = minf(p.max_hp(), p.hp + LODGE_MEND * delta)
+	p.quarry_left = 1.0 if quarry != 0 and world.peer_of(p) == quarry else 0.0
+
+
+## Venadora's horn: the lit lodge goes dark and the next lights. At the start of the night, only where
+## the first lodge is.
+func _sound_horn(first: bool) -> void:
+	var s := lit_lodge()
+	if s.is_empty():
+		return
+	if first:
+		world.director.local_banner("Venadora hunts tonight. Find the lit lodge: the %s." % s["name"], 5.0)
+		return
+	Sfx.play("trapper_horn", 2.0, 0.8)
+	var dark := lodge(LODGE_ORDER[(_horn - 1) % LODGE_ORDER.size()])
+	world.director.local_banner("Venadora's horn! The %s has gone dark. Run for the %s." % [dark.get("name", "lodge"), s["name"]], 4.0)
+
+
+# --- The quarry ----------------------------------------------------------------------------------
+
+func _pick_quarry() -> void:
+	var living: Array[int] = []
+	for p: Target in world.players:
+		if not p.dead:
+			living.append(world.peer_of(p))
+	if living.is_empty():
+		quarry = 0
+		return
+	var choices := living.filter(func(id: int) -> bool: return id != quarry)
+	var was := quarry
+	quarry = (choices if not choices.is_empty() else living).pick_random()
+	_picked_at = _elapsed()
+	_told = quarry == was # alone, the quarry stays the quarry: no need to say so at every horn
+
+
+## The quarry hears it in its own words, everyone else in theirs.
+func _tell_quarry() -> void:
+	if quarry == 0:
+		return
+	var name_of := "A player"
+	if Net.active() and Net.roster.has(quarry):
+		name_of = str(Net.roster[quarry]["name"])
+	for p: Target in world.players:
+		var id := world.peer_of(p)
+		if id == quarry:
+			world.director.show_banner("The hunt has chosen you. Enemies come for you first and see you from further away.", 4.0, id)
+		else:
+			world.director.show_banner("The hunt has chosen %s as its quarry." % name_of, 4.0, id)
+
+
+## A phone following the host: who the quarry is.
+func follow(new_quarry: int) -> void:
+	quarry = new_quarry
+
+
+# --- The lit lodge, seen from afar -----------------------------------------------------------------
+
+func _show_lodge() -> void:
+	var s := lit_lodge()
+	if _fx == null:
+		_fx = Node3D.new()
+		add_child(_fx)
+		_glow = StandardMaterial3D.new()
+		_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		var beam := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.7
+		cyl.bottom_radius = 1.1
+		cyl.height = 36.0
+		cyl.cap_top = false
+		cyl.cap_bottom = false
+		beam.mesh = cyl
+		beam.position.y = 18.0
+		beam.material_override = _glow
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(beam)
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = LODGE_REACH - 0.15
+		torus.outer_radius = LODGE_REACH
+		ring.mesh = torus
+		ring.position.y = 0.1
+		ring.material_override = _glow
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(ring)
+		_light = OmniLight3D.new()
+		_light.omni_range = 12.0
+		_light.light_energy = 1.2
+		_light.light_color = LODGE_COLOUR
+		_light.position.y = 3.5
+		_fx.add_child(_light)
+	_fx.visible = not s.is_empty()
+	if s.is_empty():
+		return
+	var at: Vector3 = s["at"]
+	_fx.global_position = Vector3(at.x, world.ground_at(at), at.z)
+	_glow.albedo_color = Color(LODGE_COLOUR.r, LODGE_COLOUR.g, LODGE_COLOUR.b, 0.22 + 0.06 * sin(world.now * 2.0))

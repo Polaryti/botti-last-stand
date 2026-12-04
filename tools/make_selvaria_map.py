@@ -306,7 +306,10 @@ for (x, z) in [(0, 40), (-50, 0), (50, -40), (-40, -70), (40, 70), (-70, 20), (9
 # --- Names on the map screen ---------------------------------------------------------------------
 places = group("Places")
 for (x, z, text) in [(8, 104, "The Landing"), (0, 10, "The Heart Oak"), (-64, -56, "The Lake"), (-28, -106, "Trophy Hall"),
-                     (40, -30, "The Stream"), (92, -6, "The Falls")]:
+                     (40, -30, "The Stream"), (92, -6, "The Falls"),
+                     # The lodges, so that a horn's "run for the ..." can be found on the map.
+                     (-60, -32, "Lakeside Boathouse"), (54, -86, "Ruined Tower"), (72, 2, "Gorge Lodge"),
+                     (-90, 56, "Charcoal Burners' Clearing"), (54, 70, "Hermit's Cave")]:
     spot(places, "place", (x, 0, z), text=text)
 
 # --- Everything that grows: planted last, round all of the above ---------------------------------

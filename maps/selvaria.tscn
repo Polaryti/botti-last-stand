@@ -1148,6 +1148,36 @@ script = ExtResource("spot")
 kind = "place"
 text = "The Falls"
 
+[node name="Place7" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -32)
+script = ExtResource("spot")
+kind = "place"
+text = "Lakeside Boathouse"
+
+[node name="Place8" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, -86)
+script = ExtResource("spot")
+kind = "place"
+text = "Ruined Tower"
+
+[node name="Place9" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 0, 2)
+script = ExtResource("spot")
+kind = "place"
+text = "Gorge Lodge"
+
+[node name="Place10" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 56)
+script = ExtResource("spot")
+kind = "place"
+text = "Charcoal Burners' Clearing"
+
+[node name="Place11" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, 70)
+script = ExtResource("spot")
+kind = "place"
+text = "Hermit's Cave"
+
 [node name="Flora" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 script = ExtResource("selva")

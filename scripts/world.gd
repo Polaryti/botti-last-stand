@@ -129,6 +129,7 @@ var last_light: LastLight
 var tide: MistTide # Port Vael's Mist Tide, or null
 var isle_sea: IsleSea # the sea round an island of the archipelago, or null
 var fonta_rites: FontaRites # Fontanova's braziers, altars, tides and blooms, or null
+var selva_hunt: SelvaHunt # Selvaria's lodges, horn, quarry and thickets, or null
 var fonta_trails: FontaTrails # the trails Fontanova's snails leave, made when the first one crawls
 var _tide_fog := 1.0 # how much thicker the tide makes the fog
 var shrines: Array[Dictionary] = [] # {at, blessing, glow: Array[Node3D]}: see MesenllaBuilder.shrine
@@ -386,6 +387,9 @@ func setup(game_mode: int) -> void:
 	if map_id == "fontanova" and mode != Game.Mode.MENU:
 		fonta_rites = FontaRites.new(self)
 		add_child(fonta_rites)
+	if map_id == "selvaria" and mode != Game.Mode.MENU:
+		selva_hunt = SelvaHunt.new(self)
+		add_child(selva_hunt)
 	if map_id in SpawnRules.MESENLLA:
 		add_child(Ambience.new(self)) # wisps, motes and falling leaves or mist round the camera
 	if mode == Game.Mode.MENU:
@@ -1619,6 +1623,8 @@ func nearest_player(from: Vector3) -> Target:
 		if p.dead:
 			continue
 		var d := from.distance_squared_to(p.global_position)
+		if selva_hunt:
+			d *= selva_hunt.pull(p) * selva_hunt.pull(p) # Selvaria's hunt goes for its quarry first
 		if d < best_d:
 			best_d = d
 			best = p
@@ -3297,6 +3303,8 @@ func _pick_spawn_point(fort_gate := -1) -> Vector3:
 		var c := grid.to_cell(p)
 		if not grid.is_free(c) or storm_at(grid.to_world(c)) != null:
 			continue # (the middle of its cell, where it really rises, can be over a storm's edge)
+		if selva_hunt and selva_hunt.calm_at(grid.to_world(c)):
+			continue # nor near Selvaria's lit lodge
 		var near := INF
 		var seen := false
 		for pl in players:
