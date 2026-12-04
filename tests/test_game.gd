@@ -4163,6 +4163,57 @@ func test_items() -> void:
 	ok(pl.arrows == 12, "arrows pickup adds 12")
 
 
+	# Pickup eligibility follows the current profession, even if a different weapon is equipped.
+	pl.setup_class("heavy")
+	var fire_potion := w.spawn_pickup_at(pl.global_position, Pickup.Kind.POWER, "fire_arrows")
+	var arrows := w.spawn_pickup_at(pl.global_position, Pickup.Kind.ARROWS, "arrows")
+	w._scan_pickups_for(pl)
+	ok(w.pickups.has(fire_potion) and w.pickups.has(arrows), "a melee-only player leaves arrow powers and ammo for teammates")
+	pl.setup_class("monk")
+	pl.spec_id = "bo_master"
+	pl.flags["bo_master"] = true
+	w._scan_pickups_for(pl)
+	ok(w.pickups.has(fire_potion) and w.pickups.has(arrows), "Bo Master cannot take a ranged potion or arrow bundle")
+	pl.flags.erase("bo_master")
+	pl.setup_class("commander")
+	pl.spec_id = "warlock"
+	ok(not pl.can_use_power("bounce_arrows"), "Warlock cannot use Bouncing Arrows")
+	pl.spec_id = "gunner"
+	w._scan_pickups_for(pl)
+	ok(pl.has_power("fire_arrows") and not w.pickups.has(fire_potion) and w.pickups.has(arrows), "Gunner takes the shot potion and leaves arrow ammo")
+	pl.setup_class("chivalry")
+	pl.spec_id = "horse_archer"
+	pl.flags["ranged_ok"] = true
+	w._scan_pickups_for(pl)
+	ok(pl.arrows == Pickup.ARROW_BUNDLE and not w.pickups.has(arrows), "Horse Archer can refill arrows after unlocking ranged weapons")
+	pl.flags.erase("ranged_ok")
+	pl.powers.clear()
+	pl.setup_class("heavy")
+	pl.spec_id = ""
+	var origin := pl.global_position
+	var food := w.spawn_pickup_at(origin + Vector3(3, 0, 0), Pickup.Kind.FOOD, "bread")
+	var potion := w.spawn_pickup_at(origin + Vector3(4, 0, 0), Pickup.Kind.POWER, "bounce_arrows")
+	var supplies := w.spawn_pickup_at(origin + Vector3(5, 0, 0), Pickup.Kind.ARROWS, "arrows")
+	var usable := w.spawn_pickup_at(origin + Vector3(6, 0, 0), Pickup.Kind.POWER, "speed")
+	w.imp_steal(pl)
+	ok(not food.in_delivery() and not potion.in_delivery() and not supplies.in_delivery() and usable.in_delivery(), "the imp skips nearer unusable pickups and picks the speed potion")
+	await seconds(0.9)
+	ok(pl.has_power("speed") and not is_instance_valid(usable), "the imp's delivery uses normal collection")
+	pl.hp = pl.max_hp() - 10.0
+	var food_start := food.global_position
+	w.imp_steal(pl)
+	ok(food.in_delivery(), "an injured player can ask the imp to bring food")
+	pl.hp = pl.max_hp()
+	await seconds(0.9)
+	ok(is_instance_valid(food) and not food.in_delivery() and food.global_position == food_start, "an imp leaves food in place if its owner heals during delivery")
+	clear_pickups()
+
+	pl.spec_id = ""
+	for cls: String in ["ranger", "bandit", "plague_doctor", "infantry"]:
+		pl.setup_class(cls)
+		ok(w.director._extra_arrow_bundles() == (0 if cls == "infantry" else 2), "%s gets the intended arrow supply" % cls)
+
+
 func test_powers() -> void:
 	place(OPEN)
 	clear_pickups()

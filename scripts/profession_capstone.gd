@@ -908,7 +908,7 @@ static func _fetch(p: Player, path: bool) -> void:
 	var item: Pickup
 	var at := p.global_position
 	for q: Pickup in p.world.pickups:
-		if not is_instance_valid(q) or q.is_queued_for_deletion() or q.has_meta("rat_fetch") or not p.world.wants_supply(p, q):
+		if not is_instance_valid(q) or q.is_queued_for_deletion() or q.in_delivery() or not p.world.wants_supply(p, q):
 			continue
 		var distance := at.distance_squared_to(q.global_position)
 		if distance <= 225.0 and (item == null or distance < at.distance_squared_to(item.global_position)):

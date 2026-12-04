@@ -1321,18 +1321,37 @@ func _path_upgrades() -> void:
 	pawn("commander", 0)
 	check(PathUpgrades.bolt_every(p) == PathUpgrades.ARCANE_SURGE_EVERY, "Arcane Surge: a bolt every third attack")
 	pawn("commander", 1)
-	var shots: Array[bool] = []
-	var loaded: Array[int] = []
-	p.toast = ""
-	p.grapeshot_flash = 0.0
-	for k in 4:
-		loaded.append(PathUpgrades.grapeshot_in(p))
-		shots.append(PathUpgrades.grapeshot(p, p.eye_position(), -p.global_basis.z, WeaponDefs.ALL["musket"]))
-	check(shots == Array([false, false, false, true], TYPE_BOOL, "", null), "Grapeshot: every fourth musket shot")
-	check(loaded == Array([3, 2, 1, 0], TYPE_INT, "", null), "the HUD's marks count down to it: %s" % str(loaded))
-	check(p.toast == "" and p.grapeshot_flash == 1.0, "it goes off with no word on the screen, only the burst round the crosshair (toast '%s')" % p.toast)
-	var pellets := w._projectiles.filter(func(q: Projectile) -> bool: return q.active and q.mesh == w._shot_mesh("pellet"))
-	check(pellets.size() == PathUpgrades.GRAPESHOT_PELLETS, "its pellets fly as glowing iron, not as musket balls (%d)" % pellets.size())
+	p.powers["fire_arrows"] = 20.0
+	p.powers["bounce_arrows"] = 20.0
+	var musket: Dictionary = WeaponDefs.ALL["musket"]
+	var normal_damage := WeaponDefs.DAMAGE * float(musket["power"]) * p._ranged_mult()
+	var normal_range := float(musket["range"]) * p.m("ranged_power")
+	var armed: Array[bool] = []
+	for i in PathUpgrades.BREACH_EVERY:
+		var readiness := p.readiness().filter(func(entry: Dictionary) -> bool: return entry["key"] == "grapeshot")
+		armed.append(bool(readiness[0]["primed"]))
+		p._fire_arrow(musket)
+		var balls := w._projectiles.filter(func(q: Projectile) -> bool: return q.active and q.mesh == w._shot_mesh("musket_ball"))
+		check(balls.size() == 1, "Gunner fires a single ball on shot %d" % (i + 1))
+		if balls.size() != 1:
+			continue
+		var shot: Projectile = balls[0]
+		var breach := i + 1 == PathUpgrades.BREACH_EVERY
+		check(is_equal_approx(shot.damage, normal_damage * (PathUpgrades.BREACH_DAMAGE if breach else 1.0)) and is_equal_approx(shot._left, normal_range), "Breach Round preserves range and adds damage only on the fourth shot")
+		check(shot.pierce == int(p.m("pierce")) + (PathUpgrades.BREACH_PIERCE if breach else 0), "the fourth ball can pierce two extra enemies")
+		check(shot.fire and shot.bounces == PowerDefs.BOUNCES + int(p.m("bounces")), "both arrow potions apply to every musket shot")
+		shot.stop()
+	check(armed == Array([false, false, false, true], TYPE_BOOL, "", null) and p.breach_flash == 1.0, "the HUD primes and flashes on the fourth shot")
+	Game.switched_off["grapeshot"] = true
+	p.musket_shots = PathUpgrades.BREACH_EVERY - 1
+	p.breach_flash = 0.0
+	p._fire_arrow(musket)
+	var plain_balls := w._projectiles.filter(func(q: Projectile) -> bool: return q.active and q.mesh == w._shot_mesh("musket_ball"))
+	check(plain_balls.size() == 1 and is_equal_approx(plain_balls[0].damage, normal_damage) and p.breach_flash == 0.0, "switching Breach Round off restores the plain musket")
+	for shot: Projectile in plain_balls:
+		shot.stop()
+	Game.switched_off.erase("grapeshot")
+	p.powers.clear()
 	pawn("commander", 2)
 	CommanderKit.cast(p)
 	check(is_equal_approx(p.ward_hp, PathUpgrades.SHIELD_WALL_AMOUNT) and p.status_effects().any(func(e: Dictionary) -> bool: return str(e["icon"]).begins_with("shield_round")), "Command raises a Shield Wall, and the status bar shows it")

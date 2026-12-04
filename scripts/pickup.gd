@@ -4,6 +4,7 @@ extends Node3D
 
 enum Kind { WEAPON, FOOD, ARROWS, POWER, WOOD }
 
+const ARROW_BUNDLE := 12
 const WEAPON_LIFE := 60.0
 const ITEM_LIFE := 45.0
 const FAMILIAR_LIFE := 80.0
@@ -134,7 +135,21 @@ func display_name() -> String:
 		Kind.WEAPON: return WeaponDefs.ALL[weapon_id]["name"]
 		Kind.FOOD: return PowerDefs.FOODS[item_id]["name"]
 		Kind.ARROWS: return "Arrows"
-	return PowerDefs.ALL[item_id]["name"]
+	return PowerDefs.title(item_id)
+
+
+func effect_description(who: Player) -> String:
+	match kind:
+		Kind.WEAPON: return WeaponDefs.ALL[weapon_id]["desc"]
+		Kind.FOOD: return PowerDefs.food_description(item_id)
+		Kind.ARROWS: return "Refills up to %d arrows." % ARROW_BUNDLE
+		Kind.POWER: return PowerDefs.effect_description(item_id, who.power_duration(item_id))
+		Kind.WOOD: return "Adds %d wood for gate repairs." % Fort.WOOD_PER_PICKUP
+	return ""
+
+
+func in_delivery() -> bool:
+	return has_meta("rat_fetch") or has_meta("imp_fetch")
 
 
 func _process(delta: float) -> void:

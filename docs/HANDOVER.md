@@ -1,22 +1,22 @@
 # Handover
 
-**Updated:** 3 Dec 2026.
+**Updated:** 4 Dec 2026.
 
 ## Last completed work
 
-- Version 0.23.3 was merged to `main` at `c212101`. Android and iOS build code 39. See the [stable release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3) for downloads.
-- Combat interruption messages go only to the player who stopped the attack. Pelagros’s shared warning and damage ring end when the offering is broken. Poison, bleed and fire retain their owner after another player hits. Co-op guests get the Scorch and White Fire damage boosts.
-- Large groups use a local spacing index. Attack rings use indexed geometry. Auto lowers directional shadow cost immediately and frozen enemies play their death animation.
-- This release includes all 45 Armory emblems and the Rat King Fetch fixes. Mario confirmed the level-10 buttons and Rain of Arrows on the preceding build.
+- Nearby pickups, pickup notices and Codex entries share exact effects and the combat palette. This includes Honey and Royal Jelly, arrow potions, familiars and the actual Mysterious Flask result.
+- Ranger, Bandit and Plague Doctor each add two bundles to the opening arrow stock and restock target. Weapon permissions determine who can take arrow ammo and arrow potions. The Thief Imp checks usefulness before fetch and on arrival.
+- Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
+- Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`.
 
 ## Immediate next task
 
-On the 0.23.3 Android release with two phones, interrupt Pelagros first as the guest and then as host. Only the player who stops the offering should see the result. Check a late four-player Mist Bastion run and record phone frame times when possible. The Armory and Fetch device checks from the preceding pass also remain open.
+On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed. The pending stable co-op interruption and late-night phone performance checks still apply.
 
 ## Files to inspect first
 
-`scripts/feast_mind.gd` and `scripts/net.gd` for interruption routing, `scripts/zombie.gd` for effect ownership and freezing, and `scripts/world.gd` and `scripts/mist_seal.gd` for the CPU and render changes. See LL-027 and LL-028.
+`scripts/world.gd` for pickup checks and imp delivery, `scripts/director.gd` for stock, `scripts/player.gd` for weapon permissions and musket firing, `scripts/power_defs.gd` for item effects, and `scripts/hud.gd` for formatted item feedback. See DEC-020 and LL-025.
 
 ## Pending tests and open problems
 
-Device frame rates and Epic relay behaviour remain unmeasured on this revision. See GitHub Actions for the render matrix and dev APK. LL-015 and intermittent network checks remain open. Read the failure log before rerunning a known flake.
+Device layout, frame rates and Epic relay behaviour remain unmeasured on this revision. LL-015 and intermittent network checks remain open. Read the failure log before rerunning a known flake.

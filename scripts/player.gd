@@ -203,7 +203,7 @@ var spin_hits := 0
 var ward_hp := 0.0 # Shield Wall: harm still to be stopped
 var ward_left := 0.0
 var bombs_thrown := 0 # for the Great Keg
-var musket_shots := 0 # for Grapeshot
+var musket_shots := 0 # for Breach Round
 # The Class Upgrades of the Adept, the Cartographer and the Bandit (CrownUpgrades)
 var encore_count := 0 # stance changes, for the Encore
 var open_door_cd := 0.0
@@ -217,7 +217,7 @@ var fans_thrown := 0 # for the Toll
 var toll_fan := false # the fan just thrown was the Toll
 var _mended_by := {} # friend's net id -> healing their fields gave since the last report
 var _mended_wait := 0.0
-var grapeshot_flash := 0.0 # 1 when Grapeshot has just gone off, fading: the HUD's burst round the crosshair
+var breach_flash := 0.0 # The brief HUD flash after firing a Breach Round.
 var hunt_left := 0.0 # Wild Hunt under way
 var hunt_timer := 0.0
 var _rift_scarred: Array = [] # Torn Rifts: those this Rift Jump went through
@@ -626,7 +626,7 @@ func readiness() -> Array[Dictionary]:
 			"need": 0, "have": 0, "primed": ready, "active": active})
 	# Counted to: the Nth use is the special one.
 	if wid == "musket" and has_item("grapeshot"):
-		every.call("grapeshot", _item_look("grapeshot", UiTheme.EMBER), "fire", PathUpgrades.GRAPESHOT_EVERY, musket_shots % PathUpgrades.GRAPESHOT_EVERY)
+		every.call("grapeshot", _item_look("grapeshot", UiTheme.EMBER), "fire", PathUpgrades.BREACH_EVERY, musket_shots % PathUpgrades.BREACH_EVERY)
 	if kind == WeaponDefs.Kind.RANGED and has_flag("overdraw"):
 		every.call("overdraw", _ability_look("overdraw"), "fire", AbilityNumbers.OVERDRAW_EVERY, _shot_count % AbilityNumbers.OVERDRAW_EVERY)
 	if kind == WeaponDefs.Kind.SPELL and has_flag("meteor"):
@@ -879,6 +879,20 @@ func can_use(id: String) -> bool:
 	if WeaponDefs.is_ranged(id):
 		return bool(class_def()["ranged"]) or has_flag("ranged_ok")
 	return true
+
+
+func can_use_arrows() -> bool:
+	for id: String in WeaponDefs.ALL:
+		if WeaponDefs.uses_arrows(WeaponDefs.ALL[id]) and can_use(id):
+			return true
+	return false
+
+
+func can_use_power(id: String) -> bool:
+	var power: Dictionary = PowerDefs.ALL[id]
+	if str(power.get("spec", spec_id)) != spec_id:
+		return false
+	return not power.get("arrow_effect", false) or can_use("musket") or can_use_arrows()
 
 
 ## throws: for a weapon with its own ammunition, how many it brings; -1 for a fresh one's share.
@@ -1646,7 +1660,7 @@ func royal_jelly() -> void:
 	unbroken_cd = 0.0
 	for stat: String in ["melee_rate", "spell_rate"]:
 		_buffs["royal_jelly_" + stat] = {"stat": stat, "val": PowerDefs.JELLY_RATE, "left": PowerDefs.JELLY_TIME, "stacks": 1}
-	say("Royal Jelly: heal, refill mana and attack faster for %d s" % int(PowerDefs.JELLY_TIME))
+	say("Royal Jelly\n" + PowerDefs.food_description("royal_jelly"))
 	sfx("level", -2.0)
 
 
@@ -2503,17 +2517,21 @@ func _trample(horiz: float) -> void:
 
 # --- Powers ------------------------------------------------------------------
 
+func power_duration(id: String) -> float:
+	var d: Dictionary = PowerDefs.ALL[id]
+	if d.get("relic", false):
+		return d["time"]
+	var time: float = d["time"] * (m("familiar_time") if d["familiar"] else m("potion_time"))
+	return time + m("lantern_time") if id == "lantern" else time
+
+
 func activate_power(id: String, forced_time := 0.0) -> void:
 	var d: Dictionary = PowerDefs.ALL[id]
-	var time: float = d["time"]
-	time *= m("familiar_time") if d["familiar"] else m("potion_time")
+	var time := power_duration(id)
 	if d.get("relic", false):
-		time = d["time"] # worn until you fall
 		if bot_peer == 0 and world.director:
 			world.director.local_banner(PowerDefs.relic_banner(id), 3.5)
 		sfx("crown_take", 0.0)
-	if id == "lantern":
-		time += m("lantern_time")
 	if forced_time > 0.0:
 		time = forced_time
 	powers[id] = maxf(time, float(powers.get(id, 0.0)))
@@ -2564,7 +2582,7 @@ func activate_power(id: String, forced_time := 0.0) -> void:
 		if id == "mystery_flask":
 			_open_flask(time)
 			return
-	say(str(d["name"]) + "!")
+	say("%s\n%s" % [PowerDefs.title(id), PowerDefs.effect_description(id, time)])
 
 
 ## The Raven familiar's size in view: its wings spread about 14 cm, like the other familiars beside it.
@@ -2687,7 +2705,7 @@ func _open_flask(time: float) -> void:
 		powers.erase("mystery_flask")
 		poison_by_creature(PowerDefs.FLASK_POISON)
 		sfx("flask_sour", -1.0)
-		say("The flask has turned!")
+		say("Sour Flask\nPoisons you for %s s." % PowerDefs.FLASK_POISON)
 		return
 	var gift: Dictionary = PowerDefs.FLASK_GIFTS.pick_random()
 	take_flask_gift(gift, time)
@@ -2700,7 +2718,7 @@ func take_flask_gift(gift: Dictionary, time: float) -> void:
 	for stat: String in gift["buffs"]:
 		_buffs["flask_" + stat] = {"stat": stat, "val": float(gift["buffs"][stat]), "left": time, "stacks": 1}
 	sfx("flask_drink", -1.0)
-	say("Flask of %s!" % gift["name"])
+	say("Flask of %s\n%s for %s s." % [gift["name"], gift["effect"], time])
 
 
 ## The Stone Sprite: a ward of stones circles you until something hits you; then it rises again
@@ -4598,7 +4616,7 @@ func _process_step(delta: float) -> void:
 	heal_flash = maxf(0.0, heal_flash - delta * 2.2)
 	hurt_dir_time = maxf(0.0, hurt_dir_time - delta * 1.4)
 	level_flash = maxf(0.0, level_flash - delta * 1.2)
-	grapeshot_flash = maxf(0.0, grapeshot_flash - delta * 2.0)
+	breach_flash = maxf(0.0, breach_flash - delta * 2.0)
 	_report_mending(delta)
 	_tick_primed_glow(delta)
 	hit_marker = maxf(0.0, hit_marker - delta * 4.0)
@@ -4834,12 +4852,14 @@ func _fire_arrow(d: Dictionary) -> void:
 	if has_flag("killing_shot") and _kill_shot_cd <= 0.0:
 		_kill_shot_cd = AbilityNumbers.KILLING_SHOT_EVERY
 		dmg = AbilityNumbers.KILLING_SHOT_DAMAGE # the HUD showed it armed before the shot
-	if weapon_id() == "musket" and PathUpgrades.grapeshot(self, start, dir, d):
-		_kick = 1.0
-		sfx("blast", -5.0, 1.5, 0.05)
-		_noise(6.0)
-		return
-	world.spawn_player_arrow(self, start, dir * speed + Vector3.UP * 0.5, float(d["gravity"]), max_range, float(d["knock"]), dmg)
+	var musket := weapon_id() == "musket"
+	var breach := musket and PathUpgrades.load_breach_round(self)
+	if breach:
+		dmg *= PathUpgrades.BREACH_DAMAGE
+		breach_flash = 1.0
+	var shot := world.spawn_player_arrow(self, start, dir * speed + Vector3.UP * 0.5, float(d["gravity"]), max_range, float(d["knock"]), dmg, true, "musket_ball" if musket else "")
+	if shot and breach:
+		shot.pierce += PathUpgrades.BREACH_PIERCE
 	ProfessionCapstone.mounted_shot(self)
 	if has_flag("twin_shot"):
 		var side := dir.rotated(Vector3.UP, deg_to_rad(4.0))
@@ -4847,6 +4867,10 @@ func _fire_arrow(d: Dictionary) -> void:
 	_kick = 1.0
 	if d.get("silent", false):
 		sfx("bow", -16.0, 1.6)
+		return
+	if breach:
+		sfx("blast", -5.0, 1.5, 0.05)
+		_noise(10.0)
 		return
 	if d.get("gun", false):
 		sfx("flare_shot", -2.0, randf_range(0.96, 1.04))

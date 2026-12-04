@@ -31,7 +31,7 @@ const DAWN_FOG := Color(0.92, 0.66, 0.46)
 static var _shadow_mesh: QuadMesh
 static var _arrow_mesh: Mesh
 static var _stone_mesh: Mesh
-static var _pellet_mesh: Mesh
+static var _musket_ball_mesh: Mesh
 var _bee_mesh: Mesh # the Honeycomb's bees (bee_swarm_fx)
 static var _keg_mesh: Mesh
 static var _shard_mesh: Mesh
@@ -1992,18 +1992,22 @@ func _shot_mesh(id: String) -> Mesh:
 				l.prism(Vector3(0, 0, 0.16), Vector3(0, 0, 0.22), 0.045, 0.02, 3, Color(0.55, 0.7, 0.85))
 				_shard_mesh = l.commit()
 			return _shard_mesh
-		"pellet":
-			# Grapeshot: a lump of hot iron, a little star of two crossed cubes glowing like a coal.
-			if _pellet_mesh == null:
-				var l := LowPoly.new()
-				l.box(Vector3.ZERO, Vector3(0.08, 0.08, 0.08), Color(1.0, 0.55, 0.18))
-				l.box(Vector3.ZERO, Vector3(0.08, 0.08, 0.08), Color(0.95, 0.4, 0.12), Vector3(45, 45, 0))
-				_pellet_mesh = l.commit()
-			return _pellet_mesh
+		"musket_ball":
+			if _musket_ball_mesh == null:
+				var ball := SphereMesh.new()
+				ball.radius = 0.055
+				ball.height = 0.11
+				ball.radial_segments = 8
+				ball.rings = 4
+				var iron := StandardMaterial3D.new()
+				iron.albedo_color = Color("7a7f86")
+				ball.material = iron
+				_musket_ball_mesh = ball
+			return _musket_ball_mesh
 	return _arrow_mesh
 
 
-## `look`: what flies, when it is not the weapon's own shot ("pellet" for Grapeshot).
+## `look` overrides the weapon's default projectile mesh.
 func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_range: float, knock: float, dmg: float, from_hand := true, look := "") -> Projectile:
 	var bounce := int(p.m("bounces")) + (PowerDefs.BOUNCES if p.has_power("bounce_arrows") else 0)
 	var burning := p.has_power("fire_arrows") or (p.is_riding() and (p.has_flag("riding_fire") or p.has_flag("war_machine")))
@@ -2039,7 +2043,7 @@ func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_r
 		shot.sharp = p.has_flag("sharpshooter")
 		shot.from_player = from_hand
 		if Net.active():
-			Net.shot(6 if look == "pellet" else 11 if look == "shard" else 8 if kind == "harpoon" else 9 if kind == "flare" else 5 if kind == "bolas" else 3 if shot.spins else 0, at, vel, grav, max_range, burning, Color(0.2, 0.9, 0.1) if shot.poison.y > 0 or shot.poison_trail else Color.WHITE)
+			Net.shot(6 if look == "musket_ball" else 11 if look == "shard" else 8 if kind == "harpoon" else 9 if kind == "flare" else 5 if kind == "bolas" else 3 if shot.spins else 0, at, vel, grav, max_range, burning, Color(0.2, 0.9, 0.1) if shot.poison.y > 0 or shot.poison_trail else Color.WHITE)
 	return shot
 
 
@@ -2862,7 +2866,7 @@ func net_visual_shot(mesh: int, at: Vector3, vel: Vector3, grav: float, reach: f
 	elif mesh == 5:
 		m = WeaponDefs.bolas_mesh()
 	elif mesh == 6:
-		m = _shot_mesh("pellet")
+		m = _shot_mesh("musket_ball")
 	elif mesh == 7:
 		m = _shot_mesh("keg")
 	elif mesh == 8:
@@ -2882,7 +2886,7 @@ func net_visual_shot(mesh: int, at: Vector3, vel: Vector3, grav: float, reach: f
 		if mesh == 4:
 			shot.spin_axis = Vector3.RIGHT
 			shot.toll = col.is_equal_approx(CrownUpgrades.COIN)
-		if mesh == 0 and col.g > col.r + 0.3:
+		if mesh in [0, 6] and col.g > col.r + 0.3:
 			shot.poison_trail = true
 
 
@@ -3520,7 +3524,7 @@ func wants_supply(who: Player, item: Pickup) -> bool:
 		Pickup.Kind.FOOD:
 			return _wants_food(who, PowerDefs.FOODS[item.item_id])
 		Pickup.Kind.ARROWS:
-			return who.arrows < who.max_arrows() and not who.class_def().get("no_weapons", false)
+			return who.arrows < who.max_arrows() and who.can_use_arrows()
 	return false
 
 
@@ -3529,18 +3533,17 @@ func collect_supply(who: Player, item: Pickup) -> bool:
 		return false
 	if item.kind == Pickup.Kind.FOOD:
 		var food: Dictionary = PowerDefs.FOODS[item.item_id]
-		who.heal(float(food["heal"]))
 		if food.get("jelly", false):
 			who.royal_jelly()
-		elif food.get("haste", false):
-			who._buffs["honey"] = {"stat": "speed", "val": PowerDefs.HONEY_SPEED, "left": PowerDefs.HONEY_HASTE, "stacks": 1}
-			who.say("+%d %s, and quicker for %d s" % [int(food["heal"]), item.display_name(), int(PowerDefs.HONEY_HASTE)])
 		else:
-			who.say("+%d %s" % [int(food["heal"]), item.display_name()])
+			who.heal(float(food["heal"]))
+			if food.get("haste", false):
+				who._buffs["honey"] = {"stat": "speed", "val": PowerDefs.HONEY_SPEED, "left": PowerDefs.HONEY_HASTE, "stacks": 1}
+			who.say("%s\n%s" % [item.display_name(), PowerDefs.food_description(item.item_id)])
 		who.sfx("eat", -2.0)
 	else:
 		var before := who.arrows
-		who.add_arrows(12)
+		who.add_arrows(Pickup.ARROW_BUNDLE)
 		who.say("+%d Arrows" % (who.arrows - before))
 		who.sfx("pickup", -5.0)
 	remove_pickup(item)
@@ -3565,7 +3568,7 @@ func _scan_pickups_for(who: Player) -> void:
 		if not is_instance_valid(pickups[i]):
 			pickups.remove_at(i)
 	for p: Pickup in pickups.duplicate():
-		if p.has_meta("rat_fetch"):
+		if p.in_delivery():
 			continue
 		var distance_squared := p.global_position.distance_squared_to(here)
 		if distance_squared >= 12.25: continue
@@ -3601,7 +3604,7 @@ func _scan_pickups_for(who: Player) -> void:
 				if distance_squared < 1.6 * 1.6:
 					collect_supply(who, p)
 			Pickup.Kind.POWER:
-				if distance_squared < 1.6 * 1.6 and who.spec_id == str(PowerDefs.ALL[p.item_id].get("spec", who.spec_id)):
+				if distance_squared < 1.6 * 1.6 and who.can_use_power(p.item_id):
 					who.activate_power(p.item_id)
 					remove_pickup(p)
 			Pickup.Kind.WOOD:
@@ -3742,26 +3745,45 @@ func prepare_allies(kind: String, count: int) -> void:
 		spare.append(a)
 
 
-## The imp fetches the nearest item on the map, though never a weapon.
+func _imp_wants(p: Player, item: Pickup) -> bool:
+	match item.kind:
+		Pickup.Kind.FOOD, Pickup.Kind.ARROWS:
+			return wants_supply(p, item)
+		Pickup.Kind.POWER:
+			if not p.can_use_power(item.item_id):
+				return false
+			if PowerDefs.ALL[item.item_id].get("relic", false):
+				return not p.has_power(item.item_id)
+			return float(p.powers.get(item.item_id, 0.0)) < p.power_duration(item.item_id) * 0.5
+		Pickup.Kind.WOOD:
+			return fort != null and p.wood < Fort.WOOD_MAX
+	return false
+
+
+## The imp brings the nearest usable supply within range, leaving weapons where they are.
 func imp_steal(p: Player) -> void:
 	var best: Pickup = null
 	var best_d := PowerDefs.IMP_RANGE * PowerDefs.IMP_RANGE
-	for it in pickups:
-		if not is_instance_valid(it) or it.kind == Pickup.Kind.WEAPON:
-			continue
-		if it.kind == Pickup.Kind.FOOD and not _wants_food(p, PowerDefs.FOODS[it.item_id]):
-			continue
-		if it.kind == Pickup.Kind.POWER and str(PowerDefs.ALL[it.item_id].get("spec", p.spec_id)) != p.spec_id:
+	for it: Pickup in pickups:
+		if not is_instance_valid(it) or it.is_queued_for_deletion() or it.in_delivery():
 			continue
 		var d := it.global_position.distance_squared_to(p.global_position)
-		if d < best_d and d > 4.0:
+		if d < best_d and d > 4.0 and _imp_wants(p, it):
 			best_d = d
 			best = it
-	if best:
-		var t := best.create_tween() # dies with the item, if the item expires on the way
-		var target := Vector3(p.global_position.x, ground_at(p.global_position), p.global_position.z)
-		t.tween_property(best, "global_position", target, 0.6)
-		p.sfx("pickup", -9.0, 0.8, 0.5)
+	if best == null:
+		return
+	best.set_meta("imp_fetch", true)
+	var origin := best.global_position
+	var t := best.create_tween() # dies with the item, if the item expires on the way
+	var target := Vector3(p.global_position.x, ground_at(p.global_position), p.global_position.z)
+	t.tween_property(best, "global_position", target, 0.6)
+	t.tween_callback(func() -> void:
+		if not is_instance_valid(p) or p.dead or not _imp_wants(p, best):
+			best.global_position = origin
+		best.remove_meta("imp_fetch")
+	)
+	p.sfx("pickup", -9.0, 0.8, 0.5)
 
 
 ## Real flames for fire, and rising bubbles for poison, on top of the glow on the ground.
@@ -4896,16 +4918,6 @@ func fx_blast(at: Vector3, radius: float, col: Color) -> void:
 	_blast.scale = Vector3.ONE * radius * 0.7
 	_blast.visible = true
 	_blast_life = 0.18
-
-
-## Grapeshot leaving the musket, as the one who fired it sees it: the burning powder thrown out along
-## the cone the pellets fly in. (The other phones see a flash of fire at the muzzle instead; up here
-## by the eyes a flash would fill the whole screen.)
-func fx_grapeshot(at: Vector3, dir: Vector3, cone_deg: float, rays: int) -> void:
-	for i in mini(rays, _sparks.size()):
-		var k := float(i) / maxf(1.0, float(rays - 1)) - 0.5
-		var ray := dir.rotated(Vector3.UP, deg_to_rad(cone_deg) * k)
-		fx_spark(at + ray * 0.6, at + ray * randf_range(3.0, 4.5), true)
 
 
 func fx_impact(at: Vector3) -> void:

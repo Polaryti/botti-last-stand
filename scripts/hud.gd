@@ -370,6 +370,29 @@ static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: 
 		at.x += face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
+var _detail_text := ""
+var _detail_lines := PackedStringArray()
+var _detail_width := 0.0
+var _toast_detail_text := ""
+var _toast_detail_width := 0.0
+var _toast_detail_lines := PackedStringArray()
+
+
+func _wrap_detail(text: String, width: float) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for word: String in text.split(" ", false):
+		var next := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x > width:
+			lines.append(line)
+			line = word
+		else:
+			line = next
+	if not line.is_empty():
+		lines.append(line)
+	return lines
+
+
 func _text(t: String, at: Vector2, fs: int, col: Color) -> void:
 	draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 4, Color(0, 0, 0, 0.55 * col.a))
 	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
@@ -442,7 +465,19 @@ func _draw() -> void:
 	_draw_controls()
 	if player.toast_time > 0.0:
 		var tint := UiTheme.MOSS if "DODGE" in player.toast else UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE
-		_draw_effect_line(self, font, player.toast, Vector2(centre.x, s.y * 0.38), HUD_TOAST, Color(tint, minf(1.0, player.toast_time * 2.0)), 4)
+		var at := Vector2(centre.x, s.y * 0.38)
+		var base := Color(tint, minf(1.0, player.toast_time * 2.0))
+		var headline := player.toast.get_slice("\n", 0)
+		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4)
+		var detail := player.toast.get_slice("\n", 1)
+		var width := minf(480.0, s.x - 24.0)
+		if detail != _toast_detail_text or width != _toast_detail_width:
+			_toast_detail_text = detail
+			_toast_detail_width = width
+			_toast_detail_lines = _wrap_detail(detail, width)
+		for line: String in _toast_detail_lines:
+			at.y += HUD_SMALL + 5.0
+			_draw_effect_line(self, font, line, at, HUD_SMALL, base, 4)
 	if player.support_left > 0.0:
 		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
@@ -861,7 +896,7 @@ func _draw_level_flash(s: Vector2) -> void:
 	draw_string(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
 
 
-## The name of the closest item, so you know what a glow is before walking over to it.
+## The nearest pickup and its effect, shown before you enter collection range.
 func _draw_item_name() -> void:
 	var p := player.named_item
 	if p == null or not is_instance_valid(p):
@@ -873,10 +908,28 @@ func _draw_item_name() -> void:
 	var at := cam.unproject_position(above) * size / Vector2(get_viewport().get_visible_rect().size)
 	var text := p.display_name()
 	var col := UiTheme.BONE
-	if p.kind == Pickup.Kind.WEAPON and not player.can_use(p.weapon_id):
-		text += " (not for your class)"
-		col = Color(0.75, 0.72, 0.68, 0.8)
-	_centered(text, at, HUD_TEXT, col)
+	var usable := true
+	match p.kind:
+		Pickup.Kind.WEAPON: usable = player.can_use(p.weapon_id)
+		Pickup.Kind.ARROWS: usable = player.can_use_arrows()
+		Pickup.Kind.POWER: usable = player.can_use_power(p.item_id)
+	if not usable:
+		text += " (cannot use)"
+		col = Color(0.75, 0.72, 0.68, 0.85)
+	var width := minf(440.0, size.x - 24.0)
+	var detail := p.effect_description(player)
+	if detail != _detail_text or width != _detail_width:
+		_detail_text = detail
+		_detail_width = width
+		_detail_lines = _wrap_detail(detail, width)
+	var half_width := maxf(width, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT).x) * 0.5 + 6.0
+	at.x = clampf(at.x, half_width, size.x - half_width)
+	var step := HUD_SMALL + 3.0
+	at.y = clampf(at.y, 14.0, size.y - step * _detail_lines.size() - 15.0)
+	_draw_effect_line(self, font, text, at, HUD_TEXT, col, 4)
+	for line: String in _detail_lines:
+		at.y += step
+		_draw_effect_line(self, font, line, at, HUD_SMALL, col, 4)
 
 
 ## A small health bar over anything just hit, and over a Fallen Hero that is hunting you.
@@ -964,8 +1017,7 @@ func _sensor_arrow(centre: Vector2, to: Vector3, col: Color) -> void:
 ## Special attacks, before they happen (Player.readiness): under the crosshair, a row for each
 ## thing counting up to its special use (a mark per use, the last glowing when the next one is it) or
 ## armed and waiting (its icon lit), and a ring round the crosshair while the next attack is
-## special. When Grapeshot goes off, a burst of ember round the crosshair, fanning like its pellets.
-const GRAPESHOT_EMBER := Color(1.0, 0.6, 0.22)
+## special. The Breach Round leaves a brief flash around the crosshair.
 const READY_ROWS := 3
 
 var _ready_cache: Array[Dictionary] = []
@@ -982,16 +1034,9 @@ func _readiness() -> Array[Dictionary]:
 
 
 func _draw_readiness(centre: Vector2) -> void:
-	if player.grapeshot_flash > 0.0:
-		var f := player.grapeshot_flash
-		var grow := 1.0 - f
-		draw_arc(centre, 26.0 + grow * 34.0, 0.0, TAU, 48, Color(GRAPESHOT_EMBER, f * 0.9), 3.0 + f * 3.0, true)
-		var cone := deg_to_rad(PathUpgrades.GRAPESHOT_CONE * 1.4)
-		for i in PathUpgrades.GRAPESHOT_PELLETS:
-			var k := float(i) / float(PathUpgrades.GRAPESHOT_PELLETS - 1) - 0.5
-			var ray := Vector2.UP.rotated(cone * k)
-			var from := 30.0 + grow * 30.0
-			draw_line(centre + ray * from, centre + ray * (from + 18.0 * f + 6.0), Color(GRAPESHOT_EMBER, f), 4.0, true)
+	if player.breach_flash > 0.0:
+		var f := player.breach_flash
+		draw_arc(centre, 26.0 + (1.0 - f) * 34.0, 0.0, TAU, 48, Color(UiTheme.EMBER, f * 0.9), 3.0 + f * 3.0, true)
 	var pulse := 0.6 + sin(Time.get_ticks_msec() * 0.012) * 0.4
 	var y := 34.0
 	var rows := 0

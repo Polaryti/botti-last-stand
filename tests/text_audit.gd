@@ -228,7 +228,7 @@ static func facts() -> Dictionary:
 		# Fontanova's weapons and finds
 		"weapon:censer_flail": [(WeaponDefs.ALL["censer_flail"]["censer_smoke"] as Vector2).x, (WeaponDefs.ALL["censer_flail"]["censer_smoke"] as Vector2).y],
 		"power:honeycomb": [PowerDefs.COMB_INTERVAL, PowerDefs.COMB_REACH, PowerDefs.COMB_STING, PowerDefs.COMB_POISON.x, PowerDefs.COMB_POISON.y, PowerDefs.COMB_FORAGE],
-		"power:mystery_flask": [float(PowerDefs.ALL["mystery_flask"]["time"]), roundf(1.0 / PowerDefs.FLASK_BAD), PowerDefs.FLASK_POISON],
+		"power:mystery_flask": [1.0, roundf(1.0 / PowerDefs.FLASK_BAD), PowerDefs.FLASK_POISON],
 		# Commander
 		"composure": [pct(1.0 - CommanderKit.TRAINED_COMMAND_CD / CommanderKit.COMMAND_CD)],
 		"warlock": [WeaponDefs.DAMAGE * 1.8, 0.8, 16.0],
@@ -269,7 +269,7 @@ static func facts() -> Dictionary:
 		"item:rat_tide": [float(PathUpgrades.RAT_TIDE_RATS), PathUpgrades.RAT_TIDE_REACH, PathUpgrades.RAT_TIDE_DAMAGE, PathUpgrades.RAT_TIDE_STUN, PathUpgrades.RAT_TIDE_POISON.x, PathUpgrades.RAT_TIDE_POISON.y],
 		"item:field_turret": [PathUpgrades.FIELD_TURRET_TIME],
 		"item:tesla_coil": [float(PathUpgrades.TESLA_TARGETS), PathUpgrades.TESLA_REACH, PathUpgrades.TESLA_EVERY, PathUpgrades.TESLA_TIME, PathUpgrades.TESLA_DAMAGE],
-		"item:grapeshot": [float(PathUpgrades.GRAPESHOT_PELLETS), PathUpgrades.GRAPESHOT_DAMAGE],
+		"item:grapeshot": [float(PathUpgrades.BREACH_PIERCE), roundf((PathUpgrades.BREACH_DAMAGE - 1.0) * 100.0)],
 		"item:shield_wall": [PathUpgrades.SHIELD_WALL_RADIUS, PathUpgrades.SHIELD_WALL_AMOUNT, PathUpgrades.SHIELD_WALL_TIME],
 		"item:encore": [float(CrownUpgrades.ENCORE_EVERY), CrownUpgrades.ENCORE_REACH, pct(CrownUpgrades.ENCORE_POWER - 1.0), CrownUpgrades.ENCORE_DOWN],
 		"item:shattered_mirror": [float(CrownUpgrades.SHARDS), CrownUpgrades.SHARD_REACH, CrownUpgrades.SHARD_DAMAGE, CrownUpgrades.SHARD_BLEED.x, CrownUpgrades.SHARD_BLEED.y],
@@ -307,7 +307,7 @@ static func facts() -> Dictionary:
 		"enemy:lighthouse_keeper": [VaelMind.FLASH_REACH, VaelMind.FLASH_STUN, 2.0] + _clock(Director.KEEPER_AT),
 		"enemy:kraken_arm": _clock(MistTide.TURN * 3.0),
 		"enemy:hollow_sovereign": [float(VaelMind.UNDERTOW_WAVES), VaelMind.SURGE, float(VaelMind.COURT)] + _clock(510.0),
-		"power:sunken_crown": [PowerDefs.CROWN_REGEN] + _clock(Director.CROWN_AT),
+		"power:sunken_crown": [PowerDefs.CROWN_REGEN],
 		# Last Light
 		"enemy:leviathan": [float(VaelMind.TIDAL_WAVES), LastLight.DIM_RADIUS, LastLight.DIM_TIME, float(VaelMind.DIVE_RAISES)],
 		"boon:deep_lungs": [Boons.DEEP_GRACE],

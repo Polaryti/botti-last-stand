@@ -182,6 +182,13 @@ func _items() -> void:
 			_row(Icons.power(id), Color(d["color"]).darkened(0.35), PowerDefs.title(id), d["desc"], "Worn until you fall" if d.get("relic", false) else "Base duration: %d seconds" % int(d["time"]))
 			_map_badge(d)
 
+	for id: String in PowerDefs.FOODS:
+		var food: Dictionary = PowerDefs.FOODS[id]
+		_row("heart", Color("4a6141"), food["name"], PowerDefs.food_description(id))
+		_map_badge(food)
+	_row("arrow", Color("4d525c"), "Arrows", "Refills up to %d arrows." % Pickup.ARROW_BUNDLE)
+	_row("hammer", Color("5f4b39"), "Wood", "Adds %d wood for gate repairs." % Fort.WOOD_PER_PICKUP)
+
 
 func _weapons() -> void:
 	for id: String in WeaponDefs.ALL:

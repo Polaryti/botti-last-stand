@@ -2,7 +2,7 @@
 
 **Verified on:** 3 Dec 2026 with Godot 4.7.2. Thalys solo passed 103 checks. LAN co-op passed 46 host and 52 client checks, including White Fire and Scorch damage as a guest, and LAN Thalys passed 33 host and 27 client checks. The graphics case passed 29 checks, regressions passed 83, features passed 2028, and Python and production packaging checks passed.
 **Production:** `main` @ `c212101`, version **0.23.3**, Android and iOS build code 39. [Stable release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3) and [validation](https://github.com/Polaryti/botti-last-stand/actions/runs/47179448524).
-**Development:** Personal interruption feedback, ongoing-damage ownership, guest burn multipliers, a large-crowd spacing index, indexed attack warnings, frozen death playback and live shadow changes. See `MOBILE_REVIEW.md` for the CPU benchmark. App version 0.23.3 and `Net.PROTOCOL` 81.
+**Development:** Pickup text and class-aware loot, increased arrow stock for Ranger, Bandit and Plague Doctor, usefulness checks for Thief Imp delivery, and the Gunner's Breach Round. Verified with Godot 4.7.2 on 4 Dec 2026, from development base `b6a44ee`. Features passed 2,032 checks, rework 1,090, regressions 83, item and power gameplay cases 88 combined, and LAN co-op and Commander passed on both peers. Python and production packaging checks passed. Phone acceptance is pending. App version 0.23.3 and `Net.PROTOCOL` 81.
 
 ## Version history
 0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.

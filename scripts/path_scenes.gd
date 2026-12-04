@@ -275,7 +275,7 @@ static func build(s: UpgradeShowcase, id: String) -> void:
 		"field_turret": _build_turret(s)
 		"tesla_coil": _build_tesla(s)
 		"arcane_surge": _build_surge(s)
-		"grapeshot": _build_grapeshot(s)
+		"grapeshot": _build_breach_round(s)
 		"shield_wall": _build_shield_wall(s)
 		"wild_hunt": _build_wild_hunt(s)
 		"mist_reinforcements": _build_reinforcements(s)
@@ -296,7 +296,7 @@ static func play(s: UpgradeShowcase, id: String, t: float) -> void:
 		"field_turret": _turret(s, t)
 		"tesla_coil": _tesla(s, t)
 		"arcane_surge": _surge(s, t)
-		"grapeshot": _grapeshot(s, t)
+		"grapeshot": _breach_round(s, t)
 		"shield_wall": _shield_wall(s, t)
 		"wild_hunt": _wild_hunt(s, t)
 		"mist_reinforcements": _reinforcements(s, t)
@@ -1001,24 +1001,24 @@ static func _surge(s: UpgradeShowcase, t: float) -> void:
 		s._play(foe["anim"], "Idle")
 
 
-# --- Grapeshot: three single balls, and the fourth a spread of six ----------------------------------
+# --- Breach Round: the fourth ball passes through a row of enemies ----------------------------------
 
 const GUNNER := Vector2(1.15, 0.3)
-const GRAPE_FOES := [Vector2(-1.3, -0.65), Vector2(-1.55, 0.0), Vector2(-1.2, 0.6)]
-const GRAPE_SHOTS := [0.3, 0.85, 1.4, 2.05]
+const BREACH_FOES := [Vector2(0.05, 0.19), Vector2(-0.75, 0.11), Vector2(-1.55, 0.03)]
+const BREACH_SHOTS := [0.3, 0.85, 1.4, 2.05]
 
-static func _build_grapeshot(s: UpgradeShowcase) -> void:
-	s._person = _person_at(s, "commander", "musket", GUNNER, Vector2(-1.5, 0.0))
+static func _build_breach_round(s: UpgradeShowcase) -> void:
+	s._person = _person_at(s, "commander", "musket", GUNNER, BREACH_FOES[2])
 	var balls: Array[MeshInstance3D] = []
-	# Three plain musket balls, then the Grapeshot's pellets as the game draws them: glowing iron.
-	for i in 3 + PathUpgrades.GRAPESHOT_PELLETS:
+	# The golden ball illustrates the charged round.
+	for i in BREACH_SHOTS.size():
 		balls.append(_dot(s, Color(0.2, 0.2, 0.22) if i < 3 else Color(1.0, 0.58, 0.2), 0.05))
 	s._parts["balls"] = balls
 	s._parts["flash"] = s._puff(Color(1.0, 0.85, 0.5), 5)
 	s._parts["smoke"] = s._puff(Color(0.7, 0.7, 0.7), 6)
 	var foes: Array[Dictionary] = []
-	for i in GRAPE_FOES.size():
-		foes.append(_zombie_at(s, GRAPE_FOES[i], "normal_a" if i % 2 == 0 else "normal_b", GUNNER))
+	for i in BREACH_FOES.size():
+		foes.append(_zombie_at(s, BREACH_FOES[i], "normal_a" if i % 2 == 0 else "normal_b", GUNNER))
 	s._parts["foes"] = foes
 	var pips: Array[MeshInstance3D] = []
 	for i in 4:
@@ -1026,13 +1026,13 @@ static func _build_grapeshot(s: UpgradeShowcase) -> void:
 	s._parts["pips"] = pips
 
 
-static func _grapeshot(s: UpgradeShowcase, t: float) -> void:
+static func _breach_round(s: UpgradeShowcase, t: float) -> void:
 	var shot := -1
-	for i in GRAPE_SHOTS.size():
-		if t >= GRAPE_SHOTS[i]:
+	for i in BREACH_SHOTS.size():
+		if t >= BREACH_SHOTS[i]:
 			shot = i
-	s._play(s._person["anim"], "2H_Ranged_Shoot" if shot >= 0 and t < GRAPE_SHOTS[shot] + 0.4 else "Idle", 1.5)
-	var muzzle := _sp(s, GUNNER) + Vector3.UP * 1.35 + (_sp(s, Vector2(-1.5, 0.0)) - _sp(s, GUNNER)).normalized() * 0.75
+	s._play(s._person["anim"], "2H_Ranged_Shoot" if shot >= 0 and t < BREACH_SHOTS[shot] + 0.4 else "Idle", 1.5)
+	var muzzle := _sp(s, GUNNER) + Vector3.UP * 1.35 + (_sp(s, BREACH_FOES[2]) - _sp(s, GUNNER)).normalized() * 0.75
 	var foes: Array = s._parts["foes"]
 	var balls: Array = s._parts["balls"]
 	var pips: Array = s._parts["pips"]
@@ -1042,31 +1042,35 @@ static func _grapeshot(s: UpgradeShowcase, t: float) -> void:
 		pip.position = _sp(s, GUNNER) + _sp(s, Vector2(-0.3 + 0.2 * i, 0)) + Vector3.UP * 2.2
 		pip.scale = Vector3.ONE * (1.3 if shot >= i else 0.65)
 		(pip.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.8, 0.4) if shot >= i else Color(0.35, 0.3, 0.25)
-	# The three plain shots, one ball each at the middle zombie.
+	# The first three balls stop at the nearest zombie.
+	var first := _sp(s, BREACH_FOES[0]) + Vector3.UP * 1.35
 	for i in 3:
 		var ball: MeshInstance3D = balls[i]
-		var k: float = (t - GRAPE_SHOTS[i]) / 0.2
+		var k: float = (t - BREACH_SHOTS[i]) / 0.15
 		ball.visible = k >= 0.0 and k < 1.0
-		ball.position = muzzle.lerp((foes[1]["holder"] as Node3D).position + Vector3.UP * 1.1, clampf(k, 0.0, 1.0))
-		_struck(s, foes[1], t, GRAPE_SHOTS[i] + 0.2)
-	# The fourth: six pellets fanning out.
-	var k4: float = (t - GRAPE_SHOTS[3]) / 0.25
-	for j in PathUpgrades.GRAPESHOT_PELLETS:
-		var ball: MeshInstance3D = balls[3 + j]
-		var target := (foes[j % 3]["holder"] as Node3D).position + Vector3.UP * (0.8 + 0.15 * (j / 3)) + _sp(s, Vector2(0, (j / 3) * 0.3 - 0.15))
-		ball.visible = k4 >= 0.0 and k4 < 1.0
-		ball.position = muzzle.lerp(target, clampf(k4, 0.0, 1.0))
-	for z: Dictionary in foes:
-		_struck(s, z, t, GRAPE_SHOTS[3] + 0.25)
+		ball.position = muzzle.lerp(first, clampf(k, 0.0, 1.0))
+		_struck(s, foes[0], t, BREACH_SHOTS[i] + 0.15)
+	# The fourth carries on past all three.
+	var flight := 0.37
+	var progress: float = (t - BREACH_SHOTS[3]) / flight
+	var charged: MeshInstance3D = balls[3]
+	var finish := (_sp(s, BREACH_FOES[2]) + Vector3.UP * 1.35).lerp(muzzle, -0.2)
+	charged.visible = progress >= 0.0 and progress < 1.0
+	charged.position = muzzle.lerp(finish, clampf(progress, 0.0, 1.0))
+	for i in foes.size():
+		var z: Dictionary = foes[i]
+		var at := _sp(s, BREACH_FOES[i]) + Vector3.UP * 1.35
+		var hit_at: float = BREACH_SHOTS[3] + flight * muzzle.distance_to(at) / muzzle.distance_to(finish)
+		_struck(s, z, t, hit_at)
 		var zh: Node3D = z["holder"]
-		var shove := UpgradeShowcase._ease_out(UpgradeShowcase._window(t, GRAPE_SHOTS[3] + 0.25, GRAPE_SHOTS[3] + 0.45)) * (1.0 - UpgradeShowcase._window(t, 3.1, 3.5))
-		zh.position = _sp(s, z["home"]) + (_sp(s, z["home"]) - _sp(s, GUNNER)).normalized() * 0.35 * shove
+		var shove := UpgradeShowcase._ease_out(UpgradeShowcase._window(t, hit_at, hit_at + 0.2)) * (1.0 - UpgradeShowcase._window(t, 3.1, 3.5))
+		zh.position = _sp(s, z["home"]) + (_sp(s, z["home"]) - _sp(s, GUNNER)).normalized() * 0.18 * shove
 		if t > 3.0 and t < 3.05:
 			s._play(z["anim"], "Idle")
 	for i in 2:
 		var puff: Node3D = s._parts["flash" if i == 0 else "smoke"]
 		puff.position = muzzle
-		var last: float = GRAPE_SHOTS[maxi(shot, 0)]
+		var last: float = BREACH_SHOTS[maxi(shot, 0)]
 		s._show_puff(puff, t - last if shot >= 0 else -1.0, 0.25 if i == 0 else 0.7, 0.25 if shot < 3 else 0.5)
 
 

@@ -26,30 +26,30 @@ const JELLY_RATE := 0.25
 const CROWN_REGEN := 2.0 # health a second
 
 const ALL := {
-	"speed": {"name": "Speed", "desc": "You run 40% faster.", "time": POTION_TIME, "color": Color(1.0, 0.85, 0.25), "familiar": false, "weight": 3.0},
-	"sensor": {"name": "Sensor", "desc": "Arrows point to enemies and weapons within 20 metres.", "time": POTION_TIME, "color": Color(0.35, 0.9, 1.0), "familiar": false, "weight": 3.0},
-	"fire_arrows": {"name": "Fire Arrows", "desc": "Arrows set enemies on fire and light up the dark.", "time": POTION_TIME, "color": Color(1.0, 0.45, 0.12), "familiar": false, "weight": 2.5},
-	"bounce_arrows": {"name": "Bouncing Arrows", "desc": "Each arrow jumps on to two more enemies.", "time": POTION_TIME, "color": Color(0.74, 0.45, 1.0), "familiar": false, "weight": 2.5},
-	"angel": {"name": "Angel", "desc": "Heals you every 3 seconds.", "time": FAMILIAR_TIME, "color": Color(0.96, 0.94, 0.78), "familiar": true, "weight": 1.0},
-	"daemon": {"name": "Daemon", "desc": "Everything you do hits 80% harder.", "time": FAMILIAR_TIME, "color": Color(0.95, 0.2, 0.16), "familiar": true, "weight": 1.0},
-	"archer": {"name": "Archer", "desc": "Shoots an arrow at a nearby enemy every second.", "time": FAMILIAR_TIME, "color": Color(0.4, 0.82, 0.35), "familiar": true, "weight": 1.0},
-	"thunder": {"name": "Thunder", "desc": "Calls lightning on nearby enemies every 5 seconds.", "time": FAMILIAR_TIME, "color": Color(0.5, 0.7, 1.0), "familiar": true, "weight": 1.0},
-	"raven": {"name": "Raven", "desc": "Marks every enemy within 32 metres, even through walls.", "time": FAMILIAR_TIME, "color": Color(0.55, 0.45, 0.8), "familiar": true, "weight": 1.0},
-	"ghost": {"name": "Ghost Knight", "desc": "A spirit fights at your side and draws attacks away from you.", "time": FAMILIAR_TIME, "color": Color(0.55, 0.9, 1.0), "familiar": true, "weight": 1.0},
-	"imp": {"name": "Thief Imp", "desc": "Brings you the nearest item on the map, every 4 seconds.", "time": FAMILIAR_TIME, "color": Color(0.9, 0.65, 0.2), "familiar": true, "weight": 1.0},
-	"bell_spirit": {"maps": ["village", "fort"], "name": "Bell Spirit", "desc": "Rings every 6 seconds, stunning all within 10 metres.", "time": FAMILIAR_TIME, "color": Color(1.0, 0.85, 0.45), "familiar": true, "weight": 1.0},
+	"speed": {"name": "Speed", "desc": "Run 40% faster.", "time": POTION_TIME, "color": Color(1.0, 0.85, 0.25), "familiar": false, "weight": 3.0},
+	"sensor": {"name": "Sensor", "desc": "Reveals the direction of enemies and weapons within 20 m.", "time": POTION_TIME, "color": Color(0.35, 0.9, 1.0), "familiar": false, "weight": 3.0},
+	"fire_arrows": {"name": "Fire Arrows", "arrow_effect": true, "desc": "Arrows and musket balls burn targets for %s s and light up the dark." % ZombieDefs.BURN_SECONDS, "time": POTION_TIME, "color": Color(1.0, 0.45, 0.12), "familiar": false, "weight": 2.5},
+	"bounce_arrows": {"name": "Bouncing Arrows", "arrow_effect": true, "desc": "Arrows and musket balls ricochet to up to %d more enemies." % BOUNCES, "time": POTION_TIME, "color": Color(0.74, 0.45, 1.0), "familiar": false, "weight": 2.5},
+	"angel": {"name": "Angel", "desc": "Heals %d health every %s s." % [ANGEL_HEAL, ANGEL_INTERVAL], "time": FAMILIAR_TIME, "color": Color(0.96, 0.94, 0.78), "familiar": true, "weight": 1.0},
+	"daemon": {"name": "Daemon", "desc": "+80% damage.", "time": FAMILIAR_TIME, "color": Color(0.95, 0.2, 0.16), "familiar": true, "weight": 1.0},
+	"archer": {"name": "Archer", "desc": "Shoots a visible enemy within %s m every %s s." % [ARCHER_RANGE, ARCHER_INTERVAL], "time": FAMILIAR_TIME, "color": Color(0.4, 0.82, 0.35), "familiar": true, "weight": 1.0},
+	"thunder": {"name": "Thunder", "desc": "Every %s s, strikes an enemy within %s m for %s lightning damage in a %s m radius." % [THUNDER_INTERVAL, THUNDER_RANGE, THUNDER_DAMAGE, THUNDER_RADIUS], "time": FAMILIAR_TIME, "color": Color(0.5, 0.7, 1.0), "familiar": true, "weight": 1.0},
+	"raven": {"name": "Raven", "desc": "Reveals enemies within 32 m through walls.", "time": FAMILIAR_TIME, "color": Color(0.55, 0.45, 0.8), "familiar": true, "weight": 1.0},
+	"ghost": {"name": "Ghost Knight", "desc": "Summons a knight to fight beside you and draw enemy attacks.", "time": FAMILIAR_TIME, "color": Color(0.55, 0.9, 1.0), "familiar": true, "weight": 1.0},
+	"imp": {"name": "Thief Imp", "desc": "Fetches the nearest usable supply within %s m every %s s. Skips weapons." % [IMP_RANGE, IMP_INTERVAL], "time": FAMILIAR_TIME, "color": Color(0.9, 0.65, 0.2), "familiar": true, "weight": 1.0},
+	"bell_spirit": {"maps": ["village", "fort"], "name": "Bell Spirit", "desc": "Every %s s, stuns enemies within %s m for %s s." % [BELL_INTERVAL, BELL_RADIUS, BELL_STUN], "time": FAMILIAR_TIME, "color": Color(1.0, 0.85, 0.45), "familiar": true, "weight": 1.0},
 	# A Pathfinder find: never random loot, and only a Pathfinder can take it.
-	"lantern": {"spec": "pathfinder", "name": "Wayfinder's Lantern", "desc": "Pathfinder only, unearthed by its beacons. Marks every enemy within 30 metres, lights the way further and makes you run 15% faster.", "time": POTION_TIME, "color": Color(1.0, 0.78, 0.36), "familiar": false, "weight": 0.0},
-	"rat": {"maps": ["village", "fort"], "name": "Plague Rat", "desc": "Leaves a trail of poison behind you.", "time": FAMILIAR_TIME, "color": Color(0.5, 0.85, 0.3), "familiar": true, "weight": 1.0},
+	"lantern": {"spec": "pathfinder", "name": "Wayfinder's Lantern", "desc": "Pathfinder only. Reveals enemies within 30 m, extends your light and makes you run 15% faster.", "time": POTION_TIME, "color": Color(1.0, 0.78, 0.36), "familiar": false, "weight": 0.0},
+	"rat": {"maps": ["village", "fort"], "name": "Plague Rat", "desc": "Leaves poison puddles that deal %s damage per second for %s s." % [POISON_DPS, POISON_TIME], "time": FAMILIAR_TIME, "color": Color(0.5, 0.85, 0.3), "familiar": true, "weight": 1.0},
 	# Beyond the Mists: found only in the Valleys of Mesenlla and at Mist Bastion.
-	"stone_sprite": {"maps": SpawnRules.MESENLLA, "name": "Stone Sprite", "desc": "A spirit of the Ring of Stones. Every 5 seconds it raises a stone ward that blocks the next hit on you and knocks back whoever struck.", "time": FAMILIAR_TIME, "color": Color(0.6, 0.66, 0.58), "familiar": true, "weight": 1.0},
-	"mistberry_draught": {"maps": SpawnRules.MESENLLA, "named": true, "name": "Mistberry Draught", "desc": "You leave a trail of mist behind you. While you stand in it, enemies cannot see you and you heal 3 health a second.", "time": POTION_TIME, "color": Color(0.62, 0.78, 0.95), "familiar": false, "weight": 2.0},
+	"stone_sprite": {"maps": SpawnRules.MESENLLA, "name": "Stone Sprite", "desc": "Blocks the next hit and knocks back the attacker. The ward recharges in %s s." % STONE_INTERVAL, "time": FAMILIAR_TIME, "color": Color(0.6, 0.66, 0.58), "familiar": true, "weight": 1.0},
+	"mistberry_draught": {"maps": SpawnRules.MESENLLA, "named": true, "name": "Mistberry Draught", "desc": "Leave a mist trail. In the mist you are invisible and heal %s health per second." % MISTBERRY_HEAL, "time": POTION_TIME, "color": Color(0.62, 0.78, 0.95), "familiar": false, "weight": 2.0},
 	# A relic: never random loot, never in the Sandbox's rows.
-	"sunken_crown": {"maps": ["vael"], "relic": true, "named": true, "name": "Sunken Crown", "desc": "The Hollow Sovereign's crown, dropped where he falls (in All vs All at Port Vael, washed up at the Drowned Bell at 2:00). While you wear it everything you do hits 25% harder and you heal 2 health a second, but everyone can see where you are. Fall, and it falls with you.", "time": CROWN_TIME, "color": Color(0.98, 0.78, 0.3), "familiar": false, "weight": 0.0},
-	"oracle_eye": {"maps": ["fontanova"], "relic": true, "named": true, "name": "Oracle's Eye", "desc": "The oracle's sight, from her sanctum deep in the Oracle's Grotto. While you carry it, every enemy within 36 metres is marked, even through rock, and your blows land 20% harder. Fall, and it is lost for good.", "time": CROWN_TIME, "color": Color(0.72, 0.5, 1.0), "familiar": false, "weight": 0.0},
-	"honeycomb": {"maps": ["fontanova"], "name": "Honeycomb", "desc": "A living piece of the wild hives, humming at your shoulder. Every 2 seconds its bees sting the last enemy you struck, or else the nearest within 10 metres, for 10, and poison it for 4 a second over 3 seconds. Every 15 seconds it forages a Honey and drops it at your feet.", "time": FAMILIAR_TIME, "color": Color(1.0, 0.74, 0.22), "familiar": true, "weight": 1.0},
-	"mystery_flask": {"maps": ["fontanova"], "named": true, "name": "Mysterious Flask", "desc": "A flask from the cult's stores, never the same colour twice. Drink it for one of these, for 10 seconds: 40% faster, 30% more damage, 30% less harm, or 4 health a second. One flask in 8 has turned, and poisons you for 5 seconds instead.", "time": 10.0, "color": Color(0.7, 0.5, 1.0), "familiar": false, "weight": 2.0},
-	"antler_charm": {"maps": SpawnRules.MESENLLA, "named": true, "name": "Antler Charm", "desc": "Vines from the valley: your hits root enemies to the ground for 1.5 seconds. The same enemy cannot be rooted again for 4 seconds after it is caught, and fliers are out of the vines' reach.", "time": POTION_TIME, "color": Color(0.55, 0.78, 0.32), "familiar": false, "weight": 2.0},
+	"sunken_crown": {"maps": ["vael"], "relic": true, "named": true, "name": "Sunken Crown", "desc": "+25% damage and heal 2 health per second. Everyone sees your position. Dropped on death.", "time": CROWN_TIME, "color": Color(0.98, 0.78, 0.3), "familiar": false, "weight": 0.0},
+	"oracle_eye": {"maps": ["fontanova"], "relic": true, "named": true, "name": "Oracle's Eye", "desc": "+20% damage. Reveals enemies within 36 m through walls. Lost on death.", "time": CROWN_TIME, "color": Color(0.72, 0.5, 1.0), "familiar": false, "weight": 0.0},
+	"honeycomb": {"maps": ["fontanova"], "name": "Honeycomb", "desc": "Every 2 s, stings your last target or the nearest enemy within 10 m for 10 damage and poisons them for 4 damage per second for 3 s. Drops Honey every 15 s.", "time": FAMILIAR_TIME, "color": Color(1.0, 0.74, 0.22), "familiar": true, "weight": 1.0},
+	"mystery_flask": {"maps": ["fontanova"], "named": true, "name": "Mysterious Flask", "desc": "Grants 40% faster movement, +30% damage, 30% less damage taken or healing of 4 health per second. A 1 in 8 chance to poison you for 5 s instead.", "time": 10.0, "color": Color(0.7, 0.5, 1.0), "familiar": false, "weight": 2.0},
+	"antler_charm": {"maps": SpawnRules.MESENLLA, "named": true, "name": "Antler Charm", "desc": "Hits root grounded enemies for %s s, at most once per enemy every %s s." % [ANTLER_ROOT, ANTLER_AGAIN], "time": POTION_TIME, "color": Color(0.55, 0.78, 0.32), "familiar": false, "weight": 2.0},
 }
 
 const FOODS := {
@@ -97,10 +97,10 @@ const COMB_FORAGE := 15.0
 const FLASK_BAD := 0.125 # one in 8
 const FLASK_POISON := 5.0
 const FLASK_GIFTS := [
-	{"name": "Swiftness", "buffs": {"speed": 0.4}},
-	{"name": "Fury", "buffs": {"melee_damage": 0.3, "ranged_damage": 0.3, "spell_damage": 0.3}},
-	{"name": "Iron Skin", "buffs": {"damage_taken": -0.3}},
-	{"name": "Vigour", "buffs": {"regen": 4.0}},
+	{"name": "Swiftness", "effect": "40% faster", "buffs": {"speed": 0.4}},
+	{"name": "Fury", "effect": "+30% damage", "buffs": {"melee_damage": 0.3, "ranged_damage": 0.3, "spell_damage": 0.3}},
+	{"name": "Iron Skin", "effect": "30% less damage taken", "buffs": {"damage_taken": -0.3}},
+	{"name": "Vigour", "effect": "Heal 4 health per second", "buffs": {"regen": 4.0}},
 ]
 const STONE_STAGGER := 0.5
 const MIST_TRAIL_EVERY := 0.35 # the Mistberry Draught leaves a patch of mist this often
@@ -137,9 +137,11 @@ static func pick_weighted(table: Dictionary) -> String:
 	return table.keys()[0]
 
 
-static func pick_potion(map_id := "") -> String:
+static func pick_potion(map_id := "", allow_arrow_effects := true) -> String:
 	var t := {}
 	for id: String in ALL:
+		if not allow_arrow_effects and ALL[id].get("arrow_effect", false):
+			continue
 		if not ALL[id]["familiar"] and not ALL[id].has("spec") and not ALL[id].get("relic", false) and SpawnRules.allows(ALL[id], map_id):
 			t[id] = ALL[id]
 	return pick_weighted(t)
@@ -149,6 +151,24 @@ static func pick_potion(map_id := "") -> String:
 static func title(id: String) -> String:
 	var d: Dictionary = ALL[id]
 	return str(d["name"]) if d["familiar"] or d.has("spec") or d.get("named", false) else "%s Potion" % d["name"]
+
+
+static func effect_description(id: String, seconds: float) -> String:
+	var power: Dictionary = ALL[id]
+	if power.get("relic", false):
+		return power["desc"]
+	var duration := "Buff duration" if id == "mystery_flask" else "Duration"
+	return "%s %s: %s s." % [power["desc"], duration, snappedf(seconds, 0.1)]
+
+
+static func food_description(id: String) -> String:
+	var food: Dictionary = FOODS[id]
+	if food.get("jelly", false):
+		return "Fully heals you, refills mana and resets select cooldowns. +%d%% melee and spell attack speed for %s s." % [roundi(JELLY_RATE * 100.0), JELLY_TIME]
+	var desc := "Heals %d health." % int(food["heal"])
+	if food.get("haste", false):
+		desc += " Run %d%% faster for %s s." % [roundi(HONEY_SPEED * 100.0), HONEY_HASTE]
+	return desc
 
 
 static func pick_familiar(map_id := "") -> String:

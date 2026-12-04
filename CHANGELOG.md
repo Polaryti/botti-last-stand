@@ -1,5 +1,12 @@
 # Changelog
 
+## Development
+
+- Pickups and the Codex show effect details with the shared combat colours.
+- Ranger, Bandit and Plague Doctor add arrow bundles to the match. Ranged potions and ammo stay on the ground for teammates who can use them.
+- Thief Imps fetch usable supplies and leave ordinary food for wounded players.
+- Gunner shots carry arrow potion effects. Breach Round replaces Grapeshot with a stronger fourth shot that pierces two extra enemies.
+
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 
 Clearer class and map information, separate controls for overlapping abilities, and fixes for co-op combat and crowded fights.

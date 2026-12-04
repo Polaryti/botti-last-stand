@@ -445,6 +445,10 @@ func _ui_initialization() -> void:
 	check(formatted.get_parsed_text() == sample, "description displays literal brackets, without interpreting markup")
 	formatted.free()
 	check(EffectText.spans("Mist Storms in 20 s. Leave the outer islands.")[0]["effect"] == "danger", "map warnings use the same effect palette")
+	for effect: Array in [[PowerDefs.food_description("honey"), ["heal", "speed"]], [PowerDefs.ALL["fire_arrows"]["desc"], ["burn"]], [PowerDefs.ALL["bounce_arrows"]["desc"], ["control"]], [PowerDefs.FLASK_GIFTS[2]["effect"], ["defence"]]]:
+		var colored := EffectText.spans(effect[0]).map(func(span: Dictionary) -> String: return span["effect"])
+		check(effect[1].all(func(kind: String) -> bool: return kind in colored), "pickup detail uses the shared palette: %s" % effect[0])
+
 	for entry: Dictionary in StatusCatalog.TIMED:
 		for glyph: String in entry["icon"].split("+"):
 			check(Icons.exists(glyph), "status glyph exists: " + glyph)
@@ -1224,7 +1228,7 @@ func _feedback_and_numbers() -> void:
 	var kegs := w._projectiles.filter(func(q: Projectile) -> bool: return q.active and q.mesh == w._shot_mesh("keg"))
 	check(kegs.size() == 1 and p.toast == "", "the keg flies as a keg, with no word after it (toast '%s')" % p.toast)
 	check(not (entry_of.call("great_keg") as Dictionary)["primed"], "and the count starts again")
-	# Grapeshot: counted under the crosshair, and the musket glows while it is loaded.
+	# Breach Round: counted under the crosshair, and the musket glows while it is loaded.
 	p.setup_class("commander")
 	p.spec_id = "gunner"
 	Game.owned_items["grapeshot"] = true
@@ -1232,10 +1236,10 @@ func _feedback_and_numbers() -> void:
 	p.slots = ["musket", null]
 	p.current = 0
 	p._equip()
-	p.musket_shots = PathUpgrades.GRAPESHOT_EVERY - 1
+	p.musket_shots = PathUpgrades.BREACH_EVERY - 1
 	p._primed_wait = 0.0
 	p._tick_primed_glow(0.016)
-	check((entry_of.call("grapeshot") as Dictionary).get("primed", false) and p.weapon_glows() and p._vm_mesh.material_overlay != null, "loaded Grapeshot: its mark glows, and so does the musket")
+	check((entry_of.call("grapeshot") as Dictionary).get("primed", false) and p.weapon_glows() and p._vm_mesh.material_overlay != null, "loaded Breach Round: its mark glows, and so does the musket")
 	p.musket_shots = 0
 	p._primed_wait = 0.0
 	p._tick_primed_glow(0.016)
@@ -1503,9 +1507,9 @@ func _mesenlla_finds() -> void:
 		valleys[PowerDefs.pick_familiar("bastion")] = true
 	check(not village.has("stone_sprite") and not village.has("mistberry_draught") and not village.has("antler_charm"), "none of them turns up in the Village")
 	check(valleys.has("stone_sprite") and valleys.has("mistberry_draught") and valleys.has("antler_charm"), "all of them turn up beyond the Mists")
-	check(str(PowerDefs.ALL["stone_sprite"]["desc"]).contains("Every %d seconds" % int(PowerDefs.STONE_INTERVAL)), "the Stone Sprite says how often its ward rises")
-	check(str(PowerDefs.ALL["mistberry_draught"]["desc"]).contains("%d health a second" % int(PowerDefs.MISTBERRY_HEAL)), "the Draught says how fast it mends")
-	check(str(PowerDefs.ALL["antler_charm"]["desc"]).contains("%s seconds" % str(PowerDefs.ANTLER_ROOT)) and str(PowerDefs.ALL["antler_charm"]["desc"]).contains("for %d seconds after" % int(PowerDefs.ANTLER_AGAIN)), "the Charm says how long the vines hold")
+	check(str(PowerDefs.ALL["stone_sprite"]["desc"]).contains("recharges in %s s" % PowerDefs.STONE_INTERVAL), "the Stone Sprite says how often its ward rises")
+	check(str(PowerDefs.ALL["mistberry_draught"]["desc"]).contains("%s health per second" % PowerDefs.MISTBERRY_HEAL), "the Draught says how fast it mends")
+	check(str(PowerDefs.ALL["antler_charm"]["desc"]).contains("for %s s" % PowerDefs.ANTLER_ROOT) and str(PowerDefs.ALL["antler_charm"]["desc"]).contains("every %s s" % PowerDefs.ANTLER_AGAIN), "the Charm says how long the vines hold")
 	# The Stone Sprite: its ward takes the next blow and throws back whoever struck.
 	p.setup_class("heavy")
 	p.hp = p.max_hp()

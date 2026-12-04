@@ -143,6 +143,18 @@ func begin_sandbox() -> void:
 		world.spawn_zombie("dummy", at)
 
 
+## One shared supply pool, with two extra bundles for each starting archer or dart user.
+func _extra_arrow_bundles() -> int:
+	const ARROW_CLASSES := ["ranger", "bandit", "plague_doctor"]
+	if not Net.active():
+		return 2 if world.player.class_id in ARROW_CLASSES else 0
+	var extra := 0
+	for entry: Dictionary in Net.roster.values():
+		if entry["class"] in ARROW_CLASSES:
+			extra += 2
+	return extra
+
+
 func begin(with_zombies: bool) -> void:
 	_waiting = false
 	running = with_zombies
@@ -150,7 +162,7 @@ func begin(with_zombies: bool) -> void:
 		stock(Pickup.Kind.WEAPON)
 	for i in (9 if world.terrain.has_islands() else 4):
 		stock(Pickup.Kind.FOOD)
-	for i in (7 if world.terrain.has_islands() else 3):
+	for i in (7 if world.terrain.has_islands() else 3) + _extra_arrow_bundles():
 		stock(Pickup.Kind.ARROWS)
 	for i in (4 if world.terrain.has_islands() else 2):
 		stock(Pickup.Kind.POWER)
@@ -908,7 +920,10 @@ func _restock() -> void:
 		stock(Pickup.Kind.WEAPON)
 	if world.count_pickups(Pickup.Kind.FOOD) < (10 if world.terrain.has_islands() else 6):
 		stock(Pickup.Kind.FOOD)
-	if world.count_pickups(Pickup.Kind.ARROWS) < (8 if world.terrain.has_islands() else 4):
+	var extra := _extra_arrow_bundles()
+	var arrow_target := (8 if world.terrain.has_islands() else 4) + extra
+	var missing := arrow_target - world.count_pickups(Pickup.Kind.ARROWS)
+	for i in mini(missing, 2 if extra > 0 else 1):
 		stock(Pickup.Kind.ARROWS)
 	var potions := 0
 	for p in world.pickups:
