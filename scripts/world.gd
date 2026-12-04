@@ -147,6 +147,8 @@ var hive_spots: Array[Vector3] = [] # Where the map grows its beehives (MapSpot 
 var grotto_rites := {} # Fontanova: the Oracle's Grotto's braziers, sealed door and relic (FontaRites)
 var altar_spots: Array[Dictionary] = [] # Fontanova: the lesser gods' altars, {god, at} (FontaRites)
 var spider_trunks: Array[Dictionary] = [] # Fontanova: tree trunks a spider can cling to, {at, girth, high}
+var thickets: Array[Vector3] = [] # Selvaria: undergrowth deep enough to hide in, (x, z, radius) (MapSelva)
+var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lodge, name, at} (MapSelva)
 var forest_wood_spots: Array[Vector3] = []
 var near_wood_spots: Array[Vector3] = []
 var field_wood_spots: Array[Vector3] = []
@@ -355,6 +357,7 @@ func setup(game_mode: int) -> void:
 		if terrain.seaside():
 			grid.block_steep(terrain, STEEP_RISE)
 			grid.block_chasms(terrain)
+			grid.block_off_decks(terrain)
 			grid.fine_only = true
 		grid.astar.update()
 		grid.build_far_grid()
@@ -711,6 +714,8 @@ func _map_file() -> String:
 				return "res://maps/lantern_road.tscn"
 			if Game.current_map() == "fontanova":
 				return "res://maps/fontanova.tscn"
+			if Game.current_map() == "selvaria":
+				return "res://maps/selvaria.tscn"
 	return "res://maps/village.tscn"
 
 
@@ -1248,6 +1253,14 @@ func _archipelago_look() -> void:
 		night_ambient = Color("a6adb9")
 		night_moon_colour = Color("ffe6bf")
 		night_moon = 1.0
+	if map_id == "selvaria":
+		# Old forest under a pale moon: blue-green haze between the trunks, silver light on the leaves.
+		night_bg = Color(0.02, 0.04, 0.06)
+		night_fog_colour = Color(0.12, 0.17, 0.18)
+		night_fog = 0.0105 if Game.quality > 0 else 0.014
+		night_ambient = Color(0.42, 0.5, 0.54)
+		night_moon_colour = Color(0.82, 0.9, 1.0)
+		night_moon = 0.85
 	if map_id == "fontanova":
 		var atmosphere := MistAtmosphere.new()
 		atmosphere.name = "FontaAura"

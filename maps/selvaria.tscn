@@ -1,0 +1,1156 @@
+[gd_scene load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_root.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/map/map_level.gd" id="level"]
+[ext_resource type="Script" path="res://scripts/map/map_hill.gd" id="hill"]
+[ext_resource type="Script" path="res://scripts/map/map_road.gd" id="road"]
+[ext_resource type="Script" path="res://scripts/map/map_fonta.gd" id="fonta"]
+[ext_resource type="Script" path="res://scripts/map/map_selva.gd" id="selva"]
+[ext_resource type="Script" path="res://scripts/map/map_spot.gd" id="spot"]
+[ext_resource type="Script" path="res://scripts/map/map_house.gd" id="house"]
+[ext_resource type="Script" path="res://scripts/map/map_tower.gd" id="tower"]
+[ext_resource type="Script" path="res://scripts/map/map_wall.gd" id="wall"]
+[ext_resource type="Script" path="res://scripts/map/map_thing.gd" id="thing"]
+
+[sub_resource type="Curve3D" id="Curve_1"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 4, 0, 104, 0, 0, 0, 0, 0, 0, 2, 0, 80, 0, 0, 0, 0, 0, 0, -2, 0, 54, 0, 0, 0, 0, 0, 0, 0, 0, 26),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve_2"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 0, -10, 0, 0, 0, 0, 0, 0, -38, 0, -22, 0, 0, 0, 0, 0, 0, -56, 0, -30),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_3"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 8, 0, -20, 0, 0, 0, 0, 0, 0, 20, 0, -40, 0, 0, 0, 0, 0, 0, 34, 0, -60, 0, 0, 0, 0, 0, 0, 48, 0, -76),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve_4"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 2),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_5"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 0, 18, 0, 0, 0, 0, 0, 0, -48, 0, 36, 0, 0, 0, 0, 0, 0, -76, 0, 52),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_6"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 18, 0, 20, 0, 0, 0, 0, 0, 0, 40, 0, 46, 0, 0, 0, 0, 0, 0, 60, 0, 70),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_7"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -74, 0, -74, 0, 0, 0, 0, 0, 0, -50, 0, -86, 0, 0, 0, 0, 0, 0, -30, 0, -82),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_8"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -22, 0, -82, 0, 0, 0, 0, 0, 0, 0, 0, -94, 0, 0, 0, 0, 0, 0, 20, 0, -98, 0, 0, 0, 0, 0, 0, 42, 0, -90),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve_9"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -80, 0, 46, 0, 0, 0, 0, 0, 0, -102, 0, 18, 0, 0, 0, 0, 0, 0, -96, 0, -12, 0, 0, 0, 0, 0, 0, -74, 0, -32),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve_10"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 52, 0, 90, 0, 0, 0, 0, 0, 0, 30, 0, 102, 0, 0, 0, 0, 0, 0, 10, 0, 104),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_11"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 76, 0, 8, 0, 0, 0, 0, 0, 0, 84, 0, 36, 0, 0, 0, 0, 0, 0, 74, 0, 66),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_12"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 98, 0, -14, 0, 0, 0, 0, 0, 0, 84, 0, -46, 0, 0, 0, 0, 0, 0, 62, 0, -76),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_13"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -26, 12.6, -84, 0, 0, 0, 0, 0, 0, -26, 7, -99),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="Selvaria" type="Node3D"]
+script = ExtResource("root")
+play_half = 170.0
+land_half = 176
+forest_wall = false
+grass = 1.1
+roughness = 3.2
+calm_radius = 40.0
+look = "selvaria"
+
+[node name="Land" type="Node3D" parent="."]
+
+[node name="Isle" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("fonta")
+kind = "isle"
+size = 140
+wide = 0.04
+shore = PackedFloat32Array(134.0, 128.0, 140.0, 146.0, 140.0, 128.0, 116.0, 128.0, 140.0, 144.0, 138.0, 142.0, 146.0, 140.0, 134.0, 142.0, 150.0, 146.0, 140.0, 144.0, 150.0, 146.0, 140.0, 138.0)
+on_ground = false
+
+[node name="Rise" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -30)
+script = ExtResource("hill")
+height = 9
+radius = 70
+
+[node name="Rise2" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, -88)
+script = ExtResource("hill")
+height = 9
+radius = 26
+
+[node name="Rise3" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -104)
+script = ExtResource("hill")
+height = 8
+radius = 22
+
+[node name="Rise4" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -20)
+script = ExtResource("hill")
+height = 5
+radius = 26
+
+[node name="Rise5" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 0, -40)
+script = ExtResource("hill")
+height = 5
+radius = 24
+
+[node name="Rise6" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 30)
+script = ExtResource("hill")
+height = 3
+radius = 30
+
+[node name="Rise7" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 40)
+script = ExtResource("hill")
+height = 3.5
+radius = 26
+
+[node name="Rise8" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, -84)
+script = ExtResource("hill")
+height = 6
+radius = 20
+
+[node name="Rise9" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 0, -6)
+script = ExtResource("hill")
+height = 8
+radius = 16
+
+[node name="Rise10" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -116)
+script = ExtResource("hill")
+height = 9
+radius = 22
+
+[node name="Rise11" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -122)
+script = ExtResource("hill")
+height = 6
+radius = 16
+
+[node name="HermitsCrag" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 17, 86)
+script = ExtResource("fonta")
+kind = "mesa"
+size = 13
+wide = 5
+stretch = 1.3
+on_ground = false
+
+[node name="SeaCrag" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 12, 66)
+script = ExtResource("fonta")
+kind = "mesa"
+size = 9
+wide = 4
+on_ground = false
+
+[node name="HeartGlade" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 2)
+script = ExtResource("level")
+size = Vector2(46, 46)
+blend = 10
+
+[node name="Lake" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, 7, -56)
+script = ExtResource("selva")
+kind = "lake"
+size = 36
+wide = 0.35
+on_ground = false
+
+[node name="Stream" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("selva")
+kind = "stream"
+wide = 3.2
+on_ground = false
+course = PackedVector3Array(-56, 6.91, -53.5, -46, 6.88, -50, -26, 6.85, -46, -4, 6.8, -42, 16, 6.7, -39, 40, 6.6, -30, 60, 6.4, -22, 74, 6.2, -14, 82, 6, -10, 88, 2, -5, 100, 1, 4, 120, 0.2, 18, 146, -0.9, 26)
+
+[node name="Paths" type="Node3D" parent="."]
+
+[node name="LandingTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_1")
+width = 2.6
+
+[node name="LakeTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_2")
+width = 2.6
+
+[node name="TowerTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_3")
+width = 2.6
+
+[node name="GorgeTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_4")
+width = 2.6
+
+[node name="CharcoalTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_5")
+width = 2.6
+
+[node name="HermitTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_6")
+width = 2.6
+
+[node name="HallTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_7")
+width = 2.6
+
+[node name="NorthTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_8")
+width = 2.6
+
+[node name="WestTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_9")
+width = 2.6
+
+[node name="ShoreTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_10")
+width = 2.6
+
+[node name="EastTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_11")
+width = 2.6
+
+[node name="BeechTrail" type="Path3D" parent="Paths"]
+script = ExtResource("road")
+curve = SubResource("Curve_12")
+width = 2.6
+
+[node name="Landing" type="Node3D" parent="."]
+
+[node name="Ship" type="Node3D" parent="Landing"]
+transform = Transform3D(-0.99756, 0, -0.06976, 0, 1, 0, 0.06976, 0, -0.99756, 14, 0, 118)
+script = ExtResource("fonta")
+kind = "sailboat"
+size = 26
+
+[node name="ShoreCrates" type="Node3D" parent="Landing"]
+transform = Transform3D(0.96593, 0, -0.25882, 0, 1, 0, 0.25882, 0, 0.96593, -4, 0, 102)
+script = ExtResource("fonta")
+kind = "shore_crates"
+
+[node name="ShoreCrates2" type="Node3D" parent="Landing"]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 14, 0, 100)
+script = ExtResource("fonta")
+kind = "shore_crates"
+
+[node name="Start" type="Node3D" parent="Landing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 98)
+script = ExtResource("spot")
+kind = "start"
+
+[node name="Start2" type="Node3D" parent="Landing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 96)
+script = ExtResource("spot")
+kind = "start"
+
+[node name="Start3" type="Node3D" parent="Landing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 94)
+script = ExtResource("spot")
+kind = "start"
+
+[node name="Start4" type="Node3D" parent="Landing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 94)
+script = ExtResource("spot")
+kind = "start"
+
+[node name="HeartOak" type="Node3D" parent="."]
+
+[node name="TheHeartOak" type="Node3D" parent="HeartOak"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+script = ExtResource("selva")
+kind = "heart_oak"
+size = 26
+
+[node name="HeartGladeOpen" type="Node3D" parent="HeartOak"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+script = ExtResource("selva")
+kind = "glade"
+size = 44
+
+[node name="Lodges" type="Node3D" parent="."]
+
+[node name="Boathouse" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -36)
+script = ExtResource("house")
+width = 9
+depth = 7
+height = 3.2
+walls = Color(0.42, 0.2, 0.13, 1)
+roof = Color(0.27, 0.2, 0.2, 1)
+south = "door:0"
+north = "door:0:2.4:2.4"
+east = "window:0"
+
+[node name="BoathouseHearth" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -28)
+script = ExtResource("selva")
+kind = "sanctuary"
+lodge = 0
+title = "Lakeside Boathouse"
+
+[node name="RuinedTower" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, -92)
+script = ExtResource("tower")
+radius = 3.8
+height = 13
+
+[node name="TowerWall" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -86)
+script = ExtResource("wall")
+length = 10
+height = 2.6
+merlons = false
+openings = "door:0.5:2.6:2.4"
+
+[node name="TowerWall2" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0, -86)
+script = ExtResource("wall")
+length = 6
+height = 2.6
+merlons = false
+openings = ""
+
+[node name="TowerWall3" type="Node3D" parent="Lodges"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 44, 0, -94)
+script = ExtResource("wall")
+length = 8
+height = 2.6
+merlons = false
+openings = ""
+
+[node name="TowerHearth" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, -80)
+script = ExtResource("selva")
+kind = "sanctuary"
+lodge = 1
+title = "Ruined Tower"
+
+[node name="GorgeLodge" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, 70, 0, 4)
+script = ExtResource("house")
+width = 10
+depth = 7
+height = 3.2
+walls = Color(0.42, 0.2, 0.13, 1)
+roof = Color(0.27, 0.2, 0.2, 1)
+west = "door:0"
+north = "window:-2, window:2"
+
+[node name="GorgeHearth" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 0, 0)
+script = ExtResource("selva")
+kind = "sanctuary"
+lodge = 2
+title = "Gorge Lodge"
+
+[node name="FallenTreeBridge" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.79968, 0, -0.60042, 0, 1, 0, 0.60042, 0, 0.79968, 93, 0, -1)
+script = ExtResource("fonta")
+kind = "rope_bridge"
+size = 22
+on_ground = false
+
+[node name="BridgeLanding" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.79968, 0, -0.60042, 0, 1, 0, 0.60042, 0, 0.79968, 87.6, 11, 6.2)
+script = ExtResource("level")
+size = Vector2(7, 7)
+blend = 3
+on_ground = false
+
+[node name="BridgeLanding2" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.79968, 0, -0.60042, 0, 1, 0, 0.60042, 0, 0.79968, 98.5, 11, -8.4)
+script = ExtResource("level")
+size = Vector2(7, 7)
+blend = 3
+on_ground = false
+
+[node name="BurnersHut" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, -98, 0, 50)
+script = ExtResource("house")
+width = 6
+depth = 5
+height = 2.8
+walls = Color(0.42, 0.2, 0.13, 1)
+roof = Color(0.52, 0.42, 0.22, 1)
+east = "door:0"
+
+[node name="CharcoalHearth" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86, 0, 60)
+script = ExtResource("selva")
+kind = "sanctuary"
+lodge = 3
+title = "Charcoal Burners' Clearing"
+
+[node name="LogPile" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, -80, 0, 52)
+script = ExtResource("thing")
+kind = "log_pile"
+
+[node name="LogPile2" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.17365, 0, -0.98481, 0, 1, 0, 0.98481, 0, 0.17365, -94, 0, 64)
+script = ExtResource("thing")
+kind = "log_pile"
+
+[node name="LogPile3" type="Node3D" parent="Lodges"]
+transform = Transform3D(-0.76604, 0, -0.64279, 0, 1, 0, 0.64279, 0, -0.76604, -82, 0, 68)
+script = ExtResource("thing")
+kind = "log_pile"
+
+[node name="Stump" type="Node3D" parent="Lodges"]
+transform = Transform3D(-0.43837, 0, 0.89879, 0, 1, 0, -0.89879, 0, -0.43837, -76, 0, 60)
+script = ExtResource("thing")
+kind = "stump"
+
+[node name="Stump2" type="Node3D" parent="Lodges"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -90, 0, 72)
+script = ExtResource("thing")
+kind = "stump"
+
+[node name="Stump3" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.93969, -100, 0, 62)
+script = ExtResource("thing")
+kind = "stump"
+
+[node name="Stump4" type="Node3D" parent="Lodges"]
+transform = Transform3D(-0.74314, 0, 0.66913, 0, 1, 0, -0.66913, 0, -0.74314, -78, 0, 44)
+script = ExtResource("thing")
+kind = "stump"
+
+[node name="Stump5" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.91355, 0, -0.40674, 0, 1, 0, 0.40674, 0, 0.91355, -96, 0, 42)
+script = ExtResource("thing")
+kind = "stump"
+
+[node name="Stump6" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.30902, 0, 0.95106, 0, 1, 0, -0.95106, 0, 0.30902, -72, 0, 66)
+script = ExtResource("thing")
+kind = "stump"
+
+[node name="Hermitage" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, 56, 0, 72)
+script = ExtResource("house")
+width = 6
+depth = 5
+height = 2.8
+walls = Color(0.4, 0.4, 0.42, 1)
+roof = Color(0.27, 0.2, 0.2, 1)
+south = "door:0"
+
+[node name="HermitHearth" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, 64)
+script = ExtResource("selva")
+kind = "sanctuary"
+lodge = 4
+title = "Hermit's Cave"
+
+[node name="TrophyHall" type="Node3D" parent="."]
+
+[node name="HallFloor" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 7, -106)
+script = ExtResource("level")
+size = Vector2(22, 16)
+blend = 2.5
+on_ground = false
+
+[node name="HallWall" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 7, -114.5)
+script = ExtResource("wall")
+length = 23
+height = 5.2
+merlons = false
+openings = ""
+on_ground = false
+
+[node name="HallWall2" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39.5, 7, -106)
+script = ExtResource("wall")
+length = 17
+height = 5.2
+merlons = false
+openings = ""
+on_ground = false
+
+[node name="HallWall3" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.5, 7, -106)
+script = ExtResource("wall")
+length = 17
+height = 5.2
+merlons = false
+openings = ""
+on_ground = false
+
+[node name="HallWall4" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 7, -97.5)
+script = ExtResource("wall")
+length = 11
+height = 5.2
+merlons = false
+openings = ""
+on_ground = false
+
+[node name="HallWall5" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 7, -97.5)
+script = ExtResource("wall")
+length = 7
+height = 5.2
+merlons = false
+openings = ""
+on_ground = false
+
+[node name="HallWay" type="Path3D" parent="TrophyHall"]
+script = ExtResource("road")
+curve = SubResource("Curve_13")
+width = 4
+cut = true
+draw = false
+cut_blend = 2
+
+[node name="HallOpen" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -106)
+script = ExtResource("selva")
+kind = "clearing"
+size = 28
+
+[node name="HallWayOpen" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, -90)
+script = ExtResource("selva")
+kind = "clearing"
+size = 8
+
+[node name="Thickets" type="Node3D" parent="."]
+
+[node name="Thicket" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 92.6)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9
+
+[node name="Thicket2" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 0, 65.7)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket3" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 39.5)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket4" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.6, 0, -22.7)
+script = ExtResource("selva")
+kind = "thicket"
+size = 10
+
+[node name="Thicket5" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.6, 0, -20.1)
+script = ExtResource("selva")
+kind = "thicket"
+size = 7
+
+[node name="Thicket6" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.4, 0, -26.1)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9
+
+[node name="Thicket7" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -54.9)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket8" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.3, 0, -63.4)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket9" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, -8)
+script = ExtResource("selva")
+kind = "thicket"
+size = 10
+
+[node name="Thicket10" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.3, 0, 7.5)
+script = ExtResource("selva")
+kind = "thicket"
+size = 7
+
+[node name="Thicket11" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.9, 0, 33.3)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9
+
+[node name="Thicket12" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.2, 0, 36.6)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket13" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.3, 0, 28.5)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket14" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.9, 0, -85.8)
+script = ExtResource("selva")
+kind = "thicket"
+size = 7
+
+[node name="Thicket15" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.5, 0, -76.6)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9
+
+[node name="Thicket16" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, -89.1)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket17" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.7, 0, -101.5)
+script = ExtResource("selva")
+kind = "thicket"
+size = 10
+
+[node name="Thicket18" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.9, 0, 28)
+script = ExtResource("selva")
+kind = "thicket"
+size = 7
+
+[node name="Thicket19" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -106.4, 0, 1.5)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9
+
+[node name="Thicket20" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -79.3, 0, -15.7)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket21" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.4, 0, 102.1)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket22" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.2, 0, 20.2)
+script = ExtResource("selva")
+kind = "thicket"
+size = 7
+
+[node name="Thicket23" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.9, 0, 48.6)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9
+
+[node name="Thicket24" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.2, 0, -26.6)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket25" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.6, 0, -65.1)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket26" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -118)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9.5
+
+[node name="Thicket27" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 0, -94)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9.5
+
+[node name="Thicket28" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -64)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket29" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -64)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket30" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -67)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket31" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -93, 0, -43)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket32" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 0, -43)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket33" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -117, 0, -19)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket34" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 116, 0, -19)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket35" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 11)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9.5
+
+[node name="Thicket36" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -67, 0, 14)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket37" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 0, 11)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9.5
+
+[node name="Thicket38" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, 11)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9.5
+
+[node name="Thicket39" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 35)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9.5
+
+[node name="Thicket40" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0, 38)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket41" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0, 32)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket42" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -73, 0, 65)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket43" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 0, 62)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket44" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 59)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9.5
+
+[node name="Thicket45" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 62)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket46" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 0, 65)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket47" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65, 0, 86)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket48" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, 92)
+script = ExtResource("selva")
+kind = "thicket"
+size = 9.5
+
+[node name="Thicket49" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 86)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket50" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0, 89)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket51" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83, 0, 86)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket52" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47, 0, 113)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
+
+[node name="Thicket53" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 110)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Archipelago" type="Node3D" parent="."]
+
+[node name="HorizonIsle" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, -0.34202, -250, 0, -60)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 70
+on_ground = false
+
+[node name="HorizonIsle2" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, -0.76604, 220, 0, -170)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 80
+on_ground = false
+
+[node name="HorizonIsle3" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, -0.98481, 170, 0, 220)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 55
+on_ground = false
+
+[node name="HorizonIsle4" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, -0.86603, -210, 0, 190)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 50
+on_ground = false
+
+[node name="HorizonIsle5" type="Node3D" parent="Archipelago"]
+transform = Transform3D(0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, 0.76604, -40, 0, -260)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 90
+on_ground = false
+
+[node name="SeaStack" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, -0.98481, 130, 0, -70)
+script = ExtResource("fonta")
+kind = "sea_stack"
+size = 12
+on_ground = false
+
+[node name="SeaStack2" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, -0.5, -120, 0, -80)
+script = ExtResource("fonta")
+kind = "sea_stack"
+size = 10
+on_ground = false
+
+[node name="SeaStack3" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, -0.98481, -130, 0, 70)
+script = ExtResource("fonta")
+kind = "sea_stack"
+size = 9
+on_ground = false
+
+[node name="SeaStack4" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.27564, 0, -0.96126, 0, 1, 0, 0.96126, 0, -0.27564, 118, 0, 74)
+script = ExtResource("fonta")
+kind = "sea_stack"
+size = 11
+on_ground = false
+
+[node name="Loot" type="Node3D" parent="."]
+
+[node name="Loot2" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56, 0, -24)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot3" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, 0, -30)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot4" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, -76)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot5" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -84)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot6" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0, -4)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot7" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 0, 10)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot8" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -82, 0, 54)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot9" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -92, 0, 66)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot10" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0, 82)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot11" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 0, 72)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot12" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -108)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot13" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, -102)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot14" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 18)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot15" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -16)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot16" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 92)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot17" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, 0)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot18" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88, 0, 40)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot19" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -96)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Poi" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 40)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi2" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, 0)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi3" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, -40)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi4" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, -70)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi5" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 70)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi6" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, 20)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi7" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -60)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi8" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 60)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Places" type="Node3D" parent="."]
+
+[node name="Place" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 104)
+script = ExtResource("spot")
+kind = "place"
+text = "The Landing"
+
+[node name="Place2" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+script = ExtResource("spot")
+kind = "place"
+text = "The Heart Oak"
+
+[node name="Place3" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, 0, -56)
+script = ExtResource("spot")
+kind = "place"
+text = "The Lake"
+
+[node name="Place4" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -106)
+script = ExtResource("spot")
+kind = "place"
+text = "Trophy Hall"
+
+[node name="Place5" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -30)
+script = ExtResource("spot")
+kind = "place"
+text = "The Stream"
+
+[node name="Place6" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 0, -6)
+script = ExtResource("spot")
+kind = "place"
+text = "The Falls"
+
+[node name="Flora" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("selva")
+kind = "flora"
+size = 150
+on_ground = false

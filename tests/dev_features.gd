@@ -42,6 +42,7 @@ func _ready() -> void:
 	await _vael_weapons()
 	await _port_vael()
 	await _fontanova()
+	await _selvaria()
 	await _drowned_court()
 	await _coastal_campaign()
 	await _feedback_and_numbers()
@@ -2944,6 +2945,93 @@ func _vael_weapons() -> void:
 
 ## The mutants of Fontanova: each one's tell, what lands and how to step out of it, what it leaves
 ## behind, and where the night puts them.
+## Selvaria, the next island (DEC-022, docs/SELVARIA.md), while it is being built: not offered yet, but
+## its land is whole. Every lodge, the Trophy Hall and the far side of the falls can be walked to from the
+## Landing, the lake's shore stands above its water, and the way over the gorge keeps to the fallen tree.
+func _selvaria() -> void:
+	check("selvaria" in SpawnRules.ARCHIPELAGO and not Game.MAPS.has("selvaria") and not "selvaria" in Game.VERSUS_MAPS and not "selvaria" in Game.ARCHIPELAGO_MAPS,
+		"Selvaria belongs to the Archipelago but is not offered while it is built, and never in versus")
+	var was_map := Game.night_map
+	var was_mode := Game.mode
+	Game.night_map = "selvaria"
+	Game.mode = Game.Mode.NIGHT
+	var space := SubViewport.new()
+	space.own_world_3d = true
+	add_child(space)
+	var isle := World.new()
+	space.add_child(isle)
+	isle.setup(Game.Mode.NIGHT)
+	isle.director.set_process(false)
+	for z: Zombie in isle.zombies.duplicate(): z.release()
+	var t := isle.terrain
+	check(isle.map_id == "selvaria" and not t.isle.is_empty(), "Selvaria is an island")
+	var lodges := {}
+	for s: Dictionary in isle.sanctuary_spots:
+		lodges[int(s["lodge"])] = str(s["name"])
+	check(lodges.size() == 5 and lodges.values().all(func(n: String) -> bool: return n != ""), "five hunting lodges, each named: %s" % ", ".join(lodges.values()))
+	check(isle.thickets.size() >= 40, "thickets to hide in all over the island (%d)" % isle.thickets.size())
+	# The lake: its shore everywhere above its water, so no sheet of water hangs past the bank.
+	var lake: MapSelva = null
+	var stream: MapSelva = null
+	var scene: Node = (load("res://maps/selvaria.tscn") as PackedScene).instantiate()
+	for p: Node in scene.find_children("*", "Node3D", true, false):
+		if p is MapSelva and (p as MapSelva).kind in ["lake", "stream"]:
+			if (p as MapSelva).kind == "lake": lake = p
+			else: stream = p
+	var dry := true
+	for k in 24:
+		var at := Vector2(lake.position.x, lake.position.z) + Vector2.from_angle(TAU * k / 24.0) * (lake.size * 0.5 + 0.3)
+		# Where the stream leaves the lake, the water runs on into its bed and its cut banks.
+		var by_stream := false
+		for i in stream.course.size() - 1:
+			var s0 := Vector2(stream.course[i].x, stream.course[i].z)
+			var s1 := Vector2(stream.course[i + 1].x, stream.course[i + 1].z)
+			by_stream = by_stream or Geometry2D.get_closest_point_to_segment(at, s0, s1).distance_to(at) < stream.wide * 0.5 + 0.4 + MapSelva.STREAM_BANK
+		dry = dry and (t.height(at.x, at.y) > lake.position.y + lake.wide or by_stream)
+	check(dry, "the lake's shore stands above its water all the way round, but for the stream's outflow")
+	scene.free()
+	var landing := Vector3(4, 0, 96)
+	var goals: Array = []
+	for s: Dictionary in isle.sanctuary_spots:
+		goals.append([s["at"], s["name"]])
+	goals.append([Vector3(-28, 0, -108), "the Trophy Hall's floor"])
+	goals.append([Vector3(100, 0, -18), "the far side of the falls"])
+	for g: Array in goals:
+		var way := isle.grid.path(landing, g[0])
+		check(way.size() > 1 and Vector2(way[-1].x - g[0].x, way[-1].z - g[0].z).length() < 4.0, "a way on foot from the Landing to %s" % g[1])
+	# The gorge: one fallen tree across it, and a way over it that keeps to the tree.
+	check(t.bridges().size() == 1, "one fallen tree spans the gorge")
+	var deck: Dictionary = t.bridges()[0]
+	var a: Vector2 = deck["a"]
+	var along: Vector2 = deck["along"]
+	var across: Vector2 = deck["across"]
+	var mid: Vector2 = a + along * float(deck["length"]) * 0.5
+	check(t.deck_y(deck, 0.5) > t.ground_height(mid.x, mid.y) + 5.0, "high over the stream (%.1f m)" % (t.deck_y(deck, 0.5) - t.ground_height(mid.x, mid.y)))
+	var beside := mid + across * (float(deck["half"]) + 1.5)
+	check(isle.grid.astar.is_point_solid(isle.grid.to_cell(Vector3(beside.x, 0, beside.y))) and not isle.grid.astar.is_point_solid(isle.grid.to_cell(Vector3(mid.x, 0, mid.y))),
+		"the air beside the tree is shut to paths, the tree itself open")
+	var over := isle.grid.path(Vector3(80, 0, 10), Vector3(100, 0, -18))
+	var keeps := over.size() > 1
+	for p: Vector3 in over:
+		var q := Vector2(p.x, p.z) - a
+		var run := q.dot(along)
+		# Over the drop it keeps to the planks; on the level landings at its ends it may come at them aslant.
+		if run > 0.0 and run < float(deck["length"]) and t.ground_height(p.x, p.z) < t.deck_y(deck, run / float(deck["length"])) - PathGrid.DECK_DROP:
+			keeps = keeps and absf(q.dot(across)) < float(deck["half"])
+	check(keeps, "the way over the falls keeps to the fallen tree")
+	var you := isle.player
+	you.set_physics_process(false)
+	await frames(3)
+	var south: Vector2 = deck["b"] - along * 1.5
+	var north: Vector2 = a + along * 1.5
+	await _walk_surface(you, Vector3(south.x, isle.ground_at(Vector3(south.x, 0, south.y)), south.y), Vector3(north.x, t.deck_y(deck, 0.1), north.y), "you can walk over the fallen tree")
+	await _walk_surface(you, Vector3(-26, isle.ground_at(Vector3(-26, 0, -84)), -84), Vector3(-26, isle.ground_at(Vector3(-26, 0, -101)), -101), "you can walk down into the Trophy Hall")
+	space.queue_free()
+	Game.night_map = was_map
+	Game.mode = was_mode
+	await frames(2)
+
+
 ## Fontanova's land: high ground you can reach, a Ravine that kills, nothing floating, a full island.
 func _fonta_land(isle: World) -> void:
 	var t := isle.terrain

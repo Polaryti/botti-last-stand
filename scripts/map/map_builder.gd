@@ -203,8 +203,9 @@ func flush() -> void:
 		list.assign(_trees[key])
 		var source := key.get_slice("|", 0)
 		# "proc:<kind>" are trees drawn by code (MesenllaBuilder.tree_mesh), the rest come from files.
-		# "flora:<kind>" are Fontanova's, drawn by code and moving in the wind (FontaFlora).
-		var tree_mesh: Mesh = MesenllaBuilder.tree_mesh(source.substr(5)) if source.begins_with("proc:") else FontaFlora.tree_mesh(source.substr(6)) if source.begins_with("flora:") else Models.merged(source)
+		# "flora:<kind>" are Fontanova's, drawn by code and moving in the wind (FontaFlora), and
+		# "selva:<kind>" Selvaria's forest (SelvaFlora).
+		var tree_mesh: Mesh = MesenllaBuilder.tree_mesh(source.substr(5)) if source.begins_with("proc:") else FontaFlora.tree_mesh(source.substr(6)) if source.begins_with("flora:") else SelvaFlora.tree_mesh(source.substr(6)) if source.begins_with("selva:") else Models.merged(source)
 		w.add_child(Models.scatter(tree_mesh, list))
 	_trees.clear()
 	for key: Vector2i in _cells:
@@ -248,6 +249,10 @@ func ground() -> void:
 	elif look == "thalys":
 		mat.set_shader_parameter("tint", Vector3(1.13, 1.13, 0.87))
 		mat.set_shader_parameter("dirt", Vector3(0.61, 0.44, 0.29))
+	elif look == "selvaria":
+		# Old forest floor: deep green moss and grass, dark leaf-mould earth.
+		mat.set_shader_parameter("tint", Vector3(0.86, 1.02, 0.84))
+		mat.set_shader_parameter("dirt", Vector3(0.22, 0.17, 0.12))
 	elif look == "fontanova":
 		# Dry Mediterranean ground: golden-green grass burnt by the summer, and red-ochre earth.
 		mat.set_shader_parameter("tint", Vector3(1.08, 1.0, 0.86))

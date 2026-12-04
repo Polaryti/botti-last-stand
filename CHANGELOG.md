@@ -6,6 +6,7 @@
 - Ranger, Bandit and Plague Doctor add arrow bundles to the match. Ranged potions and ammo stay on the ground for teammates who can use them.
 - Thief Imps fetch usable supplies and leave ordinary food for wounded players.
 - Gunner shots carry arrow potion effects. Breach Round replaces Grapeshot with a stronger fourth shot that pierces two extra enemies.
+- Bots and enemies cross Fontanova's rope bridges along the middle of the planks.
 
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 

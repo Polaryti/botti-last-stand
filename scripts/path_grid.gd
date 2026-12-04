@@ -63,6 +63,53 @@ func block_turned(t: Transform3D, box: Vector3, solid := true) -> void:
 				astar.set_point_solid(Vector2i(x, y), solid)
 
 
+## Lower than this beside a deck, the land is a drop off it: more than anyone can step back up.
+const DECK_DROP := 0.5
+## How far before each end of a deck the ground has to be level with it.
+const APPROACH := 3.0
+## How far inside a deck's edge a way across it keeps: about a body's width.
+const KEEP_IN := 0.35
+
+
+## Beside a bridge over a drop: the land is laid level with the deck a little wider than its planks, so
+## that nothing standing by it reads the bottom of the drop (Terrain._lay_deck), but anyone who walks
+## there falls. Closed wherever the land itself lies far below the deck, so a way across keeps to the
+## planks. Over Fontanova's Ravine those cells are the chasm and already closed; over Selvaria's gorge
+## they are not.
+func block_off_decks(t: Terrain) -> int:
+	if not t.ledge_bridges():
+		return 0
+	var closed := 0
+	for b: Dictionary in t.bridges():
+		var bounds := Rect2(b["bounds"])
+		var lo := to_cell(Vector3(bounds.position.x, 0, bounds.position.y))
+		var hi := to_cell(Vector3(bounds.end.x, 0, bounds.end.y))
+		var a: Vector2 = b["a"]
+		var along: Vector2 = b["along"]
+		var across: Vector2 = b["across"]
+		var length: float = b["length"]
+		var half: float = b["half"]
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var middle := to_world(Vector2i(x, y))
+				var at := Vector2(middle.x, middle.z) - a
+				var run := at.dot(along)
+				var side := absf(at.dot(across))
+				# Its sides, and the ground just before each end: a way onto a deck has to arrive level with it.
+				# A way along it keeps to its middle: one at the planks' edge walks a body off them.
+				if run < -APPROACH or run > length + APPROACH or (run >= 0.0 and run <= length and side < half - KEEP_IN):
+					continue
+				# The lowest ground anywhere under the cell, not just at its middle: a body standing there
+				# is wider than a point, and a bank falls away within a metre.
+				var low := t.ground_height(middle.x, middle.z)
+				for o: Vector2 in [Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6)]:
+					low = minf(low, t.ground_height(middle.x + o.x, middle.z + o.y))
+				if low < t.deck_y(b, clampf(run / length, 0.0, 1.0)) - DECK_DROP and not astar.is_point_solid(Vector2i(x, y)):
+					astar.set_point_solid(Vector2i(x, y), true)
+					closed += 1
+	return closed
+
+
 ## Ground too steep to walk up (rising more than `rise` metres a metre between neighbouring points of
 ## the land): closed, so nothing plans a way up a sea wall's slope or a breakwater's tumbled side it
 ## could never climb, and goes round by the stairs instead. On the coastal maps (Port Vael, the

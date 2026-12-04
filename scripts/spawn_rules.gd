@@ -19,7 +19,7 @@ static func is_vael(data: Dictionary) -> bool:
 	return not maps.is_empty() and maps.all(func(m: String) -> bool: return m in VAEL)
 
 ## The islands of the Archipelagos of the Forgotten Gods.
-const ARCHIPELAGO := ["fontanova", "thalys"]
+const ARCHIPELAGO := ["fontanova", "thalys", "selvaria"]
 
 static func is_archipelago(data: Dictionary) -> bool:
 	var maps: Array = data.get("maps", [])

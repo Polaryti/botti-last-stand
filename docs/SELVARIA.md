@@ -148,6 +148,19 @@ The Ascendant's first ally-support profession. It is earned by winning a night o
 
 All vs All and Teams excluded: yes. Map weapons: yes. Profession: earned by winning as the Ascendant. Trophy Hall: an in-match reward (see The island).
 
+## Progress
+
+**Step 1, the map blockout: done (4 Dec 2026).** `tools/make_selvaria_map.py` writes `maps/selvaria.tscn`. `MapSelva` draws the stream, lake, thickets, lodge hearths, Heart Oak, glade and clearings, and `SelvaFlora` draws the forest. The map loads only through `Game.night_map = "selvaria"` or the editor; no menu offers it. Every lodge, the Heart Oak, the Trophy Hall and both sides of the falls are reached on foot, by a body and a bot, and wading the stream works anywhere (features `_selvaria`, LL-029). Stand-ins for the art pass (step 8):
+- the lodges are a plain house, tower, walls and huts;
+- the Hermit's Cave is a stone hut by its crag;
+- the Heart Oak is a giant oak, not yet hollow;
+- the gorge's walls and the levelled ground use Fontanova's limestone cliff faces (`FontaBuilder.cliff_faces`), not a mossy northern rock;
+- the falls are a steep run of water, not yet a waterfall;
+- the far islands and sea stacks are Fontanova's;
+- the music is the Village's.
+
+Hiding in thickets is not wired yet (step 2). The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
+
 ## Build order on `dev`
 
 1. Map blockout and walk test.

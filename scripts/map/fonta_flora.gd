@@ -591,7 +591,7 @@ static func zone_at(x: float, z: float) -> Dictionary:
 	return best
 
 
-static func _pick(weights: Dictionary, roll: float) -> String:
+static func pick(weights: Dictionary, roll: float) -> String:
 	var total := 0.0
 	for k: String in weights:
 		total += float(weights[k])
@@ -604,7 +604,7 @@ static func _pick(weights: Dictionary, roll: float) -> String:
 
 
 ## Whether a point is on (or within margin of) a road or path.
-static func _on_road(b: MapBuilder, p: Vector2, margin: float) -> bool:
+static func on_road(b: MapBuilder, p: Vector2, margin: float) -> bool:
 	for line: Array[Vector2] in b.w.map_roads:
 		for i in line.size() - 1:
 			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1])) < 2.2 + margin:
@@ -642,9 +642,9 @@ static func field(b: MapBuilder, radius: float, kept := {}) -> void:
 			var grove := 0.5 + 0.5 * grove_noise.get_noise_2d(x, z)
 			if roll > float(zone["grove"]) * (0.35 + grove * 1.15):
 				continue
-			if _on_road(b, Vector2(x, z), 2.5):
+			if on_road(b, Vector2(x, z), 2.5):
 				continue
-			var kind := _pick(zone["trees"], kind_roll)
+			var kind := pick(zone["trees"], kind_roll)
 			var nominal: float = NOMINAL[kind]
 			b.stand_at(Transform3D(Basis(Vector3.UP, size_roll * TAU), Vector3(x, t.height(x, z), z)))
 			if not b._plant_allowed(b.xf.origin, 1.5) or b.tree_clearings.any(func(c: Vector3) -> bool: return Vector2(x - c.x, z - c.y).length() < c.z):
@@ -672,14 +672,14 @@ static func field(b: MapBuilder, radius: float, kept := {}) -> void:
 			var count := int(lush * 7.0 + r.randf())
 			# One kind holds each drift; a second kind mixes in at its edges.
 			var drift := 0.5 + 0.5 * drift_noise.get_noise_2d(cx, cz)
-			var main := _pick(zone["herbs"], drift)
-			var other := _pick(zone["herbs"], fposmod(drift + 0.37, 1.0))
+			var main := pick(zone["herbs"], drift)
+			var other := pick(zone["herbs"], fposmod(drift + 0.37, 1.0))
 			b.stand_at(Transform3D(Basis.IDENTITY, Vector3(cx, t.height(cx, cz), cz)))
 			var l := herb_cell(b)
 			for k in count:
 				var x := cx + r.randf_range(-HERB_CELL * 0.5, HERB_CELL * 0.5)
 				var z := cz + r.randf_range(-HERB_CELL * 0.5, HERB_CELL * 0.5)
-				if not _plantable(t, x, z, 0.8) or _on_road(b, Vector2(x, z), 0.2) or not b._plant_allowed(Vector3(x, 0, z), 0.3):
+				if not _plantable(t, x, z, 0.8) or on_road(b, Vector2(x, z), 0.2) or not b._plant_allowed(Vector3(x, 0, z), 0.3):
 					continue
 				var at := Vector3(x, t.height(x, z) - 0.04, z)
 				herb(l, main if r.randf() < 0.75 else other, at, r)
@@ -710,7 +710,8 @@ static func _carpet_patch(b: MapBuilder, mm: MultiMesh, centre: Vector3) -> void
 	node.position = centre
 
 
-static func carpet(b: MapBuilder, radius: float) -> void:
+## dryness, if given, says how dry the grass is at (x, z), 0 to 1: another island's own palette.
+static func carpet(b: MapBuilder, radius: float, dryness := Callable()) -> void:
 	var t := b.terrain
 	var r := RandomNumberGenerator.new()
 	r.seed = 828282
@@ -760,24 +761,28 @@ static func carpet(b: MapBuilder, radius: float) -> void:
 					continue
 				if not _plantable(t, x, z, 0.75):
 					continue
-				var on_road := false # or anything else that keeps it bare
+				var kept_bare := false # on a road, in a clearing or in a building
 				for c in near_clearings:
 					if Vector2(x - c.x, z - c.y).length() < c.z + 0.2:
-						on_road = true
+						kept_bare = true
 						break
 				for room in near_rooms:
 					var local: Vector3 = (room["inverse"] as Transform3D) * Vector3(x, 0, z)
 					var half: Vector2 = room["half"]
 					if absf(local.x) < half.x + 0.2 and absf(local.z) < half.y + 0.2:
-						on_road = true
+						kept_bare = true
 				for seg in near_roads:
 					if Vector2(x, z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(x, z), seg[0], seg[1])) < 2.2:
-						on_road = true
+						kept_bare = true
 						break
-				if on_road:
+				if kept_bare:
 					continue
-				var zone := zone_at(x, z)
-				var dry: float = {"ridge": 0.75, "crags": 0.8, "rim": 0.6, "acropolis": 0.6, "landing": 0.7, "wood": 0.05, "terraces": 0.25, "upper": 0.4, "east": 0.35}.get(zone["name"], 0.4)
+				var dry: float
+				if dryness.is_valid():
+					dry = float(dryness.call(x, z))
+				else:
+					var zone := zone_at(x, z)
+					dry = {"ridge": 0.75, "crags": 0.8, "rim": 0.6, "acropolis": 0.6, "landing": 0.7, "wood": 0.05, "terraces": 0.25, "upper": 0.4, "east": 0.35}.get(zone["name"], 0.4)
 				dry = clampf(dry + wet.get_noise_2d(x, z) * 0.45, 0.0, 1.0)
 				var col := GREEN_GRASS.lerp(DRY_GRASS, dry).darkened(r.randf_range(0.0, 0.22))
 				var basis := Basis(Vector3.UP, turn).scaled(Vector3(tall, tall * r.randf_range(0.8, 1.2), tall))
@@ -991,7 +996,7 @@ static func _terrace_faces(b: MapBuilder) -> void:
 				var h := t.height(x, z)
 				var q := h / step
 				var frac := q - floorf(q)
-				if frac < 0.7 or frac > 0.86 or t.slope(x, z) < 0.25 or _on_road(b, Vector2(x, z), 0.3):
+				if frac < 0.7 or frac > 0.86 or t.slope(x, z) < 0.25 or on_road(b, Vector2(x, z), 0.3):
 					continue
 				var gx := t.height(x + 0.5, z) - t.height(x - 0.5, z)
 				var gz := t.height(x, z + 0.5) - t.height(x, z - 0.5)
