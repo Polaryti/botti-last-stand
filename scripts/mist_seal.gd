@@ -15,7 +15,7 @@ const LIMIT := 40 # at once on the field: a god's rain round four of you and its
 const STING_STUN := 0.8 # how long a Lantern Jelly's sting stuns you (ZombieDefs "sting_stun")
 ## How hard a closing circle hits a stronghold's portal it lands on, for each point it does to a player.
 const PORTAL_SHARE := 1.5
-enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP } # new ones go at the end
+enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP, DRIVE } # new ones go at the end
 const FROST_FREEZE := 0.6
 const FROST_SLOW := 2.0
 const LOOKS := {
@@ -32,6 +32,7 @@ const LOOKS := {
 	Style.NET: [Color(0.85, 0.74, 0.5), Color(0.62, 0.5, 0.32)],
 	Style.WAVE: [Color(0.35, 0.8, 0.85), Color(0.75, 0.98, 1.0)],
 	Style.KRAKEN_SWEEP: [Color("64d1ae"), Color("c2ffdf")],
+	Style.DRIVE: [Color(0.86, 0.66, 0.34), Color(0.62, 0.24, 0.14)], # wicker and the hunt's ochre
 	Style.HOOK: [Color(0.7, 0.72, 0.76), Color(0.95, 0.55, 0.2)],
 	Style.LAMP: [Color(1.0, 0.7, 0.25), Color(1.0, 0.36, 0.08)],
 	Style.SLAM: [Color(0.5, 0.85, 0.75), Color(0.85, 0.4, 0.55)],
@@ -56,11 +57,11 @@ const LOOKS := {
 }
 ## What each sounds like as its circle appears, and as it closes.
 const WARN_SOUNDS := {Style.MIST: "mist_warning", Style.QUAKE: "quake_warning", Style.STORM: "storm_call", Style.FIRE: "fire_warning",
-	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain",
+	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain", Style.DRIVE: "",
 	Style.HOOK: "", Style.LAMP: "", Style.SLAM: "", Style.FLASH: "lamp_flare", Style.CROWN: "crown_toll", Style.SALT: "", Style.BRINE_BOLT: "", Style.KNELL: "", Style.INK: "",
 	Style.STINGER: "", Style.BITE: "", Style.WEB: "", Style.KICK: "", Style.DUST: "moth_flutter", Style.ELIXIR: "", Style.BASH: "", Style.SWEEP: "", Style.CHANGE: "transmute_rite", Style.NOVA: "alq_gather", Style.SHARD: ""}
 const STRIKE_SOUNDS := {Style.MIST: "mist_burst", Style.QUAKE: "earth_slam", Style.STORM: "thunder", Style.FIRE: "fire_breath",
-	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam",
+	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam", Style.DRIVE: "beater_drive",
 	Style.HOOK: "hook_catch", Style.LAMP: "lamp_smash", Style.SLAM: "kraken_slam", Style.FLASH: "lamp_blaze", Style.CROWN: "crown_fall", Style.SALT: "salt_splash", Style.BRINE_BOLT: "brine_crack", Style.KNELL: "knell_strike", Style.INK: "kraken_ink",
 	Style.STINGER: "bee_sting", Style.BITE: "wasp_bite", Style.WEB: "spider_bite", Style.KICK: "ostrich_kick", Style.DUST: "moth_dust", Style.ELIXIR: "elixir_shatter", Style.BASH: "shield_bash", Style.SWEEP: "spear_sweep", Style.CHANGE: "alq_change", Style.NOVA: "alq_nova", Style.SHARD: "alq_shard", Style.FEAST: "pelagros_crash", Style.PIPS: "pipburst_pop", Style.OVEN: "ovenback_crash", Style.PEPPER: "pepperwing_blast"}
 ## Thrown things (a net, a hook, a lamp) leave the thrower's hand for the last part of the tell.
@@ -411,6 +412,9 @@ func strike() -> void:
 			world.fx_mist(position + Vector3.UP * 0.5, radius * 0.45)
 			if _boulder:
 				_boulder.visible = false
+		Style.DRIVE:
+			world.fx_gore(position + Vector3.UP * 0.4, Color(0.55, 0.45, 0.3)) # torn leaves and bark
+			world.show_ring(position + Vector3.UP * 0.05, radius, Color(0.86, 0.66, 0.34))
 		Style.BASH:
 			world.fx_gore(position + Vector3.UP * 0.6, Color(0.62, 0.5, 0.3))
 			world.show_ring(position + Vector3.UP * 0.05, radius, Color(0.95, 0.75, 0.35))
@@ -522,6 +526,15 @@ func strike() -> void:
 				Style.ELIXIR:
 					p.poison_by_creature(ELIXIR_POISON)
 					p.slow_by_creature(ELIXIR_SLOW)
+				Style.DRIVE:
+					# Driven on ahead of the line, and out of whatever cover you were in.
+					var driven := Vector3(p.global_position.x - position.x, 0, p.global_position.z - position.z)
+					if source:
+						driven = Vector3(p.global_position.x - source.position.x, 0, p.global_position.z - source.position.z)
+					p.velocity += driven.normalized() * SelvaMind.SHOVE_KNOCK + Vector3.UP * 2.0
+					if world.selva_hunt:
+						p.cover_broken_left = maxf(p.cover_broken_left, SelvaHunt.COVER_BREAK)
+					p.say("Driven out!")
 				Style.BASH:
 					var shoved := Vector3(p.global_position.x - position.x, 0, p.global_position.z - position.z)
 					if source:

@@ -991,6 +991,28 @@ def cult_worshipper():
         + _violet_eyes(48) + poly(WAX_C, (44, 66), (50, 76), (56, 66), w=1.6))
 PLAIN.append(cult_worshipper)
 
+# Selvaria: Venadora's hunt.
+WICKER_C = ("#e8c27a", "#8a5c26"); WOOL_C = ("#cdbf9e", "#7d7056"); GOURD_C = ("#f0c464", "#9a6420")
+
+def selva_beater():
+    # A wicker mask over the whole head, woven in rounds, a crown of bare twigs, pale eye-glints; a gourd
+    # rattle held up beside it.
+    rounds = "".join(curve("#6e4a1e", 1.6, f"M{50 - w} {y} C{50 - w} {y + 4} {50 + w} {y + 4} {50 + w} {y}", ink=False)
+        for w, y in ((15, 22), (22, 30), (25, 39), (26, 48), (25, 57), (22, 66), (16, 74)))
+    ribs = "".join(curve("#6e4a1e", 1.4, f"M{50 + dx * 0.55} 16 C{50 + dx * 1.15} 34 {50 + dx * 1.15} 62 {50 + dx * 0.6} 80", ink=False)
+        for dx in (-22, -12, 0, 12, 22))
+    twigs = "".join(line("#5a4632", 2.2, (50 + dx, 20), (50 + dx * 1.7, 6), ink=True) + line("#5a4632", 1.4, (50 + dx * 1.35, 13), (50 + dx * 1.35 + (6 if dx > 0 else -6), 8), ink=False)
+        for dx in (-10, -4, 4, 10))
+    rattle = (line("#c9b28a", 3, (82, 92), (84, 62)) + ell(GOURD_C, 84, 52, 9, 12, 8, 2.2)
+        + "".join(circ("#5a3a12", 84 + dx, 50 + dy, 1.2, 0) for dx, dy in ((-3, -4), (3, -2), (-2, 3), (4, 5))))
+    return (path(WOOL_C, "M16 98 C18 82 28 76 40 74 L60 74 C72 76 82 82 84 98Z")
+        + twigs + ell(WICKER_C, 50, 48, 27, 33, 0, 2.6) + ribs + rounds
+        + ell("#141210", 41, 46, 5.2, 3.6, 0, 0) + ell("#141210", 59, 46, 5.2, 3.6, 0, 0)
+        + circ("#e6ffb0", 41, 46, 1.8, 0) + circ("#e6ffb0", 59, 46, 1.8, 0)
+        + rect("#8c2e1c", 33, 34, 34, 4, 1.5, 0) + rect("#141210", 46, 60, 8, 3, 1, 0)
+        + rattle)
+PLAIN.append(selva_beater)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

@@ -481,6 +481,8 @@ const BASTION_POOLS := {"woods_child": 26, "bear": 6, "mist_bear": 3, "eagle": 6
 	"earth_elemental": 4, "mist_elemental": 3, "storm_elemental": 3, "wyvern": 2, "war_wyvern": 1}
 
 
+## Selvaria's own creatures, so far (DEC-022: its hunt is being built one creature at a time).
+const SELVA_POOLS := {"selva_beater": 15}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -507,6 +509,8 @@ func zombie_pool_plan() -> Dictionary:
 		return road
 	if mode == Mode.NIGHT and current_map() in SpawnRules.VAEL:
 		return VAEL_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "selvaria":
+		return SELVA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() in SpawnRules.ARCHIPELAGO:
 		return FONTA_POOLS.duplicate()
 	var plan := _zombie_pools()

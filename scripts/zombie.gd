@@ -21,7 +21,8 @@ const BODY_TOP := {"magic": 2.2027} # the mage's hat does not count towards its 
 const BODY_FILES := {"woods_child": "normal_b", "fallen_revenant": "clever", # a Fallen Revenant is a Revenant's own body
 	"drowned": "normal_a", "barnacle_brute": "normal_a", # the drowned of Vael, dressed by VaelModels
 	"press_gang": "normal_b", "tide_witch": "magic", "harbourmaster": "normal_a", "lighthouse_keeper": "clever", "hollow_sovereign": "normal_a",
-	"cult_worshipper": "normal_b", "cult_priest": "normal_a", "cult_guardian": "normal_a", "hierophant": "normal_a", "polemarch": "normal_a"} # the cult of Fontanova, dressed by CultGear
+	"cult_worshipper": "normal_b", "cult_priest": "normal_a", "cult_guardian": "normal_a", "hierophant": "normal_a", "polemarch": "normal_a", # the cult of Fontanova, dressed by CultGear
+	"selva_beater": "normal_b"} # Selvaria's hunt, dressed by SelvaGear
 const FAR := 34.0
 const DUMMY_WINDOW := 5.0
 
@@ -504,6 +505,24 @@ func _build_visual() -> void:
 			for piece in worn:
 				piece.set_meta("own_material", piece.material_override)
 				_parts.append(piece)
+		elif model_id in SelvaGear.GEARED:
+			# Venadora's people on Selvaria: wicker, wool and bone (SelvaGear), eyes glinting in the masks.
+			_eyes.visible = false
+			var gear := SelvaGear.gear_for(model_id)
+			var worn: Array[MeshInstance3D] = []
+			for key: String in gear:
+				var bone := key.get_slice(":", 0)
+				var piece := _attach(bone, gear[key], Vector3.ZERO)
+				if key.ends_with(":glow"):
+					piece.material_override = MesenllaModels.glow_material()
+					piece.set_meta("selva_drop", "hide") # the glints go out when it falls
+					_eyes = piece
+				elif SelvaGear.DROPS.has(key):
+					piece.set_meta("selva_drop", SelvaGear.DROPS[key])
+				worn.append(piece)
+			for piece in worn:
+				piece.set_meta("own_material", piece.material_override)
+				_parts.append(piece)
 	if model_id == "hollow_sovereign": SovereignRegalia.install(self)
 	_shadow = World.make_blob_shadow(1.0)
 	add_child(_shadow)
@@ -581,6 +600,10 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	if model_id in MistModels.KINDS:
 		for part in _parts:
 			part.transform = part.get_meta("mist_rest", Transform3D.IDENTITY)
+	if model_id in SelvaGear.GEARED:
+		for part in _parts:
+			if part.has_meta("selva_drop"):
+				part.visible = true # its mask and rattle back, after the last time this body fell
 	if model_id in MesenllaModels.KINDS or model_id == "crow":
 		# Back on its feet after the last time this body fell.
 		MesenllaModels.reset_pose(_visual)
@@ -588,7 +611,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 			_visual.set_meta("risen", 0.0)
 			VaelModels.bury(_visual) # it lies in wait in the sand
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -1366,7 +1389,7 @@ const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", 
 	"kraken_arm": "kraken_rise", "hollow_sovereign": "sovereign_voice", "leviathan": "leviathan_roar", "kraken": "kraken_roar",
 	"mutant_bee": "bee_buzz", "beehive": "hive_hum", "mutant_wasp": "wasp_buzz", "mutant_snail": "snail_squelch", "wasp_hive_snail": "snail_squelch",
 	"mutant_spider": "spider_hiss", "battle_ostrich": "ostrich_hiss", "ember_moth": "moth_flutter", "thornback": "thornback_grunt",
-	"cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
+	"selva_beater": "beater_clatter", "cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 
 
 ## How each of them sounds when struck, and when it dies.
@@ -1379,7 +1402,7 @@ const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist
 	"kraken_arm": "kraken_hurt", "hollow_sovereign": "sovereign_hurt", "leviathan": "leviathan_hurt", "kraken": "kraken_hurt",
 	"mutant_bee": "insect_hurt", "beehive": "hive_hurt", "mutant_wasp": "insect_hurt", "mutant_snail": "snail_hurt", "wasp_hive_snail": "snail_hurt",
 	"mutant_spider": "spider_hurt", "battle_ostrich": "ostrich_hurt", "ember_moth": "insect_hurt", "thornback": "thornback_grunt",
-	"cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
+	"selva_beater": "beater_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
 	"great_revenant_elemental": "revenant_death", "mist_elemental": "mist_dissipate", "storm_elemental": "storm_burst", "wyvern": "wyvern_death",
@@ -1390,7 +1413,7 @@ const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "
 	"kraken_arm": "kraken_death", "hollow_sovereign": "sovereign_death", "leviathan": "leviathan_death", "kraken": "kraken_end",
 	"mutant_bee": "insect_death", "beehive": "hive_break", "mutant_wasp": "insect_death", "mutant_snail": "snail_death", "wasp_hive_snail": "snail_death",
 	"mutant_spider": "spider_death", "battle_ostrich": "ostrich_death", "ember_moth": "insect_death", "thornback": "thornback_death",
-	"cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
+	"selva_beater": "beater_death", "cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
 
 
 ## The Shapeshifter speaks with whichever body it has: the stag's call, or the beast's growl.
@@ -1731,6 +1754,8 @@ func _show_death() -> void:
 	_knock = Vector3.ZERO
 	_current_anim = ""
 	_play("Death_A" if randf() < 0.5 else "Death_B", 1.2, 0.1)
+	if model_id in SelvaGear.GEARED:
+		SelvaGear.drop_on_death(self, _parts)
 	if model_id in MistModels.KINDS:
 		_dying = 1.6
 		world.fx_mist(centre(), 2.0)

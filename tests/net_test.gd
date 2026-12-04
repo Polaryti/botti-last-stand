@@ -2285,6 +2285,35 @@ func _selvaria() -> void:
 				guest = p
 		ok(guest != null and guest.sight_factor() < 0.5, "the host sees the guest as hidden (%.2f)" % (guest.sight_factor() if guest else -1.0))
 	await sync(907)
+	# A Beater comes through the thicket at the guest: the host runs it, the guest is driven out of cover.
+	if host:
+		var guest: Avatar = null
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				guest = p
+		var dir := Vector3(1, 0, 0)
+		var at := guest.global_position - dir * 1.6
+		at.y = w.ground_at(at)
+		w.spawn_zombie("selva_beater", at)
+		var z: Zombie = w.zombies.back()
+		var d := SelvaMind.Drive.new(w, at, dir)
+		d.places.append(z)
+		var mind := z.mesenlla_mind as SelvaMind
+		mind.drive = d
+		mind.phase = "march"
+		mind.cooldown = 0.0
+	var flushed := 0.0
+	var t := 0.0
+	while t < 2.0:
+		flushed = maxf(flushed, pl.cover_broken_left)
+		await wait(0.05)
+		t += 0.05
+	await sync(908)
+	var beaters := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "selva_beater" and z.is_alive())
+	ok(beaters.size() == 1, "both phones see the Beater")
+	if not host:
+		ok(flushed > 0.0, "the guest is driven out of the thicket by it (%.1f s in the open)" % flushed)
+	await sync(909)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

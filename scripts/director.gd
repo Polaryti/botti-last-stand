@@ -862,6 +862,71 @@ func _summon(id: String, near: Vector3, sound: String) -> bool:
 	return true
 
 
+## Selvaria: lines of Beaters drive the forest towards the hunt's quarry (SelvaMind.Drive), the first as
+## the night begins and then every DRIVE_EVERY seconds while fewer than MAX_DRIVES are out, each LINE Beaters
+## long (one more on Hard), raised DRIVE_FROM_QUARRY metres from it, none of them nearer anyone than
+## DRIVE_UNSEEN (out of sight in the night forest), never by the lit lodge.
+const DRIVE_FROM := 0.0 # the night opens with the hunt already in the woods
+const DRIVE_EVERY := 80.0
+const MAX_DRIVES := 2
+const LINE := 4
+const DRIVE_FROM_QUARRY := 46.0
+const DRIVE_UNSEEN := 36.0
+var drives: Array = [] # SelvaMind.Drive
+var _next_drive := DRIVE_FROM
+func _tick_selvaria() -> void:
+	if _follows_host:
+		return
+	drives = drives.filter(func(d: SelvaMind.Drive) -> bool: return not d.done)
+	if elapsed >= _next_drive:
+		_next_drive = elapsed + DRIVE_EVERY
+		if drives.size() < MAX_DRIVES:
+			var d := raise_drive()
+			if d:
+				_sound("beater_rattle", 1.0, 0.85)
+				show_banner("Rattles in the trees %s: Venadora's beaters are driving the forest." % FontaRites._bearing(d.centre), 3.5)
+
+
+## A line of Beaters, set out to drive the forest at the hunt's quarry (or the nearest player): somewhere
+## round it that every one of them can stand, out of its sight, not by the lit lodge. Null if nowhere is.
+func raise_drive() -> SelvaMind.Drive:
+	var size := LINE + (1 if Game.difficulty >= 2 else 0)
+	var probe := SelvaMind.Drive.new(world, Vector3.ZERO, Vector3.FORWARD)
+	var quarry := probe.quarry()
+	if quarry == null:
+		return null
+	var from := quarry.global_position
+	for attempt in 12:
+		var a := randf() * TAU
+		var centre := from + Vector3(cos(a), 0, sin(a)) * DRIVE_FROM_QUARRY
+		var d := SelvaMind.Drive.new(world, centre, from - centre)
+		var spots: Array[Vector3] = []
+		for i in size:
+			var at := centre + d.side() * (i - (size - 1) * 0.5) * SelvaMind.SPACING
+			var cell := world.grid.to_cell(at)
+			if not world.grid.is_free(cell) or not world.terrain.is_walkable(at.x, at.z) or world.terrain.in_pool(at.x, at.z):
+				break
+			if world.selva_hunt and world.selva_hunt.calm_at(at):
+				break
+			at = world.grid.to_world(cell)
+			at.y = world.ground_at(at)
+			if world.players.any(func(p: Target) -> bool: return not p.dead and p.global_position.distance_to(at) < DRIVE_UNSEEN):
+				break
+			spots.append(at)
+		if spots.size() < size:
+			continue
+		for at: Vector3 in spots:
+			if world.spawn_zombie("selva_beater", at):
+				var z: Zombie = world.zombies.back()
+				(z.mesenlla_mind as SelvaMind).drive = d
+				d.places.append(z)
+		if d.places.is_empty():
+			return null
+		drives.append(d)
+		return d
+	return null
+
+
 func _tick_specials() -> void:
 	_tick_mist_boss()
 	if world.garrison:
@@ -877,6 +942,9 @@ func _tick_specials() -> void:
 		return
 	if world.map_id == "fontanova":
 		_tick_fontanova()
+		return
+	if world.map_id == "selvaria":
+		_tick_selvaria()
 		return
 	if elapsed >= _next_rider and SpawnRules.allows(ZombieDefs.ALL["rider"], world.spawn_map()):
 		_next_rider = elapsed + RIDER_EVERY

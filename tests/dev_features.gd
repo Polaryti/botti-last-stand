@@ -3069,7 +3069,7 @@ func _selva_hunt(isle: World) -> void:
 	check(you.hidden_left > 0.0 and is_equal_approx(you.sight_factor(), seen_open * SelvaHunt.THICKET_SIGHT) and
 		you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "tree+eye_closed"), "in a thicket enemies see you only from close by, and the status bar says you are hidden")
 	var watcher_at := you.global_position + Vector3(9.0, 0, 0)
-	isle.spawn_zombie("cult_worshipper", watcher_at)
+	isle.spawn_zombie("selva_beater", watcher_at)
 	var watcher: Zombie = isle.zombies.back()
 	watcher.position = watcher_at
 	watcher.look_at(you.global_position, Vector3.UP, true)
@@ -3126,6 +3126,83 @@ func _selva_hunt(isle: World) -> void:
 	hunt.quarry = 0
 	hunt.set_physics_process(true)
 	await frames(2)
+	await _selva_beaters(isle)
+
+
+## Venadora's Beaters: a line raised out of the quarry's sight, walking at it together; whoever stands in
+## front of one is driven on and out of cover; a fallen one's gap closes after a while.
+func _selva_beaters(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["selva_beater"]
+	check(Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().has("selva_beater"), "the Beater has its icon and belongs to Selvaria")
+	check(["beater_rattle", "beater_clatter", "beater_drive", "beater_hurt", "beater_death"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
+		"its rattle, clatter, drive, hurt and death are heard on every phone")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var you := isle.player
+	you.dead = false
+	var stand := Vector3(-30, 0, 52)
+	you.global_position = Vector3(stand.x, isle.ground_at(stand), stand.z)
+	isle.selva_hunt.quarry = isle.peer_of(you)
+	isle.director.elapsed = 1.0
+	var d := isle.director.raise_drive()
+	check(d != null and d.places.size() == Director.LINE + (1 if Game.difficulty >= 2 else 0), "a line of Beaters is raised round the quarry")
+	if d == null:
+		return
+	var hidden := true
+	var near_lodge := false
+	for z: Zombie in d.places:
+		hidden = hidden and z.position.distance_to(you.global_position) >= Director.DRIVE_UNSEEN
+		near_lodge = near_lodge or isle.selva_hunt.calm_at(z.position)
+	check(hidden and not near_lodge, "far out in the forest, never by the lit lodge")
+	var to_you := (you.global_position - d.centre) * Vector3(1, 0, 1)
+	check(d.heading.dot(to_you.normalized()) > 0.95, "it faces the quarry")
+	var before := d.centre.distance_to(you.global_position)
+	for z: Zombie in d.places:
+		z.global_position = d.place_of(z)
+	for k in 60:
+		d.advance(1.0 / 30.0)
+		d._frame = -1
+		for z: Zombie in d.places:
+			z.global_position = d.place_of(z) # every one keeps its place
+	check(d.centre.distance_to(you.global_position) < before - SelvaMind.MARCH * 1.5, "the line comes on at the quarry")
+	var first: Zombie = d.places[0]
+	var last: Zombie = d.places[d.places.size() - 1]
+	var spread := Vector2(first.global_position.x - last.global_position.x, first.global_position.z - last.global_position.z).length()
+	check(is_equal_approx(snappedf(spread, 0.01), snappedf(SelvaMind.SPACING * (d.places.size() - 1), 0.01)), "side by side, %s m apart" % SelvaMind.SPACING)
+	# Someone standing in front of a Beater: it lifts its rattle, and the circle it marks drives them on.
+	var b: Zombie = d.places[0]
+	var mind := b.mesenlla_mind as SelvaMind
+	mind.cooldown = 0.0
+	you.global_position = b.position + d.heading * 1.5
+	mind.tick(b, you, you.global_position - b.position, 1.5, 0.016)
+	check(mind.phase == "rattle" and b.mesenlla_warning and b._current_anim == "Raise", "in front of a Beater, it lifts its rattle: the warning")
+	var seal: MistSeal = isle.mist_seals.back() if not isle.mist_seals.is_empty() else null
+	check(seal != null and seal.style == MistSeal.Style.DRIVE and is_equal_approx(seal.warning, SelvaMind.SHOVE_TELL), "and marks where it will drive")
+	if seal:
+		you.global_position = seal.position
+		you.velocity = Vector3.ZERO
+		you.cover_broken_left = 0.0
+		seal.strike()
+		check(you.velocity.dot(d.heading) > SelvaMind.SHOVE_KNOCK * 0.5 and you.cover_broken_left > 0.0, "whoever is in it is driven on ahead of the line, and out of cover")
+	# A gap, and the line closing it.
+	var lost: Zombie = d.places[1]
+	lost.take_damage(lost.hp + 1.0, Vector3.ZERO, 0.0, lost.centre())
+	var count := d.places.size()
+	d.advance(0.016)
+	d._frame = -1
+	check(d.places.size() == count, "a fallen Beater leaves a gap")
+	isle.now += SelvaMind.CLOSE_AFTER + 0.1
+	d.advance(0.016)
+	d._frame = -1
+	check(d.places.size() == count - 1, "which the others close after a while")
+	# Past its quarry, the line breaks up.
+	d.centre = you.global_position + d.heading * (SelvaMind.DRIVE_PAST + 1.0)
+	d.advance(0.016)
+	check(d.done, "past its quarry, the line breaks up")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	isle.director.drives.clear()
+	isle.selva_hunt.quarry = 0
 
 
 ## Fontanova's land: high ground you can reach, a Ravine that kills, nothing floating, a full island.

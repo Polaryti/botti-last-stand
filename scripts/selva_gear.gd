@@ -1,0 +1,211 @@
+class_name SelvaGear
+extends RefCounted
+## What Venadora's people wear on Selvaria, on the shared humanoid bodies (Zombie.BODY_FILES), keyed by
+## bone like CultGear; pieces keyed "bone:glow" are lit from inside.
+##   selva_beater  the hunt's beaters, who drive the game towards the hunters: a mask of woven wicker
+##                 over the whole head, a crown of bare twigs in it and two pale eye-holes; a smock of
+##                 undyed wool belted with a hide strap hung with knuckle-bones; bark-cloth wrapped round
+##                 the shins; a gourd rattle on a stick in the right hand, and in the left a clapper of
+##                 bone discs strung on a short ash handle.
+## When one falls, the glints in its mask go out and both rattles drop from its hands and bounce
+## (drop_on_death). The mask stays on: nobody sees what is under it.
+
+const WICKER := Color(0.66, 0.52, 0.3)
+const WICKER_DARK := Color(0.4, 0.29, 0.15)
+const TWIG := Color(0.3, 0.24, 0.18)
+const WOOL := Color(0.56, 0.52, 0.42)
+const WOOL_DARK := Color(0.38, 0.35, 0.28)
+const HIDE := Color(0.42, 0.3, 0.2)
+const BARK := Color(0.33, 0.27, 0.21)
+const BONE := Color(0.86, 0.82, 0.7)
+const GOURD := Color(0.74, 0.58, 0.28)
+const GOURD_DARK := Color(0.46, 0.32, 0.14)
+const ASH := Color(0.62, 0.55, 0.44)
+const OCHRE_RED := Color(0.55, 0.22, 0.14)
+const GLOW_EYE := Color(0.86, 1.0, 0.6)
+
+const GEARED := ["selva_beater"]
+## Pieces that come off when it falls (drop_on_death): both rattles drop from its hands.
+const DROPS := {"handslot.r": "rattle", "handslot.l": "clapper"}
+
+static var _meshes := {}
+
+
+static func _mesh(key: String, build: Callable) -> ArrayMesh:
+	if not _meshes.has(key):
+		var l := LowPoly.new()
+		build.call(l)
+		_meshes[key] = l.commit()
+	return _meshes[key]
+
+
+static func gear_for(model: String) -> Dictionary:
+	match model:
+		"selva_beater": return beater()
+	return {}
+
+
+## Wicker: strips woven over and under round an ellipsoid, from `lo` to `hi` of its height (-1 to 1),
+## `ribs` uprights and `rows` rounds between them. Each strip is a thin flat box, so the weave reads
+## as weave from any side and the light falls through the gaps between rounds.
+static func _weave(l: LowPoly, centre: Vector3, radii: Vector3, lo: float, hi: float, ribs: int, rows: int, skip: Callable) -> void:
+	for i in ribs:
+		var a := TAU * i / ribs
+		var last := Vector3.INF
+		for k in rows + 1:
+			var v := lerpf(lo, hi, float(k) / rows)
+			var ring := sqrt(maxf(0.0, 1.0 - v * v))
+			var at := centre + Vector3(sin(a) * radii.x * ring, v * radii.y, cos(a) * radii.z * ring)
+			if last != Vector3.INF and not skip.call(a, v):
+				l.prism(last, at, 0.018, 0.018, 4, WICKER_DARK)
+			last = at
+	for k in rows:
+		var v := lerpf(lo, hi, (k + 0.5) / rows)
+		var ring := sqrt(maxf(0.0, 1.0 - v * v))
+		for i in ribs:
+			var a0 := TAU * i / ribs
+			var a1 := TAU * (i + 1) / ribs
+			if skip.call((a0 + a1) * 0.5, v):
+				continue
+			# Over one rib and under the next: the round bulges out a little, then in.
+			var out := 1.0 + (0.035 if (i + k) % 2 == 0 else -0.01)
+			var p0 := centre + Vector3(sin(a0) * radii.x * ring * out, v * radii.y, cos(a0) * radii.z * ring * out)
+			var p1 := centre + Vector3(sin(a1) * radii.x * ring * out, v * radii.y, cos(a1) * radii.z * ring * out)
+			var col := WICKER.darkened(0.06 * ((i * 7 + k * 3) % 4))
+			var along := p1 - p0
+			var mid := (p0 + p1) * 0.5
+			var flat := Basis.looking_at(along.normalized(), (mid - centre).normalized()) if along.length() > 0.001 else Basis.IDENTITY
+			l.turned_box(mid, Vector3(0.07, 0.016, along.length() + 0.02), col, flat)
+
+
+# The body, in its bones' own measure (Zombie.BODY_FILES "normal_b"; see CultGear): the head bone sits
+# at the neck, the head above it 0.93 tall and 0.96 wide, its face at z 0.46, the eyes at y 0.36; the
+# chest bone 0.27 below the neck, the torso 0.75 wide and 0.6 deep down to the hips 0.5 below it.
+
+static func beater() -> Dictionary:
+	return {
+		"head": _mesh("beater_mask", func(l: LowPoly) -> void:
+			# The wicker mask: a tall woven egg over the whole head, open in two holes for the eyes and a
+			# slot for the mouth, a rim of thicker withy at its foot.
+			var c := Vector3(0, 0.44, 0.0)
+			var r := Vector3(0.57, 0.64, 0.57)
+			_weave(l, c, r, -0.78, 0.86, 16, 9, func(a: float, v: float) -> bool:
+				# The eye-holes and the mouth, on the face (+Z, angle near 0).
+				var face := wrapf(a, -PI, PI)
+				return (absf(face) < 0.75 and v > -0.12 and v < 0.12 and absf(absf(face) - 0.38) < 0.2) or (absf(face) < 0.22 and v > -0.5 and v < -0.36))
+			l.prism(Vector3(0, -0.1, 0), Vector3(0, -0.04, 0), 0.4, 0.42, 14, WICKER_DARK)
+			# Inside the weave, the dark of a face: nobody sees what is under it.
+			l.ovoid(c, r * 0.96, Color(0.05, 0.05, 0.05), Color(0.02, 0.02, 0.02), 6, 14)
+			# A crown of bare twigs pushed through the weave, forking, leaning back.
+			for k in 7:
+				var a := -1.2 + k * 0.4
+				var foot := c + Vector3(sin(a) * r.x * 0.55, r.y * 0.72, cos(a) * r.z * 0.4 - 0.08)
+				var tip := foot + Vector3(sin(a) * 0.22, 0.52 + (k % 3) * 0.08, -0.16 - absf(a) * 0.08)
+				l.prism(foot, tip, 0.025, 0.008, 4, TWIG)
+				var fork := foot.lerp(tip, 0.55)
+				l.prism(fork, fork + Vector3(sin(a + 0.8) * 0.14, 0.16, -0.06), 0.012, 0.005, 3, TWIG)
+			# A smear of red ochre across the brow: the hunt's mark.
+			l.turned_box(c + Vector3(0, 0.26, r.z * 0.88), Vector3(0.5, 0.06, 0.03), OCHRE_RED, Basis(Vector3.RIGHT, -0.4))),
+		"head:glow": _mesh("beater_eyes", func(l: LowPoly) -> void:
+			# Two pale glints far back in the eye-holes.
+			for x: float in [-0.21, 0.21]:
+				l.ovoid(Vector3(x, 0.44, 0.44), Vector3(0.045, 0.035, 0.02), GLOW_EYE, GLOW_EYE, 2, 6)),
+		"chest": _mesh("beater_chest", func(l: LowPoly) -> void:
+			# A smock of undyed wool over the torso, loose, its neck laced with hide.
+			CultGear._band(l, 0.27, -0.52, Vector2(0.36, 0.31), Vector2(0.44, 0.37), WOOL, WOOL_DARK)
+			for k in 3:
+				l.box(Vector3(0, 0.18 - k * 0.07, 0.33), Vector3(0.14, 0.02, 0.02), HIDE)
+			# A pelt over one shoulder.
+			l.turned_box(Vector3(-0.22, 0.12, 0.0), Vector3(0.34, 0.08, 0.66), HIDE.lightened(0.1), Basis(Vector3.FORWARD, 0.35))),
+		"upperarm.l": _mesh("beater_sleeve_up", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.25, 0.12, 0.13, WOOL)),
+		"upperarm.r": _mesh("beater_sleeve_up", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.25, 0.12, 0.13, WOOL)),
+		"lowerarm.l": _mesh("beater_wrap_arm", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.2, 0.11, 0.12, BARK, HIDE)),
+		"lowerarm.r": _mesh("beater_wrap_arm", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.2, 0.11, 0.12, BARK, HIDE)),
+		"hips": _mesh("beater_hips", func(l: LowPoly) -> void:
+			# A hide strap, the smock's skirt under it, and knuckle-bones on thongs that knock together.
+			CultGear._band(l, 0.08, -0.16, Vector2(0.45, 0.39), Vector2(0.49, 0.42), WOOL, WOOL_DARK)
+			CultGear._band(l, 0.08, 0.02, Vector2(0.465, 0.405), Vector2(0.465, 0.405), HIDE, HIDE.darkened(0.2))
+			for k in 5:
+				var a := -1.1 + k * 0.55
+				var at := Vector3(sin(a) * 0.47, 0.0, cos(a) * 0.41)
+				l.prism(at, at + Vector3(0, -0.12, 0), 0.008, 0.008, 3, HIDE)
+				l.ovoid(at + Vector3(0, -0.15, 0), Vector3(0.03, 0.045, 0.025), BONE, BONE.darkened(0.3), 2, 5)),
+		"upperleg.l": _mesh("beater_skirt_l", func(l: LowPoly) -> void: CultGear._leg_panels(l, 1.0, WOOL, WOOL_DARK, 0.24, 0.27)),
+		"upperleg.r": _mesh("beater_skirt_r", func(l: LowPoly) -> void: CultGear._leg_panels(l, -1.0, WOOL, WOOL_DARK, 0.24, 0.27)),
+		"lowerleg.l": _mesh("beater_shin", func(l: LowPoly) -> void: _shin(l)),
+		"lowerleg.r": _mesh("beater_shin", func(l: LowPoly) -> void: _shin(l)),
+		"handslot.r": _mesh("beater_rattle", func(l: LowPoly) -> void: _rattle(l)),
+		"handslot.l": _mesh("beater_clapper", func(l: LowPoly) -> void:
+			# A clapper: bone discs strung loose on a short ash handle, a thong at its foot.
+			l.prism(Vector3(0, -0.06, 0), Vector3(0, 0.42, 0), 0.024, 0.02, 6, ASH)
+			l.prism(Vector3(0, -0.02, 0), Vector3(0, 0.1, 0), 0.03, 0.03, 6, HIDE)
+			for k in 5:
+				var y := 0.2 + k * 0.045
+				var tilt := Basis(Vector3.RIGHT, 0.35 * (1 if k % 2 else -1))
+				l.turned_box(Vector3(0, y, 0), Vector3(0.13, 0.014, 0.13), BONE.darkened(0.05 * k), tilt)
+			l.prism(Vector3(0, -0.06, 0), Vector3(0.04, -0.2, 0.02), 0.008, 0.005, 3, HIDE)),
+	}
+
+
+## Bark-cloth wrapped round a shin (+Y runs down the leg), in turns, a thong tied over it.
+static func _shin(l: LowPoly) -> void:
+	for k in 4:
+		var y := 0.02 + k * 0.05
+		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.055, 0), 0.105 - k * 0.006, 0.1 - k * 0.006, 8, BARK.darkened(0.05 * (k % 2)))
+	l.prism(Vector3(0, 0.12, 0), Vector3(0, 0.135, 0), 0.11, 0.11, 8, HIDE)
+
+
+## A gourd rattle on a stick, built upright along +Y as the hand holds it: the dried gourd, lashed on,
+## with seed-holes round it and a tassel of hide.
+static func _rattle(l: LowPoly) -> void:
+	l.prism(Vector3(0, -0.06, 0), Vector3(0, 0.28, 0), 0.026, 0.022, 6, ASH)
+	l.ovoid(Vector3(0, 0.4, 0), Vector3(0.11, 0.14, 0.11), GOURD, GOURD_DARK, 5, 10)
+	for k in 6:
+		var a := TAU * k / 6.0
+		l.box(Vector3(sin(a) * 0.105, 0.42, cos(a) * 0.105), Vector3(0.025, 0.025, 0.025), GOURD_DARK.darkened(0.4))
+	l.prism(Vector3(0, 0.25, 0), Vector3(0, 0.3, 0), 0.04, 0.04, 6, HIDE)
+	for k in 3:
+		var a := TAU * k / 3.0
+		l.prism(Vector3(0, 0.27, 0), Vector3(sin(a) * 0.05, 0.12, cos(a) * 0.05), 0.01, 0.006, 3, HIDE)
+
+
+static func eyes(_model: String) -> Mesh:
+	return null
+
+
+## When a Beater falls: the glints in its mask go out, and its rattle and clapper drop from its hands and
+## bounce while the body plays its fall. They go after a while; nothing is left lying for good.
+static func drop_on_death(z: Zombie, pieces: Array) -> void:
+	var w := z.world
+	var away := -z.global_basis.z
+	for piece: MeshInstance3D in pieces:
+		var kind: String = piece.get_meta("selva_drop", "")
+		if kind == "" or not piece.visible:
+			continue
+		if kind == "hide":
+			piece.visible = false
+			continue
+		var from := piece.global_transform
+		piece.visible = false
+		var loose := MeshInstance3D.new()
+		loose.mesh = piece.mesh
+		loose.material_override = piece.get_meta("own_material", null) # not a hit's flash it was wearing
+		loose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		w.add_child(loose)
+		loose.global_transform = from
+		var ground := w.ground_at(from.origin)
+		var side := Vector3(-away.z, 0, away.x) * (0.5 if kind == "rattle" else -0.5)
+		var land := from.origin + away * (0.8 if kind == "rattle" else 0.5) + side
+		land.y = w.ground_at(land) + 0.08
+		var t := loose.create_tween()
+		var up := from.origin + (land - from.origin) * 0.4 + Vector3.UP * 0.5
+		up.y = maxf(up.y, ground + 0.6)
+		t.tween_property(loose, "global_position", up, 0.22).set_ease(Tween.EASE_OUT)
+		t.tween_property(loose, "global_position", land, 0.3).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(loose, "rotation", loose.rotation + Vector3(PI * 0.5, 0.4, PI * 0.5), 0.52)
+		# It bounces once, lower, and lies still.
+		var bounce := land + away * 0.25 + Vector3.UP * 0.18
+		t.tween_property(loose, "global_position", bounce, 0.12).set_ease(Tween.EASE_OUT)
+		t.tween_property(loose, "global_position", land + away * 0.4, 0.14).set_ease(Tween.EASE_IN)
+		t.tween_interval(6.0)
+		t.tween_callback(loose.queue_free)

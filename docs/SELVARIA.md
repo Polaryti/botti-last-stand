@@ -168,6 +168,16 @@ All vs All and Teams excluded: yes. Map weapons: yes. Profession: earned by winn
 
 Still to do for the lodges: a lit hearth worth the name (the column of light is a stand-in), a pointer to the lit lodge on the HUD, and bots that run for it (step 9).
 
+**Step 3a, the Beaters: done (4 Dec 2026).** On the shared humanoid body (`normal_b`) in `SelvaGear`:
+- **Look:** a woven wicker mask with a twig crown and pale eye-glints, a wool smock and pelt, a hide belt of knuckle-bones, bark-cloth shin wraps, a gourd rattle and a bone clapper.
+- **The line:** `SelvaMind.Drive` (numbers in `SelvaMind`). Four Beaters (five on Hard) side by side 3 m apart walk at 2 m/s towards the hunt's quarry, turning after it. The line waits for stragglers, closes a gap 4 s after one falls, and breaks up 24 m past its quarry or after 75 s.
+- **The shove:** lifting the rattle (0.6 s, pose "Raise") marks a `MistSeal.Style.DRIVE` circle. It drives whoever is in it on ahead of the line and out of cover.
+- **Lines:** `Director.raise_drive` raises them 46 m from the quarry, no Beater within 36 m of anyone, never by the lit lodge. The first comes as the night begins, then one every 80 s, at most two at once.
+- **Death:** the body's fall with the mask on, the eye-glints out, and the rattle and clapper dropping and bouncing (`SelvaGear.drop_on_death`).
+- **Sounds:** `tools/make_selvaria_audio.py` (`beater_rattle`, `_clatter`, `_drive`, `_hurt`, `_death`). Icon: `selva_beater` in `tools/make_icons.py`, rendered alone so no other icon changed.
+- **Pool:** `Game.SELVA_POOLS` holds only Beaters so far, and nothing else roams Selvaria yet.
+- **Tests:** features `_selva_beaters`; the LAN mode drives a hidden guest out of a thicket.
+
 The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
 
 ## Build order on `dev`
