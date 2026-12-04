@@ -7,7 +7,7 @@
 The ship sails on from Thalys to a forest island. Venadora, the goddess of the hunt, was once honoured with the first kill of every season. Forgotten, she now hunts the people who forgot her. On Selvaria the party is the quarry. There are no walls to hold. Players move between sanctuaries through an old forest and hide in its undergrowth. At the end they turn the hunt on the goddess herself.
 
 - **Place:** Selvaria. Sea chart: the uncharted south-east spot (`WorldAtlas.UNCHARTED` 0.91, 0.82), linked from Thalys (`LINKS` gains `["thalys", "selvaria", false]`). The large north-east spot stays reserved for a later island.
-- **Modes:** Survive the Night and Co-op (`Game.ARCHIPELAGO_MAPS`, `SpawnRules.ARCHIPELAGO`). Not in All vs All or Teams in this version (`Game.VERSUS_MAPS` unchanged).
+- **Modes:** Survive the Night and Co-op (`Game.ARCHIPELAGO_MAPS`, `SpawnRules.ARCHIPELAGO`). Not in All vs All or Teams in this version (`Game.VERSUS_MAPS` unchanged; Mario, 4 Dec).
 - **Night:** *start* 12 minutes (`Game.night_length`). Dawn waits for Venadora's fall (`Director.requires_regent` already covers `SpawnRules.ARCHIPELAGO`).
 - **Release:** the next patch number after the current version (Mario, 4 Dec). Mario names the version when he asks for the release.
 - **Naming:** the profession is "Adorer of Venadora". "Wild Hunt" is already the Horse Archer upgrade (`UpgradeKit`), so the island's mode and texts do not use that name.
@@ -19,7 +19,7 @@ Old forest of oak and beech, dense enough to hide in, on real elevation (DEC-012
 - **Landing beach:** the ship from Thalys. Players start here.
 - **Five hunting lodges** in a ring round the island: the sanctuaries (below). Each has a different setting: a lakeside boathouse, a ruined tower in the beeches, a lodge over a gorge with a fallen-tree bridge, a charcoal-burners' clearing, and a hermit's cave.
 - **The Heart Oak:** a vast hollow oak in a central glade. It is Venadora's arena and the end of her flight.
-- **The Trophy Hall:** a sunken hunting palace, its hall hung with the antlered crowns of beasts the goddess has killed. It is a hidden reward (DEC-012), with a rare weapon and a relic behind a lock that needs the island's mechanics to open (detail to be designed with the map).
+- **The Trophy Hall:** a sunken hunting palace, its hall hung with the antlered crowns of beasts the goddess has killed. It is a hidden reward (DEC-012), with a rare weapon and a relic for that match behind a lock that needs the island's mechanics to open (detail to be designed with the map). It follows the Oracle's sanctum on Fontanova and adds no permanent unlock: cosmetics are bought per class in the Store, and an earned cosmetic would be a new progression rule (Mario left the choice to Claude, 4 Dec).
 - **A stream** crosses the island from the lake to the sea, with fords and one waterfall.
 - **Thickets:** fern beds, bramble and hazel undergrowth, placed in clusters along every route between lodges.
 
@@ -96,7 +96,7 @@ Venadora's huntsman: tall, in a mantle of pelts, carrying the great hunting horn
 
 ## Ascendant profession: Adorer of Venadora
 
-The Ascendant's first ally-support profession. It is earned by defeating Venadora on Selvaria (`Game.earn_spec`, `Game.spec_earn_text`; open question 3).
+The Ascendant's first ally-support profession. It is earned by winning a night on Selvaria as the Ascendant, as with the Adorer of Al'quimelea (`Game.earn_spec`, `Game.spec_earn_text`; Mario, 4 Dec).
 
 - **Button, Venadora's Horn:** the player sounds the horn. The player and nearby allies join the **Pack** for a few seconds and move faster.
 - While the Pack lasts, every hit by a Pack member on an enemy adds a mark of **Harried**. Hits from different members add marks faster.
@@ -113,7 +113,7 @@ The Ascendant's first ally-support profession. It is earned by defeating Venador
   - Quarry's Dread: Brought Down enemies hit more weakly for a while.
 - **Level-10 finale, The Turned Hunt** (secondary control, DEC-021): the player names the enemy they face as the quarry. A spectral hunt of antlered riders made of light streams past it for a few seconds and damages it and everything along their path. The Ascendant's extra damage against bosses applies (`AscendantKit.BANE`).
 
-## Map weapons (optional, like Fontanova's)
+## Map weapons (in this version, Mario 4 Dec; like Fontanova's)
 
 - **Boar Spear:** a long spear with a crossbar. While braced, the first charging enemy that hits it is stopped and badly wounded. This counters the Antler Charge and the Beaters' shove.
 - **Hunter's Bolas:** a thrown weapon that roots the first enemy hit for a moment.
@@ -144,12 +144,9 @@ The Ascendant's first ally-support profession. It is earned by defeating Venador
   - creature checks for each new enemy;
   - renders from the player's camera.
 
-## Open questions for Mario
+## Answered questions (4 Dec)
 
-1. Is All vs All and Teams on Selvaria excluded for this version? (Proposed: yes.)
-2. Are the map weapons wanted in this version?
-3. How is the profession earned: by defeating Venadora with any class (like Pelagros), or by winning as the Ascendant (like Al'quimelea)?
-4. Should the Trophy Hall's reward tie into the Armory or cosmetics?
+All vs All and Teams excluded: yes. Map weapons: yes. Profession: earned by winning as the Ascendant. Trophy Hall: an in-match reward (see The island).
 
 ## Build order on `dev`
 

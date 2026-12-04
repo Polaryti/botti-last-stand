@@ -14,7 +14,6 @@ Selvaria, the next Archipelago island (DEC-022, brief in `docs/SELVARIA.md`): th
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.
 
 ## Waiting on Mario (feedback)
-- The open questions at the end of `docs/SELVARIA.md`.
 - Whether Al'quimelea's difficulty and the bots' god priority feel right (DEC-019).
 - Pixel 8 Wi-Fi binding (old, may no longer matter).
 
