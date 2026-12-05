@@ -874,9 +874,37 @@ const DRIVE_FROM_QUARRY := 46.0
 const DRIVE_UNSEEN := 36.0
 var drives: Array = [] # SelvaMind.Drive
 var _next_drive := DRIVE_FROM
+## Springboughs are set at the map's snare sites (World.springbough_spots) as the night begins; one
+## that falls grows back after SNARE_REGROW seconds, if nobody is within SNARE_UNSEEN of its site.
+const SNARE_REGROW := 120.0
+const SNARE_UNSEEN := 25.0
+var _snares := {} # site index -> its Springbough, or the elapsed time it fell
+func set_snares() -> void:
+	for i in world.springbough_spots.size():
+		var z = _snares.get(i)
+		if z is Zombie and is_instance_valid(z) and (z as Zombie).is_alive() and (z as Zombie).get_meta("snare_site", -1) == i:
+			continue # (a pooled body taken up again elsewhere is no longer this site's)
+		if z is float and elapsed < float(z) + SNARE_REGROW:
+			continue
+		if z is Zombie:
+			_snares[i] = elapsed # it has just fallen: count from now
+			continue
+		var site: Transform3D = world.springbough_spots[i]
+		var at := site.origin
+		at.y = world.ground_at(at)
+		if elapsed > 0.0 and world.players.any(func(p: Target) -> bool: return not p.dead and p.global_position.distance_to(at) < SNARE_UNSEEN):
+			continue
+		if world.spawn_zombie("springbough", at):
+			var snare: Zombie = world.zombies.back()
+			snare.rotation.y = site.basis.get_euler().y
+			snare.set_meta("snare_site", i)
+			_snares[i] = snare
+
+
 func _tick_selvaria() -> void:
 	if _follows_host:
 		return
+	set_snares()
 	drives = drives.filter(func(d: SelvaMind.Drive) -> bool: return not d.done)
 	if elapsed >= _next_drive:
 		_next_drive = elapsed + DRIVE_EVERY

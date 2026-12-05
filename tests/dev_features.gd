@@ -834,7 +834,7 @@ func _together_store_and_dawn() -> void:
 	check(ShopDefs.skin_on("stag_steed") and caption.text == "Wearing: White Stag" and stag_button.text == "Worn", "which puts it on")
 	# Worn, the stag is what you ride, on your phone and, by the pose, on everyone else's.
 	check(ShopDefs.skin_on("stag_steed") and p.skin_bits() == 1, "the White Stag is worn")
-	check(Net.POSE_BYTES == 41 and Net.pose_bytes(p)[40] == 1, "and sent in the pose")
+	check(Net.POSE_BYTES == 42 and Net.pose_bytes(p)[40] == 1, "and sent in the pose")
 	var a := Avatar.new(w, 901, {"name": "Rider", "class": "chivalry", "team": 0})
 	w.add_child(a)
 	a._riding = true
@@ -3127,6 +3127,127 @@ func _selva_hunt(isle: World) -> void:
 	hunt.set_physics_process(true)
 	await frames(2)
 	await _selva_beaters(isle)
+	await _selva_springbough(isle)
+
+
+## The Springbough: set at its sites beside the trails; whoever steps in its noose is hung by an ankle until
+## a friend's blow cuts them down, they struggle free, or it dies; fallen, it grows back unseen.
+func _selva_springbough(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["springbough"]
+	check(Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and def.get("rooted", false) and Game.zombie_pool_plan().get("springbough", 0) >= isle.springbough_spots.size(),
+		"the Springbough has its icon, belongs to Selvaria, never walks, and there is one for every site")
+	check(["springbough_creak", "springbough_snap", "springbough_lash", "springbough_hurt", "springbough_death"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
+		"its creak, snap, lash, hurt and death are heard on every phone")
+	check(Net.ANIMS.has("m_spring") and Net.ANIMS.has("m_reset") and Net.ANIMS.size() <= 63, "its springing and resetting are seen on every phone")
+	check(isle.springbough_spots.size() >= 10, "snares are set along the trails (%d)" % isle.springbough_spots.size())
+	var badly_set := 0
+	for site: Transform3D in isle.springbough_spots:
+		var loop := site.origin + site.basis.z * SelvaMind.LOOP_AHEAD
+		var by_lodge := isle.sanctuary_spots.any(func(l: Dictionary) -> bool: return Vector2(l["at"].x - site.origin.x, l["at"].z - site.origin.z).length() < SelvaHunt.LODGE_REACH * 2.0)
+		if isle.selva_hunt.in_thicket(loop) or by_lodge or not isle.grid.is_free(isle.grid.to_cell(loop)):
+			badly_set += 1
+	check(badly_set == 0, "every noose lies on open, walkable ground, never in a thicket or by a lodge")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	isle.director._snares.clear()
+	isle.director.elapsed = 0.0
+	isle.director.set_snares()
+	var snares := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "springbough")
+	check(snares.size() == isle.springbough_spots.size(), "as the night begins, a Springbough is set at every site")
+	var sb: Zombie = snares[0]
+	var site0: Transform3D = isle.springbough_spots[int(sb.get_meta("snare_site"))]
+	check(sb.global_basis.z.dot(site0.basis.z) > 0.99 and Vector2(sb.position.x - site0.origin.x, sb.position.z - site0.origin.z).length() < 0.1,
+		"each in its place, its noose towards the trail")
+	var mind := sb.mesenlla_mind as SelvaMind
+	check(mind.phase == "set", "set, waiting")
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	you._status_immune = 0.0
+	var loop := SelvaMind.loop_at(sb)
+	you.global_position = loop + sb.global_basis.x * 3.0
+	sb._physics_process(0.05)
+	check(mind.phase == "set" and you.hoisted_left == 0.0, "walking past, out of its noose, nothing happens")
+	# In the noose.
+	you.global_position = loop
+	sb._physics_process(0.05)
+	var seal: MistSeal = isle.mist_seals.back() if not isle.mist_seals.is_empty() else null
+	check(mind.phase == "hold" and sb._current_anim == "m_spring" and seal != null and seal.style == MistSeal.Style.HOIST, "step in its noose and it springs")
+	if seal == null:
+		return
+	seal.strike()
+	var hang := sb.position + sb.global_basis.z * SelvaMind.HANG_AHEAD
+	check(you.hoisted_left == SelvaMind.HOIST_TIME and is_equal_approx(you._hoist_at.y, isle.ground_at(hang) + SelvaMind.HANG_HIGH), "and hangs you by an ankle")
+	check(StatusCatalog.TIMED.any(func(st: Dictionary) -> bool: return st["field"] == "hoisted_left"), "Hoisted, under your statuses")
+	you.input_move = Vector2(0, -1)
+	for k in 30:
+		you._physics_step(1.0 / 30.0)
+	you.input_move = Vector2.ZERO
+	check(Vector2(you.global_position.x - hang.x, you.global_position.z - hang.z).length() < 0.4 and you.global_position.y > isle.ground_at(hang) + 0.5,
+		"you cannot walk out of it: you swing where it hangs you")
+	check(Net.pose_bytes(you)[41] == 1, "and every phone hears you are hung")
+	var a := Avatar.new(isle, 902, {"name": "Hung", "class": "infantry", "team": 0})
+	isle.add_child(a)
+	a.show_hoisted(true)
+	a._process(0.016)
+	check(a._visual.basis.y.y < -0.5 and a._visual.position.y > 1.0, "where they see you upside down")
+	a.show_hoisted(false)
+	check(a._visual.basis.y.y > 0.5 and a._visual.position.y < 0.01, "and on your feet again once you are down")
+	a.queue_free()
+	# Your own blows do not cut the cord; a friend's do.
+	sb.last_hitter = isle.peer_of(you)
+	mind.on_hurt(sb)
+	check(you.hoisted_left > 0.0 and mind.phase == "hold", "your own blows do not cut you down")
+	sb.last_hitter = 987654
+	mind.on_hurt(sb)
+	check(you.hoisted_left == 0.0 and you._status_immune > 0.0 and mind.phase == "spent", "a friend's blow on it cuts you down")
+	mind.left = 0.0
+	sb._physics_process(0.05)
+	check(mind.phase == "reset" and sb._current_anim == "m_reset", "spent, after a while it bends itself back down")
+	mind.left = 0.0
+	sb._physics_process(0.05)
+	check(mind.phase == "set", "and is set again")
+	# Alone, you struggle free.
+	you._status_immune = 0.0
+	you.global_position = loop
+	sb._physics_process(0.05)
+	(isle.mist_seals.back() as MistSeal).strike()
+	for k in int(SelvaMind.HOIST_TIME * 30.0) + 2:
+		you._physics_step(1.0 / 30.0)
+	check(you.hoisted_left == 0.0, "alone, you struggle free in the end")
+	# Its lash: a blow and a knock at whoever comes near; never at the one it holds.
+	MistSeal.cast(sb, sb.position, SelvaMind.LASH_REACH, SelvaMind.LASH_TELL, 10.0, 0.0, MistSeal.Style.LASH)
+	var lash: MistSeal = isle.mist_seals.back()
+	you.global_position = sb.position + sb.global_basis.x * 2.0
+	you.velocity = Vector3.ZERO
+	you.guard_left = 0.0
+	var hp := you.hp
+	lash.strike()
+	check(you.hp < hp and Vector2(you.velocity.x, you.velocity.z).length() > SelvaMind.LASH_KNOCK * 0.5, "its lash strikes and throws back whoever comes near")
+	# Killed while it holds someone: they drop.
+	you._status_immune = 0.0
+	mind.phase = "set"
+	mind.cooldown = 99.0
+	you.global_position = loop
+	sb._physics_process(0.05)
+	(isle.mist_seals.back() as MistSeal).strike()
+	check(you.hoisted_left > 0.0, "caught again")
+	sb.take_damage(sb.hp + 1.0, Vector3.ZERO, 0.0, sb.centre())
+	check(not sb.is_alive() and you.hoisted_left == 0.0, "and its death lets you drop")
+	# It grows back, but never under anyone's eyes.
+	var i := int(sb.get_meta("snare_site"))
+	isle.director.set_snares()
+	isle.director.elapsed += Director.SNARE_REGROW + 1.0
+	var site: Transform3D = isle.springbough_spots[i]
+	you.global_position = site.origin
+	isle.director.set_snares()
+	check(not isle.director._snares[i] is Zombie, "it does not grow back while someone stands by")
+	you.global_position = site.origin + Vector3(Director.SNARE_UNSEEN + 10.0, 0, 0)
+	isle.director.set_snares()
+	check(isle.director._snares[i] is Zombie and (isle.director._snares[i] as Zombie).is_alive(), "but grows back unseen, in time")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	isle.director._snares.clear()
 
 
 ## Venadora's Beaters: a line raised out of the quarry's sight, walking at it together; whoever stands in

@@ -13,7 +13,9 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# The mutants of Fontanova (FontaModels).
 	"mutant_bee", "beehive", "mutant_wasp", "mutant_snail", "wasp_hive_snail", "mutant_spider", "battle_ostrich", "ember_moth", "thornback",
 	# Fontanova's god (GodModels).
-	"alquimelea", "pelagros", "pipburst", "ovenback", "pepperwing"]
+	"alquimelea", "pelagros", "pipburst", "ovenback", "pepperwing",
+	# Selvaria's (SelvaModels).
+	"springbough"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
@@ -674,6 +676,8 @@ static func steed_gait(root: Node3D, gait: float) -> void:
 static func build(id: String) -> Node3D:
 	if id in HarvestMind.KINDS:
 		return HarvestModels.build(id)
+	if id in SelvaModels.KINDS:
+		return SelvaModels.build(id)
 	if id == FeastMind.ID:
 		return FeastModels.build()
 	if id in VaelSkyModels.KINDS:
@@ -835,6 +839,9 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 	var speed := clampf(moving / maxf(z._speed, 0.1), 0.0, 1.0) if moving > 0.0 else 0.0
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in SelvaModels.KINDS:
+		SelvaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
 		return
 	match z.model_id:
 		"bear", "mist_bear":
@@ -1479,6 +1486,8 @@ static func reset_pose(root: Node3D) -> void:
 static func death_time(id: String) -> float:
 	if id in HarvestModels.DEATH_TIMES:
 		return HarvestModels.DEATH_TIMES[id]
+	if id in SelvaModels.DEATH_TIMES:
+		return SelvaModels.DEATH_TIMES[id]
 	if id == FeastMind.ID:
 		return 3.6
 	if id in FontaModels.KINDS:
@@ -1502,6 +1511,9 @@ static func death_time(id: String) -> float:
 ## The moment it dies: which way it falls, and the boss's name taken down.
 static func begin_death(z: Zombie, root: Node3D) -> void:
 	root.set_meta("side", -1.0 if randf() < 0.5 else 1.0)
+	if z.model_id in SelvaModels.KINDS:
+		SelvaModels.begin_death(z, root)
+		return
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.begin_death(z, root)
 		return
@@ -1547,6 +1559,9 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 
 ## Each frame of a death, k seconds after it began.
 static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> void:
+	if z.model_id in SelvaModels.KINDS:
+		SelvaModels.fall(z, root, k)
+		return
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.fall(z, root, k)
 		return

@@ -593,6 +593,63 @@ script = ExtResource("selva")
 kind = "clearing"
 size = 8
 
+[node name="Springboughs" type="Node3D" parent="."]
+
+[node name="Springbough" type="Node3D" parent="Springboughs"]
+transform = Transform3D(0.15212, 0, 0.98836, 0, 1, 0, -0.98836, 0, 0.15212, 2.37, 0, 66.64)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough2" type="Node3D" parent="Springboughs"]
+transform = Transform3D(-0.83205, 0, -0.5547, 0, 1, 0, 0.5547, 0, -0.83205, -32.13, 0, -15.2)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough3" type="Node3D" parent="Springboughs"]
+transform = Transform3D(-0.57343, 0, 0.81925, 0, 1, 0, -0.81925, 0, -0.57343, 28.97, 0, -48.62)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough4" type="Node3D" parent="Springboughs"]
+transform = Transform3D(0.65856, 0, -0.75253, 0, 1, 0, 0.75253, 0, 0.65856, 37.79, 0, -67.98)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough5" type="Node3D" parent="Springboughs"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 38.8, 0, 2.4)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough6" type="Node3D" parent="Springboughs"]
+transform = Transform3D(-0.86829, 0, 0.49606, 0, 1, 0, -0.49606, 0, -0.86829, -58.01, 0, 44.48)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough7" type="Node3D" parent="Springboughs"]
+transform = Transform3D(-0.89439, 0, 0.44729, 0, 1, 0, -0.44729, 0, -0.89439, -60.93, 0, -77.85)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough8" type="Node3D" parent="Springboughs"]
+transform = Transform3D(0.98058, 0, -0.19612, 0, 1, 0, 0.19612, 0, 0.98058, 9.53, 0, -98.35)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough9" type="Node3D" parent="Springboughs"]
+transform = Transform3D(-0.19612, 0, 0.98058, 0, 1, 0, -0.98058, 0, -0.19612, -96.65, 0, 3.47)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough10" type="Node3D" parent="Springboughs"]
+transform = Transform3D(0.2748, 0, 0.9615, 0, 1, 0, -0.9615, 0, 0.2748, 83.11, 0, 24.14)
+script = ExtResource("selva")
+kind = "springbough"
+
+[node name="Springbough11" type="Node3D" parent="Springboughs"]
+transform = Transform3D(0.59131, 0, 0.80644, 0, 1, 0, -0.80644, 0, 0.59131, 74.94, 0, -62.42)
+script = ExtResource("selva")
+kind = "springbough"
+
 [node name="Thickets" type="Node3D" parent="."]
 
 [node name="Thicket" type="Node3D" parent="Thickets"]
@@ -602,262 +659,262 @@ kind = "thicket"
 size = 9
 
 [node name="Thicket2" type="Node3D" parent="Thickets"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 0, 65.7)
-script = ExtResource("selva")
-kind = "thicket"
-size = 11
-
-[node name="Thicket3" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 39.5)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket4" type="Node3D" parent="Thickets"]
+[node name="Thicket3" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.6, 0, -22.7)
 script = ExtResource("selva")
 kind = "thicket"
 size = 10
 
-[node name="Thicket5" type="Node3D" parent="Thickets"]
+[node name="Thicket4" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.6, 0, -20.1)
 script = ExtResource("selva")
 kind = "thicket"
 size = 7
 
-[node name="Thicket6" type="Node3D" parent="Thickets"]
+[node name="Thicket5" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.4, 0, -26.1)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9
 
-[node name="Thicket7" type="Node3D" parent="Thickets"]
+[node name="Thicket6" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -54.9)
 script = ExtResource("selva")
 kind = "thicket"
 size = 11
 
-[node name="Thicket8" type="Node3D" parent="Thickets"]
+[node name="Thicket7" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.3, 0, -63.4)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket9" type="Node3D" parent="Thickets"]
+[node name="Thicket8" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, -8)
 script = ExtResource("selva")
 kind = "thicket"
 size = 10
 
-[node name="Thicket10" type="Node3D" parent="Thickets"]
+[node name="Thicket9" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.3, 0, 7.5)
 script = ExtResource("selva")
 kind = "thicket"
 size = 7
 
-[node name="Thicket11" type="Node3D" parent="Thickets"]
+[node name="Thicket10" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.9, 0, 33.3)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9
 
-[node name="Thicket12" type="Node3D" parent="Thickets"]
+[node name="Thicket11" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66.2, 0, 36.6)
 script = ExtResource("selva")
 kind = "thicket"
 size = 11
 
-[node name="Thicket13" type="Node3D" parent="Thickets"]
+[node name="Thicket12" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.3, 0, 28.5)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket14" type="Node3D" parent="Thickets"]
+[node name="Thicket13" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.9, 0, -85.8)
 script = ExtResource("selva")
 kind = "thicket"
 size = 7
 
-[node name="Thicket15" type="Node3D" parent="Thickets"]
+[node name="Thicket14" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41.5, 0, -76.6)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9
 
-[node name="Thicket16" type="Node3D" parent="Thickets"]
+[node name="Thicket15" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, -89.1)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket17" type="Node3D" parent="Thickets"]
+[node name="Thicket16" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.7, 0, -101.5)
 script = ExtResource("selva")
 kind = "thicket"
 size = 10
 
-[node name="Thicket18" type="Node3D" parent="Thickets"]
+[node name="Thicket17" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85.9, 0, 28)
 script = ExtResource("selva")
 kind = "thicket"
 size = 7
 
-[node name="Thicket19" type="Node3D" parent="Thickets"]
+[node name="Thicket18" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -106.4, 0, 1.5)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9
 
-[node name="Thicket20" type="Node3D" parent="Thickets"]
+[node name="Thicket19" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -79.3, 0, -15.7)
 script = ExtResource("selva")
 kind = "thicket"
 size = 11
 
-[node name="Thicket21" type="Node3D" parent="Thickets"]
+[node name="Thicket20" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.4, 0, 102.1)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket22" type="Node3D" parent="Thickets"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86.2, 0, 20.2)
-script = ExtResource("selva")
-kind = "thicket"
-size = 7
-
-[node name="Thicket23" type="Node3D" parent="Thickets"]
+[node name="Thicket21" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.9, 0, 48.6)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9
 
-[node name="Thicket24" type="Node3D" parent="Thickets"]
+[node name="Thicket22" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.2, 0, -26.6)
 script = ExtResource("selva")
 kind = "thicket"
 size = 11
 
-[node name="Thicket25" type="Node3D" parent="Thickets"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.6, 0, -65.1)
-script = ExtResource("selva")
-kind = "thicket"
-size = 8
-
-[node name="Thicket26" type="Node3D" parent="Thickets"]
+[node name="Thicket23" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -118)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9.5
 
-[node name="Thicket27" type="Node3D" parent="Thickets"]
+[node name="Thicket24" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 0, -94)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9.5
 
-[node name="Thicket28" type="Node3D" parent="Thickets"]
+[node name="Thicket25" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -64)
 script = ExtResource("selva")
 kind = "thicket"
 size = 11
 
-[node name="Thicket29" type="Node3D" parent="Thickets"]
+[node name="Thicket26" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -64)
 script = ExtResource("selva")
 kind = "thicket"
 size = 11
 
-[node name="Thicket30" type="Node3D" parent="Thickets"]
+[node name="Thicket27" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -67)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket31" type="Node3D" parent="Thickets"]
+[node name="Thicket28" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -67)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket29" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -93, 0, -43)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket32" type="Node3D" parent="Thickets"]
+[node name="Thicket30" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 0, -43)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket33" type="Node3D" parent="Thickets"]
+[node name="Thicket31" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -117, 0, -19)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket34" type="Node3D" parent="Thickets"]
+[node name="Thicket32" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 116, 0, -19)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket35" type="Node3D" parent="Thickets"]
+[node name="Thicket33" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 11)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9.5
 
-[node name="Thicket36" type="Node3D" parent="Thickets"]
+[node name="Thicket34" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -67, 0, 14)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket37" type="Node3D" parent="Thickets"]
+[node name="Thicket35" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 0, 11)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9.5
 
-[node name="Thicket38" type="Node3D" parent="Thickets"]
+[node name="Thicket36" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, 11)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9.5
 
-[node name="Thicket39" type="Node3D" parent="Thickets"]
+[node name="Thicket37" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 0, 14)
+script = ExtResource("selva")
+kind = "thicket"
+size = 8
+
+[node name="Thicket38" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 35)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9.5
 
-[node name="Thicket40" type="Node3D" parent="Thickets"]
+[node name="Thicket39" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0, 38)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket41" type="Node3D" parent="Thickets"]
+[node name="Thicket40" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0, 32)
 script = ExtResource("selva")
 kind = "thicket"
 size = 11
 
-[node name="Thicket42" type="Node3D" parent="Thickets"]
+[node name="Thicket41" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -73, 0, 65)
 script = ExtResource("selva")
 kind = "thicket"
 size = 11
 
-[node name="Thicket43" type="Node3D" parent="Thickets"]
+[node name="Thicket42" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 0, 62)
 script = ExtResource("selva")
 kind = "thicket"
 size = 8
 
-[node name="Thicket44" type="Node3D" parent="Thickets"]
+[node name="Thicket43" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 59)
 script = ExtResource("selva")
 kind = "thicket"
 size = 9.5
+
+[node name="Thicket44" type="Node3D" parent="Thickets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 65)
+script = ExtResource("selva")
+kind = "thicket"
+size = 11
 
 [node name="Thicket45" type="Node3D" parent="Thickets"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 62)

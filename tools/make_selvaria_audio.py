@@ -8,7 +8,7 @@ Each sound here is listed in Sfx.NAMES and Net.SOUNDS."""
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_beyond_audio import SR, n, t_, env, noise, band, lowp, highp, glide, reverb, save, thud, curve
+from make_beyond_audio import SR, n, t_, env, noise, band, lowp, highp, glide, reverb, save, thud, curve, sweep_filter
 from make_sunken_audio import at
 from make_gods_audio import voice, VOWEL_O, VOWEL_U
 
@@ -112,8 +112,97 @@ def beater_death():
     return reverb(x, 0.7, 0.2)
 
 
+# --- The Springbough: green wood bent under strain, a cord, a trigger, leaves --------------------------
+
+def creak(total, f0, f1, rate=38.0, rough=0.6):
+    """Green wood bending under load: stick-slip, a train of tiny grabs at `rate` a second whose pitch
+    slides from f0 to f1, each grab ringing the wood's hollow for a moment."""
+    m = n(total)
+    tt = t_(m)
+    phase = np.cumsum(np.linspace(f0, f1, m)) / SR
+    # Stick-slip: pulses whose spacing wanders, sharp at the front.
+    grab = np.cumsum(rate * (1.0 + rough * (rng.random(m) - 0.5)) / SR)
+    pulses = np.maximum(0.0, np.sin(2 * np.pi * grab)) ** 12
+    tone = np.sin(2 * np.pi * phase) + 0.5 * np.sin(4 * np.pi * phase + 0.6) + 0.25 * np.sin(6 * np.pi * phase)
+    x = band(tone * pulses, f0 * 0.6, max(f0, f1) * 4.0)
+    return x * env(m, 0.04, 0.8) * (0.6 + 0.4 * np.sin(np.pi * tt / total))
+
+
+def leaf_rush(total, lo=1500, hi=7000, a=0.02, p=1.8):
+    """Leaves thrashing through the air."""
+    m = n(total)
+    return band(noise(m), lo, hi) * env(m, a, p)
+
+
+def springbough_creak():
+    """Someone near its noose: the bent saplings creak, the cord hums tight."""
+    total = 1.3
+    x = creak(1.1, 140, 115, rate=26.0) * 0.9 + at(creak(0.6, 260, 230, rate=44.0) * 0.4, 0.45, 1.1)
+    hum = np.sin(2 * np.pi * 410 * t_(n(1.1))) * env(n(1.1), 0.3, 1.2) * 0.05
+    return reverb(at(x + hum, 0.0, total) + at(leaf_rush(0.5, p=2.5) * 0.08, 0.2, total), 0.8, 0.2)
+
+
+def springbough_snap():
+    """It springs: the trigger snaps, the saplings whip upright with a roar of leaves, the cord jerks
+    taut with a crack, and the trunks shudder to rest."""
+    total = 1.5
+    m = n(0.04)
+    trigger = band(noise(m), 1500, 5500) * np.exp(-t_(m) * 140) * 1.3
+    x = at(trigger, 0.0, total)
+    whoosh = sweep_filter(noise(n(0.4)), 600, 4800, 0.7) * env(n(0.4), 0.05, 1.2) * 0.9
+    x += at(whoosh, 0.02, total)
+    x += at(leaf_rush(0.7, 1200, 7500, 0.03, 1.6) * 0.7, 0.05, total)
+    m2 = n(0.03)
+    taut = (band(noise(m2), 2200, 7000) * np.exp(-t_(m2) * 220) + np.sin(2 * np.pi * 620 * t_(m2)) * np.exp(-t_(m2) * 120)) * 1.1
+    x += at(taut, 0.3, total)
+    # The trunks ringing as they settle: a low wooden wobble dying away.
+    m3 = n(1.0)
+    wobble = np.sin(2 * np.pi * 85 * t_(m3)) * np.sin(2 * np.pi * 5.5 * t_(m3)) * np.exp(-t_(m3) * 3.5) * 0.4
+    x += at(wobble, 0.3, total) + thud(n(total), 0.3, 0.45, 95) * 0.5
+    return reverb(x, 0.9, 0.22)
+
+
+def springbough_lash():
+    """A sapling whipped round at someone: a rising whistle through the air, leaves, a hard slap."""
+    total = 0.7
+    swish = sweep_filter(noise(n(0.28)), 900, 5200, 0.5) * env(n(0.28), 0.18, 0.6) * 0.9
+    x = at(swish, 0.0, total) + at(leaf_rush(0.35, 1800, 7000, 0.02, 2.2) * 0.5, 0.18, total)
+    m = n(0.05)
+    slap = band(noise(m), 700, 4000) * np.exp(-t_(m) * 110) * 1.2
+    return reverb(x + at(slap, 0.27, total) + thud(n(total), 0.27, 0.3, 150) * 0.4, 0.5, 0.15)
+
+
+def springbough_hurt():
+    """Struck: wood splitting a little, a twang of the cord, leaves shaken loose."""
+    total = 0.6
+    m = n(0.12)
+    split = band(noise(m), 900, 5000) * np.exp(-t_(m) * 30) * (0.5 + 0.5 * (rng.random(m) > 0.7))
+    m2 = n(0.4)
+    twang = glide(520, 440, m2) * np.exp(-t_(m2) * 9) * 0.25
+    return reverb(at(split, 0.0, total) + at(twang, 0.02, total) + at(leaf_rush(0.4, p=2.5) * 0.25, 0.04, total)
+                  + at(creak(0.35, 180, 150, rate=50.0) * 0.4, 0.1, total), 0.6, 0.18)
+
+
+def springbough_death():
+    """It breaks apart: a long rending split at the knot, then a second, the saplings crashing down
+    to either side through the undergrowth, the slack cord slapping the ground."""
+    total = 2.4
+    x = np.zeros(n(total))
+    for start, length, loud in ((0.0, 0.5, 1.0), (0.18, 0.4, 0.8)):
+        m = n(length)
+        rend = band(noise(m), 500, 4500) * (rng.random(m) > 0.55) * env(m, 0.01, 0.9) * loud
+        x += at(rend + creak(length, 120, 70, rate=60.0, rough=1.0) * 0.6 * loud, start, total)
+    for when, f in ((0.55, 90), (0.8, 110), (1.05, 80)):
+        x += thud(n(total), when, 0.7, f) * 0.7
+        x += at(leaf_rush(0.6, 900, 6000, 0.01, 1.8) * 0.45, when - 0.05, total)
+    m = n(0.04)
+    x += at(band(noise(m), 1200, 4000) * np.exp(-t_(m) * 120) * 0.5, 1.3, total)
+    return reverb(x, 1.0, 0.25)
+
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
-    ("beater_rattle", 0.75), ("beater_clatter", 0.6), ("beater_drive", 0.8), ("beater_hurt", 0.65), ("beater_death", 0.75))})
+    ("beater_rattle", 0.75), ("beater_clatter", 0.6), ("beater_drive", 0.8), ("beater_hurt", 0.65), ("beater_death", 0.75),
+    ("springbough_creak", 0.6), ("springbough_snap", 0.85), ("springbough_lash", 0.75), ("springbough_hurt", 0.6), ("springbough_death", 0.8))})
 
 if __name__ == "__main__":
     only = [s for s in os.environ.get("ONLY", "").split(",") if s]

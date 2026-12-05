@@ -148,6 +148,9 @@ var hidden_left := 0.0
 var sanctuary_left := 0.0
 var quarry_left := 0.0
 var cover_broken_left := 0.0
+# Hung by an ankle from a Springbough's noose (SelvaMind): until cut down, freed or struggled loose.
+var hoisted_left := 0.0
+var _hoist_at := Vector3.ZERO
 var charge_left := 0.0 # Lance Charge under way (UpgradeKit)
 var charge_dir := Vector3.FORWARD
 var charge_hit := {}
@@ -1358,7 +1361,28 @@ func _tick_sea(delta: float) -> void:
 
 ## Caught in a Press Gang's net: you can fight and turn, but not move, for as long as it says.
 func _hard_control_blocked() -> bool:
-	return dead or guard_left > 0.0 or frozen_left > 0.0 or rooted_left > 0.0 or _drag_left > 0.0 or _status_immune > 0.0
+	return dead or guard_left > 0.0 or frozen_left > 0.0 or rooted_left > 0.0 or _drag_left > 0.0 or _status_immune > 0.0 or hoisted_left > 0.0
+
+
+## Snared by a Springbough: hung by an ankle at `at` for `seconds` (the time it takes to struggle loose
+## alone), able to look and fight but not to walk. An ally's blow on the snare cuts you down (unhoist).
+func hoist(at: Vector3, seconds: float) -> void:
+	if _hard_control_blocked() or is_riding() or TidecallerKit.steady(self):
+		return
+	hoisted_left = seconds
+	_hoist_at = at
+	velocity = Vector3.ZERO
+	say("Snared!")
+
+
+## Cut down, or the snare that held you is gone: you drop to the ground.
+func unhoist(why := "Cut down!") -> void:
+	if hoisted_left <= 0.0:
+		return
+	hoisted_left = 0.0
+	_status_immune = CONTROL_RECOVERY
+	velocity = Vector3(0, -1.0, 0)
+	say(why)
 
 
 func root_by_creature(seconds: float) -> void:
@@ -4385,6 +4409,16 @@ func _physics_step(delta: float) -> void:
 			velocity.y = velocity.y - GRAVITY * delta if not is_on_floor() else 0.0
 			move_and_slide()
 			return
+	if hoisted_left > 0.0:
+		# Hanging from the noose: swaying a little, looking and fighting, going nowhere.
+		global_position = _hoist_at + Vector3(sin(world.now * 1.7) * 0.16, 0.0, cos(world.now * 1.3) * 0.1)
+		velocity = Vector3.ZERO
+		input_jump = false
+		if hoisted_left <= delta:
+			unhoist("You struggle free!")
+		else:
+			hoisted_left -= delta
+		return
 	if frozen_left > 0.0:
 		frozen_left -= delta
 		if frozen_left <= 0.0:
@@ -5237,6 +5271,8 @@ func _animate_view(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, target_fov, min(1.0, delta * 12.0))
 	_shake = maxf(0.0, _shake - delta * 3.5)
 	camera.rotation.z = sin(Time.get_ticks_msec() * 0.045) * _shake * 0.03
+	if hoisted_left > 0.0:
+		camera.rotation.z += sin(world.now * 1.7) * 0.06 # swinging on the cord
 	if d.is_empty():
 		return
 	var horiz := Vector2(velocity.x, velocity.z).length()

@@ -107,6 +107,13 @@ const POSES := {
 		[CROSSBOW_KICK, CROSS_KICK],
 		[0.26, CROSS_AIM],
 		[0.55, CROSS_AIM]],
+	# Hung upside down by the right ankle (Avatar.show_hoisted): arms flung "up" over the head, which
+	# upside down is dangling to the ground, reaching; the right leg straight in the noose, the left
+	# bent and kicking.
+	"Hang": [1.6,
+		[0.0, HANG_A],
+		[0.8, HANG_B],
+		[1.6, HANG_A]],
 	"Vault": [0.5,
 		[0.0, {}],
 		[0.16, {"r": [Vector3(-0.2, 0.9, 0.4), Vector3(0.0, 0.8, 0.6)], "l": [Vector3(0.2, 0.9, 0.4), Vector3(0.0, 0.8, 0.6)], "leg_r": [Vector3(-0.1, -0.5, 0.85), Vector3(-0.1, -0.9, -0.3)], "chest": Vector3(-0.3, 0.0, 0.0)}],
@@ -127,6 +134,10 @@ const RIDE_COUCHED := {"r": [Vector3(-0.3, -0.85, 0.42), Vector3(-0.04, -0.02, 1
 const CROSS_AIM := {"r": [Vector3(-0.2, -0.42, 0.88), Vector3(-0.04, -0.45, 0.89)], "l": [Vector3(0.45, -0.55, 0.7), Vector3(-0.55, -0.35, 0.76)], "chest": Vector3(0.22, -0.08, 0.0), "drop": 0.05}
 const CROSS_KICK := {"r": [Vector3(-0.2, -0.22, 0.95), Vector3(-0.04, -0.12, 0.99)], "l": [Vector3(0.45, -0.45, 0.77), Vector3(-0.55, -0.15, 0.82)], "chest": Vector3(0.12, -0.08, 0.0), "drop": 0.05}
 const CROSSBOW_KICK := 0.07
+const HANG_A := {"r": [Vector3(-0.3, 0.92, 0.2), Vector3(-0.15, 0.95, 0.25)], "l": [Vector3(0.3, 0.92, 0.15), Vector3(0.2, 0.96, 0.1)],
+	"leg_r": [Vector3(-0.05, -1.0, 0.0), Vector3(0.0, -1.0, 0.0)], "leg_l": [Vector3(0.25, -0.55, 0.8), Vector3(0.15, -0.95, -0.25)], "chest": Vector3(0.12, 0.0, 0.0)}
+const HANG_B := {"r": [Vector3(-0.4, 0.85, 0.3), Vector3(-0.3, 0.9, 0.3)], "l": [Vector3(0.25, 0.95, 0.2), Vector3(0.1, 0.97, 0.2)],
+	"leg_r": [Vector3(-0.05, -1.0, 0.0), Vector3(0.0, -1.0, 0.0)], "leg_l": [Vector3(0.3, -0.7, 0.65), Vector3(0.2, -0.9, 0.35)], "chest": Vector3(0.05, 0.1, 0.0)}
 const RIDE_SHOT := 2.4
 const RIDE_LOOSE := 0.5 # when in the cycle the arrow leaves the string
 

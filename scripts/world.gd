@@ -150,6 +150,7 @@ var altar_spots: Array[Dictionary] = [] # Fontanova: the lesser gods' altars, {g
 var spider_trunks: Array[Dictionary] = [] # Fontanova: tree trunks a spider can cling to, {at, girth, high}
 var thickets: Array[Vector3] = [] # Selvaria: undergrowth deep enough to hide in, (x, z, radius) (MapSelva)
 var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lodge, name, at} (MapSelva)
+var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs are set, facing the trail (MapSelva)
 var forest_wood_spots: Array[Vector3] = []
 var near_wood_spots: Array[Vector3] = []
 var field_wood_spots: Array[Vector3] = []

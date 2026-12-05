@@ -1013,6 +1013,23 @@ def selva_beater():
         + rattle)
 PLAIN.append(selva_beater)
 
+SAPLING_C = "#a4a05c"; LEAF_C = ("#8cc45a", "#3c6a22"); CORD_C = "#f2e8c8"
+
+def springbough():
+    # Three green saplings grown from one mossy knot, bowed over in an arch, bound with pale cord; from
+    # their tips a cord drops to a noose open on the ground.
+    saps = "".join(curve(SAPLING_C, wid, f"M{36 + dx} 82 C{26 + dx} 36 {58 + dx} {12 + dx * 0.4} {80 + dx * 0.5} {30 + dx * 0.3}")
+        for dx, wid in ((-6, 3.6), (6, 3.6), (0, 4.6)))
+    leaves = "".join(ell(LEAF_C, x, y, 7, 3.8, rot, 2.0) for x, y, rot in ((50, 22, -25), (62, 17, 8), (73, 23, 35), (40, 36, -60), (84, 34, 70)))
+    knot = (ell(("#7a5e40", "#3a2a1a"), 36, 84, 18, 9, 0, 3.0) + ell("#5e8a32", 32, 79, 9, 3.6, -8, 0)
+        + "".join(line("#4a3824", 2.6, (36 + dx, 89), (36 + dx * 1.8, 96)) for dx in (-12, -4, 6, 13))
+        + "".join(rect(CORD_C, 29, 62 + k * 5, 15, 3, 1, 1.2) for k in range(2)))
+    cord = line(CORD_C, 2.2, (80, 31), (80, 72))
+    noose = (curve(CORD_C, 2.8, "M66 82 C66 74 92 74 92 82 C92 90 66 90 66 82Z")
+        + rect(CORD_C, 77, 69, 6, 6, 1.5, 1.6))
+    return saps + leaves + knot + cord + noose
+PLAIN.append(springbough)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

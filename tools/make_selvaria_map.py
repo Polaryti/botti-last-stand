@@ -169,18 +169,14 @@ selva("Stream", land, "stream", (0, 0, 0), wide=3.2, on_ground=False,
 
 # --- The paths: game trails between the lodges, all meeting at the Heart Oak ---------------------------
 paths = group("Paths")
-road("LandingTrail", paths, [(4, 104), (2, 80), (-2, 54), (0, 26)])
-road("LakeTrail", paths, [(-20, -10), (-38, -22), (-56, -30)])
-road("TowerTrail", paths, [(8, -20), (20, -40), (34, -60), (48, -76)])
-road("GorgeTrail", paths, [(22, 0), (46, 0), (64, 2)])
-road("CharcoalTrail", paths, [(-20, 18), (-48, 36), (-76, 52)])
-road("HermitTrail", paths, [(18, 20), (40, 46), (60, 70)])
-road("HallTrail", paths, [(-74, -74), (-50, -86), (-30, -82)])
-road("NorthTrail", paths, [(-22, -82), (0, -94), (20, -98), (42, -90)])
-road("WestTrail", paths, [(-80, 46), (-102, 18), (-96, -12), (-74, -32)])
-road("ShoreTrail", paths, [(52, 90), (30, 102), (10, 104)])
-road("EastTrail", paths, [(76, 8), (84, 36), (74, 66)])
-road("BeechTrail", paths, [(98, -14), (84, -46), (62, -76)])
+TRAILS = {"LandingTrail": [(4, 104), (2, 80), (-2, 54), (0, 26)], "LakeTrail": [(-20, -10), (-38, -22), (-56, -30)],
+          "TowerTrail": [(8, -20), (20, -40), (34, -60), (48, -76)], "GorgeTrail": [(22, 0), (46, 0), (64, 2)],
+          "CharcoalTrail": [(-20, 18), (-48, 36), (-76, 52)], "HermitTrail": [(18, 20), (40, 46), (60, 70)],
+          "HallTrail": [(-74, -74), (-50, -86), (-30, -82)], "NorthTrail": [(-22, -82), (0, -94), (20, -98), (42, -90)],
+          "WestTrail": [(-80, 46), (-102, 18), (-96, -12), (-74, -32)], "ShoreTrail": [(52, 90), (30, 102), (10, 104)],
+          "EastTrail": [(76, 8), (84, 36), (74, 66)], "BeechTrail": [(98, -14), (84, -46), (62, -76)]}
+for trail_name, trail_points in TRAILS.items():
+    road(trail_name, paths, trail_points)
 
 # --- The Landing ---------------------------------------------------------------------------------
 landing = group("Landing")
@@ -237,9 +233,32 @@ roads_2d.append([(-26, -84), (-26, -99)])
 selva("HallOpen", hall, "clearing", (-28, 0, -106), size=28.0)
 selva("HallWayOpen", hall, "clearing", (-26, 0, -90), size=8.0)
 
+# The lodges (MapSelva sanctuaries), which snares and thickets keep away from.
+SANCT = [(-60, -28), (54, -80), (78, 0), (-86, 60), (50, 64)]
+
+# --- Springboughs: snares set beside the trails, each noose laid across its path ----------------------
+# Each stands SNARE_OFF metres to one side of a trail, facing it (+Z), so that its noose (SelvaMind.LOOP_AHEAD
+# in front of it) lies on the trail's middle. Never near a lodge, the glade, the Landing or a thicket.
+snares = group("Springboughs")
+SNARE_OFF = 2.4
+SNARE_SITES = [("LandingTrail", 1, 0.5, 1), ("LakeTrail", 0, 0.6, -1), ("TowerTrail", 1, 0.5, 1), ("TowerTrail", 2, 0.4, -1),
+               ("GorgeTrail", 0, 0.7, 1), ("CharcoalTrail", 1, 0.4, -1), ("HermitTrail", 1, 0.5, 1), ("HallTrail", 0, 0.5, 1),
+               ("NorthTrail", 1, 0.5, -1), ("WestTrail", 1, 0.5, 1), ("EastTrail", 0, 0.6, -1), ("BeechTrail", 1, 0.5, 1)]
+snare_at = []
+for (trail, seg, t, side) in SNARE_SITES:
+    (ax, az), (bx, bz) = TRAILS[trail][seg], TRAILS[trail][seg + 1]
+    length = math.hypot(bx - ax, bz - az)
+    nx, nz = -(bz - az) / length * side, (bx - ax) / length * side
+    mx, mz = ax + (bx - ax) * t, az + (bz - az) * t
+    x, z = mx + nx * SNARE_OFF, mz + nz * SNARE_OFF
+    if any(math.hypot(x - sx, z - sz) < 15 for (sx, sz) in SANCT) or math.hypot(x, z - 2) < 30 or math.hypot(x - 4, z - 100) < 16:
+        continue
+    yaw = math.degrees(math.atan2(-nx, -nz))  # its +Z, (sin, cos) of the yaw (xf), points back at the trail: (-nx, -nz)
+    snare_at.append((x, z))
+    selva("Springbough", snares, "springbough", (round(x, 2), 0, round(z, 2), round(yaw, 2)))
+
 # --- Thickets: undergrowth to hide in, beside every trail and through the woods -------------------------
 thickets = group("Thickets")
-SANCT = [(-60, -28), (54, -80), (78, 0), (-86, 60), (50, 64)]
 STREAM_2D = [(x, z) for (x, _y, z) in STREAM]
 placed = []
 
@@ -257,6 +276,8 @@ def thicket_ok(x, z, size):
         return False
     if math.hypot(x + 28, z + 106) < 18 or math.hypot(x - 14, z - 110) < 22:
         return False  # the Trophy Hall and the Landing
+    if any(math.hypot(x - sx, z - sz) < size * 0.5 + 3.0 for (sx, sz) in snare_at):
+        return False  # a Springbough's knot
     return all(math.hypot(x - px, z - pz) > (size + ps) * 0.5 + 4 for (px, pz, ps) in placed)
 
 

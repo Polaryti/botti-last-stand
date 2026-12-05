@@ -9,8 +9,14 @@ extends VaelMind
 ##     (MistSeal.Style.DRIVE). When one falls, a gap opens; the others close it after CLOSE_AFTER.
 ##     When the line has passed its quarry by DRIVE_PAST, or after DRIVE_TIME, it breaks up and each
 ##     fights as any of the dead do.
+##   Springbough: lies bent beside a trail, its noose on the path LOOP_AHEAD in front of its knot; it creaks
+##     when someone comes within CREAK_REACH. Whoever steps within LOOP_REACH of the noose is caught: it
+##     springs upright and hangs them by an ankle (MistSeal.Style.HOIST, each phone lifting its own
+##     player) for HOIST_TIME, unless someone else's blow lands on it first and cuts them down (on_hurt),
+##     or it dies. While it holds someone it lashes about it (LASH_TELL, LASH_EVERY), at whoever comes to
+##     cut them down. Let go, it stands spent for SPENT_TIME, then bends itself back down.
 
-const HUNT := ["selva_beater"] # (VaelMind has KINDS)
+const HUNT := ["selva_beater", "springbough"] # (VaelMind has KINDS)
 const SPACING := 3.0
 const MARCH := 2.0 # how fast the line comes on, in metres a second
 const TURN := 0.35 # how fast it turns after its quarry, in radians a second
@@ -25,8 +31,22 @@ const SHOVE_RADIUS := 1.8
 const SHOVE_EVERY := 2.5
 const SHOVE_POWER := 0.5 # of its damage
 const SHOVE_KNOCK := 7.5 # how hard it drives you on (MistSeal)
+const LOOP_AHEAD := 2.4 # where its noose lies, in front of its knot
+const LOOP_REACH := 1.1
+const CREAK_REACH := 6.0
+const HOIST_TIME := 5.0
+const HANG_AHEAD := 1.5 # where the snared hang, in front of its knot, out from under its crown (SelvaModels)
+const HANG_HIGH := 1.0 # how high their feet hang
+const LASH_EVERY := 2.4
+const LASH_TELL := 0.7
+const LASH_REACH := 3.4
+const LASH_POWER := 1.0 # of its damage
+const LASH_KNOCK := 6.0
+const SPENT_TIME := 12.0
 
 var drive: Drive
+var held: Target # the one its noose holds, or null
+var _creaked := false
 
 
 static func handles(id: String) -> bool:
@@ -36,6 +56,8 @@ static func handles(id: String) -> bool:
 func _init(id: String) -> void:
 	super(id)
 	cooldown = randf_range(0.5, SHOVE_EVERY)
+	if kind == "springbough":
+		phase = "set" # it thinks every frame, never waiting its turn to strike like the dead do
 
 
 ## A line of Beaters, shared by the minds of all of them. It moves once a frame, whichever of them asks.
@@ -110,6 +132,8 @@ class Drive extends RefCounted:
 
 func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -> bool:
 	cooldown -= delta
+	if kind == "springbough":
+		return _springbough(z, delta)
 	if drive == null or drive.done:
 		if phase == "march":
 			phase = ""
@@ -156,6 +180,127 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 
 
 func on_death(z: Zombie) -> void:
+	if kind == "springbough":
+		_let_go(z, "The snare breaks!")
 	phase = ""
 	if drive:
 		drive.lost(z)
+
+
+# --- Springbough ---------------------------------------------------------------------------------
+
+## Where its noose lies on the path.
+static func loop_at(z: Zombie) -> Vector3:
+	var at := z.position + z.global_basis.z * LOOP_AHEAD
+	at.y = z.world.ground_at(at)
+	return at
+
+
+func _springbough(z: Zombie, delta: float) -> bool:
+	z.velocity = Vector3.ZERO
+	match phase:
+		"set":
+			var loop := loop_at(z)
+			var near := false
+			for p: Target in z.world.players:
+				if p.dead:
+					continue
+				var d := Vector2(p.global_position.x - loop.x, p.global_position.z - loop.z).length()
+				if d < LOOP_REACH and p.global_position.y < loop.y + 0.8:
+					_spring(z, p, loop)
+					return true
+				near = near or d < CREAK_REACH
+			if near and not _creaked:
+				z.world.sfx_at("springbough_creak", z.position, -2.0)
+			_creaked = near
+		"hold":
+			left -= delta
+			if held == null or not is_instance_valid(held) or held.dead or left <= 0.0:
+				# Struggled loose (each phone counts its own player's time down too), or gone.
+				held = null
+				_stand_spent(z)
+				return true
+			if phase == "hold" and z.mesenlla_warning:
+				cooldown_b -= delta
+				if cooldown_b <= 0.0:
+					z.mesenlla_warning = false
+					z._current_anim = "m_swipe" # the whip itself
+			elif cooldown <= 0.0 and z._stun <= 0.0 and _anyone_near(z, LASH_REACH + 1.0):
+				cooldown = LASH_EVERY
+				cooldown_b = LASH_TELL
+				z.mesenlla_warning = true
+				z._current_anim = "m_swipe"
+				z.world.sfx_at("springbough_creak", z.position, 0.0)
+				MistSeal.cast(z, z.position, LASH_REACH, LASH_TELL, z._damage * LASH_POWER, 0.0, MistSeal.Style.LASH)
+		"spent":
+			left -= delta
+			if left <= 0.0:
+				phase = "reset"
+				left = SelvaModels.RESET_TIME
+				z._current_anim = "m_reset"
+				z.world.sfx_at("springbough_creak", z.position, -4.0)
+		"reset":
+			left -= delta
+			if left <= 0.0:
+				phase = "set"
+				z._current_anim = ""
+	return true
+
+
+func _spring(z: Zombie, p: Target, loop: Vector3) -> void:
+	phase = "hold"
+	left = HOIST_TIME
+	held = p
+	cooldown = 1.0
+	z._current_anim = "m_spring"
+	z.mesenlla_warning = false
+	z.world.sfx_at("springbough_snap", z.position, 2.0)
+	MistSeal.cast(z, loop, LOOP_REACH + 0.3, 0.05, 0.0, 0.0, MistSeal.Style.HOIST)
+
+
+func _stand_spent(z: Zombie) -> void:
+	phase = "spent"
+	left = SPENT_TIME
+	z.mesenlla_warning = false
+	if z._current_anim not in ["m_spring", "m_swipe"]:
+		z._current_anim = "m_spring" # (already upright: it stays as it stands)
+
+
+func _anyone_near(z: Zombie, reach: float) -> bool:
+	for p: Target in z.world.players:
+		if not p.dead and p != held and Vector2(p.global_position.x - z.position.x, p.global_position.z - z.position.z).length() < reach:
+			return true
+	return false
+
+
+## Someone else's blow on it while it holds someone: the cord is cut, and they drop.
+func on_hurt(z: Zombie) -> void:
+	super(z)
+	if kind != "springbough" or phase != "hold" or held == null:
+		return
+	var by := z.last_hitter
+	if by != 0 and by != z.world.peer_of(held):
+		_let_go(z, "Cut down!")
+		_stand_spent(z)
+
+
+## A stun stops a lash it is drawing back for; the snare itself holds.
+func interrupt(z: Zombie) -> void:
+	if kind != "springbough":
+		super(z)
+		return
+	if phase == "hold" and z.mesenlla_warning:
+		z.mesenlla_warning = false
+		z._current_anim = "m_spring"
+
+
+## Lets its snared one drop: on the host's own phone at once, on theirs by a word from the host.
+func _let_go(z: Zombie, why: String) -> void:
+	if held == null or not is_instance_valid(held):
+		held = null
+		return
+	if held is Player:
+		(held as Player).unhoist(why)
+	elif Net.active():
+		Net.selva_unhoist(z.world.peer_of(held), why)
+	held = null

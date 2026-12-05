@@ -12,13 +12,15 @@ extends MapPiece
 ##   heart_oak: the vast oak in the central glade, `size` metres tall.
 ##   glade: ground `size` metres across where no tree grows, though grass and flowers do.
 ##   clearing: ground `size` metres across where nothing grows at all: a floor, a way in.
+##   springbough: where a Springbough is set beside a trail, its noose laid across the path in front of
+##     it (+Z) (Director.set_snares).
 ##   flora: the whole island planted from its land (SelvaFlora.plant_island), `size` metres round the
 ##     middle. Place it last, after everything it has to grow round.
 
 const STREAM_DEPTH := 0.38 # how far the water stands above the stream bed
 const STREAM_BANK := 6.5 # how far the cut blends back into the land either side: gentle enough to climb out anywhere
 
-@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "flora") var kind := "thicket":
+@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora") var kind := "thicket":
 	set(v):
 		kind = v
 		refresh()
@@ -91,6 +93,12 @@ func build(b: MapBuilder) -> void:
 			b.tree_clearings.append(Vector3(b.xf.origin.x, b.xf.origin.z, size * 0.5))
 		"clearing":
 			b._plant_clearings.append(Vector3(b.xf.origin.x, b.xf.origin.z, size * 0.5))
+		"springbough":
+			b._plant_clearings.append(Vector3(b.xf.origin.x, b.xf.origin.z, 1.2))
+			if not b.is_preview:
+				b.w.springbough_spots.append(b.xf)
+			else:
+				b.w.show_spot("hill", "springbough", b.xf.origin)
 		"flora":
 			if not b.is_preview:
 				SelvaFlora.plant_island(b, size)

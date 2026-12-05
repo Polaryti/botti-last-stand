@@ -175,8 +175,17 @@ Still to do for the lodges: a lit hearth worth the name (the column of light is 
 - **Lines:** `Director.raise_drive` raises them 46 m from the quarry, no Beater within 36 m of anyone, never by the lit lodge. The first comes as the night begins, then one every 80 s, at most two at once.
 - **Death:** the body's fall with the mask on, the eye-glints out, and the rattle and clapper dropping and bouncing (`SelvaGear.drop_on_death`).
 - **Sounds:** `tools/make_selvaria_audio.py` (`beater_rattle`, `_clatter`, `_drive`, `_hurt`, `_death`). Icon: `selva_beater` in `tools/make_icons.py`, rendered alone so no other icon changed.
-- **Pool:** `Game.SELVA_POOLS` holds only Beaters so far, and nothing else roams Selvaria yet.
+- **Pool:** `Game.SELVA_POOLS` holds Selvaria's own creatures (also brought into the Sandbox).
 - **Tests:** features `_selva_beaters`; the LAN mode drives a hidden guest out of a thicket.
+
+**Step 3b, the Springbough: done (5 Dec 2026).** A rig of its own in `SelvaModels`, dispatched through `MesenllaModels` like `HarvestModels`:
+- **Look:** three green saplings grown from one mossy, cord-bound knot, crowned with leaves. Set, they arch over beside a trail with a pale noose laid on the path under their tips; sprung, they stand upright with the noose hanging from them.
+- **The snare** (numbers in `SelvaMind`): it creaks when someone comes within 6 m. Whoever steps within 1.1 m of the noose (2.4 m in front of the knot) is hung by an ankle for 5 s (`MistSeal.Style.HOIST`, each phone lifting its own player; `Player.hoist`, status Hoisted). Hanging, you can look and fight but not walk. A blow on the snare from anyone but the snared cuts them down (`SelvaMind.on_hurt`, `Net.selva_unhoist` for a guest), and so does its death. While it holds someone it lashes about it (0.7 s coil, 3.4 m, `Style.LASH`), never at the one it holds. Let go, it stands spent for 12 s, then bends back down ("m_reset").
+- **Others see** a hung player upside down with arms dangling (`Avatar.show_hoisted`, body pose "Hang"). The pose carries one more byte for it: `Net.POSE_BYTES` 42, `Net.PROTOCOL` 83.
+- **Sites:** 11 along the trails, from the map ("springbough" kind; `World.springbough_spots`), each 2.4 m off the trail, facing it, and kept clear of lodges, the glade, the Landing and thickets. `Director.set_snares` sets one at each as the night begins; one that falls grows back after 120 s if nobody is within 25 m. The pool holds 12.
+- **Death:** the knot splits and the saplings crash down flat in a fan, one after another, breaking at the middle; the cord goes slack; the knot sinks into the leaves.
+- **Sounds:** `springbough_creak`, `_snap`, `_lash`, `_hurt`, `_death`. Icon: `springbough`, rendered alone.
+- **Tests:** features `_selva_springbough`; the LAN mode hangs the guest, checks the host sees them upside down, and has the host cut them down.
 
 The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
 

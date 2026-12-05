@@ -2314,6 +2314,54 @@ func _selvaria() -> void:
 	if not host:
 		ok(flushed > 0.0, "the guest is driven out of the thicket by it (%.1f s in the open)" % flushed)
 	await sync(909)
+	# A Springbough beside a trail: the guest steps in its noose and is hung by an ankle, seen upside
+	# down on the host; the host's blow on the snare cuts the guest down.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	pl.global_position = Vector3(base.x + (-2.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	await wait(0.4)
+	await sync(910)
+	var site: Transform3D = w.springbough_spots[0]
+	if host:
+		var at := site.origin
+		at.y = w.ground_at(at)
+		w.spawn_zombie("springbough", at)
+		(w.zombies.back() as Zombie).rotation.y = site.basis.get_euler().y
+	await wait(0.6)
+	await sync(911)
+	var snare: Zombie = null
+	for z: Zombie in w.zombies:
+		if z.type_id == "springbough" and z.is_alive():
+			snare = z
+	ok(snare != null, "both phones see the Springbough")
+	if not host and snare:
+		pl._status_immune = 0.0
+		pl.global_position = SelvaMind.loop_at(snare) + Vector3.UP * 0.05
+	await wait(1.0)
+	await sync(912)
+	var guest_avatar: Avatar = null
+	for p: Target in w.players:
+		if p is Avatar and (p as Avatar).peer == them:
+			guest_avatar = p
+	if host:
+		ok(snare != null and (snare.mesenlla_mind as SelvaMind).phase == "hold", "it springs on the guest, on the host where it is run")
+		ok(guest_avatar != null and guest_avatar._hoisted, "and the host sees the guest hung upside down")
+	else:
+		ok(pl.hoisted_left > 0.0 and pl.global_position.y > w.ground_at(pl.global_position) + 0.5, "the guest is hung by an ankle (%.1f s)" % pl.hoisted_left)
+		ok(snare != null and snare._current_anim == "m_spring", "and sees it spring")
+	await sync(913)
+	if host and snare:
+		var was := w.begin_act(pl)
+		snare.take_damage(5.0, Vector3.ZERO, 0.0, snare.centre())
+		w.end_act(was)
+	await wait(1.0)
+	await sync(914)
+	if not host:
+		ok(pl.hoisted_left == 0.0, "the host's blow on the snare cuts the guest down")
+	else:
+		ok(guest_avatar != null and not guest_avatar._hoisted, "and the host sees the guest on their feet again")
+	await sync(915)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

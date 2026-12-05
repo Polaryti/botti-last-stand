@@ -8,6 +8,8 @@ const STUNNED := {"field": "frozen_left", "name": "Stunned", "icon": "status_stu
 const TIMED := [
 	{"field": "rooted_left", "name": "Rooted", "icon": "antlers", "effect": "control",
 		"desc": "Nets or roots hold you in place. You can still aim and attack."},
+	{"field": "hoisted_left", "name": "Hoisted", "icon": "rope+boot", "effect": "control",
+		"desc": "A snare hangs you by an ankle. You can still aim and attack. An ally's blow on the snare cuts you down; alone, you struggle free when the time runs out."},
 	{"field": "_drag_left", "name": "Pulled", "icon": "rope+grab", "effect": "control", "no_timer": true,
 		"desc": "A rope or chain pulls you toward its source."},
 	{"field": "_lure_left", "name": "Lured", "icon": "eye+wave", "effect": "control", "no_timer": true,

@@ -95,6 +95,8 @@ func _build_body(model: String) -> void:
 			_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	_skeleton = _visual.find_children("*", "Skeleton3D", true, false)[0]
 	BodyAnim.install(_anim, _skeleton)
+	if _anim.has_animation("Hang"):
+		_anim.get_animation("Hang").loop_mode = Animation.LOOP_LINEAR # (its keys already come back round to where they start)
 	var top := 0.0
 	for mi in _visual.find_children("*", "MeshInstance3D", true, false):
 		var part := mi as MeshInstance3D
@@ -445,7 +447,9 @@ func _process(delta: float) -> void:
 	if _banner and _banner.visible:
 		var wave := sin(world.now * (10.0 if _attack_left > 0.0 else 2.0)) * (0.18 if _attack_left > 0.0 else 0.035)
 		_banner.global_transform = Transform3D(global_basis * Basis.from_euler(Vector3(0, PI - 0.4, wave)), (_banner.get_parent() as Node3D).global_position)
-	if not dead and _attack_left <= 0.0:
+	if _hoisted and not dead:
+		_hang(delta)
+	elif not dead and _attack_left <= 0.0:
 		if _riding and not in_chariot:
 			_play("Ride") # astride, reins in hand, whatever the horse's legs are doing
 		else:
@@ -454,6 +458,25 @@ func _process(delta: float) -> void:
 
 func is_unseen() -> bool:
 	return _unseen
+
+
+## Hung by an ankle from a Springbough's noose (SelvaMind): upside down, filling the same space their
+## body stands in, arms dangling to the ground, swinging a little on the cord.
+const HANG_BODY := 1.8
+var _hoisted := false
+func show_hoisted(on: bool) -> void:
+	if on == _hoisted:
+		return
+	_hoisted = on
+	if not on:
+		_visual.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _fit), Vector3.ZERO)
+		_show_seat()
+
+
+func _hang(_delta: float) -> void:
+	var swing := Basis(Vector3.FORWARD, sin(world.now * 1.7) * 0.12) * Basis(Vector3.RIGHT, sin(world.now * 1.3) * 0.08)
+	_visual.transform = Transform3D(swing * Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI).scaled(Vector3.ONE * _fit), Vector3.UP * HANG_BODY)
+	_play("Hang")
 
 
 ## Someone froze this player. Their own phone does the rest, but everyone can see it here.
