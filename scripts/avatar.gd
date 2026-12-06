@@ -473,6 +473,32 @@ func show_hoisted(on: bool) -> void:
 		_show_seat()
 
 
+## Glowing with a Glowcap's spores: the same green light about them that their own phone shows, and
+## the same glow through leaves that a spore-coated enemy shows (Zombie.SPORE_LOOK).
+var _spores := false
+var _spore_light: OmniLight3D
+var _spore_halo: MeshInstance3D
+func show_spores(on: bool) -> void:
+	if on == _spores:
+		return
+	_spores = on
+	if on and _spore_light == null:
+		_spore_light = OmniLight3D.new()
+		_spore_light.light_color = Color(0.55, 1.0, 0.72)
+		_spore_light.light_energy = 0.7
+		_spore_light.omni_range = 4.5
+		_spore_light.position = Vector3.UP * 1.0
+		add_child(_spore_light)
+		_spore_halo = Zombie.spore_halo(2.4)
+		_spore_halo.position = Vector3.UP * 0.9
+		add_child(_spore_halo)
+	if _spore_light:
+		_spore_light.visible = on
+		_spore_halo.visible = on
+	for mi: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
+		mi.material_overlay = Zombie.spore_look() if on else null
+
+
 func _hang(_delta: float) -> void:
 	var swing := Basis(Vector3.FORWARD, sin(world.now * 1.7) * 0.12) * Basis(Vector3.RIGHT, sin(world.now * 1.3) * 0.08)
 	_visual.transform = Transform3D(swing * Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI).scaled(Vector3.ONE * _fit), Vector3.UP * HANG_BODY)

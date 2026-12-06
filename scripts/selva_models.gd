@@ -9,9 +9,14 @@ extends RefCounted
 ##                again ("m_reset"), they bend slowly back down to the ground.
 ##                Its death: the saplings split at the knot and fall apart to either side, the cord
 ##                goes slack, and the knot sinks into the leaves.
+##   glowcap      a shuffling mound of earth and moss on root-feet, crowded with pale mushrooms whose gills
+##                glow green. It shuffles on its roots, its caps nodding ("" in Zombie._current_anim).
+##                Swelling to burst ("m_swell", while it warns), its caps swell and brighten and it shakes.
+##                Its death is its burst: the caps blow off and spin away, the mound sags and splits, and it
+##                sinks.
 
-const KINDS := ["springbough"]
-const DEATH_TIMES := {"springbough": 2.4}
+const KINDS := ["springbough", "glowcap"]
+const DEATH_TIMES := {"springbough": 2.4, "glowcap": 1.8}
 const BARK := Color(0.38, 0.3, 0.22)
 const BARK_DARK := Color(0.22, 0.17, 0.12)
 const GREEN_WOOD := Color(0.5, 0.48, 0.3)
@@ -43,6 +48,7 @@ static func _pivot(parent: Node3D, label: String, at: Vector3) -> Node3D:
 
 
 static func _mesh(parent: Node3D, geometry: LowPoly) -> MeshInstance3D:
+	# (Every part is on a pivot of its own: MesenllaModels flashes and rests them all.)
 	var node := MeshInstance3D.new()
 	node.mesh = geometry.commit()
 	parent.add_child(node)
@@ -54,6 +60,7 @@ static func build(id: String) -> Node3D:
 	var rig := _pivot(root, "Rig", Vector3.ZERO)
 	match id:
 		"springbough": _springbough(rig)
+		"glowcap": _glowcap(rig)
 	return root
 
 
@@ -120,6 +127,142 @@ static func _springbough(rig: Node3D) -> void:
 	_mesh(_pivot(noose, "Loop", Vector3.ZERO), loop)
 
 
+# --- Glowcap ---------------------------------------------------------------------------------------
+
+const EARTH := Color(0.3, 0.24, 0.17)
+const EARTH_DARK := Color(0.17, 0.13, 0.09)
+const ROOT := Color(0.42, 0.33, 0.24)
+const CAP := Color(0.9, 0.86, 0.74)
+const CAP_DARK := Color(0.66, 0.6, 0.48)
+const CAP_SPOT := Color(0.98, 0.96, 0.9)
+const STEM := Color(0.86, 0.84, 0.76)
+const GILL := Color(0.5, 1.0, 0.72)
+const GILL_DIM := 0.55 # how bright its gills glow at rest, of their full light
+const FEET := 5
+## Its caps: where each stands on the mound, its stem's lean, its height and the cap's radius.
+const CAPS := [[Vector3(0.0, 0.62, 0.0), Vector3(0.0, 0, 0.05), 0.5, 0.42], [Vector3(0.28, 0.5, 0.12), Vector3(0.0, 0, -0.45), 0.36, 0.28],
+	[Vector3(-0.3, 0.5, 0.05), Vector3(0.1, 0, 0.5), 0.4, 0.3], [Vector3(0.08, 0.48, -0.3), Vector3(-0.5, 0, 0.0), 0.3, 0.24],
+	[Vector3(-0.12, 0.46, 0.32), Vector3(0.55, 0, 0.1), 0.26, 0.2], [Vector3(0.34, 0.36, -0.18), Vector3(-0.3, 0, -0.7), 0.2, 0.15],
+	[Vector3(-0.36, 0.34, -0.22), Vector3(-0.35, 0, 0.75), 0.18, 0.13]]
+
+
+static func _glowcap(rig: Node3D) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 4242
+	var body := _pivot(rig, "Body", Vector3(0, 0.42, 0))
+	# The mound: a heap of dark earth, moss over its top, roots and stones showing through.
+	var mound := LowPoly.new()
+	mound.ovoid(Vector3(0, 0.05, 0), Vector3(0.55, 0.38, 0.5), EARTH, EARTH_DARK, 4, 10)
+	mound.ovoid(Vector3(0.05, 0.3, 0.0), Vector3(0.44, 0.16, 0.4), MOSS, MOSS.darkened(0.35), 3, 9)
+	for k in 7:
+		var a := TAU * k / 7.0 + r.randf_range(-0.3, 0.3)
+		var out := Vector3(sin(a), 0, cos(a))
+		mound.prism(out * 0.3 + Vector3.UP * 0.12, out * 0.58 + Vector3.DOWN * 0.15, 0.05, 0.025, 5, ROOT.darkened(0.2))
+	for k in 4:
+		var a := r.randf() * TAU
+		mound.ovoid(Vector3(sin(a) * 0.45, r.randf_range(-0.15, 0.1), cos(a) * 0.42), Vector3.ONE * r.randf_range(0.06, 0.1), Color(0.46, 0.44, 0.4), Color(0.3, 0.29, 0.27), 2, 5)
+	# Fine pale threads of mycelium over the earth.
+	for k in 10:
+		var a := r.randf() * TAU
+		var from := Vector3(sin(a) * 0.5, r.randf_range(-0.2, 0.15), cos(a) * 0.46)
+		mound.prism(from, from + Vector3(r.randf_range(-0.15, 0.15), 0.12, r.randf_range(-0.15, 0.15)), 0.012, 0.006, 3, STEM.darkened(0.15))
+	_mesh(body, mound)
+	# The caps: each a stem and a cap on its own pivot, gills underneath glowing on a material of its own
+	# (every Glowcap brightens alone as it swells; SelvaModels.animate).
+	var gills := StandardMaterial3D.new()
+	gills.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gills.vertex_color_use_as_albedo = true
+	gills.disable_fog = true
+	gills.albedo_color = Color.WHITE * GILL_DIM
+	rig.set_meta("gills", gills)
+	for i in CAPS.size():
+		var c: Array = CAPS[i]
+		var stalk := _pivot(body, "Cap%d" % i, c[0])
+		stalk.rotation = c[1]
+		var h: float = c[2]
+		var cr: float = c[3]
+		var stem := LowPoly.new()
+		stem.prism(Vector3.ZERO, Vector3(0, h, 0), cr * 0.28, cr * 0.22, 6, STEM)
+		stem.prism(Vector3(0, h * 0.62, 0), Vector3(0, h * 0.68, 0), cr * 0.34, cr * 0.3, 6, STEM.darkened(0.08)) # the ring
+		_mesh(stalk, stem)
+		var top := _pivot(stalk, "Top%d" % i, Vector3(0, h, 0))
+		var cap := LowPoly.new()
+		# A broad dome, flattened, its rim curled under (a lower, wider ring of the same pale flesh).
+		cap.ovoid(Vector3(0, cr * 0.16, 0), Vector3(cr, cr * 0.48, cr), CAP, CAP_DARK, 4, 14)
+		cap.ovoid(Vector3(0, cr * 0.1, 0), Vector3(cr * 1.04, cr * 0.14, cr * 1.04), CAP_DARK, CAP_DARK.darkened(0.2), 2, 14)
+		for k in 3 + i % 3:
+			var a := r.randf() * TAU
+			var up := r.randf_range(0.4, 0.75)
+			# Flat flecks lying on the dome (pale scales left by the veil it broke out of).
+			cap.ovoid(Vector3(sin(a) * cr * up, cr * (0.16 + 0.47 * sqrt(1.0 - up * up)), cos(a) * cr * up), Vector3(cr * 0.15, cr * 0.04, cr * 0.15), CAP_SPOT, CAP_SPOT, 2, 7, Basis.looking_at(Vector3(sin(a) * up, sqrt(1.0 - up * up) * 2.0, cos(a) * up).normalized(), Vector3.FORWARD if up < 0.9 else Vector3.RIGHT) * Basis(Vector3.RIGHT, PI * 0.5))
+		_mesh(top, cap)
+		var under := LowPoly.new()
+		under.ovoid(Vector3(0, cr * 0.06, 0), Vector3(cr * 0.96, cr * 0.1, cr * 0.96), GILL, GILL.darkened(0.3), 2, 14)
+		var lit := _mesh(top, under)
+		lit.material_override = gills
+	for f in FEET:
+		var a := TAU * (f + 0.5) / FEET
+		var foot := _pivot(rig, "Foot%d" % f, Vector3(sin(a) * 0.32, 0.38, cos(a) * 0.3))
+		foot.rotation.y = a
+		var l := LowPoly.new()
+		l.prism(Vector3.ZERO, Vector3(0, -0.22, 0.22), 0.07, 0.05, 5, ROOT)
+		l.prism(Vector3(0, -0.22, 0.22), Vector3(0, -0.38, 0.32), 0.05, 0.02, 5, ROOT.darkened(0.15))
+		l.prism(Vector3(0, -0.3, 0.27), Vector3(0.08, -0.39, 0.38), 0.025, 0.01, 4, ROOT.darkened(0.25))
+		_mesh(foot, l)
+
+
+static func _animate_glowcap(z: Zombie, rig: Node3D, moving: float, clock: float, act: float) -> void:
+	var body := rig.get_node("Body") as Node3D
+	var swell := smoothstep(0.0, SelvaMind.SWELL_TIME, act) if z._current_anim == "m_swell" and z.is_warning() else 0.0
+	var step := clock * 6.5
+	body.position.y = 0.42 + absf(sin(step)) * 0.05 * moving + sin(clock * 1.6) * 0.015
+	body.rotation.z = sin(step) * 0.07 * moving + sin(clock * 37.0) * 0.06 * swell
+	body.rotation.x = sin(clock * 29.0) * 0.05 * swell
+	body.scale = Vector3(1.0 + 0.12 * swell, 1.0 + 0.06 * swell, 1.0 + 0.12 * swell)
+	for i in CAPS.size():
+		var stalk := body.get_node("Cap%d" % i) as Node3D
+		var lean: Vector3 = CAPS[i][1]
+		# They nod as it shuffles, each a beat behind the body; swelling, they stand up and grow.
+		stalk.rotation = lean * (1.0 - 0.5 * swell) + Vector3(sin(step - 0.6 - i * 0.3) * 0.12 * moving, 0, cos(step - i * 0.5) * 0.08 * moving)
+		(stalk.get_node("Top%d" % i) as Node3D).scale = Vector3.ONE * (1.0 + 0.55 * swell * (1.0 + 0.2 * sin(clock * 18.0 + i)))
+	var gills: StandardMaterial3D = rig.get_meta("gills")
+	gills.albedo_color = Color.WHITE * lerpf(GILL_DIM + 0.08 * sin(clock * 2.0), 1.0, swell)
+	for f in FEET:
+		var foot := rig.get_node("Foot%d" % f) as Node3D
+		var lift := maxf(0.0, sin(step + PI * f * 2.0 / FEET * 2.0)) * moving
+		foot.position.y = 0.38 + lift * 0.08
+		foot.rotation.x = -lift * 0.45 + 0.1 * swell
+
+
+## Its burst, `t` seconds in: the caps blow off and spin away, the mound sags and splits, and it sinks.
+static func _burst(z: Zombie, root: Node3D, t: float) -> void:
+	var rig := root.get_node("Rig") as Node3D
+	var body := rig.get_node("Body") as Node3D
+	var blow := smoothstep(0.0, 0.5, t)
+	for i in CAPS.size():
+		var top := body.find_child("Top%d" % i, true, false) as Node3D
+		var stalk := body.get_node("Cap%d" % i) as Node3D
+		var out: Vector3 = (CAPS[i][0] as Vector3) * Vector3(1, 0, 1)
+		out = (out.normalized() if out.length() > 0.05 else Vector3.FORWARD) * 1.4
+		# Thrown up and out, tumbling, then lying where they fall.
+		var fly := clampf(t / 0.7, 0.0, 1.0)
+		top.position = Vector3(0, float(CAPS[i][2]), 0) + out * fly + Vector3.UP * (sin(fly * PI) * 0.8 - fly * (float(CAPS[i][0].y) + float(CAPS[i][2]) + 0.25))
+		top.rotation = Vector3(fly * (5.0 + i), fly * 3.0, fly * 2.0) * (1.0 - smoothstep(0.6, 0.8, t))
+		top.scale = Vector3.ONE * lerpf(1.5, 0.8, fly)
+		stalk.rotation = (CAPS[i][1] as Vector3) * (1.0 + 1.6 * blow)
+	body.scale = Vector3(1.0 + 0.35 * blow, lerpf(1.0, 0.3, smoothstep(0.1, 0.9, t)), 1.0 + 0.35 * blow)
+	body.rotation = Vector3.ZERO
+	var gills: StandardMaterial3D = rig.get_meta("gills")
+	gills.albedo_color = Color.WHITE * lerpf(1.0, 0.15, smoothstep(0.0, 1.2, t))
+	for f in FEET:
+		(rig.get_node("Foot%d" % f) as Node3D).rotation.x = lerpf(0.0, -1.1, blow)
+	rig.position.y = -0.35 * smoothstep(1.1, DEATH_TIMES["glowcap"], t)
+	if not root.has_meta("did_burst"):
+		root.set_meta("did_burst", true)
+		z.world.fx_mist(z.position + Vector3.UP * 0.7, 1.6)
+		z.world.fx_gore(z.position + Vector3.UP * 0.6, GILL)
+
+
 ## How far it is sprung: 0 set flat, 1 upright, with the overshoot of green wood let go.
 static func _sprung(state: String, act: float, warning: bool, from_state: String) -> float:
 	match state:
@@ -133,8 +276,11 @@ static func _sprung(state: String, act: float, warning: bool, from_state: String
 	return 0.0 if not warning else 0.04
 
 
-static func animate(z: Zombie, root: Node3D, _delta: float, _moving: float, clock: float, act: float) -> void:
+static func animate(z: Zombie, root: Node3D, _delta: float, moving: float, clock: float, act: float) -> void:
 	var rig := root.get_node("Rig") as Node3D
+	if z.model_id == "glowcap":
+		_animate_glowcap(z, rig, moving, clock, act)
+		return
 	var state := z._current_anim
 	var up := _sprung(state, act, z.is_warning(), str(root.get_meta("from_state", "")))
 	# Lashing: while it warns the saplings coil, twisting back and leaning away, quivering under the
@@ -191,6 +337,9 @@ static func begin_death(_z: Zombie, root: Node3D) -> void:
 ## Its death, `t` seconds in: the knot splits and the saplings crash down flat in a fan, each one
 ## cracking at its middle as it lands; the cord goes slack; the knot sinks into the leaves.
 static func fall(z: Zombie, root: Node3D, t: float) -> void:
+	if z.model_id == "glowcap":
+		_burst(z, root, t)
+		return
 	var rig := root.get_node("Rig") as Node3D
 	var pose: Dictionary = root.get_meta("fall_pose", {})
 	var crack := smoothstep(0.0, 0.2, t)

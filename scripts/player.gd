@@ -151,6 +151,8 @@ var cover_broken_left := 0.0
 # Hung by an ankle from a Springbough's noose (SelvaMind): until cut down, freed or struggled loose.
 var hoisted_left := 0.0
 var _hoist_at := Vector3.ZERO
+var spore_left := 0.0 # coated in a Glowcap's spores: glowing, and lit for it (is_lit)
+var _spore_light: OmniLight3D
 var charge_left := 0.0 # Lance Charge under way (UpgradeKit)
 var charge_dir := Vector3.FORWARD
 var charge_hit := {}
@@ -1761,6 +1763,10 @@ func respawn(at: Vector3) -> void:
 	frozen_left = 0.0
 	slowed_left = 0.0
 	rooted_left = 0.0
+	hoisted_left = 0.0
+	spore_left = 0.0
+	if _spore_light:
+		_spore_light.visible = false
 	_drag_left = 0.0
 	slam_on_arrival = false
 	_lure_left = 0.0
@@ -1801,9 +1807,25 @@ func sight_factor() -> float:
 	return f
 
 
-## Burning counts: you are your own torch.
+## Burning counts: you are your own torch. So do a Glowcap's spores.
 func is_lit() -> bool:
-	return _lit or burn_time > 0.0
+	return _lit or burn_time > 0.0 or spore_left > 0.0
+
+
+## Coated in a Glowcap's spores (MistSeal.Style.SPORE): you glow green for `seconds`, so no thicket hides
+## you and the dead see you from further away. Each phone coats its own player.
+func spore_coat(seconds: float) -> void:
+	if spore_left <= 0.0:
+		say("Glowing with spores!")
+	spore_left = maxf(spore_left, seconds)
+	if _spore_light == null:
+		_spore_light = OmniLight3D.new()
+		_spore_light.light_color = Color(0.55, 1.0, 0.72)
+		_spore_light.omni_range = 6.0
+		_spore_light.shadow_enabled = false
+		_spore_light.position = Vector3.UP * 1.0
+		add_child(_spore_light)
+	_spore_light.visible = true
 
 
 func look_direction() -> Vector3:
@@ -4387,6 +4409,10 @@ func _physics_step(delta: float) -> void:
 		return
 	slowed_left = maxf(0.0, slowed_left - delta)
 	_status_immune = maxf(0.0, _status_immune - delta)
+	if spore_left > 0.0:
+		spore_left = maxf(0.0, spore_left - delta)
+		_spore_light.light_energy = (1.3 + 0.25 * sin(world.now * 3.0)) * minf(1.0, spore_left)
+		_spore_light.visible = spore_left > 0.0
 	if rooted_left > 0.0:
 		rooted_left = maxf(0.0, rooted_left - delta)
 		if rooted_left == 0.0:

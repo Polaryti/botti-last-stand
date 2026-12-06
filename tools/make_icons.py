@@ -1030,6 +1030,25 @@ def springbough():
     return saps + leaves + knot + cord + noose
 PLAIN.append(springbough)
 
+GILL_C = "#7dffb8"
+
+def glowcap():
+    # A mound of dark earth and moss on root-feet, crowded with pale spotted caps whose gills glow green,
+    # a few glowing spores drifting up off it.
+    feet = "".join(line("#6a5038", 4.2, (x0, 80), (x1, 94)) for x0, x1 in ((34, 26), (44, 40), (56, 58), (66, 74)))
+    mound = (ell(("#5a4632", "#2a2016"), 50, 77, 26, 14, 0, 3.0)
+        + "".join(ell("#5e8a32", x, y, rx, ry, rot, 0) for x, y, rx, ry, rot in ((38, 69, 9, 4.5, -18), (52, 66, 8, 4, 6), (64, 70, 8, 4, 22), (46, 74, 5, 2.6, 0)))
+        + "".join(ell("#8a8478", x, y, 2.6, 2.0, 0, 0) for x, y in ((30, 80), (68, 82))))
+    caps = ""
+    for x, y, r, stem in ((50, 30, 17, 22), (30, 46, 11, 16), (70, 44, 12, 18), (40, 54, 8, 10), (62, 57, 7, 8)):
+        caps += rect("#ece6d2", x - r * 0.22, y, r * 0.44, stem, r * 0.2, 1.4)
+        caps += ell(GILL_C, x, y + r * 0.12, r * 0.9, r * 0.2, 0, 0)
+        caps += f'<path d="M{x - r} {y + r * 0.1} Q{x} {y - r * 1.15} {x + r} {y + r * 0.1} Z" fill="#f2ecd8" stroke="#1a1410" stroke-width="2.4"/>'
+        caps += ell("#ffffff", x - r * 0.35, y - r * 0.35, r * 0.16, r * 0.12, 0, 0) + ell("#ffffff", x + r * 0.3, y - r * 0.2, r * 0.12, r * 0.09, 0, 0)
+    spores = "".join(ell(GILL_C, x, y, 1.8, 1.8, 0, 0) for x, y in ((24, 26), (78, 22), (66, 14), (32, 14), (84, 34)))
+    return feet + mound + caps + spores
+PLAIN.append(glowcap)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

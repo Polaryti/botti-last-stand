@@ -187,6 +187,13 @@ Still to do for the lodges: a lit hearth worth the name (the column of light is 
 - **Sounds:** `springbough_creak`, `_snap`, `_lash`, `_hurt`, `_death`. Icon: `springbough`, rendered alone.
 - **Tests:** features `_selva_springbough`; the LAN mode hangs the guest, checks the host sees them upside down, and has the host cut them down.
 
+**Step 4a, the Glowcap: done (7 Dec 2026).** On its own rig in `SelvaModels`:
+- **Look:** a mound of dark earth and moss on five root-feet, crowded with pale flecked mushroom caps whose gills glow green; it shuffles, its caps nodding.
+- **Behaviour** (numbers in `SelvaMind`): it roams Selvaria (weight 1, from 30 s, pool 8) and shuffles after the nearest player. Within 2.8 m it stops and swells for 1.3 s (caps swelling and brightening, "m_swell", a 5 m ring), then bursts in spores (`MistSeal.Style.SPORE`) and is gone, credited to nobody. Struck, it puffs a 2.6 m cloud (at most every 1.6 s); killed, it bursts all the same.
+- **Spores** last 12 s. A coated player is lit (`Player.spore_coat`, `is_lit`): no thicket hides them, the dead see them from further away, a green light shines about them, status Spore-lit. Coated enemies, on every phone, wear a green rim (`Zombie.spore_look`) and a halo drawn through leaves (`Zombie.spore_halo`). Other phones see a coated player's light and halo (`Avatar.show_spores`, pose byte 41 bit 2).
+- **Sounds:** `glowcap_shuffle`, `_swell`, `_puff`, `_burst`, `_hurt`, `_death`. Icon: `glowcap`. `Net.PROTOCOL` 84 (sounds added mid-list).
+- **Tests:** features `_selva_glowcap`; the LAN mode bursts one by the guest and checks the guest's glow and a Beater's glow on both phones.
+
 The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
 
 ## Build order on `dev`

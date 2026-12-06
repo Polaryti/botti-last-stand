@@ -200,6 +200,80 @@ def springbough_death():
     return reverb(x, 1.0, 0.25)
 
 
+# --- The Glowcap: soft wet fungus, earth, a hiss of spores ----------------------------------------------
+
+def squelch(total, f=180.0, wet=0.6):
+    """Soft flesh pressed: a short low bump with a wet, bubbly top."""
+    m = n(total)
+    tt = t_(m)
+    body = np.sin(2 * np.pi * f * tt * (1.0 - 0.4 * tt / total)) * np.exp(-tt * 18)
+    bubbles = band(noise(m), 600, 2400) * (rng.random(m) > 0.92) * np.exp(-tt * 12) * wet
+    return lowp(body + bubbles, 3000)
+
+
+def hiss(total, lo=2500, hi=9000, a=0.05, p=1.5):
+    m = n(total)
+    return band(noise(m), lo, hi) * env(m, a, p)
+
+
+def glowcap_shuffle():
+    """It shuffles: root-feet dragging through leaf-litter, a soft squelch of its caps nodding."""
+    total = 1.0
+    x = np.zeros(n(total))
+    for k, when in enumerate((0.0, 0.22, 0.45, 0.66)):
+        x += at(band(noise(n(0.12)), 400, 2200) * env(n(0.12), 0.02, 2.0) * 0.4, when, total)
+        x += at(squelch(0.12, 150 + 25 * k, 0.4) * 0.35, when + 0.05, total)
+    return reverb(x, 0.4, 0.12)
+
+
+def glowcap_swell():
+    """It swells to burst: a rising wet creak of flesh stretched tight, bubbling faster, a thin hiss
+    building above it."""
+    total = 1.3
+    m = n(total)
+    tt = t_(m)
+    rise = np.sin(2 * np.pi * np.cumsum(np.linspace(70, 190, m)) / SR) * (0.3 + 0.7 * tt / total)
+    rate = np.linspace(8, 40, m)
+    pops = np.maximum(0.0, np.sin(2 * np.pi * np.cumsum(rate) / SR)) ** 20
+    bubbles = band(noise(m), 500, 2600) * pops * 0.8
+    return reverb(lowp(rise, 1400) * 0.6 + bubbles + hiss(total, a=1.0, p=0.5) * 0.12 * (tt / total), 0.5, 0.15)
+
+
+def glowcap_puff():
+    """Struck: a soft pop and a short sigh of spores."""
+    total = 0.6
+    return reverb(at(squelch(0.1, 220, 0.8) * 0.8, 0.0, total) + at(hiss(0.45, 2000, 8000, 0.01, 2.5) * 0.35, 0.02, total), 0.5, 0.15)
+
+
+def glowcap_burst():
+    """It bursts: a deep wet pop, a whoosh of spores spreading, and a long glittering hiss settling."""
+    total = 1.6
+    m = n(0.25)
+    tt = t_(m)
+    pop = (np.sin(2 * np.pi * 90 * tt * (1.0 - 0.5 * tt / 0.25)) * np.exp(-tt * 14) + band(noise(m), 300, 1800) * np.exp(-tt * 30) * 0.7) * 1.1
+    whoosh = sweep_filter(noise(n(0.7)), 3000, 700, 0.6) * env(n(0.7), 0.03, 1.3) * 0.6
+    sparkle = band(noise(n(1.3)), 5000, 11000) * (rng.random(n(1.3)) > 0.97) * env(n(1.3), 0.1, 1.2) * 1.2
+    x = at(pop, 0.0, total) + at(whoosh, 0.02, total) + at(sparkle, 0.15, total) + at(hiss(1.2, 3000, 9000, 0.1, 1.4) * 0.2, 0.1, total)
+    return reverb(x, 0.9, 0.22)
+
+
+def glowcap_hurt():
+    """Struck: a wet thud into soft flesh, a squelch."""
+    total = 0.4
+    return reverb(at(squelch(0.18, 140, 1.0), 0.0, total) + thud(n(total), 0.0, 0.2, 120) * 0.5, 0.35, 0.1)
+
+
+def glowcap_death():
+    """What is left of it sags: a long soft collapse, wet earth settling, a last bubble."""
+    total = 1.5
+    m = n(1.1)
+    sag = lowp(band(noise(m), 120, 900) * env(m, 0.05, 1.0), 1200) * 0.7
+    x = at(sag, 0.2, total) + thud(n(total), 0.5, 0.5, 70) * 0.5 + at(squelch(0.15, 160, 1.0) * 0.4, 1.15, total)
+    return reverb(x, 0.6, 0.18)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("glowcap_shuffle", 0.45), ("glowcap_swell", 0.42), ("glowcap_puff", 0.6), ("glowcap_burst", 0.85), ("glowcap_hurt", 0.6), ("glowcap_death", 0.7))})
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("beater_rattle", 0.75), ("beater_clatter", 0.6), ("beater_drive", 0.8), ("beater_hurt", 0.65), ("beater_death", 0.75),
     ("springbough_creak", 0.6), ("springbough_snap", 0.85), ("springbough_lash", 0.75), ("springbough_hurt", 0.6), ("springbough_death", 0.8))})

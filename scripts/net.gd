@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 83
+const PROTOCOL := 84
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -75,7 +75,7 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"brazier_lit", "sanctum_open", "altar_wake", "altar_bless", "tide_rising",
 	"cult_chant", "worshipper_hurt", "worshipper_death", "priest_intone", "priest_hurt", "priest_death", "elixir_throw", "elixir_shatter", "anoint_chime", "guardian_shout", "guardian_hurt", "guardian_death", "shield_rush", "shield_bash",
 	"hierophant_voice", "hierophant_hurt", "hierophant_death", "transmute_rite", "polemarch_voice", "polemarch_hurt", "polemarch_death", "spear_sweep", "phalanx_call",
-	"beater_rattle", "beater_clatter", "beater_drive", "beater_hurt", "beater_death", "springbough_creak", "springbough_snap", "springbough_lash", "springbough_hurt", "springbough_death", "pipburst_tell", "pipburst_pop", "pipburst_hurt", "ovenback_tell", "ovenback_crash", "ovenback_hurt", "pepperwing_tell", "pepperwing_blast", "pepperwing_hurt",
+	"beater_rattle", "beater_clatter", "beater_drive", "beater_hurt", "beater_death", "springbough_creak", "springbough_snap", "springbough_lash", "springbough_hurt", "springbough_death", "glowcap_shuffle", "glowcap_swell", "glowcap_puff", "glowcap_burst", "glowcap_hurt", "glowcap_death", "pipburst_tell", "pipburst_pop", "pipburst_hurt", "ovenback_tell", "ovenback_crash", "ovenback_hurt", "pepperwing_tell", "pepperwing_blast", "pepperwing_hurt",
 	"pelagros_arrive", "pelagros_charge", "pelagros_crash", "pelagros_fall", "feast_bless",
 	"alq_voice", "alq_roar", "alq_hurt", "alq_death", "alq_shatter", "alq_gather", "alq_nova", "alq_change", "alq_shard", "alq_lance", "boss_bells_alquimelea", "boss_bells_pelagros",
 	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour"]
@@ -92,7 +92,9 @@ const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_
 	# The Kraken: its sweep, its ink, its hook, its roar and its whirlpool (KrakenModels).
 	"m_sweep", "m_ink", "m_grab", "m_roar", "m_pull",
 	# Selvaria's Springbough springing up and bending itself back down (SelvaModels).
-	"m_spring", "m_reset"]
+	"m_spring", "m_reset",
+	# Selvaria's Glowcap swelling to burst (SelvaModels).
+	"m_swell"]
 
 var role: int = Role.OFFLINE
 var way: int = Way.LOCAL
@@ -1614,7 +1616,8 @@ func pose_bytes(p: Player) -> PackedByteArray:
 	b[38] = p.status_bits()
 	b[39] = clampi(p.level, 1, 255)
 	b[40] = p.skin_bits()
-	b[41] = 1 if p.hoisted_left > 0.0 else 0 # hung from a Springbough's noose (Avatar.show_hoisted)
+	# Hung from a Springbough's noose (Avatar.show_hoisted); glowing with a Glowcap's spores (Avatar.show_spores).
+	b[41] = (1 if p.hoisted_left > 0.0 and not p.dead else 0) | (2 if p.spore_left > 0.0 and not p.dead else 0)
 	return b
 
 
@@ -1630,6 +1633,7 @@ func _apply_pose(a: Avatar, b: PackedByteArray) -> void:
 	a.level = maxi(1, b[39])
 	a.set_skin(b[40])
 	a.show_hoisted(b[41] & 1 != 0)
+	a.show_spores(b[41] & 2 != 0)
 
 
 ## Validate before touching an avatar: truncated packets, unknown weapon indices and NaN/Inf

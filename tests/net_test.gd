@@ -2362,6 +2362,37 @@ func _selvaria() -> void:
 	else:
 		ok(guest_avatar != null and not guest_avatar._hoisted, "and the host sees the guest on their feet again")
 	await sync(915)
+	# A Glowcap bursts beside the guest: the guest glows on both phones, and so does a Beater in the cloud.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	pl.global_position = Vector3(base.x + (-6.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	await wait(0.4)
+	await sync(916)
+	if host:
+		var guest_at: Vector3 = Vector3(base.x + 2.0, w.ground_at(base), base.z)
+		w.spawn_zombie("glowcap", guest_at + Vector3(0, 0, 1.5))
+		var cap: Zombie = w.zombies.back()
+		w.spawn_zombie("selva_beater", guest_at + Vector3(0, 0, -2.0))
+		(w.zombies.back() as Zombie).stun(5.0)
+		cap.take_damage(cap.hp + 1.0, Vector3.ZERO, 0.0, cap.centre())
+	await wait(1.2)
+	await sync(917)
+	var lit_beater := false
+	for z: Zombie in w.zombies:
+		if z.type_id == "selva_beater" and z.is_alive() and z.spore_left > 0.0:
+			lit_beater = true
+	ok(lit_beater, "the Beater in the spores glows on this phone")
+	var guest_avatar2: Avatar = null
+	for p: Target in w.players:
+		if p is Avatar and (p as Avatar).peer == them:
+			guest_avatar2 = p
+	if host:
+		ok(guest_avatar2 != null and guest_avatar2._spores, "the host sees the guest glowing")
+		ok(pl.spore_left == 0.0, "and the host, out of the cloud, does not glow")
+	else:
+		ok(pl.spore_left > 0.0 and pl.is_lit(), "the guest is coated in the spores, and lit")
+	await sync(918)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

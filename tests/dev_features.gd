@@ -3128,6 +3128,99 @@ func _selva_hunt(isle: World) -> void:
 	await frames(2)
 	await _selva_beaters(isle)
 	await _selva_springbough(isle)
+	await _selva_glowcap(isle)
+
+
+## The Glowcap: shuffles up, swells and bursts; its spores light whoever they coat, players and enemies.
+func _selva_glowcap(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["glowcap"]
+	check(Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("glowcap", 0) > 0
+		and ZombieDefs.roams("glowcap", 60.0, "selvaria") and not ZombieDefs.roams("glowcap", 600.0, "fontanova") and not ZombieDefs.roams("glowcap", 600.0, "village"),
+		"the Glowcap has its icon and roams Selvaria, and nowhere else")
+	check(["glowcap_shuffle", "glowcap_swell", "glowcap_puff", "glowcap_burst", "glowcap_hurt", "glowcap_death"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
+		"its shuffle, swell, puff, burst, hurt and death are heard on every phone")
+	check(Net.ANIMS.has("m_swell") and Net.ANIMS.size() <= 63, "its swelling is seen on every phone")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	var you := isle.player
+	you.dead = false
+	you.spore_left = 0.0
+	var at := Vector3(0, 0, 18)
+	at.y = isle.ground_at(at)
+	isle.spawn_zombie("glowcap", at)
+	var g: Zombie = isle.zombies.back()
+	var mind := g.mesenlla_mind as SelvaMind
+	you.global_position = at + Vector3(0, 0, 6.0)
+	mind.tick(g, you, you.global_position - g.position, 6.0, 0.05)
+	check(mind.phase == "stalk" and not g.is_warning(), "further off, it shuffles after you like any of the dead")
+	you.global_position = at + Vector3(0, 0, SelvaMind.SWELL_REACH - 0.5)
+	var seals := isle.mist_seals.size()
+	mind.tick(g, you, you.global_position - g.position, SelvaMind.SWELL_REACH - 0.5, 0.05)
+	var burst: MistSeal = isle.mist_seals.back() if isle.mist_seals.size() > seals else null
+	check(mind.phase == "swell" and g.is_warning() and g._current_anim == "m_swell" and burst != null and burst.style == MistSeal.Style.SPORE
+		and is_equal_approx(burst.radius, SelvaMind.BURST_RADIUS), "close, it swells, a ring marked round it")
+	if burst == null:
+		return
+	var b_at := at + Vector3(2.0, 0, 0)
+	b_at.y = isle.ground_at(b_at)
+	isle.spawn_zombie("selva_beater", b_at)
+	var beater: Zombie = isle.zombies.back()
+	var far_at := at + Vector3(30.0, 0, 0)
+	far_at.y = isle.ground_at(far_at)
+	isle.spawn_zombie("selva_beater", far_at)
+	var far_beater: Zombie = isle.zombies.back()
+	var plain := you.sight_factor()
+	for k in int(SelvaMind.SWELL_TIME / 0.05) + 2:
+		mind.tick(g, you, you.global_position - g.position, 2.0, 0.05)
+	burst.strike()
+	check(not g.is_alive() and g.last_hitter == -1, "then bursts, and nobody is credited with it")
+	check(you.spore_left == SelvaMind.SPORE_TIME and you.is_lit() and you.sight_factor() > plain, "its spores coat you: you glow, and the dead see you from further away")
+	check(beater.spore_left > 0.0 and beater._parts.any(func(m: MeshInstance3D) -> bool: return m.material_overlay != null) and far_beater.spore_left == 0.0,
+		"and coat the dead in reach, who glow through the undergrowth; not those out of it")
+	var th: Vector3 = isle.thickets[0]
+	you.global_position = Vector3(th.x, isle.ground_at(Vector3(th.x, 0, th.y)), th.y)
+	isle.selva_hunt._tick_player(you, 0.05)
+	you.cover_broken_left = 0.0
+	isle.selva_hunt._tick_player(you, 0.05)
+	check(you.hidden_left == 0.0, "no thicket hides you while you glow")
+	check(Net.pose_bytes(you)[41] & 2 != 0, "and every phone hears you glow")
+	var a := Avatar.new(isle, 903, {"name": "Lit", "class": "infantry", "team": 0})
+	isle.add_child(a)
+	a.show_spores(true)
+	check(a._spore_light.visible and a._spore_halo.visible, "where they see you glowing")
+	a.queue_free()
+	for k in int(SelvaMind.SPORE_TIME / 0.25) + 2:
+		you._physics_step(0.25)
+	you.cover_broken_left = 0.0 # (earlier checks' blows still give you away for a moment)
+	isle.selva_hunt._tick_player(you, 0.05)
+	check(you.spore_left == 0.0 and not you.is_lit() and you.hidden_left > 0.0, "until the glow wears off, and the thicket hides you again")
+	# Struck, it puffs; not again at once; killed, it bursts all the same.
+	isle.spawn_zombie("glowcap", at)
+	g = isle.zombies.back()
+	mind = g.mesenlla_mind as SelvaMind
+	seals = isle.mist_seals.size()
+	g.take_damage(5.0, Vector3.ZERO, 0.0, g.centre())
+	var puff: MistSeal = isle.mist_seals.back() if isle.mist_seals.size() > seals else null
+	check(puff != null and puff.style == MistSeal.Style.SPORE and is_equal_approx(puff.radius, SelvaMind.PUFF_RADIUS), "struck, it puffs a little cloud of spores")
+	seals = isle.mist_seals.size()
+	g.take_damage(5.0, Vector3.ZERO, 0.0, g.centre())
+	check(isle.mist_seals.size() == seals, "but not at every blow")
+	g.take_damage(g.hp + 1.0, Vector3.ZERO, 0.0, g.centre())
+	var last: MistSeal = isle.mist_seals.back() if isle.mist_seals.size() > seals else null
+	check(not g.is_alive() and last != null and is_equal_approx(last.radius, SelvaMind.BURST_RADIUS), "killed, it bursts all the same")
+	beater.spore_glow(1.0)
+	beater.release()
+	isle.spawn_zombie("selva_beater", b_at)
+	check((isle.zombies.back() as Zombie).spore_left == 0.0 and not (isle.zombies.back() as Zombie)._parts.any(func(m: MeshInstance3D) -> bool: return m.material_overlay != null), "a body back from the pool comes back clean")
+	you.spore_coat(5.0)
+	you.respawn(you.global_position)
+	check(you.spore_left == 0.0 and you.hoisted_left == 0.0, "and so does a player who falls and rises again")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
 
 
 ## The Springbough: set at its sites beside the trails; whoever steps in its noose is hung by an ankle until

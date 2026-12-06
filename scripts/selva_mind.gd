@@ -16,7 +16,14 @@ extends VaelMind
 ##     or it dies. While it holds someone it lashes about it (LASH_TELL, LASH_EVERY), at whoever comes to
 ##     cut them down. Let go, it stands spent for SPENT_TIME, then bends itself back down.
 
-const HUNT := ["selva_beater", "springbough"] # (VaelMind has KINDS)
+##   Glowcap: shuffles after the nearest player like any of the dead; within SWELL_REACH it stops and swells
+##     (SWELL_TIME, a ring of BURST_RADIUS marked round it), then bursts in a cloud of spores
+##     (MistSeal.Style.SPORE) and is gone. Struck, it puffs a smaller cloud (PUFF_RADIUS, PUFF_EVERY);
+##     killed, it bursts all the same. Whoever the spores coat glows for SPORE_TIME: a player counts as
+##     lit (no thicket hides them, and the dead see them from further), and an enemy shows through the
+##     undergrowth to every phone.
+
+const HUNT := ["selva_beater", "springbough", "glowcap"] # (VaelMind has KINDS)
 const SPACING := 3.0
 const MARCH := 2.0 # how fast the line comes on, in metres a second
 const TURN := 0.35 # how fast it turns after its quarry, in radians a second
@@ -43,10 +50,17 @@ const LASH_REACH := 3.4
 const LASH_POWER := 1.0 # of its damage
 const LASH_KNOCK := 6.0
 const SPENT_TIME := 12.0
+const SWELL_REACH := 2.8
+const SWELL_TIME := 1.3
+const BURST_RADIUS := 5.0
+const PUFF_RADIUS := 2.6
+const PUFF_EVERY := 1.6
+const SPORE_TIME := 12.0
 
 var drive: Drive
 var held: Target # the one its noose holds, or null
 var _creaked := false
+var _burst := false # (a Glowcap has let its spores go: its death sends no second cloud)
 
 
 static func handles(id: String) -> bool:
@@ -58,6 +72,9 @@ func _init(id: String) -> void:
 	cooldown = randf_range(0.5, SHOVE_EVERY)
 	if kind == "springbough":
 		phase = "set" # it thinks every frame, never waiting its turn to strike like the dead do
+	elif kind == "glowcap":
+		phase = "stalk" # (the same: it chooses its own moment to burst)
+		cooldown_b = 0.0
 
 
 ## A line of Beaters, shared by the minds of all of them. It moves once a frame, whichever of them asks.
@@ -134,6 +151,8 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 	cooldown -= delta
 	if kind == "springbough":
 		return _springbough(z, delta)
+	if kind == "glowcap":
+		return _glowcap(z, target, delta)
 	if drive == null or drive.done:
 		if phase == "march":
 			phase = ""
@@ -182,6 +201,9 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 func on_death(z: Zombie) -> void:
 	if kind == "springbough":
 		_let_go(z, "The snare breaks!")
+	if kind == "glowcap" and not _burst:
+		_burst = true
+		MistSeal.cast(z, z.position, BURST_RADIUS, 0.05, 0.0, 0.0, MistSeal.Style.SPORE)
 	phase = ""
 	if drive:
 		drive.lost(z)
@@ -273,9 +295,46 @@ func _anyone_near(z: Zombie, reach: float) -> bool:
 	return false
 
 
-## Someone else's blow on it while it holds someone: the cord is cut, and they drop.
+# --- Glowcap ------------------------------------------------------------------------------------
+
+func _glowcap(z: Zombie, target: Target, delta: float) -> bool:
+	cooldown_b -= delta
+	match phase:
+		"stalk":
+			if target == null or target.dead or z._stun > 0.0 or z._frozen > 0.0:
+				return false
+			var to := target.global_position - z.position
+			if Vector2(to.x, to.z).length() > SWELL_REACH or absf(to.y) > 2.0:
+				return false # (shuffling after them like any of the dead)
+			phase = "swell"
+			left = SWELL_TIME
+			z.velocity = Vector3.ZERO
+			z.mesenlla_warning = true
+			z._current_anim = "m_swell"
+			z.world.sfx_at("glowcap_swell", z.position, 0.0)
+			MistSeal.cast(z, z.position, BURST_RADIUS, SWELL_TIME, z._damage, 0.0, MistSeal.Style.SPORE)
+			return true
+		"swell":
+			z.velocity = Vector3.ZERO
+			left -= delta
+			if left <= 0.0:
+				# Its spores are gone with the ring that has just landed: it is spent.
+				_burst = true
+				z.mesenlla_warning = false
+				z.next_hitter = -1 # (nobody's kill)
+				z.take_damage(z.hp + 1.0, Vector3.ZERO, 0.0, z.centre())
+			return true
+	return false
+
+
+## Someone else's blow on it while it holds someone: the cord is cut, and they drop. A Glowcap struck
+## puffs a little cloud of its spores.
 func on_hurt(z: Zombie) -> void:
 	super(z)
+	if kind == "glowcap" and phase == "stalk" and cooldown_b <= 0.0 and z.is_alive():
+		cooldown_b = PUFF_EVERY
+		z.world.sfx_at("glowcap_puff", z.position, -2.0)
+		MistSeal.cast(z, z.position, PUFF_RADIUS, 0.05, 0.0, 0.0, MistSeal.Style.SPORE)
 	if kind != "springbough" or phase != "hold" or held == null:
 		return
 	var by := z.last_hitter
@@ -286,6 +345,8 @@ func on_hurt(z: Zombie) -> void:
 
 ## A stun stops a lash it is drawing back for; the snare itself holds.
 func interrupt(z: Zombie) -> void:
+	if kind == "glowcap":
+		return # (once it swells, nothing stops the burst)
 	if kind != "springbough":
 		super(z)
 		return

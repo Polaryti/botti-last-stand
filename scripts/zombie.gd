@@ -592,6 +592,9 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	haste_left = 0.0
 	root_left = 0.0
 	revealed_left = 0.0
+	if spore_left > 0.0:
+		spore_left = 0.0
+		_show_spores(false)
 	_root_again = -100.0
 	if _vines:
 		_vines.visible = false
@@ -1183,6 +1186,103 @@ func is_behind(from: Vector3) -> bool:
 	return to.length() > 0.01 and look.dot(to.normalized()) < -0.25
 
 
+## Coated in a Glowcap's spores (MistSeal.Style.SPORE, on every phone): a green glow over its whole
+## body that shows through leaves and walls, and spores drifting off it, for `seconds`.
+var spore_left := 0.0
+var _spore_fx: CPUParticles3D
+var _spore_halo: MeshInstance3D
+static var _spore_look: ShaderMaterial
+## A green rim of light round the body: up close it keeps its own look inside the rim. What shows
+## through leaves is its halo (spore_halo).
+static func spore_look() -> ShaderMaterial:
+	if _spore_look == null:
+		var code := Shader.new()
+		code.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, fog_disabled;
+uniform vec4 glow : source_color = vec4(0.4, 1.0, 0.62, 1.0);
+void fragment() {
+	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float pulse = 0.85 + 0.15 * sin(TIME * 3.0);
+	ALBEDO = glow.rgb;
+	ALPHA = clamp((0.04 + 0.7 * rim * rim * rim) * pulse, 0.0, 1.0);
+}
+"""
+		_spore_look = ShaderMaterial.new()
+		_spore_look.shader = code
+	return _spore_look
+
+
+## A soft green halo about a spore-coated body, `size` metres across, drawn over whatever stands in
+## front of it: what shows of it through the undergrowth.
+static var _halo_look: StandardMaterial3D
+static func spore_halo(size: float) -> MeshInstance3D:
+	if _halo_look == null:
+		var fade := Gradient.new()
+		fade.set_color(0, Color(0.55, 1.0, 0.72, 0.8))
+		fade.set_color(1, Color(0.3, 1.0, 0.6, 0.0))
+		fade.add_point(0.3, Color(0.45, 1.0, 0.68, 0.38))
+		var disc := GradientTexture2D.new()
+		disc.gradient = fade
+		disc.fill = GradientTexture2D.FILL_RADIAL
+		disc.fill_from = Vector2(0.5, 0.5)
+		disc.fill_to = Vector2(0.5, 0.0)
+		disc.width = 64
+		disc.height = 64
+		_halo_look = StandardMaterial3D.new()
+		_halo_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_halo_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_halo_look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_halo_look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_halo_look.no_depth_test = true
+		_halo_look.disable_fog = true
+		_halo_look.albedo_texture = disc
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	var halo := MeshInstance3D.new()
+	halo.mesh = quad
+	halo.material_override = _halo_look
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return halo
+
+
+func spore_glow(seconds: float) -> void:
+	if not is_alive():
+		return
+	if spore_left <= 0.0:
+		_show_spores(true)
+	spore_left = maxf(spore_left, seconds)
+
+
+func _show_spores(on: bool) -> void:
+	for part in _parts:
+		part.material_overlay = spore_look() if on else null
+	if on and _spore_fx == null:
+		_spore_fx = CPUParticles3D.new()
+		_spore_fx.amount = 12
+		_spore_fx.lifetime = 1.6
+		_spore_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_spore_fx.emission_sphere_radius = 0.5
+		_spore_fx.position = Vector3.UP * 1.0
+		_spore_fx.gravity = Vector3.UP * 0.25
+		_spore_fx.initial_velocity_max = 0.3
+		var mote := QuadMesh.new()
+		mote.size = Vector2(0.08, 0.08)
+		var look := StandardMaterial3D.new()
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		look.disable_fog = true
+		look.albedo_color = Color(0.65, 1.0, 0.78)
+		mote.material = look
+		_spore_fx.mesh = mote
+		add_child(_spore_fx)
+		_spore_halo = spore_halo(2.4 * maxf(1.0, _scale))
+		_spore_halo.position = Vector3.UP * 0.9 * maxf(1.0, _scale)
+		add_child(_spore_halo)
+	if _spore_fx:
+		_spore_fx.emitting = on
+		_spore_halo.visible = on
+
+
 ## Shown by a flare's light: nothing hidden stays hidden in it (Anglers lying in wait, for one).
 var revealed_left := 0.0
 func reveal(seconds: float) -> void:
@@ -1389,7 +1489,7 @@ const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", 
 	"kraken_arm": "kraken_rise", "hollow_sovereign": "sovereign_voice", "leviathan": "leviathan_roar", "kraken": "kraken_roar",
 	"mutant_bee": "bee_buzz", "beehive": "hive_hum", "mutant_wasp": "wasp_buzz", "mutant_snail": "snail_squelch", "wasp_hive_snail": "snail_squelch",
 	"mutant_spider": "spider_hiss", "battle_ostrich": "ostrich_hiss", "ember_moth": "moth_flutter", "thornback": "thornback_grunt",
-	"selva_beater": "beater_clatter", "springbough": "springbough_creak", "cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
+	"selva_beater": "beater_clatter", "springbough": "springbough_creak", "glowcap": "glowcap_shuffle", "cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 
 
 ## How each of them sounds when struck, and when it dies.
@@ -1402,7 +1502,7 @@ const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist
 	"kraken_arm": "kraken_hurt", "hollow_sovereign": "sovereign_hurt", "leviathan": "leviathan_hurt", "kraken": "kraken_hurt",
 	"mutant_bee": "insect_hurt", "beehive": "hive_hurt", "mutant_wasp": "insect_hurt", "mutant_snail": "snail_hurt", "wasp_hive_snail": "snail_hurt",
 	"mutant_spider": "spider_hurt", "battle_ostrich": "ostrich_hurt", "ember_moth": "insect_hurt", "thornback": "thornback_grunt",
-	"selva_beater": "beater_hurt", "springbough": "springbough_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
+	"selva_beater": "beater_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
 	"great_revenant_elemental": "revenant_death", "mist_elemental": "mist_dissipate", "storm_elemental": "storm_burst", "wyvern": "wyvern_death",
@@ -1413,7 +1513,7 @@ const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "
 	"kraken_arm": "kraken_death", "hollow_sovereign": "sovereign_death", "leviathan": "leviathan_death", "kraken": "kraken_end",
 	"mutant_bee": "insect_death", "beehive": "hive_break", "mutant_wasp": "insect_death", "mutant_snail": "snail_death", "wasp_hive_snail": "snail_death",
 	"mutant_spider": "spider_death", "battle_ostrich": "ostrich_death", "ember_moth": "insect_death", "thornback": "thornback_death",
-	"selva_beater": "beater_death", "springbough": "springbough_death", "cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
+	"selva_beater": "beater_death", "springbough": "springbough_death", "glowcap": "glowcap_death", "cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
 
 
 ## The Shapeshifter speaks with whichever body it has: the stag's call, or the beast's growl.
@@ -3544,6 +3644,11 @@ func _tick_flash(delta: float) -> void:
 func _process(delta: float) -> void:
 	_anim_accum += delta
 	_frame += 1
+	if spore_left > 0.0:
+		spore_left -= delta
+		if spore_left <= 0.0 or not is_alive():
+			spore_left = 0.0
+			_show_spores(false)
 	if soaked_left > 0.0:
 		soaked_left -= delta
 		if _drips:
