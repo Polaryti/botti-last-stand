@@ -228,6 +228,8 @@ func no_fog() -> StandardMaterial3D:
 ## a lantern costs the few patches around it rather than all the ground on screen.
 func ground() -> void:
 	const CELLS := 12
+	if look == "selvaria" and not terrain.isle.is_empty():
+		terrain.isle["forest"] = true # its own ground colours (Terrain._tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/ground.gdshader")
 	mat.set_shader_parameter("tile", load("res://assets/sprites/ground_tile.png"))
@@ -250,9 +252,10 @@ func ground() -> void:
 		mat.set_shader_parameter("tint", Vector3(1.13, 1.13, 0.87))
 		mat.set_shader_parameter("dirt", Vector3(0.61, 0.44, 0.29))
 	elif look == "selvaria":
-		# Old forest floor: deep green moss and grass, dark leaf-mould earth.
-		mat.set_shader_parameter("tint", Vector3(0.86, 1.02, 0.84))
+		# Old forest floor: deep green moss and grass (Terrain._tint), dark leaf-mould earth.
+		mat.set_shader_parameter("tint", Vector3(0.95, 1.0, 0.94))
 		mat.set_shader_parameter("dirt", Vector3(0.22, 0.17, 0.12))
+		mat.set_shader_parameter("rock_tint", Vector3(0.62, 0.74, 0.6)) # dark northern rock, green with moss
 	elif look == "fontanova":
 		# Dry Mediterranean ground: golden-green grass burnt by the summer, and red-ochre earth.
 		mat.set_shader_parameter("tint", Vector3(1.08, 1.0, 0.86))

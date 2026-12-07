@@ -1039,8 +1039,9 @@ static func sacred_stair(b: MapBuilder, size: float, wide: float) -> void:
 
 ## Every cliff on the island dressed in rock: where the land drops sheer, limestone blocks are stacked
 ## up its face from foot to rim in strata, set into it and turned to face out, so a cliff reads as
-## broken rock and not a stretched sheet. Merged per 40 m square.
-static func cliff_faces(b: MapBuilder, radius: float) -> void:
+## broken rock and not a stretched sheet. Merged per 40 m square. `mossy`: Selvaria's northern rock
+## instead, dark grey-green and lichened, its ledges thick with moss and moss trailing down its face.
+static func cliff_faces(b: MapBuilder, radius: float, mossy := false) -> void:
 	var t := b.terrain
 	var keep := b.xf
 	b.stand_at(Transform3D.IDENTITY)
@@ -1089,11 +1090,20 @@ static func cliff_faces(b: MapBuilder, radius: float) -> void:
 				var proud := (0.18 if k % 2 == 0 else 0.0) + rng.randf_range(0.0, 0.14)
 				var at := face - out * (deep * 0.5 - proud)
 				at.y = yc - 0.02
-				var col := _course_colour(k).darkened(rng.randf_range(0.0, 0.07))
-				l.box(at, Vector3(rng.randf_range(2.3, 2.9), COURSE * rng.randf_range(0.9, 0.98), deep), col, Vector3(0, yaw, 0))
-				# Now and then a cushion of something green clinging on a ledge.
-				if rng.randf() < 0.025:
-					l.ovoid(at + out * (deep * 0.5 + 0.1) + Vector3.UP * COURSE * 0.5, Vector3(0.6, 0.22, 0.5), Color(0.36, 0.42, 0.22), Color(0.24, 0.3, 0.16), 3, 6)
+				var col := (_mossy_colour(k) if mossy else _course_colour(k)).darkened(rng.randf_range(0.0, 0.07))
+				# Northern rock breaks less evenly: each block leans a little.
+				var lean := Vector3(rng.randf_range(-4.0, 4.0), yaw, rng.randf_range(-3.0, 3.0)) if mossy else Vector3(0, yaw, 0)
+				l.box(at, Vector3(rng.randf_range(2.3, 2.9), COURSE * rng.randf_range(0.9, 0.98), deep), col, lean)
+				# Now and then a cushion of something green clinging on a ledge (on Selvaria, often; and
+				# moss hanging down the face below it).
+				if rng.randf() < (0.2 if mossy else 0.025):
+					var ledge := at + out * (deep * 0.5 + 0.1) + Vector3.UP * COURSE * 0.5
+					l.ovoid(ledge, Vector3(0.6, 0.22, 0.5) * (1.3 if mossy else 1.0), Color(0.36, 0.42, 0.22) if not mossy else Color(0.24, 0.38, 0.16), Color(0.24, 0.3, 0.16), 3, 6)
+					if mossy and rng.randf() < 0.5:
+						var side := out.cross(Vector3.UP)
+						for q in 3:
+							var top := ledge + side * rng.randf_range(-0.5, 0.5)
+							l.prism(top, top + Vector3.DOWN * rng.randf_range(0.6, 1.5) + out * 0.05, 0.07, 0.015, 4, Color(0.3, 0.42, 0.22))
 		x += step
 	for key: Vector2i in chunks:
 		FontaFlora.keep_mesh("cliffs", b.add(chunks[key]))
@@ -1107,6 +1117,15 @@ static func _course_colour(k: int) -> Color:
 	if h == 3 or h == 8:
 		return CLIFF_OCHRE
 	return CLIFF_GREY.lightened(0.08) if k % 2 == 0 else CLIFF_GREY.darkened(0.05)
+
+
+## The colour of a course of Selvaria's rock: dark grey with a green cast, and now and then a pale band
+## of lichen.
+static func _mossy_colour(k: int) -> Color:
+	var h := absi(k * 7919 + 13) % 9
+	if h == 2:
+		return Color(0.44, 0.47, 0.38)
+	return Color(0.33, 0.35, 0.31) if k % 2 == 0 else Color(0.27, 0.29, 0.26)
 
 
 static func limestone(b: MapBuilder, size: float) -> void:

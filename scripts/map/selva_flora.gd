@@ -147,31 +147,73 @@ static func _birch(l: LowPoly, r: RandomNumberGenerator) -> void:
 
 ## The Heart Oak: Venadora's tree in the central glade, an oak many times the size of the rest, on a
 ## mound of its own roots. Drawn once (it is one of a kind), solid round its whole trunk.
+const HEART_LEAF := Color(0.2, 0.36, 0.13)
+const HEART_LEAF_LIGHT := Color(0.32, 0.5, 0.18)
+const HEART_MOSS := Color(0.26, 0.4, 0.16)
+const HEART_HANGING := Color(0.52, 0.6, 0.42)
+const HEART_GLOW := Color(0.62, 1.0, 0.45)
+
+## The Heart Oak, the island's middle (`size` metres tall): a trunk broader than any other tree's on
+## buttress roots that flare across the glade, mossed; a hollow in it facing the glade (+Z), dark, with
+## Venadora's green light deep inside; five great limbs, pale moss hanging from them, and a crown wider
+## and higher than the forest round it, in a richer green.
 static func heart_oak(b: MapBuilder, size: float) -> void:
 	var s := size / 24.0
 	# Drawn about its own foot and placed there, so the wind bends it from the ground up like any tree.
 	var l := LowPoly.new()
 	var r := RandomNumberGenerator.new()
 	r.seed = 24601
-	var trunk := 2.3 * s
-	FontaFlora.limb(l, [Vector3(0, -1.0, 0), Vector3(0.3, 4.0, 0.2) * s, Vector3(-0.2, 8.0, 0.4) * s] as Array[Vector3], trunk, trunk * 0.7, OAK_BARK.darkened(0.1), 12)
-	for k in 7:
-		var a := TAU * k / 7.0 + r.randf_range(-0.2, 0.2)
+	var trunk := 3.3 * s
+	FontaFlora.limb(l, [Vector3(0, -1.0, 0), Vector3(0.2, 3.0, 0.1) * s, Vector3(-0.3, 6.0, 0.3) * s, Vector3(0, 8.0, 0) * s] as Array[Vector3], trunk, trunk * 0.62, OAK_BARK.darkened(0.08), 14)
+	# Gnarls: great swellings on the trunk, here and there.
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.6
+		l.ovoid(Vector3(cos(a) * trunk * 0.82, r.randf_range(2.5, 6.0) * s, sin(a) * trunk * 0.82), Vector3(1.0, 1.4, 1.0) * s, OAK_BARK.darkened(0.05), OAK_BARK.darkened(0.25), 3, 8)
+	# Buttress roots, flaring out and down into the glade.
+	for k in 9:
+		var a := TAU * k / 9.0 + r.randf_range(-0.15, 0.15)
 		var out := Vector3(cos(a), 0, sin(a))
-		l.prism(Vector3(0, 2.2, 0) * s + out * trunk * 0.4, out * trunk * 2.4 + Vector3.DOWN * 0.4, 0.9 * s, 0.25 * s, 6, OAK_BARK.darkened(0.15))
+		var reach := r.randf_range(5.5, 7.5) * s
+		FontaFlora.limb(l, [out * trunk * 0.55 + Vector3.UP * 3.0 * s, out * trunk * 1.25 + Vector3.UP * 0.9 * s, out * reach + Vector3.DOWN * 0.35] as Array[Vector3], 1.25 * s, 0.25 * s, OAK_BARK.darkened(0.12), 7)
+		if k % 2 == 0:
+			l.ovoid(out * trunk * 1.3 + Vector3.UP * 0.9 * s, Vector3(0.9, 0.35, 0.9) * s, HEART_MOSS, HEART_MOSS.darkened(0.3), 2, 7)
+	# The hollow, facing the glade: its dark mouth, a lip of bark round it.
+	var mouth := Vector3(0, 2.0 * s, trunk * 0.86)
+	l.ovoid(mouth, Vector3(1.15, 1.75, 0.5) * s, Color(0.03, 0.04, 0.03), Color(0.02, 0.03, 0.02), 4, 12)
+	for k in 10:
+		var a := TAU * k / 10.0
+		var p0 := mouth + Vector3(cos(a) * 1.2, sin(a) * 1.85, 0.12) * s
+		var p1 := mouth + Vector3(cos(a + TAU / 10.0) * 1.2, sin(a + TAU / 10.0) * 1.85, 0.12) * s
+		l.prism(p0, p1, 0.24 * s, 0.24 * s, 5, OAK_BARK.lightened(0.05))
+	# Moss on the bark, thick on the north side.
+	for k in 9:
+		var a := r.randf_range(-PI, 0.0)
+		l.ovoid(Vector3(cos(a) * trunk * 0.92, r.randf_range(0.5, 5.5) * s, sin(a) * trunk * 0.92), Vector3(1.0, 0.7, 1.0) * s * r.randf_range(0.6, 1.0), HEART_MOSS, HEART_MOSS.darkened(0.3), 2, 7)
+	# Five great limbs, and the crown.
 	var turn := r.randf() * TAU
-	for k in 7:
-		var a := turn + TAU * k / 7.0 + r.randf_range(-0.2, 0.2)
+	var hanging: Array[Vector3] = []
+	for k in 5:
+		var a := turn + TAU * k / 5.0 + r.randf_range(-0.2, 0.2)
 		var out := Vector3(cos(a), 0, sin(a))
-		var mid := (out * 4.2 + Vector3.UP * r.randf_range(10.5, 12.0)) * s
-		var end := (out * r.randf_range(8.0, 9.5) + Vector3.UP * r.randf_range(13.0, 15.0)) * s
-		FontaFlora.limb(l, [Vector3(0, 7.5, 0) * s, mid, end] as Array[Vector3], 0.85 * s, 0.25 * s, OAK_BARK, 7)
-		for q in 4:
-			var at := end + Vector3(r.randf_range(-2.2, 2.2), r.randf_range(0.0, 2.4), r.randf_range(-2.2, 2.2)) * s
-			FontaFlora.clump(l, at, r.randf_range(3.0, 3.9) * s, 0.5, OAK_LEAF_LIGHT if q == 0 else OAK_LEAF, r, 9)
-	for q in 5:
-		var a := TAU * q / 5.0
-		FontaFlora.clump(l, Vector3(cos(a) * 3.0, 19.0 + r.randf_range(-0.5, 1.0), sin(a) * 3.0) * s, 3.6 * s, 0.5, OAK_LEAF_LIGHT, r, 9)
+		var mid := (out * 5.5 + Vector3.UP * r.randf_range(12.0, 13.5)) * s
+		var end := (out * r.randf_range(11.0, 12.5) + Vector3.UP * r.randf_range(15.5, 17.5)) * s
+		FontaFlora.limb(l, [Vector3(0, 7.5, 0) * s, mid, end] as Array[Vector3], 1.25 * s, 0.35 * s, OAK_BARK, 8)
+		var side := out.cross(Vector3.UP)
+		FontaFlora.limb(l, [mid, mid + (side * 3.5 + out * 2.0 + Vector3.UP * 3.0) * s] as Array[Vector3], 0.55 * s, 0.2 * s, OAK_BARK, 6)
+		hanging.append(mid.lerp(end, 0.4))
+		hanging.append(mid.lerp(end, 0.75))
+		for q in 5:
+			var at := end + Vector3(r.randf_range(-3.0, 3.0), r.randf_range(-0.5, 3.0), r.randf_range(-3.0, 3.0)) * s
+			FontaFlora.clump(l, at, r.randf_range(4.0, 5.2) * s, 0.5, HEART_LEAF_LIGHT if q % 2 == 0 else HEART_LEAF, r, 9)
+	for q in 6:
+		var a := TAU * q / 6.0
+		FontaFlora.clump(l, Vector3(cos(a) * 4.5, 22.0 + r.randf_range(-0.5, 1.5), sin(a) * 4.5) * s, 4.6 * s, 0.5, HEART_LEAF_LIGHT, r, 9)
+	FontaFlora.clump(l, Vector3(0, 25.0, 0) * s, 4.4 * s, 0.5, HEART_LEAF_LIGHT, r, 9)
+	# Pale moss hanging in strands from the limbs.
+	for at: Vector3 in hanging:
+		for q in 3:
+			var top := at + Vector3(r.randf_range(-0.8, 0.8), -0.3, r.randf_range(-0.8, 0.8)) * s
+			l.prism(top, top + Vector3(0, -r.randf_range(1.6, 3.2), 0) * s, 0.12 * s, 0.02 * s, 4, HEART_HANGING)
 	var mi := MeshInstance3D.new()
 	mi.mesh = l.commit()
 	mi.material_override = FontaFlora.tree_material()
@@ -179,8 +221,31 @@ static func heart_oak(b: MapBuilder, size: float) -> void:
 	mi.transform = b.xf
 	if not b.is_preview:
 		b.w.tree_spots.append(b.xf.origin)
-		b.w.tree_girth.append(trunk * 0.85)
-	b.solid(Vector3(0, 3.0, 0), Vector3(trunk * 1.7, 6.0, trunk * 1.7))
+		b.w.tree_girth.append(trunk * 0.95)
+		# Venadora's light, deep in the hollow: a faint green glow, and the glade lit a little by it.
+		var heart := b.xf * (mouth + Vector3(0, -0.25, 0.32) * s)
+		var core := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.32 * s
+		ball.height = 0.64 * s
+		ball.radial_segments = 10
+		ball.rings = 5
+		core.mesh = ball
+		var look := StandardMaterial3D.new()
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.albedo_color = HEART_GLOW
+		core.material_override = look
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.w.add_child(core)
+		core.global_position = heart
+		b.w.add_glow(heart, HEART_GLOW, 2.6 * s, 0.0, true)
+		var light := OmniLight3D.new()
+		light.light_color = HEART_GLOW
+		light.light_energy = 0.9
+		light.omni_range = 11.0
+		b.w.add_child(light)
+		light.global_position = heart + b.xf.basis.z * 1.6
+	b.solid(Vector3(0, 3.0, 0), Vector3(trunk * 1.8, 6.0, trunk * 1.8))
 
 
 # --- The small plants -----------------------------------------------------------------------------
@@ -350,7 +415,7 @@ static func zone_at(x: float, z: float) -> Dictionary:
 
 
 static func plant_island(b: MapBuilder, radius: float) -> void:
-	FontaBuilder.cliff_faces(b, radius)
+	FontaBuilder.cliff_faces(b, radius, true)
 	var t := b.terrain
 	var keep := b.xf
 	var grove_noise := FastNoiseLite.new()

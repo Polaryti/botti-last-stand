@@ -15,13 +15,14 @@ extends MapPiece
 ##   springbough: where a Springbough is set beside a trail, its noose laid across the path in front of
 ##     it (+Z) (Director.set_snares).
 ##   trophy_hall: the Trophy Hall's gate, in the gap in its wall, facing out (+Z) (SelvaHall).
+##   lodge_antlers: a stag's antlered skull on its board, hung over a lodge's door, facing out (+Z).
 ##   flora: the whole island planted from its land (SelvaFlora.plant_island), `size` metres round the
 ##     middle. Place it last, after everything it has to grow round.
 
 const STREAM_DEPTH := 0.38 # how far the water stands above the stream bed
 const STREAM_BANK := 6.5 # how far the cut blends back into the land either side: gentle enough to climb out anywhere
 
-@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall") var kind := "thicket":
+@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall", "lodge_antlers") var kind := "thicket":
 	set(v):
 		kind = v
 		refresh()
@@ -83,6 +84,7 @@ func build(b: MapBuilder) -> void:
 			SelvaFlora.thicket(b, size)
 		"sanctuary":
 			b._plant_clearings.append(Vector3(b.xf.origin.x, b.xf.origin.z, 5.0))
+			_fire_ring(b)
 			if not b.is_preview:
 				b.w.sanctuary_spots.append({"lodge": lodge, "name": title, "at": b.xf.origin})
 			else:
@@ -105,11 +107,41 @@ func build(b: MapBuilder) -> void:
 		"flora":
 			if not b.is_preview:
 				SelvaFlora.plant_island(b, size)
+		"lodge_antlers":
+			var trophy := MeshInstance3D.new()
+			trophy.mesh = SelvaGear.trophy_mesh()
+			b.w.add_child(trophy)
+			trophy.global_transform = b.xf * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.85), Vector3(0, 2.8, 0.06) - SelvaGear.TROPHY_MIDDLE * 0.85)
 		"trophy_hall":
 			if not b.is_preview:
 				b.w.trophy_hall_gate = b.xf
 			else:
 				b.w.show_spot("place", "Trophy Hall gate", b.xf.origin)
+
+
+## A lodge's hearth: a ring of mossy stones round old ash and charred logs, an iron tripod over it.
+## The lit lodge's fire burns in it (SelvaHunt).
+func _fire_ring(b: MapBuilder) -> void:
+	var l := b.mesh()
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(b.xf.origin)
+	var stone := Color(0.36, 0.37, 0.34)
+	for k in 11:
+		var a := TAU * k / 11.0 + r.randf_range(-0.1, 0.1)
+		var at := Vector3(cos(a), 0.08, sin(a)) * 1.15
+		l.ovoid(at, Vector3(0.3, 0.2, 0.26) * r.randf_range(0.8, 1.15), stone.darkened(r.randf_range(0.0, 0.15)), stone.darkened(0.35), 2, 6)
+		if k % 3 == 0:
+			l.ovoid(at + Vector3.UP * 0.14, Vector3(0.16, 0.06, 0.14), Color(0.24, 0.36, 0.16), Color(0.16, 0.26, 0.1), 2, 5) # moss
+	l.ovoid(Vector3(0, 0.02, 0), Vector3(0.95, 0.05, 0.95), Color(0.2, 0.19, 0.18), Color(0.12, 0.11, 0.1), 2, 10) # ash
+	for k in 4:
+		var a := k * PI * 0.5 + 0.4
+		l.prism(Vector3(cos(a), 0.12, sin(a)) * 0.75, Vector3(cos(a + PI), 0.22, sin(a + PI)) * 0.15, 0.08, 0.07, 6, Color(0.16, 0.12, 0.1))
+	for k in 3:
+		var a := TAU * k / 3.0
+		l.prism(Vector3(cos(a), 0.0, sin(a)) * 1.0, Vector3(0, 1.6, 0), 0.03, 0.025, 4, Color(0.22, 0.22, 0.24)) # the tripod
+	l.prism(Vector3(0, 1.6, 0), Vector3(0, 1.05, 0), 0.01, 0.01, 3, Color(0.22, 0.22, 0.24))
+	l.ovoid(Vector3(0, 0.92, 0), Vector3(0.22, 0.16, 0.22), Color(0.18, 0.18, 0.19), Color(0.1, 0.1, 0.11), 3, 8) # the pot
+	b.add(l)
 
 
 ## The stream: a dark ribbon of water lying in its bed, flowing from the first point to the last.

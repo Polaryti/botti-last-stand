@@ -413,9 +413,27 @@ func _show_lodge() -> void:
 		ring.material_override = _glow
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_fx.add_child(ring)
+		# The hearth's fire, burning in its ring of stones (MapSelva), sparks going up.
+		var fire := MeshInstance3D.new()
+		fire.name = "AnimatedFlame"
+		fire.mesh = WorldLight.brazier_mesh()
+		fire.scale = Vector3.ONE * 0.85
+		fire.position.y = 0.12
+		fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fx.add_child(fire)
+		if Game.quality > 0:
+			var sparks := VaelDressing.spark_emitter(0.3)
+			sparks.position.y = 0.8
+			_fx.add_child(sparks)
+		var warm := OmniLight3D.new()
+		warm.omni_range = 9.0
+		warm.light_energy = 1.4
+		warm.light_color = Color(1.0, 0.62, 0.3)
+		warm.position.y = 1.2
+		_fx.add_child(warm)
 		_light = OmniLight3D.new()
 		_light.omni_range = 12.0
-		_light.light_energy = 1.2
+		_light.light_energy = 0.8
 		_light.light_color = LODGE_COLOUR
 		_light.position.y = 3.5
 		_fx.add_child(_light)

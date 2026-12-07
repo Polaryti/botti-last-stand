@@ -351,8 +351,8 @@ script = ExtResource("house")
 width = 9
 depth = 7
 height = 3.2
-walls = Color(0.42, 0.2, 0.13, 1)
-roof = Color(0.27, 0.2, 0.2, 1)
+walls = Color(0.33, 0.24, 0.16, 1)
+roof = Color(0.22, 0.27, 0.18, 1)
 south = "door:0"
 north = "door:0:2.4:2.4"
 east = "window:0"
@@ -407,8 +407,8 @@ script = ExtResource("house")
 width = 10
 depth = 7
 height = 3.2
-walls = Color(0.42, 0.2, 0.13, 1)
-roof = Color(0.27, 0.2, 0.2, 1)
+walls = Color(0.33, 0.24, 0.16, 1)
+roof = Color(0.22, 0.27, 0.18, 1)
 west = "door:0"
 north = "window:-2, window:2"
 
@@ -446,8 +446,8 @@ script = ExtResource("house")
 width = 6
 depth = 5
 height = 2.8
-walls = Color(0.42, 0.2, 0.13, 1)
-roof = Color(0.52, 0.42, 0.22, 1)
+walls = Color(0.33, 0.24, 0.16, 1)
+roof = Color(0.4, 0.36, 0.24, 1)
 east = "door:0"
 
 [node name="CharcoalHearth" type="Node3D" parent="Lodges"]
@@ -518,6 +518,26 @@ script = ExtResource("selva")
 kind = "sanctuary"
 lodge = 4
 title = "Hermit's Cave"
+
+[node name="LodgeAntlers" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -32.45)
+script = ExtResource("selva")
+kind = "lodge_antlers"
+
+[node name="LodgeAntlers2" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, 65.25, 0, 5.73)
+script = ExtResource("selva")
+kind = "lodge_antlers"
+
+[node name="LodgeAntlers3" type="Node3D" parent="Lodges"]
+transform = Transform3D(-0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, -0.5, -95.36, 0, 48.47)
+script = ExtResource("selva")
+kind = "lodge_antlers"
+
+[node name="LodgeAntlers4" type="Node3D" parent="Lodges"]
+transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, 58.21, 0, 73.28)
+script = ExtResource("selva")
+kind = "lodge_antlers"
 
 [node name="TrophyHall" type="Node3D" parent="."]
 

@@ -83,3 +83,5 @@ Each entry: system · problem · root cause · failed approach · solution · **
 
 **LL-040 · Network · a guest's enemy has no mind.** An enemy's mind (`MesenllaMind`, its `phase`) runs on the host only; a guest's copy never leaves its first phase. The Hunter's Bolas, thrown on a guest, asked "is it charging?" there and never stopped a charge. **Rule:** a guest acts on what it sees (the hit) and asks the host to decide anything that depends on a mind's state (`BoarSpear.stop(z, only_charging)`, `Net.charge_stopped`).
 
+**LL-041 · Test runs · a workspace restart may not end a background run.** After the session's machine restarted, a full-suite run started before it was reported ended but went on; a second run's LAN modes then failed with "Couldn't create an ENet host" (the two shared LAN ports, as CLAUDE.md warns). **Rule:** after a restart, check for test processes still running (`pgrep -f run_checks`) before starting another run; a LAN failure with that error is a port clash, rerun the mode alone.
+

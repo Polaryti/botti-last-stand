@@ -191,10 +191,10 @@ heart = group("HeartOak")
 selva("TheHeartOak", heart, "heart_oak", (0, 0, -2), size=26.0)
 selva("HeartGladeOpen", heart, "glade", (0, 0, 2), size=44.0)
 
-# --- The hunting lodges: the sanctuaries (stand-in buildings until the lodges are drawn) -------------
+# --- The hunting lodges: the sanctuaries, weathered timber under moss-grown roofs, antlers over the doors
 lodges = group("Lodges")
 # 0 The Lakeside Boathouse, on the lake's south shore.
-node("Boathouse", lodges, "house", (-60, 0, -36, 0), width=9.0, depth=7.0, height=3.2, walls="Color(0.42, 0.2, 0.13, 1)", roof="Color(0.27, 0.2, 0.2, 1)", south="door:0", north="door:0:2.4:2.4", east="window:0")
+node("Boathouse", lodges, "house", (-60, 0, -36, 0), width=9.0, depth=7.0, height=3.2, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.22, 0.27, 0.18, 1)", south="door:0", north="door:0:2.4:2.4", east="window:0")
 selva("BoathouseHearth", lodges, "sanctuary", (-60, 0, -28), lodge=0, title="Lakeside Boathouse")
 # 1 The Ruined Tower on the beech height.
 node("RuinedTower", lodges, "tower", (54, 0, -92), radius=3.8, height=13.0)
@@ -202,7 +202,7 @@ for (x, z, yaw, length, openings) in [(46, -86, 0, 10.0, "door:0.5:2.6:2.4"), (6
     node("TowerWall", lodges, "wall", (x, 0, z, yaw), length=length, height=2.6, merlons=False, openings=openings)
 selva("TowerHearth", lodges, "sanctuary", (54, 0, -80), lodge=1, title="Ruined Tower")
 # 2 The Gorge Lodge on the south bank, over the falls; a fallen tree across the gorge.
-node("GorgeLodge", lodges, "house", (70, 0, 4, 20), width=10.0, depth=7.0, height=3.2, walls="Color(0.42, 0.2, 0.13, 1)", roof="Color(0.27, 0.2, 0.2, 1)", west="door:0", north="window:-2, window:2")
+node("GorgeLodge", lodges, "house", (70, 0, 4, 20), width=10.0, depth=7.0, height=3.2, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.22, 0.27, 0.18, 1)", west="door:0", north="window:-2, window:2")
 selva("GorgeHearth", lodges, "sanctuary", (78, 0, 0), lodge=2, title="Gorge Lodge")
 fonta("FallenTreeBridge", lodges, "rope_bridge", (93, 0, -1, 36.9), size=22.0, on_ground=False)
 # Level landings at each end, flush with the deck: the gorge's banks slope to its rim, and a deck that
@@ -211,7 +211,7 @@ fonta("FallenTreeBridge", lodges, "rope_bridge", (93, 0, -1, 36.9), size=22.0, o
 for (x, z) in [(87.6, 6.2), (98.5, -8.4)]:
     node("BridgeLanding", lodges, "level", (x, BRIDGE_Y, z, 36.9), size="Vector2(7, 7)", blend=3.0, on_ground=False)
 # 3 The Charcoal Burners' Clearing: log piles, stumps and the burners' hut round their clamp.
-node("BurnersHut", lodges, "house", (-98, 0, 50, 30), width=6.0, depth=5.0, height=2.8, walls="Color(0.42, 0.2, 0.13, 1)", roof="Color(0.52, 0.42, 0.22, 1)", east="door:0")
+node("BurnersHut", lodges, "house", (-98, 0, 50, 30), width=6.0, depth=5.0, height=2.8, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.4, 0.36, 0.24, 1)", east="door:0")
 selva("CharcoalHearth", lodges, "sanctuary", (-86, 0, 60), lodge=3, title="Charcoal Burners' Clearing")
 for (x, z, yaw) in [(-80, 52, 20), (-94, 64, 80), (-82, 68, 140)]:
     node("LogPile", lodges, "thing", (x, 0, z, yaw), kind="log_pile")
@@ -220,6 +220,9 @@ for (x, z) in [(-76, 60), (-90, 72), (-100, 62), (-78, 44), (-96, 42), (-72, 66)
 # 4 The Hermit's Cave in the crag.
 node("Hermitage", lodges, "house", (56, 0, 72, 60), width=6.0, depth=5.0, height=2.8, walls="Color(0.4, 0.4, 0.42, 1)", roof="Color(0.27, 0.2, 0.2, 1)", south="door:0")
 selva("HermitHearth", lodges, "sanctuary", (50, 0, 64), lodge=4, title="Hermit's Cave")
+# Antlers over the lodges' doors, facing out (each worked out from its house's size and turn).
+for (x, z, yaw) in [(-60, -32.45, 0), (65.25, 5.73, -70), (-95.36, 48.47, 120), (58.21, 73.28, 60)]:
+    selva("LodgeAntlers", lodges, "lodge_antlers", (x, 0, z, yaw))
 
 # --- The Trophy Hall: a sunken hunting palace in the northern hills ---------------------------------
 hall = group("TrophyHall")
