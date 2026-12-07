@@ -445,6 +445,203 @@ def master_bolas_wrap():
     return reverb(x, 0.3, 0.1)
 
 
+# --- Venadora, the Huntress --------------------------------------------------------------------------
+
+def bell(f, total, amp=1.0):
+    """A struck bell: inharmonic partials dying at their own rates, as Pelagros's bells are made."""
+    m = n(total)
+    tt = t_(m)
+    x = np.zeros(m)
+    for ratio, gain, rate in ((1.0, 0.58, 0.9), (2.01, 0.19, 3.5), (3.07, 0.14, 6.2), (4.23, 0.08, 7.0), (0.5, 0.12, 1.2)):
+        x += np.sin(2 * np.pi * f * ratio * tt) * gain * np.exp(-tt * rate)
+    return x * np.minimum(1.0, tt * 300) * amp
+
+
+def her_voice(m, f_curve, vowel=VOWEL_O, breath=0.3, rough=0.15):
+    """Her voice: a woman's, low and calm, with a second voice an octave under it like the forest
+    speaking with her."""
+    high = voice(m, f_curve, vowel, breath=breath, rough=rough)
+    low = voice(m, f_curve * 0.5, VOWEL_U, breath=breath * 0.5, rough=rough)
+    return lowp(high * 0.7 + low * 0.45, 3200)
+
+
+def boss_bells_venadora():
+    """Venadora comes out of the forest: a hunting horn calls far off (D), and bells answer it in D
+    Dorian, falling, then the low D struck twice under the horn's held note."""
+    total = 7.0
+    x = np.zeros(n(total))
+    x += at(horn_note(0.4, 147, swell=0.06, fall=0.2, rough=0.15) * 0.8, 0.0, total)
+    x += at(horn_note(0.4, 147, swell=0.06, fall=0.2, rough=0.15) * 0.8, 0.5, total)
+    x += at(horn_note(2.2, 220, swell=0.1, fall=0.8, rough=0.2) * 0.8, 1.0, total)
+    for when, midi, amp in ((1.25, 74, 0.55), (1.5, 72, 0.55), (2.4, 69, 0.6), (2.4, 62, 0.75), (3.2, 65, 0.5), (3.6, 62, 0.85), (3.6, 50, 0.8), (4.6, 69, 0.4)):
+        x += at(bell(440 * 2 ** ((midi - 69) / 12), 3.0, amp) * 0.6, when, total)
+    x += thud(n(total), 3.6, 1.0, 55) * 0.4
+    return reverb(x, 2.0, 0.4)
+
+
+def venadora_voice():
+    """She speaks: a long low call through the trees."""
+    m = n(1.6)
+    return reverb(her_voice(m, curve(m, (0, 220), (0.3, 262), (0.7, 247), (1, 196))) * env(m, 0.1, 1.0) * 0.8, 1.4, 0.35)
+
+
+def venadora_hurt():
+    m = n(0.45)
+    return reverb(her_voice(m, curve(m, (0, 330), (1, 247)), VOWEL_A, breath=0.5, rough=0.4) * env(m, 0.01, 3.0) * 0.8, 0.5, 0.15)
+
+
+def venadora_death():
+    """She falls: a long sigh, falling, the forest's voice going with hers; leaves; a last bell."""
+    total = 4.5
+    m = n(2.6)
+    sigh = her_voice(m, curve(m, (0, 262), (0.5, 220), (1, 131)), VOWEL_O, breath=0.6, rough=0.2) * env(m, 0.1, 1.0)
+    x = at(sigh * 0.8, 0.0, total) + at(leaf_rush(1.4, 900, 6000, 0.3, 1.2) * 0.25, 2.0, total)
+    x += at(bell(147, 2.0, 0.5), 2.6, total)
+    return reverb(x, 1.8, 0.4)
+
+
+def venadora_draw():
+    """Her longbow drawn: wood creaking under the pull, a breath held."""
+    total = 1.2
+    m = n(1.0)
+    pull = band(noise(m), 300, 1500) * (np.maximum(0.0, np.sin(2 * np.pi * np.cumsum(np.linspace(18, 40, m)) / SR)) ** 12) * env(m, 0.3, 0.6)
+    return reverb(at(pull * 0.7 + creak(1.0, 160, 220, rate=30.0) * 0.4, 0.0, total), 0.5, 0.15)
+
+
+def venadora_arrows():
+    """A volley coming down: a rising whistle, then arrows thudding into the earth in a rush."""
+    total = 0.9
+    x = at(sweep_filter(noise(n(0.35)), 2500, 7000, 0.4) * env(n(0.35), 0.25, 0.4) * 0.4, 0.0, total)
+    for k in range(5):
+        x += thud(n(total), 0.33 + k * 0.035, 0.15, 160 + 20 * k) * 0.5
+        x += at(band(noise(n(0.04)), 1500, 5000) * np.exp(-t_(n(0.04)) * 80) * 0.4, 0.33 + k * 0.035, total)
+    return reverb(x, 0.4, 0.12)
+
+
+def venadora_snort():
+    """Her antlers lowered: a stag's snort and a hoof pawing the earth."""
+    total = 1.1
+    m = n(0.35)
+    snort = band(noise(m), 200, 1800) * env(m, 0.02, 2.0) * 0.8
+    x = at(snort, 0.0, total)
+    for k in range(3):
+        x += at(hoof(90, 0.6) * 0.5, 0.45 + k * 0.18, total)
+    return reverb(x, 0.4, 0.12)
+
+
+def venadora_charge():
+    """Her charge: hooves hammering, faster and faster, a roar of breath."""
+    total = 1.2
+    x = np.zeros(n(total))
+    when = 0.0
+    k = 0
+    while when < total - 0.1:
+        x += at(hoof(100 + 10 * (k % 3)) * 0.7, when, total)
+        when += 0.16 - 0.06 * when / total
+        k += 1
+    m = n(0.8)
+    x += at(her_voice(m, curve(m, (0, 196), (1, 220)), VOWEL_A, breath=0.8, rough=0.6) * env(m, 0.05, 1.0) * 0.4, 0.1, total)
+    return reverb(x, 0.5, 0.14)
+
+
+def venadora_tree():
+    """Into a trunk: a huge wooden crack, the tree's crown shaken, leaves falling, a dazed groan."""
+    total = 2.0
+    m = n(0.3)
+    crack = (band(noise(m), 400, 3500) * np.exp(-t_(m) * 14) + np.sin(2 * np.pi * 70 * t_(m)) * np.exp(-t_(m) * 9)) * 1.1
+    x = at(crack, 0.0, total) + thud(n(total), 0.0, 0.8, 55) * 0.8 + at(leaf_rush(1.4, 900, 6000, 0.05, 1.3) * 0.4, 0.05, total)
+    m2 = n(0.9)
+    x += at(her_voice(m2, curve(m2, (0, 247), (1, 175)), VOWEL_O, breath=0.6, rough=0.3) * env(m2, 0.05, 1.5) * 0.4, 0.4, total)
+    return reverb(x, 0.9, 0.22)
+
+
+def venadora_snare():
+    """Her palm on the earth: the ground murmurs, roots stirring under it."""
+    total = 1.5
+    m = n(1.4)
+    murmur = lowp(noise(m), 140) * 4.0 * env(m, 0.5, 0.8)
+    stir = creak(1.2, 90, 120, rate=20.0, rough=1.0) * 0.6
+    return reverb(at(murmur, 0.0, total) + at(stir, 0.1, total), 0.8, 0.2)
+
+
+def venadora_roots():
+    """The snare closes: roots tearing up out of the ground and lashing tight."""
+    total = 0.8
+    x = np.zeros(n(total))
+    for k in range(5):
+        x += at(band(noise(n(0.12)), 300, 2500) * np.exp(-t_(n(0.12)) * 25) * 0.6, k * 0.05, total)
+    x += thud(n(total), 0.0, 0.3, 80) * 0.6 + at(creak(0.4, 150, 90, rate=60.0) * 0.4, 0.2, total)
+    return reverb(x, 0.5, 0.15)
+
+
+def venadora_call_rise():
+    """She raises her horn: a deep drawn breath, the forest going quiet, a low thrum rising."""
+    total = 4.0
+    m = n(total)
+    breath = band(noise(m), 300, 2500) * env(m, 1.5, 0.8) * 0.2
+    thrum = lowp(np.sin(2 * np.pi * np.cumsum(np.linspace(55, 82, m)) / SR) * (t_(m) / total), 300) * 0.4
+    return reverb(breath + thrum, 1.2, 0.3)
+
+
+def venadora_call():
+    """Her horn: the hunt's great call, two long rising notes, heard across the island."""
+    total = 4.5
+    x = at(horn_note(1.4, 110, swell=0.2, fall=0.5, rough=0.3, bend=0.04), 0.0, total) + at(horn_note(2.2, 165, swell=0.25, fall=0.9, rough=0.3), 1.3, total)
+    x += at(horn_note(2.2, 110, swell=0.25, fall=0.9, rough=0.2) * 0.5, 1.3, total)
+    return reverb(x, 2.4, 0.45)
+
+
+def venadora_sink():
+    """She sinks into the undergrowth: ferns swishing closed, then nothing."""
+    total = 1.2
+    return reverb(at(leaf_rush(0.8, 800, 5000, 0.05, 2.0) * 0.6, 0.0, total), 0.6, 0.15)
+
+
+def venadora_pounce():
+    """Out of the green: leaves bursting, a snarl."""
+    total = 0.9
+    m = n(0.5)
+    x = at(leaf_rush(0.4, 900, 6000, 0.01, 3.0) * 0.8, 0.0, total)
+    x += at(her_voice(m, curve(m, (0, 294), (1, 220)), VOWEL_A, breath=0.7, rough=0.7) * env(m, 0.01, 2.5) * 0.6, 0.05, total)
+    return reverb(x, 0.5, 0.14)
+
+
+def venadora_strike():
+    """The pounce lands: a heavy blow, hooves."""
+    total = 0.6
+    return reverb(thud(n(total), 0.0, 0.4, 70) + at(hoof(110) * 0.6, 0.08, total) + at(hoof(95) * 0.5, 0.15, total), 0.4, 0.12)
+
+
+def venadora_flee():
+    """She breaks off and flees: a cry, and hooves going away fast."""
+    total = 2.2
+    m = n(0.9)
+    x = at(her_voice(m, curve(m, (0, 330), (0.5, 392), (1, 294)), VOWEL_A, breath=0.5, rough=0.3) * env(m, 0.05, 1.2) * 0.7, 0.0, total)
+    when = 0.6
+    k = 0
+    while when < total - 0.1:
+        x += at(hoof(110 + 10 * (k % 2)) * 0.5 * (1.0 - (when - 0.6) / (total - 0.6)), when, total)
+        when += 0.11
+        k += 1
+    return reverb(x, 1.0, 0.25)
+
+
+def venadora_heal():
+    """At the Heart Oak she heals: a deep hum of the old tree, bells of light, leaves stirring."""
+    total = 3.0
+    m = n(2.6)
+    hum = lowp(np.sin(2 * np.pi * 73 * t_(m)) + 0.5 * np.sin(2 * np.pi * 110 * t_(m)), 400) * env(m, 0.6, 0.8) * 0.4
+    x = at(hum, 0.0, total)
+    for when, midi in ((0.3, 74), (0.8, 77), (1.3, 81), (1.8, 86)):
+        x += at(bell(440 * 2 ** ((midi - 69) / 12), 1.5, 0.35), when, total)
+    return reverb(x + at(leaf_rush(1.5, 1500, 7000, 0.4, 1.2) * 0.15, 0.4, total), 1.5, 0.35)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("boss_bells_venadora", 0.8), ("venadora_voice", 0.7), ("venadora_hurt", 0.65), ("venadora_death", 0.8), ("venadora_draw", 0.6),
+    ("venadora_arrows", 0.75), ("venadora_snort", 0.65), ("venadora_charge", 0.8), ("venadora_tree", 0.85), ("venadora_snare", 0.6),
+    ("venadora_roots", 0.7), ("venadora_call_rise", 0.4), ("venadora_call", 0.85), ("venadora_sink", 0.55), ("venadora_pounce", 0.75),
+    ("venadora_strike", 0.75), ("venadora_flee", 0.75), ("venadora_heal", 0.7))})
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("master_horn", 0.85), ("master_arrives", 0.8), ("master_voice", 0.7), ("master_hurt", 0.65), ("master_death", 0.8),
     ("master_spear_draw", 0.6), ("master_spear_hit", 0.8), ("master_bolas_whirl", 0.55), ("master_bolas_wrap", 0.65))})

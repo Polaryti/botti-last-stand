@@ -209,6 +209,18 @@ Still to do for the lodges: a lit hearth worth the name (the column of light is 
 - **Sounds:** `master_voice`, `_hurt`, `_death`, `_horn`, `_spear_draw`, `_spear_hit`, `_bolas_whirl`, `_bolas_wrap`, `_arrives`, at the end of the sound lists. Icon `selva_master`. `Net.PROTOCOL` 86.
 - **Tests:** features `_selva_master`; the LAN mode checks the guest knows he is out, is thrown by his horn on its own phone, and learns of his fall.
 
+**Step 6, Venadora: done (7 Dec 2026).** Her own rig in `VenaModels` (`scripts/vena_models.gd`, dispatched through `MesenllaModels`) at scale 1.35: a bone mask under great antlers tipped in gold, a leaf garland and braids, a bodice and torc, a leaf skirt and pelt cloak, a deer's legs to hooves, a bow in her left hand, a quiver and spear on her back and a horn at her hip. Her mind is `VenaMind` (`scripts/vena_mind.gd`, on `VaelMind`'s helpers); every number is there.
+- **Arrival:** at 8:00 (`VenaMind.ARRIVAL`), 30 to 45 m from the quarry, once, with her boss card and bells (`Director._raise_venadora`). Dawn waits for her fall. 7,200 health.
+- **Moves**, each with its pose and its ring first: a volley of three arrows falling round each player (`Style.VOLLEY`); the Antler Charge along a marked line past you, which throws aside whoever is in it (`Style.CHARGE`) and ends at a trunk standing in it, stunning her for 3 s (`VenaMind.tree_in_way`); a ring of roots under the quarry that roots for 2.5 s (`Style.SNARE`).
+- **The Horn Call:** 4 s with the horn raised, first 15 s after she comes, then every 45 s. 260 damage in that time (35% more for each further player, `call_break`) or a stun breaks it, and whoever broke it is told on their own phone. Blown, every player is Hunted for 15 s (`Player.hunted_by_horn`, `Net.selva_called`: lit, no thicket hides them, new status "Hunted") and a stampede is sent.
+- **Into the Green:** she sinks into the ferns for up to 5 s, only her glowing eyes and moving leaves showing, and steals toward the quarry; then, or when light finds her (a flare's reveal or spores), she pounces (`Style.POUNCE`, a short stun).
+- **Her flight:** at a third of her health she breaks off for the Heart Oak (`World.heart_oak_at`, from the map) along a route round the trees (`PathGrid.route`, a leg at a time), leaving glowing hoofprints for 30 s (`World.selva_trail`). 8% of her health in damage on the way catches her (stunned 3 s); reaching the oak she heals a fifth of her health, once. From then her moves come quicker.
+- **Death:** she sinks to her knees, bows under the antlers and comes apart into leaves and light.
+- **Sounds:** synthesized in `tools/make_selvaria_audio.py` (her voice, bow, arrows, snort, charge, tree, roots, call, sink, pounce, flight, heal and her bells), at the end of the sound lists. Icon `venadora`. `Net.PROTOCOL` 87.
+- **Tests:** features `_venadora` (each move, the trunk, the call broken and blown, the light flushing her, the flight caught, the full run from the Ruined Tower, the heal once, dawn); the LAN mode checks both phones see her, a blown call marks the guest, and a guest's blow breaks the call with credit.
+
+Still for later steps: bots that follow her trail and break her call (step 9); her place in the Codex and the atlas (step 8).
+
 Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
 
 The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
@@ -221,6 +233,7 @@ The forest planting is not cached between worlds the way Fontanova's is (`FontaF
 4. Glowcap and the Hunted.
 5. Master of the Horn.
 6. Venadora.
+6b. Selvaria's own roaming enemies (DEC-024).
 7. Profession and finale.
 8. Atlas, place texts, loading painting, music and Codex.
 9. Bots, network and performance pass.

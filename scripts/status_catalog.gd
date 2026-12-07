@@ -10,6 +10,8 @@ const TIMED := [
 		"desc": "Nets or roots hold you in place. You can still aim and attack."},
 	{"field": "hoisted_left", "name": "Hoisted", "icon": "rope+boot", "effect": "control",
 		"desc": "A snare hangs you by an ankle. You can still aim and attack. An ally's blow on the snare cuts you down; alone, you struggle free when the time runs out."},
+	{"field": "hunted_left", "name": "Hunted", "icon": "antlers+eye", "effect": "danger",
+		"desc": "Venadora's horn has been blown: the hunt sees you. No thicket hides you, and enemies see you from further away."},
 	{"field": "spore_left", "name": "Spore-lit", "icon": "glowcap+eye", "effect": "danger",
 		"desc": "A Glowcap's spores make you glow. No thicket hides you, and enemies see you from further away."},
 	{"field": "_drag_left", "name": "Pulled", "icon": "rope+grab", "effect": "control", "no_timer": true,

@@ -3131,6 +3131,195 @@ func _selva_hunt(isle: World) -> void:
 	await _selva_glowcap(isle)
 	await _selva_hunted(isle)
 	await _selva_master(isle)
+	await _venadora(isle)
+
+
+## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn
+## Call (broken by damage, or revealing everyone and sending the herd), Into the Green and the pounce; at a
+## third of her health she flees for the Heart Oak, caught on the way or healing there once; dawn waits
+## for her.
+func _venadora(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["venadora"]
+	check(def.get("god_boss", false) and Icons.exists("venadora") and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("venadora", 0) == 1
+		and Director.BOSS_CARDS.has(VenaMind.ID) and not ZombieDefs.roams("venadora", 9000.0, "selvaria"), "Venadora is Selvaria's god, with her icon and her card")
+	check(Sfx.NAMES.has("boss_bells_venadora") and Net.SOUNDS[-1] == "boss_bells_venadora" and ["venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n)),
+		"her bells and voice and every move are heard, added at the end of the sounds")
+	check(isle.heart_oak_at != Vector3.INF and Vector2(isle.heart_oak_at.x, isle.heart_oak_at.z).length() < 10.0, "the map knows where the Heart Oak stands")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var dir := isle.director
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	you.velocity = Vector3.ZERO
+	you.hunted_left = 0.0
+	dir._mist_boss_spawned = false
+	dir._mist_boss_defeated = false
+	dir.elapsed = VenaMind.ARRIVAL - 5.0
+	dir._tick_mist_boss()
+	check(not isle.zombies.any(func(z: Zombie) -> bool: return z.type_id == "venadora"), "she is not out before her hour")
+	check(dir.requires_regent(), "and dawn will wait for her")
+	dir.elapsed = VenaMind.ARRIVAL + 1.0
+	dir._tick_mist_boss()
+	dir._tick_mist_boss()
+	var them := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "venadora" and z.is_alive())
+	check(them.size() == 1 and dir.boss_card == VenaMind.ID, "at her hour she comes, once, with her card")
+	if them.is_empty():
+		return
+	var v: Zombie = them[0]
+	var nearest := 9999.0
+	for p: Target in isle.players:
+		nearest = minf(nearest, p.global_position.distance_to(v.position))
+	check(nearest >= Director.MASTER_FROM - 1.0, "out of the forest, not at anyone's elbow (%.0f m)" % nearest)
+	var mind := v.mesenlla_mind as VenaMind
+	mind.phase = ""
+	mind._risen = true
+	v.mesenlla_warning = false
+	var at := Vector3(0, 0, 20)
+	at.y = isle.ground_at(at)
+	v.position = at
+	you.global_position = at + Vector3(0, 0, 12)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	# Volley.
+	mind._volley(v)
+	var arrows := isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.VOLLEY)
+	check(arrows.size() == VenaMind.VOLLEY_PER and v.is_warning() and v._current_anim == "m_cast" and arrows.any(func(s: MistSeal) -> bool: return s.contains(you.global_position)),
+		"her volley falls in rings round you, one on you")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	mind._done(v)
+	# The Antler Charge: past you on open ground; into a trunk if one stands in her line.
+	var spots := isle.tree_spots.duplicate()
+	isle.tree_spots.clear()
+	mind._lower(v, you)
+	var line := isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.CHARGE)
+	check(line.size() >= 5 and not mind._charge_tree and mind._charge_to.distance_to(v.position) > you.global_position.distance_to(v.position) and line.any(func(s: MistSeal) -> bool: return s.contains(you.global_position)),
+		"her charge is marked, a line from her past you")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	mind._done(v)
+	isle.tree_spots.append(at + Vector3(0.3, 0, 7.0))
+	mind._lower(v, you)
+	check(mind._charge_tree and absf(mind._charge_to.z - (at.z + 7.0)) < 0.6, "with a trunk in her line, the line ends at the tree")
+	for k in int((VenaMind.ANTLER_TELL + 1.5) / 0.05):
+		mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+		if mind.phase == "stunned":
+			break
+	check(mind.phase == "stunned" and v._current_anim == "m_stag", "she runs into it, and is stunned")
+	isle.tree_spots.assign(spots)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	mind._done(v)
+	v.position = at
+	# A charge ring throws you aside.
+	MistSeal.cast(v, you.global_position, VenaMind.ANTLER_WIDTH, 0.5, 10.0, 0.0, MistSeal.Style.CHARGE, 0.0)
+	you.velocity = Vector3.ZERO
+	(isle.mist_seals.back() as MistSeal).strike()
+	check(absf(you.velocity.x) > VenaMind.ANTLER_KNOCK * 0.5, "whoever she runs down is thrown aside")
+	you.velocity = Vector3.ZERO
+	# Snare Ring.
+	isle.selva_hunt.quarry = isle.peer_of(you)
+	mind._snare(v)
+	var snare: MistSeal = isle.mist_seals.back()
+	check(snare.style == MistSeal.Style.SNARE and snare.contains(you.global_position), "her ring of roots is marked under the quarry")
+	you._status_immune = 0.0
+	snare.strike()
+	check(you.rooted_left > 0.0, "and roots whoever is still in it")
+	you.rooted_left = 0.0
+	mind._done(v)
+	# The Horn Call: broken by damage, or blown.
+	mind._call(v)
+	check(mind.phase == "call" and v.is_warning() and v._current_anim == "m_howl", "she raises her horn")
+	v.take_damage(VenaMind.call_break(isle) * 0.3, Vector3.ZERO, 0.0, v.centre())
+	check(mind.phase == "call", "a little damage does not break the call")
+	v.take_damage(VenaMind.call_break(isle), Vector3.ZERO, 0.0, v.centre())
+	check(mind.phase != "call" and dir.banner.contains("You broke"), "enough breaks it, and whoever did is told")
+	mind._done(v)
+	mind._call(v)
+	var herds := isle.stampedes.size()
+	for k in int(VenaMind.CALL_TELL / 0.1) + 2:
+		mind.tick(v, you, you.global_position - v.position, 12.0, 0.1)
+	check(you.hunted_left > 0.0 and you.is_lit() and isle.stampedes.size() > herds, "blown, the hunt sees every one of you, and the herd is sent")
+	var th: Vector3 = isle.thickets[0]
+	var was := you.global_position
+	you.global_position = Vector3(th.x, isle.ground_at(Vector3(th.x, 0, th.y)), th.y)
+	you.cover_broken_left = 0.0
+	isle.selva_hunt._tick_player(you, 0.05)
+	check(you.hidden_left == 0.0, "no thicket hides you from it")
+	you.global_position = was
+	you.hunted_left = 0.0
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	await get_tree().process_frame
+	mind._done(v)
+	# Into the Green, driven out by light.
+	mind._sink(v)
+	check(mind.phase == "green" and v._current_anim == "m_sink", "she sinks into the green")
+	v.reveal(2.0)
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	var pounce: MistSeal = isle.mist_seals.back()
+	check(mind.phase == "pounce" and v._current_anim == "m_lunge" and pounce.style == MistSeal.Style.POUNCE and pounce.contains(you.global_position), "light drives her out, in a pounce on the quarry, marked first")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	mind._done(v)
+	v.revealed_left = 0.0
+	# Her flight: at a third of her health she runs for the Heart Oak.
+	v.hp = v.max_hp * VenaMind.FLEE_AT - 1.0
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	check(mind.phase == "flee" and v._current_anim == "m_beast" and dir.banner.contains("Heart Oak"), "at a third of her health she flees for the Heart Oak")
+	var start := Vector2(v.position.x - isle.heart_oak_at.x, v.position.z - isle.heart_oak_at.z).length()
+	for k in 60:
+		v._physics_process(1.0 / 30.0)
+	var now := Vector2(v.position.x - isle.heart_oak_at.x, v.position.z - isle.heart_oak_at.z).length()
+	check(now < start - 4.0, "she runs for it (%.0f m to go from %.0f)" % [now, start])
+	# From far off (the Ruined Tower), round the forest, all the way.
+	var tower: Vector3 = isle.selva_hunt.lodge(1)["at"]
+	v.position = Vector3(tower.x, isle.ground_at(tower), tower.z)
+	mind._flee(v)
+	var ran := 0.0
+	while ran < 40.0 and mind.phase == "flee":
+		v._physics_process(1.0 / 30.0)
+		ran += 1.0 / 30.0
+	check(mind.phase == "rise" and Vector2(v.position.x - isle.heart_oak_at.x, v.position.z - isle.heart_oak_at.z).length() <= VenaMind.OAK_REACH + 0.5,
+		"from the Ruined Tower she reaches the Heart Oak, round the forest (%.1f s)" % ran)
+	mind._fled = true
+	mind._healed = false
+	mind.phase = "flee"
+	_hp_reset(v, mind)
+	# Caught on the way.
+	v.take_damage(v.max_hp * VenaMind.CATCH + 1.0, Vector3.ZERO, 0.0, v.centre())
+	check(mind.phase == "stunned" and dir.banner.contains("Caught"), "damage enough on the way catches her: she turns at bay, stunned")
+	# Or, reaching the oak, she heals there, once.
+	mind._fled = false
+	mind._healed = false
+	mind._done(v)
+	v.hp = v.max_hp * VenaMind.FLEE_AT - 1.0
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	v.position = isle.heart_oak_at + Vector3(0, 0, VenaMind.OAK_REACH - 1.0)
+	var hp := v.hp
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	check(v.hp > hp + v.max_hp * VenaMind.HEAL * 0.9 and mind._stage == 2 and v._current_anim == "m_rise", "reaching the oak, she heals there")
+	mind._done(v)
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	check(mind.phase != "flee", "and flees only once")
+	# Killed, dawn may come.
+	v.take_damage(v.hp + 1.0, Vector3.ZERO, 0.0, v.centre())
+	check(not v.is_alive() and dir._mist_boss_defeated, "killed, dawn may come")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	dir._mist_boss_spawned = false
+	dir._mist_boss_defeated = false
+	dir.elapsed = 0.0
+	isle.selva_hunt.quarry = 0
+
+
+func _hp_reset(v: Zombie, mind: VenaMind) -> void:
+	v.hp = v.max_hp * VenaMind.FLEE_AT - 1.0
+	mind._hp_at_tell = v.hp
 
 
 ## The Master of the Horn: comes with the second horn; while he lives the lodges go dark early and every
@@ -3141,7 +3330,7 @@ func _selva_master(isle: World) -> void:
 		"the Master of the Horn is Selvaria's miniboss, with his icon, never one of the roamers")
 	check(Net.ANIMS.has("HornBlow") and BodyAnim.POSES.has("HornBlow") and Net.ANIMS.size() <= 63, "his horn raised to his lips is seen on every phone")
 	check(["master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s))
-		and Net.SOUNDS[-1] == "master_arrives", "his voice, horn, spear and bolas are heard, their sounds added at the end")
+		and Net.SOUNDS.find("master_voice") == Net.SOUNDS.find("hunted_trample") + 1, "his voice, horn, spear and bolas are heard, their sounds added after the older ones")
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()
 	var hunt := isle.selva_hunt

@@ -151,6 +151,7 @@ var spider_trunks: Array[Dictionary] = [] # Fontanova: tree trunks a spider can 
 var thickets: Array[Vector3] = [] # Selvaria: undergrowth deep enough to hide in, (x, z, radius) (MapSelva)
 var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lodge, name, at} (MapSelva)
 var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs are set, facing the trail (MapSelva)
+var heart_oak_at := Vector3.INF # Selvaria: the Heart Oak's foot, where Venadora flees to (MapSelva, VenaMind)
 var stampedes: Array[SelvaStampede] = [] # Selvaria: the Hunted running now, or about to (each leaves it as it ends)
 var forest_wood_spots: Array[Vector3] = []
 var near_wood_spots: Array[Vector3] = []
@@ -563,6 +564,13 @@ func _stampede_at(p: Vector3) -> SelvaStampede:
 		if s.shuns(p):
 			return s
 	return null
+
+
+## Selvaria: a mark of Venadora's trail as she flees for the Heart Oak (VenaModels.trail_mark), made on
+## each phone as it sees her run; it lasts TRAIL_LIFE, so the party can follow it.
+const TRAIL_LIFE := 30.0
+func selva_trail(at: Vector3) -> void:
+	VenaModels.trail_mark(self, at, TRAIL_LIFE)
 
 
 ## A stampede of the Hunted along a -> b, on this phone, and from the host on every phone.

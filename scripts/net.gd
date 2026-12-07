@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 86
+const PROTOCOL := 87
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -81,7 +81,8 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour",
 	# Selvaria's Hunted (added at the end: sounds travel by their place here).
 	"hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample",
-	"master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives"]
+	"master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives",
+	"venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal", "boss_bells_venadora"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -2358,6 +2359,17 @@ func _selva_unhoist(why: String) -> void:
 
 ## Selvaria's hunt: who its quarry is (SelvaHunt), from the host, whenever it changes and now and then
 ## for a phone that has just joined.
+## Venadora's Horn Call blown: every phone's player is seen by the hunt for `seconds` (Player.hunted).
+func selva_called(seconds: float) -> void:
+	_selva_called.rpc(seconds)
+
+
+@rpc("authority", "reliable")
+func _selva_called(seconds: float) -> void:
+	if world and is_instance_valid(world) and world.player and not world.player.dead:
+		world.player.hunted_by_horn(seconds)
+
+
 func selva_stampede(from: Vector3, to: Vector3) -> void:
 	_selva_stampede.rpc(from, to)
 

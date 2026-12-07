@@ -1089,6 +1089,26 @@ def selva_master():
     return pelt + face + eyes + beard + snout + muzzle + fangs + ears + horn
 PLAIN.append(selva_master)
 
+def venadora():
+    # Venadora, the Huntress: her face under a great crown of antlers tipped with gold, a mask of white
+    # bone over her brow with green light for eyes, dark braids falling either side, a bronze torc.
+    antlers = ""
+    for sx in (-1, 1):
+        beam = f"M{50 + sx * 6} 30 C{50 + sx * 14} 20 {50 + sx * 26} 14 {50 + sx * 34} 4"
+        antlers += curve("#f3efe2", 4.2, beam, ink=True)
+        for (x0, y0, x1, y1) in ((50 + sx * 14, 22, 50 + sx * 12, 8), (50 + sx * 22, 16, 50 + sx * 22, 2), (50 + sx * 29, 10, 50 + sx * 38, 10)):
+            antlers += curve("#f3efe2", 3.0, f"M{x0} {y0} L{x1} {y1}", ink=True)
+            antlers += ell("#e0b84a", x1, y1, 2.0, 2.0, 0, 0)
+    braids = "".join(ell("#4a2a18", 50 + sx * 19, 50 + k * 8, 4.2, 4.6, 0, 1.6) for sx in (-1, 1) for k in range(5))
+    hair = f'<path d="M30 46 C30 28 70 28 70 46 L70 52 L30 52 Z" fill="#3e2214" stroke="#1a1410" stroke-width="2.4"/>'
+    face = ell(("#efe4d2", "#b9a68c"), 50, 52, 16, 20, 0, 2.6)
+    mask = f'<path d="M34 44 C36 34 64 34 66 44 C66 50 60 52 50 60 C40 52 34 50 34 44 Z" fill="{grad("#ffffff", "#cfc8b4")}" stroke="#1a1410" stroke-width="2.2"/>'
+    eyes = ell("#1a1410", 43, 45, 4.2, 2.8, 0, 0) + ell("#1a1410", 57, 45, 4.2, 2.8, 0, 0) + ell("#b8ff8a", 43, 45, 2.6, 1.5, 0, 0) + ell("#b8ff8a", 57, 45, 2.6, 1.5, 0, 0)
+    mouth = line("#7a5a48", 1.8, (46, 65), (54, 65))
+    torc = f'<path d="M36 76 C42 82 58 82 64 76" fill="none" stroke="#1a1410" stroke-width="7"/><path d="M36 76 C42 82 58 82 64 76" fill="none" stroke="#d9a44a" stroke-width="4"/>' + ell("#8aff7a", 50, 81, 2.6, 2.6, 0, 1.2)
+    return braids + antlers + hair + face + mask + eyes + mouth + torc
+PLAIN.append(venadora)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

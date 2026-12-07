@@ -306,6 +306,7 @@ static func facts() -> Dictionary:
 		"enemy:harbourmaster": _clock(Director.HARBOURMASTER_AT),
 		"enemy:lighthouse_keeper": [VaelMind.FLASH_REACH, VaelMind.FLASH_STUN, 2.0] + _clock(Director.KEEPER_AT),
 		"enemy:kraken_arm": _clock(MistTide.TURN * 3.0),
+		"enemy:venadora": _clock(VenaMind.ARRIVAL),
 		"enemy:hollow_sovereign": [float(VaelMind.UNDERTOW_WAVES), VaelMind.SURGE, float(VaelMind.COURT)] + _clock(510.0),
 		"power:sunken_crown": [PowerDefs.CROWN_REGEN],
 		# Last Light

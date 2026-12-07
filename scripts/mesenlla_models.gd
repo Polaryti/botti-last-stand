@@ -14,8 +14,8 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	"mutant_bee", "beehive", "mutant_wasp", "mutant_snail", "wasp_hive_snail", "mutant_spider", "battle_ostrich", "ember_moth", "thornback",
 	# Fontanova's god (GodModels).
 	"alquimelea", "pelagros", "pipburst", "ovenback", "pepperwing",
-	# Selvaria's (SelvaModels).
-	"springbough", "glowcap"]
+	# Selvaria's (SelvaModels), and its god (VenaModels).
+	"springbough", "glowcap", "venadora"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
@@ -678,6 +678,8 @@ static func build(id: String) -> Node3D:
 		return HarvestModels.build(id)
 	if id in SelvaModels.KINDS:
 		return SelvaModels.build(id)
+	if id in VenaModels.KINDS:
+		return VenaModels.build(id)
 	if id == FeastMind.ID:
 		return FeastModels.build()
 	if id in VaelSkyModels.KINDS:
@@ -842,6 +844,9 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 		return
 	if z.model_id in SelvaModels.KINDS:
 		SelvaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in VenaModels.KINDS:
+		VenaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
 		return
 	match z.model_id:
 		"bear", "mist_bear":
@@ -1488,6 +1493,8 @@ static func death_time(id: String) -> float:
 		return HarvestModels.DEATH_TIMES[id]
 	if id in SelvaModels.DEATH_TIMES:
 		return SelvaModels.DEATH_TIMES[id]
+	if id in VenaModels.KINDS:
+		return VenaModels.DEATH_TIME
 	if id == FeastMind.ID:
 		return 3.6
 	if id in FontaModels.KINDS:
@@ -1513,6 +1520,9 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 	root.set_meta("side", -1.0 if randf() < 0.5 else 1.0)
 	if z.model_id in SelvaModels.KINDS:
 		SelvaModels.begin_death(z, root)
+		return
+	if z.model_id in VenaModels.KINDS:
+		VenaModels.begin_death(z, root)
 		return
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.begin_death(z, root)
@@ -1561,6 +1571,9 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> void:
 	if z.model_id in SelvaModels.KINDS:
 		SelvaModels.fall(z, root, k)
+		return
+	if z.model_id in VenaModels.KINDS:
+		VenaModels.fall(z, root, k)
 		return
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.fall(z, root, k)

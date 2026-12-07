@@ -2474,6 +2474,59 @@ func _selvaria() -> void:
 	await sync(927)
 	ok(not hunt.master_alive and w.director.banner.contains("has fallen"), "this phone learns he has fallen, and what that changes")
 	await sync(928)
+	# Venadora: both phones see her; her Horn Call, blown, reveals the guest on its own phone; a guest's
+	# blow that breaks the next call is credited to the guest.
+	pl.hunted_left = 0.0
+	var vena: Zombie = null
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		var spot := Vector3(base.x, 0, base.z - 8.0)
+		spot.y = w.ground_at(spot)
+		w.spawn_zombie("venadora", spot)
+		vena = w.zombies.back()
+		var vm := vena.mesenlla_mind as VenaMind
+		vm._risen = true
+		vm.phase = ""
+		vm.cooldown = 99.0
+		vm.cooldown_b = 99.0
+		vm._cool_call = 99.0
+		vm._cool_green = 99.0
+		vm._cool_snare = 99.0
+		vm._cool_charge = 99.0
+	await wait(2.6)
+	await sync(929)
+	for z: Zombie in w.zombies:
+		if z.type_id == "venadora" and z.is_alive():
+			vena = z
+	ok(vena != null and vena.max_hp > 1000.0, "both phones see Venadora")
+	if host and vena:
+		(vena.mesenlla_mind as VenaMind)._call(vena)
+	await wait(VenaMind.CALL_TELL + 1.0)
+	await sync(930)
+	ok(pl.hunted_left > 0.0 and pl.is_lit(), "her horn call, blown, marks this phone's player for the hunt")
+	await sync(931)
+	pl.hunted_left = 0.0
+	if host and vena:
+		(vena.mesenlla_mind as VenaMind)._done(vena)
+		(vena.mesenlla_mind as VenaMind)._call(vena)
+	await wait(0.5)
+	await sync(932)
+	if not host and vena:
+		vena.take_damage(VenaMind.call_break(w) + 10.0, Vector3.ZERO, 0.0, vena.centre())
+	await wait(1.0)
+	await sync(933)
+	if host and vena:
+		ok((vena.mesenlla_mind as VenaMind).phase != "call", "the guest's blow breaks her call on the host")
+	if not host:
+		ok(w.director.banner.contains("You broke"), "and the guest is told it broke the call")
+	await wait(VenaMind.CALL_TELL + 0.5)
+	ok(pl.hunted_left == 0.0, "a broken call marks no one")
+	await sync(934)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await sync(935)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

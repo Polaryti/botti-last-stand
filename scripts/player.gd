@@ -152,6 +152,7 @@ var cover_broken_left := 0.0
 var hoisted_left := 0.0
 var _hoist_at := Vector3.ZERO
 var spore_left := 0.0 # coated in a Glowcap's spores: glowing, and lit for it (is_lit)
+var hunted_left := 0.0 # Venadora's Horn Call: the hunt sees you (is_lit), no thicket hides you
 var _spore_light: OmniLight3D
 var charge_left := 0.0 # Lance Charge under way (UpgradeKit)
 var charge_dir := Vector3.FORWARD
@@ -1765,6 +1766,7 @@ func respawn(at: Vector3) -> void:
 	rooted_left = 0.0
 	hoisted_left = 0.0
 	spore_left = 0.0
+	hunted_left = 0.0
 	if _spore_light:
 		_spore_light.visible = false
 	_drag_left = 0.0
@@ -1809,7 +1811,13 @@ func sight_factor() -> float:
 
 ## Burning counts: you are your own torch. So do a Glowcap's spores.
 func is_lit() -> bool:
-	return _lit or burn_time > 0.0 or spore_left > 0.0
+	return _lit or burn_time > 0.0 or spore_left > 0.0 or hunted_left > 0.0
+
+
+## Venadora's Horn Call blown (VenaMind): the hunt sees you for `seconds`, wherever you are.
+func hunted_by_horn(seconds: float) -> void:
+	hunted_left = maxf(hunted_left, seconds)
+	say("The hunt sees you!")
 
 
 ## Coated in a Glowcap's spores (MistSeal.Style.SPORE): you glow green for `seconds`, so no thicket hides
@@ -4409,6 +4417,7 @@ func _physics_step(delta: float) -> void:
 		return
 	slowed_left = maxf(0.0, slowed_left - delta)
 	_status_immune = maxf(0.0, _status_immune - delta)
+	hunted_left = maxf(0.0, hunted_left - delta)
 	if spore_left > 0.0:
 		spore_left = maxf(0.0, spore_left - delta)
 		_spore_light.light_energy = (1.3 + 0.25 * sin(world.now * 3.0)) * minf(1.0, spore_left)

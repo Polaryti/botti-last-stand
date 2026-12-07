@@ -89,6 +89,8 @@ func build(b: MapBuilder) -> void:
 		"heart_oak":
 			b._plant_clearings.append(Vector3(b.xf.origin.x, b.xf.origin.z, size * 0.22))
 			SelvaFlora.heart_oak(b, size)
+			if not b.is_preview:
+				b.w.heart_oak_at = b.xf.origin
 		"glade":
 			b.tree_clearings.append(Vector3(b.xf.origin.x, b.xf.origin.z, size * 0.5))
 		"clearing":

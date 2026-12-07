@@ -207,6 +207,7 @@ const BOSS_CARDS := {
 	LastLight.LEVIATHAN: {"name": "Leviathan of the Mists", "line": "the drowned harbour belongs to the deep", "color": Color(0.5, 0.95, 0.85), "glow": Color(0.05, 0.3, 0.35), "bells": "boss_bells_leviathan", "strikes": [0.0, 1.1, 2.2, 2.6, 3.0]},
 	VAEL_BOSS: {"name": "Hollow Sovereign", "line": "rises from the drowned harbour", "color": Color(0.98, 0.8, 0.36), "glow": Color(0.1, 0.42, 0.4), "bells": "boss_bells_sovereign", "strikes": [0.0, 0.9, 1.8, 2.25, 2.7]},
 	FeastMind.ID: {"name": "Pelagros", "line": "the god of food and feasts has come to collect", "color": Color("ffd075"), "glow": Color("b4482e"), "bells": "boss_bells_pelagros", "strikes": [0.0, 0.42, 0.75, 1.18, 1.75, 2.20, 2.85, 3.69]},
+	VenaMind.ID: {"name": "Venadora", "line": "the Huntress comes out of the forest", "color": Color(0.78, 1.0, 0.55), "glow": Color(0.25, 0.4, 0.12), "bells": "boss_bells_venadora", "strikes": [0.0, 0.5, 1.0, 1.25, 1.5, 2.4]},
 	ALQUIMELEA: {"name": "Al'quimelea", "line": "the god of change comes down from its temple", "color": Color(0.86, 0.6, 1.0), "glow": Color(0.2, 0.5, 0.18), "bells": "boss_bells_alquimelea", "strikes": [0.0, 0.4, 0.8, 1.4, 2.06, 2.6]},
 	KRAKEN: {"name": "The Kraken", "line": "the last of Vael rises from the deep", "color": Color(0.45, 1.0, 0.8), "glow": Color(0.32, 0.06, 0.2), "bells": "boss_bells_kraken", "strikes": [0.0, 0.32, 1.2, 1.86, 2.3, 3.3]},
 }
@@ -535,6 +536,9 @@ func _tick_mist_boss() -> void:
 	if not _follows_host and not sandbox and world.map_id == "vael" and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= _mist_boss_at:
 		_raise_sovereign()
 		return
+	if not _follows_host and not sandbox and world.map_id == "selvaria" and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= VenaMind.ARRIVAL:
+		_raise_venadora()
+		return
 	if not _follows_host and not sandbox and world.map_id == "fontanova" and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= ALQ_AT:
 		_raise_alquimelea()
 		return
@@ -569,6 +573,21 @@ func _raise_mesenlla_boss() -> void:
 		CommandField.visual_impact(world, spot, 10.0, true)
 		if Net.is_host(): Net.command_impact_visual(spot, 10.0, true)
 		_sound("revenant_roar", 2.0)
+
+
+## Venadora comes out of the forest 30 to 45 m from the hunt's quarry, out of sight, never by the lit lodge.
+func _raise_venadora() -> void:
+	var living := world.players.filter(func(p: Target) -> bool: return not p.dead)
+	var near := Vector3.ZERO if living.is_empty() else (living[0] as Target).global_position
+	if world.selva_hunt and living.size() > 1:
+		living.sort_custom(func(a: Target, b: Target) -> bool: return world.selva_hunt.pull(a) < world.selva_hunt.pull(b))
+		near = (living[0] as Target).global_position
+	var at := world.spawn_point_near(near, MASTER_FROM, MASTER_UNTIL, func(p: Vector3) -> bool: return world.selva_hunt == null or not world.selva_hunt.calm_at(p))
+	if at == Vector3.INF:
+		at = world.spawn_point_near(near, MASTER_FROM, MASTER_UNTIL + 25.0)
+	if at != Vector3.INF and world.spawn_zombie(VenaMind.ID, at):
+		_mist_boss_spawned = true
+		world.fx_ring(at + Vector3.UP * 0.2, 10.0, VenaModels.HEAL_GLOW)
 
 
 ## Al'quimelea comes down from its temple on the Acropolis, and the island goes quiet for it.
@@ -606,6 +625,9 @@ func boss_fallen(_z: Zombie) -> void:
 	elif _z.type_id == ALQUIMELEA:
 		_mist_boss_defeated = true
 		show_banner("Al'quimelea is defeated.", 6.0)
+	elif _z.type_id == VenaMind.ID:
+		_mist_boss_defeated = true
+		MistSeal.break_from(world, _z.net_id)
 	elif _z.type_id != "leviathan":
 		_mist_boss_defeated = true
 
