@@ -2279,7 +2279,7 @@ func _drowned_court() -> void:
 	for id: String in court:
 		var d: Dictionary = ZombieDefs.ALL[id]
 		check(SpawnRules.is_vael(d) and VaelMind.handles(id) and str(d.get("lore", "")).length() > 60 and Icons.exists(str(d["icon"]).get_slice("+", 0)), "%s: of Vael, with its own mind, lore and icon" % id)
-		check(CodexPanel.enemy_group(id) == (8 if id == "hollow_sovereign" else 5), "%s in the Codex with the drowned of Vael%s" % [id, " (with the bosses)" if id == "hollow_sovereign" else ""])
+		check(CodexPanel.enemy_group(id) == (9 if id == "hollow_sovereign" else 5), "%s in the Codex with the drowned of Vael%s" % [id, " (with the bosses)" if id == "hollow_sovereign" else ""])
 		var voices: Array = [Zombie.MESENLLA_VOICES.get(id, ""), Zombie.MESENLLA_HURT.get(id, ""), Zombie.MESENLLA_DEATHS.get(id, "")]
 		check(voices.all(func(v: String) -> bool: return v != "" and Sfx.NAMES.has(v) and Net.SOUNDS.has(v) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % v)), "%s has a voice, a hurt and a death of its own" % id)
 	var wanders := func(id: String) -> bool: return ZombieDefs.roams(id, 999.0, "vael") and float(ZombieDefs.ALL[id]["weight"]) > 0.0
@@ -2541,7 +2541,7 @@ func _last_light() -> void:
 	check(Game.MAPS.has("lantern_road") and Places.ALL.has("lantern_road") and Places.ORDER.has("lantern_road") and WorldAtlas.SPOTS.has("lantern_road") and Icons.exists("map_lantern_road"), "the Lantern Road is a map of its own, in the Places, on the atlas, with its icon")
 	check(ResourceLoader.exists("res://maps/lantern_road.tscn") and Sfx.MUSIC_SETS.has("lantern") and (Sfx.MUSIC_SETS["lantern"] as Array).all(func(m: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % m)), "with its own music")
 	var levi: Dictionary = ZombieDefs.ALL["leviathan"]
-	check(levi.get("vael_boss", false) and VaelMind.handles("leviathan") and Icons.exists("leviathan") and str(levi.get("lore", "")).length() > 60 and CodexPanel.enemy_group("leviathan") == 8, "the Leviathan of the Mists: a boss of Vael, with its own mind, icon, lore and place in the Codex")
+	check(levi.get("vael_boss", false) and VaelMind.handles("leviathan") and Icons.exists("leviathan") and str(levi.get("lore", "")).length() > 60 and CodexPanel.enemy_group("leviathan") == 9, "the Leviathan of the Mists: a boss of Vael, with its own mind, icon, lore and place in the Codex")
 	var voices: Array = [Zombie.MESENLLA_VOICES.get("leviathan", ""), Zombie.MESENLLA_HURT.get("leviathan", ""), Zombie.MESENLLA_DEATHS.get("leviathan", ""), "leviathan_bite", "leviathan_rise", "waystation", "lighthouse_lit", "boss_bells_leviathan"]
 	check(voices.all(func(v: String) -> bool: return v != "" and Sfx.NAMES.has(v) and Net.SOUNDS.has(v) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % v)), "it and the road have sounds of their own")
 	check(Director.BOSS_CARDS.has("leviathan"), "it enters with its own card")
@@ -2946,12 +2946,19 @@ func _vael_weapons() -> void:
 
 ## The mutants of Fontanova: each one's tell, what lands and how to step out of it, what it leaves
 ## behind, and where the night puts them.
-## Selvaria, the next island (DEC-022, docs/SELVARIA.md), while it is being built: not offered yet, but
+## Selvaria, the third island (DEC-022, docs/SELVARIA.md): offered for the night and co-op, never versus;
 ## its land is whole. Every lodge, the Trophy Hall and the far side of the falls can be walked to from the
 ## Landing, the lake's shore stands above its water, and the way over the gorge keeps to the fallen tree.
 func _selvaria() -> void:
-	check("selvaria" in SpawnRules.ARCHIPELAGO and not Game.MAPS.has("selvaria") and not "selvaria" in Game.VERSUS_MAPS and not "selvaria" in Game.ARCHIPELAGO_MAPS,
-		"Selvaria belongs to the Archipelago but is not offered while it is built, and never in versus")
+	check("selvaria" in SpawnRules.ARCHIPELAGO and Game.MAPS.has("selvaria") and not "selvaria" in Game.VERSUS_MAPS and "selvaria" in Game.ARCHIPELAGO_MAPS and "selvaria" in Board.MAPS,
+		"Selvaria is offered for the night and co-op, never in versus, earns the Ascendant and has its boards")
+	var place: Dictionary = Places.ALL.get("selvaria", {})
+	check("selvaria" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 60
+		and PlaceVista.LOOKS.has("selvaria") and WorldAtlas.SEA_SPOTS.has("selvaria") and WorldAtlas.LINKS.has(["thalys", "selvaria", false]) and WorldAtlas.view_of("selvaria") == WorldAtlas.ARCHIPELAGO,
+		"it has its place: its name, icon, lore and tips, its painted view, and its spot on the sea chart, sailed to from Thalys")
+	check(Director.DAWN_SOUNDS.get("selvaria", "") == "dawn_selvaria" and Sfx.NAMES.has("dawn_selvaria") and Net.SOUNDS.find("dawn_selvaria") > Net.SOUNDS.find("spear_braced"), "its own dawn")
+	check(CodexPanel.enemy_group("trophy_thrall") == 7 and CodexPanel.enemy_group("venadora") == 9 and CodexPanel.enemy_group("mutant_bee") == 6 and CodexPanel.enemy_group("cult_priest") == 8,
+		"the Codex lists Selvaria's creatures under their own name")
 	var was_map := Game.night_map
 	var was_mode := Game.mode
 	Game.night_map = "selvaria"
@@ -4837,7 +4844,7 @@ func _fonta_cult(isle: World) -> void:
 	await frames(1)
 	for id: String in CultMind.CULT:
 		var d: Dictionary = ZombieDefs.ALL[id]
-		check(d["maps"].has("fontanova") and SpawnRules.is_archipelago(d) and CodexPanel.enemy_group(id) == 7 and Icons.exists(id) and str(d.get("lore", "")).length() > 60 and CultMind.handles(id), id + ": of Fontanova's cult, in the Codex with its icon, lore and mind")
+		check(d["maps"].has("fontanova") and SpawnRules.is_archipelago(d) and CodexPanel.enemy_group(id) == 8 and Icons.exists(id) and str(d.get("lore", "")).length() > 60 and CultMind.handles(id), id + ": of Fontanova's cult, in the Codex with its icon, lore and mind")
 		for table: Dictionary in [Zombie.MESENLLA_VOICES, Zombie.MESENLLA_HURT, Zombie.MESENLLA_DEATHS]:
 			var sound: String = table.get(id, "")
 			check(sound != "" and Sfx.NAMES.has(sound) and Net.SOUNDS.has(sound) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % sound), "%s has its own voice (%s)" % [id, sound])
@@ -4938,7 +4945,7 @@ func _fonta_cult(isle: World) -> void:
 	# The cult's great ones.
 	for id: String in CultMind.GREAT:
 		var d: Dictionary = ZombieDefs.ALL[id]
-		check(d.get("miniboss", false) and CodexPanel.enemy_group(id) == 7 and Icons.exists(id) and CultMind.handles(id) and str(d.get("first_words", "")) != "" and str(d.get("last_words", "")) != "", id + ": a miniboss of the cult, with its icon, words and mind")
+		check(d.get("miniboss", false) and CodexPanel.enemy_group(id) == 8 and Icons.exists(id) and CultMind.handles(id) and str(d.get("first_words", "")) != "" and str(d.get("last_words", "")) != "", id + ": a miniboss of the cult, with its icon, words and mind")
 		for table: Dictionary in [Zombie.MESENLLA_VOICES, Zombie.MESENLLA_HURT, Zombie.MESENLLA_DEATHS]:
 			check(Sfx.NAMES.has(table.get(id, "")) and Net.SOUNDS.has(table.get(id, "")), "%s has its own voice (%s)" % [id, table.get(id, "")])
 	ready_you.call()
@@ -5403,7 +5410,7 @@ func _fonta_mutants(isle: World) -> void:
 		for table: Dictionary in [Zombie.MESENLLA_VOICES, Zombie.MESENLLA_HURT, Zombie.MESENLLA_DEATHS]:
 			var sound: String = table.get(id, "")
 			check(sound != "" and Sfx.NAMES.has(sound) and Net.SOUNDS.has(sound) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % sound), "%s has its own voice (%s)" % [id, sound])
-	check(CodexPanel.enemy_group("kraken") == 8 and CodexPanel.enemy_group("cult_priest") == 7, "the cult has its own place in the Codex, and the bosses still come last")
+	check(CodexPanel.enemy_group("kraken") == 9 and CodexPanel.enemy_group("cult_priest") == 8, "the cult has its own place in the Codex, and the bosses still come last")
 	for i in 300:
 		var pick := ZombieDefs.pick_roamer(900.0, "fontanova")
 		if pick in ["beehive", "mutant_spider", "ostrich_rider"] or not (FontaModels.KINDS.has(pick) or CultMind.CULT.has(pick)):

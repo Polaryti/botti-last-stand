@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 7 Dec 2026 (Selvaria's map weapons; step 7 complete).
+**Updated:** 7 Dec 2026 (Selvaria offered on dev; step 8a).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 8a: the island is offered on dev builds (night and co-op, never versus), with its place, map icon, painted loading view, sea-chart spot, dawn sound, boards and its own Codex group. It still plays the Village's music.
 - Selvaria step 7c: the map weapons, the Boar Spear (braced: a charge from the front runs onto it, `BoarSpear`, `MesenllaMind.braced`, `Net.charge_stopped`) and the Hunter's Bolas (root, stop a charge). `Net.PROTOCOL` 90. Step 7 is complete.
 - Selvaria step 7b (DEC-025): the Trophy Hall's gate, Thrall trophies to carry and hang, and its reward, Venadora's Recurve (marks the quarry) and the Mantle of Leaves (`SelvaHall`, `Pickup.Kind.TROPHY`, `QuarryMark`, `Net.selva_hall`/`selva_hang`, `Net.PROTOCOL` 89). Details in the brief's Progress.
 - Selvaria step 7a: the Adorer of Venadora, the Ascendant's fourth profession, earned by a win on Selvaria as the Ascendant (`AscendantKit.horn`/`harry`/`brought_down`, `World.join_pack`, `Net.pack_call`, `HarriedMarks`, `TurnedHunt`, `ProfessionCapstone.turn_hunt`). Details in the brief's Progress. Also fixed for every toast: one-line toasts drew their words twice (`Hud.toast_detail`, LL-037).
@@ -28,9 +29,9 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: Selvaria step 8 (`docs/SELVARIA.md`): the atlas spot and links, place texts, the loading painting, music and the Codex (Selvaria's creatures under their own group, not "Creatures of Fontanova"; the Thrall Trophy among the items; the Adorer of Venadora in the Ascendant's text). Then offer it: `Game.MAPS` and `Game.ARCHIPELAGO_MAPS` together (never versus), and name it in the "archipelago" unlock text. Step 7 is complete.
+Next feature step: the rest of Selvaria step 8 (`docs/SELVARIA.md`, the stand-ins under step 1): the lodges, a hollow Heart Oak, mossy northern rock for the gorge, a real waterfall, the far islands, and the birds. Selvaria's own music waits on Mario: rendering it needs the VSCO 2 CE samples downloaded (DEC-017), asked on 7 Dec. Then step 9 (bots, performance, tuning).
 
-Selvaria stays out of every menu, the Dev app's included, until step 8 (Mario, 7 Dec), so phone checks of it wait until then.
+Selvaria is now offered on dev builds, so Mario can play it on the Dev app once CI builds it.
 
 ## Files to inspect first
 
@@ -38,7 +39,7 @@ Selvaria stays out of every menu, the Dev app's included, until step 8 (Mario, 7
 
 ## Warnings
 
-- The Codex lists Selvaria's creatures under "Creatures of Fontanova" (`CodexPanel.enemy_group` puts every Archipelago enemy in group 6). Fix it with the Codex work in step 8.
+- Selvaria is offered but not finished: bots do not yet run its errands (lodges, trophies, cutting down the hoisted, bracing), its load time on phones is unmeasured (its forest is not cached like Fontanova's), and its numbers are untuned (step 9).
 - On phones, still to see: the Boar Spear meeting a sow's or Venadora's charge (the facing window, 60° either side), and the Hunter's Bolas' reach.
 - On phones, still to see: the Trophy Hall's gate in its trench at night, the trophies on their pegs, the Recurve's mark over enemies at range, and the Mantle's hiding.
 - On phones, still to see: the Adorer of Venadora's Harried pips over enemies at range, the horn's wave from the player's own view, and the Turned Hunt streaming past (judged so far in software renders).
@@ -49,7 +50,7 @@ Selvaria stays out of every menu, the Dev app's included, until step 8 (Mario, 7
 - On phones, still to see: the Springbough's hang from the hung player's own camera (a gentle roll, view over the trail), and a guest seen upside down on the host.
 
 - `maps/selvaria.tscn` is generated: change `tools/make_selvaria_map.py` and rerun it, never the scene.
-- Selvaria is in `SpawnRules.ARCHIPELAGO` but not in `Game.MAPS`, `Game.ARCHIPELAGO_MAPS` or `Game.VERSUS_MAPS`; add it to the first two only when it is ready to offer, and never to versus (DEC-022).
+- Selvaria is in `Game.MAPS` and `Game.ARCHIPELAGO_MAPS`; never add it to `Game.VERSUS_MAPS` (DEC-022).
 
 ## Pending tests and open problems
 

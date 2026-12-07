@@ -93,6 +93,7 @@ const TAG_STYLES := {
 	"map_mesenlla": [Color("2a1f4d"), UiTheme.TWILIGHT, Color("e2d8ff")], # the twilight violet of the lands beyond the Mists
 	"map_vael": [Color("102a3c"), Color("d9a24a"), Color("f4dfb0")], # deep harbour water and the brass of Vael's lamps
 	"map_fontanova": [Color("1f1a33"), Color("b98cf0"), Color("f2d79a")], # the island's night and the god's violet
+	"map_selvaria": [Color("16281a"), Color("9fd07a"), Color("e2f2c8")], # the forest's dark and the green of the Heart Oak
 }
 
 
@@ -124,7 +125,7 @@ static func weapon_tags(id: String) -> HFlowContainer:
 
 ## "Map Exclusive · …" in the colour of the maps it belongs to.
 static func map_tag(data: Dictionary) -> PanelContainer:
-	var style := "map_mesenlla" if SpawnRules.is_mesenlla(data) else "map_vael" if SpawnRules.is_vael(data) else "map_fontanova" if SpawnRules.is_archipelago(data) else ("map_green" if data.get("maps", []).has("village") or data.get("maps", []).has("fort") else "map_mists")
+	var style := "map_mesenlla" if SpawnRules.is_mesenlla(data) else "map_vael" if SpawnRules.is_vael(data) else "map_selvaria" if data.get("maps", []) == ["selvaria"] else "map_fontanova" if SpawnRules.is_archipelago(data) else ("map_green" if data.get("maps", []).has("village") or data.get("maps", []).has("fort") else "map_mists")
 	return tag("Map Exclusive · " + SpawnRules.names(data), style)
 
 static func profession(spec: Dictionary) -> String:

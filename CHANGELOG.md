@@ -7,6 +7,11 @@
 - Thief Imps fetch usable supplies and leave ordinary food for wounded players.
 - Gunner shots carry arrow potion effects. Breach Round replaces Grapeshot with a stronger fourth shot that pierces two extra enemies.
 - Bots and enemies cross Fontanova's rope bridges along the middle of the planks.
+- New island: Selvaria, Venadora's hunting forest, for Survive the Night and Co-op. Hide in thickets, run for the lit lodge when her horn sounds, and outlast the goddess.
+- Selvaria's creatures: Beaters, Springboughs, Glowcaps, the Hunted, Trophy Thralls, the Bristle Sow and her Tusklings, Bloodticks, the White Hart, the Master of the Horn and Venadora.
+- The Ascendant's fourth profession, the Adorer of Venadora, earned by winning on Selvaria.
+- Selvaria's Trophy Hall holds Venadora's Recurve and the Mantle of Leaves. The Boar Spear and Hunter's Bolas lie about the island.
+- One-line notices no longer repeat their words in smaller text.
 
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 

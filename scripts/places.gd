@@ -3,7 +3,7 @@ class_name Places
 ## screen and the world atlas. Each has a name, an icon, a colour, its lore, what is played there and
 ## a few hints about it for the loading screen.
 
-const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys"]
+const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria"]
 
 const ALL := {
 	"village": {"name": "The Village", "icon": "map_village", "color": Color("efe8d8"), "plays": "Survive the Night, Co-op, All vs All and Teams",
@@ -46,6 +46,11 @@ const ALL := {
 		"tips": ["Guard Orchard, Vine and Hearth gates. Carry wood to a damaged gate to repair it.",
 			"When Pelagros targets the cornucopia, strike him to interrupt the offering.",
 			"Hold the cornucopia until dawn. Defeat Pelagros to unlock his Adorer profession for the Ascendant."]},
+	"selvaria": {"name": "Selvaria", "icon": "map_selvaria", "color": Color("9fd07a"), "plays": "Survive the Night and Co-op",
+		"lore": "Past Thalys the merchant ship finds a forest island no chart names. Its woods were Venadora's hunting ground, and every night she still blows her horn over them. Here the hunters are the dead, and the quarry is you.",
+		"tips": ["Hide in the thickets: enemies see you from much closer. Firelight, burning or attacking gives you away.",
+			"When Venadora's horn sounds, run for the lit lodge. It mends you, and nothing rises near it.",
+			"Hang three Thrall trophies on the Trophy Hall's gate to open it. A Boar Spear stops a charge from the front."]},
 	"lantern_road": {"name": "The Lantern Road", "icon": "map_lantern_road", "color": Color("ffd36e"), "plays": "Last Light, alone or in Co-op",
 		"lore": "Beyond Port Vael an old causeway runs out across the drowned Sound to the Isle of Lamps, where the ferrymen once rowed the dead. Its lanterns went out when the Mists rose. Only the Lantern Barge still carries a light along it, and the Mist Tide never goes out.",
 		"tips": ["Keep inside the barge's light. Outside it, the tide starts to drown you after a few seconds.",

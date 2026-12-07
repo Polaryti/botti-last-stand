@@ -1098,8 +1098,36 @@ def spear_braced():
     return reverb(x, 0.5, 0.15)
 
 
+def chirp(f, length, rise=1.25):
+    """One small bird's note: a quick upward sweep that falls away, with its own faint overtone."""
+    m = n(length)
+    tt = t_(m)
+    shape = np.sin(np.pi * np.minimum(1.0, tt / length)) ** 2
+    sweep = np.cumsum(f * (1.0 + (rise - 1.0) * np.sin(np.pi * tt / length))) / SR
+    return (np.sin(2 * np.pi * sweep) + 0.25 * np.sin(4 * np.pi * sweep)) * shape
+
+
+def dawn_selvaria():
+    """Dawn over Selvaria: far off, Venadora's horn sounds once more and fades, the hunt called off; the
+    wood breathes out, and the first birds wake in the trees, one, then answering, then many."""
+    total = 7.0
+    x = at(horn_note(3.2, 147, swell=0.8, fall=2.0, rough=0.05) * 0.35, 0.0, total)
+    x += at(horn_note(2.6, 220, swell=0.6, fall=1.6, rough=0.03) * 0.12, 0.3, total)
+    x += at(leaf_rush(4.0, 600, 3000, 1.2, 1.4) * 0.12, 0.8, total)
+    when = 2.2
+    for k in range(26):
+        f = rng.uniform(2600, 4600)
+        trill = rng.integers(1, 4)
+        for j in range(trill):
+            x += at(chirp(f * (1.0 + 0.06 * j), rng.uniform(0.06, 0.12), rng.uniform(1.15, 1.5)) * rng.uniform(0.05, 0.12), when + j * 0.09, total)
+        when += max(0.04, 0.32 - k * 0.011) * rng.uniform(0.5, 1.5)
+        if when > total - 0.4:
+            break
+    return reverb(x, 1.8, 0.35)
+
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
-    ("spear_braced", 0.85),
+    ("spear_braced", 0.85), ("dawn_selvaria", 0.75),
     ("trophy_take", 0.6), ("trophy_hang", 0.7), ("hall_open", 0.85), ("recurve_shot", 0.7), ("quarry_mark", 0.5), ("mantle_hide", 0.35))})
 
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (

@@ -4,7 +4,8 @@ extends Control
 ## ridges fading into the distance, and what it is known for (the Village's church and lit windows,
 ## the Fort's walls, the Mists' islands over nothing, Mesenlla's forested valley with its waterfall,
 ## arch and outpost, Mist Bastion's citadel and its turning Great Portal, Port Vael's drowned harbour
-## with its dark lighthouse and the Mist Tide moving on the flats). Drawn from shapes, the same
+## with its dark lighthouse and the Mist Tide moving on the flats, Selvaria's forest round the Heart Oak,
+## a lodge lit far off and the White Hart in the glade). Drawn from shapes, the same
 ## every time for the same place; mist drifts, water falls and portals glow while the world loads.
 
 var place := "village"
@@ -21,6 +22,7 @@ const LOOKS := {
 	"bastion": {"top": Color(0.07, 0.07, 0.19), "low": Color(0.78, 0.52, 0.58), "far": Color(0.27, 0.24, 0.38), "near": Color(0.1, 0.1, 0.17), "glow": Color(0.9, 0.78, 0.86), "accent": Color(0.45, 0.95, 0.92)},
 	"lantern_road": {"top": Color(0.02, 0.05, 0.09), "low": Color(0.2, 0.32, 0.36), "far": Color(0.1, 0.16, 0.2), "near": Color(0.04, 0.07, 0.09), "glow": Color(1.0, 0.82, 0.45), "accent": Color(0.5, 0.84, 0.76)},
 	"fontanova": {"top": Color(0.02, 0.03, 0.1), "low": Color(0.42, 0.26, 0.32), "far": Color(0.1, 0.08, 0.18), "near": Color(0.05, 0.04, 0.1), "glow": Color(0.98, 0.84, 0.55), "accent": Color(0.72, 0.45, 1.0)},
+	"selvaria": {"top": Color(0.02, 0.05, 0.06), "low": Color(0.16, 0.28, 0.24), "far": Color(0.07, 0.14, 0.12), "near": Color(0.02, 0.05, 0.04), "glow": Color(0.9, 0.95, 0.82), "accent": Color(0.6, 0.9, 0.45)},
 	"vael": {"top": Color(0.03, 0.07, 0.11), "low": Color(0.3, 0.42, 0.44), "far": Color(0.14, 0.2, 0.24), "near": Color(0.05, 0.08, 0.1), "glow": Color(0.96, 0.87, 0.65), "accent": Color(0.5, 0.84, 0.76)},
 }
 
@@ -63,6 +65,11 @@ func _plan() -> void:
 			var h := sin(u * TAU * f1 * 0.5 + p1) * 0.6 + sin(u * TAU * f2 * 0.5 + p2) * 0.25 + r.randf_range(-0.04, 0.04)
 			if place in ["mesenlla", "bastion"]:
 				h = absf(h) * 1.4 - 0.2 # sharper peaks in the mountains
+			elif place == "selvaria":
+				# A treeline: a gentle swell, every pine's point standing up from it.
+				var pines := 26.0 + k * 10.0
+				var tooth := absf(fmod(u * pines + p1, 1.0) * 2.0 - 1.0)
+				h = h * 0.35 + (1.0 - tooth) * (0.75 + 0.25 * sin(u * 37.0 + p2)) - 0.2
 			line.append(Vector2(x, base - h * tall))
 		line.append(Vector2(size.x, size.y))
 		line.append(Vector2(0, size.y))
@@ -98,6 +105,9 @@ func _draw() -> void:
 			# A great golden moon low over the sea.
 			_glow(Vector2(w * 0.62, h * 0.34), h * 0.34, _look("glow"), 0.34)
 			draw_circle(Vector2(w * 0.62, h * 0.34), h * 0.11, _look("glow"))
+		"selvaria":
+			_glow(Vector2(w * 0.8, h * 0.16), h * 0.2, _look("glow"), 0.3)
+			draw_circle(Vector2(w * 0.8, h * 0.16), h * 0.042, _look("glow"))
 		"vael":
 			_glow(Vector2(w * 0.24, h * 0.18), h * 0.2, _look("glow"), 0.3)
 			draw_circle(Vector2(w * 0.24, h * 0.18), h * 0.04, _look("glow"))
@@ -116,11 +126,14 @@ func _draw() -> void:
 		"bastion": _bastion(w, h)
 		"vael": _vael(w, h)
 		"fontanova": _fontanova(w, h)
+		"selvaria": _selvaria(w, h)
 		"lantern_road": _lantern_road(w, h)
 	# Mist drifting across the bottom of the view (Fontanova's sea is clear).
 	if place == "fontanova":
 		return
-	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova"] else Color(0.7, 0.75, 0.85)
+	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria"] else Color(0.7, 0.75, 0.85)
+	if place == "selvaria":
+		mist = Color(mist, 0.5) # a faint green breath over the grass
 	for i in 6:
 		var x := fmod(i * w / 5.0 + _t * (12.0 + i * 3.0), w * 1.3) - w * 0.15
 		var y := h * (0.8 + 0.03 * sin(_t * 0.4 + i))
@@ -326,6 +339,77 @@ func _bastion(w: float, h: float) -> void:
 ## Fontanova from the sea: the island's hill under the moon, the temple's broken colonnade on top
 ## with the god's violet light in it, olives on the slope, the moon's road gold on the water, and the
 ## other islands of the archipelago dark along the horizon.
+## Selvaria by night: in the glade, the Heart Oak's vast crown over the treeline, a green light round its
+## foot; far off a lodge's window lit; the White Hart standing pale in the grass; fireflies drifting.
+func _selvaria(w: float, h: float) -> void:
+	var near := _look("near")
+	var ground := h * 0.8
+	# The glade's floor, and the near trees closing in at both sides.
+	draw_rect(Rect2(0, ground, w, h - ground), near)
+	for side: float in [0.0, 1.0]:
+		for k in 4:
+			var x := w * (0.02 + k * 0.055) if side == 0.0 else w * (0.98 - k * 0.055)
+			var tall := h * (0.55 + 0.08 * ((k * 7) % 3))
+			var half := w * (0.035 + 0.008 * k)
+			var tree := PackedVector2Array([Vector2(x, ground - tall)])
+			for step in 5:
+				var f := (step + 1) / 5.0
+				tree.append(Vector2(x + half * f, ground - tall * (1.0 - f) - h * 0.02))
+				tree.append(Vector2(x + half * f * 0.55, ground - tall * (1.0 - f) - h * 0.02))
+			tree.append(Vector2(x + half, ground + 2.0))
+			tree.append(Vector2(x - half, ground + 2.0))
+			for step in range(4, -1, -1):
+				var f := (step + 1) / 5.0
+				tree.append(Vector2(x - half * f * 0.55, ground - tall * (1.0 - f) - h * 0.02))
+				tree.append(Vector2(x - half * f, ground - tall * (1.0 - f) - h * 0.02))
+			draw_colored_polygon(tree, near)
+	# The Heart Oak: a trunk as broad as a house, roots spreading, a crown of great rounded masses.
+	var oak := Vector2(w * 0.5, ground)
+	var crown := Color(0.05, 0.1, 0.07)
+	_glow(oak + Vector2(0, -h * 0.03), h * 0.22, _look("accent"), 0.16 + 0.05 * sin(_t * 0.8))
+	draw_colored_polygon(PackedVector2Array([oak + Vector2(-w * 0.07, 0), oak + Vector2(-w * 0.03, -h * 0.05), oak + Vector2(-w * 0.025, -h * 0.3),
+		oak + Vector2(w * 0.028, -h * 0.3), oak + Vector2(w * 0.035, -h * 0.05), oak + Vector2(w * 0.075, 0)]), crown)
+	for blob: Vector3 in [Vector3(0.0, -0.42, 0.13), Vector3(-0.1, -0.36, 0.1), Vector3(0.1, -0.35, 0.1), Vector3(-0.05, -0.5, 0.1), Vector3(0.06, -0.49, 0.09), Vector3(-0.16, -0.3, 0.07), Vector3(0.16, -0.29, 0.07)]:
+		draw_circle(oak + Vector2(w * blob.x, h * blob.y), h * blob.z, crown)
+	# Light caught in its crown, as the hollow's glow comes up through the leaves.
+	for k in 9:
+		var at := oak + Vector2(w * (sin(k * 2.3) * 0.12), h * (-0.33 - 0.12 * absf(cos(k * 1.7))))
+		draw_circle(at, h * 0.004, Color(_look("accent"), 0.25 + 0.2 * sin(_t * 1.3 + k)))
+	# A lodge far off between the trees, its window lit.
+	var lodge := Vector2(w * 0.25, h * 0.64)
+	draw_rect(Rect2(lodge + Vector2(-w * 0.018, -h * 0.03), Vector2(w * 0.036, h * 0.03)), _look("far"))
+	draw_colored_polygon(PackedVector2Array([lodge + Vector2(-w * 0.024, -h * 0.03), lodge + Vector2(0, -h * 0.055), lodge + Vector2(w * 0.024, -h * 0.03)]), _look("far"))
+	_glow(lodge + Vector2(w * 0.004, -h * 0.014), h * 0.05, Color(1.0, 0.7, 0.35), 0.35 + 0.08 * sin(_t * 2.6))
+	draw_rect(Rect2(lodge + Vector2(0, -h * 0.02), Vector2(w * 0.008, h * 0.011)), Color(1.0, 0.78, 0.45))
+	# The White Hart in the glade, head up, listening: a deep chest, slim legs, a long neck and its antlers.
+	var hart := Vector2(w * 0.7, ground + h * 0.02)
+	var pale := Color(0.86, 0.9, 0.86)
+	var s := h * 0.0014
+	_glow(hart + Vector2(0, -60 * s), 90 * s, pale, 0.12)
+	draw_colored_polygon(PackedVector2Array([hart + Vector2(-44, -58) * s, hart + Vector2(-36, -66) * s, hart + Vector2(-6, -68) * s, hart + Vector2(26, -70) * s,
+		hart + Vector2(38, -62) * s, hart + Vector2(36, -46) * s, hart + Vector2(22, -42) * s, hart + Vector2(-20, -44) * s, hart + Vector2(-38, -46) * s]), pale)
+	draw_colored_polygon(PackedVector2Array([hart + Vector2(-44, -58) * s, hart + Vector2(-50, -50) * s, hart + Vector2(-44, -54) * s]), pale) # the white flag of its tail
+	for leg: Array in [[Vector2(-34, -46), Vector2(-38, -24), Vector2(-34, 0)], [Vector2(-26, -46), Vector2(-24, -24), Vector2(-28, 0)],
+			[Vector2(26, -44), Vector2(28, -22), Vector2(26, 0)], [Vector2(32, -44), Vector2(36, -22), Vector2(34, 0)]]:
+		draw_polyline(PackedVector2Array([hart + leg[0] * s, hart + leg[1] * s, hart + leg[2] * s]), pale, maxf(1.5, 3.4 * s), true)
+	draw_colored_polygon(PackedVector2Array([hart + Vector2(26, -68) * s, hart + Vector2(40, -98) * s, hart + Vector2(48, -100) * s, hart + Vector2(64, -92) * s,
+		hart + Vector2(62, -88) * s, hart + Vector2(50, -88) * s, hart + Vector2(38, -60) * s]), pale) # neck and head
+	draw_colored_polygon(PackedVector2Array([hart + Vector2(42, -100) * s, hart + Vector2(36, -108) * s, hart + Vector2(46, -102) * s]), pale) # an ear
+	for k in 2:
+		var root := hart + Vector2(46 + k * 5, -102) * s
+		var tip := root + Vector2(-18 + k * 26, -40) * s
+		draw_polyline(PackedVector2Array([root, root.lerp(tip, 0.5) + Vector2(-4 + k * 8, 0) * s, tip]), pale, maxf(1.2, 2.4 * s), true)
+		draw_line(root.lerp(tip, 0.45), root.lerp(tip, 0.45) + Vector2(-12 + k * 24, -8) * s, pale, maxf(1.0, 2.0 * s), true)
+		draw_line(root.lerp(tip, 0.75), root.lerp(tip, 0.75) + Vector2(-8 + k * 16, -10) * s, pale, maxf(1.0, 1.8 * s), true)
+	# Fireflies drifting over the grass.
+	for k in 22:
+		var x := fmod(k * w * 0.137 + sin(_t * 0.3 + k) * w * 0.03, w)
+		var y := h * (0.62 + 0.18 * fmod(k * 0.371, 1.0)) + sin(_t * 0.9 + k * 1.7) * h * 0.012
+		var lit := 0.5 + 0.5 * sin(_t * (1.5 + (k % 4) * 0.4) + k * 2.2)
+		_glow(Vector2(x, y), h * 0.012, _look("accent"), 0.5 * lit)
+		draw_circle(Vector2(x, y), h * 0.0025, Color(0.9, 1.0, 0.7, 0.4 + 0.5 * lit))
+
+
 func _fontanova(w: float, h: float) -> void:
 	var sea_top := h * 0.6
 	draw_rect(Rect2(0, sea_top, w, h - sea_top), Color(0.03, 0.05, 0.12))

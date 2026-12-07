@@ -6,7 +6,7 @@
 
 The ship sails on from Thalys to a forest island. Venadora, the goddess of the hunt, was once honoured with the first kill of every season. Forgotten, she now hunts the people who forgot her. On Selvaria the party is the quarry. There are no walls to hold. Players move between sanctuaries through an old forest and hide in its undergrowth. At the end they turn the hunt on the goddess herself.
 
-- **Place:** Selvaria. Sea chart: the uncharted south-east spot (`WorldAtlas.UNCHARTED` 0.91, 0.82), linked from Thalys (`LINKS` gains `["thalys", "selvaria", false]`). The large north-east spot stays reserved for a later island.
+- **Place:** Selvaria. Sea chart: the south-east, where an uncharted island was (`WorldAtlas.SEA_SPOTS` 0.9, 0.79), linked from Thalys (`LINKS` gains `["thalys", "selvaria", false]`). The large north-east spot stays reserved for a later island.
 - **Modes:** Survive the Night and Co-op (`Game.ARCHIPELAGO_MAPS`, `SpawnRules.ARCHIPELAGO`). Not in All vs All or Teams in this version (`Game.VERSUS_MAPS` unchanged; Mario, 4 Dec).
 - **Night:** *start* 12 minutes (`Game.night_length`). Dawn waits for Venadora's fall (`Director.requires_regent` already covers `SpawnRules.ARCHIPELAGO`).
 - **Release:** the next patch number after the current version (Mario, 4 Dec). Mario names the version when he asks for the release.
@@ -283,7 +283,13 @@ Step 6b is complete: Selvaria's night is roamed by its own creatures (DEC-024).
 - **Hunter's Bolas** (`WeaponDefs.HUNTER_BOLAS`): thrown, uses arrows; the first enemy hit is rooted 2 s (`Projectile.roots`, `BoarSpear.tangle`), and a charging one stopped (the host checks it is charging); bosses shrug them off. Their own hide-and-bone mesh and icon; in flight they fly as the Pathfinder's.
 - **Tests:** features `_selva_weapons` (on Selvaria only, appended last, icons and sound; braced, the sow run onto the spear: unhurt, 4 times, her line gone, dazed; turned away she tosses you; another weapon, not braced; the bolas root and stop her; Venadora shrugs the bolas off but reels on the spear); the LAN mode braces the guest against a sow the host sets charging (unhurt on its phone, stopped on the host) and has its bolas stop her next charge.
 
-Step 7 is complete. Still for later: bots that brace against charges or throw the bolas (step 9). Still for later steps: bots that keep clear of a sow's family, knock ticks off friends and leave the Hart alone (step 9); the roamers' weights and counts are tuned with the night (step 9).
+Step 7 is complete. Still for later: bots that brace against charges or throw the bolas (step 9).
+
+**Step 8a, the island offered: done (7 Dec 2026).** Selvaria is in `Game.MAPS` (Survive the Night and Co-op; never versus) and `Game.ARCHIPELAGO_MAPS` (a finished match there unlocks the Ascendant; the "archipelago" unlock text names it), on the boards (`Board.MAPS`, the server's `MAPS`), windy (`Weather.WINDY_MAPS`).
+- **Its place** (`Places.ALL`): name, icon `map_selvaria` (a wooded island round a great oak, antlers in the sky), lore and three tips. **Its painted view** (`PlaceVista._selvaria`): pines closing in, the Heart Oak's crown over the treeline with a green light at its foot, a lodge's window far off, the White Hart in the glade, fireflies and a green mist. **Its spot on the sea chart** (`WorldAtlas.SEA_SPOTS` 0.9, 0.79, where an uncharted island was; sailed to from Thalys): a small dark forested island, the Heart Oak's glow and one lodge fire.
+- **Its dawn:** `dawn_selvaria` (her horn once more, far off, then the dawn chorus waking).
+- **Codex:** Selvaria's creatures have their own group, "Creatures of Selvaria" (`CodexPanel.enemy_group` 7; the cult is 8 and the bosses 9), and their own badge colours (`map_selvaria`); the Fontanova group is now "Creatures of Fontanova and Thalys", as Thalys's own creatures were in it. The Thrall Trophy is among the items.
+- **Still for step 8:** Selvaria's own music (it plays the Village's; `tools/make_music.py` needs the VSCO 2 CE samples, DEC-017), and the art stand-ins listed under step 1 (the lodges, a hollow Heart Oak, mossy rock, a waterfall, the far islands, the birds). Still for later steps: bots that keep clear of a sow's family, knock ticks off friends and leave the Hart alone (step 9); the roamers' weights and counts are tuned with the night (step 9).
 
 Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
 
