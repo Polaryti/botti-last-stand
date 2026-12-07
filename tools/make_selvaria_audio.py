@@ -1018,6 +1018,77 @@ def turned_hunt():
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("pack_horn", 0.8), ("pack_brought_down", 0.75), ("turned_hunt", 0.8))})
 
+
+# --- The Trophy Hall (SelvaHall), Venadora's Recurve and the Mantle of Leaves -----------------------
+
+def trophy_take():
+    """A Thrall's trophy taken up: the board knocks on its rim, the antlers clatter against each other."""
+    total = 0.6
+    x = thud(n(total), 0.0, 3.0, 240) * 0.35 + at(bone_knock(1300) * 0.7, 0.03, total)
+    for when, f in ((0.09, 1700), (0.16, 2100), (0.22, 1500)):
+        x += at(bone_knock(f) * 0.4, when, total)
+    return reverb(x, 0.25, 0.08)
+
+
+def trophy_hang():
+    """A trophy hung on its peg: the board drops onto the iron with a hard clink, knocks the beam once,
+    and the antlers rattle still; far off, a single low note of the horn answers."""
+    total = 1.6
+    m = n(0.4)
+    tt = t_(m)
+    clink = (np.sin(2 * np.pi * 2300 * tt) + 0.6 * np.sin(2 * np.pi * 3700 * tt)) * np.exp(-tt * 30) * 0.25
+    x = at(clink, 0.0, total) + thud(n(total), 0.02, 2.2, 160) * 0.55 + at(bone_knock(900) * 0.6, 0.02, total)
+    for when, f in ((0.12, 1600), (0.2, 1900)):
+        x += at(bone_knock(f) * 0.3, when, total)
+    x += at(horn_note(1.0, 147, swell=0.2, fall=0.5, rough=0.05) * 0.22, 0.45, total)
+    return reverb(x, 0.9, 0.25)
+
+
+def hall_open():
+    """The Trophy Hall's gate swings open: the bar lifts, the great timber leaves groan on their iron
+    hinges and swing in, and the horn sounds deep and long, the Hall's welcome."""
+    total = 4.2
+    x = at(bone_knock(500) * 0.8, 0.0, total) + thud(n(total), 0.05, 2.5, 90) * 0.6
+    x += at(creak(2.4, 70, 52, rate=22.0, rough=0.8) * 0.9, 0.25, total)
+    x += at(creak(2.2, 96, 70, rate=30.0, rough=0.7) * 0.6, 0.4, total)
+    x += thud(n(total), 2.6, 1.8, 70) * 0.7 # the leaves come to rest
+    x += at(horn_note(2.6, 110, swell=0.6, fall=1.2, rough=0.1) * 0.5, 1.2, total)
+    x += at(horn_note(2.0, 165, swell=0.5, fall=1.0, rough=0.05) * 0.2, 1.5, total)
+    return reverb(x, 2.2, 0.4)
+
+
+def recurve_shot():
+    """Venadora's Recurve loosed: a deep, clean twang with the snap of the turned tips, and the arrow's
+    thin whistle away."""
+    total = 0.7
+    m = n(total)
+    tt = t_(m)
+    twang = (np.sin(2 * np.pi * 118 * tt) + 0.5 * np.sin(2 * np.pi * 236 * tt + 0.4)) * np.exp(-tt * 14) * 0.5
+    snap = band(noise(m), 1800, 5000) * np.exp(-tt * 120) * 0.5
+    whistle = np.sin(2 * np.pi * np.cumsum(np.linspace(2600, 1900, m)) / SR) * env(m, 0.05, 2.0) * 0.06
+    return reverb(twang + snap + whistle, 0.3, 0.1)
+
+
+def quarry_mark():
+    """The hunt's mark laid on an enemy: a short, soft bell high up and a low thrum under it."""
+    total = 1.0
+    m = n(total)
+    tt = t_(m)
+    thrum = np.sin(2 * np.pi * 98 * tt) * np.exp(-tt * 6) * np.minimum(1.0, tt * 60) * 0.3
+    return reverb(bell(1175, total, 0.35) + at(bell(1760, 0.6, 0.12), 0.06, total) + thrum, 0.6, 0.2)
+
+
+def mantle_hide():
+    """The Mantle of Leaves settles round you: a soft rustle of leaves, falling still."""
+    total = 0.9
+    m = n(total)
+    rustle = band(noise(m), 1200, 6000) * env(m, 0.08, 2.2) * (0.6 + 0.4 * np.sin(np.linspace(0, 9, m)) ** 2)
+    return reverb(lowp(rustle, 5000) * 0.5, 0.3, 0.12)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("trophy_take", 0.6), ("trophy_hang", 0.7), ("hall_open", 0.85), ("recurve_shot", 0.7), ("quarry_mark", 0.5), ("mantle_hide", 0.35))})
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("hart_alarm", 0.7), ("hart_flee", 0.65), ("hart_voice", 0.4), ("hart_hurt", 0.6), ("hart_death", 0.7), ("hart_slain", 0.8))})
 

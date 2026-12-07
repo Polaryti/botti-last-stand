@@ -232,6 +232,8 @@ road("HallWay", hall, [(-26, 12.6, -84), (-26, HALL_FLOOR_Y, -99)], 4.0, cut=Tru
 roads_2d.append([(-26, -84), (-26, -99)])
 selva("HallOpen", hall, "clearing", (-28, 0, -106), size=28.0)
 selva("HallWayOpen", hall, "clearing", (-26, 0, -90), size=8.0)
+# Its gate, in the gap (SelvaHall): three Thrall trophies hung on it open it (DEC-025).
+selva("HallGate", hall, "trophy_hall", (-26, HALL_FLOOR_Y, -97.5, 0))
 
 # The lodges (MapSelva sanctuaries), which snares and thickets keep away from.
 SANCT = [(-60, -28), (54, -80), (78, 0), (-86, 60), (50, 64)]

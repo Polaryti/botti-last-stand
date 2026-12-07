@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 7 Dec 2026 (the Adorer of Venadora).
+**Updated:** 7 Dec 2026 (the Trophy Hall).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 7b (DEC-025): the Trophy Hall's gate, Thrall trophies to carry and hang, and its reward, Venadora's Recurve (marks the quarry) and the Mantle of Leaves (`SelvaHall`, `Pickup.Kind.TROPHY`, `QuarryMark`, `Net.selva_hall`/`selva_hang`, `Net.PROTOCOL` 89). Details in the brief's Progress.
 - Selvaria step 7a: the Adorer of Venadora, the Ascendant's fourth profession, earned by a win on Selvaria as the Ascendant (`AscendantKit.horn`/`harry`/`brought_down`, `World.join_pack`, `Net.pack_call`, `HarriedMarks`, `TurnedHunt`, `ProfessionCapstone.turn_hunt`). Details in the brief's Progress. Also fixed for every toast: one-line toasts drew their words twice (`Hud.toast_detail`, LL-037).
 - Selvaria step 6b (DEC-024): the White Hart (`WildModels`, `SelvaWildMind`, one a night, `Director.hart_slain`; its relic `PowerDefs.HART`; `SelvaHunt.make_quarry`, `Net.selva_marked`). Step 6b is complete.
 - Selvaria step 6b (DEC-024): the Bloodtick (`WildModels`, `SelvaWildMind`, `Director.set_ticks`, `Player.latch_tick`, `Net.selva_latched`, status "Bloodtick"; trees record their girth in `World.tree_girth`).
@@ -26,9 +27,9 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: the rest of Selvaria step 7 (`docs/SELVARIA.md`): the Trophy Hall's in-match rare weapon and relic, behind a lock that uses the island's mechanics, and the map weapons, the Boar Spear (braced, stops a charging enemy) and the Hunter's Bolas (thrown, roots the first enemy hit). Read how Fontanova's weapons and finds are built first (`WeaponDefs`, `SelvaGear`, the Censer Flail and Resin Repeater). Step 7a, the Adorer of Venadora, is done.
+Next feature step: the last of Selvaria step 7 (`docs/SELVARIA.md`, "Map weapons"): the Boar Spear (braced, stops a charging enemy: the sow's charge, Venadora's antler charge, the Beaters' shove) and the Hunter's Bolas (thrown, roots the first enemy hit; `WeaponDefs` already has the Pathfinder's Bolas and its "bolas" shot, and the Master of the Horn throws bolas, so make this one distinct). Append them at the end of `WeaponDefs.ALL` (ids travel by index). Steps 7a and 7b are done.
 
-The Trophy Hall's lock, weapon and relic are decided (DEC-025): three Thrall trophies on its racks; Venadora's Recurve; the Mantle of Leaves. Selvaria stays out of every menu, the Dev app's included, until step 8 (Mario, 7 Dec), so phone checks of it wait until then.
+Selvaria stays out of every menu, the Dev app's included, until step 8 (Mario, 7 Dec), so phone checks of it wait until then.
 
 ## Files to inspect first
 
@@ -37,6 +38,7 @@ The Trophy Hall's lock, weapon and relic are decided (DEC-025): three Thrall tro
 ## Warnings
 
 - The Codex lists Selvaria's creatures under "Creatures of Fontanova" (`CodexPanel.enemy_group` puts every Archipelago enemy in group 6). Fix it with the Codex work in step 8.
+- On phones, still to see: the Trophy Hall's gate in its trench at night, the trophies on their pegs, the Recurve's mark over enemies at range, and the Mantle's hiding.
 - On phones, still to see: the Adorer of Venadora's Harried pips over enemies at range, the horn's wave from the player's own view, and the Turned Hunt streaming past (judged so far in software renders).
 - On phones, still to see: the White Hart bolting through the trees, and the Heart's speed.
 - On phones, still to see: a Bloodtick riding a friend, and whether a friend's blow finds it easily enough.

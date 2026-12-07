@@ -4,7 +4,8 @@ class_name WeaponDefs
 enum Kind { MELEE, RANGED, SPELL }
 
 const DAMAGE := 25.0
-const ALIGNED_HELD := ["lance", "scythe", "flail", "censer_flail", "resin_repeater", "bell_hammer", "bow", "longbow", "crossbow", "greatsword", "oar", "anchor"]
+const RECURVE := "venadora_recurve"
+const ALIGNED_HELD := ["venadora_recurve", "lance", "scythe", "flail", "censer_flail", "resin_repeater", "bell_hammer", "bow", "longbow", "crossbow", "greatsword", "oar", "anchor"]
 const HAND_TURN := PI * 0.5
 const TORCH_FIRE := 0.575 # how high up a torch the fire starts
 
@@ -85,6 +86,11 @@ const ALL := {
 		"knock": 5.5, "swing": "row", "arc": 1.15, "weight": 1.0, "pos": Vector3(0.44, -0.5, -0.72), "scale": 0.6},
 	"war_staff": {"only": "commander", "hidden": true, "name": "War Staff", "desc": "Melee staff; every fifth attack fires battle magic.", "kind": Kind.MELEE, "rate": 0.5, "range": 3.1, "cone": 100.0, "max_hits": 3, "power": 1.4, "knock": 2.5, "swing": "bo", "weight": 0.0, "pos": Vector3(0.26, -0.32, -0.5), "scale": 0.65},
 	"musket": {"only": "commander", "hidden": true, "name": "Musket", "desc": "Fire shoots; Melee thrusts the bayonet. Powder replenishes while reloading.", "kind": Kind.RANGED, "rate": 1.25, "range": 55.0, "speed": 90.0, "gravity": 0.0, "power": 2.4, "free_ammo": true, "knock": 3.0, "weight": 0.0, "pos": Vector3(0.17, -0.22, -0.4), "scale": 0.8},
+	# Selvaria's Trophy Hall (SelvaHall, DEC-025): never random loot ("found"); it lies only on the Hall's dais.
+	"venadora_recurve": {"maps": ["selvaria"], "found": "trophy_hall", "swing_sound": "recurve_shot", "power": 1.35, "marks": Vector2(1.25, 5.0), "nock": Vector3(-0.01, 0.0, -0.02), "name": "Venadora's Recurve",
+		"desc": "Venadora's own bow, from the Trophy Hall. Strong, quick shots that reach 48 m. Each arrow marks the enemy it hits as the hunt's quarry: everyone deals 25% more damage to it for 5 s. Uses arrows.",
+		"lore": "Horn and green-stained ash, bound in silver. Every beast it ever marked, she brought down.", "kind": Kind.RANGED, "rate": 0.7, "range": 48.0, "speed": 52.0, "gravity": 2.5,
+		"knock": 2.0, "weight": 0.5, "pos": Vector3(0.17, -0.1, -0.47), "scale": 0.55, "tilt": -0.42},
 
 }
 
@@ -96,6 +102,12 @@ const BRASS := Color(0.78, 0.6, 0.24)
 
 static var _meshes := {}
 static var _shields := {}
+
+
+## Turns up as loot or in a ruin's cache: one that lies about, but not one found in one place only
+## (Venadora's Recurve, on the Trophy Hall's dais).
+static func random_find(id: String) -> bool:
+	return lies_around(id) and not ALL[id].has("found")
 
 
 ## Can this be found lying about? Not the weapons that belong to one class: a Monk's Bo, the
@@ -116,11 +128,11 @@ static func spawn_weight(id: String) -> float:
 static func pick_random(map_id := "") -> String:
 	var total := 0.0
 	for id: String in ALL:
-		if lies_around(id) and SpawnRules.allows(ALL[id], map_id):
+		if random_find(id) and SpawnRules.allows(ALL[id], map_id):
 			total += spawn_weight(id)
 	var r := randf() * total
 	for id: String in ALL:
-		if not lies_around(id) or not SpawnRules.allows(ALL[id], map_id):
+		if not random_find(id) or not SpawnRules.allows(ALL[id], map_id):
 			continue
 		r -= spawn_weight(id)
 		if r <= 0.0:
@@ -133,7 +145,7 @@ const RARE_WEIGHT := 1.0 # weights this low or lower mark a weapon as rare
 static func pick_rare(map_id := "") -> String:
 	var rare: Array[String] = []
 	for id: String in ALL:
-		if lies_around(id) and SpawnRules.allows(ALL[id], map_id) and float(ALL[id]["weight"]) <= RARE_WEIGHT:
+		if random_find(id) and SpawnRules.allows(ALL[id], map_id) and float(ALL[id]["weight"]) <= RARE_WEIGHT:
 			rare.append(id)
 	return rare.pick_random() if not rare.is_empty() else pick_random(map_id)
 
@@ -141,7 +153,7 @@ static func pick_rare(map_id := "") -> String:
 ## How a weapon sits in a character's hand. Poles and bows are drawn along their length, so they need
 ## a quarter turn to point where the character is looking.
 static func hand_rotation(id: String) -> Vector3:
-	if id in ["spear", "pitchfork", "javelins", "blowgun", "bow", "longbow", "crossbow", "resin_repeater", "musket", "harpoon", "flare_pistol"]:
+	if id in ["spear", "pitchfork", "javelins", "blowgun", "bow", "longbow", "venadora_recurve", "crossbow", "resin_repeater", "musket", "harpoon", "flare_pistol"]:
 		return Vector3(HAND_TURN, 0.0, 0.0)
 	return Vector3.ZERO
 
@@ -202,6 +214,7 @@ static func mesh(id: String) -> Mesh:
 		"mace": m = _mace()
 		"bow": m = _bow(0.45, 0.17)
 		"longbow": m = _bow(0.72, 0.16)
+		"venadora_recurve": m = _recurve()
 		"lance": m = _lance()
 		"scythe": m = _scythe()
 		"flail": m = _flail()
@@ -959,6 +972,45 @@ static func _bow(half: float, depth: float) -> Mesh:
 	var string_col := Color(0.9, 0.9, 0.85)
 	l.prism(Vector3(0, half, 0), Vector3(0, 0, 0.1), 0.004, 0.004, 3, string_col)
 	l.prism(Vector3(0, -half, 0), Vector3(0, 0, 0.1), 0.004, 0.004, 3, string_col)
+	return l.commit()
+
+
+## Venadora's Recurve: limbs of green-stained ash that sweep forward and turn back away from the archer
+## at the tips, bone at the ends with a small antler tine on each, silver bands and a green grip, the
+## hunt's ochre mark on its face.
+static func _recurve() -> Mesh:
+	var l := LowPoly.new()
+	var half := 0.55
+	var depth := 0.15
+	var ash := Color(0.2, 0.32, 0.2)
+	var bone := Color(0.88, 0.85, 0.74)
+	var silver := Color(0.8, 0.82, 0.86)
+	var prev := Vector3.ZERO
+	var tips: Array[Vector3] = []
+	for i in range(0, 17):
+		var t := float(i) / 16.0 * 2.0 - 1.0
+		var turn := maxf(0.0, absf(t) - 0.68) / 0.32 # 0 along the limb, 1 at the tip
+		var p := Vector3(0, t * half, -depth * (1.0 - t * t) - 0.11 * turn * turn)
+		if i > 0:
+			var near_tip := absf(t) > 0.8
+			l.prism(prev, p, 0.019 - 0.006 * turn, 0.019 - 0.006 * turn, 5, bone if near_tip else ash)
+		if i == 0 or i == 16:
+			tips.append(p)
+		prev = p
+	for tip: Vector3 in tips:
+		var up := signf(tip.y)
+		l.prism(tip, tip + Vector3(0.0, up * 0.07, -0.05), 0.012, 0.003, 4, bone) # the tine
+		l.ovoid(tip, Vector3(0.018, 0.018, 0.018), bone, bone.darkened(0.2), 2, 5)
+	for y: float in [-0.32, 0.32]:
+		var z := -depth * (1.0 - pow(y / half, 2.0))
+		l.prism(Vector3(0, y - 0.012, z), Vector3(0, y + 0.012, z), 0.026, 0.026, 6, silver)
+	l.box(Vector3(0, 0, -depth), Vector3(0.04, 0.13, 0.045), Color(0.22, 0.36, 0.18)) # the grip, wrapped
+	for y: float in [-0.07, 0.07]:
+		l.box(Vector3(0, y, -depth), Vector3(0.046, 0.012, 0.05), silver)
+	l.turned_box(Vector3(0, 0.15, -depth * 0.95 - 0.02), Vector3(0.008, 0.06, 0.012), Color(0.62, 0.2, 0.12), Basis(Vector3.RIGHT, 0.3)) # the hunt's mark
+	var string_col := Color(0.9, 0.9, 0.85)
+	l.prism(tips[1], Vector3(0, 0, 0.1), 0.004, 0.004, 3, string_col)
+	l.prism(tips[0], Vector3(0, 0, 0.1), 0.004, 0.004, 3, string_col)
 	return l.commit()
 
 

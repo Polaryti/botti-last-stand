@@ -290,6 +290,7 @@ static func facts() -> Dictionary:
 		# Weapons whose rules are written in code
 		"weapon:flare_pistol": [Flare.BURN_RADIUS, Flare.TIME, Flare.REVEAL_RADIUS],
 		"weapon:blowgun": [pct(Player.POISON_HURT - 1.0)],
+		"weapon:venadora_recurve": [pct((WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x - 1.0), (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).y],
 		# Port Vael's foes (their special moves are VaelMind's), and the clock times they come at,
 		# read as minutes and seconds ("around 3:00").
 		"enemy:siren": [VaelMind.SONG_REACH, VaelMind.SONG_PULL],
@@ -396,6 +397,7 @@ func run() -> Array[String]:
 			_audit("enemy:" + zid, str(ZombieDefs.ALL[zid]["desc"]), [ZombieDefs.ALL[zid], [VaelSkyMind.REACH, VaelSkyMind.RECOVERY, 1.5, 2.0]] if zid in VaelSkyMind.KINDS else [ZombieDefs.ALL[zid]])
 	_audit("power:sunken_crown", str(PowerDefs.ALL[PowerDefs.CROWN]["desc"]), [PowerDefs.CROWN_DAMAGE])
 	_audit("power:white_hart_heart", str(PowerDefs.ALL[PowerDefs.HART]["desc"]), [roundf((PowerDefs.HART_SPEED - 1.0) * 100.0), PowerDefs.HART_REGEN])
+	_audit("power:mantle_of_leaves", str(PowerDefs.ALL[PowerDefs.MANTLE]["desc"]), [PowerDefs.MANTLE_STILL])
 	_audit("power:oracle_eye", str(PowerDefs.ALL[PowerDefs.EYE]["desc"]), [PowerDefs.EYE_RANGE, roundf((PowerDefs.EYE_DAMAGE - 1.0) * 100.0)])
 	_audit("power:honeycomb", str(PowerDefs.ALL["honeycomb"]["desc"]), [])
 	_audit("power:mystery_flask", str(PowerDefs.ALL["mystery_flask"]["desc"]), [PowerDefs.FLASK_GIFTS])

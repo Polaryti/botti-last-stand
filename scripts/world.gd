@@ -155,6 +155,8 @@ var thickets: Array[Vector3] = [] # Selvaria: undergrowth deep enough to hide in
 var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lodge, name, at} (MapSelva)
 var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs are set, facing the trail (MapSelva)
 var heart_oak_at := Vector3.INF # Selvaria: the Heart Oak's foot, where Venadora flees to (MapSelva, VenaMind)
+var trophy_hall_gate: Variant = null # Selvaria: the Trophy Hall's gate, a Transform3D on the ground, +Z out (MapSelva)
+var selva_hall: SelvaHall # Selvaria: the Trophy Hall's gate, its pegs and its reward, or null
 var stampedes: Array[SelvaStampede] = [] # Selvaria: the Hunted running now, or about to (each leaves it as it ends)
 var forest_wood_spots: Array[Vector3] = []
 var near_wood_spots: Array[Vector3] = []
@@ -396,6 +398,8 @@ func setup(game_mode: int) -> void:
 	if map_id == "selvaria" and mode != Game.Mode.MENU:
 		selva_hunt = SelvaHunt.new(self)
 		add_child(selva_hunt)
+		if trophy_hall_gate is Transform3D:
+			selva_hall = SelvaHall.build(self, trophy_hall_gate)
 	if map_id in SpawnRules.MESENLLA:
 		add_child(Ambience.new(self)) # wisps, motes and falling leaves or mist round the camera
 	if mode == Game.Mode.MENU:
@@ -2099,6 +2103,7 @@ func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_r
 			shot.on_burst = func(at: Vector3) -> void: flare(at, by)
 		shot.slow_secs = float(d.get("slows", 0.0))
 		shot.vs_flyers = float(d.get("flyers", 1.0))
+		shot.marks = d.get("marks", Vector2.ZERO)
 		shot.set_owner_player(p)
 		shot.pierce = int(p.m("pierce")) + int(d.get("pierce", 0))
 		shot.poison = d.get("poison", Vector2.ZERO)
@@ -3679,6 +3684,12 @@ func _scan_pickups_for(who: Player) -> void:
 			Pickup.Kind.POWER:
 				if distance_squared < 1.6 * 1.6 and who.can_use_power(p.item_id):
 					who.activate_power(p.item_id)
+					remove_pickup(p)
+			Pickup.Kind.TROPHY:
+				if distance_squared < 1.8 * 1.8 and who.trophies < SelvaHall.TROPHY_MAX and selva_hall and not selva_hall.open:
+					who.trophies += 1
+					who.say("Thrall Trophy: %d carried\nHang %d on the Trophy Hall's gate to open it" % [who.trophies, SelvaHall.PEGS])
+					who.sfx("trophy_take", -3.0)
 					remove_pickup(p)
 			Pickup.Kind.WOOD:
 				if distance_squared < 1.8 * 1.8 and who.wood < Fort.WOOD_MAX:

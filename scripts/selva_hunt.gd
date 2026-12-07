@@ -43,6 +43,7 @@ var _fx: Node3D
 var _light: OmniLight3D
 var _glow: StandardMaterial3D
 var _acts := {} # per player: what it last did (attacks made, ability waits), to see it act again
+var _still := {} # per player: how long it has stood still (the Mantle of Leaves)
 var master_alive := false # the Master of the Horn is out (the deciding phone sees it; the others are told)
 var _sent_master := false
 var _dark_told := -1
@@ -302,7 +303,14 @@ func _tick_player(p: Player, delta: float) -> void:
 	else:
 		p.cover_broken_left = maxf(0.0, p.cover_broken_left - delta)
 	_acts[key] = acts
-	var hidden := not p.dead and in_thicket(p.global_position) and not p.is_lit() and p.cover_broken_left <= 0.0
+	# The Mantle of Leaves (the Trophy Hall's relic): standing still hides you anywhere.
+	var still: float = _still.get(key, 0.0)
+	still = still + delta if Vector2(p.velocity.x, p.velocity.z).length() < 0.3 and not p.dead else 0.0
+	_still[key] = still
+	var mantled := p.has_power(PowerDefs.MANTLE) and still >= PowerDefs.MANTLE_STILL
+	var hidden := not p.dead and (in_thicket(p.global_position) or mantled) and not p.is_lit() and p.cover_broken_left <= 0.0
+	if mantled and hidden and p.hidden_left <= 0.0 and p == world.player:
+		p.sfx("mantle_hide", -6.0)
 	p.hidden_left = 1.0 if hidden else 0.0
 	var sheltered := not p.dead and in_lodge(p.global_position)
 	p.sanctuary_left = 1.0 if sheltered else 0.0

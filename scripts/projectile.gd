@@ -40,6 +40,7 @@ var stagger := 0.0
 var pins := 0.0 # a Whaler's Harpoon: seconds it holds what it strikes to the spot
 var tether := false # ...and where it ends up, it lies until its owner takes it back
 var vs_flyers := 1.0 # the Resin Repeater's bolts: how much harder they strike what flies
+var marks := Vector2.ZERO # Venadora's Recurve: what it strikes takes x times the damage from everyone, for y seconds
 var harpoon_mark := false # a Harpooner's harpoon: what it strikes is marked and torn (HarpoonerKit)
 ## A Highwayman's Toll knife (CrownUpgrades): it gleams gold, and what it pins pays when it dies.
 var toll := false:
@@ -129,6 +130,7 @@ func launch(k: int, m: Mesh, pos: Vector3, vel: Vector3, grav: float, max_range:
 	pins = 0.0
 	harpoon_mark = false
 	vs_flyers = 1.0
+	marks = Vector2.ZERO
 	tether = false
 	toll = false
 	glow = Color.TRANSPARENT
@@ -474,6 +476,8 @@ func _hit_zombie(z: Zombie, at: Vector3) -> void:
 		world.damage_zombie(z, amount, _vel.normalized(), knock, at, head)
 	if sparks > 0 and shooter:
 		shooter.spark_from(z, sparks, amount)
+	if marks.y > 0.0 and z.is_alive():
+		QuarryMark.lay(z, marks.x, marks.y)
 	if from_player and shooter:
 		shooter.on_shot_connect(z)
 		ProfessionCapstone.shot(shooter, z, head, amount, at, _vel.normalized(), loaded_element)

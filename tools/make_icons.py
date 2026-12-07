@@ -1217,6 +1217,48 @@ def hart_heart():
     return heart + shine + antlers + motes
 PLAIN.append(hart_heart)
 
+def thrall_trophy():
+    # A Thrall's trophy: a shield of dark wood, a deer's skull on it, its antlers spreading, the hunt's
+    # ochre mark on the brow.
+    board = f'<path d="M50 40 C66 40 76 52 76 66 C76 82 64 94 50 94 C36 94 24 82 24 66 C24 52 34 40 50 40 Z" fill="{grad("#6a4a30", "#3a2618")}" stroke="#1a1410" stroke-width="2.6"/>'
+    nails = "".join(ell("#3a3a40", x, y, 2.2, 2.2, 0, 0) for x, y in ((32, 52), (68, 52), (32, 82), (68, 82)))
+    antlers = ""
+    for sx in (-1, 1):
+        antlers += curve("#efe6d0", 4.2, f"M{50 + sx * 7} 44 C{50 + sx * 18} 34 {50 + sx * 30} 26 {50 + sx * 42} 6", ink=True)
+        antlers += curve("#efe6d0", 3.0, f"M{50 + sx * 20} 32 L{50 + sx * 16} 14", ink=True)
+        antlers += curve("#efe6d0", 3.0, f"M{50 + sx * 32} 21 L{50 + sx * 32} 4", ink=True)
+    skull = f'<path d="M38 50 C38 42 62 42 62 50 C62 60 56 74 52 88 C51 91 49 91 48 88 C44 74 38 60 38 50 Z" fill="{grad("#fbf5e6", "#c8bc9c")}" stroke="#1a1410" stroke-width="2.2"/>'
+    eyes = ell("#14100e", 43, 54, 3.4, 4, -15, 0) + ell("#14100e", 57, 54, 3.4, 4, 15, 0)
+    mark = f'<path d="M44 47 L56 49" stroke="#b0381e" stroke-width="3.4" stroke-linecap="round"/>'
+    return board + nails + antlers + skull + eyes + mark
+PLAIN.append(thrall_trophy)
+
+def venadora_recurve():
+    # Venadora's Recurve: green-stained limbs that turn back at the tips, bone tips with tines, silver
+    # bands, a nocked arrow with the hunt's ochre fletching.
+    limb = curve("#3e6a3a", 7, "M30 6 C38 10 40 14 38 20 C64 34 64 66 38 80 C40 86 38 90 30 94")
+    tips = curve("#efe6d0", 6, "M30 6 C35 8 38 12 38 18", ink=False) + curve("#efe6d0", 6, "M30 94 C35 92 38 88 38 82", ink=False)
+    tines = curve("#efe6d0", 2.6, "M33 9 L27 3", ink=True) + curve("#efe6d0", 2.6, "M33 91 L27 97", ink=True)
+    bands = "".join(f'<path d="M{x - 4} {y} L{x + 5} {y}" stroke="#dfe3ea" stroke-width="4"/>' for x, y in ((52, 34), (52, 66)))
+    grip = rect("#4f7a3a", 52, 43, 9, 14, 2)
+    string = line("#eef2f8", 2, (30, 6), (22, 50), (30, 94), ink=False)
+    arrow = line("#a8743e", 3.4, (22, 50), (86, 50)) + poly(STEEL, (98, 50), (84, 42), (84, 58)) + poly(("#e2683e", "#8a2a14"), (24, 50), (14, 42), (20, 50), (14, 58))
+    return limb + tips + tines + bands + grip + string + arrow
+PLAIN.append(venadora_recurve)
+
+def mantle_of_leaves():
+    # The Mantle of Leaves: a hooded cloak seen from the front, all of overlapping green leaves, its
+    # hood dark, a wooden toggle at the throat.
+    cloak = f'<path d="M50 8 C30 8 24 26 24 40 C20 60 14 80 10 94 L90 94 C86 80 80 60 76 40 C76 26 70 8 50 8 Z" fill="{grad("#6fae4a", "#2e5a22")}" stroke="#1a1410" stroke-width="2.6"/>'
+    hood = f'<path d="M36 40 C36 24 64 24 64 40 C64 50 58 56 50 56 C42 56 36 50 36 40 Z" fill="#15200f"/>'
+    leaves = ""
+    for k, (x, y, a) in enumerate(((30, 66, -30), (44, 72, 10), (58, 70, -10), (72, 66, 30), (24, 84, -20), (38, 88, 15), (52, 86, -5), (66, 88, 20), (80, 84, 35), (34, 50, -40), (66, 50, 40))):
+        col = "#8cc86a" if k % 2 == 0 else "#5a9a42"
+        leaves += f'<ellipse cx="{x}" cy="{y}" rx="7" ry="3.6" transform="rotate({a} {x} {y})" fill="{col}" stroke="#1a1410" stroke-width="1.4"/>'
+    toggle = line("#8a5a32", 4, (44, 60), (56, 60), ink=True)
+    return cloak + hood + leaves + toggle
+PLAIN.append(mantle_of_leaves)
+
 def hunting_horn():
     # A great hunting horn lying on its side, its bell to the right, bound with bronze, a cord slung from it.
     horn = f'<path d="M14 62 C24 70 46 70 64 58 C74 51 82 40 86 30 L94 34 C90 50 78 66 62 74 C42 84 22 80 10 70 Z" fill="{grad("#f4ead0", "#9a8458")}" stroke="#1a1410" stroke-width="2.6"/>'

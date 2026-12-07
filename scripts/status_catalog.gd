@@ -37,7 +37,7 @@ const TIMED := [
 	{"field": "friend_heal_left", "name": "Mended", "icon": "heart+hand", "effect": "heal", "no_timer": true,
 		"desc": "An ally's ability is healing you."},
 	{"field": "hidden_left", "name": "Hidden", "icon": "tree+eye_closed", "effect": "stealth", "no_timer": true,
-		"desc": "Undergrowth hides you: enemies have to come much closer to see you. Firelight, burning or attacking gives you away."},
+		"desc": "Undergrowth hides you, or the Mantle of Leaves while you stand still: enemies have to come much closer to see you. Firelight, burning or attacking gives you away."},
 	{"field": "sanctuary_left", "name": "Sanctuary", "icon": "lantern+heart", "effect": "heal", "no_timer": true,
 		"desc": "The lit hunting lodge mends you, and no enemy rises near it."},
 	{"field": "quarry_left", "name": "Quarry", "icon": "antlers+target", "effect": "danger", "no_timer": true,

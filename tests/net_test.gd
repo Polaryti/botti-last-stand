@@ -2749,8 +2749,55 @@ func _selvaria() -> void:
 	await sync(955)
 	w.pack_until.clear()
 	pl.pack_left = 0.0
-	w.director.set_process(true)
 	await sync(956)
+	# The Trophy Hall (DEC-025): the guest carries three trophies to its gate and hangs them; the host
+	# counts them and opens it, and both phones see it open and its reward on the dais. Then the guest's
+	# Recurve marks an enemy: marked on the host, the hunt's sign over it on both phones.
+	var hall := w.selva_hall
+	ok(hall != null and not hall.open and hall.hung == 0, "both phones have the Trophy Hall, shut")
+	if hall:
+		if not host:
+			pl.trophies = SelvaHall.PEGS
+			pl.global_position = hall.hang_spot()
+		await wait(SelvaHall.HANG_EVERY * SelvaHall.PEGS + 2.0)
+		ok(hall.open and hall.hung == SelvaHall.PEGS and (host or pl.trophies == 0), "the guest's trophies hang on the gate, and it opens, on this phone")
+		var dais := hall.dais_at()
+		ok(w.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.WEAPON and k.weapon_id == WeaponDefs.RECURVE and k.global_position.distance_to(dais) < 2.0)
+			and w.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.POWER and k.item_id == PowerDefs.MANTLE and k.global_position.distance_to(dais) < 2.0),
+			"the Recurve and the Mantle lie on the dais, on this phone")
+		pl.global_position = Vector3(base.x + (-2.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	await sync(957)
+	var mark_at := base + Vector3(2, 0, -10)
+	mark_at.y = w.ground_at(mark_at)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		w.spawn_zombie("trophy_thrall", mark_at)
+		var mz0: Zombie = w.zombies.back()
+		mz0.set_physics_process(false)
+		mz0.hp = 2000.0
+		mz0.max_hp = 2000.0
+	await wait(1.2)
+	var marked: Zombie = null
+	for z: Zombie in w.zombies:
+		if z.type_id == "trophy_thrall" and z.is_alive() and z.position.distance_to(mark_at) < 6.0:
+			marked = z
+	ok(marked != null, "both phones see the Thrall to mark")
+	await sync(958)
+	if not host and marked:
+		pl.give_weapon(WeaponDefs.RECURVE)
+		var from := pl.eye_position()
+		w.spawn_player_arrow(pl, from, (marked.centre() - from).normalized() * 52.0, 0.0, 40.0, 1.0, 5.0)
+	await wait(1.5)
+	if marked:
+		ok(marked.get_node_or_null("QuarryMark") != null, "the guest's arrow lays the hunt's sign over it, on this phone")
+		if host:
+			ok(marked._mark_time > 0.0 and is_equal_approx(marked._mark_mult, (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x), "and marks it on the host")
+	await sync(959)
+	if not host:
+		pl.give_weapon("sword")
+	w.director.set_process(true)
+	await sync(960)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

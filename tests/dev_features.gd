@@ -2997,7 +2997,7 @@ func _selvaria() -> void:
 	var goals: Array = []
 	for s: Dictionary in isle.sanctuary_spots:
 		goals.append([s["at"], s["name"]])
-	goals.append([Vector3(-28, 0, -108), "the Trophy Hall's floor"])
+	goals.append([Vector3(-26, 0, -95), "the Trophy Hall's gate"]) # (shut: in through it, _trophy_hall)
 	goals.append([Vector3(100, 0, -18), "the far side of the falls"])
 	for g: Array in goals:
 		var way := isle.grid.path(landing, g[0])
@@ -3028,7 +3028,7 @@ func _selvaria() -> void:
 	var south: Vector2 = deck["b"] - along * 1.5
 	var north: Vector2 = a + along * 1.5
 	await _walk_surface(you, Vector3(south.x, isle.ground_at(Vector3(south.x, 0, south.y)), south.y), Vector3(north.x, t.deck_y(deck, 0.1), north.y), "you can walk over the fallen tree")
-	await _walk_surface(you, Vector3(-26, isle.ground_at(Vector3(-26, 0, -84)), -84), Vector3(-26, isle.ground_at(Vector3(-26, 0, -101)), -101), "you can walk down into the Trophy Hall")
+	await _walk_surface(you, Vector3(-26, isle.ground_at(Vector3(-26, 0, -84)), -84), Vector3(-26, isle.ground_at(Vector3(-26, 0, -95.5)), -95.5), "you can walk down to the Trophy Hall's gate")
 	await _selva_hunt(isle)
 	space.queue_free()
 	Game.night_map = was_map
@@ -3137,6 +3137,7 @@ func _selva_hunt(isle: World) -> void:
 	await _bristle_sow(isle)
 	await _bloodtick(isle)
 	await _white_hart(isle)
+	await _trophy_hall(isle)
 
 
 ## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn
@@ -3696,6 +3697,183 @@ func _bloodtick(isle: World) -> void:
 	dir._tick_sites.clear()
 	dir._ticks.clear()
 	await get_tree().process_frame
+
+
+## The Trophy Hall (DEC-025): fallen Thralls leave trophies to carry; three hung on the gate open it;
+## Venadora's Recurve (its arrows mark the quarry) and the Mantle of Leaves (stand still, hidden) lie inside.
+func _trophy_hall(isle: World) -> void:
+	var hall := isle.selva_hall
+	check(hall != null and hall.hung == 0 and not hall.open, "Selvaria has its Trophy Hall, its gate shut")
+	if hall == null:
+		return
+	isle.director.set_process(false) # (the night's own Thralls, and its herds, keep out of it: LL-036)
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	isle.stampedes.clear()
+	check(["trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and Net.SOUNDS.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("trophy_take") > Net.SOUNDS.find("turned_hunt"), "its sounds are heard, added after the older ones")
+	check(["thrall_trophy", "venadora_recurve", "mantle_of_leaves"].all(func(n: String) -> bool: return Icons.exists(n)) and Icons.weapon(WeaponDefs.RECURVE) == "venadora_recurve", "the trophy, the bow and the mantle have their icons")
+	var gate := hall.gate_at.origin
+	check(absf(gate.x + 26.0) < 0.5 and absf(gate.z + 97.5) < 0.5 and not isle.grid.is_free(isle.grid.to_cell(gate)), "its gate stands in the gap in the Hall's wall, and nothing walks through it")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.trophies = 0
+	for k: Variant in isle.pickups.duplicate():
+		if is_instance_valid(k) and (k as Pickup).kind == Pickup.Kind.TROPHY:
+			isle.remove_pickup(k) # (the Thralls' earlier)
+	# A fallen Thrall leaves a trophy to take up.
+	var at := Vector3(-26, 0, -80)
+	at.y = isle.ground_at(at)
+	isle.spawn_zombie("trophy_thrall", at)
+	var thrall: Zombie = isle.zombies.back()
+	thrall.set_physics_process(false)
+	thrall.take_damage(thrall.hp + 1.0, Vector3.ZERO, 0.0, thrall.centre())
+	await get_tree().create_timer(SelvaGear.TROPHY_RISE + 0.3).timeout
+	var left := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(at) < 6.0)
+	check(left.size() == 1 and (left[0] as Pickup).global_position.distance_to(at) < 2.5 and (left[0] as Pickup).life > 100.0, "a fallen Thrall leaves its trophy to take up")
+	if left.is_empty():
+		return
+	var trophy: Pickup = left[0]
+	check(trophy.display_name() == "Thrall Trophy" and trophy.effect_description(you).contains("Trophy Hall"), "it says what it is for")
+	you.global_position = trophy.global_position
+	isle._scan_pickups_for(you)
+	check(you.trophies == 1 and not is_instance_valid(trophy) or trophy.is_queued_for_deletion(), "walked over, it is carried")
+	check(you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "thrall_trophy" and int(e["stacks"]) == 1), "and shows on the status bar")
+	# No more than three are carried.
+	you.trophies = SelvaHall.TROPHY_MAX
+	var extra := isle.spawn_pickup_at(you.global_position, Pickup.Kind.TROPHY, "trophy")
+	isle._scan_pickups_for(you)
+	check(you.trophies == SelvaHall.TROPHY_MAX and is_instance_valid(extra) and not extra.is_queued_for_deletion(), "no more than %d are carried" % SelvaHall.TROPHY_MAX)
+	isle.remove_pickup(extra)
+	# Fallen, you leave them where you fell.
+	var stood := you.global_position
+	you._kill()
+	var dropped := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and not k.is_queued_for_deletion() and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(stood) < 2.0)
+	check(you.trophies == 0 and dropped.size() == SelvaHall.TROPHY_MAX, "fallen, you leave them where you fell")
+	you.respawn(stood)
+	you.guard_left = 0.0
+	you.dead = false
+	you.hp = you.max_hp()
+	for k: Pickup in dropped:
+		isle.remove_pickup(k)
+	# Hung on the gate, one by one; the third opens it.
+	you.trophies = 2
+	you.global_position = hall.hang_spot()
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+	check(hall.hung == 2 and you.trophies == 0 and not hall.open and hall._trophies[0].visible and hall._trophies[1].visible and not hall._trophies[2].visible, "trophies carried to the gate are hung on its pegs")
+	you.global_position = hall.hang_spot() + Vector3(0, 0, 8)
+	you.trophies = 1
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+	check(hall.hung == 2 and you.trophies == 1, "only at the gate")
+	you.global_position = hall.hang_spot()
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+	check(hall.open and hall.hung == SelvaHall.PEGS and isle.grid.is_free(isle.grid.to_cell(gate)) and dir_banner(isle).contains("Trophy Hall"), "the third opens the gate, and the way in")
+	for k in 40:
+		hall._physics_process(0.1)
+	var way := isle.grid.path(Vector3(4, 0, 96), Vector3(-28, 0, -108))
+	check(way.size() > 1 and Vector2(way[-1].x + 28.0, way[-1].z + 108.0).length() < 4.0, "open, there is a way on foot from the Landing to the Hall's floor")
+	you.set_physics_process(false)
+	await _walk_surface(you, Vector3(-26, isle.ground_at(Vector3(-26, 0, -92)), -92), Vector3(-26, isle.ground_at(Vector3(-26, 0, -101)), -101), "and you can walk through the gate into the Hall")
+	check(absf(absf(hall._leaves[0].rotation.y) - SelvaHall.OPEN_ANGLE) < 0.01 and hall._leaves[0].rotation.y == -hall._leaves[1].rotation.y and (hall._leaves[0].global_basis * Vector3.RIGHT).z < 0.0, "its leaves swing in")
+	var dais := hall.dais_at()
+	var bow := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.WEAPON and k.weapon_id == WeaponDefs.RECURVE)
+	var mantle := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.POWER and k.item_id == PowerDefs.MANTLE)
+	check(bow.size() == 1 and mantle.size() == 1 and (bow[0] as Pickup).global_position.distance_to(dais) < 2.0 and (mantle[0] as Pickup).global_position.distance_to(dais) < 2.0
+		and (bow[0] as Pickup).life > 1000.0, "on the dais inside lie Venadora's Recurve and the Mantle of Leaves, until taken")
+	# Open, the Thralls leave no more trophies.
+	isle.spawn_zombie("trophy_thrall", at)
+	thrall = isle.zombies.back()
+	thrall.set_physics_process(false)
+	thrall.take_damage(thrall.hp + 1.0, Vector3.ZERO, 0.0, thrall.centre())
+	await get_tree().create_timer(SelvaGear.TROPHY_RISE + 0.3).timeout
+	check(not isle.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(at) < 6.0), "once it is open, the Thralls leave no more trophies")
+	# Venadora's Recurve: found only there; its arrows mark the quarry.
+	var rd: Dictionary = WeaponDefs.ALL[WeaponDefs.RECURVE]
+	var picks := {}
+	for k in 400:
+		picks[WeaponDefs.pick_random("selvaria")] = true
+		picks[WeaponDefs.pick_rare("selvaria")] = true
+	check(WeaponDefs.lies_around(WeaponDefs.RECURVE) and not WeaponDefs.random_find(WeaponDefs.RECURVE) and not picks.has(WeaponDefs.RECURVE) and rd["maps"] == ["selvaria"], "the Recurve is never random loot")
+	check(WeaponDefs.ALL.keys().back() == WeaponDefs.RECURVE, "it is added after the older weapons (their numbers travel)")
+	var was_class := you.class_id
+	you.setup_class("ranger")
+	you.give_weapon(WeaponDefs.RECURVE)
+	check(you.weapon_id() == WeaponDefs.RECURVE and you.can_use(WeaponDefs.RECURVE), "it can be held and shot")
+	var shoot_from := hall.hang_spot() + Vector3(0, 0, 3)
+	shoot_from.y = isle.ground_at(shoot_from)
+	you.global_position = shoot_from
+	var foe_at := shoot_from + Vector3(0, 0, 8)
+	foe_at.y = isle.ground_at(foe_at)
+	isle.spawn_zombie("trophy_thrall", foe_at) # (the gate is open: it leaves no trophy)
+	var foe: Zombie = null
+	for z: Zombie in isle.zombies:
+		if z.is_alive() and z.position.distance_to(foe_at) < 1.5:
+			foe = z
+	check(foe != null, "(a Thrall to shoot at)")
+	if foe == null:
+		return
+	foe.set_physics_process(false)
+	foe.hp = 2000.0
+	foe.max_hp = 2000.0
+	var from := you.eye_position()
+	var shot := isle.spawn_player_arrow(you, from, (foe.centre() - from).normalized() * float(rd["speed"]), 0.0, 40.0, 1.0, 10.0)
+	check(shot != null and shot.marks == rd["marks"], "its arrows carry the hunt's mark")
+	for k in 400:
+		await get_tree().physics_frame
+		if foe._mark_time > 0.0:
+			break
+	var marks: Vector2 = rd["marks"]
+	check(foe._mark_time > 0.0 and is_equal_approx(foe._mark_mult, marks.x) and foe.get_node_or_null("QuarryMark") != null, "the enemy hit is marked as the quarry, the hunt's sign over it")
+	var hp := foe.hp
+	foe.take_damage(10.0, Vector3.ZERO, 0.0, foe.centre())
+	check(is_equal_approx(hp - foe.hp, 10.0 * marks.x), "and everyone's blows land %d%% harder" % roundi((marks.x - 1.0) * 100.0))
+	foe.release()
+	you.setup_class(was_class)
+	# The Mantle of Leaves: stand still and you are hidden, anywhere; lost on death.
+	var hunt := isle.selva_hunt
+	var open_ground := hall.hang_spot() + Vector3(0, 0, 10)
+	open_ground.y = isle.ground_at(open_ground)
+	you.global_position = open_ground
+	you.velocity = Vector3.ZERO
+	you.cover_broken_left = 0.0
+	check(not hunt.in_thicket(open_ground), "(out in the open)")
+	hunt._tick_player(you, 0.5)
+	check(you.hidden_left <= 0.0, "without the mantle, nobody is hidden in the open")
+	you.activate_power(PowerDefs.MANTLE)
+	you.velocity = Vector3(3, 0, 0)
+	hunt._tick_player(you, 0.1) # (stillness counts from here)
+	you.velocity = Vector3.ZERO
+	hunt._tick_player(you, PowerDefs.MANTLE_STILL * 0.5)
+	check(you.hidden_left <= 0.0, "with it, not before you have stood still for %d s" % int(PowerDefs.MANTLE_STILL))
+	hunt._tick_player(you, PowerDefs.MANTLE_STILL)
+	check(you.hidden_left > 0.0 and you.sight_factor() < 0.5, "then you are hidden, anywhere")
+	you.velocity = Vector3(3, 0, 0)
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left <= 0.0, "moving, you show again")
+	you.velocity = Vector3.ZERO
+	stood = you.global_position
+	you._kill()
+	check(not you.has_power(PowerDefs.MANTLE), "and the mantle is lost when you fall")
+	you.respawn(stood)
+	you.guard_left = 0.0
+	you.dead = false
+	you.hp = you.max_hp()
+	for k: Variant in bow + mantle:
+		if is_instance_valid(k):
+			isle.remove_pickup(k)
+	isle.director.set_process(true)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+
+
+func dir_banner(isle: World) -> String:
+	return isle.director.banner
 
 
 ## The White Hart (DEC-024): one a night; it grazes, startles and bolts, never harming anyone; killed, it

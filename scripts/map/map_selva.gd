@@ -14,13 +14,14 @@ extends MapPiece
 ##   clearing: ground `size` metres across where nothing grows at all: a floor, a way in.
 ##   springbough: where a Springbough is set beside a trail, its noose laid across the path in front of
 ##     it (+Z) (Director.set_snares).
+##   trophy_hall: the Trophy Hall's gate, in the gap in its wall, facing out (+Z) (SelvaHall).
 ##   flora: the whole island planted from its land (SelvaFlora.plant_island), `size` metres round the
 ##     middle. Place it last, after everything it has to grow round.
 
 const STREAM_DEPTH := 0.38 # how far the water stands above the stream bed
 const STREAM_BANK := 6.5 # how far the cut blends back into the land either side: gentle enough to climb out anywhere
 
-@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora") var kind := "thicket":
+@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall") var kind := "thicket":
 	set(v):
 		kind = v
 		refresh()
@@ -104,6 +105,11 @@ func build(b: MapBuilder) -> void:
 		"flora":
 			if not b.is_preview:
 				SelvaFlora.plant_island(b, size)
+		"trophy_hall":
+			if not b.is_preview:
+				b.w.trophy_hall_gate = b.xf
+			else:
+				b.w.show_spot("place", "Trophy Hall gate", b.xf.origin)
 
 
 ## The stream: a dark ribbon of water lying in its bed, flowing from the first point to the last.

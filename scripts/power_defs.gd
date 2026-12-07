@@ -15,6 +15,7 @@ static func relic_banner(id: String) -> String:
 	match id:
 		EYE: return "The Oracle's Eye: enemies within %d m are marked and your blows land %d%% harder, until you fall" % [int(EYE_RANGE), roundi((EYE_DAMAGE - 1.0) * 100.0)]
 		HART: return "The Heart of the White Hart: you run %d%% faster and heal %d health a second, until you fall" % [roundi((HART_SPEED - 1.0) * 100.0), int(HART_REGEN)]
+		MANTLE: return "The Mantle of Leaves: stand still for %d s and you are hidden as in a thicket, anywhere, until you fall" % int(MANTLE_STILL)
 	return "You wear the Sunken Crown. Everyone can see where you are"
 const CROWN_DAMAGE := 1.25
 ## Fontanova's relic, from the oracle's sanctum (FontaRites): it marks and it sharpens.
@@ -29,6 +30,9 @@ const CROWN_REGEN := 2.0 # health a second
 const HART := "white_hart_heart"
 const HART_SPEED := 1.25
 const HART_REGEN := 3.0 # health a second
+## The Trophy Hall's relic (SelvaHall, DEC-025): stand still this long and you are hidden (SelvaHunt).
+const MANTLE := "mantle_of_leaves"
+const MANTLE_STILL := 1.0
 
 const ALL := {
 	"speed": {"name": "Speed", "desc": "Run 40% faster.", "time": POTION_TIME, "color": Color(1.0, 0.85, 0.25), "familiar": false, "weight": 3.0},
@@ -52,6 +56,7 @@ const ALL := {
 	# A relic: never random loot, never in the Sandbox's rows.
 	"sunken_crown": {"maps": ["vael"], "relic": true, "named": true, "name": "Sunken Crown", "desc": "+25% damage and heal 2 health per second. Everyone sees your position. Dropped on death.", "time": CROWN_TIME, "color": Color(0.98, 0.78, 0.3), "familiar": false, "weight": 0.0},
 	"white_hart_heart": {"maps": ["selvaria"], "relic": true, "named": true, "name": "Heart of the White Hart", "desc": "+25% movement speed and heal 3 health per second. Lost on death.", "time": CROWN_TIME, "color": Color(0.88, 1.0, 0.8), "familiar": false, "weight": 0.0},
+	"mantle_of_leaves": {"maps": ["selvaria"], "relic": true, "named": true, "name": "Mantle of Leaves", "desc": "Stand still for 1 s and you are hidden as in a thicket, anywhere: enemies have to come much closer to see you. Firelight, burning or attacking gives you away. Lost on death.", "time": CROWN_TIME, "color": Color(0.55, 0.8, 0.4), "familiar": false, "weight": 0.0},
 	"oracle_eye": {"maps": ["fontanova"], "relic": true, "named": true, "name": "Oracle's Eye", "desc": "+20% damage. Reveals enemies within 36 m through walls. Lost on death.", "time": CROWN_TIME, "color": Color(0.72, 0.5, 1.0), "familiar": false, "weight": 0.0},
 	"honeycomb": {"maps": ["fontanova"], "name": "Honeycomb", "desc": "Every 2 s, stings your last target or the nearest enemy within 10 m for 10 damage and poisons them for 4 damage per second for 3 s. Drops Honey every 15 s.", "time": FAMILIAR_TIME, "color": Color(1.0, 0.74, 0.22), "familiar": true, "weight": 1.0},
 	"mystery_flask": {"maps": ["fontanova"], "named": true, "name": "Mysterious Flask", "desc": "Grants 40% faster movement, +30% damage, 30% less damage taken or healing of 4 health per second. A 1 in 8 chance to poison you for 5 s instead.", "time": 10.0, "color": Color(0.7, 0.5, 1.0), "familiar": false, "weight": 2.0},
@@ -385,6 +390,19 @@ static func mesh(id: String) -> Mesh:
 		"sunken_crown":
 			# The Sunken Crown, tarnished and crusted from the sea (VaelModels.crown).
 			VaelModels.crown(l, Vector3(0, -0.12, 0), 0.2)
+		"mantle_of_leaves":
+			# The Mantle of Leaves: a hooded cloak folded over itself, sewn all over with overlapping
+			# leaves, a wooden toggle at its throat.
+			var leaf := Color(0.36, 0.58, 0.26)
+			var leaf_dark := Color(0.22, 0.4, 0.18)
+			l.ovoid(Vector3(0, -0.04, 0), Vector3(0.22, 0.16, 0.13), leaf_dark, leaf_dark.darkened(0.3), 3, 10)
+			l.ovoid(Vector3(0, 0.14, -0.02), Vector3(0.12, 0.12, 0.11), leaf_dark, leaf_dark.darkened(0.3), 3, 9) # the hood
+			for k in 14:
+				var a := k * 2.4
+				var row := k % 3
+				var at := Vector3(cos(a) * (0.17 - row * 0.03), -0.12 + row * 0.1, 0.06 + sin(a) * 0.07)
+				l.turned_box(at, Vector3(0.08, 0.045, 0.012), leaf if k % 2 == 0 else leaf.lightened(0.15), Basis(Vector3.BACK, a) * Basis(Vector3.RIGHT, 0.4))
+			l.prism(Vector3(-0.04, 0.05, 0.13), Vector3(0.04, 0.05, 0.13), 0.015, 0.015, 5, Color(0.5, 0.34, 0.2)) # the toggle
 		"white_hart_heart":
 			# The Heart of the White Hart: a pale heart, faintly green, two small silver antlers rising from it.
 			var pale := Color(0.9, 1.0, 0.82)

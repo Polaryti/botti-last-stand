@@ -593,6 +593,11 @@ script = ExtResource("selva")
 kind = "clearing"
 size = 8
 
+[node name="HallGate" type="Node3D" parent="TrophyHall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 7, -97.5)
+script = ExtResource("selva")
+kind = "trophy_hall"
+
 [node name="Springboughs" type="Node3D" parent="."]
 
 [node name="Springbough" type="Node3D" parent="Springboughs"]

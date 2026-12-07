@@ -22,12 +22,12 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 88
+const PROTOCOL := 89
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
 const BOT_NAMES := ["Aldric", "Mara", "Osric", "Ysolde", "Bram", "Wynn"]
-enum Fx { FIRE_PATCH, SPARK, SENTRY, POISON_PATCH, MIST_PATCH, FLARE, HARPOON_LIE, HARPOON_GONE, QUAKE, CENSER, CHANGE_FIELD, BEES, HARRIED }
+enum Fx { FIRE_PATCH, SPARK, SENTRY, POISON_PATCH, MIST_PATCH, FLARE, HARPOON_LIE, HARPOON_GONE, QUAKE, CENSER, CHANGE_FIELD, BEES, HARRIED, QUARRY_MARK }
 enum Support { ASSIST, INTERRUPT, SAVE }
 enum Status { FREEZE, STUN, SLOW, BURN, POISON, BLEED, ROOT, REVEAL, BLIND } # new ones go at the end: the number travels
 const LIVES := 3 # All vs All: how many times you can fall
@@ -88,7 +88,7 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn",
 	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death",
 	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain",
-	"pack_horn", "pack_brought_down", "turned_hunt"]
+	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -1166,6 +1166,7 @@ func _world_fx(kind: int, a: Vector3, b: Vector3, by: int) -> void:
 		return
 	match kind:
 		Fx.HARRIED: HarriedMarks.show_on(world.zombie_by_id(int(b.y)), int(b.x))
+		Fx.QUARRY_MARK: QuarryMark.show_on(world.zombie_by_id(int(b.y)), clampf(b.x, 0.0, 30.0))
 		Fx.FIRE_PATCH: world.drop_poison(a, true, b.x, b.y, true, by)
 		Fx.POISON_PATCH: world.drop_poison(a, false, b.x, b.y, true, by)
 		Fx.SPARK: world.fx_spark(a, b)
@@ -2442,6 +2443,28 @@ func _selva_hunt(quarry: int, master_alive: bool) -> void:
 	if world and is_instance_valid(world) and world.selva_hunt:
 		world.selva_hunt.follow(maxi(quarry, 0))
 		world.selva_hunt.master_alive = master_alive
+
+
+## Selvaria's Trophy Hall (SelvaHall): how many trophies hang on its gate, and whether it is open.
+func selva_hall(hung: int, open: bool) -> void:
+	_selva_hall.rpc(hung, open)
+
+
+@rpc("authority", "reliable")
+func _selva_hall(hung: int, open: bool) -> void:
+	if world and is_instance_valid(world) and world.selva_hall:
+		world.selva_hall.follow(clampi(hung, 0, SelvaHall.PEGS), open)
+
+
+## A guest's player hung a trophy it carried on the Trophy Hall's gate.
+func selva_hang() -> void:
+	_selva_hang.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _selva_hang() -> void:
+	if is_host() and world and is_instance_valid(world) and world.selva_hall:
+		world.selva_hall.hang(multiplayer.get_remote_sender_id())
 
 
 func last_light(progress: float, bits: int, dim: float) -> void:

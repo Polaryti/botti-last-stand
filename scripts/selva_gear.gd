@@ -54,7 +54,11 @@ const SKULL := Color(0.88, 0.85, 0.74)
 const SKULL_DARK := Color(0.56, 0.52, 0.42)
 
 const TROPHY_MIDDLE := Vector3(0, 0.5, 0.47) # the trophy board's middle, in its own measure (thrall)
-const TROPHY_STAYS := 10.0 # how long a fallen Thrall's trophy lies on the ground
+const TROPHY_LIES := 10.0 # how long a fallen Thrall's trophy lies on the ground, once it is no use
+## While the Trophy Hall is shut, a fallen trophy is wanted: the host leaves a trophy to take up
+## (Pickup.Kind.TROPHY) TROPHY_RISE seconds after the fall, and the one that fell goes as it comes.
+const TROPHY_STAYS := 0.95
+const TROPHY_RISE := 1.3
 
 const GEARED := ["selva_beater", "selva_master", "trophy_thrall"]
 ## Pieces that come off when it falls (drop_on_death): what it held drops from its hands.
@@ -439,9 +443,15 @@ static func _drop_trophy(z: Zombie, loose: MeshInstance3D, from: Transform3D) ->
 	t.tween_property(loose, "global_transform", rest, 0.28).set_ease(Tween.EASE_IN)
 	t.tween_property(loose, "global_transform", rest.translated(Vector3.UP * 0.1), 0.1).set_ease(Tween.EASE_OUT)
 	t.tween_property(loose, "global_transform", rest, 0.12).set_ease(Tween.EASE_IN)
-	t.tween_interval(TROPHY_STAYS)
+	var wanted := w.selva_hall != null and not w.selva_hall.open
+	t.tween_interval(TROPHY_STAYS if wanted else TROPHY_LIES)
 	t.tween_property(loose, "scale", Vector3.ONE * 0.01, 0.6).set_ease(Tween.EASE_IN)
 	t.tween_callback(loose.queue_free)
+
+
+## A Thrall's trophy, alone: a pickup's (Pickup.Kind.TROPHY) and the Trophy Hall's pegs' (SelvaHall).
+static func trophy_mesh() -> Mesh:
+	return thrall()["head:skull"]
 
 
 static func eyes(_model: String) -> Mesh:

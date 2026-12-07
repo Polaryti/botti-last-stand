@@ -58,11 +58,11 @@ static func weapon(id: String) -> String:
 		"blowgun": "blowgun", "war_staff": "staff", "musket": "crossbow", "staff": "staff", "claws": "claw",
 		"greatsword": "greatsword", "battleaxe": "battleaxe", "chakram": "chakram", "machete": "machete", "bolas": "bolas",
 		"cutlass": "cutlass", "boarding_hook": "boarding_hook", "harpoon": "harpoon", "flare_pistol": "flare_pistol", "anchor": "anchor", "oar": "oar", "trident": "trident",
-		"censer_flail": "censer_flail", "resin_repeater": "resin_repeater", "ruin_greataxe": "ruin_greataxe"}.get(id, "sword")
+		"censer_flail": "censer_flail", "resin_repeater": "resin_repeater", "ruin_greataxe": "ruin_greataxe", "venadora_recurve": "venadora_recurve"}.get(id, "sword")
 
 
 static func power(id: String) -> String:
 	return {"speed": "boot", "sensor": "eye", "fire_arrows": "flame+arrow", "bounce_arrows": "swap+arrow", "angel": "wings",
 		"daemon": "daemon", "archer": "bow", "thunder": "bolt", "raven": "raven", "ghost": "ghost", "imp": "grab",
 		"bell_spirit": "bell", "rat": "rat", "lantern": "lantern", "stone_sprite": "boulder", "mistberry_draught": "potion+mist",
-		"antler_charm": "antlers", "sunken_crown": "sunken_crown", "white_hart_heart": "hart_heart", "honeycomb": "honeycomb", "mystery_flask": "mystery_flask"}.get(id, "potion")
+		"antler_charm": "antlers", "sunken_crown": "sunken_crown", "white_hart_heart": "hart_heart", "mantle_of_leaves": "mantle_of_leaves", "honeycomb": "honeycomb", "mystery_flask": "mystery_flask"}.get(id, "potion")

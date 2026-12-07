@@ -308,6 +308,7 @@ var fog_flash := 0.0
 var passenger := 0 # who is riding behind you
 var ride_behind := 0 # whose horse you are on
 var wood := 0
+var trophies := 0 # Selvaria: Thrall trophies carried to the Trophy Hall's gate (SelvaHall)
 var hurt_from := Vector3.ZERO
 var hurt_dir_time := 0.0
 var level_flash := 0.0
@@ -622,6 +623,8 @@ func status_effects() -> Array[Dictionary]:
 		var fall := (found as SurveyNet).next_fall() if found != null and is_instance_valid(found) else -1.0
 		if fall >= 0.0:
 			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1})
+	if trophies > 0:
+		out.append({"icon": "thrall_trophy", "color": Color(0.95, 0.75, 0.45), "left": -1.0, "stacks": trophies})
 	if world and not is_bot() and world.best_cover(global_position) != null:
 		out.append({"icon": "shield_rect+heart", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
 	return out
@@ -1916,6 +1919,15 @@ func _kill() -> void:
 		powers.erase(PowerDefs.EYE)
 		if bot_peer == 0 and world.director:
 			world.director.local_banner("The Oracle's Eye goes dark. Its sight is lost", 3.0)
+	if trophies > 0:
+		# What you carried for the Trophy Hall lies where you fell, for someone else to carry on.
+		for k in trophies:
+			world.spawn_pickup_at(global_position + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.7, Pickup.Kind.TROPHY, "trophy")
+		trophies = 0
+	if has_power(PowerDefs.MANTLE):
+		powers.erase(PowerDefs.MANTLE)
+		if bot_peer == 0 and world.director:
+			world.director.local_banner("The Mantle of Leaves falls to dust", 3.0)
 	if has_power(PowerDefs.HART):
 		powers.erase(PowerDefs.HART)
 		if bot_peer == 0 and world.director:
@@ -5455,7 +5467,7 @@ func _pose_shot(d: Dictionary, pos: Vector3, q: Quaternion) -> void:
 		aim = Quaternion(Vector3(0, 0, 1), -loosed * 0.14) * Quaternion(Vector3(1, 0, 0), loosed * 0.1)
 	_vm_root.position = pos
 	_vm_root.basis = Basis(q * aim).scaled(Vector3.ONE * float(d["scale"]))
-	_vm_arrow.visible = weapon_id() in ["bow", "longbow", "crossbow"] and r >= 0.55 and arrows > 0
+	_vm_arrow.visible = weapon_id() in ["bow", "longbow", "crossbow", WeaponDefs.RECURVE] and r >= 0.55 and arrows > 0
 	if _vm_arrow.visible:
 		var nock: Vector3 = d.get("nock", Vector3.ZERO)
 		var slide := 1.0 - smoothstep(0.55, 0.85, r)

@@ -187,6 +187,7 @@ func _bugle(z: Zombie) -> void:
 func on_death(z: Zombie) -> void:
 	if kind == "trophy_thrall":
 		z.world.fx_gore(z.centre(), SelvaGear.MOSS) # moss torn from it as it falls
+		_leave_trophy(z)
 	elif kind == "tuskling" and _alive(mother):
 		var mm := mother.mesenlla_mind as SelvaWildMind
 		mm.litter.erase(z)
@@ -796,6 +797,17 @@ func _bolt(z: Zombie) -> void:
 	phase = "bolt"
 	_show(z, "m_beast")
 	z.world.sfx_at("hart_flee", z.position, 4.0)
+
+
+## A Thrall's trophy, for the Trophy Hall's gate (SelvaHall): left where it fell, a moment after (as
+## the one that fell from its head goes, SelvaGear.drop_on_death), while the gate is still shut.
+func _leave_trophy(z: Zombie) -> void:
+	var w := z.world
+	if w.selva_hall == null or w.selva_hall.open:
+		return
+	var spot := z.position + Vector3(sin(z.rotation.y), 0, cos(z.rotation.y))
+	# (Bound to the Hall: if the world goes first, so does the call.)
+	w.get_tree().create_timer(SelvaGear.TROPHY_RISE).timeout.connect(w.selva_hall.leave_trophy.bind(spot))
 
 
 ## Killed: its heart left where it fell; whoever killed it the hunt's quarry, and marked.
