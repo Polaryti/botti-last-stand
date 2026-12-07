@@ -637,6 +637,80 @@ def venadora_heal():
     return reverb(x + at(leaf_rush(1.5, 1500, 7000, 0.4, 1.2) * 0.15, 0.4, total), 1.5, 0.35)
 
 
+
+# --- The Trophy Thralls: a deer's skull on a board for a head, the breath rasping through it ----------
+
+def skull_breath(total, lo=300, hi=1600, rising=True):
+    """Breath dragged through a hollow skull: a hoarse rasp, the bone ringing a little round it."""
+    m = n(total)
+    x = noise(m)
+    x = sweep_filter(x, lo if rising else hi, hi if rising else lo, 0.6)
+    ring = band(x, 700, 1100) * 0.6
+    return band(x, 200, 3200) * 0.8 + ring
+
+
+def thrall_inhale():
+    """It throws its head back: a long rasping breath drawn in through the skull, the board creaking."""
+    total = 1.1
+    x = skull_breath(1.0, 250, 1500) * env(n(1.0), 0.7, 0.4)
+    x = at(x * 0.7, 0.0, total) + at(creak(0.5, 160, 120, rate=30.0, rough=0.5) * 0.25, 0.1, total)
+    return reverb(x, 0.5, 0.2)
+
+
+def thrall_bugle():
+    """It bugles: a stag's call out of a dead throat, a growl rising into a long shrill whistle that
+    breaks and falls, then three hoarse grunts; it carries a long way through the trees."""
+    total = 3.4
+    m = n(2.0)
+    tt = t_(m)
+    f = np.interp(tt, [0.0, 0.25, 0.6, 1.4, 1.75, 2.0], [140, 420, 1350, 1500, 1050, 700])
+    f = f * (1.0 + 0.012 * np.sin(2 * np.pi * 6.5 * tt))
+    phase = np.cumsum(f) / SR
+    whistle = np.sin(2 * np.pi * phase) + 0.35 * np.sin(4 * np.pi * phase) + 0.12 * np.sin(6 * np.pi * phase)
+    whistle = whistle * env(m, 0.18, 0.6) * (0.75 + 0.25 * band(noise(m), 20, 80) * 6.0)
+    growl_m = n(0.6)
+    growl = voice(growl_m, curve(growl_m, (0, 95), (1, 140)), VOWEL_A, breath=0.5, rough=0.7) * env(growl_m, 0.05, 0.6)
+    air = band(noise(m), 1500, 5000) * env(m, 0.2, 1.0) * 0.18
+    x = at(lowp(growl, 2200) * 0.7, 0.0, total) + at(whistle * 0.55 + air, 0.2, total)
+    for k in range(3):
+        gm = n(0.22)
+        grunt = voice(gm, curve(gm, (0, 120), (1, 90)), VOWEL_U, breath=0.6, rough=0.8) * env(gm, 0.01, 2.0)
+        x += at(lowp(grunt, 1800) * 0.6, 2.35 + k * 0.3, total)
+    return reverb(x, 1.8, 0.4)
+
+
+def thrall_voice():
+    """A Thrall walking: the rasp of its breath through the skull, the board knocking, a low murmur."""
+    total = 1.4
+    x = at(skull_breath(0.7, 300, 900) * env(n(0.7), 0.3, 1.0) * 0.5, 0.0, total)
+    x += at(bone_knock(900) * 0.5, 0.55, total) + at(bone_knock(1100) * 0.35, 0.7, total)
+    mm = n(0.5)
+    x += at(lowp(voice(mm, curve(mm, (0, 90), (1, 80)), VOWEL_U, breath=0.6, rough=0.6), 1200) * env(mm, 0.1, 1.5) * 0.35, 0.8, total)
+    return reverb(x, 0.6, 0.2)
+
+
+def thrall_hurt():
+    """Struck: bone cracking on the board, a choked grunt through the skull."""
+    total = 0.7
+    gm = n(0.3)
+    grunt = lowp(voice(gm, curve(gm, (0, 140), (1, 100)), VOWEL_A, breath=0.6, rough=0.8), 1800) * env(gm, 0.01, 2.0)
+    return reverb(at(bone_knock(700) * 0.8, 0.0, total) + at(grunt * 0.6, 0.03, total) + at(skull_breath(0.25, 600, 1500) * env(n(0.25), 0.02, 2.0) * 0.3, 0.05, total), 0.4, 0.15)
+
+
+def thrall_death():
+    """It falls: the breath going out of the skull in a long rattle, the trophy board striking the ground
+    and clattering, the body slumping into moss."""
+    total = 2.2
+    x = at(skull_breath(1.0, 1200, 250, rising=False) * env(n(1.0), 0.05, 1.2) * 0.6, 0.0, total)
+    x += at(bone_knock(500) * 0.9, 0.75, total) + at(bone_knock(650) * 0.5, 0.92, total) + at(bone_knock(800) * 0.3, 1.02, total)
+    x += thud(n(total), 0.9, 0.8, 80) * 0.5
+    x += at(leaf_rush(0.6, 800, 4000, 0.05, 2.0) * 0.25, 0.95, total)
+    return reverb(x, 0.6, 0.2)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("thrall_inhale", 0.55), ("thrall_bugle", 0.85), ("thrall_voice", 0.5), ("thrall_hurt", 0.65), ("thrall_death", 0.75))})
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("boss_bells_venadora", 0.8), ("venadora_voice", 0.7), ("venadora_hurt", 0.65), ("venadora_death", 0.8), ("venadora_draw", 0.6),
     ("venadora_arrows", 0.75), ("venadora_snort", 0.65), ("venadora_charge", 0.8), ("venadora_tree", 0.85), ("venadora_snare", 0.6),

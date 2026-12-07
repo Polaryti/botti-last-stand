@@ -2527,6 +2527,32 @@ func _selvaria() -> void:
 		for z: Zombie in w.zombies.duplicate():
 			z.release()
 	await sync(935)
+	# A Trophy Thrall: the guest sees it throw its head back to bugle, and its trophy fall when it dies.
+	var thrall: Zombie = null
+	if host:
+		var spot := Vector3(base.x + 3.0, 0, base.z - 9.0)
+		spot.y = w.ground_at(spot)
+		w.spawn_zombie("trophy_thrall", spot)
+		thrall = w.zombies.back()
+		(thrall.mesenlla_mind as SelvaWildMind).cooldown = 99.0
+	await wait(2.0)
+	await sync(936)
+	for z: Zombie in w.zombies:
+		if z.type_id == "trophy_thrall" and z.is_alive():
+			thrall = z
+	ok(thrall != null, "both phones see the Trophy Thrall")
+	if host and thrall:
+		(thrall.mesenlla_mind as SelvaWildMind)._raise(thrall, pl)
+	await wait(0.5)
+	if not host and thrall:
+		ok(thrall._current_anim == "Bugle", "the guest sees it throw its head back to bugle")
+	await sync(937)
+	if host and thrall:
+		thrall.take_damage(thrall.hp + 1.0, Vector3.ZERO, 0.0, thrall.centre())
+	await wait(1.5)
+	var trophy := w.get_children().any(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).mesh == SelvaGear._meshes.get("thrall_trophy"))
+	ok(trophy, "its trophy falls from its head on this phone")
+	await sync(938)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

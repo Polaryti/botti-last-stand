@@ -1100,7 +1100,9 @@ func _spawn_roamer() -> void:
 		world.vael_sites.maintain_pressure(_pick_roamer(), target_population(), 0.0)
 		return
 	if not world.terrain.has_islands():
-		world.spawn_zombie(_pick_roamer())
+		var kind := _pick_roamer()
+		if world.spawn_zombie(kind) and kind == "trophy_thrall":
+			_thrall_band(world.zombies.back())
 		return
 	# Keep pressure near explorers and replenish the least populated outer island.
 	if world.storm_finale() or (world.count_living() >= 8 and randf() < 0.5):
@@ -1123,6 +1125,19 @@ func _spawn_roamer() -> void:
 		if world.grid.is_free(world.grid.to_cell(at)) and world.terrain.is_walkable(at.x, at.z) and not world.terrain.in_pool(at.x, at.z):
 			world.spawn_zombie(_pick_roamer(), at)
 			return
+
+
+## Trophy Thralls come in bands: one or two more beside the first.
+func _thrall_band(lead: Zombie) -> void:
+	var more := randi_range(SelvaWildMind.BAND.x, SelvaWildMind.BAND.y) - 1
+	for k in more:
+		for attempt in 8:
+			var a := randf() * TAU
+			var at := lead.position + Vector3(sin(a), 0, cos(a)) * randf_range(1.5, SelvaWildMind.BAND_SPREAD)
+			at.y = world.ground_at(at)
+			if world.grid.is_free(world.grid.to_cell(at)):
+				world.spawn_zombie("trophy_thrall", at)
+				break
 
 
 ## The Mists end only when the Veil Regent falls, and Mesenlla only when the Great Revenant Elemental does.

@@ -94,6 +94,14 @@ Venadora's huntsman: tall, in a mantle of pelts, carrying the great hunting horn
   - a horn blast in a cone that throws players back.
 - **Killing him** silences the extra Stampedes and lengthens the time each lodge stays lit.
 
+### Selvaria's roamers (DEC-024, chosen by Mario 7 Dec)
+
+The creatures that roam the night on their own, in place of the plain undead.
+- **Trophy Thrall** (the common one): hunters Venadora took as trophies, a deer's skull nailed to a trophy board for a head. They walk in bands of two or three. One that sees you from a distance bugles, and the others within earshot run to where it saw you. A blow in its tell chokes the call.
+- **Bristle Sow and Tusklings:** a great sow with three or four piglets. The piglets root through thickets, tearing up cover for a while, and nip. Hurt or kill a piglet and the sow charges whoever did it.
+- **Bloodtick:** ticks on the trunks drop onto whoever passes under. Latched, one drains slowly and leaves a scent trail the dead follow even into a thicket. A friend's blow or the lit lodge's hearth gets it off.
+- **The White Hart:** Venadora's sacred stag, which roams and bolts and never attacks. Killed, it drops something rare, and its killer becomes the quarry at once.
+
 ## Ascendant profession: Adorer of Venadora
 
 The Ascendant's first ally-support profession. It is earned by winning a night on Selvaria as the Ascendant, as with the Adorer of Al'quimelea (`Game.earn_spec`, `Game.spec_earn_text`; Mario, 4 Dec).
@@ -220,6 +228,15 @@ Still to do for the lodges: a lit hearth worth the name (the column of light is 
 - **Tests:** features `_venadora` (each move, the trunk, the call broken and blown, the light flushing her, the flight caught, the full run from the Ruined Tower, the heal once, dawn); the LAN mode checks both phones see her, a blown call marks the guest, and a guest's blow breaks the call with credit.
 
 Still for later steps: bots that follow her trail and break her call (step 9); her place in the Codex and the atlas (step 8).
+
+**Step 6b, Selvaria's roamers (DEC-024): the Trophy Thrall done (7 Dec 2026).** On the `normal_b` body, dressed by `SelvaGear.thrall`: a moss hood over the head, its face a dark hollow; nailed over it a trophy board with a deer's skull, antlers spreading, glints in the sockets and the hunt's red mark; hunting leathers gone green, a baldric and three broken arrows in its back; a skinning knife.
+- **Roaming:** from the start, the only roamer until the Glowcaps join at 0:30 (weight 3, pool 18), in bands of two or three (`Director._thrall_band`).
+- **The bugle** (`SelvaWildMind`, a new mind for all four roamers): one that sees you from further than 6 m throws its head back (body pose "Bugle", 1.1 s, `thrall_inhale`) and bugles (`thrall_bugle`): every other Thrall within 45 m runs to where it saw you. At most every 20 s each, and none calls within 8 s of another's call nearby. A blow or stun in the tell chokes it. Close in, it fights with its knife like any of the dead.
+- **Death:** moss torn from it; the body falls; the trophy tumbles off its head and lies on its back in the leaves, antlers spread, for 10 s (`SelvaGear._drop_trophy`).
+- **Sounds:** `thrall_inhale`, `_bugle`, `_voice`, `_hurt`, `_death`, at the end of the lists. Icon `trophy_thrall`. `Net.PROTOCOL` 88 (new pose "Bugle").
+- **Tests:** features `_trophy_thralls` (only roamer at the start, band, too close, the call and who hears it, the hush, the choke, the trophy at rest); the LAN mode checks the guest sees the bugle pose and the trophy fall.
+
+Next in 6b: the Bristle Sow and Tusklings, the Bloodtick and the White Hart.
 
 Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
 

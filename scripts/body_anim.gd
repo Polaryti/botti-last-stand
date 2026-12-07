@@ -10,6 +10,9 @@ const GUARD_L := [Vector3(0.35, -0.9, 0.1), Vector3(0.12, -0.75, 0.6)]
 const ALONG := Vector3(0.0, 0.0, -1.5)
 const HALF_ALONG := Vector3(0.0, 0.0, -0.8)
 
+const BUGLE_BACK := {"r": [Vector3(-0.75, -0.35, -0.55), Vector3(-0.6, -0.45, -0.65)], "l": [Vector3(0.75, -0.35, -0.55), Vector3(0.6, -0.45, -0.65)], "chest": Vector3(-0.7, 0.0, 0.0), "drop": 0.08}
+const BUGLE_CALL := {"r": [Vector3(-0.85, -0.15, -0.5), Vector3(-0.75, -0.2, -0.65)], "l": [Vector3(0.85, -0.15, -0.5), Vector3(0.75, -0.2, -0.65)], "chest": Vector3(-0.9, 0.0, 0.0), "drop": 0.14}
+
 ## name -> [length, [time, pose], ...]. A pose has "r" and "l" for the arms (upper, fore), "leg_r",
 ## "chest" (pitch, yaw, roll), "wrist" (the right hand's turn) and "drop" (how far the hips sink).
 const POSES := {
@@ -96,6 +99,13 @@ const POSES := {
 		[0.3, HORN_UP],
 		[0.95, HORN_BLOWN],
 		[1.2, {}]],
+	# A Trophy Thrall's bugle: the head (its trophy skull) thrown back, the chest arched, the arms flung
+	# down and back, held while it fills its lungs and calls.
+	"Bugle": [1.1,
+		[0.0, {}],
+		[0.3, BUGLE_BACK],
+		[0.95, BUGLE_CALL],
+		[1.1, BUGLE_CALL]],
 	# Both arms raised high, calling something up out of the ground.
 	"Raise": [1.2,
 		[0.0, {}],

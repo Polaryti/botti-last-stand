@@ -3132,6 +3132,7 @@ func _selva_hunt(isle: World) -> void:
 	await _selva_hunted(isle)
 	await _selva_master(isle)
 	await _venadora(isle)
+	await _trophy_thralls(isle)
 
 
 ## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn
@@ -3142,7 +3143,7 @@ func _venadora(isle: World) -> void:
 	var def: Dictionary = ZombieDefs.ALL["venadora"]
 	check(def.get("god_boss", false) and Icons.exists("venadora") and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("venadora", 0) == 1
 		and Director.BOSS_CARDS.has(VenaMind.ID) and not ZombieDefs.roams("venadora", 9000.0, "selvaria"), "Venadora is Selvaria's god, with her icon and her card")
-	check(Sfx.NAMES.has("boss_bells_venadora") and Net.SOUNDS[-1] == "boss_bells_venadora" and ["venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n)),
+	check(Sfx.NAMES.has("boss_bells_venadora") and Net.SOUNDS.find("boss_bells_venadora") == Net.SOUNDS.find("venadora_heal") + 1 and Net.SOUNDS.find("venadora_voice") == Net.SOUNDS.find("master_arrives") + 1 and ["venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n)),
 		"her bells and voice and every move are heard, added at the end of the sounds")
 	check(isle.heart_oak_at != Vector3.INF and Vector2(isle.heart_oak_at.x, isle.heart_oak_at.z).length() < 10.0, "the map knows where the Heart Oak stands")
 	for z: Zombie in isle.zombies.duplicate():
@@ -3315,6 +3316,100 @@ func _venadora(isle: World) -> void:
 	dir._mist_boss_defeated = false
 	dir.elapsed = 0.0
 	isle.selva_hunt.quarry = 0
+
+
+## The Trophy Thralls (DEC-024): Selvaria's common roamers, in bands; one that sees you from a distance
+## bugles, and the others within reach run to where it saw you; a blow in its tell chokes the call; a
+## fallen Thrall's trophy falls from its head and lies on the ground.
+func _trophy_thralls(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["trophy_thrall"]
+	check(Icons.exists("trophy_thrall") and def["maps"] == ["selvaria"] and ZombieDefs.roams("trophy_thrall", 0.0, "selvaria") and Game.zombie_pool_plan().get("trophy_thrall", 0) >= 12
+		and not ZombieDefs.roams("trophy_thrall", 600.0, "fontanova"), "Trophy Thralls roam Selvaria from the start, and nowhere else")
+	var picks := {}
+	for k in 400:
+		var id := ZombieDefs.pick_roamer(10.0, "selvaria")
+		picks[id] = int(picks.get(id, 0)) + 1
+	check(picks.keys() == ["trophy_thrall"], "at the start they are all that roam (%s)" % str(picks))
+	check(Net.ANIMS.has("Bugle") and BodyAnim.POSES.has("Bugle") and Net.ANIMS.size() <= 63, "its bugle is a pose every phone is sent")
+	check(["thrall_inhale", "thrall_bugle", "thrall_voice", "thrall_hurt", "thrall_death"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("thrall_inhale") == Net.SOUNDS.find("boss_bells_venadora") + 1, "its breath, bugle and voice are heard, added after the older sounds")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var you := isle.player
+	you.dead = false
+	var at := Vector3(0, 0, 20)
+	at.y = isle.ground_at(at)
+	you.global_position = at + Vector3(0, 0, 14)
+	# A band.
+	isle.spawn_zombie("trophy_thrall", at)
+	var a: Zombie = isle.zombies.back()
+	isle.director._thrall_band(a)
+	var band := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "trophy_thrall" and z.is_alive())
+	check(band.size() >= SelvaWildMind.BAND.x and band.size() <= SelvaWildMind.BAND.y and band.all(func(z: Zombie) -> bool: return z.position.distance_to(a.position) <= SelvaWildMind.BAND_SPREAD + 0.1),
+		"they come in a band of %d" % band.size())
+	for z: Zombie in band:
+		if z != a:
+			z.release()
+	# One within reach of its call, one beyond it.
+	var near_at := at + Vector3(-25, 0, -10)
+	near_at.y = isle.ground_at(near_at)
+	isle.spawn_zombie("trophy_thrall", near_at)
+	var b: Zombie = isle.zombies.back()
+	var far_at := at + Vector3(0, 0, -(SelvaWildMind.BUGLE_REACH + 10.0))
+	far_at.y = isle.ground_at(far_at)
+	isle.spawn_zombie("trophy_thrall", far_at)
+	var c: Zombie = isle.zombies.back()
+	for z: Zombie in [b, c]:
+		z.state = Zombie.State.ROAM
+		z._clear_goal()
+	var ma := a.mesenlla_mind as SelvaWildMind
+	var mb := b.mesenlla_mind as SelvaWildMind
+	ma.cooldown = 0.0
+	mb.cooldown = 0.0
+	# Too close, it just fights.
+	you.global_position = at + Vector3(0, 0, SelvaWildMind.BUGLE_NEAR - 2.0)
+	a._sees = true
+	check(not ma.tick(a, you, you.global_position - a.position, SelvaWildMind.BUGLE_NEAR - 2.0, 0.05) and ma.phase == "", "close in, it fights instead of calling")
+	# Seen from a distance: it calls.
+	you.global_position = at + Vector3(0, 0, 14)
+	check(ma.tick(a, you, you.global_position - a.position, 14.0, 0.05) and ma.phase == "bugle" and a._current_anim == "Bugle", "seeing you from a distance, it throws its head back to bugle")
+	b._sees = true
+	check(not mb.tick(b, you, you.global_position - b.position, 30.0, 0.05) or mb.phase != "bugle", "another nearby does not call over it")
+	var seen := you.global_position
+	you.global_position = at + Vector3(10, 0, 30) # (gone from there by the time it calls)
+	for k in int(SelvaWildMind.BUGLE_TELL / 0.05) + 2:
+		ma.tick(a, you, you.global_position - a.position, 14.0, 0.05)
+	check(ma.phase == "" and b.state == Zombie.State.CHASE and b._last_seen.distance_to(seen) < 0.5, "its bugle sends the others within reach running to where it saw you")
+	check(c.state != Zombie.State.CHASE, "one beyond its reach does not hear it")
+	check(SelvaWildMind.hushed(b), "and the others hold their calls a while")
+	# A blow in its tell chokes the call.
+	b.state = Zombie.State.ROAM
+	b._clear_goal()
+	ma._bugled_at = -99.0
+	mb._bugled_at = -99.0
+	ma.cooldown = 0.0
+	you.global_position = seen
+	ma.tick(a, you, you.global_position - a.position, 14.0, 0.05)
+	a.take_damage(5.0, Vector3.ZERO, 0.0, a.centre())
+	for k in int(SelvaWildMind.BUGLE_TELL / 0.05) + 2:
+		ma.tick(a, you, you.global_position - a.position, 14.0, 0.05)
+	check(ma.phase == "" and b.state != Zombie.State.CHASE and ma.cooldown > 1.0, "a blow in its tell chokes the call, and nobody comes")
+	# Killed: its trophy falls from its head and lies on the ground.
+	var pieces := isle.get_children().size()
+	a.take_damage(a.hp + 1.0, Vector3.ZERO, 0.0, a.centre())
+	var trophy: MeshInstance3D = null
+	for n: Node in isle.get_children():
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh == SelvaGear._meshes.get("thrall_trophy"):
+			trophy = n
+	check(trophy != null and isle.get_children().size() > pieces, "killed, its trophy falls from its head")
+	await get_tree().create_timer(1.0).timeout
+	if trophy:
+		var middle := trophy.global_transform * SelvaGear.TROPHY_MIDDLE
+		check(absf(middle.y - isle.ground_at(middle)) < 0.4 and (trophy.global_basis * Vector3.BACK).normalized().y > 0.8, "and comes to rest on its back on the ground, the skull looking up")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
 
 
 func _hp_reset(v: Zombie, mind: VenaMind) -> void:

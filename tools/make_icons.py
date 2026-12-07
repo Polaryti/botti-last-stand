@@ -1109,6 +1109,27 @@ def venadora():
     return braids + antlers + hair + face + mask + eyes + mouth + torc
 PLAIN.append(venadora)
 
+def trophy_thrall():
+    # A Trophy Thrall: a shield-shaped trophy board of dark wood, nailed at its corners, and on it a deer's
+    # skull, its long face pointing down, two green glints deep in the sockets, the hunt's red mark on the
+    # brow, the antlers spreading wide above; moss hanging from the board's foot.
+    board = f'<path d="M24 34 C24 26 76 26 76 34 L76 66 C76 80 62 90 50 96 C38 90 24 80 24 66 Z" fill="{grad("#6a4a2c", "#2e1e10")}" stroke="#1a1410" stroke-width="2.6"/>'
+    nails = "".join(ell("#7a7a80", x, y, 2.2, 2.2, 0, 1) for x, y in ((30, 34), (70, 34), (31, 70), (69, 70)))
+    moss = "".join(ell("#4e6a34", 38 + k * 8, 88 - abs(k - 1.5) * 3, 4.5, 3, 0, 1.2) for k in range(4))
+    antlers = ""
+    for sx in (-1, 1):
+        beam = f"M{50 + sx * 8} 34 C{50 + sx * 18} 26 {50 + sx * 30} 18 {50 + sx * 40} 4"
+        antlers += curve("#efe8d4", 4.4, beam, ink=True)
+        for (x0, y0, x1, y1) in ((50 + sx * 16, 28, 50 + sx * 12, 12), (50 + sx * 27, 20, 50 + sx * 26, 4), (50 + sx * 35, 11, 50 + sx * 44, 14)):
+            antlers += curve("#efe8d4", 3.0, f"M{x0} {y0} L{x1} {y1}", ink=True)
+    skull = f'<path d="M36 40 C36 30 64 30 64 40 C64 48 58 52 56 58 L54 82 C53 87 47 87 46 82 L44 58 C42 52 36 48 36 40 Z" fill="{grad("#fbf6e6", "#bdb39a")}" stroke="#1a1410" stroke-width="2.4"/>'
+    sockets = ell("#14100c", 42, 45, 4.4, 3.4, -15, 0) + ell("#14100c", 58, 45, 4.4, 3.4, 15, 0)
+    glints = ell("#dcff9a", 42.5, 45, 2.0, 1.4, 0, 0) + ell("#dcff9a", 57.5, 45, 2.0, 1.4, 0, 0)
+    mark = rect("#8c3220", 43, 35, 14, 3.4, 1, 0)
+    nose = ell("#2a221a", 48, 82, 1.4, 1.2, 0, 0) + ell("#2a221a", 52, 82, 1.4, 1.2, 0, 0)
+    return board + nails + moss + antlers + skull + sockets + glints + mark + nose
+PLAIN.append(trophy_thrall)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

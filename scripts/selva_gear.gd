@@ -12,7 +12,13 @@ extends RefCounted
 ##                 braided grey beard; a mantle of pelts in layers down to his calves; a leather jerkin
 ##                 under a baldric, three spare boar spears across his back; bolas at his belt; a boar
 ##                 spear in his right hand and the great hunting horn, bound in bronze, in his left.
+##   trophy_thrall a hunter Venadora took as a trophy (on "normal_b"): a hood of moss over the head, its
+##                 face a dark hollow, and nailed over it a trophy board with a deer's skull mounted on it,
+##                 antlers spreading, two glints deep in the sockets; old hunting leathers gone green, a
+##                 baldric, three broken arrows still in its back; moss-wrapped arms; a skinning knife with
+##                 an antler grip in its right hand.
 ## When one falls, the glints go out and what it held drops from its hands and bounces (drop_on_death).
+## A Thrall's trophy falls from its head too, and there is nothing under the moss.
 ## A Beater's mask stays on: nobody sees what is under it.
 
 const WICKER := Color(0.66, 0.52, 0.3)
@@ -40,9 +46,19 @@ const BRONZE := Color(0.7, 0.5, 0.24)
 const IRON := Color(0.42, 0.42, 0.44)
 const BEARD := Color(0.6, 0.58, 0.54)
 
-const GEARED := ["selva_beater", "selva_master"]
+const MOSS := Color(0.3, 0.4, 0.22)
+const MOSS_DARK := Color(0.16, 0.22, 0.12)
+const BOARD := Color(0.36, 0.24, 0.14)
+const BOARD_DARK := Color(0.2, 0.13, 0.07)
+const SKULL := Color(0.88, 0.85, 0.74)
+const SKULL_DARK := Color(0.56, 0.52, 0.42)
+
+const TROPHY_MIDDLE := Vector3(0, 0.5, 0.47) # the trophy board's middle, in its own measure (thrall)
+const TROPHY_STAYS := 10.0 # how long a fallen Thrall's trophy lies on the ground
+
+const GEARED := ["selva_beater", "selva_master", "trophy_thrall"]
 ## Pieces that come off when it falls (drop_on_death): what it held drops from its hands.
-const DROPS := {"handslot.r": "rattle", "handslot.l": "clapper"}
+const DROPS := {"handslot.r": "rattle", "handslot.l": "clapper", "head:skull": "skull"}
 
 static var _meshes := {}
 
@@ -59,6 +75,7 @@ static func gear_for(model: String) -> Dictionary:
 	match model:
 		"selva_beater": return beater()
 		"selva_master": return master()
+		"trophy_thrall": return thrall()
 	return {}
 
 
@@ -320,6 +337,113 @@ static func _rattle(l: LowPoly) -> void:
 		l.prism(Vector3(0, 0.27, 0), Vector3(sin(a) * 0.05, 0.12, cos(a) * 0.05), 0.01, 0.006, 3, HIDE)
 
 
+static func thrall() -> Dictionary:
+	return {
+		"head": _mesh("thrall_hood", func(l: LowPoly) -> void:
+			# A hood of moss over the whole head, ragged strands hanging from it; its face a dark hollow.
+			l.ovoid(Vector3(0, 0.46, -0.04), Vector3(0.56, 0.6, 0.56), MOSS, MOSS_DARK, 6, 14)
+			l.ovoid(Vector3(0, 0.4, 0.3), Vector3(0.4, 0.42, 0.26), Color(0.03, 0.03, 0.025), Color(0.02, 0.02, 0.02), 4, 12)
+			for k in 11:
+				var a := PI * 0.35 + k * (PI * 1.3 / 10.0)
+				var top := Vector3(sin(a) * 0.5, 0.0 + (k % 3) * 0.05, cos(a) * 0.5)
+				l.prism(top, top + Vector3(sin(a) * 0.08, -0.28 - (k % 4) * 0.07, cos(a) * 0.08), 0.06, 0.012, 4, MOSS.darkened(0.08 * (k % 3)))),
+		"head:skull": _mesh("thrall_trophy", func(l: LowPoly) -> void:
+			# The trophy board: a shield of dark wood with a bevelled rim, nailed over the face.
+			l.ovoid(Vector3(0, 0.5, 0.5), Vector3(0.33, 0.4, 0.045), BOARD, BOARD_DARK, 3, 14)
+			l.ovoid(Vector3(0, 0.5, 0.47), Vector3(0.37, 0.44, 0.035), BOARD_DARK, BOARD_DARK, 3, 14)
+			for spot: Vector3 in [Vector3(-0.24, 0.74, 0.54), Vector3(0.24, 0.74, 0.54), Vector3(-0.24, 0.27, 0.54), Vector3(0.24, 0.27, 0.54)]:
+				l.ovoid(spot, Vector3(0.03, 0.03, 0.02), IRON, IRON.darkened(0.4), 2, 5)
+			l.ovoid(Vector3(-0.25, 0.16, 0.5), Vector3(0.1, 0.07, 0.06), MOSS, MOSS_DARK, 2, 6) # moss on the rim
+			# The deer's skull mounted on it, its long face pointing down and out.
+			l.ovoid(Vector3(0, 0.64, 0.64), Vector3(0.21, 0.17, 0.17), SKULL, SKULL_DARK, 4, 10)
+			l.prism(Vector3(0, 0.58, 0.72), Vector3(0, 0.22, 0.96), 0.14, 0.06, 7, SKULL)
+			l.ovoid(Vector3(0, 0.2, 0.97), Vector3(0.065, 0.06, 0.05), SKULL, SKULL_DARK, 2, 6)
+			l.ovoid(Vector3(0, 0.2, 1.01), Vector3(0.04, 0.025, 0.02), Color(0.06, 0.05, 0.04), Color(0.04, 0.03, 0.02), 2, 5) # nostrils
+			l.turned_box(Vector3(0, 0.66, 0.79), Vector3(0.18, 0.05, 0.03), OCHRE_RED, Basis(Vector3.RIGHT, -0.5)) # the hunt's mark
+			for sx: float in [-1.0, 1.0]:
+				# Dark sockets, set to the sides as a deer's are; the cheekbones under them.
+				l.ovoid(Vector3(sx * 0.15, 0.56, 0.74), Vector3(0.06, 0.055, 0.04), Color(0.04, 0.035, 0.03), Color(0.03, 0.03, 0.02), 2, 6)
+				l.prism(Vector3(sx * 0.15, 0.48, 0.72), Vector3(sx * 0.07, 0.3, 0.9), 0.035, 0.02, 4, SKULL_DARK)
+				# The antlers: a beam from each burr, back and out and up, with tines forward off it.
+				var burr := Vector3(sx * 0.12, 0.76, 0.62)
+				var bend := Vector3(sx * 0.5, 1.18, 0.54)
+				var tip := Vector3(sx * 0.74, 1.66, 0.3)
+				l.ovoid(burr, Vector3(0.07, 0.05, 0.07), SKULL_DARK, SKULL_DARK.darkened(0.3), 2, 6)
+				l.prism(burr, bend, 0.07, 0.055, 6, SKULL)
+				l.prism(bend, tip, 0.055, 0.025, 6, SKULL)
+				l.prism(burr.lerp(bend, 0.3), burr.lerp(bend, 0.3) + Vector3(sx * 0.02, 0.16, 0.36), 0.045, 0.014, 5, SKULL)
+				l.prism(bend, bend + Vector3(sx * -0.05, 0.38, 0.24), 0.042, 0.014, 5, SKULL)
+				l.prism(bend.lerp(tip, 0.55), bend.lerp(tip, 0.55) + Vector3(sx * 0.15, 0.32, 0.08), 0.036, 0.012, 5, SKULL)
+				l.prism(tip, tip + Vector3(sx * 0.12, 0.1, -0.2), 0.025, 0.008, 4, SKULL)),
+		"head:glow": _mesh("thrall_eyes", func(l: LowPoly) -> void:
+			for sx: float in [-1.0, 1.0]:
+				l.ovoid(Vector3(sx * 0.155, 0.56, 0.77), Vector3(0.03, 0.025, 0.015), GLOW_EYE, GLOW_EYE, 2, 6)),
+		"chest": _mesh("thrall_chest", func(l: LowPoly) -> void:
+			# Hunting leathers gone green, a baldric across them, moss on the shoulders.
+			CultGear._band(l, 0.27, -0.52, Vector2(0.37, 0.32), Vector2(0.43, 0.37), LEATHER, LEATHER_DARK)
+			l.turned_box(Vector3(0, -0.12, 0.0), Vector3(0.1, 1.0, 0.78), LEATHER_DARK, Basis(Vector3.FORWARD, 0.65))
+			for sx: float in [-1.0, 1.0]:
+				l.ovoid(Vector3(sx * 0.3, 0.2, 0.0), Vector3(0.18, 0.1, 0.24), MOSS, MOSS_DARK, 3, 8)
+			l.ovoid(Vector3(0.1, -0.3, 0.34), Vector3(0.16, 0.12, 0.06), MOSS, MOSS_DARK, 2, 7)
+			# Three broken arrows still in its back, from the hunt that took it.
+			for spot: Array in [[Vector3(-0.14, 0.02, -0.34), Vector3(-0.1, 0.3, -0.42)], [Vector3(0.16, -0.18, -0.35), Vector3(0.14, 0.16, -0.46)], [Vector3(0.0, -0.34, -0.36), Vector3(-0.2, -0.04, -0.4)]]:
+				var at: Vector3 = spot[0]
+				var tip: Vector3 = at + spot[1]
+				l.prism(at, tip, 0.014, 0.012, 4, ASH)
+				for k in 3:
+					var a := TAU * k / 3.0
+					var off := Vector3(cos(a), 0, sin(a)) * 0.03
+					l.prism(tip - (tip - at).normalized() * 0.12 + off, tip + off * 1.4, 0.006, 0.02, 3, PELT_PALE)),
+		"upperarm.l": _mesh("thrall_sleeve_up", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.25, 0.12, 0.125, LEATHER, MOSS_DARK)),
+		"upperarm.r": _mesh("thrall_sleeve_up", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.25, 0.12, 0.125, LEATHER, MOSS_DARK)),
+		"lowerarm.l": _mesh("thrall_wrap_arm", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.2, 0.11, 0.115, MOSS, MOSS_DARK)),
+		"lowerarm.r": _mesh("thrall_wrap_arm", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.2, 0.11, 0.115, MOSS, MOSS_DARK)),
+		"hips": _mesh("thrall_hips", func(l: LowPoly) -> void:
+			# A belt with an empty sheath, and leather strips hanging under it.
+			CultGear._band(l, 0.08, -0.16, Vector2(0.45, 0.39), Vector2(0.5, 0.43), LEATHER, LEATHER_DARK)
+			CultGear._band(l, 0.08, 0.02, Vector2(0.465, 0.405), Vector2(0.465, 0.405), HIDE, HIDE.darkened(0.2))
+			l.turned_box(Vector3(0.4, -0.12, 0.2), Vector3(0.06, 0.32, 0.1), LEATHER_DARK, Basis(Vector3.FORWARD, 0.25))
+			for k in 7:
+				var a := -1.4 + k * 0.47
+				var at := Vector3(sin(a) * 0.48, -0.12, cos(a) * 0.42)
+				l.turned_box(at + Vector3(0, -0.14, 0), Vector3(0.1, 0.3, 0.02), LEATHER.darkened(0.05 * (k % 3)), Basis(Vector3.UP, a))),
+		"upperleg.l": _mesh("thrall_leg_l", func(l: LowPoly) -> void: CultGear._leg_panels(l, 1.0, LEATHER, LEATHER_DARK, 0.24, 0.27)),
+		"upperleg.r": _mesh("thrall_leg_r", func(l: LowPoly) -> void: CultGear._leg_panels(l, -1.0, LEATHER, LEATHER_DARK, 0.24, 0.27)),
+		"lowerleg.l": _mesh("thrall_shin", func(l: LowPoly) -> void: _shin(l)),
+		"lowerleg.r": _mesh("thrall_shin", func(l: LowPoly) -> void: _shin(l)),
+		"handslot.r": _mesh("thrall_knife", func(l: LowPoly) -> void:
+			# A skinning knife, upright along +Y as the hand holds it: a curved antler grip, a brass collar,
+			# a broad blade sweeping up to a point.
+			l.prism(Vector3(0, -0.08, 0), Vector3(0.01, 0.1, 0.0), 0.028, 0.024, 6, SKULL_DARK)
+			l.prism(Vector3(0, 0.1, 0), Vector3(0, 0.13, 0), 0.034, 0.034, 6, BRONZE)
+			l.turned_box(Vector3(0, 0.24, 0.015), Vector3(0.012, 0.22, 0.075), IRON.lightened(0.2), Basis.IDENTITY)
+			l.turned_box(Vector3(0, 0.38, 0.03), Vector3(0.012, 0.1, 0.05), IRON.lightened(0.2), Basis(Vector3.RIGHT, 0.35))),
+	}
+
+
+## A Thrall's trophy falls from its head: it tumbles off forward and comes to rest on the ground on its
+## back, the board flat, the skull looking up, the antlers spread over the leaves; it lies there a while.
+static func _drop_trophy(z: Zombie, loose: MeshInstance3D, from: Transform3D) -> void:
+	var w := z.world
+	var size := from.basis.get_scale()
+	var ahead := Vector3(sin(z.rotation.y), 0, cos(z.rotation.y))
+	var spot := from.origin + ahead * 0.9 * size.y
+	spot.y = w.ground_at(spot)
+	var lie := (Basis(Vector3.UP, z.rotation.y + randf_range(-0.6, 0.6)) * Basis(Vector3.RIGHT, -PI * 0.5 + 0.12)).scaled(size)
+	# Its board's middle (TROPHY_MIDDLE in the trophy's own measure) comes to rest on the ground there.
+	var rest := Transform3D(lie, spot + Vector3.UP * 0.06 - lie * TROPHY_MIDDLE)
+	var high := from.interpolate_with(rest, 0.45)
+	high.origin.y = maxf(from.origin.y, rest.origin.y) + 0.35
+	var t := loose.create_tween()
+	t.tween_property(loose, "global_transform", high, 0.2).set_ease(Tween.EASE_OUT)
+	t.tween_property(loose, "global_transform", rest, 0.28).set_ease(Tween.EASE_IN)
+	t.tween_property(loose, "global_transform", rest.translated(Vector3.UP * 0.1), 0.1).set_ease(Tween.EASE_OUT)
+	t.tween_property(loose, "global_transform", rest, 0.12).set_ease(Tween.EASE_IN)
+	t.tween_interval(TROPHY_STAYS)
+	t.tween_property(loose, "scale", Vector3.ONE * 0.01, 0.6).set_ease(Tween.EASE_IN)
+	t.tween_callback(loose.queue_free)
+
+
 static func eyes(_model: String) -> Mesh:
 	return null
 
@@ -344,6 +468,9 @@ static func drop_on_death(z: Zombie, pieces: Array) -> void:
 		loose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(loose)
 		loose.global_transform = from
+		if kind == "skull":
+			_drop_trophy(z, loose, from)
+			continue
 		var ground := w.ground_at(from.origin)
 		var side := Vector3(-away.z, 0, away.x) * (0.5 if kind == "rattle" else -0.5)
 		var land := from.origin + away * (0.8 if kind == "rattle" else 0.5) + side
