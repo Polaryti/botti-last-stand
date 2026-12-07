@@ -151,6 +151,7 @@ var spider_trunks: Array[Dictionary] = [] # Fontanova: tree trunks a spider can 
 var thickets: Array[Vector3] = [] # Selvaria: undergrowth deep enough to hide in, (x, z, radius) (MapSelva)
 var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lodge, name, at} (MapSelva)
 var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs are set, facing the trail (MapSelva)
+var stampedes: Array[SelvaStampede] = [] # Selvaria: the Hunted running now, or about to (each leaves it as it ends)
 var forest_wood_spots: Array[Vector3] = []
 var near_wood_spots: Array[Vector3] = []
 var field_wood_spots: Array[Vector3] = []
@@ -551,11 +552,33 @@ func ground_shunned(p: Vector3) -> bool:
 	for z: Vector3 in shunned:
 		if Vector2(p.x - z.x, p.z - z.y).length() <= z.z:
 			return true
+	if _stampede_at(p) != null:
+		return true
 	return storm_at(p) != null
+
+
+## The stampede whose lane `p` is in, while it is to be run or being run, or null.
+func _stampede_at(p: Vector3) -> SelvaStampede:
+	for s: SelvaStampede in stampedes:
+		if s.shuns(p):
+			return s
+	return null
+
+
+## A stampede of the Hunted along a -> b, on this phone, and from the host on every phone.
+func selva_stampede(a: Vector3, b: Vector3) -> SelvaStampede:
+	var s := SelvaStampede.run(self, a, b)
+	stampedes.append(s)
+	if Net.active() and Net.is_host():
+		Net.selva_stampede(a, b)
+	return s
 
 
 ## The nearest spot off shunned ground, going straight out from the middle of it.
 func off_shunned(p: Vector3) -> Vector3:
+	var lane := _stampede_at(p)
+	if lane:
+		return lane.out_of(p)
 	for z: Vector3 in shunned:
 		var out := Vector2(p.x - z.x, p.z - z.y)
 		if out.length() <= z.z:
@@ -2541,6 +2564,12 @@ func tick_stands(delta: float) -> void:
 ## An enemy of your choice, a little way in front of you.
 func sandbox_spawn(id: String) -> bool:
 	var ahead := -player.global_basis.z
+	if ZombieDefs.ALL[id].get("hazard", false):
+		# The Hunted are no body to bring in: a stampede runs across in front of you.
+		var across := ahead.cross(Vector3.UP).normalized()
+		var mid := player.global_position + ahead * 9.0
+		selva_stampede(mid - across * SelvaStampede.LENGTH * 0.4, mid + across * SelvaStampede.LENGTH * 0.4)
+		return true
 	var at := player.global_position + ahead * 9.0
 	var cell := grid.to_cell(at)
 	if not grid.is_free(cell):

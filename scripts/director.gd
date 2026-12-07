@@ -901,10 +901,29 @@ func set_snares() -> void:
 			_snares[i] = snare
 
 
+## The Hunted: a stampede runs across the forest near one of the party (the quarry first) every
+## STAMPEDE_EVERY seconds from STAMPEDE_FROM.
+const STAMPEDE_FROM := 150.0
+const STAMPEDE_EVERY := 150.0
+var _next_stampede := STAMPEDE_FROM
+func raise_stampede() -> SelvaStampede:
+	var living := world.players.filter(func(p: Target) -> bool: return not p.dead)
+	if living.is_empty():
+		return null
+	living.sort_custom(func(a: Target, b: Target) -> bool: return world.selva_hunt.pull(a) < world.selva_hunt.pull(b))
+	var lane := SelvaStampede.pick_lane(world, (living[0] as Target).global_position)
+	if lane.is_empty():
+		return null
+	return world.selva_stampede(lane[0], lane[1])
+
+
 func _tick_selvaria() -> void:
 	if _follows_host:
 		return
 	set_snares()
+	if elapsed >= _next_stampede:
+		_next_stampede = elapsed + STAMPEDE_EVERY
+		raise_stampede()
 	drives = drives.filter(func(d: SelvaMind.Drive) -> bool: return not d.done)
 	if elapsed >= _next_drive:
 		_next_drive = elapsed + DRIVE_EVERY

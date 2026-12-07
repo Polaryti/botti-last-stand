@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 84
+const PROTOCOL := 85
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -78,7 +78,9 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"beater_rattle", "beater_clatter", "beater_drive", "beater_hurt", "beater_death", "springbough_creak", "springbough_snap", "springbough_lash", "springbough_hurt", "springbough_death", "glowcap_shuffle", "glowcap_swell", "glowcap_puff", "glowcap_burst", "glowcap_hurt", "glowcap_death", "pipburst_tell", "pipburst_pop", "pipburst_hurt", "ovenback_tell", "ovenback_crash", "ovenback_hurt", "pepperwing_tell", "pepperwing_blast", "pepperwing_hurt",
 	"pelagros_arrive", "pelagros_charge", "pelagros_crash", "pelagros_fall", "feast_bless",
 	"alq_voice", "alq_roar", "alq_hurt", "alq_death", "alq_shatter", "alq_gather", "alq_nova", "alq_change", "alq_shard", "alq_lance", "boss_bells_alquimelea", "boss_bells_pelagros",
-	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour"]
+	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour",
+	# Selvaria's Hunted (added at the end: sounds travel by their place here).
+	"hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -2353,6 +2355,16 @@ func _selva_unhoist(why: String) -> void:
 
 ## Selvaria's hunt: who its quarry is (SelvaHunt), from the host, whenever it changes and now and then
 ## for a phone that has just joined.
+func selva_stampede(from: Vector3, to: Vector3) -> void:
+	_selva_stampede.rpc(from, to)
+
+
+@rpc("authority", "reliable")
+func _selva_stampede(from: Vector3, to: Vector3) -> void:
+	if world and is_instance_valid(world):
+		world.selva_stampede(from, to)
+
+
 func selva_hunt(quarry: int) -> void:
 	_selva_hunt.rpc(quarry)
 

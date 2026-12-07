@@ -1049,6 +1049,24 @@ def glowcap():
     return feet + mound + caps + spores
 PLAIN.append(glowcap)
 
+SPIRIT_C = ("#e8f6ff", "#7fb8d8")
+
+def selva_hunted():
+    # A stag of pale light at full gallop, antlers swept back, forelegs reaching and hind legs flung out
+    # behind, streaks of light trailing it.
+    g = f'<g transform="translate(0 14)">'
+    trail = "".join(line("#9fd0ee", 2.4, (x0, y), (x1, y)) for x0, x1, y in ((6, 20, 34), (2, 18, 42)))
+    legs = "".join(curve(SPIRIT_C[1], 3.4, d) for d in (
+        "M64 56 L74 64 L86 62", "M60 58 L66 68 L78 72",
+        "M38 58 L26 64 L14 64", "M34 57 L22 58 L10 54"))
+    body = f'<path d="M28 48 C32 38 54 36 68 40 C74 42 76 48 72 54 C62 60 44 62 32 58 C26 56 25 52 28 48 Z" fill="{grad(*SPIRIT_C)}" stroke="#1a2a36" stroke-width="2.6"/>'
+    neck = f'<path d="M62 42 C66 32 70 26 76 23 L82 27 C78 32 74 40 71 48 Z" fill="{SPIRIT_C[0]}" stroke="#1a2a36" stroke-width="2.4"/>'
+    head = f'<path d="M74 22 C78 17 85 17 89 20 L96 27 C93 29 88 28 84 27 C80 27 76 26 74 22 Z" fill="{SPIRIT_C[0]}" stroke="#1a2a36" stroke-width="2.4"/>'
+    antlers = (curve("#ffffff", 2.8, "M79 19 C72 9 62 3 50 2") + curve("#ffffff", 2.4, "M66 6 L66 -6")
+        + curve("#ffffff", 2.4, "M57 3 L54 -7"))
+    return g + trail + legs + body + neck + head + antlers + "</g>"
+PLAIN.append(selva_hunted)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

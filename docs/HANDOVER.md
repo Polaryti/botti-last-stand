@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 5 Dec 2026.
+**Updated:** 7 Dec 2026.
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 4 (DEC-022, DEC-023): the Glowcap (`9571b29`: spores light players and make enemies glow through leaves; `Player.spore_coat`, `Zombie.spore_glow`, `MistSeal.Style.SPORE`) and the Hunted (`SelvaStampede`, `Net.selva_stampede`, `Director.raise_stampede`). `Net.PROTOCOL` 85.
 - Selvaria step 3b (DEC-022): the Springbough, a snare creature on its own rig (`SelvaModels`), set at 11 trail sites by `Director.set_snares`. It hangs a player by an ankle (`Player.hoist`, status Hoisted, `MistSeal.Style.HOIST`/`LASH`); a friend's blow or its death cuts them down (`Net.selva_unhoist` for guests). Others see a hung player upside down (`Avatar.show_hoisted`, pose "Hang"): `Net.POSE_BYTES` 42, `Net.PROTOCOL` 83.
 - Selvaria step 3a (DEC-022): the Beaters (`SelvaGear`, `SelvaMind`, `Director.raise_drive`, `MistSeal.Style.DRIVE`, `tools/make_selvaria_audio.py`). Selvaria's pool is its own now (`Game.SELVA_POOLS`).
 - Selvaria step 2 (DEC-022): hiding in thickets, the lit lodge and Venadora's horn on the clock, and the quarry with personal and shared notices (`scripts/selva_hunt.gd`, `Net.selva_hunt`, `Net.PROTOCOL` 82). New LAN mode `selvaria` in `tools/run_checks.py` and the CI matrix.
@@ -18,7 +19,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: Selvaria step 4 (`docs/SELVARIA.md`): the Glowcap and the Hunted, to the DEC-012 checklist. Custom-rig creatures go in `SelvaModels` (hooked through `MesenllaModels`), minds in `SelvaMind` (`HUNT`), pools in `Game.SELVA_POOLS` (LL-030), sounds in `tools/make_selvaria_audio.py`, icons rendered alone. Load the map in a probe with `Game.night_map = "selvaria"` and `Game.mode = Game.Mode.NIGHT`; dawn never comes there until Venadora exists (`Director.requires_regent`). Until Selvaria has its own creatures it falls back to Fontanova's pool (`Game.zombie_pool_plan`).
+Next feature step: Selvaria step 5 (`docs/SELVARIA.md`): the Master of the Horn, a miniboss to the DEC-012 checklist. He arrives with the second horn; while he lives lodges stay lit for less time and every horn also sends a Stampede (`Director.raise_stampede`); his attacks are a thrown boar spear along a marked line, bolas rooting a player in a marked circle, and a horn blast in a cone. Custom rigs go in `SelvaModels` (hooked through `MesenllaModels`), minds in `SelvaMind` (`HUNT`), pools in `Game.SELVA_POOLS` (LL-030), sounds at the end of `Net.SOUNDS` (or raise `Net.PROTOCOL`), icons rendered alone. Load the map in a probe with `Game.night_map = "selvaria"` and `Game.mode = Game.Mode.NIGHT`; dawn never comes there until Venadora exists (`Director.requires_regent`). Until Selvaria has its own creatures it falls back to Fontanova's pool (`Game.zombie_pool_plan`).
 
 ## Files to inspect first
 
@@ -26,6 +27,8 @@ Next feature step: Selvaria step 4 (`docs/SELVARIA.md`): the Glowcap and the Hun
 
 ## Warnings
 
+- **Question for Mario, before tuning the night (step 9):** only Glowcaps roam Selvaria; Beater lines, snares and stampedes are sent by the night. The brief names no basic roaming hunter. Choose between the plain undead, a new basic Selvaria enemy, or Beaters roaming singly.
+- The Codex lists Selvaria's creatures under "Creatures of Fontanova" (`CodexPanel.enemy_group` puts every Archipelago enemy in group 6). Fix it with the Codex work in step 8.
 - On phones, still to see: the Springbough's hang from the hung player's own camera (a gentle roll, view over the trail), and a guest seen upside down on the host.
 
 - `maps/selvaria.tscn` is generated: change `tools/make_selvaria_map.py` and rerun it, never the scene.

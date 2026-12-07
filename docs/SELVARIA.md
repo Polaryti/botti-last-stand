@@ -194,6 +194,16 @@ Still to do for the lodges: a lit hearth worth the name (the column of light is 
 - **Sounds:** `glowcap_shuffle`, `_swell`, `_puff`, `_burst`, `_hurt`, `_death`. Icon: `glowcap`. `Net.PROTOCOL` 84 (sounds added mid-list).
 - **Tests:** features `_selva_glowcap`; the LAN mode bursts one by the guest and checks the guest's glow and a Beater's glow on both phones.
 
+**Step 4b, the Hunted: done (7 Dec 2026).** `SelvaStampede` (`scripts/selva_stampede.gd`), numbers there:
+- **The run:** the host picks a 96 m lane across walkable ground near the party (the quarry first), never through the lit lodge (`pick_lane`), and starts it on every phone (`Net.selva_stampede`); each phone runs its own herd from then. The night sends one every 150 s from 2:30 (`Director.raise_stampede`). The Master of the Horn and Venadora's Horn Call will send more.
+- **Tells, for 4 s:** a rising rumble with far hooves, a 7 m lane of pale light on the ground with pulses running the herd's way, birds bursting up along it (1.2 s), and "The ground shakes: a stampede!" for anyone within 45 m.
+- **The herd:** nine beasts of pale light on joints (`SelvaModels.beast`, `gallop`): a great stag leading, stags, hinds and boars, at 16 m/s, fading in and out at the lane's ends. It tramples each player once (25 damage, thrown aside; each phone its own player, the host its bots) and each of the dead once (120, credited to nobody; on the host). Bosses are spared.
+- **Bots** keep out of the lane from its first moment (`World.ground_shunned`, `off_shunned` sends them out sideways).
+- **Codex and Sandbox:** DEC-023. Sounds `hunted_rumble`, `_birds`, `_call`, `_gallop`, `_trample`, added at the end of the sound lists. Icon `selva_hunted`. `Net.PROTOCOL` 85 (a new network call).
+- **Tests:** features `_selva_hunted`; the LAN mode runs one across the guest (trampled on its own phone) and a Beater (felled on both).
+
+Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
+
 The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
 
 ## Build order on `dev`

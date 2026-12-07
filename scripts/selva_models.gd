@@ -263,6 +263,111 @@ static func _burst(z: Zombie, root: Node3D, t: float) -> void:
 		z.world.fx_gore(z.position + Vector3.UP * 0.6, GILL)
 
 
+# --- The Hunted: the spectral herd of the beasts Venadora has killed (SelvaStampede) ----------------
+
+const SPIRIT := Color(0.78, 0.93, 1.0)
+const SPIRIT_DEEP := Color(0.45, 0.72, 0.86)
+const SPIRIT_BRIGHT := Color(0.95, 1.0, 1.0)
+## Each kind: body length, shoulder height, and how many strides a second at the herd's pace.
+const BEASTS := {"great_stag": [1.9, 1.5, 2.1], "stag": [1.5, 1.2, 2.4], "hind": [1.35, 1.05, 2.6], "boar": [1.0, 0.7, 3.6]}
+## When each leg strikes in a stride (a rotary gallop: forelegs then hind, each pair a beat apart).
+const GALLOP := {"LegFL": 0.0, "LegFR": 0.12, "LegHL": 0.52, "LegHR": 0.64}
+
+
+## A beast of light (`kind` in BEASTS), on joints: Body, Neck, Head, and for each leg an upper and a lower
+## pivot (LegFL/Knee...). Every part shares `look`, so the herd fades as one.
+static func beast(kind: String, look: Material) -> Node3D:
+	var size: Array = BEASTS[kind]
+	var length: float = size[0]
+	var high: float = size[1]
+	var root := Node3D.new()
+	root.set_meta("beast", kind) # (its name may change: several of a kind run together)
+	var body := _pivot(root, "Body", Vector3(0, high - 0.05, 0))
+	var b := LowPoly.new()
+	if kind == "boar":
+		# A heavy wedge: high shoulders and a bristling crest, a short back sloping down to the rump.
+		b.ovoid(Vector3(0, 0, 0.1), Vector3(0.34, 0.34, length * 0.55), SPIRIT, SPIRIT_DEEP, 4, 10)
+		b.ovoid(Vector3(0, 0.12, 0.3), Vector3(0.3, 0.3, 0.32), SPIRIT_BRIGHT, SPIRIT, 3, 8)
+		for k in 6:
+			b.prism(Vector3(0, 0.36, 0.45 - k * 0.14), Vector3(0, 0.5 - k * 0.02, 0.4 - k * 0.14), 0.04, 0.0, 3, SPIRIT_BRIGHT)
+	else:
+		b.ovoid(Vector3(0, 0, 0), Vector3(length * 0.18, high * 0.2, length * 0.5), SPIRIT, SPIRIT_DEEP, 4, 10)
+		b.ovoid(Vector3(0, 0.05, length * 0.3), Vector3(length * 0.17, high * 0.21, length * 0.2), SPIRIT_BRIGHT, SPIRIT, 3, 8)
+		b.ovoid(Vector3(0, 0.05, -length * 0.42), Vector3(length * 0.07, high * 0.06, 0.08), SPIRIT_BRIGHT, SPIRIT, 2, 6) # the scut
+	_mesh(body, b).material_override = look
+	var neck := _pivot(body, "Neck", Vector3(0, 0.1 if kind == "boar" else high * 0.12, length * (0.5 if kind == "boar" else 0.42)))
+	var n := LowPoly.new()
+	var head_at := Vector3(0, 0.05, 0.22) if kind == "boar" else Vector3(0, high * 0.42, length * 0.2)
+	if kind != "boar":
+		n.prism(Vector3.ZERO, head_at, length * 0.1, length * 0.065, 7, SPIRIT)
+	_mesh(neck, n).material_override = look
+	var head := _pivot(neck, "Head", head_at)
+	var h := LowPoly.new()
+	if kind == "boar":
+		h.prism(Vector3(0, 0, 0), Vector3(0, -0.12, 0.42), 0.2, 0.09, 7, SPIRIT)
+		h.ovoid(Vector3(0, -0.13, 0.43), Vector3(0.09, 0.07, 0.04), SPIRIT_DEEP, SPIRIT_DEEP, 2, 6) # the snout
+		for sx in [-1.0, 1.0]:
+			h.prism(Vector3(sx * 0.08, -0.12, 0.34), Vector3(sx * 0.14, 0.0, 0.38), 0.025, 0.005, 4, SPIRIT_BRIGHT) # tusks
+			h.prism(Vector3(sx * 0.1, 0.12, 0.02), Vector3(sx * 0.16, 0.24, -0.04), 0.05, 0.01, 3, SPIRIT) # ears
+	else:
+		var muzzle := length * 0.24
+		h.ovoid(Vector3(0, 0, 0.02), Vector3(length * 0.07, length * 0.075, length * 0.09), SPIRIT_BRIGHT, SPIRIT, 3, 8)
+		h.prism(Vector3(0, -0.01, 0.04), Vector3(0, -0.06, muzzle), length * 0.06, length * 0.035, 6, SPIRIT)
+		for sx in [-1.0, 1.0]:
+			h.prism(Vector3(sx * length * 0.05, length * 0.06, -0.02), Vector3(sx * length * 0.13, length * 0.12, -0.08), 0.045, 0.01, 4, SPIRIT) # ears
+		if kind in ["stag", "great_stag"]:
+			# Antlers: a beam sweeping up and back from each side, tines off it.
+			var span := 1.0 if kind == "stag" else 1.5
+			for sx in [-1.0, 1.0]:
+				var base := Vector3(sx * length * 0.035, length * 0.07, 0.0)
+				var mid := base + Vector3(sx * 0.18, 0.3, -0.1) * span
+				var top := mid + Vector3(sx * 0.12, 0.32, -0.12) * span
+				h.prism(base, mid, 0.04 * span, 0.032 * span, 5, SPIRIT_BRIGHT)
+				h.prism(mid, top, 0.032 * span, 0.012, 5, SPIRIT_BRIGHT)
+				h.prism(base + (mid - base) * 0.3, base + (mid - base) * 0.3 + Vector3(sx * 0.02, 0.1, 0.18) * span, 0.025 * span, 0.008, 4, SPIRIT_BRIGHT)
+				h.prism(mid, mid + Vector3(sx * 0.02, 0.16, 0.16) * span, 0.022 * span, 0.006, 4, SPIRIT_BRIGHT)
+				h.prism(top + (mid - top) * 0.3, top + Vector3(sx * 0.16, 0.12, 0.04) * span, 0.018 * span, 0.005, 4, SPIRIT_BRIGHT)
+				if kind == "great_stag":
+					h.prism(top + (mid - top) * 0.55, top + Vector3(-sx * 0.04, 0.2, -0.02) * span, 0.018 * span, 0.005, 4, SPIRIT_BRIGHT)
+	_mesh(head, h).material_override = look
+	for leg_name: String in GALLOP:
+		var front := leg_name.begins_with("LegF")
+		var sx := -1.0 if leg_name.ends_with("L") else 1.0
+		var width := 0.17 if kind == "boar" else length * 0.11
+		var hip := _pivot(body, leg_name, Vector3(sx * width, -high * 0.08, (length * 0.32) * (1.0 if front else -1.0)))
+		var u := LowPoly.new()
+		var thick := 0.09 if kind == "boar" else length * 0.05
+		u.prism(Vector3.ZERO, Vector3(0, -(high - 0.05) * 0.52, 0), thick * (1.4 if not front else 1.1), thick * 0.8, 6, SPIRIT)
+		_mesh(hip, u).material_override = look
+		var knee := _pivot(hip, "Knee", Vector3(0, -(high - 0.05) * 0.52, 0))
+		var l := LowPoly.new()
+		l.prism(Vector3.ZERO, Vector3(0, -(high - 0.05) * 0.48, 0), thick * 0.7, thick * 0.5, 5, SPIRIT)
+		l.ovoid(Vector3(0, -(high - 0.05) * 0.48, 0.02), Vector3(thick * 0.6, thick * 0.4, thick * 0.8), SPIRIT_DEEP, SPIRIT_DEEP, 2, 5) # the hoof
+		_mesh(knee, l).material_override = look
+	return root
+
+
+## A beast `t` seconds into its gallop: legs reaching and folding, its back rocking, its head pumping.
+static func gallop(b: Node3D, t: float) -> void:
+	var kind: String = b.get_meta("beast")
+	var size: Array = BEASTS[kind]
+	var stride: float = size[2]
+	var body := b.get_node("Body") as Node3D
+	var cycle := t * stride
+	for leg_name: String in GALLOP:
+		var front := leg_name.begins_with("LegF")
+		var phase := TAU * (cycle + float(GALLOP[leg_name]))
+		var hip := body.get_node(leg_name) as Node3D
+		# Reaching forward, then sweeping back under the body; the lower leg folds on the way forward.
+		hip.rotation.x = -sin(phase) * (0.75 if front else 0.65)
+		(hip.get_node("Knee") as Node3D).rotation.x = (maxf(0.0, cos(phase)) * (1.1 if front else -0.9)) + (0.1 if front else -0.15)
+	var rock := sin(TAU * cycle)
+	body.rotation.x = rock * 0.1
+	body.position.y = float(size[1]) - 0.05 + absf(sin(TAU * cycle + 0.4)) * float(size[1]) * 0.1
+	var neck := body.get_node("Neck") as Node3D
+	neck.rotation.x = -rock * 0.18 + (0.25 if kind == "boar" else 0.0)
+
+
 ## How far it is sprung: 0 set flat, 1 upright, with the overshoot of green wood let go.
 static func _sprung(state: String, act: float, warning: bool, from_state: String) -> float:
 	match state:

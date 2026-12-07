@@ -3129,6 +3129,88 @@ func _selva_hunt(isle: World) -> void:
 	await _selva_beaters(isle)
 	await _selva_springbough(isle)
 	await _selva_glowcap(isle)
+	await _selva_hunted(isle)
+
+
+## The Hunted: a stampede runs a marked lane and tramples players and the dead alike; bots keep out of it.
+func _selva_hunted(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["selva_hunted"]
+	check(def.get("hazard", false) and Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and not ZombieDefs.roams("selva_hunted", 9000.0, "selvaria"),
+		"the Hunted are a hazard of Selvaria with an icon, never one of the night's roamers")
+	check(CodexPanel.enemy_note("selva_hunted") == "Cannot be killed" and CodexPanel.HIDDEN_HAZARD.begins_with("Live through"), "the Codex says they cannot be killed, and what it takes to learn of them")
+	check(["hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
+		"their rumble, birds, call, gallop and trample are heard")
+	check(Net.SOUNDS.slice(-5) == ["hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"], "their sounds were added at the end, where adding moves no other sound")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	you.spore_left = 0.0
+	# A lane is always on walkable ground, about its length, and never through the lit lodge.
+	var lodge: Vector3 = isle.selva_hunt.lit_lodge()["at"]
+	var lanes := 0
+	var bad := 0
+	for k in 40:
+		var near := lodge + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30))
+		var lane := SelvaStampede.pick_lane(isle, near)
+		if lane.is_empty():
+			continue
+		lanes += 1
+		var a: Vector3 = lane[0]
+		var b: Vector3 = lane[1]
+		var dir := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var along := clampf((lodge - a).dot(dir), 0.0, SelvaStampede.LENGTH)
+		var off := Vector2(a.x + dir.x * along - lodge.x, a.z + dir.z * along - lodge.z).length()
+		if not isle.terrain.is_walkable(a.x, a.z) or not isle.terrain.is_walkable(b.x, b.z) or absf(Vector2(b.x - a.x, b.z - a.z).length() - SelvaStampede.LENGTH) > 0.5 or off < SelvaHunt.LODGE_REACH + SelvaStampede.WIDTH:
+			bad += 1
+	check(lanes >= 10 and bad == 0, "lanes cross walkable ground and pass the lit lodge by (%d lanes, %d bad)" % [lanes, bad])
+	# One across you and a Beater; another of the party stands clear.
+	var at := Vector3(0, 0, 24)
+	at.y = isle.ground_at(at)
+	you.global_position = at
+	var a := at + Vector3(0, 0, -40)
+	var b := at + Vector3(0, 0, 40)
+	a.y = isle.ground_at(a)
+	b.y = isle.ground_at(b)
+	var b_at := at + Vector3(1.0, 0, 8.0)
+	b_at.y = isle.ground_at(b_at)
+	isle.spawn_zombie("selva_beater", b_at)
+	var beater: Zombie = isle.zombies.back()
+	beater.stun(60.0)
+	var s := isle.selva_stampede(a, b)
+	check(isle.stampedes.has(s) and isle.ground_shunned(at) and not isle.ground_shunned(at + Vector3(SelvaStampede.WIDTH + 3.0, 0, 0)),
+		"its lane is marked: shunned ground for bots from the first moment, and only the lane")
+	var out := isle.off_shunned(at)
+	check(not isle.ground_shunned(out) and out.distance_to(at) < SelvaStampede.WIDTH + 6.0, "a bot in it is sent the short way out, sideways")
+	var hp := you.hp
+	for k in int(SelvaStampede.WARN / 0.05) - 2:
+		s._process(0.05)
+	check(you.hp == hp and beater.is_alive(), "while the ground rumbles, nothing is hurt yet")
+	var after := hp
+	var hits := 0
+	for k in int(SelvaStampede.LENGTH / SelvaStampede.SPEED / 0.05) + 20:
+		s._process(0.05)
+		if you.hp < after:
+			hits += 1
+			after = you.hp
+	check(hits == 1 and you.hp < hp, "the herd tramples you, once, though all of it runs over you (%.0f taken)" % (hp - you.hp))
+	check(not beater.is_alive() and beater.last_hitter == -1, "and the dead in its way, credited to nobody")
+	for k in 40:
+		s._process(0.1)
+	await get_tree().process_frame
+	check(not is_instance_valid(s) and isle.stampedes.is_empty() and not isle.ground_shunned(at), "then it is gone, and its lane with it")
+	# The night sends them (the host), near the party.
+	isle.director.elapsed = SelvaStampede.WARN
+	isle.director._next_stampede = 0.0
+	isle.director._tick_selvaria()
+	check(isle.stampedes.size() == 1, "the night sends a stampede across the forest near the party")
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	await get_tree().process_frame
+	isle.director._next_stampede = Director.STAMPEDE_FROM
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
 
 
 ## The Glowcap: shuffles up, swells and bursts; its spores light whoever they coat, players and enemies.

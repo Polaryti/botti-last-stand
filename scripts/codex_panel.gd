@@ -101,6 +101,7 @@ static func enemy_group(id: String) -> int:
 	return 1
 
 const HIDDEN_ENEMY := "Kill one to learn about it."
+const HIDDEN_HAZARD := "Live through one to learn about it."
 ## A "from" this late means the night's clock never brings it: something else calls it up.
 const UNTIMED := 9000.0
 
@@ -108,6 +109,8 @@ const UNTIMED := 9000.0
 ## up by the night itself; anyone else's first hour is learned by killing one, like what it is.
 static func enemy_note(id: String) -> String:
 	var d: Dictionary = ZombieDefs.ALL[id]
+	if d.get("hazard", false):
+		return "Cannot be killed"
 	var note := "Health %d, %d XP" % [int(d["hp"]), int(d["xp"])]
 	var from: float = d.get("from", -1.0)
 	if d.get("mist_boss", false) or d.get("mesenlla_boss", false) or d.get("vael_boss", false) or d.get("god_boss", false):
@@ -149,8 +152,8 @@ func _enemies() -> void:
 			# A boss's words: as it comes, and as it falls.
 			words += "\nAs it comes: \u201c%s\u201d\nAs it falls: \u201c%s\u201d" % [d["first_words"], d.get("last_words", "")]
 		if not Game.has_killed(id):
-			# What it is, and what it does, are learned by killing one.
-			words = HIDDEN_ENEMY
+			# What it is, and what it does, are learned by killing one (a hazard: by living through one).
+			words = HIDDEN_HAZARD if d.get("hazard", false) else HIDDEN_ENEMY
 		_row(d["icon"], d.get("tint", Color(0.34, 0.34, 0.38)).darkened(0.1), d["name"], words, note)
 		_map_badge(d, d.get("maps", []).has("village"))
 

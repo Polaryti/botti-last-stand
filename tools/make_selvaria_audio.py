@@ -272,6 +272,89 @@ def glowcap_death():
     return reverb(x, 0.6, 0.18)
 
 
+# --- The Hunted: a spectral herd running through the trees -----------------------------------------
+
+def hoof(f=120.0, hard=1.0):
+    """One hoof striking earth: a dull thump with a little crack of turf."""
+    m = n(0.09)
+    tt = t_(m)
+    return (np.sin(2 * np.pi * f * tt) * np.exp(-tt * 45) + band(noise(m), 300, 2500) * np.exp(-tt * 70) * 0.5 * hard)
+
+
+def hunted_rumble():
+    """The ground starts to shake: a deep rumble building over four seconds, the patter of far hooves
+    rising through it, leaves shivering."""
+    total = 4.0
+    m = n(total)
+    tt = t_(m)
+    grow = (tt / total) ** 1.4
+    low = lowp(noise(m), 90) * 6.0 * grow
+    low += np.sin(2 * np.pi * 38 * tt) * 0.25 * grow
+    x = low
+    when = 1.0
+    while when < total - 0.1:
+        f = 90 + rng.random() * 50
+        x += at(hoof(f, 0.4) * 0.25 * (when / total) ** 2, when, total)
+        when += 0.06 + rng.random() * 0.08 * (1.2 - when / total)
+    x += band(noise(m), 2500, 7000) * 0.05 * grow * (0.6 + 0.4 * np.sin(2 * np.pi * 9 * tt))
+    return reverb(x, 1.2, 0.3)
+
+
+def hunted_birds():
+    """Birds burst up out of the trees: a clatter of wings and alarm cries."""
+    total = 2.2
+    x = np.zeros(n(total))
+    for k in range(14):
+        m = n(0.25)
+        flap = band(noise(m), 500, 3000) * (np.maximum(0.0, np.sin(2 * np.pi * (14 + rng.random() * 6) * t_(m))) ** 3) * env(m, 0.01, 1.2)
+        x += at(flap * 0.4, rng.random() * 0.9, total)
+    for k in range(6):
+        m = n(0.18)
+        f0 = 1800 + rng.random() * 900
+        cry = glide(f0, f0 * 0.75, m) * env(m, 0.01, 1.5) * 0.25
+        x += at(cry + glide(f0 * 2, f0 * 1.5, m) * env(m, 0.01, 1.5) * 0.08, 0.1 + rng.random() * 1.6, total)
+    return reverb(x, 0.9, 0.25)
+
+
+def hunted_call():
+    """A great stag's bellow, as if from far off and long ago: a hoarse roar, hollow, ringing away."""
+    total = 3.0
+    m = n(1.6)
+    tt = t_(m)
+    f = 110 * (1.0 + 0.25 * np.sin(np.pi * tt / 1.6))
+    phase = np.cumsum(f) / SR
+    roar = (np.sin(2 * np.pi * phase) + 0.6 * np.sin(4 * np.pi * phase) + 0.35 * np.sin(6 * np.pi * phase + 0.3))
+    roar = band(roar * (0.7 + 0.3 * band(noise(m), 60, 300) * 4.0), 90, 1800) * env(m, 0.15, 1.2)
+    breath = band(noise(m), 400, 2200) * env(m, 0.1, 1.5) * 0.3
+    return reverb(at(roar * 0.6 + breath, 0.0, total), 1.8, 0.45)
+
+
+def hunted_gallop():
+    """A herd at full gallop going by: hooves drumming in the rotary rhythm, many beasts out of step."""
+    total = 0.75
+    x = np.zeros(n(total))
+    for beast in range(5):
+        start = rng.random() * 0.12
+        for k, off in enumerate((0.0, 0.05, 0.19, 0.24)):
+            for stride in (0.0, 0.42):
+                when = start + stride + off
+                if when < total - 0.1:
+                    x += at(hoof(100 + rng.random() * 60) * (0.5 + 0.3 * rng.random()), when, total)
+    x += band(noise(n(total)), 1500, 6000) * env(n(total), 0.05, 1.0) * 0.06  # leaves and air
+    return reverb(x, 0.5, 0.15)
+
+
+def hunted_trample():
+    """Run down: a heavy blow, then hooves hammering over."""
+    total = 0.8
+    x = thud(n(total), 0.0, 0.5, 70) * 1.0
+    for k in range(6):
+        x += at(hoof(110 + 20 * k) * 0.6, 0.05 + k * 0.07, total)
+    return reverb(x, 0.5, 0.15)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("hunted_rumble", 0.75), ("hunted_birds", 0.65), ("hunted_call", 0.7), ("hunted_gallop", 0.5), ("hunted_trample", 0.8))})
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("glowcap_shuffle", 0.45), ("glowcap_swell", 0.42), ("glowcap_puff", 0.6), ("glowcap_burst", 0.85), ("glowcap_hurt", 0.6), ("glowcap_death", 0.7))})
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (

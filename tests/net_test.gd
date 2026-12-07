@@ -2393,6 +2393,40 @@ func _selvaria() -> void:
 	else:
 		ok(pl.spore_left > 0.0 and pl.is_lit(), "the guest is coated in the spores, and lit")
 	await sync(918)
+	# The Hunted: the host sends a stampede across the guest's spot; both phones see its lane, the guest
+	# is trampled on its own phone, and a Beater in its way falls.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	pl.spore_left = 0.0
+	pl.global_position = Vector3(base.x + (-14.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	pl.guard_left = 0.0
+	await wait(0.4)
+	await sync(919)
+	var hp_before := pl.hp
+	if host:
+		var guest_spot := Vector3(base.x + 2.0, w.ground_at(base), base.z)
+		var lane_a := guest_spot + Vector3(0, 0, -30)
+		var lane_b := guest_spot + Vector3(0, 0, 30)
+		lane_a.y = w.ground_at(lane_a)
+		lane_b.y = w.ground_at(lane_b)
+		w.spawn_zombie("selva_beater", guest_spot + Vector3(0.5, 0, 6.0))
+		(w.zombies.back() as Zombie).stun(20.0)
+		w.selva_stampede(lane_a, lane_b)
+	await wait(0.6)
+	await sync(920)
+	ok(w.stampedes.size() == 1, "both phones run the stampede")
+	if not host:
+		ok(w.ground_shunned(pl.global_position), "the guest stands in its marked lane")
+	await wait(SelvaStampede.WARN + 30.0 / SelvaStampede.SPEED + 1.5)
+	await sync(921)
+	var beater_down := not w.zombies.any(func(z: Zombie) -> bool: return z.type_id == "selva_beater" and z.is_alive())
+	ok(beater_down, "the Beater in its way is trampled, seen on this phone")
+	if host:
+		ok(pl.hp == hp_before, "the host, out of the lane, is untouched")
+	else:
+		ok(pl.hp < hp_before, "the guest is trampled on its own phone (%.0f -> %.0f)" % [hp_before, pl.hp])
+	await sync(922)
 	hunt.quarry = 0
 	w.director.set_process(true)
 
