@@ -1098,6 +1098,28 @@ def spear_braced():
     return reverb(x, 0.5, 0.15)
 
 
+def falls_roar():
+    """Selvaria's falls, looped (MapSelva "falls" plays it where the stream drops): the deep roar of the
+    water landing, the hiss of the sheet, and gurgles in the pool. Its end runs into its start."""
+    total = 6.0
+    m = n(total + 1.0)
+    roar = lowp(noise(m), 420) * 0.9 + band(noise(m), 600, 2400) * 0.35 + band(noise(m), 3000, 9000) * 0.12
+    slow = 0.85 + 0.15 * np.sin(2 * np.pi * 0.37 * t_(m)) * np.sin(2 * np.pi * 0.11 * t_(m) + 1.0)
+    x = roar * slow
+    for k in range(40):
+        g = n(0.08)
+        f = rng.uniform(250, 700)
+        blob = np.sin(2 * np.pi * np.cumsum(np.linspace(f, f * 1.6, g)) / SR) * env(g, 0.01, 2.5) * 0.15
+        x += at(blob, rng.uniform(0.0, total), total + 1.0)
+    # Crossfade the extra second back over the start, so the loop has no seam.
+    tail = x[n(total):n(total) + n(1.0)]
+    head = x[:n(1.0)]
+    fade = np.linspace(0.0, 1.0, len(head))
+    x = x[:n(total)].copy()
+    x[:len(head)] = head * fade + tail[:len(head)] * (1.0 - fade)
+    return x
+
+
 def chirp(f, length, rise=1.25):
     """One small bird's note: a quick upward sweep that falls away, with its own faint overtone."""
     m = n(length)
@@ -1127,7 +1149,7 @@ def dawn_selvaria():
 
 
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
-    ("spear_braced", 0.85), ("dawn_selvaria", 0.75),
+    ("spear_braced", 0.85), ("dawn_selvaria", 0.75), ("falls_roar", 0.55),
     ("trophy_take", 0.6), ("trophy_hang", 0.7), ("hall_open", 0.85), ("recurve_shot", 0.7), ("quarry_mark", 0.5), ("mantle_hide", 0.35))})
 
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (

@@ -366,9 +366,10 @@ title = "Lakeside Boathouse"
 
 [node name="RuinedTower" type="Node3D" parent="Lodges"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, -92)
-script = ExtResource("tower")
-radius = 3.8
-height = 13
+script = ExtResource("selva")
+kind = "ruined_tower"
+size = 13
+wide = 3.8
 
 [node name="TowerWall" type="Node3D" parent="Lodges"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -86)
@@ -418,6 +419,14 @@ script = ExtResource("selva")
 kind = "sanctuary"
 lodge = 2
 title = "Gorge Lodge"
+
+[node name="Falls" type="Node3D" parent="Lodges"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("selva")
+kind = "falls"
+wide = 3.2
+on_ground = false
+course = PackedVector3Array(82, 6, -10, 88, 2, -5)
 
 [node name="FallenTreeBridge" type="Node3D" parent="Lodges"]
 transform = Transform3D(0.79968, 0, -0.60042, 0, 1, 0, 0.60042, 0, 0.79968, 93, 0, -1)

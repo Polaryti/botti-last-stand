@@ -16,13 +16,18 @@ extends MapPiece
 ##     it (+Z) (Director.set_snares).
 ##   trophy_hall: the Trophy Hall's gate, in the gap in its wall, facing out (+Z) (SelvaHall).
 ##   lodge_antlers: a stag's antlered skull on its board, hung over a lodge's door, facing out (+Z).
+##   falls: where the stream drops into its gorge, from the first point of `course` (the lip) to the last
+##     (the foot), `wide` metres across: white water pouring down, a pool of foam at the foot, spray
+##     rising, and the roar of it.
+##   ruined_tower: an old round watchtower, `wide` metres round and `size` tall as it once stood: its
+##     top broken, ivy up its stones, fallen blocks at its foot.
 ##   flora: the whole island planted from its land (SelvaFlora.plant_island), `size` metres round the
 ##     middle. Place it last, after everything it has to grow round.
 
 const STREAM_DEPTH := 0.38 # how far the water stands above the stream bed
 const STREAM_BANK := 6.5 # how far the cut blends back into the land either side: gentle enough to climb out anywhere
 
-@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall", "lodge_antlers") var kind := "thicket":
+@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall", "lodge_antlers", "falls", "ruined_tower") var kind := "thicket":
 	set(v):
 		kind = v
 		refresh()
@@ -107,6 +112,11 @@ func build(b: MapBuilder) -> void:
 		"flora":
 			if not b.is_preview:
 				SelvaFlora.plant_island(b, size)
+		"ruined_tower":
+			_ruined_tower(b)
+		"falls":
+			if not b.is_preview:
+				_falls(b)
 		"lodge_antlers":
 			var trophy := MeshInstance3D.new()
 			trophy.mesh = SelvaGear.trophy_mesh()
@@ -117,6 +127,159 @@ func build(b: MapBuilder) -> void:
 				b.w.trophy_hall_gate = b.xf
 			else:
 				b.w.show_spot("place", "Trophy Hall gate", b.xf.origin)
+
+
+## The Ruined Tower: a squat core of mossy stone, its top broken into a ring of uneven wall stubs with a
+## gap, slits for windows, ivy climbing it and blocks fallen round its foot. Like any tower it stands
+## clear of the fog, and its top is a perch.
+func _ruined_tower(b: MapBuilder) -> void:
+	var radius := wide
+	var h := size
+	var stone := Color(0.42, 0.43, 0.4)
+	var ivy := Color(0.2, 0.34, 0.15)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5150
+	var l := b.mesh()
+	var core := h * 0.68
+	l.prism(Vector3.ZERO, Vector3.UP * core, radius, radius * 0.94, 10, stone.darkened(0.04))
+	l.prism(Vector3.UP * 0.0, Vector3.UP * 0.6, radius * 1.08, radius * 1.02, 10, stone.darkened(0.12)) # its footing
+	# The broken top: wall stubs round the rim, each its own height, two fallen away.
+	for k in 10:
+		if k == 3 or k == 4:
+			continue
+		var a := TAU * (k + 0.5) / 10.0
+		var tall := h * (0.08 + 0.32 * absf(sin(k * 1.9 + 0.7)))
+		var at := Vector3(cos(a) * radius * 0.86, core + tall * 0.5, sin(a) * radius * 0.86)
+		l.box(at, Vector3(2.0 * radius * sin(PI / 10.0) + 0.05, tall, 0.75), stone.darkened(r.randf_range(0.0, 0.1)), Vector3(0, -rad_to_deg(a) + 90.0, 0))
+	l.ovoid(Vector3.UP * (core + 0.1), Vector3(radius * 0.7, 0.4, radius * 0.7), stone.darkened(0.2), stone.darkened(0.35), 2, 9) # rubble in the top
+	# Slits for windows, at two heights.
+	for k in 4:
+		var a := TAU * k / 4.0 + 0.4
+		for y: float in [core * 0.4, core * 0.78]:
+			l.box(Vector3(cos(a) * (radius * 0.97), y, sin(a) * (radius * 0.97)), Vector3(0.22, 1.1, 0.3), Color(0.06, 0.06, 0.07), Vector3(0, -rad_to_deg(a) + 90.0, 0))
+	# Ivy, thick on the north side, and trailing.
+	for k in 16:
+		var a := r.randf_range(-PI, 0.4)
+		var y := r.randf_range(0.5, core * 0.95)
+		var at := Vector3(cos(a) * radius * 0.98, y, sin(a) * radius * 0.98)
+		l.ovoid(at, Vector3(0.9, 1.2, 0.9) * r.randf_range(0.6, 1.1), ivy.lightened(r.randf_range(0.0, 0.1)), ivy.darkened(0.3), 2, 7)
+		if k % 3 == 0:
+			l.prism(at, at + Vector3(0, -r.randf_range(1.0, 2.2), 0), 0.12, 0.04, 4, ivy)
+	# Blocks fallen from the top, lying round its foot.
+	for k in 9:
+		var a := r.randf_range(0.0, TAU)
+		var at := Vector3(cos(a), 0.25, sin(a)) * radius * r.randf_range(1.3, 2.4)
+		at.y = 0.25
+		l.box(at, Vector3(r.randf_range(0.6, 1.2), 0.5, r.randf_range(0.5, 0.9)), stone.darkened(r.randf_range(0.0, 0.15)), Vector3(r.randf_range(-12, 12), r.randf_range(0, 180), r.randf_range(-12, 12)))
+		if k % 2 == 0:
+			l.ovoid(at + Vector3.UP * 0.28, Vector3(0.4, 0.1, 0.35), Color(0.24, 0.38, 0.16), Color(0.16, 0.26, 0.1), 2, 6)
+	b.add(l).material_override = b.no_fog()
+	b.solid(Vector3.UP * core * 0.5, Vector3(radius * 1.6, core, radius * 1.6))
+	if not b.is_preview:
+		b.w.perches.append(b.xf * (Vector3.UP * (core + 0.6)))
+
+
+## The falls: a sheet of white water over the stream's own water down the drop, foam at the foot, spray
+## going up and the roar of it, heard from 45 m.
+func _falls(b: MapBuilder) -> void:
+	var points := _course(b.xf)
+	if points.size() < 2:
+		return
+	var lip := points[0]
+	var foot := points[points.size() - 1]
+	var down := Vector3(foot.x - lip.x, 0, foot.z - lip.z).normalized()
+	var side := down.cross(Vector3.UP) * (wide * 0.5 + 0.3)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const STEPS := 12
+	var rows: Array[Vector3] = []
+	for k in STEPS + 1:
+		var f := float(k) / STEPS
+		var at := lip.lerp(foot, f)
+		at.y = b.terrain.ground_height(at.x, at.z) + STREAM_DEPTH + 0.06
+		rows.append(at)
+	for k in STEPS:
+		var a := rows[k]
+		var c := rows[k + 1]
+		var corners := [[a + side, 0.0, float(k) / STEPS], [a - side, 1.0, float(k) / STEPS], [c + side, 0.0, float(k + 1) / STEPS], [c - side, 1.0, float(k + 1) / STEPS]]
+		for q: int in [0, 2, 1, 1, 2, 3]:
+			var v: Array = corners[q]
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(v[1], v[2]))
+			st.add_vertex(v[0])
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = st.commit()
+	var look := ShaderMaterial.new()
+	look.shader = load("res://assets/shaders/falls_foam.gdshader")
+	sheet.material_override = look
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.w.add_child(sheet)
+	# The pool of foam at the foot, a little past where the water lands.
+	var pool := rows[STEPS] + down * 1.2
+	var l := LowPoly.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = 9090
+	for k in 16:
+		var a := TAU * k / 16.0 + r.randf_range(-0.2, 0.2)
+		var at := pool + Vector3(cos(a) * r.randf_range(0.3, 2.0), 0.0, sin(a) * r.randf_range(0.3, 1.8))
+		l.ovoid(at, Vector3(r.randf_range(0.25, 0.55), 0.03, r.randf_range(0.2, 0.45)), Color(0.86, 0.92, 0.94), Color(0.72, 0.82, 0.86), 2, 9)
+	var froth := MeshInstance3D.new()
+	froth.mesh = l.commit()
+	var white := StandardMaterial3D.new()
+	white.vertex_color_use_as_albedo = true
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	white.albedo_color = Color(1, 1, 1, 0.55)
+	froth.material_override = white
+	froth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.w.add_child(froth)
+	# Spray going up from the foot.
+	if Game.quality > 0:
+		var spray := CPUParticles3D.new()
+		spray.amount = 18
+		spray.lifetime = 2.2
+		spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		spray.emission_sphere_radius = wide * 0.5
+		spray.direction = Vector3.UP
+		spray.spread = 35.0
+		spray.initial_velocity_min = 0.6
+		spray.initial_velocity_max = 1.4
+		spray.gravity = Vector3(0, 0.15, 0)
+		spray.scale_amount_min = 1.2
+		spray.scale_amount_max = 2.4
+		var puff := QuadMesh.new()
+		puff.size = Vector2(1.0, 1.0)
+		var mist := StandardMaterial3D.new()
+		mist.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mist.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mist.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mist.blend_mode = BaseMaterial3D.BLEND_MODE_ADD # (the glow sprite is dark under its alpha)
+		mist.albedo_texture = load("res://assets/sprites/glow.png")
+		mist.albedo_color = Color(0.7, 0.75, 0.8, 0.3)
+		mist.vertex_color_use_as_albedo = true
+		puff.material = mist
+		spray.mesh = puff
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0.0))
+		fade.add_point(0.25, Color(1, 1, 1, 1.0))
+		fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0.0))
+		spray.color_ramp = fade
+		b.w.add_child(spray)
+		spray.global_position = rows[STEPS] + Vector3.UP * 0.4
+	# The roar, heard from 45 m, louder the nearer.
+	var roar := AudioStreamPlayer3D.new()
+	var stream := load("res://assets/sounds/falls_roar.ogg") as AudioStreamOggVorbis
+	if stream:
+		stream = stream.duplicate() as AudioStreamOggVorbis
+		stream.loop = true
+		roar.stream = stream
+		roar.bus = "Sounds"
+		roar.unit_size = 8.0
+		roar.max_distance = 45.0
+		roar.volume_db = -4.0
+		roar.autoplay = true
+		b.w.add_child(roar)
+		roar.global_position = lip.lerp(foot, 0.6)
 
 
 ## A lodge's hearth: a ring of mossy stones round old ash and charred logs, an iron tripod over it.

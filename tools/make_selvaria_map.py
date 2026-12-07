@@ -197,13 +197,16 @@ lodges = group("Lodges")
 node("Boathouse", lodges, "house", (-60, 0, -36, 0), width=9.0, depth=7.0, height=3.2, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.22, 0.27, 0.18, 1)", south="door:0", north="door:0:2.4:2.4", east="window:0")
 selva("BoathouseHearth", lodges, "sanctuary", (-60, 0, -28), lodge=0, title="Lakeside Boathouse")
 # 1 The Ruined Tower on the beech height.
-node("RuinedTower", lodges, "tower", (54, 0, -92), radius=3.8, height=13.0)
+selva("RuinedTower", lodges, "ruined_tower", (54, 0, -92), size=13.0, wide=3.8)
 for (x, z, yaw, length, openings) in [(46, -86, 0, 10.0, "door:0.5:2.6:2.4"), (62, -86, 0, 6.0, ""), (44, -94, 90, 8.0, "")]:
     node("TowerWall", lodges, "wall", (x, 0, z, yaw), length=length, height=2.6, merlons=False, openings=openings)
 selva("TowerHearth", lodges, "sanctuary", (54, 0, -80), lodge=1, title="Ruined Tower")
 # 2 The Gorge Lodge on the south bank, over the falls; a fallen tree across the gorge.
 node("GorgeLodge", lodges, "house", (70, 0, 4, 20), width=10.0, depth=7.0, height=3.2, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.22, 0.27, 0.18, 1)", west="door:0", north="window:-2, window:2")
 selva("GorgeHearth", lodges, "sanctuary", (78, 0, 0), lodge=2, title="Gorge Lodge")
+# The falls, where the stream drops into the gorge (the fourth and third points from the stream's end).
+node("Falls", lodges, "selva", (0, 0, 0), kind="falls", wide=3.2, on_ground=False,
+     course="PackedVector3Array(%s)" % ", ".join("%s, %s, %s" % (num(p[0]), num(p[1]), num(p[2])) for p in STREAM[-5:-3]))
 fonta("FallenTreeBridge", lodges, "rope_bridge", (93, 0, -1, 36.9), size=22.0, on_ground=False)
 # Level landings at each end, flush with the deck: the gorge's banks slope to its rim, and a deck that
 # starts above sloping ground leaves a lip nobody can step onto.

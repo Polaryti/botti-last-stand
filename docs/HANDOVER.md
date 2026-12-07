@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 7 Dec 2026 (Selvaria's music; step 8c).
+**Updated:** 7 Dec 2026 (Selvaria's falls and Ruined Tower; step 8d).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 8d: the falls (white water, foam, spray and a looping roar) and the Ruined Tower (broken top, ivy, fallen stones).
 - Selvaria step 8c: its own music, `selva_night`, `selva_hunted`, `selva_dawn` (G minor, the hunting horn's call, the gallop, a dawn in B flat), rendered from the VSCO 2 CE samples (kept in the workspace at `/home/claude/vsco/repo`, never in Git).
 - Selvaria step 8b (art pass, first part): the Heart Oak rebuilt (hollow with a green light, buttress roots, hanging moss), Selvaria's own forest ground and mossy rock, and the lodges dressed (timber and moss, antlers over the doors, fire rings, the lit lodge's fire).
 - Selvaria step 8a: the island is offered on dev builds (night and co-op, never versus), with its place, map icon, painted loading view, sea-chart spot, dawn sound, boards and its own Codex group. It still plays the Village's music.
@@ -31,7 +32,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: the rest of Selvaria's art pass (`docs/SELVARIA.md`, step 8b "Still to do"): a real waterfall, its own far islands, night-forest birds, the Ruined Tower and the Hermit's cave mouth. Then step 9 (bots, performance, tuning).
+Next feature step: the last of Selvaria's art pass (`docs/SELVARIA.md`, step 8d "Still to do"): the Hermit's cave mouth (needs a gap in `FontaBuilder.cliff_faces`), night-forest birds instead of crows, Selvaria's rock for the near sea stacks. Then step 9 (bots, performance, tuning).
 
 Selvaria is now offered on dev builds, so Mario can play it on the Dev app once CI builds it.
 
