@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 7 Dec 2026 (Selvaria's art pass, first part; step 8b).
+**Updated:** 7 Dec 2026 (Selvaria's music; step 8c).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 8c: its own music, `selva_night`, `selva_hunted`, `selva_dawn` (G minor, the hunting horn's call, the gallop, a dawn in B flat), rendered from the VSCO 2 CE samples (kept in the workspace at `/home/claude/vsco/repo`, never in Git).
 - Selvaria step 8b (art pass, first part): the Heart Oak rebuilt (hollow with a green light, buttress roots, hanging moss), Selvaria's own forest ground and mossy rock, and the lodges dressed (timber and moss, antlers over the doors, fire rings, the lit lodge's fire).
 - Selvaria step 8a: the island is offered on dev builds (night and co-op, never versus), with its place, map icon, painted loading view, sea-chart spot, dawn sound, boards and its own Codex group. It still plays the Village's music.
 - Selvaria step 7c: the map weapons, the Boar Spear (braced: a charge from the front runs onto it, `BoarSpear`, `MesenllaMind.braced`, `Net.charge_stopped`) and the Hunter's Bolas (root, stop a charge). `Net.PROTOCOL` 90. Step 7 is complete.
@@ -30,7 +31,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: the rest of Selvaria's art pass (`docs/SELVARIA.md`, step 8b "Still to do"): a real waterfall, its own far islands, night-forest birds, the Ruined Tower and the Hermit's cave mouth. Selvaria's own music waits on Mario: rendering it needs the VSCO 2 CE samples downloaded (DEC-017), asked on 7 Dec, not yet answered. Then step 9 (bots, performance, tuning).
+Next feature step: the rest of Selvaria's art pass (`docs/SELVARIA.md`, step 8b "Still to do"): a real waterfall, its own far islands, night-forest birds, the Ruined Tower and the Hermit's cave mouth. Then step 9 (bots, performance, tuning).
 
 Selvaria is now offered on dev builds, so Mario can play it on the Dev app once CI builds it.
 
@@ -41,6 +42,7 @@ Selvaria is now offered on dev builds, so Mario can play it on the Dev app once 
 ## Warnings
 
 - Selvaria is offered but not finished: bots do not yet run its errands (lodges, trophies, cutting down the hoisted, bracing), its load time on phones is unmeasured (its forest is not cached like Fontanova's), and its numbers are untuned (step 9).
+- Selvaria's music has not been heard by anyone yet (DEC-017): Mario to listen to the three stems on a phone, night, hunted (the horn and the gallop) and dawn.
 - On phones, still to see: the Heart Oak's hollow glow and the lit lodge's fire at night, and whether the forest's new ground colours read well on a phone screen.
 - On phones, still to see: the Boar Spear meeting a sow's or Venadora's charge (the facing window, 60° either side), and the Hunter's Bolas' reach.
 - On phones, still to see: the Trophy Hall's gate in its trench at night, the trophies on their pegs, the Recurve's mark over enemies at range, and the Mantle's hiding.

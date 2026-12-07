@@ -77,6 +77,7 @@ const MUSIC_SETS := {
 	"vael": ["vael_night", "vael_hunted", "vael_dawn"],
 	"fontanova": ["fonta_night", "fonta_hunted", "fonta_dawn"],
 	"thalys": ["fonta_night", "fort_hunted", "fonta_dawn"],
+	"selvaria": ["selva_night", "selva_hunted", "selva_dawn"],
 	"lantern": ["lantern_night", "lantern_hunted", "lantern_dawn"],
 	"menu": ["menu_fontanova", "", ""],
 }

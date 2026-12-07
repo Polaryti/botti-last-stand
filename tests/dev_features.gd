@@ -2969,6 +2969,7 @@ func _selvaria() -> void:
 	var isle := World.new()
 	space.add_child(isle)
 	isle.setup(Game.Mode.NIGHT)
+	check(Sfx.music_set == "selvaria" and (Sfx.MUSIC_SETS["selvaria"] as Array).all(func(n: String) -> bool: return n.begins_with("selva_") and ResourceLoader.exists("res://assets/music/%s.ogg" % n)), "Selvaria plays music of its own")
 	isle.director.set_process(false)
 	for z: Zombie in isle.zombies.duplicate(): z.release()
 	var t := isle.terrain
