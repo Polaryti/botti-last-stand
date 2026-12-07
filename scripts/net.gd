@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 85
+const PROTOCOL := 86
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -80,7 +80,8 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"alq_voice", "alq_roar", "alq_hurt", "alq_death", "alq_shatter", "alq_gather", "alq_nova", "alq_change", "alq_shard", "alq_lance", "boss_bells_alquimelea", "boss_bells_pelagros",
 	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour",
 	# Selvaria's Hunted (added at the end: sounds travel by their place here).
-	"hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"]
+	"hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample",
+	"master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -96,7 +97,9 @@ const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_
 	# Selvaria's Springbough springing up and bending itself back down (SelvaModels).
 	"m_spring", "m_reset",
 	# Selvaria's Glowcap swelling to burst (SelvaModels).
-	"m_swell"]
+	"m_swell",
+	# The Master of the Horn raising his horn to his lips (BodyAnim).
+	"HornBlow"]
 
 var role: int = Role.OFFLINE
 var way: int = Way.LOCAL
@@ -2365,14 +2368,15 @@ func _selva_stampede(from: Vector3, to: Vector3) -> void:
 		world.selva_stampede(from, to)
 
 
-func selva_hunt(quarry: int) -> void:
-	_selva_hunt.rpc(quarry)
+func selva_hunt(quarry: int, master_alive: bool) -> void:
+	_selva_hunt.rpc(quarry, master_alive)
 
 
 @rpc("authority", "reliable")
-func _selva_hunt(quarry: int) -> void:
+func _selva_hunt(quarry: int, master_alive: bool) -> void:
 	if world and is_instance_valid(world) and world.selva_hunt:
 		world.selva_hunt.follow(maxi(quarry, 0))
+		world.selva_hunt.master_alive = master_alive
 
 
 func last_light(progress: float, bits: int, dim: float) -> void:

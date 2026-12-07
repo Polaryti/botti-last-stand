@@ -23,7 +23,14 @@ extends VaelMind
 ##     lit (no thicket hides them, and the dead see them from further), and an enemy shows through the
 ##     undergrowth to every phone.
 
-const HUNT := ["selva_beater", "springbough", "glowcap"] # (VaelMind has KINDS)
+##   Master of the Horn: keeps MASTER_BAND from whoever he hunts, and takes them in turn with what fits
+##     the range: close in, his horn (HORN_TELL, a cone HORN_REACH long, HORN_HALF_ANGLE either side)
+##     throws them back; further off, a boar spear thrown along a marked line (SPEAR_TELL, SPEAR_REACH,
+##     each ring of it landing as the spear goes by) or bolas that root them (BOLAS_TELL, BOLAS_RADIUS,
+##     BOLAS_ROOT). Hard by him, he fights with the spear in hand like any of the dead. Director brings
+##     him with the second horn; SelvaHunt and Director change the night while he lives.
+
+const HUNT := ["selva_beater", "springbough", "glowcap", "selva_master"] # (VaelMind has KINDS)
 const SPACING := 3.0
 const MARCH := 2.0 # how fast the line comes on, in metres a second
 const TURN := 0.35 # how fast it turns after its quarry, in radians a second
@@ -56,11 +63,31 @@ const BURST_RADIUS := 5.0
 const PUFF_RADIUS := 2.6
 const PUFF_EVERY := 1.6
 const SPORE_TIME := 12.0
+const MASTER_BAND := Vector2(7.0, 14.0)
+const SPEAR_TELL := 1.0
+const SPEAR_REACH := 22.0
+const SPEAR_STEP := 2.2 # between the rings along its line
+const SPEAR_WIDTH := 1.1 # each ring's radius
+const SPEAR_FLIGHT := 0.35
+const SPEAR_POWER := 1.5
+const SPEAR_EVERY := 6.0
+const BOLAS_TELL := 0.9
+const BOLAS_RADIUS := 2.2
+const BOLAS_ROOT := 2.5
+const BOLAS_POWER := 0.4
+const BOLAS_EVERY := 9.0
+const HORN_TELL := 1.2
+const HORN_REACH := 9.0
+const HORN_HALF_ANGLE := 0.7
+const HORN_KNOCK := 13.0
+const HORN_POWER := 0.8
+const HORN_EVERY := 10.0
 
 var drive: Drive
 var held: Target # the one its noose holds, or null
 var _creaked := false
 var _burst := false # (a Glowcap has let its spores go: its death sends no second cloud)
+var _horn_wait := 4.0 # the Master's horn, ready again in
 
 
 static func handles(id: String) -> bool:
@@ -153,6 +180,8 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 		return _springbough(z, delta)
 	if kind == "glowcap":
 		return _glowcap(z, target, delta)
+	if kind == "selva_master":
+		return _master(z, target, _to, _dist, delta)
 	if drive == null or drive.done:
 		if phase == "march":
 			phase = ""
@@ -295,6 +324,95 @@ func _anyone_near(z: Zombie, reach: float) -> bool:
 	return false
 
 
+# --- Master of the Horn ----------------------------------------------------------------------------
+
+func _master(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> bool:
+	cooldown_b -= delta
+	_horn_wait -= delta
+	match phase:
+		"spear", "bolas", "horn":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			_face(z, aim, delta, 6.0)
+			if left <= 0.0:
+				if phase == "spear" or phase == "bolas":
+					_pose(z, "Throw", 1.0)
+				phase = "after"
+				left = 0.45
+				z.mesenlla_warning = false
+			return true
+		"after":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			if left <= 0.0:
+				phase = ""
+				z._current_anim = ""
+			return true
+	if target == null or target.dead or z._stun > 0.0:
+		return false
+	var flat := Vector2(to.x, to.z).length()
+	if _horn_wait <= 0.0 and flat < HORN_REACH - 1.5 and dist > 1.0:
+		_horn(z, target)
+		return true
+	if flat > 4.0 and flat < SPEAR_REACH - 2.0 and _clear(z, target):
+		if cooldown <= 0.0:
+			_spear(z, target)
+			return true
+		if cooldown_b <= 0.0 and flat < 18.0:
+			_bolas(z, target)
+			return true
+	if flat < 2.4:
+		return false # (hard by him: the spear in his hand, like any of the dead)
+	_keep(z, to, flat, MASTER_BAND, delta, target)
+	return true
+
+
+## The boar spear: a line of rings from his hand out past where they will be, each landing as it goes by.
+func _spear(z: Zombie, target: Target) -> void:
+	phase = "spear"
+	left = SPEAR_TELL
+	cooldown = SPEAR_EVERY + randf() * 2.0
+	aim = _lead(z, target, SPEAR_TELL * 0.6)
+	var line := aim - z.position
+	line.y = 0.0
+	line = line.normalized() if line.length() > 0.1 else -z.global_basis.z
+	z.mesenlla_warning = true
+	_pose(z, "WindUp", 1.0)
+	z.world.sfx_at("master_spear_draw", z.position, 1.0)
+	var rings := int((SPEAR_REACH - 2.0) / SPEAR_STEP)
+	for k in rings:
+		var along := 2.0 + k * SPEAR_STEP
+		var at := _ground(z, z.position + line * along)
+		var passes := SPEAR_TELL - SPEAR_FLIGHT + SPEAR_FLIGHT * (along / SPEAR_REACH)
+		var last := k == rings - 1
+		MistSeal.cast(z, at, SPEAR_WIDTH * (1.25 if last else 1.0), passes if not last else SPEAR_TELL, z._damage * SPEAR_POWER, 0.0,
+			MistSeal.Style.SPEAR if last else MistSeal.Style.SPEAR_PATH)
+
+
+func _bolas(z: Zombie, target: Target) -> void:
+	phase = "bolas"
+	left = BOLAS_TELL
+	cooldown_b = BOLAS_EVERY + randf() * 2.0
+	aim = _lead(z, target, BOLAS_TELL * 0.8)
+	z.mesenlla_warning = true
+	_pose(z, "WindUp", 1.0)
+	z.world.sfx_at("master_bolas_whirl", z.position, 0.0)
+	MistSeal.cast(z, _ground(z, aim), BOLAS_RADIUS, BOLAS_TELL, z._damage * BOLAS_POWER, 0.0, MistSeal.Style.BOLAS)
+
+
+## The horn: raised to his lips, then a blast in a cone before him that throws whoever is in it back.
+func _horn(z: Zombie, target: Target) -> void:
+	phase = "horn"
+	left = HORN_TELL
+	_horn_wait = HORN_EVERY + randf() * 2.0
+	aim = target.global_position
+	var at := aim - z.position
+	z.mesenlla_warning = true
+	_pose(z, "HornBlow", 1.0)
+	z.world.sfx_at("master_horn", z.position, 6.0)
+	MistSeal.cast(z, _ground(z, z.position), HORN_REACH, HORN_TELL, z._damage * HORN_POWER, 0.0, MistSeal.Style.HORN, atan2(at.x, at.z))
+
+
 # --- Glowcap ------------------------------------------------------------------------------------
 
 func _glowcap(z: Zombie, target: Target, delta: float) -> bool:
@@ -347,6 +465,14 @@ func on_hurt(z: Zombie) -> void:
 func interrupt(z: Zombie) -> void:
 	if kind == "glowcap":
 		return # (once it swells, nothing stops the burst)
+	if kind == "selva_master":
+		# Stunned in his tell: what he was about to loose never comes.
+		if phase in ["spear", "bolas", "horn"]:
+			MistSeal.break_from(z.world, z.net_id)
+			phase = ""
+			z.mesenlla_warning = false
+			z._current_anim = ""
+		return
 	if kind != "springbough":
 		super(z)
 		return

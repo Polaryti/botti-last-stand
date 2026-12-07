@@ -917,10 +917,35 @@ func raise_stampede() -> SelvaStampede:
 	return world.selva_stampede(lane[0], lane[1])
 
 
+## The Master of the Horn comes with the hunt's MASTER_HORN horn, MASTER_FROM to MASTER_UNTIL metres from
+## its quarry (out of sight in the night forest), never by the lit lodge. Once a night.
+const MASTER_HORN := 2
+const MASTER_FROM := 30.0
+const MASTER_UNTIL := 45.0
+func bring_master() -> Zombie:
+	_court_came["selva_master"] = true
+	var living := world.players.filter(func(p: Target) -> bool: return not p.dead)
+	if living.is_empty():
+		return null
+	living.sort_custom(func(a: Target, b: Target) -> bool: return world.selva_hunt.pull(a) < world.selva_hunt.pull(b)) # (the quarry's pull is the least)
+	var near: Vector3 = (living[0] as Target).global_position
+	var at := world.spawn_point_near(near, MASTER_FROM, MASTER_UNTIL, func(p: Vector3) -> bool: return not world.selva_hunt.calm_at(p))
+	if at == Vector3.INF:
+		at = world.spawn_point_near(near, MASTER_FROM, MASTER_UNTIL + 25.0)
+	if at == Vector3.INF or not world.spawn_zombie("selva_master", at):
+		_court_came.erase("selva_master") # (tried again next tick)
+		return null
+	_sound("master_arrives", 6.0)
+	show_banner("The Master of the Horn joins the hunt: \u201c%s\u201d" % ZombieDefs.ALL["selva_master"]["first_words"], 4.5)
+	return world.zombies.back()
+
+
 func _tick_selvaria() -> void:
 	if _follows_host:
 		return
 	set_snares()
+	if not _court_came.has("selva_master") and SelvaHunt.horn_at(elapsed) >= MASTER_HORN:
+		bring_master()
 	if elapsed >= _next_stampede:
 		_next_stampede = elapsed + STAMPEDE_EVERY
 		raise_stampede()

@@ -3130,6 +3130,119 @@ func _selva_hunt(isle: World) -> void:
 	await _selva_springbough(isle)
 	await _selva_glowcap(isle)
 	await _selva_hunted(isle)
+	await _selva_master(isle)
+
+
+## The Master of the Horn: comes with the second horn; while he lives the lodges go dark early and every
+## horn sends the herd; his spear, bolas and horn each come with a tell; killed, the night is as it was.
+func _selva_master(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["selva_master"]
+	check(def.get("miniboss", false) and Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("selva_master", 0) == 1 and not ZombieDefs.roams("selva_master", 9000.0, "selvaria"),
+		"the Master of the Horn is Selvaria's miniboss, with his icon, never one of the roamers")
+	check(Net.ANIMS.has("HornBlow") and BodyAnim.POSES.has("HornBlow") and Net.ANIMS.size() <= 63, "his horn raised to his lips is seen on every phone")
+	check(["master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s))
+		and Net.SOUNDS[-1] == "master_arrives", "his voice, horn, spear and bolas are heard, their sounds added at the end")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var hunt := isle.selva_hunt
+	var dir := isle.director
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	dir._court_came.erase("selva_master")
+	dir.elapsed = SelvaHunt.HORN_EVERY * (Director.MASTER_HORN - 1) + 5.0
+	dir._next_stampede = 99999.0
+	dir._tick_selvaria()
+	check(not isle.zombies.any(func(z: Zombie) -> bool: return z.type_id == "selva_master"), "he is not out before the second horn")
+	dir.elapsed = SelvaHunt.HORN_EVERY * Director.MASTER_HORN + 1.0
+	dir._tick_selvaria()
+	dir._tick_selvaria()
+	var masters := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "selva_master" and z.is_alive())
+	check(masters.size() == 1 and dir.banner.contains("Master of the Horn"), "with the second horn he joins the hunt, once, and says so")
+	if masters.is_empty():
+		return
+	var m: Zombie = masters[0]
+	var nearest := 9999.0
+	for p: Target in isle.players:
+		nearest = minf(nearest, p.global_position.distance_to(m.position))
+	check(nearest >= Director.MASTER_FROM - 1.0, "he comes out of the forest, not at anyone's elbow (%.0f m)" % nearest)
+	hunt._physics_process(0.016)
+	check(hunt.master_alive, "the hunt knows he is out")
+	var horn_start := SelvaHunt.HORN_EVERY * Director.MASTER_HORN
+	check(not hunt.dark_early(horn_start + 10.0) and hunt.dark_early(horn_start + SelvaHunt.MASTER_LIT + 1.0), "while he lives, the lit lodge goes dark early, before the next horn")
+	dir.elapsed = horn_start + SelvaHunt.MASTER_LIT + 1.0
+	check(hunt.lit_lodge().is_empty() and not hunt.calm_at(you.global_position), "and then there is nowhere to hide")
+	var herds := isle.stampedes.size()
+	dir.elapsed = horn_start + 1.0 # (at the horn itself, the new lodge is lit)
+	hunt._horn = 3
+	hunt._sound_horn(false)
+	check(isle.stampedes.size() == herds + 1, "every horn sends the herd while he lives")
+	hunt._horn = SelvaHunt.horn_at(dir.elapsed) # (back to the night's own horn)
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	await get_tree().process_frame
+	# His spear: a line of rings from him past you, the spear itself at its far end.
+	var mind := m.mesenlla_mind as SelvaMind
+	var at := m.position + Vector3(0, 0, 12.0)
+	at.y = isle.ground_at(at)
+	you.global_position = at
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	you.velocity = Vector3.ZERO # (no running start from earlier checks to aim ahead of)
+	mind._spear(m, you)
+	var rings := isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style in [MistSeal.Style.SPEAR, MistSeal.Style.SPEAR_PATH])
+	var ends := rings.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.SPEAR)
+	var on_line := rings.all(func(s: MistSeal) -> bool: return absf(s.position.x - m.position.x) < 1.5)
+	check(rings.size() >= 8 and ends.size() == 1 and on_line and m.is_warning(), "his spear is marked: a line of rings from him past you, %d of them" % rings.size())
+	check(rings.any(func(s: MistSeal) -> bool: return s.contains(you.global_position)), "and you stand in it")
+	var hp := you.hp
+	for s: MistSeal in rings:
+		s.strike()
+	check(you.hp < hp, "the spear hurts whoever it passes")
+	# A stun in his tell breaks it.
+	mind.phase = ""
+	mind._bolas(m, you)
+	var bolas: MistSeal = isle.mist_seals.back()
+	check(bolas.style == MistSeal.Style.BOLAS and bolas.contains(you.global_position), "his bolas are marked round you")
+	mind.interrupt(m)
+	check(not isle.mist_seals.has(bolas) or bolas.struck, "a stun in his tell breaks it: the bolas never come")
+	mind.phase = ""
+	mind._bolas(m, you)
+	you._status_immune = 0.0
+	(isle.mist_seals.back() as MistSeal).strike()
+	check(you.rooted_left > 0.0, "caught, they root you")
+	you.rooted_left = 0.0
+	# His horn: a cone before him that throws you back; not behind him.
+	you.global_position = m.position + Vector3(0, 0, 4.0)
+	you.velocity = Vector3.ZERO
+	mind.phase = ""
+	mind._horn(m, you)
+	var horn: MistSeal = isle.mist_seals.back()
+	var behind := m.position + Vector3(0, 0, -4.0)
+	check(horn.style == MistSeal.Style.HORN and horn.contains(you.global_position) and not horn.contains(behind), "his horn's blast is a cone before him, not behind")
+	horn.strike()
+	check(you.velocity.z > SelvaMind.HORN_KNOCK * 0.5, "and throws you back from him")
+	# Killed, the night is as it was.
+	m.take_damage(m.hp + 1.0, Vector3.ZERO, 0.0, m.centre())
+	hunt._physics_process(0.016)
+	check(not hunt.master_alive and not hunt.dark_early(horn_start + SelvaHunt.MASTER_LIT + 1.0) and dir.banner.contains("goes on"), "killed, he has his last words, and the lodges stay lit until each next horn again")
+	for k in int(SelvaHunt.FALLEN_TELL / 0.1) + 2:
+		hunt._physics_process(0.1)
+	check(dir.banner.contains("has fallen"), "then everyone is told what his fall changes")
+	herds = isle.stampedes.size()
+	hunt._sound_horn(false)
+	check(isle.stampedes.size() == herds, "and the horns no longer send the herd")
+	hunt._horn = SelvaHunt.horn_at(dir.elapsed)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	dir._court_came.erase("selva_master")
+	dir.elapsed = 0.0
+	hunt._horn = -1
 
 
 ## The Hunted: a stampede runs a marked lane and tramples players and the dead alike; bots keep out of it.
@@ -3140,7 +3253,8 @@ func _selva_hunted(isle: World) -> void:
 	check(CodexPanel.enemy_note("selva_hunted") == "Cannot be killed" and CodexPanel.HIDDEN_HAZARD.begins_with("Live through"), "the Codex says they cannot be killed, and what it takes to learn of them")
 	check(["hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
 		"their rumble, birds, call, gallop and trample are heard")
-	check(Net.SOUNDS.slice(-5) == ["hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"], "their sounds were added at the end, where adding moves no other sound")
+	var after_older := Net.SOUNDS.find("flask_sour") + 1
+	check(Net.SOUNDS.slice(after_older, after_older + 5) == ["hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"], "their sounds were added after the older ones, where adding moves no other sound")
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()
 	var you := isle.player

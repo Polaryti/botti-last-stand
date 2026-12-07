@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_beyond_audio import SR, n, t_, env, noise, band, lowp, highp, glide, reverb, save, thud, curve, sweep_filter
 from make_sunken_audio import at
-from make_gods_audio import voice, VOWEL_O, VOWEL_U
+from make_gods_audio import voice, VOWEL_O, VOWEL_U, VOWEL_A
 
 rng = np.random.default_rng(5150)
 SOUNDS = {}
@@ -353,6 +353,101 @@ def hunted_trample():
     return reverb(x, 0.5, 0.15)
 
 
+# --- The Master of the Horn: a huntsman's deep voice, his great horn, spear and bolas -----------------
+
+def horn_note(total, f, swell=0.25, fall=0.4, rough=0.15, bend=0.0):
+    """A great aurochs horn: a reedy brass-like tone, rich in odd and even partials, swelling in and
+    dying out, bent a little at the end."""
+    m = n(total)
+    tt = t_(m)
+    shape = np.minimum(1.0, tt / swell) * np.minimum(1.0, (total - tt) / fall)
+    pitch = f * (1.0 + bend * np.maximum(0.0, tt - (total - fall)) / fall) * (1.0 + 0.004 * np.sin(2 * np.pi * 5.0 * tt))
+    phase = np.cumsum(pitch) / SR
+    tone = sum(np.sin(2 * np.pi * k * phase) / (k ** (1.1 - 0.5 * shape)) for k in range(1, 9))
+    buzz = band(noise(m), f * 2, f * 6) * rough * shape
+    return lowp(tone * shape * (0.6 + 0.4 * shape) + buzz, 2600) * 0.4
+
+
+def master_horn():
+    """His horn, blown hard: one long, deep, rising blast with the rasp of breath in it."""
+    total = 2.4
+    x = horn_note(2.1, 92, swell=0.18, fall=0.5, rough=0.3, bend=-0.06) + horn_note(2.1, 92 * 1.5, swell=0.25, fall=0.5, rough=0.1) * 0.35
+    return reverb(at(x, 0.05, total), 1.4, 0.32)
+
+
+def master_arrives():
+    """Far off through the forest, his horn sounds the hunt's call: three notes, the last held."""
+    total = 4.2
+    x = np.zeros(n(total))
+    for when, f, length in ((0.0, 110, 0.45), (0.55, 110, 0.45), (1.1, 147, 1.8)):
+        x += at(horn_note(length, f, swell=0.08, fall=0.3 if length < 1 else 0.7, rough=0.2), when, total)
+    return reverb(lowp(x, 1600), 2.2, 0.45)
+
+
+def master_voice():
+    """His voice: a deep, unhurried huntsman's call, half a laugh."""
+    m = n(1.0)
+    call = voice(m, curve(m, (0, 98), (0.25, 120), (0.6, 110), (1, 82)), VOWEL_A, breath=0.35, rough=0.35)
+    huh = voice(n(0.25), curve(n(0.25), (0, 105), (1, 90)), VOWEL_U, breath=0.6, rough=0.4)
+    total = 1.5
+    return reverb(lowp(at(call * env(m, 0.05, 1.1), 0.0, total) + at(huh * env(n(0.25), 0.01, 3.0) * 0.6, 1.05, total), 2400) * 0.8, 0.6, 0.18)
+
+
+def master_hurt():
+    """Struck: a short angry grunt through his teeth."""
+    m = n(0.35)
+    return reverb(lowp(voice(m, curve(m, (0, 140), (1, 95)), VOWEL_U, breath=0.55, rough=0.6) * env(m, 0.005, 4.0), 2200) * 0.9, 0.3, 0.1)
+
+
+def master_death():
+    """He falls: a long failing groan, and his horn, dropped, sounds one last cracked note."""
+    total = 3.0
+    m = n(1.4)
+    groan = voice(m, curve(m, (0, 120), (0.4, 105), (1, 62)), VOWEL_O, breath=0.5, rough=0.45) * env(m, 0.05, 1.1)
+    x = at(lowp(groan, 2000) * 0.8, 0.0, total) + thud(n(total), 1.0, 0.6, 70) * 0.6
+    x += at(horn_note(1.1, 80, swell=0.06, fall=0.8, rough=0.5, bend=-0.25) * 0.4, 1.4, total)
+    return reverb(x, 1.2, 0.3)
+
+
+def master_spear_draw():
+    """He draws back the spear: leather creaking, a grunt of effort."""
+    total = 0.9
+    creak_ = band(noise(n(0.5)), 300, 1400) * (np.maximum(0.0, np.sin(2 * np.pi * 30 * t_(n(0.5)))) ** 10) * env(n(0.5), 0.1, 1.0)
+    grunt = voice(n(0.4), curve(n(0.4), (0, 110), (1, 130)), VOWEL_U, breath=0.6, rough=0.4) * env(n(0.4), 0.15, 1.5)
+    return reverb(at(creak_ * 0.5, 0.0, total) + at(lowp(grunt, 1800) * 0.6, 0.35, total), 0.4, 0.12)
+
+
+def master_spear_hit():
+    """The spear: a hiss through the air, then a heavy thunk into the earth, the shaft juddering."""
+    total = 0.9
+    whoosh = sweep_filter(noise(n(0.25)), 1500, 5000, 0.5) * env(n(0.25), 0.15, 0.5) * 0.6
+    m = n(0.5)
+    judder = np.sin(2 * np.pi * 180 * t_(m)) * np.sin(2 * np.pi * 22 * t_(m)) * np.exp(-t_(m) * 7) * 0.4
+    return reverb(at(whoosh, 0.0, total) + thud(n(total), 0.22, 0.5, 90) * 0.9 + at(judder, 0.24, total), 0.5, 0.14)
+
+
+def master_bolas_whirl():
+    """Bolas whirled overhead: cords whirring faster and faster."""
+    total = 1.0
+    m = n(total)
+    rate = np.linspace(4, 9, m)
+    whirr = band(noise(m), 300, 2200) * (0.4 + 0.6 * np.maximum(0.0, np.sin(2 * np.pi * np.cumsum(rate) / SR)) ** 2)
+    return reverb(whirr * env(m, 0.1, 0.7) * 0.6, 0.3, 0.1)
+
+
+def master_bolas_wrap():
+    """Bolas wrap round someone's legs: cords snapping tight, stones clacking together."""
+    total = 0.6
+    x = np.zeros(n(total))
+    for k, when in enumerate((0.0, 0.05, 0.11)):
+        x += at(band(noise(n(0.04)), 1500, 6000) * np.exp(-t_(n(0.04)) * 90) * 0.6, when, total)
+        x += at(np.sin(2 * np.pi * (1500 + 300 * k) * t_(n(0.06))) * np.exp(-t_(n(0.06)) * 60) * 0.35, when + 0.12, total)
+    return reverb(x, 0.3, 0.1)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("master_horn", 0.85), ("master_arrives", 0.8), ("master_voice", 0.7), ("master_hurt", 0.65), ("master_death", 0.8),
+    ("master_spear_draw", 0.6), ("master_spear_hit", 0.8), ("master_bolas_whirl", 0.55), ("master_bolas_wrap", 0.65))})
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("hunted_rumble", 0.75), ("hunted_birds", 0.65), ("hunted_call", 0.7), ("hunted_gallop", 0.5), ("hunted_trample", 0.8))})
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (

@@ -202,6 +202,13 @@ Still to do for the lodges: a lit hearth worth the name (the column of light is 
 - **Codex and Sandbox:** DEC-023. Sounds `hunted_rumble`, `_birds`, `_call`, `_gallop`, `_trample`, added at the end of the sound lists. Icon `selva_hunted`. `Net.PROTOCOL` 85 (a new network call).
 - **Tests:** features `_selva_hunted`; the LAN mode runs one across the guest (trampled on its own phone) and a Beater (felled on both).
 
+**Step 5, the Master of the Horn: done (7 Dec 2026).** On the `normal_a` body at scale 1.6, dressed by `SelvaGear.master`: a wolf-pelt hood (the wolf's head over his brow, his face in shadow but for two glints, a braided grey beard), a mantle of layered pelts, a jerkin and baldric with three spare boar spears on his back, bolas at his belt, a boar spear in his right hand and the bronze-bound horn in his left. New body pose "HornBlow".
+- **Arrival:** with the second horn (`Director.bring_master`), 30 to 45 m from the quarry, never by the lit lodge, once a night; "The Master of the Horn joins the hunt".
+- **Fighting** (numbers in `SelvaMind`): he keeps 7 to 14 m off. His spear is a line of rings from him out to 22 m, each landing as the spear flies by, the spear itself at the end (`Style.SPEAR`, `SPEAR_PATH`). His bolas land in a 2.2 m ring and root for 2.5 s (`Style.BOLAS`). Within reach, his horn blasts a 9 m cone that throws players back (`Style.HORN`; `MistSeal.sector_of` now gives cones to any style). Hard by him he fights with the spear in hand. A stun in his tell breaks what he was about to loose.
+- **While he lives** (`SelvaHunt.master_alive`, sent with the quarry, so `Net.selva_hunt` takes two values): each lodge goes dark 90 s after its horn ("gone dark early"), and every horn also sends a stampede. Killed, both stop; after his last words, every phone is told ("has fallen", `SelvaHunt.FALLEN_TELL`).
+- **Sounds:** `master_voice`, `_hurt`, `_death`, `_horn`, `_spear_draw`, `_spear_hit`, `_bolas_whirl`, `_bolas_wrap`, `_arrives`, at the end of the sound lists. Icon `selva_master`. `Net.PROTOCOL` 86.
+- **Tests:** features `_selva_master`; the LAN mode checks the guest knows he is out, is thrown by his horn on its own phone, and learns of his fall.
+
 Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
 
 The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.

@@ -89,6 +89,13 @@ const POSES := {
 		[0.25, {"l": [Vector3(0.35, -0.2, 0.9), Vector3(-0.55, 0.75, 0.2)], "chest": Vector3(-0.12, 0.0, 0.0)}],
 		[0.7, {"l": [Vector3(0.35, -0.2, 0.9), Vector3(-0.55, 0.75, 0.2)], "chest": Vector3(-0.12, 0.0, 0.0)}],
 		[0.9, {}]],
+	# A great horn raised to the lips in the left hand and blown, leaning back into it, the right arm out
+	# for balance, the spear still in it (the Master of the Horn).
+	"HornBlow": [1.2,
+		[0.0, {}],
+		[0.3, HORN_UP],
+		[0.95, HORN_BLOWN],
+		[1.2, {}]],
 	# Both arms raised high, calling something up out of the ground.
 	"Raise": [1.2,
 		[0.0, {}],
@@ -134,6 +141,8 @@ const RIDE_COUCHED := {"r": [Vector3(-0.3, -0.85, 0.42), Vector3(-0.04, -0.02, 1
 const CROSS_AIM := {"r": [Vector3(-0.2, -0.42, 0.88), Vector3(-0.04, -0.45, 0.89)], "l": [Vector3(0.45, -0.55, 0.7), Vector3(-0.55, -0.35, 0.76)], "chest": Vector3(0.22, -0.08, 0.0), "drop": 0.05}
 const CROSS_KICK := {"r": [Vector3(-0.2, -0.22, 0.95), Vector3(-0.04, -0.12, 0.99)], "l": [Vector3(0.45, -0.45, 0.77), Vector3(-0.55, -0.15, 0.82)], "chest": Vector3(0.12, -0.08, 0.0), "drop": 0.05}
 const CROSSBOW_KICK := 0.07
+const HORN_UP := {"l": [Vector3(0.35, -0.1, 0.92), Vector3(-0.5, 0.8, 0.3)], "r": [Vector3(-0.7, -0.45, 0.4), Vector3(-0.6, -0.5, 0.6)], "chest": Vector3(-0.1, 0.0, 0.0)}
+const HORN_BLOWN := {"l": [Vector3(0.35, -0.05, 0.93), Vector3(-0.5, 0.82, 0.28)], "r": [Vector3(-0.8, -0.35, 0.35), Vector3(-0.7, -0.4, 0.55)], "chest": Vector3(-0.28, 0.0, 0.0)}
 const HANG_A := {"r": [Vector3(-0.3, 0.92, 0.2), Vector3(-0.15, 0.95, 0.25)], "l": [Vector3(0.3, 0.92, 0.15), Vector3(0.2, 0.96, 0.1)],
 	"leg_r": [Vector3(-0.05, -1.0, 0.0), Vector3(0.0, -1.0, 0.0)], "leg_l": [Vector3(0.25, -0.55, 0.8), Vector3(0.15, -0.95, -0.25)], "chest": Vector3(0.12, 0.0, 0.0)}
 const HANG_B := {"r": [Vector3(-0.4, 0.85, 0.3), Vector3(-0.3, 0.9, 0.3)], "l": [Vector3(0.25, 0.95, 0.2), Vector3(0.1, 0.97, 0.2)],

@@ -28,6 +28,8 @@ const QUARRY_SIGHT := 1.4
 const QUARRY_NOTICE := 4.0 # seconds after the horn's notice
 const SEND_EVERY := 2.0 # and at once whenever the quarry changes
 const LODGE_COLOUR := Color(0.78, 0.95, 0.55)
+## While the Master of the Horn lives, each lodge goes dark this long after its horn, until the next.
+const MASTER_LIT := 90.0
 
 var world: World
 var quarry := 0 # the quarry's peer (World.peer_of), or 0
@@ -41,6 +43,12 @@ var _fx: Node3D
 var _light: OmniLight3D
 var _glow: StandardMaterial3D
 var _acts := {} # per player: what it last did (attacks made, ability waits), to see it act again
+var master_alive := false # the Master of the Horn is out (the deciding phone sees it; the others are told)
+var _sent_master := false
+var _dark_told := -1
+var _master_was := false
+var _fallen_tell := 0.0 # after his last words: what his fall changes (each phone tells its own)
+const FALLEN_TELL := 4.5
 
 
 func _init(owner_world: World) -> void:
@@ -86,7 +94,14 @@ func lodge(number: int) -> Dictionary:
 
 
 func lit_lodge() -> Dictionary:
+	if dark_early(_elapsed()):
+		return {}
 	return lodge(lodge_at(_elapsed()))
+
+
+## Whether the lit lodge has gone dark before the next horn: the Master of the Horn's doing.
+func dark_early(elapsed: float) -> bool:
+	return master_alive and horn_at(elapsed) > 0 and fmod(elapsed, HORN_EVERY) >= MASTER_LIT
 
 
 ## Whether something rising here would rise too near the lit lodge.
@@ -137,6 +152,18 @@ func _physics_process(delta: float) -> void:
 		_sound_horn(first)
 		if _deciding():
 			_pick_quarry()
+	if _master_was and not master_alive:
+		_fallen_tell = FALLEN_TELL
+	_master_was = master_alive
+	if _fallen_tell > 0.0:
+		_fallen_tell -= delta
+		if _fallen_tell <= 0.0:
+			world.director.local_banner("The Master of the Horn has fallen: the lodges stay lit until each next horn, and the herd runs less often.", 5.0)
+	if dark_early(now) and _dark_told != horn:
+		_dark_told = horn
+		var gone := lodge(lodge_at(now))
+		world.director.local_banner("The Master of the Horn blows: the %s has gone dark early. Nowhere is safe until the next horn." % gone.get("name", "lodge"), 4.5)
+		Sfx.play("master_horn", 0.0, 0.7)
 	var next_at := (horn + 1) * HORN_EVERY
 	if now >= next_at - HORN_WARN and _warned != horn:
 		_warned = horn
@@ -144,16 +171,18 @@ func _physics_process(delta: float) -> void:
 		if not next.is_empty():
 			world.director.local_banner("Venadora's horn will sound soon. The %s will be lit next." % next["name"], 4.0)
 	if _deciding():
+		master_alive = world.zombies.any(func(z: Zombie) -> bool: return z.type_id == "selva_master" and z.is_alive())
 		if quarry != 0 and not world.players.any(func(p: Target) -> bool: return not p.dead and world.peer_of(p) == quarry):
 			_pick_quarry() # the quarry left the game
 		if not _told and now >= _picked_at + QUARRY_NOTICE:
 			_told = true
 			_tell_quarry()
 		_send -= delta
-		if Net.active() and (_send <= 0.0 or quarry != _sent):
+		if Net.active() and (_send <= 0.0 or quarry != _sent or master_alive != _sent_master):
 			_send = SEND_EVERY
 			_sent = quarry
-			Net.selva_hunt(quarry)
+			_sent_master = master_alive
+			Net.selva_hunt(quarry, master_alive)
 	for p: Target in world.players:
 		if p is Player and _mine(p):
 			_tick_player(p as Player, delta)
@@ -189,6 +218,8 @@ func _sound_horn(first: bool) -> void:
 		world.director.local_banner("Venadora hunts tonight. Find the lit lodge: the %s." % s["name"], 5.0)
 		return
 	Sfx.play("trapper_horn", 2.0, 0.8)
+	if _deciding() and master_alive and world.director:
+		world.director.raise_stampede() # (his hunt brings the herd with every horn)
 	var dark := lodge(LODGE_ORDER[(_horn - 1) % LODGE_ORDER.size()])
 	world.director.local_banner("Venadora's horn! The %s has gone dark. Run for the %s." % [dark.get("name", "lodge"), s["name"]], 4.0)
 

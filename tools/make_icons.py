@@ -1067,6 +1067,28 @@ def selva_hunted():
     return g + trail + legs + body + neck + head + antlers + "</g>"
 PLAIN.append(selva_hunted)
 
+def selva_master():
+    # The Master of the Horn: a wolf's pelt for a hood, the wolf's snout reaching out over his brow, fangs
+    # hanging; his face lost in its shadow but for two pale glints; a braided grey beard; the great
+    # horn, bound in bronze, curving up beside him.
+    horn = (f'<path d="M78 92 C86 78 90 60 86 40 C84 30 80 24 76 20 L72 24 C76 30 78 40 78 50 C78 66 74 80 68 90 Z" fill="{grad("#efe2c4", "#8a7454")}" stroke="#1a1410" stroke-width="2.6"/>'
+        + "".join(rect("#c08a3c", 70 + dx, y, 14, 4, 1, 1.4) for dx, y in ((6, 34), (8, 54), (4, 74))))
+    pelt = f'<path d="M20 94 C16 72 20 46 32 34 C40 26 58 26 66 34 C78 46 82 70 78 94 Z" fill="{grad("#7a7468", "#3a3732")}" stroke="#1a1410" stroke-width="2.6"/>'
+    face = ell("#0c0b0a", 49, 66, 16, 12, 0, 0)
+    eyes = ell("#dcff9a", 42, 64, 3.2, 1.8, 0, 0) + ell("#dcff9a", 56, 64, 3.2, 1.8, 0, 0)
+    # The wolf's head over his brow, seen from the front: broad skull, the muzzle narrowing down to its nose.
+    snout = f'<path d="M28 44 C30 30 40 24 49 24 C58 24 68 30 70 44 C64 46 58 50 55 56 L43 56 C40 50 34 46 28 44 Z" fill="{grad("#8a847a", "#55504a")}" stroke="#1a1410" stroke-width="2.4"/>'
+    muzzle = ell("#1a1612", 49, 55, 4.2, 3, 0, 0) + ell("#2a2622", 39, 38, 2.6, 1.8, -20, 0) + ell("#2a2622", 59, 38, 2.6, 1.8, 20, 0)
+    fangs = (f'<path d="M43 56 L45 64 L47 56 Z" fill="#f0ead8" stroke="#1a1410" stroke-width="1.4"/>'
+        + f'<path d="M51 56 L53 64 L55 56 Z" fill="#f0ead8" stroke="#1a1410" stroke-width="1.4"/>')
+    ears = (f'<path d="M32 34 L26 14 L42 27 Z" fill="#4a4640" stroke="#1a1410" stroke-width="2.2"/>'
+        + f'<path d="M66 34 L72 14 L56 27 Z" fill="#4a4640" stroke="#1a1410" stroke-width="2.2"/>')
+    beard = (ell(("#c4c0b8", "#7e7a72"), 49, 78, 10, 5.5, 0, 2.2)
+        + "".join(ell("#b0aca4", 44 + dx, 84 + k * 4, 2.8, 2.8, 0, 1.4) for dx in (0, 10) for k in range(2))
+        + rect("#c08a3c", 41.5, 91, 5, 3, 0.8, 1) + rect("#c08a3c", 51.5, 91, 5, 3, 0.8, 1))
+    return pelt + face + eyes + beard + snout + muzzle + fangs + ears + horn
+PLAIN.append(selva_master)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

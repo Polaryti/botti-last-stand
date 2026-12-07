@@ -7,8 +7,13 @@ extends RefCounted
 ##                 undyed wool belted with a hide strap hung with knuckle-bones; bark-cloth wrapped round
 ##                 the shins; a gourd rattle on a stick in the right hand, and in the left a clapper of
 ##                 bone discs strung on a short ash handle.
-## When one falls, the glints in its mask go out and both rattles drop from its hands and bounce
-## (drop_on_death). The mask stays on: nobody sees what is under it.
+##   selva_master  the Master of the Horn, Venadora's huntsman (on "normal_a", tall): a wolf's pelt for a
+##                 hood, the wolf's head over his brow, his face lost in its shadow but for two glints and a
+##                 braided grey beard; a mantle of pelts in layers down to his calves; a leather jerkin
+##                 under a baldric, three spare boar spears across his back; bolas at his belt; a boar
+##                 spear in his right hand and the great hunting horn, bound in bronze, in his left.
+## When one falls, the glints go out and what it held drops from its hands and bounces (drop_on_death).
+## A Beater's mask stays on: nobody sees what is under it.
 
 const WICKER := Color(0.66, 0.52, 0.3)
 const WICKER_DARK := Color(0.4, 0.29, 0.15)
@@ -23,9 +28,20 @@ const GOURD_DARK := Color(0.46, 0.32, 0.14)
 const ASH := Color(0.62, 0.55, 0.44)
 const OCHRE_RED := Color(0.55, 0.22, 0.14)
 const GLOW_EYE := Color(0.86, 1.0, 0.6)
+const WOLF := Color(0.42, 0.4, 0.36)
+const WOLF_DARK := Color(0.22, 0.21, 0.19)
+const PELT_RED := Color(0.48, 0.3, 0.18)
+const PELT_PALE := Color(0.62, 0.56, 0.46)
+const LEATHER := Color(0.3, 0.21, 0.14)
+const LEATHER_DARK := Color(0.18, 0.12, 0.08)
+const HORN := Color(0.82, 0.74, 0.58)
+const HORN_DARK := Color(0.3, 0.24, 0.17)
+const BRONZE := Color(0.7, 0.5, 0.24)
+const IRON := Color(0.42, 0.42, 0.44)
+const BEARD := Color(0.6, 0.58, 0.54)
 
-const GEARED := ["selva_beater"]
-## Pieces that come off when it falls (drop_on_death): both rattles drop from its hands.
+const GEARED := ["selva_beater", "selva_master"]
+## Pieces that come off when it falls (drop_on_death): what it held drops from its hands.
 const DROPS := {"handslot.r": "rattle", "handslot.l": "clapper"}
 
 static var _meshes := {}
@@ -42,6 +58,7 @@ static func _mesh(key: String, build: Callable) -> ArrayMesh:
 static func gear_for(model: String) -> Dictionary:
 	match model:
 		"selva_beater": return beater()
+		"selva_master": return master()
 	return {}
 
 
@@ -145,6 +162,140 @@ static func beater() -> Dictionary:
 				l.turned_box(Vector3(0, y, 0), Vector3(0.13, 0.014, 0.13), BONE.darkened(0.05 * k), tilt)
 			l.prism(Vector3(0, -0.06, 0), Vector3(0.04, -0.2, 0.02), 0.008, 0.005, 3, HIDE)),
 	}
+
+
+static func master() -> Dictionary:
+	return {
+		"head": _mesh("master_hood", func(l: LowPoly) -> void:
+			# The hood: a wolf's pelt over the whole head, its face in deep shadow.
+			l.ovoid(Vector3(0, 0.5, -0.06), Vector3(0.6, 0.58, 0.58), WOLF, WOLF_DARK, 6, 14)
+			l.ovoid(Vector3(0, 0.36, 0.3), Vector3(0.4, 0.4, 0.22), Color(0.04, 0.04, 0.04), Color(0.02, 0.02, 0.02), 4, 12)
+			# The wolf's head over his brow: its skull-cap, a long snout reaching out over his face, its
+			# upper fangs hanging, its ears up, two dead dark eye-sockets.
+			l.ovoid(Vector3(0, 0.86, 0.18), Vector3(0.34, 0.2, 0.34), WOLF, WOLF_DARK, 4, 10)
+			l.prism(Vector3(0, 0.84, 0.36), Vector3(0, 0.74, 0.78), 0.18, 0.08, 7, WOLF)
+			l.ovoid(Vector3(0, 0.75, 0.79), Vector3(0.07, 0.05, 0.05), WOLF_DARK.darkened(0.5), WOLF_DARK, 2, 6) # nose
+			for sx: float in [-1.0, 1.0]:
+				l.prism(Vector3(sx * 0.07, 0.68, 0.66), Vector3(sx * 0.06, 0.56, 0.68), 0.022, 0.003, 4, BONE) # fangs
+				l.prism(Vector3(sx * 0.18, 0.98, 0.1), Vector3(sx * 0.24, 1.2, 0.02), 0.08, 0.01, 4, WOLF_DARK) # ears
+				l.ovoid(Vector3(sx * 0.13, 0.88, 0.44), Vector3(0.045, 0.03, 0.03), Color(0.03, 0.03, 0.03), Color(0.03, 0.03, 0.03), 2, 5)
+				# The forelegs, knotted under his chin.
+				l.prism(Vector3(sx * 0.42, 0.3, 0.1), Vector3(sx * 0.12, -0.06, 0.4), 0.07, 0.05, 6, WOLF)
+				l.prism(Vector3(sx * 0.12, -0.06, 0.4), Vector3(sx * 0.02, -0.08, 0.44), 0.05, 0.04, 5, WOLF_DARK)
+			# The pelt falling down his back, ragged at the hem.
+			l.turned_box(Vector3(0, 0.0, -0.42), Vector3(0.7, 0.8, 0.06), WOLF, Basis(Vector3.RIGHT, 0.2))
+			for k in 5:
+				l.prism(Vector3(-0.28 + k * 0.14, -0.38, -0.5), Vector3(-0.3 + k * 0.15, -0.56, -0.54), 0.06, 0.01, 4, WOLF_DARK)
+			# His beard, grey and braided, out of the dark under the snout.
+			l.ovoid(Vector3(0, 0.12, 0.42), Vector3(0.22, 0.16, 0.1), BEARD, BEARD.darkened(0.25), 3, 8)
+			for sx: float in [-0.09, 0.09]:
+				for k in 4:
+					l.ovoid(Vector3(sx, 0.0 - k * 0.08, 0.45 - k * 0.012), Vector3(0.045, 0.05, 0.04), BEARD.darkened(0.05 * (k % 2)), BEARD.darkened(0.3), 2, 6)
+				l.prism(Vector3(sx, -0.31, 0.41), Vector3(sx, -0.35, 0.41), 0.035, 0.035, 6, BRONZE)),
+		"head:glow": _mesh("master_eyes", func(l: LowPoly) -> void:
+			for x: float in [-0.15, 0.15]:
+				l.ovoid(Vector3(x, 0.4, 0.5), Vector3(0.05, 0.03, 0.02), GLOW_EYE, GLOW_EYE, 2, 6)),
+		"chest": _mesh("master_chest", func(l: LowPoly) -> void:
+			# A leather jerkin, laced; the hunt's red mark across it.
+			CultGear._band(l, 0.27, -0.52, Vector2(0.4, 0.34), Vector2(0.44, 0.38), LEATHER, LEATHER_DARK)
+			for k in 4:
+				l.box(Vector3(0, 0.15 - k * 0.12, 0.37), Vector3(0.12, 0.02, 0.02), HIDE)
+			l.turned_box(Vector3(0.12, -0.1, 0.38), Vector3(0.06, 0.4, 0.02), OCHRE_RED, Basis(Vector3.FORWARD, 0.4))
+			# The mantle of pelts: layer on layer over his shoulders and down his back to his calves, a
+			# wolf's grey, a hind's red, a pale one, each ragged at its hem.
+			for sx: float in [-1.0, 1.0]:
+				l.turned_box(Vector3(sx * 0.34, 0.24, -0.02), Vector3(0.36, 0.12, 0.72), WOLF.lightened(0.05), Basis(Vector3.FORWARD, sx * 0.4))
+				l.turned_box(Vector3(sx * 0.42, 0.04, 0.0), Vector3(0.2, 0.36, 0.66), PELT_RED, Basis(Vector3.FORWARD, sx * 0.18))
+			var layers := [[0.1, 1.0, WOLF], [-0.4, 1.3, PELT_RED], [-0.85, 1.4, PELT_PALE], [-1.2, 1.2, WOLF_DARK]]
+			for i in layers.size():
+				var y: float = layers[i][0]
+				var wide: float = layers[i][1]
+				var col: Color = layers[i][2]
+				l.turned_box(Vector3(0, y, -0.4 - i * 0.03), Vector3(wide * 1.02, 0.62, 0.05), col, Basis(Vector3.RIGHT, -0.12))
+				for sx: float in [-1.0, 1.0]:
+					# Its sides wrap forward round him a little, as a heavy mantle hangs.
+					l.turned_box(Vector3(sx * wide * 0.5, y, -0.28 - i * 0.03), Vector3(0.05, 0.62, 0.26), col.darkened(0.08), Basis(Vector3.UP, sx * 0.3))
+				for k in 7:
+					var x := (-0.5 + k / 6.0) * wide * 0.95
+					l.prism(Vector3(x, y - 0.28, -0.44 - i * 0.03), Vector3(x * 1.05, y - 0.42 - (k % 2) * 0.08, -0.48 - i * 0.03), 0.07, 0.01, 4, col.darkened(0.25))
+			# A tail hanging from the mantle's edge.
+			l.prism(Vector3(0.36, -0.7, -0.4), Vector3(0.42, -1.25, -0.46), 0.07, 0.02, 6, PELT_RED.darkened(0.1))
+			# The baldric, bronze-ringed, and three spare boar spears across his back.
+			l.turned_box(Vector3(0, -0.1, 0.0), Vector3(0.07, 1.0, 0.86), LEATHER_DARK, Basis(Vector3.FORWARD, 0.75))
+			for k in 3:
+				l.prism(Vector3(-0.18 + k * 0.08, -0.25, 0.38), Vector3(-0.18 + k * 0.08, -0.25, 0.4), 0.04, 0.04, 6, BRONZE)
+			for k in 3:
+				var base := Vector3(-0.35 + k * 0.1, -0.7, -0.52)
+				var tip := Vector3(0.45 + k * 0.08, 1.15 - k * 0.05, -0.5)
+				l.prism(base, tip, 0.028, 0.026, 5, ASH.darkened(0.15))
+				l.prism(tip, tip + (tip - base).normalized() * 0.28, 0.06, 0.0, 4, IRON)
+				var lug := tip - (tip - base).normalized() * 0.02
+				l.prism(lug + Vector3(-0.08, 0, 0), lug + Vector3(0.08, 0, 0), 0.016, 0.016, 4, IRON.darkened(0.2))),
+		"upperarm.l": _mesh("master_sleeve_up", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.25, 0.14, 0.15, WOLF, WOLF_DARK)),
+		"upperarm.r": _mesh("master_sleeve_up", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.25, 0.14, 0.15, WOLF, WOLF_DARK)),
+		"lowerarm.l": _mesh("master_bracer", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.22, 0.12, 0.13, LEATHER, BRONZE)),
+		"lowerarm.r": _mesh("master_bracer", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.22, 0.12, 0.13, LEATHER, BRONZE)),
+		"hips": _mesh("master_hips", func(l: LowPoly) -> void:
+			# A broad belt with a bronze buckle; hanging from it, a skinning knife and a set of bolas, three
+			# stones on cords.
+			CultGear._band(l, 0.1, -0.2, Vector2(0.47, 0.41), Vector2(0.5, 0.44), LEATHER, LEATHER_DARK)
+			CultGear._band(l, 0.1, 0.0, Vector2(0.49, 0.43), Vector2(0.49, 0.43), LEATHER_DARK, LEATHER_DARK.darkened(0.3))
+			l.box(Vector3(0, 0.05, 0.44), Vector3(0.14, 0.12, 0.03), BRONZE)
+			l.turned_box(Vector3(0.34, -0.1, 0.3), Vector3(0.05, 0.3, 0.03), IRON, Basis(Vector3.FORWARD, 0.2))
+			l.prism(Vector3(0.36, 0.06, 0.3), Vector3(0.38, 0.16, 0.3), 0.03, 0.03, 5, HORN_DARK)
+			for k in 3:
+				var a := -0.9 + k * 0.25
+				var top := Vector3(sin(a) * 0.5, 0.0, cos(a) * 0.43)
+				var stone := top + Vector3(0, -0.24 - k * 0.04, 0.02)
+				l.prism(top, stone, 0.008, 0.008, 3, HIDE)
+				l.ovoid(stone, Vector3(0.05, 0.055, 0.05), Color(0.46, 0.44, 0.4), Color(0.28, 0.27, 0.25), 2, 6)),
+		"upperleg.l": _mesh("master_leg_l", func(l: LowPoly) -> void: CultGear._leg_panels(l, 1.0, LEATHER, LEATHER_DARK, 0.26, 0.28)),
+		"upperleg.r": _mesh("master_leg_r", func(l: LowPoly) -> void: CultGear._leg_panels(l, -1.0, LEATHER, LEATHER_DARK, 0.26, 0.28)),
+		"lowerleg.l": _mesh("master_shin", func(l: LowPoly) -> void: _master_shin(l)),
+		"lowerleg.r": _mesh("master_shin", func(l: LowPoly) -> void: _master_shin(l)),
+		"handslot.r": _mesh("master_spear", func(l: LowPoly) -> void: boar_spear(l)),
+		"handslot.l": _mesh("master_horn", func(l: LowPoly) -> void: great_horn(l)),
+	}
+
+
+## Hide wrapped up a shin and cross-strapped, a fur cuff at the top.
+static func _master_shin(l: LowPoly) -> void:
+	l.prism(Vector3(0, 0.0, 0), Vector3(0, 0.15, 0), 0.115, 0.11, 8, HIDE)
+	for k in 3:
+		l.turned_box(Vector3(0, 0.03 + k * 0.045, 0.1), Vector3(0.2, 0.018, 0.02), LEATHER_DARK, Basis(Vector3.FORWARD, 0.5 * (1 if k % 2 else -1)))
+	l.prism(Vector3(0, 0.0, 0), Vector3(0, 0.04, 0), 0.13, 0.125, 8, WOLF)
+
+
+## A boar spear, built upright along +Y as the hand holds it: an ash shaft wrapped in hide at the grip,
+## a broad leaf blade and the two lugs below it that stop a charging boar running up the shaft.
+static func boar_spear(l: LowPoly) -> void:
+	l.prism(Vector3(0, -0.9, 0), Vector3(0, 1.6, 0), 0.035, 0.032, 6, ASH.darkened(0.1))
+	l.prism(Vector3(0, -0.1, 0), Vector3(0, 0.25, 0), 0.045, 0.045, 6, HIDE)
+	l.prism(Vector3(0, 1.58, 0), Vector3(0, 1.7, 0), 0.045, 0.04, 6, IRON.darkened(0.15)) # the socket
+	l.prism(Vector3(-0.13, 1.66, 0), Vector3(0.13, 1.66, 0), 0.025, 0.025, 5, IRON.darkened(0.2)) # the lugs
+	l.turned_box(Vector3(0, 1.95, 0), Vector3(0.16, 0.48, 0.025), IRON.lightened(0.15), Basis.IDENTITY)
+	l.prism(Vector3(0, 2.19, 0), Vector3(0, 2.36, 0), 0.08, 0.0, 4, IRON.lightened(0.25))
+	for k in 2:
+		l.prism(Vector3(0, 1.5 - k * 0.05, 0), Vector3(0.03, 1.3 - k * 0.08, 0.02), 0.012, 0.006, 3, OCHRE_RED) # red ribbons
+
+
+## The great hunting horn, an aurochs horn bound in bronze, held in the hand by its middle along +Y:
+## the mouthpiece up at the end of the narrow tip, the horn curving down and out to the wide bell.
+static func great_horn(l: LowPoly) -> void:
+	var pts: Array[Vector3] = []
+	for k in 9:
+		var t := k / 8.0
+		pts.append(Vector3(0.0, 0.45 - t * 0.95, sin(t * PI * 0.85) * 0.28 + t * 0.12))
+	for k in 8:
+		var r0 := lerpf(0.03, 0.17, pow(k / 8.0, 1.6))
+		var r1 := lerpf(0.03, 0.17, pow((k + 1) / 8.0, 1.6))
+		l.prism(pts[k], pts[k + 1], r0, r1, 9, HORN.lerp(HORN_DARK, (k % 2) * 0.15 + k * 0.04))
+		if k in [1, 4, 7]:
+			l.prism(pts[k] + (pts[k + 1] - pts[k]) * 0.4, pts[k] + (pts[k + 1] - pts[k]) * 0.6, r0 + 0.012, r1 + 0.012, 9, BRONZE)
+	l.prism(pts[8], pts[8] + (pts[8] - pts[7]).normalized() * 0.03, 0.18, 0.19, 10, BRONZE) # the bell's rim
+	l.prism(pts[0] + Vector3(0, 0.06, 0), pts[0], 0.04, 0.03, 7, BRONZE) # the mouthpiece
+	# A strap of hide from mouthpiece to bell, to carry it.
+	l.prism(pts[0], pts[0] + Vector3(0, -0.2, -0.12), 0.012, 0.012, 3, HIDE)
 
 
 ## Bark-cloth wrapped round a shin (+Y runs down the leg), in turns, a thong tied over it.

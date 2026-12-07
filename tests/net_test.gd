@@ -2247,7 +2247,7 @@ func _selvaria() -> void:
 	# The guest is the quarry: it hears so in its own words, the host hears the guest's name.
 	if host:
 		hunt.quarry = them
-		Net.selva_hunt(them)
+		Net.selva_hunt(them, false)
 		hunt._tell_quarry()
 	await wait(1.2)
 	await sync(902)
@@ -2260,7 +2260,7 @@ func _selvaria() -> void:
 	# And the other way round.
 	if host:
 		hunt.quarry = me
-		Net.selva_hunt(me)
+		Net.selva_hunt(me, false)
 		hunt._tell_quarry()
 	await wait(1.2)
 	await sync(904)
@@ -2427,6 +2427,53 @@ func _selvaria() -> void:
 	else:
 		ok(pl.hp < hp_before, "the guest is trampled on its own phone (%.0f -> %.0f)" % [hp_before, pl.hp])
 	await sync(922)
+	# The Master of the Horn: the guest learns he is out (and so sees the lodges go dark early), is thrown
+	# back by his horn, and learns when he falls.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	pl.global_position = Vector3(base.x + (-16.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	pl.guard_left = 0.0
+	pl.velocity = Vector3.ZERO
+	await wait(0.4)
+	await sync(923)
+	var master: Zombie = null
+	if host:
+		var spot := Vector3(base.x + 2.0, 0, base.z - 5.0)
+		spot.y = w.ground_at(spot)
+		w.spawn_zombie("selva_master", spot)
+		master = w.zombies.back()
+		master.rotation.y = 0.0 # facing +Z, the guest
+		var mm := master.mesenlla_mind as SelvaMind
+		mm.cooldown = 99.0
+		mm.cooldown_b = 99.0
+		mm._horn_wait = 99.0
+	await wait(2.6)
+	await sync(924)
+	for z: Zombie in w.zombies:
+		if z.type_id == "selva_master" and z.is_alive():
+			master = z
+	ok(master != null, "both phones see the Master of the Horn")
+	ok(hunt.master_alive and hunt.dark_early(SelvaHunt.HORN_EVERY + SelvaHunt.MASTER_LIT + 1.0), "this phone knows he is out: the lodges go dark early")
+	var guest_was := pl.global_position
+	if host and master:
+		var guest_pl: Target = null
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				guest_pl = p
+		(master.mesenlla_mind as SelvaMind)._horn(master, guest_pl if guest_pl else pl)
+	await wait(SelvaMind.HORN_TELL + 1.2)
+	await sync(925)
+	if not host:
+		var thrown := Vector2(pl.global_position.x - guest_was.x, pl.global_position.z - guest_was.z)
+		ok(thrown.y > 1.5, "the guest is thrown back by his horn, on its own phone (%.1f m)" % thrown.length())
+	await sync(926)
+	if host and master:
+		master.take_damage(master.hp + 1.0, Vector3.ZERO, 0.0, master.centre())
+	await wait(SelvaHunt.FALLEN_TELL + 3.0)
+	await sync(927)
+	ok(not hunt.master_alive and w.director.banner.contains("has fallen"), "this phone learns he has fallen, and what that changes")
+	await sync(928)
 	hunt.quarry = 0
 	w.director.set_process(true)
 
