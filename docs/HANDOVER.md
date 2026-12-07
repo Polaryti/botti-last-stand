@@ -28,7 +28,7 @@ On phones, check the nearest pickup text in the field and the notice after colle
 
 Next feature step: the rest of Selvaria step 7 (`docs/SELVARIA.md`): the Trophy Hall's in-match rare weapon and relic, behind a lock that uses the island's mechanics, and the map weapons, the Boar Spear (braced, stops a charging enemy) and the Hunter's Bolas (thrown, roots the first enemy hit). Read how Fontanova's weapons and finds are built first (`WeaponDefs`, `SelvaGear`, the Censer Flail and Resin Repeater). Step 7a, the Adorer of Venadora, is done.
 
-Selvaria is not offered in-game (not in `Game.MAPS`), so Mario cannot test any of it on a phone yet. Asked him on 7 Dec whether he wants a dev-build-only way in before step 8; follow his answer.
+The Trophy Hall's lock, weapon and relic are decided (DEC-025): three Thrall trophies on its racks; Venadora's Recurve; the Mantle of Leaves. Selvaria stays out of every menu, the Dev app's included, until step 8 (Mario, 7 Dec), so phone checks of it wait until then.
 
 ## Files to inspect first
 
