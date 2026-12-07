@@ -586,6 +586,8 @@ func strike() -> void:
 			target.set_meta(key, world.now)
 		if style == Style.LASH and target is Player and (target as Player).hoisted_left > 0.0:
 			continue # the lash is for whoever comes to cut the snared one down
+		if style in BoarSpear.CHARGES and target is Player and BoarSpear.meets(target as Player, source):
+			continue # run onto a braced Boar Spear: stopped, and nothing more to the one holding it
 		if style == Style.SPORE:
 			# Coated: you glow, and the dead see you for it (Player.is_lit).
 			if target is Player:

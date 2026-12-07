@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 89
+const PROTOCOL := 90
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -88,7 +88,7 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn",
 	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death",
 	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain",
-	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide"]
+	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide", "spear_braced"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -2454,6 +2454,19 @@ func selva_hall(hung: int, open: bool) -> void:
 func _selva_hall(hung: int, open: bool) -> void:
 	if world and is_instance_valid(world) and world.selva_hall:
 		world.selva_hall.follow(clampi(hung, 0, SelvaHall.PEGS), open)
+
+
+## A charge met on a guest's Boar Spear, or tangled in its bolas: the host stops it (BoarSpear.stop).
+func charge_stopped(net_id: int, only_charging: bool) -> void:
+	_charge_stopped.rpc_id(1, net_id, only_charging)
+
+
+@rpc("any_peer", "reliable")
+func _charge_stopped(net_id: int, only_charging: bool) -> void:
+	if is_host() and world and is_instance_valid(world):
+		var z: Zombie = world.zombie_by_id(net_id)
+		if z and z.is_alive():
+			BoarSpear.stop(z, only_charging)
 
 
 ## A guest's player hung a trophy it carried on the Trophy Hall's gate.

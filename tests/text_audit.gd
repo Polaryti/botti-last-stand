@@ -290,6 +290,7 @@ static func facts() -> Dictionary:
 		# Weapons whose rules are written in code
 		"weapon:flare_pistol": [Flare.BURN_RADIUS, Flare.TIME, Flare.REVEAL_RADIUS],
 		"weapon:blowgun": [pct(Player.POISON_HURT - 1.0)],
+		"weapon:boar_spear": [BoarSpear.POWER],
 		"weapon:venadora_recurve": [pct((WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x - 1.0), (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).y],
 		# Port Vael's foes (their special moves are VaelMind's), and the clock times they come at,
 		# read as minutes and seconds ("around 3:00").

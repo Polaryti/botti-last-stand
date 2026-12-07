@@ -2794,10 +2794,76 @@ func _selvaria() -> void:
 		if host:
 			ok(marked._mark_time > 0.0 and is_equal_approx(marked._mark_mult, (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x), "and marks it on the host")
 	await sync(959)
+	# The Boar Spear: the guest braced, facing a spear_sow the host sets charging at it. On the guest's phone the
+	# charge runs onto the spear (no harm, not tossed); on the host the spear_sow is stopped, dazed and wounded.
+	# Then the guest's Hunter's Bolas stop her next charge on the host.
+	var guest_at := Vector3(base.x + 2.0, w.ground_at(base) + 0.05, base.z)
+	var spear_sow_at := guest_at + Vector3(0, 0, -9)
+	spear_sow_at.y = w.ground_at(spear_sow_at)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		pl.global_position = Vector3(base.x - 12.0, w.ground_at(base) + 0.05, base.z) # (out of her line)
+	else:
+		pl.global_position = guest_at
+		pl.rotation.y = 0.0
+		pl.yaw = 0.0
+		pl.pitch = 0.0
+		pl.camera.rotation = Vector3.ZERO
+		pl.give_weapon(WeaponDefs.BOAR_SPEAR)
+		pl.hp = pl.max_hp()
+	await wait(0.8)
+	await sync(960)
+	var spear_sow: Zombie = null
+	if host:
+		w.spawn_zombie("bristle_sow", spear_sow_at)
+		spear_sow = w.zombies.back()
+		spear_sow.hp = 1000.0
+		spear_sow.max_hp = 1000.0
+		await wait(0.6)
+		var guest_body := _avatar()
+		if guest_body:
+			(spear_sow.mesenlla_mind as SelvaWildMind).cooldown = 0.0
+			(spear_sow.mesenlla_mind as SelvaWildMind)._lower(spear_sow, guest_body)
+	var guest_hp := pl.hp
+	await wait(SelvaWildMind.SOW_TELL + 9.0 / SelvaWildMind.SOW_SPEED + 1.5)
+	if host:
+		var sm := spear_sow.mesenlla_mind as SelvaWildMind if spear_sow else null
+		ok(spear_sow != null and sm.phase == "dazed" and spear_sow.hp < 1000.0 - BoarSpear.POWER * WeaponDefs.DAMAGE * 0.9, "the guest's braced spear stops the sow on the host: dazed, and badly wounded")
+	else:
+		ok(pl.hp >= guest_hp - 0.1 and float(pl.get_meta("brace_again", 0.0)) > 0.0, "the charge runs onto the guest's spear: unhurt, on its own phone")
+	await sync(961)
+	if host and spear_sow and spear_sow.is_alive():
+		var sm2 := spear_sow.mesenlla_mind as SelvaWildMind
+		sm2.phase = "graze"
+		sm2.cooldown = 0.0
+		spear_sow.root_left = 0.0
+		spear_sow.position = spear_sow_at
+		var guest_body2 := _avatar()
+		if guest_body2:
+			sm2._lower(spear_sow, guest_body2)
+	await wait(0.3)
+	if not host:
+		pl.give_weapon(WeaponDefs.HUNTER_BOLAS)
+		var mark2: Zombie = null
+		for z: Zombie in w.zombies:
+			if z.type_id == "bristle_sow" and z.is_alive():
+				mark2 = z
+		if mark2:
+			var from2 := pl.eye_position()
+			w.spawn_player_arrow(pl, from2, (mark2.centre() - from2).normalized() * 24.0, 0.0, 20.0, 0.5, 2.0)
+	await wait(1.2)
+	if host and spear_sow:
+		ok((spear_sow.mesenlla_mind as SelvaWildMind).phase == "dazed" and not w.mist_seals.any(func(s: MistSeal) -> bool: return s.source_id == spear_sow.net_id and not s.struck), "the guest's bolas stop her next charge on the host, the rest of her line gone")
+	await sync(962)
 	if not host:
 		pl.give_weapon("sword")
+	pl.global_position = Vector3(base.x + (-2.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
 	w.director.set_process(true)
-	await sync(960)
+	await sync(963)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

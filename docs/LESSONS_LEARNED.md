@@ -79,3 +79,7 @@ Each entry: system · problem · root cause · failed approach · solution · **
 
 **LL-038 · Effects · `World.fx_ring` sends itself.** `fx_ring` shows the ring and also sends it to every phone (`Net.ring_fx`). The first Harried tell called it and sent its own `Net.world_fx` too, and the guest's handler called `fx_ring` again, so each phone drew the ring twice and sent it back out. **Rule:** a handler for a received effect draws with the local-only call (`show_ring`, `fx_blast`); an effect sent its own way is drawn locally with the same local-only call; and an art's own flash is drawn on the caster's phone too, not only sent (`Net.blast_fx` does not draw here).
 
+**LL-039 · Godot · `add_child` runs `_ready` at once.** `QuarryMark.show_on` made the mark, added it to the enemy and only then set how long it lasts; `_ready` ran its first tick inside `add_child`, saw no time left and freed the mark, so the Recurve's sign never showed. **Rule:** set every field a node's `_ready` or first tick reads before `add_child` (as `HarriedMarks` and `QuarryMark` now do).
+
+**LL-040 · Network · a guest's enemy has no mind.** An enemy's mind (`MesenllaMind`, its `phase`) runs on the host only; a guest's copy never leaves its first phase. The Hunter's Bolas, thrown on a guest, asked "is it charging?" there and never stopped a charge. **Rule:** a guest acts on what it sees (the hit) and asks the host to decide anything that depends on a mind's state (`BoarSpear.stop(z, only_charging)`, `Net.charge_stopped`).
+

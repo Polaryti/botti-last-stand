@@ -77,7 +77,7 @@ func setup(k: int, id: String, bonus := 0) -> void:
 				"dagger": mi.scale = Vector3.ONE * 0.5
 				"sword": mi.scale = Vector3.ONE * 0.5
 				"crossbow", "resin_repeater": mi.scale = Vector3.ONE * 0.42
-				"spear": mi.scale = Vector3.ONE * 0.5
+				"spear", "boar_spear": mi.scale = Vector3.ONE * 0.5
 				_: mi.scale = Vector3.ONE * 0.75
 			if id == "dagger" or id == "sword" or id == "mace":
 				mi.position.y = -0.3

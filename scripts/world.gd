@@ -2104,6 +2104,7 @@ func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_r
 		shot.slow_secs = float(d.get("slows", 0.0))
 		shot.vs_flyers = float(d.get("flyers", 1.0))
 		shot.marks = d.get("marks", Vector2.ZERO)
+		shot.roots = float(d.get("roots", 0.0))
 		shot.set_owner_player(p)
 		shot.pierce = int(p.m("pierce")) + int(d.get("pierce", 0))
 		shot.poison = d.get("poison", Vector2.ZERO)

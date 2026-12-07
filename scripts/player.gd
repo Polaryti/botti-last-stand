@@ -623,6 +623,8 @@ func status_effects() -> Array[Dictionary]:
 		var fall := (found as SurveyNet).next_fall() if found != null and is_instance_valid(found) else -1.0
 		if fall >= 0.0:
 			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1})
+	if world and BoarSpear.braced(self):
+		out.append({"icon": "boar_spear+shield", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
 	if trophies > 0:
 		out.append({"icon": "thrall_trophy", "color": Color(0.95, 0.75, 0.45), "left": -1.0, "stacks": trophies})
 	if world and not is_bot() and world.best_cover(global_position) != null:

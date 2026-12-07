@@ -459,6 +459,19 @@ func _sow_charging(z: Zombie, delta: float) -> bool:
 	return true
 
 
+## A charge stopped (BoarSpear): run onto a spear or tangled, she is dazed as by a trunk.
+func braced(z: Zombie) -> bool:
+	if kind != "bristle_sow" or not phase in ["lower", "charge"]:
+		return false
+	phase = "dazed"
+	left = SOW_DAZE
+	z.velocity = Vector3.ZERO
+	z.mesenlla_warning = false
+	_show(z, "m_stag")
+	z.world.sfx_at("sow_hurt", z.position, 6.0)
+	return true
+
+
 ## A spot to wander to near `around`, on open ground.
 func _wander(z: Zombie, around: Vector3, spread: float) -> Vector3:
 	for attempt in 8:

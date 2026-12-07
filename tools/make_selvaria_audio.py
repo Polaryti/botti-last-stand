@@ -1086,7 +1086,20 @@ def mantle_hide():
     return reverb(lowp(rustle, 5000) * 0.5, 0.3, 0.12)
 
 
+def spear_braced():
+    """A charge run onto a braced Boar Spear: the crossbar's iron rings on the blow, the ash shaft groans
+    as it bends and holds, and the beast's weight hits it with a heavy, wet thud."""
+    total = 1.1
+    m = n(0.6)
+    tt = t_(m)
+    clang = (np.sin(2 * np.pi * 820 * tt) + 0.5 * np.sin(2 * np.pi * 1370 * tt) + 0.3 * np.sin(2 * np.pi * 2150 * tt)) * np.exp(-tt * 9) * 0.3
+    x = thud(n(total), 0.0, 1.6, 70) * 0.9 + at(clang, 0.01, total) + at(squelch(0.25, 150, 0.8) * 0.5, 0.02, total)
+    x += at(creak(0.5, 140, 95, rate=55.0, rough=0.5) * 0.6, 0.05, total)
+    return reverb(x, 0.5, 0.15)
+
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("spear_braced", 0.85),
     ("trophy_take", 0.6), ("trophy_hang", 0.7), ("hall_open", 0.85), ("recurve_shot", 0.7), ("quarry_mark", 0.5), ("mantle_hide", 0.35))})
 
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (

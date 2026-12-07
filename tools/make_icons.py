@@ -1259,6 +1259,29 @@ def mantle_of_leaves():
     return cloak + hood + leaves + toggle
 PLAIN.append(mantle_of_leaves)
 
+def boar_spear():
+    # The Boar Spear, slanting up to the right: a stout shaft, a crossbar bound behind a broad leaf blade,
+    # a boar's tusk hanging from the binding.
+    shaft = line("#6a4528", 6, (10, 92), (66, 34))
+    bar = line("#6a6e78", 5, (56, 30), (72, 46))
+    binding = ell("#4a3020", 64, 38, 5, 5, 0, 1.6)
+    blade = f'<path d="M66 34 C70 20 82 10 94 4 C90 18 82 30 70 38 Z" fill="{grad("#eef1f6", "#8a909c")}" stroke="#1a1410" stroke-width="2.6"/>'
+    ridge = line("#bfc5d0", 1.6, (70, 34), (90, 10), ink=False)
+    tusk = curve("#f2ead6", 4, "M60 44 C56 54 58 62 64 66", ink=True)
+    return shaft + bar + binding + blade + ridge + tusk
+PLAIN.append(boar_spear)
+
+def hunter_bolas():
+    # The Hunter's Bolas: three hide-wrapped weights capped with bone on ochre cords, knotted with feathers.
+    cords = "".join(line("#b0482a", 3.4, (50, 46), p_) for p_ in ((18, 80), (82, 80), (50, 12)))
+    weights = ""
+    for x, y in ((18, 80), (82, 80), (50, 12)):
+        weights += ell(("#7a5634", "#3a2414"), x, y, 12, 12, 0) + ell("#f2ead6", x + (6 if x > 50 else -6 if x < 50 else 0), y + (4 if y > 50 else -6), 4.2, 4.2, 0, 1.4)
+    knot = ell("#8a3018", 50, 46, 6, 6, 0)
+    feathers = curve("#d8d0c0", 3.4, "M50 46 C58 52 62 60 60 68", ink=True) + curve("#8a9a7a", 3.4, "M50 46 C42 52 40 60 44 68", ink=True)
+    return cords + feathers + weights + knot
+PLAIN.append(hunter_bolas)
+
 def hunting_horn():
     # A great hunting horn lying on its side, its bell to the right, bound with bronze, a cord slung from it.
     horn = f'<path d="M14 62 C24 70 46 70 64 58 C74 51 82 40 86 30 L94 34 C90 50 78 66 62 74 C42 84 22 80 10 70 Z" fill="{grad("#f4ead0", "#9a8458")}" stroke="#1a1410" stroke-width="2.6"/>'

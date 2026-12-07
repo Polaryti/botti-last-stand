@@ -259,6 +259,20 @@ func _charging(z: Zombie, delta: float) -> bool:
 	return true
 
 
+## A charge stopped (BoarSpear): run onto a braced Boar Spear, she reels as from a trunk.
+func braced(z: Zombie) -> bool:
+	if not phase in ["lower", "charge"]:
+		return false
+	phase = "stunned"
+	left = TREE_STUN
+	z.velocity = Vector3.ZERO
+	z.mesenlla_warning = false
+	_show(z, "m_stag")
+	z.world.sfx_at("venadora_hurt", z.position, 6.0)
+	z.world.director.show_banner("Venadora runs onto a boar spear: she is stunned!", 2.5)
+	return true
+
+
 func _snare(z: Zombie) -> void:
 	var who := _quarry(z)
 	if who == null:

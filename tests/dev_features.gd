@@ -3138,6 +3138,7 @@ func _selva_hunt(isle: World) -> void:
 	await _bloodtick(isle)
 	await _white_hart(isle)
 	await _trophy_hall(isle)
+	await _selva_weapons(isle)
 
 
 ## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn
@@ -3799,7 +3800,7 @@ func _trophy_hall(isle: World) -> void:
 		picks[WeaponDefs.pick_random("selvaria")] = true
 		picks[WeaponDefs.pick_rare("selvaria")] = true
 	check(WeaponDefs.lies_around(WeaponDefs.RECURVE) and not WeaponDefs.random_find(WeaponDefs.RECURVE) and not picks.has(WeaponDefs.RECURVE) and rd["maps"] == ["selvaria"], "the Recurve is never random loot")
-	check(WeaponDefs.ALL.keys().back() == WeaponDefs.RECURVE, "it is added after the older weapons (their numbers travel)")
+	check(WeaponDefs.ALL.keys().find(WeaponDefs.RECURVE) > WeaponDefs.ALL.keys().find("musket"), "it is added after the older weapons (their numbers travel)")
 	var was_class := you.class_id
 	you.setup_class("ranger")
 	you.give_weapon(WeaponDefs.RECURVE)
@@ -3869,6 +3870,120 @@ func _trophy_hall(isle: World) -> void:
 	isle.director.set_process(true)
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()
+	await get_tree().process_frame
+
+
+## Selvaria's own weapons: the Boar Spear (braced, a charge from the front runs onto it and is stopped)
+## and the Hunter's Bolas (the first enemy hit rooted, a charging one stopped; bosses shrug them off).
+func _selva_weapons(isle: World) -> void:
+	var keys := WeaponDefs.ALL.keys()
+	check(keys.slice(keys.size() - 3) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS], "they are added after the older weapons (their numbers travel)")
+	var picks := {}
+	for k in 600:
+		picks[WeaponDefs.pick_random("selvaria")] = true
+	var elsewhere := {}
+	for k in 600:
+		elsewhere[WeaponDefs.pick_random("fontanova")] = true
+	check(picks.has(WeaponDefs.BOAR_SPEAR) and picks.has(WeaponDefs.HUNTER_BOLAS) and not elsewhere.has(WeaponDefs.BOAR_SPEAR) and not elsewhere.has(WeaponDefs.HUNTER_BOLAS),
+		"both lie about on Selvaria, and only there")
+	check(Icons.weapon(WeaponDefs.BOAR_SPEAR) == "boar_spear" and Icons.weapon(WeaponDefs.HUNTER_BOLAS) == "hunter_bolas" and Icons.exists("boar_spear") and Icons.exists("hunter_bolas")
+		and Sfx.NAMES.has("spear_braced") and Net.SOUNDS.find("spear_braced") > Net.SOUNDS.find("mantle_hide") and ResourceLoader.exists("res://assets/sounds/spear_braced.ogg"), "with their icons, and the spear's sound")
+	isle.director.set_process(false)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	await get_tree().process_frame
+	var you := isle.player
+	var was_class := you.class_id
+	you.setup_class("infantry")
+	you.dead = false
+	you.hp = you.max_hp()
+	you.give_weapon(WeaponDefs.BOAR_SPEAR)
+	check(you.weapon_id() == WeaponDefs.BOAR_SPEAR and BoarSpear.braced(you) and you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "boar_spear+shield"), "the Boar Spear in hand, you are braced, and the status bar says so")
+	var spots := isle.tree_spots.duplicate()
+	isle.tree_spots.clear()
+	var at := Vector3(4, 0, 80)
+	at.y = isle.ground_at(at)
+	isle.spawn_zombie("bristle_sow", at)
+	var sow: Zombie = isle.zombies.back()
+	sow.set_physics_process(false)
+	var sm := sow.mesenlla_mind as SelvaWildMind
+	# Facing her: her charge runs onto the spear.
+	you.global_position = at + Vector3(0, 0, 6.0)
+	you.yaw = 0.0
+	you.rotation.y = 0.0
+	you.pitch = 0.0
+	you.camera.rotation = Vector3.ZERO
+	you.velocity = Vector3.ZERO
+	you._status_immune = 0.0
+	sm.cooldown = 0.0
+	sm._lower(sow, you)
+	sm.phase = "charge"
+	var ring := (isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s.contains(you.global_position)) as Array).front() as MistSeal
+	var hp := you.hp
+	var her := sow.hp
+	ring.strike()
+	var thrust := WeaponDefs.DAMAGE * float(WeaponDefs.ALL[WeaponDefs.BOAR_SPEAR]["power"]) * you.damage_multiplier()
+	check(you.hp == hp and you.velocity.y <= 0.0, "facing her, her charge runs onto your spear: you take nothing and stay on your feet")
+	check(her - sow.hp >= thrust * BoarSpear.POWER * 0.9, "and she takes %d times a thrust (%.0f)" % [int(BoarSpear.POWER), her - sow.hp])
+	check(sm.phase == "dazed" and sow._current_anim == "m_stag" and not isle.mist_seals.any(func(s: MistSeal) -> bool: return s.source_id == sow.net_id and not s.struck), "her charge is stopped, the rest of her line fades, and she is dazed")
+	check(not BoarSpear.braced(you), "the spear needs a moment before it meets another")
+	# Turned away, it is no help.
+	you.set_meta("brace_again", 0.0)
+	you.rotation.y = PI
+	you.yaw = PI
+	sm.phase = "graze"
+	sm.cooldown = 0.0
+	sm._lower(sow, you)
+	sm.phase = "charge"
+	ring = (isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s.contains(you.global_position) and not s.struck) as Array).front() as MistSeal
+	hp = you.hp
+	you.velocity = Vector3.ZERO
+	you._status_immune = 0.0
+	you.remove_meta("line_hit_%d" % sow.net_id) # (a line hits each body once: this is another charge)
+	ring.strike()
+	check(you.hp < hp and you.velocity.length() > 2.0 and sm.phase == "charge", "with your back to her, she tosses you as ever")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	# Another weapon in hand: not braced.
+	you.give_weapon("sword")
+	check(not BoarSpear.braced(you), "with another weapon in hand you are not braced")
+	# The Hunter's Bolas: rooted, the charge stopped.
+	you.rotation.y = 0.0
+	you.yaw = 0.0
+	you.give_weapon(WeaponDefs.HUNTER_BOLAS)
+	sm.phase = "graze"
+	sm.cooldown = 0.0
+	sow.root_left = 0.0
+	sm._lower(sow, you)
+	var from := you.eye_position()
+	var shot := isle.spawn_player_arrow(you, from, (sow.centre() - from).normalized() * 24.0, 0.0, 20.0, 0.5, 5.0)
+	check(shot != null and is_equal_approx(shot.roots, float(WeaponDefs.ALL[WeaponDefs.HUNTER_BOLAS]["roots"])), "the bolas carry their hold")
+	for k in 400:
+		await get_tree().physics_frame
+		if sow.root_left > 0.0:
+			break
+	check(sow.root_left > 0.0 and sm.phase == "dazed" and not isle.mist_seals.any(func(s: MistSeal) -> bool: return s.source_id == sow.net_id and not s.struck), "the bolas root her, and stop her charge")
+	# A god shrugs the bolas off, but not the spear.
+	var god_at := at + Vector3(14, 0, 0)
+	god_at.y = isle.ground_at(god_at)
+	isle.spawn_zombie("venadora", god_at)
+	var god: Zombie = isle.zombies.back()
+	god.set_physics_process(false)
+	var vm := god.mesenlla_mind as VenaMind
+	vm.phase = "charge"
+	BoarSpear.tangle(god, 2.0)
+	check(god.root_left <= 0.0 and vm.phase == "charge", "Venadora shrugs the bolas off")
+	BoarSpear.stop(god)
+	check(vm.phase == "stunned" and isle.director.banner.contains("boar spear"), "but run onto a braced spear, she reels")
+	isle.tree_spots.assign(spots)
+	you.setup_class(was_class)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	isle.director.set_process(true)
 	await get_tree().process_frame
 
 
