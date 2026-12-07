@@ -2531,6 +2531,8 @@ func _selvaria() -> void:
 	# (The night's own creatures are cleared away and held back meanwhile, so it is the one found.)
 	var thrall: Zombie = null
 	w.director.set_process(false)
+	for st: SelvaStampede in w.stampedes.duplicate():
+		st.queue_free() # (the herd Venadora's call sent above would trample it)
 	if host:
 		for z: Zombie in w.zombies.duplicate():
 			z.release()
@@ -2681,8 +2683,39 @@ func _selvaria() -> void:
 	await sync(951)
 	if not host:
 		ok(pl.tick_on == 0 and pl.ticked_left == 0.0, "killed, it is gone from the guest's back")
-	w.director.set_process(true)
+	# The White Hart, killed by the guest: its heart left on every phone, the guest made the quarry and
+	# marked on its own phone.
+	pl.hunted_left = 0.0
+	hunt.quarry = 0
+	var hart_at := base + Vector3(6, 0, -14)
+	hart_at.y = w.ground_at(hart_at)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		w.director.hart_slain = false
+	for st: SelvaStampede in w.stampedes.duplicate():
+		st.queue_free()
+	if host:
+		w.spawn_zombie("white_hart", hart_at)
+		(w.zombies.back() as Zombie).set_physics_process(false) # (it stays put for this)
+	await wait(1.2)
+	var hart: Zombie = null
+	for z: Zombie in w.zombies:
+		if z.type_id == "white_hart" and z.is_alive():
+			hart = z
+	ok(hart != null, "both phones see the White Hart") # (before the sync: after it, the host's blow is on its way)
 	await sync(952)
+	if host and hart:
+		hart.next_hitter = them # (the guest's blow, as its phone would send it)
+		hart.take_damage(hart.hp + 1.0, Vector3.ZERO, 0.0, hart.centre())
+	await wait(1.5)
+	ok(w.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.item_id == PowerDefs.HART), "its heart lies where it fell, on this phone")
+	ok(hunt.quarry == them if host else hunt.quarry == Net.my_id(), "the guest is the hunt's quarry, on both phones")
+	if not host:
+		ok(pl.hunted_left > 0.0 and pl.is_lit(), "and the hunt marks the guest, on its own phone")
+	await sync(953)
+	w.director.set_process(true)
+	await sync(954)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

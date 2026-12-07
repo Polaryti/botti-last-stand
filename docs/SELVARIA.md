@@ -252,7 +252,15 @@ Still for later steps: bots that follow her trail and break her call (step 9); h
 - **Sounds:** `tick_quest`, `_drop`, `_latch`, `_burn`, `_hurt`, `_death`. Icon `bloodtick`. `Net.PROTOCOL` 88.
 - **Tests:** features `_bloodtick` (the set, the perch on the bark, quest, drop, drink, scent, no hiding, a friend's blow, the lodge's fire, gorged, climbing back on); the LAN mode drops one on the guest, checks it drinks and lights the guest on its own phone, and that the host's blow takes it off.
 
-Next in 6b: the White Hart.
+**Step 6b, the White Hart: done (7 Dec 2026).** On its own rig in `WildModels`: a tall white hart, its coat pale as frost, great silver antlers with many tines, dark eyes with a glint, a white flag of a tail, fireflies drifting about it.
+- **One a night at most** (`Director.hart_slain`; never two at once): it roams from 2:00 (weight 0.25). It never harms anyone.
+- **Behaviour** (`SelvaWildMind`): it grazes, head down, wandering a little. Whoever it sees within 20 m (less while hidden in a thicket) startles it (0.7 s: head high, ears forward, a forefoot stamping, its alarm bark); then it bolts away from everyone near, at 9.5 m/s, until nobody is within 36 m. Struck, it bolts at once.
+- **Killed:** its heart, a relic (`PowerDefs.HART`, "Heart of the White Hart": 25% faster and 3 health a second, lost on death; Mario's choice, 7 Dec), lies where it fell; whoever killed it is made the hunt's quarry at once (`SelvaHunt.make_quarry`) and marked for 30 s (`Player.hunted_by_horn`, `Net.selva_marked` for a guest); every phone is told, the killer in its own words; far off, the goddess's horn sounds.
+- **Death:** its legs fold, it lies down on its side, and it goes up in motes of light.
+- **Sounds:** `hart_alarm`, `_flee`, `_voice`, `_hurt`, `_death`, `_slain`. Icons `white_hart`, `hart_heart`; the relic has its own pickup mesh.
+- **Tests:** features `_white_hart`; the LAN mode has the guest kill it and checks the heart on both phones, the guest the quarry on both, and marked on its own.
+
+Step 6b is complete: Selvaria's night is roamed by its own creatures (DEC-024). Still for later steps: bots that keep clear of a sow's family, knock ticks off friends and leave the Hart alone (step 9); the roamers' weights and counts are tuned with the night (step 9).
 
 Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
 

@@ -3135,6 +3135,7 @@ func _selva_hunt(isle: World) -> void:
 	await _trophy_thralls(isle)
 	await _bristle_sow(isle)
 	await _bloodtick(isle)
+	await _white_hart(isle)
 
 
 ## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn
@@ -3458,7 +3459,7 @@ func _bristle_sow(isle: World) -> void:
 	pm.tick(pig, you, Vector3.ZERO, 40.0, 0.05)
 	check(pm.phase == "to_root" and pm._rooting >= 0, "a piglet makes for a thicket near its mother")
 	var going := pm._rooting
-	var step := pig.get_physics_process_delta_time() # (move_and_slide moves one physics step at a time)
+	var step := _frame_step(pig)
 	for k in int(20.0 / step):
 		pig._physics_process(step)
 		if pm.phase != "to_root":
@@ -3694,6 +3695,110 @@ func _bloodtick(isle: World) -> void:
 	dir._tick_sites.clear()
 	dir._ticks.clear()
 	await get_tree().process_frame
+
+
+## The White Hart (DEC-024): one a night; it grazes, startles and bolts, never harming anyone; killed, it
+## leaves its heart (a relic) and its killer is made the quarry and marked by the hunt.
+func _white_hart(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["white_hart"]
+	check(Icons.exists("white_hart") and Icons.exists("hart_heart") and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("white_hart", 0) == 1 and MesenllaModels.KINDS.has("white_hart"),
+		"the White Hart is Selvaria's, on a rig of its own, with its icon and its heart's")
+	check(ZombieDefs.roams("white_hart", 121.0, "selvaria") and not ZombieDefs.roams("white_hart", 60.0, "selvaria") and float(def["damage"]) == 0.0, "it comes after the first two minutes, and harms nobody")
+	check(["hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("hart_alarm") == Net.SOUNDS.find("tick_death") + 1, "its sounds are heard, added after the older ones")
+	var relic: Dictionary = PowerDefs.ALL[PowerDefs.HART]
+	check(relic.get("relic", false) and relic["maps"] == ["selvaria"] and float(relic["weight"]) == 0.0 and PowerDefs.pick_potion("selvaria") != PowerDefs.HART, "its heart is a relic, never random loot")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var dir := isle.director
+	var hunt := isle.selva_hunt
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	dir.hart_slain = false
+	var at := Vector3(0, 0, 20)
+	at.y = isle.ground_at(at)
+	you.global_position = at + Vector3(0, 0, 60)
+	isle.spawn_zombie("white_hart", at)
+	var hart: Zombie = isle.zombies.back()
+	var hm := hart.mesenlla_mind as SelvaWildMind
+	var picks := {}
+	for k in 300:
+		dir.elapsed = 400.0
+		picks[dir._pick_roamer()] = true
+	check(not picks.has("white_hart"), "only one at a time")
+	# Grazing; startled by whoever it sees; bolting away.
+	hm.tick(hart, you, Vector3.ZERO, 60.0, 0.05)
+	check(hm.phase == "graze", "it grazes, nobody near")
+	you.global_position = at + Vector3(0, 0, SelvaWildMind.HART_ALERT - 6.0)
+	hart.rotation.y = 0.0
+	var saw := isle.has_line_of_sight(hart.position + Vector3.UP * 1.6, you.eye_position())
+	hm.tick(hart, you, Vector3.ZERO, 14.0, 0.05)
+	check(not saw or (hm.phase == "startle" and hart._current_anim == "m_rear"), "seeing you near, it startles: head up, ears forward")
+	hm.phase = "startle"
+	hm.left = 0.01
+	hm.tick(hart, you, Vector3.ZERO, 14.0, 0.05)
+	var away_before := hart.position.distance_to(you.global_position)
+	check(hm.phase == "bolt" and hart._current_anim == "m_beast" and hm._goal.distance_to(you.global_position) > away_before, "then bolts away from you")
+	var step := _frame_step(hart)
+	for k in int(2.0 / step):
+		hart._physics_process(step)
+	check(hart.position.distance_to(you.global_position) > away_before + 4.0, "and runs (%.0f m off, from %.0f)" % [hart.position.distance_to(you.global_position), away_before])
+	check(not isle.mist_seals.any(func(s: MistSeal) -> bool: return s.source_id == hart.net_id) and you.hp == you.max_hp(), "it never harms anyone")
+	# Killed: its heart left behind, its killer the quarry and marked.
+	hunt.quarry = 0
+	hart.take_damage(hart.hp + 1.0, Vector3.ZERO, 0.0, hart.centre())
+	var hearts := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.item_id == PowerDefs.HART)
+	check(not hart.is_alive() and hearts.size() == 1 and hearts[0].global_position.distance_to(hart.position) < 2.0, "killed, it leaves its heart where it fell")
+	check(hunt.quarry == isle.peer_of(you) and you.hunted_left > 0.0 and you.is_lit() and dir.banner.contains("White Hart"), "and whoever killed it is the hunt's quarry, marked")
+	check(dir.hart_slain, "the night will send no other")
+	picks.clear()
+	for k in 300:
+		picks[dir._pick_roamer()] = true
+	check(not picks.has("white_hart"), "none comes after it")
+	# Its heart: swifter, healing, lost on death.
+	you.activate_power(PowerDefs.HART)
+	check(you.has_power(PowerDefs.HART) and PowerDefs.relic_banner(PowerDefs.HART).contains("White Hart"), "taken up, the heart says what it is")
+	you.powers.erase(PowerDefs.HART)
+	you.hp = you.max_hp() * 0.5
+	var hp := you.hp
+	you._tick_powers(1.0)
+	var own := you.hp - hp # (whatever else heals you meanwhile)
+	you.activate_power(PowerDefs.HART)
+	you.hp = you.max_hp() * 0.5
+	you._tick_powers(1.0)
+	check(is_equal_approx(you.hp - hp - own, PowerDefs.HART_REGEN), "it heals %d health a second" % int(PowerDefs.HART_REGEN))
+	var stood := you.global_position
+	you._kill()
+	check(not you.has_power(PowerDefs.HART), "and is lost when you fall")
+	you.respawn(stood)
+	you.guard_left = 0.0
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	hunt.quarry = 0
+	dir.hart_slain = false
+	for k: Pickup in hearts:
+		if is_instance_valid(k):
+			k.queue_free()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+
+
+## How long one of the engine's physics frames really is here, as move_and_slide moves a body: the checks
+## run at a fixed rate (--fixed-fps), which get_physics_process_delta_time() does not tell (LL-034).
+func _frame_step(body: CharacterBody3D) -> float:
+	var was := body.velocity
+	var at := body.global_position
+	body.velocity = Vector3(1.0, 0, 0)
+	body.move_and_slide()
+	var moved := Vector2(body.global_position.x - at.x, body.global_position.z - at.z).length()
+	body.global_position = at
+	body.velocity = was
+	return moved if moved > 0.0001 else 1.0 / Engine.physics_ticks_per_second
 
 
 func _hp_reset(v: Zombie, mind: VenaMind) -> void:

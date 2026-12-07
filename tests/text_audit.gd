@@ -389,6 +389,7 @@ func run() -> Array[String]:
 		if SpawnRules.is_vael(ZombieDefs.ALL[zid]):
 			_audit("enemy:" + zid, str(ZombieDefs.ALL[zid]["desc"]), [ZombieDefs.ALL[zid], [VaelSkyMind.REACH, VaelSkyMind.RECOVERY, 1.5, 2.0]] if zid in VaelSkyMind.KINDS else [ZombieDefs.ALL[zid]])
 	_audit("power:sunken_crown", str(PowerDefs.ALL[PowerDefs.CROWN]["desc"]), [PowerDefs.CROWN_DAMAGE])
+	_audit("power:white_hart_heart", str(PowerDefs.ALL[PowerDefs.HART]["desc"]), [roundf((PowerDefs.HART_SPEED - 1.0) * 100.0), PowerDefs.HART_REGEN])
 	_audit("power:oracle_eye", str(PowerDefs.ALL[PowerDefs.EYE]["desc"]), [PowerDefs.EYE_RANGE, roundf((PowerDefs.EYE_DAMAGE - 1.0) * 100.0)])
 	_audit("power:honeycomb", str(PowerDefs.ALL["honeycomb"]["desc"]), [])
 	_audit("power:mystery_flask", str(PowerDefs.ALL["mystery_flask"]["desc"]), [PowerDefs.FLASK_GIFTS])

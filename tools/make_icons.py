@@ -1186,6 +1186,37 @@ def bloodtick():
     return legs + belly + shield + mottle + head + eyes
 PLAIN.append(bloodtick)
 
+def white_hart():
+    # The White Hart: a white stag's head from the front, great silver antlers spread wide with many
+    # tines, dark eyes with a glint, ears out, fireflies about it.
+    antlers = ""
+    for sx in (-1, 1):
+        beam = f"M{50 + sx * 7} 34 C{50 + sx * 16} 24 {50 + sx * 30} 16 {50 + sx * 40} 2"
+        antlers += curve("#e6eaf2", 4.4, beam, ink=True)
+        for (x0, y0, x1, y1) in ((50 + sx * 12, 29, 50 + sx * 8, 14), (50 + sx * 20, 22, 50 + sx * 18, 6), (50 + sx * 28, 17, 50 + sx * 30, 2), (50 + sx * 35, 10, 50 + sx * 46, 10)):
+            antlers += curve("#e6eaf2", 3.0, f"M{x0} {y0} L{x1} {y1}", ink=True)
+    ears = (f'<path d="M36 42 C26 38 18 40 14 44 C20 48 28 48 36 46 Z" fill="#e8e8e2" stroke="#1a1410" stroke-width="2"/>'
+        + f'<path d="M64 42 C74 38 82 40 86 44 C80 48 72 48 64 46 Z" fill="#e8e8e2" stroke="#1a1410" stroke-width="2"/>')
+    face = f'<path d="M36 40 C36 30 64 30 64 40 C64 54 58 70 54 86 C52 92 48 92 46 86 C42 70 36 54 36 40 Z" fill="{grad("#ffffff", "#c8ccca")}" stroke="#1a1410" stroke-width="2.4"/>'
+    eyes = ell("#14100e", 42, 46, 3.4, 4.2, -15, 0) + ell("#14100e", 58, 46, 3.4, 4.2, 15, 0) + ell("#d8e8ff", 42.8, 44.8, 1.1, 1.1, 0, 0) + ell("#d8e8ff", 58.8, 44.8, 1.1, 1.1, 0, 0)
+    nose = ell("#2a2422", 50, 86, 4.4, 3.2, 0, 0)
+    flies = "".join(ell("#d8ff9a", x, y, 2.0, 2.0, 0, 0) for x, y in ((18, 64), (84, 60), (24, 84), (78, 82), (12, 30)))
+    return antlers + ears + face + eyes + nose + flies
+PLAIN.append(white_hart)
+
+def hart_heart():
+    # The Heart of the White Hart: a glowing heart, pale green-white, a pair of small silver antlers
+    # rising from it, motes of light about it.
+    heart = f'<path d="M50 90 C30 74 16 62 16 46 C16 34 26 28 34 28 C42 28 48 34 50 40 C52 34 58 28 66 28 C74 28 84 34 84 46 C84 62 70 74 50 90 Z" fill="{grad("#f6ffe8", "#9ad070")}" stroke="#1a1410" stroke-width="2.6"/>'
+    shine = ell("#ffffff", 34, 42, 6, 4, -30, 0)
+    antlers = ""
+    for sx in (-1, 1):
+        antlers += curve("#e6eaf2", 3.2, f"M{50 + sx * 8} 36 C{50 + sx * 14} 24 {50 + sx * 22} 16 {50 + sx * 26} 6", ink=True)
+        antlers += curve("#e6eaf2", 2.4, f"M{50 + sx * 15} 23 L{50 + sx * 10} 12", ink=True)
+    motes = "".join(ell("#d8ff9a", x, y, 2.2, 2.2, 0, 0) for x, y in ((12, 70), (88, 66), (20, 20), (82, 22)))
+    return heart + shine + antlers + motes
+PLAIN.append(hart_heart)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

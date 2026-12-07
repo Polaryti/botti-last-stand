@@ -912,6 +912,78 @@ def tick_death():
     return reverb(x + at(skitter(0.6, 30.0) * env(n(0.6), 0.01, 1.4) * 0.5, 0.2, total), 0.3, 0.1)
 
 
+# --- The White Hart: a deer's alarm bark, bounding hooves, a cry, and light ---------------------------
+
+def hart_alarm():
+    """It startles: a deer's sharp alarm bark, twice, and a stamp."""
+    total = 1.1
+    x = np.zeros(n(total))
+    for when, f in ((0.0, 520), (0.42, 480)):
+        m = n(0.16)
+        tt = t_(m)
+        bark = band(noise(m) * 0.6 + np.sin(2 * np.pi * np.cumsum(np.interp(tt, [0, 0.16], [f, f * 0.7])) / SR), 300, 2600) * env(m, 0.005, 2.2)
+        x += at(bark * 0.8, when, total)
+    x += at(hoof(140, 0.8) * 0.5, 0.25, total)
+    return reverb(x, 0.6, 0.25)
+
+
+def hart_flee():
+    """It bolts: hooves bounding away through the leaves, fading."""
+    total = 2.2
+    x = np.zeros(n(total))
+    for k in range(7):
+        fade = 1.0 - k / 8.0
+        x += at(hoof(130, 0.9) * 0.6 * fade, 0.05 + k * 0.28, total)
+        x += at(hoof(150, 0.7) * 0.45 * fade, 0.12 + k * 0.28, total)
+    x += at(leaf_rush(1.6, 1200, 6000, 0.05, 1.5) * 0.25, 0.05, total)
+    return reverb(x, 0.6, 0.2)
+
+
+def hart_voice():
+    """It grazes: grass torn by its teeth, a soft huff through the nose."""
+    total = 1.4
+    x = np.zeros(n(total))
+    for k in range(3):
+        cm = n(0.08)
+        x += at(band(noise(cm), 1500, 5000) * env(cm, 0.005, 2.0) * 0.4, 0.1 + k * 0.22, total)
+    hm = n(0.35)
+    x += at(band(noise(hm), 300, 1400) * env(hm, 0.08, 1.4) * 0.45, 0.9, total)
+    return reverb(x, 0.3, 0.1)
+
+
+def hart_hurt():
+    """Struck: a high bleating cry."""
+    total = 0.9
+    m = n(0.5)
+    f = np.interp(t_(m), [0, 0.15, 0.5], [620, 760, 540])
+    cry = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.05 * np.sin(2 * np.pi * 9 * t_(m)))) / SR)
+    cry = band(cry + 0.4 * np.sin(4 * np.pi * np.cumsum(f) / SR), 400, 4000) * env(m, 0.02, 1.4)
+    return reverb(at(cry * 0.6, 0.0, total), 0.5, 0.2)
+
+
+def hart_death():
+    """It falls: a long falling cry, a soft fall into the leaves, and a shimmer of light rising."""
+    total = 3.6
+    m = n(1.2)
+    f = np.interp(t_(m), [0, 0.3, 1.2], [700, 620, 300])
+    cry = band(np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * np.sin(4 * np.pi * np.cumsum(f) / SR), 300, 3500) * env(m, 0.03, 1.2)
+    x = at(cry * 0.55, 0.0, total) + thud(n(total), 1.0, 0.7, 90) * 0.4
+    for when, midi in ((2.0, 88), (2.3, 91), (2.6, 95), (2.9, 100)):
+        x += at(bell(440 * 2 ** ((midi - 69) / 12), 1.0, 0.25), when, total)
+    return reverb(x, 1.4, 0.35)
+
+
+def hart_slain():
+    """The goddess's sacred beast is dead: far off, her horn sounds once, long and low, over a bell."""
+    total = 4.0
+    x = at(horn_note(2.6, 98, swell=0.2, fall=0.6, rough=0.25) * 0.7, 0.2, total)
+    x += at(bell(146.8, 3.0, 0.5) * 0.5, 0.0, total)
+    return reverb(lowp(x, 2200), 2.0, 0.45)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("hart_alarm", 0.7), ("hart_flee", 0.65), ("hart_voice", 0.4), ("hart_hurt", 0.6), ("hart_death", 0.7), ("hart_slain", 0.8))})
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("tick_quest", 0.45), ("tick_drop", 0.55), ("tick_latch", 0.7), ("tick_burn", 0.65), ("tick_hurt", 0.55), ("tick_death", 0.6))})
 

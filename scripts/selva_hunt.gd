@@ -344,6 +344,15 @@ func _pick_quarry() -> void:
 	_told = quarry == was # alone, the quarry stays the quarry: no need to say so at every horn
 
 
+## Someone made the quarry at once (they killed the White Hart): told now, as at a horn.
+func make_quarry(peer: int) -> void:
+	if peer == 0:
+		return
+	quarry = peer
+	_picked_at = _elapsed() - QUARRY_NOTICE
+	_told = false
+
+
 ## The quarry hears it in its own words, everyone else in theirs.
 func _tell_quarry() -> void:
 	if quarry == 0:

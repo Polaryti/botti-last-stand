@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 6b (DEC-024): the White Hart (`WildModels`, `SelvaWildMind`, one a night, `Director.hart_slain`; its relic `PowerDefs.HART`; `SelvaHunt.make_quarry`, `Net.selva_marked`). Step 6b is complete.
 - Selvaria step 6b (DEC-024): the Bloodtick (`WildModels`, `SelvaWildMind`, `Director.set_ticks`, `Player.latch_tick`, `Net.selva_latched`, status "Bloodtick"; trees record their girth in `World.tree_girth`).
 - Selvaria step 6b (DEC-024): the Bristle Sow and her Tusklings (`SowModels`, `SelvaWildMind`, `Director._sow_family`; thickets torn up by `SelvaHunt.tear`/`Net.selva_torn`, drawn flattened by `flora_sway.gdshader`; seal styles TUSK and NIP; line attacks hit once, LL-035).
 - Selvaria step 6b, first roamer (DEC-024): the Trophy Thrall (`SelvaGear.thrall`, `SelvaWildMind`, `Director._thrall_band`, body pose "Bugle"). `Net.PROTOCOL` 88.
@@ -24,7 +25,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: Selvaria step 6b continues (DEC-024; Mario chose four roamers, `docs/SELVARIA.md` "Selvaria's roamers"). The Trophy Thrall, the Bristle Sow and Tusklings and the Bloodtick are done; next the White Hart (its rare drop is still to choose), each to the DEC-012 checklist with its own tests and commit. Their minds go in `SelvaWildMind` (`scripts/selva_wild_mind.gd`); custom rigs in `SelvaModels` or a model file of their own (hooked through `MesenllaModels`); pools in `Game.SELVA_POOLS` (LL-030); sounds at the end of `Net.SOUNDS`; icons rendered alone. Then step 7, the Adorer of Venadora profession and the finale. Probes load the map with `Game.night_map = "selvaria"` and `Game.mode = Game.Mode.NIGHT`; place probe cameras clear of trunks.
+Next feature step: Selvaria step 7 (`docs/SELVARIA.md`, "Ascendant profession: Adorer of Venadora", and the finale): the profession earned by winning a night on Selvaria as the Ascendant, "Adorer of Venadora" (DEC-022; Mario: keep the "Adorer of …" names), and the Trophy Hall's in-match rare weapon and relic, and the map weapons (Boar Spear, Hunter's Bolas). Read how the other professions are earned and built first (`AscendantKit`, the Fontanova and Thalys professions). Step 6b (Selvaria's roamers, DEC-024) is complete: Trophy Thrall, Bristle Sow and Tusklings, Bloodtick, White Hart, their minds in `SelvaWildMind`.
 
 ## Files to inspect first
 
@@ -33,6 +34,7 @@ Next feature step: Selvaria step 6b continues (DEC-024; Mario chose four roamers
 ## Warnings
 
 - The Codex lists Selvaria's creatures under "Creatures of Fontanova" (`CodexPanel.enemy_group` puts every Archipelago enemy in group 6). Fix it with the Codex work in step 8.
+- On phones, still to see: the White Hart bolting through the trees, and the Heart's speed.
 - On phones, still to see: a Bloodtick riding a friend, and whether a friend's blow finds it easily enough.
 - On phones, still to see: a torn thicket's plants flattened (a shader change, judged so far only in software renders), and the sow's toss.
 - On phones, still to see: Venadora's eyes in the green at night, her charge into a trunk, and a guest breaking her call.

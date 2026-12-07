@@ -1904,6 +1904,10 @@ func _kill() -> void:
 		powers.erase(PowerDefs.EYE)
 		if bot_peer == 0 and world.director:
 			world.director.local_banner("The Oracle's Eye goes dark. Its sight is lost", 3.0)
+	if has_power(PowerDefs.HART):
+		powers.erase(PowerDefs.HART)
+		if bot_peer == 0 and world.director:
+			world.director.local_banner("The Heart of the White Hart stops. Its strength is gone", 3.0)
 	world.on_player_died(self)
 
 
@@ -2691,6 +2695,8 @@ func _arrange_familiars() -> void:
 func _tick_powers(delta: float) -> void:
 	if has_power(PowerDefs.CROWN) and not dead:
 		hp = minf(max_hp(), hp + PowerDefs.CROWN_REGEN * delta)
+	if has_power(PowerDefs.HART) and not dead:
+		hp = minf(max_hp(), hp + PowerDefs.HART_REGEN * delta)
 	for id: String in powers.keys():
 		powers[id] = float(powers[id]) - delta
 		if float(powers[id]) <= 0.0:
@@ -4520,7 +4526,7 @@ func _physics_step(delta: float) -> void:
 	var dir := global_basis * Vector3(input_move.x, 0, input_move.y)
 	if _cast_kind == "sharpshooter":
 		dir = Vector3.ZERO
-	var speed := WALK_SPEED * m("speed") * float(weapon_def().get("burden", 1.0)) * (1.4 if has_power("speed") else 1.0) * (CartographerKit.LANTERN_SPEED if has_power("lantern") else 1.0) * (0.5 if zoomed else 1.0) * (RAGE_SPEED if rage_left > 0.0 else 1.0)
+	var speed := WALK_SPEED * m("speed") * float(weapon_def().get("burden", 1.0)) * (1.4 if has_power("speed") else 1.0) * (PowerDefs.HART_SPEED if has_power(PowerDefs.HART) else 1.0) * (CartographerKit.LANTERN_SPEED if has_power("lantern") else 1.0) * (0.5 if zoomed else 1.0) * (RAGE_SPEED if rage_left > 0.0 else 1.0)
 	if is_riding():
 		speed = WALK_SPEED * (CHARIOT_SPEED if mount_kind() == "chariot" else HORSE_SPEED) * m("horse_speed")
 	elif input_move.y > 0.0:

@@ -21,8 +21,13 @@ extends VaelMind
 ##     and every SCENT_EVERY the dead within SCENT_REACH come to where they are; no thicket hides them.
 ##     A friend's blow kills it; the lit lodge's fire burns it off. Gorged after GORGED_AFTER, it lets go.
 ##     Missed, or let go, it crawls after whoever is near and climbs back on (CLIMB_TELL).
+##   White Hart: Venadora's sacred stag, one a night at most. It never harms anyone. It grazes; whoever it
+##     sees within HART_ALERT (less in a thicket) startles it (HART_STARTLE), and it bolts away from
+##     everyone near (HART_RUN) until nobody is within HART_SAFE; struck, it bolts at once. Killed, it leaves
+##     its heart (PowerDefs.HART, a relic) where it fell, and whoever killed it is made the hunt's quarry
+##     at once and marked by it (Player.hunted_by_horn, HART_MARK).
 
-const WILD := ["trophy_thrall", "bristle_sow", "tuskling", "bloodtick"]
+const WILD := ["trophy_thrall", "bristle_sow", "tuskling", "bloodtick", "white_hart"]
 const BUGLE_TELL := 1.1
 const BUGLE_REACH := 45.0
 const BUGLE_NEAR := 6.0
@@ -72,6 +77,12 @@ const GORGED_AFTER := 45.0
 const TICK_SITES := 12
 const TICK_REGROW := 90.0
 const TICK_UNSEEN := 30.0
+const HART_ALERT := 20.0
+const HART_SAFE := 36.0
+const HART_STARTLE := 0.7
+const HART_RUN := 9.5
+const HART_WALK := 1.0
+const HART_MARK := 30.0
 
 var _bugled_at := -99.0 # (world.now when this one last called)
 var _seen := Vector3.INF # where it saw whoever it is calling the others to
@@ -109,6 +120,8 @@ func _init(id: String) -> void:
 		cooldown_b = randf_range(2.0, ROOT_EVERY * 0.5)
 	elif id == "bloodtick":
 		phase = "ground" # (until Director.set_ticks puts it on a trunk)
+	elif id == "white_hart":
+		phase = "graze"
 
 
 func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> bool:
@@ -118,6 +131,7 @@ func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> 
 		"bristle_sow": return _sow(z, delta)
 		"tuskling": return _piglet(z, delta)
 		"bloodtick": return _tick(z, delta)
+		"white_hart": return _hart(z, delta)
 	return false
 
 
@@ -187,6 +201,8 @@ func on_death(z: Zombie) -> void:
 				(p.mesenlla_mind as SelvaWildMind).mother = null
 	elif kind == "bloodtick":
 		_let_go(z)
+	elif kind == "white_hart":
+		_hart_slain(z)
 
 
 func on_hurt(z: Zombie) -> void:
@@ -196,6 +212,9 @@ func on_hurt(z: Zombie) -> void:
 		var by := _hitter(z)
 		if by:
 			enrage(z, by)
+	elif kind == "white_hart":
+		if phase != "bolt":
+			_bolt(z)
 	elif kind == "tuskling":
 		var by := _hitter(z)
 		if by and _alive(mother):
@@ -697,3 +716,108 @@ func _land(z: Zombie) -> void:
 	z.position.y = z.world.ground_at(z.position)
 	z.collision_layer = Zombie.LAYER if z.is_alive() else 0
 	_show(z, "")
+
+
+
+# --- The White Hart -----------------------------------------------------------------------------------
+
+func _hart(z: Zombie, delta: float) -> bool:
+	cooldown_b -= delta
+	match phase:
+		"startle":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			if left <= 0.0:
+				_bolt(z)
+			return true
+		"bolt":
+			if _walk(z, _goal, HART_RUN, delta, 1.5) or stuck():
+				if _near_hart(z, HART_SAFE) == null:
+					phase = "graze"
+					_goal = Vector3.INF
+					cooldown_b = randf_range(2.0, 5.0)
+					_show(z, "")
+				else:
+					_bolt(z)
+			return true
+	# Grazing: it wanders a little, head down in the grass; whoever it sees close by startles it.
+	var seen := _near_hart(z, HART_ALERT, true)
+	if seen:
+		phase = "startle"
+		left = HART_STARTLE
+		_face(z, seen.global_position, 1.0, 30.0)
+		_show(z, "m_rear", false)
+		z.world.sfx_at("hart_alarm", z.position, 4.0)
+		return true
+	if _goal == Vector3.INF:
+		if cooldown_b <= 0.0:
+			_goal = _wander(z, z.position, 8.0)
+		z.velocity = Vector3.ZERO
+		return true
+	if _walk(z, _goal, HART_WALK, delta, 0.8) or stuck():
+		_goal = Vector3.INF
+		cooldown_b = randf_range(4.0, 9.0) # (and grazes there a while)
+	return true
+
+
+## The nearest living player within `reach`; `seeing`: only one it can see, and a hidden one only closer.
+func _near_hart(z: Zombie, reach: float, seeing := false) -> Target:
+	var best: Target = null
+	var best_d := INF
+	for p: Target in z.world.players:
+		if p.dead:
+			continue
+		var d := p.global_position.distance_to(z.position)
+		var r := reach * (p.sight_factor() if seeing else 1.0)
+		if d >= r or d >= best_d:
+			continue
+		if seeing and not z.world.has_line_of_sight(z.position + Vector3.UP * 1.6, p.eye_position()):
+			continue
+		best = p
+		best_d = d
+	return best
+
+
+## Away from everyone near it, flat out, somewhere open far enough off.
+func _bolt(z: Zombie) -> void:
+	var away := Vector3.ZERO
+	for p: Target in z.world.players:
+		if p.dead:
+			continue
+		var from := z.position - p.global_position
+		from.y = 0.0
+		if from.length() < HART_SAFE:
+			away += from.normalized() / maxf(from.length(), 1.0)
+	if away.length() < 0.001:
+		away = Vector3(sin(z.rotation.y), 0, cos(z.rotation.y))
+	away = away.normalized()
+	_goal = _wander(z, z.position + away * 28.0, 6.0)
+	_route_to = Vector3.INF
+	phase = "bolt"
+	_show(z, "m_beast")
+	z.world.sfx_at("hart_flee", z.position, 4.0)
+
+
+## Killed: its heart left where it fell; whoever killed it the hunt's quarry, and marked.
+func _hart_slain(z: Zombie) -> void:
+	var w := z.world
+	w.spawn_pickup_at(z.position + Vector3(0, 0, 0.6), Pickup.Kind.POWER, PowerDefs.HART)
+	w.sfx_at("hart_slain", z.position, 6.0)
+	if w.director:
+		w.director.hart_slain = true
+	var by := _hitter(z)
+	if by == null:
+		return
+	var peer := w.peer_of(by)
+	var name_of := "Someone"
+	if Net.active() and Net.roster.has(peer):
+		name_of = str(Net.roster[peer]["name"])
+	if w.director:
+		w.director.show_banner("%s has killed the White Hart! Venadora's hunt marks them." % name_of, 4.0)
+		w.director.show_banner("You killed the White Hart. Its heart is yours to take, and the hunt is coming for you.", 4.5, peer)
+	if w.selva_hunt:
+		w.selva_hunt.make_quarry(peer)
+	if by is Player:
+		(by as Player).hunted_by_horn(HART_MARK)
+	elif by is Avatar and Net.active():
+		Net.selva_marked(peer, HART_MARK)

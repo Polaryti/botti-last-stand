@@ -15,7 +15,7 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# Fontanova's god (GodModels).
 	"alquimelea", "pelagros", "pipburst", "ovenback", "pepperwing",
 	# Selvaria's (SelvaModels), its god (VenaModels) and its wild swine (SowModels).
-	"springbough", "glowcap", "venadora", "bristle_sow", "tuskling", "bloodtick"]
+	"springbough", "glowcap", "venadora", "bristle_sow", "tuskling", "bloodtick", "white_hart"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 

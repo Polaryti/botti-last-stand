@@ -480,6 +480,8 @@ func _pick_roamer() -> String:
 	var kind := ZombieDefs.pick_roamer(elapsed, world.spawn_map())
 	if kind == "bristle_sow" and world.count_type("bristle_sow") >= SelvaWildMind.SOW_MOST:
 		return "trophy_thrall"
+	if kind == "white_hart" and (hart_slain or world.count_type("white_hart") > 0):
+		return "trophy_thrall" # (one a night, and only one at a time)
 	# Coastal flyers share three ranged slots, leaving room for the drowned on phones.
 	if kind in VaelSkyMind.KINDS:
 		var flyers := 0
@@ -927,6 +929,7 @@ func set_snares() -> void:
 
 ## Bloodticks on the trunks: one on each of TICK_SITES trees picked once a night, away from the lodges,
 ## the Landing and the Heart Oak; one that falls is replaced after TICK_REGROW, on a site nobody is near.
+var hart_slain := false # the White Hart has been killed this night: no other comes
 var _tick_sites: Array[Vector4] = [] # (x, y, z of the trunk, its girth)
 var _ticks := {} # site -> its Bloodtick, or when it fell
 func set_ticks() -> void:

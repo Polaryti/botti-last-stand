@@ -86,7 +86,8 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"thrall_inhale", "thrall_bugle", "thrall_voice", "thrall_hurt", "thrall_death",
 	"sow_grunt", "sow_warn", "sow_charge", "sow_gore", "sow_tree", "sow_hurt", "sow_death",
 	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn",
-	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death"]
+	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death",
+	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -2384,6 +2385,17 @@ func selva_stampede(from: Vector3, to: Vector3) -> void:
 func _selva_stampede(from: Vector3, to: Vector3) -> void:
 	if world and is_instance_valid(world):
 		world.selva_stampede(from, to)
+
+
+## `peer`'s player killed the White Hart: Venadora's hunt marks them (Player.hunted_by_horn) on their phone.
+func selva_marked(peer: int, seconds: float) -> void:
+	_selva_marked.rpc(peer, seconds)
+
+
+@rpc("authority", "reliable")
+func _selva_marked(peer: int, seconds: float) -> void:
+	if world and is_instance_valid(world) and world.player and peer == my_id() and not world.player.dead:
+		world.player.hunted_by_horn(seconds)
 
 
 ## A Bloodtick has latched onto `peer`'s player (its body's net id), or let go (0): that phone's player.
