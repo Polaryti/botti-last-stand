@@ -12,6 +12,8 @@ const TIMED := [
 		"desc": "A snare hangs you by an ankle. You can still aim and attack. An ally's blow on the snare cuts you down; alone, you struggle free when the time runs out."},
 	{"field": "hunted_left", "name": "Hunted", "icon": "antlers+eye", "effect": "danger",
 		"desc": "Venadora's horn has been blown: the hunt sees you. No thicket hides you, and enemies see you from further away."},
+	{"field": "pack_left", "name": "Pack", "icon": "spec_adorer_venadora", "effect": "speed",
+		"desc": "Venadora's Horn has made you one of the Pack: you move faster, and your hits mark enemies Harried. Three marks bring an enemy down."},
 	{"field": "ticked_left", "name": "Bloodtick", "icon": "bloodtick+drop", "effect": "danger", "no_timer": true,
 		"desc": "A bloodtick has dropped onto your back. It drinks your blood, and the dead follow its scent: no thicket hides you. A friend's blow on it, or the lit lodge's fire, gets it off."},
 	{"field": "spore_left", "name": "Spore-lit", "icon": "glowcap+eye", "effect": "danger",

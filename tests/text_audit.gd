@@ -225,6 +225,12 @@ static func facts() -> Dictionary:
 		"hearth_guard": [AscendantKit.FEAST_WARD],
 		"host_reward": [AscendantKit.FEAST_REFUND],
 		"last_course": [AscendantKit.FEAST_COURSE, AscendantKit.FEAST_LAST],
+		"adorer_venadora_entry": [AscendantKit.PACK_REACH, AscendantKit.PACK_TIME, pct(AscendantKit.PACK_SPEED), 2.0, float(AscendantKit.HARRIED_NEED), AscendantKit.BROUGHT_STUN, AscendantKit.BROUGHT_DAMAGE],
+		"blood_scent": [pct(AscendantKit.BLOOD_SCENT)],
+		"share_of_kill": [AscendantKit.SHARE_OF_KILL],
+		"brought_low": [AscendantKit.BROUGHT_LOW_STUN, AscendantKit.BROUGHT_LOW_DAMAGE],
+		"second_wind": [AscendantKit.SECOND_WIND],
+		"turned_hunt": [AscendantKit.TURNED_DAMAGE],
 		# Fontanova's weapons and finds
 		"weapon:censer_flail": [(WeaponDefs.ALL["censer_flail"]["censer_smoke"] as Vector2).x, (WeaponDefs.ALL["censer_flail"]["censer_smoke"] as Vector2).y],
 		"power:honeycomb": [PowerDefs.COMB_INTERVAL, PowerDefs.COMB_REACH, PowerDefs.COMB_STING, PowerDefs.COMB_POISON.x, PowerDefs.COMB_POISON.y, PowerDefs.COMB_FORAGE],

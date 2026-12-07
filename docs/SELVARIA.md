@@ -260,7 +260,16 @@ Still for later steps: bots that follow her trail and break her call (step 9); h
 - **Sounds:** `hart_alarm`, `_flee`, `_voice`, `_hurt`, `_death`, `_slain`. Icons `white_hart`, `hart_heart`; the relic has its own pickup mesh.
 - **Tests:** features `_white_hart`; the LAN mode has the guest kill it and checks the heart on both phones, the guest the quarry on both, and marked on its own.
 
-Step 6b is complete: Selvaria's night is roamed by its own creatures (DEC-024). Still for later steps: bots that keep clear of a sow's family, knock ticks off friends and leave the Hart alone (step 9); the roamers' weights and counts are tuned with the night (step 9).
+Step 6b is complete: Selvaria's night is roamed by its own creatures (DEC-024).
+
+**Step 7a, the Adorer of Venadora: done (7 Dec 2026).** The Ascendant's fourth profession (`AbilityData` spec `adorer_venadora`, colour `b4d46a`, icon `spec_adorer_venadora`: Venadora's face over a hunting horn), earned by winning a night on Selvaria as the Ascendant (`Game.note_beyond_win`). Numbers in `AscendantKit`.
+- **Venadora's Horn** (the art, 16 s): you and allies within 10 m join the Pack for 8 s, 20% faster (status "Pack"). Membership and rules go to every phone (`World.join_pack`, `Net.pack_call`); marks are counted on the host from the hitter's id (`Zombie.take_damage` → `AscendantKit.harry`), so a guest's own blows count. Pets' and allies' blows do not.
+- **Harried:** each Pack hit adds a mark, two when the last mark was another member's; marks fade after 5 s without one. Three pips over the enemy show the count, lit and hollow (`HarriedMarks`, `Net.Fx.HARRIED`). **Brought Down** at three: knocked down 1 s and struck for 45 (bosses and minibosses only struck), then no marks for 3 s.
+- **The tree** (replacing the brief's placeholder nodes): Long Call (+4 m) / Swift Pack (+15%); Blood Scent (Harried enemies take 15% more) / Share of the Kill (Brought Down heals the Pack 8); Long Hunt (+3 s) / Rallying Horn (art cooldown −25%); Brought Low (+0.6 s down, +15) / Second Wind (the horn heals the Pack 10); the top node, the Turned Hunt, adds 20 to Brought Down.
+- **The Turned Hunt** (DEC-021 finale, `ProfessionCapstone`): the horn readies it for 6 s; tapped again, Venadora's herd of light (`TurnedHunt`: a great stag, two stags and a hind, the `SelvaModels` beasts) runs 20 m through the enemy faced, striking it and everything in its path for 60, harder on bosses, minibosses and mutants. It starts ahead of and beside the Adorer, so it streams past their eyes.
+- **Sounds:** `pack_horn`, `pack_brought_down`, `turned_hunt`. The leaderboard knows the profession (`server/leaderboard/src/classes.json`).
+- **Tests:** rework `_adorer_venadora` (earning, the horn, marks, double marks, Brought Down, a miniboss only struck, fading, out of the Pack, the Turned Hunt); the LAN mode sounds the horn on the host and checks the guest runs with the Pack on its own phone and that its blows bring an enemy down on the host.
+- **For step 8:** add Selvaria to `Game.ARCHIPELAGO_MAPS` with `Game.MAPS` (a finished match there then unlocks the Ascendant) and name it in the "archipelago" unlock text; the Codex and the Ascendant's class text should mention the new profession. Still for later steps: bots that keep clear of a sow's family, knock ticks off friends and leave the Hart alone (step 9); the roamers' weights and counts are tuned with the night (step 9).
 
 Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
 

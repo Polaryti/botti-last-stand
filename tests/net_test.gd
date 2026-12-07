@@ -2658,10 +2658,10 @@ func _selvaria() -> void:
 	tick_at.y = w.ground_at(tick_at)
 	if host:
 		w.spawn_zombie("bloodtick", tick_at)
-	await wait(1.0)
+	await wait(1.5)
 	await sync(949)
-	for z: Zombie in w.zombies:
-		if z.type_id == "bloodtick" and z.is_alive() and z.position.distance_to(tick_at) < 1.5:
+	for z: Zombie in w.zombies: # (the nearest: a guest's copy may still be easing in from where it first showed)
+		if z.type_id == "bloodtick" and z.is_alive() and z.position.distance_to(tick_at) < 6.0 and (tick == null or z.position.distance_to(tick_at) < tick.position.distance_to(tick_at)):
 			tick = z
 	ok(tick != null, "both phones see the Bloodtick")
 	pl.hp = pl.max_hp()
@@ -2714,8 +2714,43 @@ func _selvaria() -> void:
 	if not host:
 		ok(pl.hunted_left > 0.0 and pl.is_lit(), "and the hunt marks the guest, on its own phone")
 	await sync(953)
+	# Venadora's Horn (the Adorer of Venadora), sounded on the host with the guest in reach: the guest runs
+	# with the Pack on its own phone, and its own blows, landing on the host, Harry and bring an enemy down.
+	pl.pack_left = 0.0
+	w.pack_until.clear()
+	await sync(954) # (both phones clear first: a guest behind would otherwise wipe the Pack just sent, LL-036)
+	var prey_at := base + Vector3(-5, 0, -12)
+	prey_at.y = w.ground_at(prey_at)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		w.spawn_zombie("trophy_thrall", prey_at)
+		var prey0: Zombie = w.zombies.back()
+		prey0.set_physics_process(false)
+		prey0.hp = 2000.0
+		prey0.max_hp = 2000.0
+		var rules := {"speed": AscendantKit.PACK_SPEED, "damage": AscendantKit.BROUGHT_DAMAGE, "stun": AscendantKit.BROUGHT_STUN}
+		w.join_pack([Net.my_id(), them], AscendantKit.PACK_TIME, rules)
+		Net.pack_call([Net.my_id(), them], AscendantKit.PACK_TIME, rules)
+	await wait(1.2)
+	var prey: Zombie = null
+	for z: Zombie in w.zombies:
+		if z.type_id == "trophy_thrall" and z.is_alive() and z.position.distance_to(prey_at) < 1.5:
+			prey = z
+	if not host:
+		ok(pl.pack_left > 0.0 and float(w.pack_until.get(Net.my_id(), 0.0)) > w.now, "the guest runs with the Pack, on its own phone")
+		for k in AscendantKit.HARRIED_NEED:
+			if prey:
+				prey.take_damage(5.0, Vector3.FORWARD, 0.0, prey.centre()) # (the guest's own blows, sent to the host)
+			await wait(0.15)
+	await wait(0.8)
+	if host:
+		ok(prey != null and prey.brought_until > w.now and prey._stun > 0.0 and prey.hp < 2000.0 - AscendantKit.BROUGHT_DAMAGE * 0.9, "the guest's blows Harry it on the host, and bring it down")
+	await sync(955)
+	w.pack_until.clear()
+	pl.pack_left = 0.0
 	w.director.set_process(true)
-	await sync(954)
+	await sync(956)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

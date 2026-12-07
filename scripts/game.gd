@@ -325,6 +325,10 @@ func note_beyond_win() -> void:
 			if player_class == "ascendant" and not earned_specs.has("adorer"):
 				earn_spec("adorer")
 			return
+		"selvaria":
+			if player_class == "ascendant" and not earned_specs.has("adorer_venadora"):
+				earn_spec("adorer_venadora")
+			return
 		"mesenlla":
 			mesenlla_wins += 1
 		"bastion":
@@ -386,6 +390,8 @@ static func spec_earn_text(spec: Dictionary) -> String:
 			return "Defeat Pelagros in Defend the Fort on Thalys."
 		"adorer":
 			return "Win a match on Fontanova as the Ascendant to unlock this profession."
+		"adorer_venadora":
+			return "Win a night on Selvaria as the Ascendant to unlock this profession."
 	return ""
 
 

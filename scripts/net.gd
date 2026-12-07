@@ -27,7 +27,7 @@ const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
 const BOT_NAMES := ["Aldric", "Mara", "Osric", "Ysolde", "Bram", "Wynn"]
-enum Fx { FIRE_PATCH, SPARK, SENTRY, POISON_PATCH, MIST_PATCH, FLARE, HARPOON_LIE, HARPOON_GONE, QUAKE, CENSER, CHANGE_FIELD, BEES }
+enum Fx { FIRE_PATCH, SPARK, SENTRY, POISON_PATCH, MIST_PATCH, FLARE, HARPOON_LIE, HARPOON_GONE, QUAKE, CENSER, CHANGE_FIELD, BEES, HARRIED }
 enum Support { ASSIST, INTERRUPT, SAVE }
 enum Status { FREEZE, STUN, SLOW, BURN, POISON, BLEED, ROOT, REVEAL, BLIND } # new ones go at the end: the number travels
 const LIVES := 3 # All vs All: how many times you can fall
@@ -87,7 +87,8 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"sow_grunt", "sow_warn", "sow_charge", "sow_gore", "sow_tree", "sow_hurt", "sow_death",
 	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn",
 	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death",
-	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain"]
+	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain",
+	"pack_horn", "pack_brought_down", "turned_hunt"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -1164,6 +1165,7 @@ func _world_fx(kind: int, a: Vector3, b: Vector3, by: int) -> void:
 	if world == null or not is_instance_valid(world):
 		return
 	match kind:
+		Fx.HARRIED: HarriedMarks.show_on(world.zombie_by_id(int(b.y)), int(b.x))
 		Fx.FIRE_PATCH: world.drop_poison(a, true, b.x, b.y, true, by)
 		Fx.POISON_PATCH: world.drop_poison(a, false, b.x, b.y, true, by)
 		Fx.SPARK: world.fx_spark(a, b)
@@ -2385,6 +2387,17 @@ func selva_stampede(from: Vector3, to: Vector3) -> void:
 func _selva_stampede(from: Vector3, to: Vector3) -> void:
 	if world and is_instance_valid(world):
 		world.selva_stampede(from, to)
+
+
+## Venadora's Horn sounded (AscendantKit.horn), on whichever phone: the Pack on every other phone.
+func pack_call(members: Array, seconds: float, rules: Dictionary) -> void:
+	_pack_called.rpc(members, seconds, rules)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _pack_called(members: Array, seconds: float, rules: Dictionary) -> void:
+	if world and is_instance_valid(world) and not members.is_empty() and seconds > 0.0 and seconds < 60.0:
+		world.join_pack(members, seconds, rules)
 
 
 ## `peer`'s player killed the White Hart: Venadora's hunt marks them (Player.hunted_by_horn) on their phone.

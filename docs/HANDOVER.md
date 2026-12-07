@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 7 Dec 2026 (Venadora).
+**Updated:** 7 Dec 2026 (the Adorer of Venadora).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 7a: the Adorer of Venadora, the Ascendant's fourth profession, earned by a win on Selvaria as the Ascendant (`AscendantKit.horn`/`harry`/`brought_down`, `World.join_pack`, `Net.pack_call`, `HarriedMarks`, `TurnedHunt`, `ProfessionCapstone.turn_hunt`). Details in the brief's Progress. Also fixed for every toast: one-line toasts drew their words twice (`Hud.toast_detail`, LL-037).
 - Selvaria step 6b (DEC-024): the White Hart (`WildModels`, `SelvaWildMind`, one a night, `Director.hart_slain`; its relic `PowerDefs.HART`; `SelvaHunt.make_quarry`, `Net.selva_marked`). Step 6b is complete.
 - Selvaria step 6b (DEC-024): the Bloodtick (`WildModels`, `SelvaWildMind`, `Director.set_ticks`, `Player.latch_tick`, `Net.selva_latched`, status "Bloodtick"; trees record their girth in `World.tree_girth`).
 - Selvaria step 6b (DEC-024): the Bristle Sow and her Tusklings (`SowModels`, `SelvaWildMind`, `Director._sow_family`; thickets torn up by `SelvaHunt.tear`/`Net.selva_torn`, drawn flattened by `flora_sway.gdshader`; seal styles TUSK and NIP; line attacks hit once, LL-035).
@@ -25,7 +26,9 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: Selvaria step 7 (`docs/SELVARIA.md`, "Ascendant profession: Adorer of Venadora", and the finale): the profession earned by winning a night on Selvaria as the Ascendant, "Adorer of Venadora" (DEC-022; Mario: keep the "Adorer of …" names), and the Trophy Hall's in-match rare weapon and relic, and the map weapons (Boar Spear, Hunter's Bolas). Read how the other professions are earned and built first (`AscendantKit`, the Fontanova and Thalys professions). Step 6b (Selvaria's roamers, DEC-024) is complete: Trophy Thrall, Bristle Sow and Tusklings, Bloodtick, White Hart, their minds in `SelvaWildMind`.
+Next feature step: the rest of Selvaria step 7 (`docs/SELVARIA.md`): the Trophy Hall's in-match rare weapon and relic, behind a lock that uses the island's mechanics, and the map weapons, the Boar Spear (braced, stops a charging enemy) and the Hunter's Bolas (thrown, roots the first enemy hit). Read how Fontanova's weapons and finds are built first (`WeaponDefs`, `SelvaGear`, the Censer Flail and Resin Repeater). Step 7a, the Adorer of Venadora, is done.
+
+Selvaria is not offered in-game (not in `Game.MAPS`), so Mario cannot test any of it on a phone yet. Asked him on 7 Dec whether he wants a dev-build-only way in before step 8; follow his answer.
 
 ## Files to inspect first
 
@@ -34,6 +37,7 @@ Next feature step: Selvaria step 7 (`docs/SELVARIA.md`, "Ascendant profession: A
 ## Warnings
 
 - The Codex lists Selvaria's creatures under "Creatures of Fontanova" (`CodexPanel.enemy_group` puts every Archipelago enemy in group 6). Fix it with the Codex work in step 8.
+- On phones, still to see: the Adorer of Venadora's Harried pips over enemies at range, the horn's wave from the player's own view, and the Turned Hunt streaming past (judged so far in software renders).
 - On phones, still to see: the White Hart bolting through the trees, and the Heart's speed.
 - On phones, still to see: a Bloodtick riding a friend, and whether a friend's blow finds it easily enough.
 - On phones, still to see: a torn thicket's plants flattened (a shader change, judged so far only in software renders), and the sow's toss.

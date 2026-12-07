@@ -981,6 +981,43 @@ def hart_slain():
     return reverb(lowp(x, 2200), 2.0, 0.45)
 
 
+# --- The Adorer of Venadora: the horn that makes a Pack ---------------------------------------------
+
+def pack_horn():
+    """Venadora's Horn, blown by her Adorer: a bright rallying call, two short notes and a long rising
+    third, the forest answering."""
+    total = 2.6
+    x = np.zeros(n(total))
+    for when, f, length, bend in ((0.0, 196, 0.22, 0.0), (0.28, 196, 0.22, 0.0), (0.56, 247, 1.2, 0.04)):
+        x += at(horn_note(length, f, swell=0.05, fall=0.25 if length < 1 else 0.5, rough=0.12, bend=bend) * 0.75, when, total)
+    x += at(horn_note(1.2, 494, swell=0.1, fall=0.5, rough=0.05) * 0.18, 0.6, total)
+    return reverb(x, 1.6, 0.35)
+
+
+def pack_brought_down():
+    """An enemy brought down: a heavy blow, the ground thumping, a snarl of the hunt."""
+    total = 1.0
+    gm = n(0.4)
+    snarl = lowp(voice(gm, curve(gm, (0, 130), (1, 95)), VOWEL_A, breath=0.6, rough=1.0), 1800) * env(gm, 0.02, 1.4)
+    x = thud(n(total), 0.0, 1.4, 80) * 0.8 + at(bone_knock(600) * 0.6, 0.0, total) + at(snarl * 0.45, 0.04, total)
+    return reverb(x + at(leaf_rush(0.4, 900, 5000, 0.02, 2.0) * 0.25, 0.02, total), 0.5, 0.15)
+
+
+def turned_hunt():
+    """The Turned Hunt: a rush of hooves of light, a stag's far bellow, bells shimmering as they pass."""
+    total = 2.4
+    x = np.zeros(n(total))
+    for k in range(10):
+        x += at(hoof(120 + (k % 3) * 15, 0.9) * (0.4 + 0.06 * k), 0.05 + k * 0.08, total)
+    x += at(hunted_call() * 0.35, 0.2, total)
+    for when, midi in ((0.3, 86), (0.45, 90), (0.6, 93), (0.8, 98)):
+        x += at(bell(440 * 2 ** ((midi - 69) / 12), 1.0, 0.25), when, total)
+    return reverb(x + at(leaf_rush(1.2, 1500, 8000, 0.05, 1.2) * 0.3, 0.05, total), 1.2, 0.3)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("pack_horn", 0.8), ("pack_brought_down", 0.75), ("turned_hunt", 0.8))})
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("hart_alarm", 0.7), ("hart_flee", 0.65), ("hart_voice", 0.4), ("hart_hurt", 0.6), ("hart_death", 0.7), ("hart_slain", 0.8))})
 

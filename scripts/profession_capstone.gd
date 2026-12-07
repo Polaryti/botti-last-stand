@@ -45,6 +45,7 @@ const DETAILS := {
 	"deepcaller": "Tap the art again beside your serpent to ride a 3 s surfacing run. Steer with the stick and tap again to dismount.",
 	"godslayer": "Jump toward a boss as its attack hits. Within 2 s, strike that boss to deal 95 extra damage.",
 	"adorer": "Poisoned enemies you kill while Changed extend the transformation by 2 s, up to 8 extra seconds.",
+	"adorer_venadora": "Sounding Venadora's Horn readies the Turned Hunt for 6 s: tap the art again to send it at the enemy you face. Venadora's herd of light runs 20 m past it, striking it and everything in its path for 60, harder on bosses, minibosses and mutants.",
 	"adorer_pelagros": "Feast equips a platter for 6 s. Tap the art to serve early, or it serves automatically. Each platter hit adds 8 HP to the party heal and 10 damage, up to 3 hits.",
 }
 
@@ -87,6 +88,7 @@ const TUNING := {
 	"godslayer": {"window": 2.0, "damage": 95.0},
 	"adorer": {"extra": 2.0, "maximum": 8.0},
 	"adorer_pelagros": {"window": 6.0, "courses": 3, "heal_per_hit": 8.0, "damage_per_hit": 10.0},
+	"adorer_venadora": {"window": 6.0, "length": 20.0, "damage": 60.0},
 }
 
 static func tune(p: Player, key: String) -> float:
@@ -285,6 +287,10 @@ static func press(p: Player, path := false) -> bool:
 		"adorer_pelagros":
 			if armed(p, "platter"):
 				serve(p)
+				return true
+		"adorer_venadora":
+			if armed(p, "turned_hunt"):
+				turn_hunt(p)
 				return true
 		"trapper":
 			if p._leap_t < 0.0 and p.world.spring_own_trap(p):
@@ -1083,6 +1089,9 @@ static func follow_up(p: Player, path := false) -> String:
 		"adorer_pelagros":
 			if armed(p, "platter"):
 				return "Serve · %d/3" % int(number(p, "courses"))
+		"adorer_venadora":
+			if armed(p, "turned_hunt"):
+				return "Turn the hunt"
 	return ""
 
 
@@ -1099,3 +1108,34 @@ static func mounted_shot(p: Player) -> void:
 static func steer_serpent(p: Player) -> Vector3:
 	var stick := p.input_move
 	return (p.global_basis * Vector3(stick.x, 0.0, stick.y)).normalized() if stick.length_squared() > 0.08 else forward(p)
+
+
+
+## The Turned Hunt: Venadora's herd of light, sent along the line from you through the enemy you face (or
+## straight ahead) and on past it, striking everything in its path; the Ascendant's bane on the gods' own.
+static func turn_hunt(p: Player) -> void:
+	p.capstone.erase("turned_hunt")
+	var at := p.global_position
+	var aim := -p.camera.global_basis.z if p.camera else -p.global_basis.z
+	aim = Vector3(aim.x, 0, aim.z).normalized()
+	var z := enemy(p, tune(p, "length"), 0.55)
+	var through := at + aim * tune(p, "length")
+	if z:
+		var to := Vector3(z.position.x - at.x, 0, z.position.z - at.z)
+		if to.length() > 0.5:
+			aim = to.normalized()
+		through = at + aim * (to.length() + tune(p, "length") * 0.5)
+	var start := at - aim * 2.0
+	var was := p.world.begin_act(p)
+	var hits := 0
+	for foe: Zombie in p.world.zombies_near(start.lerp(through, 0.5), start.distance_to(through) * 0.5 + 2.0, 28):
+		if not foe.is_alive():
+			continue
+		var close := Geometry3D.get_closest_point_to_segment(foe.position, start, through)
+		if Vector2(foe.position.x - close.x, foe.position.z - close.z).length() > 1.6 + foe.body_radius():
+			continue
+		p.world.damage_zombie(foe, p.modify_damage(foe, tune(p, "damage") * p.damage_multiplier()), aim, 5.0, foe.centre(), false)
+		hits += 1
+	p.world.end_act(was)
+	CapstoneLook.emit(p, "turned_hunt", start, through)
+	p.say("The hunt turns!" if hits > 0 else "The hunt runs on")

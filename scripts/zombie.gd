@@ -86,6 +86,10 @@ const DEATH_ALLY := 4
 var death_flags := 0
 var last_hitter := 0 # which player gets the kill
 var next_hitter := 0
+var harried := 0 # Venadora's Pack: marks of Harried (AscendantKit.harry), whose the last, and when
+var harried_by := 0
+var harried_at := -99.0
+var brought_until := -99.0 # (Brought Down: not again until then)
 var _net_pos := Vector3.ZERO
 var _net_rot := 0.0
 
@@ -585,6 +589,10 @@ func _set_enabled(on: bool) -> void:
 
 func spawn(id: String, at: Vector3, minute := 0) -> void:
 	spawn_generation += 1
+	harried = 0
+	harried_by = 0
+	harried_at = -99.0
+	brought_until = -99.0
 	fort_gate = -1
 	fort_air_goal = Vector3.INF
 	type_id = id
@@ -1401,6 +1409,11 @@ func show_debuffs(poisoned: bool, bleeding: bool) -> void:
 
 # --- Damage ------------------------------------------------------------------
 
+func _harry_later(by: int) -> void:
+	if is_alive():
+		AscendantKit.harry(self, by)
+
+
 func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector3, ally_strike := false) -> void:
 	var dot := dot_kind
 	dot_kind = ""
@@ -1420,6 +1433,10 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		return
 	# Your side's blows (yours, your pet's, your summons') show what they took.
 	var ours := next_hitter == 0 and world.acting() == world.player
+	# A blow by one of Venadora's Pack Harries it (AscendantKit.harry), once this blow has landed.
+	var harrier := 0 if ally_strike else (next_hitter if next_hitter != 0 else (world.acting().net_id() if world.acting() is Player and dot == "" else 0))
+	if harrier != 0 and float(world.pack_until.get(harrier, 0.0)) > world.now:
+		_harry_later.call_deferred(harrier)
 	if next_hitter != 0:
 		last_hitter = next_hitter
 	elif Net.active():

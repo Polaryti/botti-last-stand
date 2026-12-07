@@ -1217,6 +1217,14 @@ def hart_heart():
     return heart + shine + antlers + motes
 PLAIN.append(hart_heart)
 
+def hunting_horn():
+    # A great hunting horn lying on its side, its bell to the right, bound with bronze, a cord slung from it.
+    horn = f'<path d="M14 62 C24 70 46 70 64 58 C74 51 82 40 86 30 L94 34 C90 50 78 66 62 74 C42 84 22 80 10 70 Z" fill="{grad("#f4ead0", "#9a8458")}" stroke="#1a1410" stroke-width="2.6"/>'
+    bands = "".join(f'<path d="M{x} {y0} L{x + 4} {y1}" stroke="#c08a3c" stroke-width="5"/>' for x, y0, y1 in ((32, 66, 78), (52, 60, 76), (70, 48, 64)))
+    mouth = ell("#3a2e22", 90, 32, 4.5, 3.0, 25, 1.2)
+    cord = curve("#5a3a22", 2.2, "M20 70 C30 92 64 92 74 62", ink=False)
+    return cord + horn + bands + mouth
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)
@@ -1426,6 +1434,7 @@ SPECS = {
     "leviathan_hunter": ("harpooner", lambda: at(42, 60, 0.7, leviathan_head()) + at(60, 42, 0.72, turn(-10, harpoon()))),
     "godslayer": ("ascendant", lambda: at(50, 54, 0.62, alquimelea()) + curve("#12141c", 5, "M40 20 L54 44 L44 60 L58 84", ink=False) + at(62, 46, 0.62, turn(-25, ruin_greataxe()))),
     "adorer": ("ascendant", lambda: at(50, 40, 0.56, alquimelea()) + at(50, 70, 0.5, elixir())),
+    "adorer_venadora": ("ascendant", lambda: at(50, 42, 0.62, venadora()) + at(50, 76, 0.5, hunting_horn())),
     "void_walker": ("adept", lambda: circ(NIGHT, 50, 50, 28) + at(50, 50, 0.7, eye_closed()) + at(74, 26, 0.22, star())),
 }
 

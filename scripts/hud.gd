@@ -469,7 +469,7 @@ func _draw() -> void:
 		var base := Color(tint, minf(1.0, player.toast_time * 2.0))
 		var headline := player.toast.get_slice("\n", 0)
 		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4)
-		var detail := player.toast.get_slice("\n", 1)
+		var detail := toast_detail(player.toast)
 		var width := minf(480.0, s.x - 24.0)
 		if detail != _toast_detail_text or width != _toast_detail_width:
 			_toast_detail_text = detail
@@ -484,6 +484,12 @@ func _draw() -> void:
 		draw_boss_card(self, title, s, director.boss_card, Director.BOSS_CARD_TIME - director.boss_card_time, director.boss_card_time)
 	elif director and director.banner_time > 0.0:
 		_banner_text(director.banner, Vector2(centre.x, maxf(s.y * 0.32, _centre_y + 40.0)), minf(1.0, director.banner_time))
+
+
+## A toast's second line, if it has one. (`get_slice` hands back the whole text when the slice is
+## missing, so a one-line toast drew its headline twice: LL-037.)
+static func toast_detail(toast: String) -> String:
+	return toast.get_slice("\n", 1) if toast.contains("\n") else ""
 
 
 func _bar(r: Rect2, f: float, col: Color) -> void:

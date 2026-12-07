@@ -132,7 +132,8 @@ const BASE_MODS := {"melee_damage": 1.0, "melee_rate": 1.0, "melee_reach": 0.0, 
 	"harpoon_back": 0.0, "mark_time": 0.0, "great_damage": 0.0,
 	"trident_reach": 0.0, "trident_hits": 0.0, "trident_tide": 0.0, "shell_hp": 0.0, "spear_range": 0.0, "chains": 0.0, "serpent_time": 0.0,
 	"cross_reach": 0.0, "ferry_cast_reach": 0.0, "cross_width": 0.0, "cross_damage": 0.0, "debt_time": 0.0, "obols": 0.0, "obol_heal": 0.0, "souls": 0.0, "soul_damage": 0.0,
-	"divine_bane": 0.0, "deicide_reach": 0.0, "changed_time": 0.0, "field_reach": 0.0, "feast_radius": 0.0, "feast_heal": 0.0, "feast_damage": 0.0}
+	"divine_bane": 0.0, "deicide_reach": 0.0, "changed_time": 0.0, "field_reach": 0.0, "feast_radius": 0.0, "feast_heal": 0.0, "feast_damage": 0.0,
+	"horn_reach": 0.0, "pack_speed": 0.0, "pack_time": 0.0}
 var mods := BASE_MODS.duplicate()
 var flags := {}
 var spec_id := ""
@@ -155,6 +156,8 @@ var spore_left := 0.0 # coated in a Glowcap's spores: glowing, and lit for it (i
 var hunted_left := 0.0 # Venadora's Horn Call: the hunt sees you (is_lit), no thicket hides you
 # A Bloodtick on your back (SelvaWildMind): it drinks (SelvaWildMind.DRAIN a second) and the dead smell
 # you out (is_lit), until a friend's blow or the lit lodge's fire gets it off. Its body's net id, or 0.
+var pack_left := 0.0 # in Venadora's Pack (AscendantKit.horn): quicker, and your blows Harry
+var _pack_speed := 0.0
 var tick_on := 0
 var ticked_left := 0.0 # (1 while one is on you: the status bar's flag)
 var _tick_sip := 0.0
@@ -1774,6 +1777,7 @@ func respawn(at: Vector3) -> void:
 	hunted_left = 0.0
 	tick_on = 0
 	ticked_left = 0.0
+	pack_left = 0.0
 	if _spore_light:
 		_spore_light.visible = false
 	_drag_left = 0.0
@@ -1819,6 +1823,14 @@ func sight_factor() -> float:
 ## Burning counts: you are your own torch. So do a Glowcap's spores.
 func is_lit() -> bool:
 	return _lit or burn_time > 0.0 or spore_left > 0.0 or hunted_left > 0.0 or tick_on != 0
+
+
+## Venadora's Horn has made you one of the Pack for `seconds`, this much quicker.
+func join_pack(seconds: float, speed: float) -> void:
+	pack_left = maxf(pack_left, seconds)
+	_pack_speed = speed
+	if bot_peer == 0 and world.player == self:
+		say("You run with the Pack!")
 
 
 ## A Bloodtick has dropped onto you (its body's net id), or let go (0). Each phone keeps its own player's.
@@ -4452,6 +4464,7 @@ func _physics_step(delta: float) -> void:
 	slowed_left = maxf(0.0, slowed_left - delta)
 	_status_immune = maxf(0.0, _status_immune - delta)
 	hunted_left = maxf(0.0, hunted_left - delta)
+	pack_left = maxf(0.0, pack_left - delta)
 	if tick_on != 0:
 		_tick_drinks(delta)
 	if spore_left > 0.0:
@@ -4526,7 +4539,7 @@ func _physics_step(delta: float) -> void:
 	var dir := global_basis * Vector3(input_move.x, 0, input_move.y)
 	if _cast_kind == "sharpshooter":
 		dir = Vector3.ZERO
-	var speed := WALK_SPEED * m("speed") * float(weapon_def().get("burden", 1.0)) * (1.4 if has_power("speed") else 1.0) * (PowerDefs.HART_SPEED if has_power(PowerDefs.HART) else 1.0) * (CartographerKit.LANTERN_SPEED if has_power("lantern") else 1.0) * (0.5 if zoomed else 1.0) * (RAGE_SPEED if rage_left > 0.0 else 1.0)
+	var speed := WALK_SPEED * m("speed") * float(weapon_def().get("burden", 1.0)) * (1.4 if has_power("speed") else 1.0) * (PowerDefs.HART_SPEED if has_power(PowerDefs.HART) else 1.0) * (1.0 + _pack_speed if pack_left > 0.0 else 1.0) * (CartographerKit.LANTERN_SPEED if has_power("lantern") else 1.0) * (0.5 if zoomed else 1.0) * (RAGE_SPEED if rage_left > 0.0 else 1.0)
 	if is_riding():
 		speed = WALK_SPEED * (CHARIOT_SPEED if mount_kind() == "chariot" else HORSE_SPEED) * m("horse_speed")
 	elif input_move.y > 0.0:

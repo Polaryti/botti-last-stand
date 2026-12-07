@@ -360,6 +360,7 @@ func _after_0212() -> void:
 	Net.leave()
 	check(Net.next_seq("clock") == 0, "and starts again with a new game")
 	check(Net.SNAPSHOT_CHUNK * 12 + 64 < 1170, "a snapshot part fits one Epic packet with room for its header")
+	check(Hud.toast_detail("The Pack!") == "" and Hud.toast_detail("Changed!\nFaster for 6 s") == "Faster for 6 s", "a one-line toast has no second line (it once drew its words twice)")
 	# The drop button: up top, away from the fighting thumb, and it needs a held press.
 	var hud := Hud.new()
 	add_child(hud)
