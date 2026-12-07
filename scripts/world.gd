@@ -144,6 +144,7 @@ const WOOD_NEAR_GATE_CLEARANCE := 9.0 # wood by the walls: off the gateway itsel
 ## Where new Fort wood lies: by the walls (6 to 15 m out), in the field (15 to 30 m) or in the woods.
 const WOOD_BANDS := {"near": 0.45, "field": 0.3, "forest": 0.25}
 var tree_spots: Array[Vector3] = []
+var tree_girth: Array[float] = [] # each tree's trunk radius a man's height up, where known (Selvaria), else 0
 var hive_spots: Array[Vector3] = [] # Where the map grows its beehives (MapSpot "hive")
 var grotto_rites := {} # Fontanova: the Oracle's Grotto's braziers, sealed door and relic (FontaRites)
 var altar_spots: Array[Dictionary] = [] # Fontanova: the lesser gods' altars, {god, at} (FontaRites)

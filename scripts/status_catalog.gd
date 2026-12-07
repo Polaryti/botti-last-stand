@@ -12,6 +12,8 @@ const TIMED := [
 		"desc": "A snare hangs you by an ankle. You can still aim and attack. An ally's blow on the snare cuts you down; alone, you struggle free when the time runs out."},
 	{"field": "hunted_left", "name": "Hunted", "icon": "antlers+eye", "effect": "danger",
 		"desc": "Venadora's horn has been blown: the hunt sees you. No thicket hides you, and enemies see you from further away."},
+	{"field": "ticked_left", "name": "Bloodtick", "icon": "bloodtick+drop", "effect": "danger", "no_timer": true,
+		"desc": "A bloodtick has dropped onto your back. It drinks your blood, and the dead follow its scent: no thicket hides you. A friend's blow on it, or the lit lodge's fire, gets it off."},
 	{"field": "spore_left", "name": "Spore-lit", "icon": "glowcap+eye", "effect": "danger",
 		"desc": "A Glowcap's spores make you glow. No thicket hides you, and enemies see you from further away."},
 	{"field": "_drag_left", "name": "Pulled", "icon": "rope+grab", "effect": "control", "no_timer": true,

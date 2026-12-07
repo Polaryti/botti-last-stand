@@ -245,7 +245,14 @@ Still for later steps: bots that follow her trail and break her call (step 9); h
 - **Sounds:** `sow_grunt`, `_warn`, `_charge`, `_gore`, `_tree`, `_hurt`, `_death`; `tuskling_squeak`, `_root`, `_nip`, `_hurt`, `_death`; `thicket_torn`. Icons `bristle_sow`, `tuskling`. `Net.PROTOCOL` 88 (styles TUSK and NIP).
 - **Tests:** features `_bristle_sow`; the LAN mode tears a thicket on the host and checks the guest in it is no longer hidden, and that her charge tosses the guest on its own phone.
 
-Next in 6b: the Bloodtick, then the White Hart.
+**Step 6b, the Bloodtick: done (7 Dec 2026).** A rig of its own in `WildModels` (`scripts/wild_models.gd`): a fist-sized tick, a flat bark-grey body under a hard mottled shield, eight banded legs, a red beak and two red eye-spots, and a soft belly that swells dark red as it drinks. Its posture comes from its state alone, so every phone draws it the same.
+- **On the trees** (`Director.set_ticks`): twelve trunks picked once a night, 20 m from the lodges, 30 m from the Landing, never the Heart Oak, 12 m apart; one that falls is replaced after 90 s on a site nobody is within 30 m of. Each tick sits on the bark, 2.1 m up, head down: trees now record their girth (`World.tree_girth`, `SelvaFlora.girth`).
+- **Questing and the drop** (`SelvaWildMind`): within 6 m it reaches out, forelegs waving ("m_paw"); pass within 1.5 m under it and it drops (0.45 s). Caught, it clings to your back (`Player.latch_tick`, `Net.selva_latched`, status "Bloodtick"): it drinks 1.5 health a second, no thicket hides you, and every 4 s the dead within 32 m come to where you are. You cannot reach it: a friend's blow kills it (its body leaves the physics while it rides you), the lit lodge's fire burns it off. Gorged after 45 s, it lets go. Missed or let go, it crawls after whoever is near and climbs back on (0.5 s tell).
+- **Death:** it flips onto its back, legs curling in; a full one bursts.
+- **Sounds:** `tick_quest`, `_drop`, `_latch`, `_burn`, `_hurt`, `_death`. Icon `bloodtick`. `Net.PROTOCOL` 88.
+- **Tests:** features `_bloodtick` (the set, the perch on the bark, quest, drop, drink, scent, no hiding, a friend's blow, the lodge's fire, gorged, climbing back on); the LAN mode drops one on the guest, checks it drinks and lights the guest on its own phone, and that the host's blow takes it off.
+
+Next in 6b: the White Hart.
 
 Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
 

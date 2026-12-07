@@ -3134,6 +3134,7 @@ func _selva_hunt(isle: World) -> void:
 	await _venadora(isle)
 	await _trophy_thralls(isle)
 	await _bristle_sow(isle)
+	await _bloodtick(isle)
 
 
 ## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn
@@ -3577,6 +3578,121 @@ func _bristle_sow(isle: World) -> void:
 		z.release()
 	hunt.torn.clear()
 	hunt._grow_back(0.1)
+	await get_tree().process_frame
+
+
+## The Bloodtick (DEC-024): on the trunks; it drops onto whoever passes under, drinks, and the dead follow
+## its scent; a friend's blow or the lodge's fire gets it off; gorged, it lets go and crawls after you.
+func _bloodtick(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["bloodtick"]
+	check(Icons.exists("bloodtick") and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("bloodtick", 0) >= SelvaWildMind.TICK_SITES and MesenllaModels.KINDS.has("bloodtick")
+		and not ZombieDefs.roams("bloodtick", 9000.0, "selvaria"), "Bloodticks are Selvaria's, on a rig of their own, set on the trees rather than roaming")
+	check(["tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("tick_quest") == Net.SOUNDS.find("thicket_torn") + 1, "its sounds are heard, added after the older ones")
+	check(StatusCatalog.TIMED.any(func(e: Dictionary) -> bool: return e["field"] == "ticked_left"), "a tick on you shows on the status bar")
+	check(isle.tree_girth.size() == isle.tree_spots.size() and isle.tree_girth.any(func(g: float) -> bool: return g > 0.1 and g < 0.8), "every tree's girth is known")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var dir := isle.director
+	var hunt := isle.selva_hunt
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	you.hp = you.max_hp()
+	dir._tick_sites.clear()
+	dir._ticks.clear()
+	dir.elapsed = 0.0
+	dir.set_ticks()
+	var ticks := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "bloodtick" and z.is_alive())
+	check(ticks.size() == SelvaWildMind.TICK_SITES, "the night begins with %d ticks on the trees" % ticks.size())
+	var placed := true
+	for t: Zombie in ticks:
+		var m := t.mesenlla_mind as SelvaWildMind
+		var site: Vector4 = dir._tick_sites[t.get_meta("tick_site")]
+		var off := Vector2(t.position.x - site.x, t.position.z - site.z).length()
+		placed = placed and m.phase == "perched" and t._current_anim == "m_rise" and absf(off - site.w) < 0.1 and absf(t.position.y - isle.ground_at(Vector3(site.x, 0, site.z)) - SelvaWildMind.TICK_HIGH) < 0.05
+		placed = placed and not isle.sanctuary_spots.any(func(s: Dictionary) -> bool: return Vector2(s["at"].x - site.x, s["at"].z - site.z).length() < 20.0)
+	check(placed, "each clings to the bark of its trunk, head-high and more, away from the lodges")
+	var tick: Zombie = ticks[0]
+	var tm := tick.mesenlla_mind as SelvaWildMind
+	var under := Vector3(tm.perch.x, isle.ground_at(tm.perch), tm.perch.z)
+	for o: Zombie in ticks:
+		if o != tick:
+			o.release()
+	# Questing, then dropping onto whoever passes under it.
+	you.global_position = under + Vector3(4.0, 0, 0)
+	tm.tick(tick, you, Vector3.ZERO, 4.0, 0.05)
+	check(tm.phase == "quest" and tick._current_anim == "m_paw" and tick.position == tm.perch, "come near and it reaches out from its trunk")
+	you.global_position = under + Vector3(0.6, 0, 0)
+	tm.tick(tick, you, Vector3.ZERO, 0.6, 0.05)
+	check(tm.phase == "drop" and tick._current_anim == "m_dive", "pass under and it drops")
+	for k in int(SelvaWildMind.DROP_TIME / 0.05) + 2:
+		tm.tick(tick, you, Vector3.ZERO, 0.6, 0.05)
+	check(tm.phase == "latched" and you.tick_on == tick.net_id and you.ticked_left > 0.0 and tick.collision_layer == 0 and tick._current_anim == "m_bite", "onto your back")
+	check(you.is_lit(), "the dead can smell you out")
+	# It drinks.
+	var hp := you.hp
+	you._status_immune = 0.0
+	for k in 21:
+		you._tick_drinks(0.1)
+	check(you.hp < hp - SelvaWildMind.DRAIN, "it drinks (%.1f)" % (hp - you.hp)) # (armour takes its share)
+	you.hp = you.max_hp()
+	# The dead follow the scent.
+	var far := you.global_position + Vector3(20, 0, 0)
+	far.y = isle.ground_at(far)
+	isle.spawn_zombie("trophy_thrall", far)
+	var t2: Zombie = isle.zombies.back()
+	t2.state = Zombie.State.ROAM
+	tm._scent = 0.0
+	tm.tick(tick, you, Vector3.ZERO, 0.0, 0.05)
+	check(t2.state == Zombie.State.CHASE and t2._last_seen.distance_to(you.global_position) < 0.5, "the dead within reach come to where you are")
+	t2.release()
+	# No thicket hides you.
+	var th: Vector3 = isle.thickets[1]
+	var was := you.global_position
+	you.global_position = Vector3(th.x, isle.ground_at(Vector3(th.x, 0, th.y)), th.y)
+	you.cover_broken_left = 0.0
+	hunt.torn.clear()
+	hunt._tick_player(you, 0.05)
+	check(you.hidden_left == 0.0, "with a tick on you, no thicket hides you")
+	you.global_position = was
+	# A friend's blow kills it.
+	tick.take_damage(tick.hp + 1.0, Vector3.ZERO, 0.0, tick.position)
+	you._tick_drinks(0.05)
+	check(not tick.is_alive() and you.tick_on == 0 and you.ticked_left == 0.0, "a blow kills it, and it is gone from your back")
+	# The lodge's fire burns one off.
+	var lodge := hunt.lit_lodge()
+	if not lodge.is_empty():
+		isle.spawn_zombie("bloodtick", you.global_position)
+		var t3: Zombie = isle.zombies.back()
+		var m3 := t3.mesenlla_mind as SelvaWildMind
+		m3._latch(t3, you)
+		check(you.tick_on == t3.net_id, "another climbs on")
+		you.global_position = lodge["at"] + Vector3(1.0, 0, 0)
+		m3.tick(t3, you, Vector3.ZERO, 0.0, 0.05)
+		you._tick_drinks(0.05)
+		check(not t3.is_alive() and you.tick_on == 0, "the lit lodge's fire burns it off")
+		you.global_position = was
+	# Gorged, one lets go, then crawls after you and climbs back on.
+	isle.spawn_zombie("bloodtick", you.global_position)
+	var t4: Zombie = isle.zombies.back()
+	var m4 := t4.mesenlla_mind as SelvaWildMind
+	m4._latch(t4, you)
+	m4._drank = SelvaWildMind.GORGED_AFTER
+	m4.tick(t4, you, Vector3.ZERO, 0.0, 0.05)
+	check(m4.phase == "ground" and you.tick_on == 0 and t4.collision_layer == Zombie.LAYER, "gorged, it lets go")
+	you.global_position = t4.position + Vector3(SelvaWildMind.LATCH_REACH * 0.5, 0, 0)
+	m4.tick(t4, you, Vector3.ZERO, 0.5, 0.05)
+	check(m4.phase == "climb" and t4._current_anim == "m_lunge", "on the ground, it goes for you again")
+	for k in int(SelvaWildMind.CLIMB_TELL / 0.05) + 2:
+		m4.tick(t4, you, Vector3.ZERO, 0.5, 0.05)
+	check(m4.phase == "latched" and you.tick_on == t4.net_id, "and climbs back on")
+	you.latch_tick(0)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	dir._tick_sites.clear()
+	dir._ticks.clear()
 	await get_tree().process_frame
 
 

@@ -85,7 +85,8 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal", "boss_bells_venadora",
 	"thrall_inhale", "thrall_bugle", "thrall_voice", "thrall_hurt", "thrall_death",
 	"sow_grunt", "sow_warn", "sow_charge", "sow_gore", "sow_tree", "sow_hurt", "sow_death",
-	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn"]
+	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn",
+	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -2383,6 +2384,17 @@ func selva_stampede(from: Vector3, to: Vector3) -> void:
 func _selva_stampede(from: Vector3, to: Vector3) -> void:
 	if world and is_instance_valid(world):
 		world.selva_stampede(from, to)
+
+
+## A Bloodtick has latched onto `peer`'s player (its body's net id), or let go (0): that phone's player.
+func selva_latched(peer: int, tick: int) -> void:
+	_selva_latched.rpc(peer, tick)
+
+
+@rpc("authority", "reliable")
+func _selva_latched(peer: int, tick: int) -> void:
+	if world and is_instance_valid(world) and world.player and peer == my_id():
+		world.player.latch_tick(tick)
 
 
 ## A thicket torn up by a Bristle Sow's litter, on the host: torn on every phone (SelvaHunt.tear).

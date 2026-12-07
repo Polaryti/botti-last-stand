@@ -1274,7 +1274,9 @@ func prop(path: String, scale: float, solid_size: Vector3) -> void:
 func tree(path: String, scale: float, tall: float, is_solid: bool) -> void:
 	if not _plant_allowed(xf.origin, maxf(0.5, scale * 0.18)): return
 	var at := xf.origin
-	if not is_preview: w.tree_spots.append(at)
+	if not is_preview:
+		w.tree_spots.append(at)
+		w.tree_girth.append(SelvaFlora.girth(path) * scale if path.begins_with("selva:") else 0.0)
 	var key := "%s|%d|%d" % [path, int(floor(at.x / 40.0)), int(floor(at.z / 40.0))]
 	if not _trees.has(key):
 		_trees[key] = []

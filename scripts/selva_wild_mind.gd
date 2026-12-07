@@ -15,8 +15,14 @@ extends VaelMind
 ##     hurts one of her litter, or her, she charges along a marked line (SOW_TELL; MistSeal.Style.TUSK
 ##     tosses whoever is in it), again and again for RAGE_TIME, and for good once her litter is gone.
 ##     A trunk in her line stops her, dazed (SOW_DAZE).
+##   Bloodtick: set on tree trunks (Director.set_ticks), TICK_HIGH up, head down. Whoever comes within
+##     QUEST_REACH sets it questing, forelegs waving; whoever passes within DROP_REACH under it has it drop
+##     on them (DROP_TIME): caught, it clings to their back (Player.latch_tick), drinking DRAIN a second,
+##     and every SCENT_EVERY the dead within SCENT_REACH come to where they are; no thicket hides them.
+##     A friend's blow kills it; the lit lodge's fire burns it off. Gorged after GORGED_AFTER, it lets go.
+##     Missed, or let go, it crawls after whoever is near and climbs back on (CLIMB_TELL).
 
-const WILD := ["trophy_thrall", "bristle_sow", "tuskling"]
+const WILD := ["trophy_thrall", "bristle_sow", "tuskling", "bloodtick"]
 const BUGLE_TELL := 1.1
 const BUGLE_REACH := 45.0
 const BUGLE_NEAR := 6.0
@@ -51,6 +57,21 @@ const SOW_DAZE := 2.5
 const SOW_CHARGE_EVERY := 3.0
 const RAGE_TIME := 20.0
 const SOW_MOST := 2 # families out at once
+const TICK_HIGH := 2.1
+const TICK_OUT := 0.4 # from a trunk's middle out to its bark, where its girth is not known
+const QUEST_REACH := 6.0
+const DROP_REACH := 1.5
+const DROP_TIME := 0.45
+const LATCH_REACH := 1.4
+const DRAIN := 1.5 # health a second
+const SCENT_EVERY := 4.0
+const SCENT_REACH := 32.0
+const TICK_CRAWL := 1.1
+const CLIMB_TELL := 0.5
+const GORGED_AFTER := 45.0
+const TICK_SITES := 12
+const TICK_REGROW := 90.0
+const TICK_UNSEEN := 30.0
 
 var _bugled_at := -99.0 # (world.now when this one last called)
 var _seen := Vector3.INF # where it saw whoever it is calling the others to
@@ -67,6 +88,10 @@ var _route := PackedVector3Array() # (_walk's way round the trees)
 var _route_i := 0
 var _route_to := Vector3.INF
 var _stuck_for := 0.0
+var perch := Vector3.INF # (a Bloodtick's place on its trunk)
+var held: Target # whoever a Bloodtick clings to
+var _drank := 0.0
+var _scent := 0.0
 const STUCK_AFTER := 3.0
 
 
@@ -82,6 +107,8 @@ func _init(id: String) -> void:
 	elif id == "tuskling":
 		phase = "follow"
 		cooldown_b = randf_range(2.0, ROOT_EVERY * 0.5)
+	elif id == "bloodtick":
+		phase = "ground" # (until Director.set_ticks puts it on a trunk)
 
 
 func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> bool:
@@ -90,6 +117,7 @@ func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> 
 		"trophy_thrall": return _thrall(z, target, to, dist, delta)
 		"bristle_sow": return _sow(z, delta)
 		"tuskling": return _piglet(z, delta)
+		"bloodtick": return _tick(z, delta)
 	return false
 
 
@@ -157,6 +185,8 @@ func on_death(z: Zombie) -> void:
 		for p: Zombie in litter:
 			if _alive(p):
 				(p.mesenlla_mind as SelvaWildMind).mother = null
+	elif kind == "bloodtick":
+		_let_go(z)
 
 
 func on_hurt(z: Zombie) -> void:
@@ -510,3 +540,160 @@ func _taken(z: Zombie, thicket: int) -> bool:
 		if p != z and _alive(p) and (p.mesenlla_mind as SelvaWildMind)._rooting == thicket:
 			return true
 	return false
+
+
+
+# --- The Bloodtick ------------------------------------------------------------------------------------
+
+## Put on a trunk (its middle at `trunk`, `girth` its radius), facing out along `out`.
+func set_on(z: Zombie, trunk: Vector3, out: Vector3, girth := TICK_OUT) -> void:
+	var flat := Vector3(out.x, 0, out.z).normalized()
+	perch = Vector3(trunk.x, z.world.ground_at(trunk) + TICK_HIGH, trunk.z) + flat * (girth + 0.02)
+	z.position = perch
+	z.rotation.y = atan2(flat.x, flat.z)
+	z.velocity = Vector3.ZERO
+	phase = "perched"
+	_show(z, "m_rise")
+
+
+func _tick(z: Zombie, delta: float) -> bool:
+	z.velocity = Vector3.ZERO
+	match phase:
+		"perched", "quest":
+			z.position = perch
+			var near: Target = null
+			var best := INF
+			for p: Target in z.world.players:
+				if p.dead:
+					continue
+				var d := Vector2(p.global_position.x - perch.x, p.global_position.z - perch.z).length()
+				if d < best:
+					near = p
+					best = d
+			if near and best < DROP_REACH:
+				_drop(z, near)
+			elif near and best < QUEST_REACH:
+				if phase != "quest":
+					phase = "quest"
+					_show(z, "m_paw")
+					z.world.sfx_at("tick_quest", z.position, -2.0)
+			elif phase != "perched":
+				phase = "perched"
+				_show(z, "m_rise")
+			return true
+		"drop":
+			left -= delta
+			var onto := held.global_position + Vector3.UP * 1.3 if held and is_instance_valid(held) else Vector3(perch.x, z.world.ground_at(perch), perch.z)
+			var k := clampf(1.0 - left / DROP_TIME, 0.0, 1.0)
+			z.position = perch.lerp(onto, k * k)
+			if left <= 0.0:
+				var who := held
+				held = null
+				if who and is_instance_valid(who) and not who.dead and Vector2(who.global_position.x - z.position.x, who.global_position.z - z.position.z).length() < LATCH_REACH:
+					_latch(z, who)
+				else:
+					_land(z)
+			return true
+		"latched":
+			if held == null or not is_instance_valid(held) or held.dead:
+				_let_go(z)
+				return true
+			var back := held.global_basis.z
+			back.y = 0.0
+			back = back.normalized() if back.length() > 0.01 else Vector3.BACK
+			z.position = held.global_position + back * 0.3 + Vector3.UP * 1.25
+			z.rotation.y = atan2(back.x, back.z)
+			_drank += delta
+			_scent -= delta
+			if _scent <= 0.0:
+				_scent = SCENT_EVERY
+				# The dead smell it out: they come to where its host is.
+				for o: Zombie in z.world.zombies:
+					if o != z and o.is_alive() and o.type_id != "bloodtick" and o.position.distance_to(held.global_position) < SCENT_REACH and not o.is_boss():
+						o._start_chase(held.global_position)
+			var hunt := z.world.selva_hunt
+			if hunt and hunt.in_lodge(held.global_position):
+				# The lodge's fire: it lets go, shrivelling, and dies.
+				z.world.fx_blast(z.position, 0.6, Color(1.0, 0.55, 0.2, 0.8))
+				z.world.sfx_at("tick_burn", z.position, 2.0)
+				_let_go(z)
+				z.take_damage(z.hp + 1.0, Vector3.ZERO, 0.0, z.position)
+				return true
+			if _drank >= GORGED_AFTER:
+				_let_go(z) # gorged, it drops off
+			return true
+		"climb":
+			left -= delta
+			if left <= 0.0:
+				var who := _nearest_one(z, LATCH_REACH)
+				if who:
+					_latch(z, who)
+				else:
+					phase = "ground"
+					_show(z, "")
+			return true
+	# On the ground: after whoever is near, to climb back on.
+	var near := _nearest_one(z, 9.0)
+	if near == null:
+		return true
+	if Vector2(near.global_position.x - z.position.x, near.global_position.z - z.position.z).length() < LATCH_REACH * 0.7:
+		phase = "climb"
+		left = CLIMB_TELL
+		_show(z, "m_lunge", true)
+		z.world.sfx_at("tick_quest", z.position, 0.0)
+		return true
+	_walk(z, near.global_position, TICK_CRAWL, delta, 0.3)
+	return true
+
+
+func _nearest_one(z: Zombie, reach: float) -> Target:
+	var best: Target = null
+	var best_d := reach
+	for p: Target in z.world.players:
+		if not p.dead and p.global_position.distance_to(z.position) < best_d:
+			best = p
+			best_d = p.global_position.distance_to(z.position)
+	return best
+
+
+func _drop(z: Zombie, onto: Target) -> void:
+	phase = "drop"
+	left = DROP_TIME
+	held = onto
+	_show(z, "m_dive")
+	z.world.sfx_at("tick_drop", z.position, 0.0)
+
+
+## It clamps on to someone's back: their phone is told (Player.latch_tick).
+func _latch(z: Zombie, who: Target) -> void:
+	held = who
+	phase = "latched"
+	_drank = 0.0
+	_scent = 1.0
+	z.collision_layer = 0 # (on their back, it must not shove them about; blows find it all the same)
+	_show(z, "m_bite")
+	z.world.sfx_at("tick_latch", z.position, 2.0)
+	_tell_latched(z, who, z.net_id)
+
+
+func _tell_latched(z: Zombie, who: Target, id: int) -> void:
+	if who is Player:
+		(who as Player).latch_tick(id)
+	elif who is Avatar and Net.active():
+		Net.selva_latched((who as Avatar).peer, id)
+
+
+## It lets go of whoever it clung to (killed, burned, gorged, or they died), onto the ground.
+func _let_go(z: Zombie) -> void:
+	if held and is_instance_valid(held) and phase == "latched":
+		_tell_latched(z, held, 0)
+	held = null
+	if phase in ["latched", "drop"]:
+		_land(z)
+
+
+func _land(z: Zombie) -> void:
+	phase = "ground"
+	z.position.y = z.world.ground_at(z.position)
+	z.collision_layer = Zombie.LAYER if z.is_alive() else 0
+	_show(z, "")

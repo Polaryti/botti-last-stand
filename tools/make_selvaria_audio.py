@@ -857,6 +857,64 @@ def thicket_torn():
     return reverb(x + at(lowp(noise(n(0.8)), 700) * env(n(0.8), 0.05, 1.2) * 0.3, 0.1, total), 0.4, 0.12)
 
 
+# --- The Bloodtick: dry legs on bark, a soft drop, a wet bite ------------------------------------------
+
+def skitter(total, rate=28.0, lo=2500, hi=8000):
+    """Many small hard legs on bark: a dry ticking patter."""
+    m = n(total)
+    x = np.zeros(m)
+    k = 0.0
+    while k < total - 0.02:
+        cm = n(0.012)
+        x += at(band(noise(cm), lo, hi) * env(cm, 0.001, 3.0) * rng.uniform(0.3, 1.0), k, total)
+        k += rng.uniform(0.4, 1.6) / rate
+    return x
+
+
+def tick_quest():
+    """It wakes on its trunk: its legs clicking on the bark, feeling the air."""
+    total = 1.1
+    return reverb(at(skitter(0.9, 24.0) * env(n(0.9), 0.2, 0.8) * 0.7, 0.05, total), 0.3, 0.12)
+
+
+def tick_drop():
+    """It lets go: a scrape on the bark, a short soft fall, a patter."""
+    total = 0.8
+    x = at(skitter(0.15, 50.0) * 0.6, 0.0, total) + at(band(noise(n(0.25)), 500, 3000) * env(n(0.25), 0.02, 1.5) * 0.3, 0.1, total)
+    return reverb(x + thud(n(total), 0.4, 0.25, 220) * 0.3, 0.2, 0.08)
+
+
+def tick_latch():
+    """It clamps on: a hard click of its beak going in, a wet squelch, legs gripping cloth."""
+    total = 0.9
+    x = at(bone_knock(2200) * 0.6, 0.0, total) + at(squelch(0.3, 260, 0.9) * 0.6, 0.03, total)
+    x += at(band(noise(n(0.4)), 1500, 5000) * env(n(0.4), 0.05, 1.2) * 0.25, 0.15, total)
+    return reverb(x, 0.25, 0.1)
+
+
+def tick_burn():
+    """The fire gets it: a sizzle, a hiss and a small pop."""
+    total = 1.2
+    x = at(hiss(0.9, 2000, 9000, 0.02, 1.2) * 0.5, 0.0, total) + at(squelch(0.12, 400, 1.0) * 0.6, 0.55, total)
+    return reverb(x + at(bone_knock(1600) * 0.4, 0.6, total), 0.3, 0.1)
+
+
+def tick_hurt():
+    """Struck: the crack of its shell, a scrabble of legs."""
+    total = 0.6
+    return reverb(at(bone_knock(1300) * 0.8, 0.0, total) + at(skitter(0.3, 40.0) * 0.5, 0.05, total), 0.2, 0.08)
+
+
+def tick_death():
+    """It dies: its shell crunching, a wet burst, legs scrabbling and going still."""
+    total = 1.2
+    x = at(bone_knock(900) * 0.8, 0.0, total) + at(squelch(0.35, 200, 1.0) * 0.7, 0.05, total)
+    return reverb(x + at(skitter(0.6, 30.0) * env(n(0.6), 0.01, 1.4) * 0.5, 0.2, total), 0.3, 0.1)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("tick_quest", 0.45), ("tick_drop", 0.55), ("tick_latch", 0.7), ("tick_burn", 0.65), ("tick_hurt", 0.55), ("tick_death", 0.6))})
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("sow_grunt", 0.55), ("sow_warn", 0.75), ("sow_charge", 0.85), ("sow_gore", 0.8), ("sow_tree", 0.8), ("sow_hurt", 0.65), ("sow_death", 0.75),
     ("tuskling_squeak", 0.45), ("tuskling_root", 0.5), ("tuskling_nip", 0.55), ("tuskling_hurt", 0.55), ("tuskling_death", 0.6), ("thicket_torn", 0.65))})

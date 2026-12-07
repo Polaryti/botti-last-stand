@@ -2528,37 +2528,53 @@ func _selvaria() -> void:
 			z.release()
 	await sync(935)
 	# A Trophy Thrall: the guest sees it throw its head back to bugle, and its trophy fall when it dies.
+	# (The night's own creatures are cleared away and held back meanwhile, so it is the one found.)
 	var thrall: Zombie = null
+	w.director.set_process(false)
 	if host:
-		var spot := Vector3(base.x + 3.0, 0, base.z - 9.0)
-		spot.y = w.ground_at(spot)
-		w.spawn_zombie("trophy_thrall", spot)
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	var thrall_at := Vector3(base.x + 3.0, 0, base.z - 9.0)
+	thrall_at.y = w.ground_at(thrall_at)
+	await wait(0.5)
+	await sync(936)
+	if host:
+		w.spawn_zombie("trophy_thrall", thrall_at)
 		thrall = w.zombies.back()
 		(thrall.mesenlla_mind as SelvaWildMind).cooldown = 99.0
+		thrall.set_physics_process(false) # (it stands where it was put)
 	await wait(2.0)
-	await sync(936)
+	await sync(937)
 	for z: Zombie in w.zombies:
-		if z.type_id == "trophy_thrall" and z.is_alive():
+		if z.type_id == "trophy_thrall" and z.is_alive() and z.position.distance_to(thrall_at) < 1.5:
 			thrall = z
+	if thrall == null:
+		for z: Zombie in w.zombies:
+			if z.type_id == "trophy_thrall":
+				print("THRALLDBG ", z.net_id, " at ", z.position, " alive ", z.is_alive(), " active ", z.active, " want ", thrall_at)
+		print("THRALLDBG none; zombies ", w.zombies.size())
 	ok(thrall != null, "both phones see the Trophy Thrall")
+	if host and thrall:
+		thrall.set_physics_process(true)
 	if host and thrall:
 		(thrall.mesenlla_mind as SelvaWildMind)._raise(thrall, pl)
 	await wait(0.5)
 	if not host and thrall:
 		ok(thrall._current_anim == "Bugle", "the guest sees it throw its head back to bugle")
-	await sync(937)
+	await sync(938)
 	if host and thrall:
 		thrall.take_damage(thrall.hp + 1.0, Vector3.ZERO, 0.0, thrall.centre())
 	await wait(1.5)
 	var trophy := w.get_children().any(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).mesh == SelvaGear._meshes.get("thrall_trophy"))
 	ok(trophy, "its trophy falls from its head on this phone")
-	await sync(938)
+	w.director.set_process(true)
+	await sync(939)
 	# A Bristle Sow's litter tears up a thicket: torn on every phone, hiding nobody; her charge tosses the
 	# guest on its own phone.
 	if host:
 		for z: Zombie in w.zombies.duplicate():
 			z.release()
-	await sync(939)
+	await sync(940)
 	hunt.torn.clear() # (the night's own families may have rooted it up already)
 	var ti := 0
 	var tk: Vector3 = w.thickets[ti]
@@ -2570,15 +2586,15 @@ func _selvaria() -> void:
 	await wait(0.6)
 	if not host:
 		ok(pl.hidden_left > 0.0, "the guest hides in a thicket")
-	await sync(940)
+	await sync(941)
 	if host:
 		hunt.tear(ti, 30.0)
 	await wait(0.8)
-	await sync(941)
+	await sync(942)
 	ok(hunt.is_torn(ti), "the thicket is torn up on this phone")
 	if not host:
 		ok(pl.hidden_left == 0.0, "and the guest in it is hidden no longer")
-	await sync(942)
+	await sync(943)
 	var sow: Zombie = null
 	if host:
 		var spot := inside + Vector3(-9.0, 0, 0)
@@ -2593,7 +2609,7 @@ func _selvaria() -> void:
 		sow = w.zombies.back()
 		(sow.mesenlla_mind as SelvaWildMind).cooldown = 99.0
 	await wait(1.6)
-	await sync(943)
+	await sync(944)
 	for z: Zombie in w.zombies:
 		if z.type_id == "bristle_sow" and z.is_alive():
 			sow = z
@@ -2618,15 +2634,55 @@ func _selvaria() -> void:
 		await wait(0.05)
 		furthest = maxf(furthest, Vector2(pl.global_position.x - stood.x, pl.global_position.z - stood.z).length())
 		highest = maxf(highest, pl.global_position.y - stood.y)
-	await sync(944)
+	await sync(945)
 	if not host:
 		ok(furthest > 1.0 and highest > 0.3, "the guest is tossed by her charge, on its own phone (%.1f m along, %.1f up)" % [furthest, highest])
-	await sync(945)
+	await sync(946)
 	if host:
 		for z: Zombie in w.zombies.duplicate():
 			z.release()
 	hunt.torn.clear()
-	await sync(946)
+	await sync(947)
+	# A Bloodtick drops onto the guest: its phone knows (it drinks, no thicket hides it); the host's blow
+	# kills it, and it is gone from the guest's back.
+	var tick: Zombie = null
+	w.director.set_process(false) # (no ticks set on the trees meanwhile)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await wait(0.5)
+	await sync(948)
+	var tick_at := base + Vector3(0, 0, -30)
+	tick_at.y = w.ground_at(tick_at)
+	if host:
+		w.spawn_zombie("bloodtick", tick_at)
+	await wait(1.0)
+	await sync(949)
+	for z: Zombie in w.zombies:
+		if z.type_id == "bloodtick" and z.is_alive() and z.position.distance_to(tick_at) < 1.5:
+			tick = z
+	ok(tick != null, "both phones see the Bloodtick")
+	pl.hp = pl.max_hp()
+	var before_hp := pl.hp
+	if host and tick:
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				(tick.mesenlla_mind as SelvaWildMind)._latch(tick, p)
+	await wait(2.5)
+	# (Each phone looks before the sync: after it, the host's blow may already be on its way.)
+	if not host:
+		ok(tick != null and pl.tick_on == tick.net_id and pl.is_lit() and pl.ticked_left > 0.0, "the tick is on the guest's back, on its own phone")
+		ok(pl.hp < before_hp, "and it drinks (%.1f)" % (before_hp - pl.hp))
+	await sync(950)
+	if host and tick:
+		ok((tick.mesenlla_mind as SelvaWildMind).phase == "latched" and tick.collision_layer == 0, "the host has it riding the guest")
+		tick.take_damage(tick.hp + 1.0, Vector3.ZERO, 0.0, tick.position)
+	await wait(1.0)
+	await sync(951)
+	if not host:
+		ok(pl.tick_on == 0 and pl.ticked_left == 0.0, "killed, it is gone from the guest's back")
+	w.director.set_process(true)
+	await sync(952)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

@@ -43,6 +43,16 @@ static func tree(b: MapBuilder, kind: String, size: float) -> void:
 	b.tree("selva:%s.%d" % [kind, variant], size / nominal, 1.0, true)
 
 
+## A Selvaria tree's trunk radius at about 2 m up, at scale 1 (MapBuilder.tree "selva:<kind>.<n>"): what
+## clings to the bark sits this far out (SelvaWildMind.set_on).
+static func girth(path: String) -> float:
+	match path.trim_prefix("selva:").get_slice(".", 0):
+		"oak": return 0.49
+		"beech": return 0.4
+		"birch": return 0.15
+	return 0.35
+
+
 static func tree_mesh(key: String) -> Mesh:
 	if _meshes.has(key):
 		return _meshes[key]
@@ -169,6 +179,7 @@ static func heart_oak(b: MapBuilder, size: float) -> void:
 	mi.transform = b.xf
 	if not b.is_preview:
 		b.w.tree_spots.append(b.xf.origin)
+		b.w.tree_girth.append(trunk * 0.85)
 	b.solid(Vector3(0, 3.0, 0), Vector3(trunk * 1.7, 6.0, trunk * 1.7))
 
 

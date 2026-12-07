@@ -15,7 +15,7 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# Fontanova's god (GodModels).
 	"alquimelea", "pelagros", "pipburst", "ovenback", "pepperwing",
 	# Selvaria's (SelvaModels), its god (VenaModels) and its wild swine (SowModels).
-	"springbough", "glowcap", "venadora", "bristle_sow", "tuskling"]
+	"springbough", "glowcap", "venadora", "bristle_sow", "tuskling", "bloodtick"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
@@ -682,6 +682,8 @@ static func build(id: String) -> Node3D:
 		return VenaModels.build(id)
 	if id in SowModels.KINDS:
 		return SowModels.build(id)
+	if id in WildModels.KINDS:
+		return WildModels.build(id)
 	if id == FeastMind.ID:
 		return FeastModels.build()
 	if id in VaelSkyModels.KINDS:
@@ -852,6 +854,9 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 		return
 	if z.model_id in SowModels.KINDS:
 		SowModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in WildModels.KINDS:
+		WildModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
 		return
 	match z.model_id:
 		"bear", "mist_bear":
@@ -1502,6 +1507,8 @@ static func death_time(id: String) -> float:
 		return VenaModels.DEATH_TIME
 	if id in SowModels.KINDS:
 		return SowModels.death_time(id)
+	if id in WildModels.KINDS:
+		return WildModels.death_time(id)
 	if id == FeastMind.ID:
 		return 3.6
 	if id in FontaModels.KINDS:
@@ -1533,6 +1540,9 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 		return
 	if z.model_id in SowModels.KINDS:
 		SowModels.begin_death(z, root)
+		return
+	if z.model_id in WildModels.KINDS:
+		WildModels.begin_death(z, root)
 		return
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.begin_death(z, root)
@@ -1587,6 +1597,9 @@ static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> vo
 		return
 	if z.model_id in SowModels.KINDS:
 		SowModels.fall(z, root, k)
+		return
+	if z.model_id in WildModels.KINDS:
+		WildModels.fall(z, root, k)
 		return
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.fall(z, root, k)

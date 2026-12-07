@@ -1167,6 +1167,25 @@ def tuskling():
     return legs + body + stripes + ear + nose + eye + tail
 PLAIN.append(tuskling)
 
+def bloodtick():
+    # A Bloodtick from above: a flat body under a hard mottled shield, its soft belly swollen dark red
+    # behind, eight banded legs splayed, a small red head with its beak, two red eye-spots.
+    legs = ""
+    for k in range(4):
+        for sx in (-1, 1):
+            y = 38 + k * 10
+            knee = (50 + sx * 30, y - 8 + k * 4)
+            foot = (50 + sx * 42, y + 6 + k * 3)
+            legs += curve("#4a3c30", 3.4, f"M{50 + sx * 14} {y} L{knee[0]} {knee[1]} L{foot[0]} {foot[1]}", ink=True)
+            legs += ell("#b0a490", knee[0], knee[1], 2.2, 2.2, 0, 0.8)
+    belly = ell(("#7a2a30", "#3a1014"), 50, 66, 22, 24, 0, 2.6) + ell("#a04450", 44, 58, 6, 4, -30, 0)
+    shield = f'<path d="M32 44 C32 30 68 30 68 44 C68 54 60 58 50 58 C40 58 32 54 32 44 Z" fill="{grad("#7a6a58", "#3a2e24")}" stroke="#1a1410" stroke-width="2.4"/>'
+    mottle = "".join(ell("#a89a84", x, y, 3.0, 2.0, 0, 0) for x, y in ((42, 42), (58, 42), (50, 38), (46, 50), (54, 50)))
+    head = f'<path d="M43 32 L50 16 L57 32 Z" fill="#a8402c" stroke="#1a1410" stroke-width="2"/>'
+    eyes = ell("#ff6a50", 38, 40, 1.8, 1.8, 0, 0) + ell("#ff6a50", 62, 40, 1.8, 1.8, 0, 0)
+    return legs + belly + shield + mottle + head + eyes
+PLAIN.append(bloodtick)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

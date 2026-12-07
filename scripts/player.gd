@@ -153,6 +153,11 @@ var hoisted_left := 0.0
 var _hoist_at := Vector3.ZERO
 var spore_left := 0.0 # coated in a Glowcap's spores: glowing, and lit for it (is_lit)
 var hunted_left := 0.0 # Venadora's Horn Call: the hunt sees you (is_lit), no thicket hides you
+# A Bloodtick on your back (SelvaWildMind): it drinks (SelvaWildMind.DRAIN a second) and the dead smell
+# you out (is_lit), until a friend's blow or the lit lodge's fire gets it off. Its body's net id, or 0.
+var tick_on := 0
+var ticked_left := 0.0 # (1 while one is on you: the status bar's flag)
+var _tick_sip := 0.0
 var _spore_light: OmniLight3D
 var charge_left := 0.0 # Lance Charge under way (UpgradeKit)
 var charge_dir := Vector3.FORWARD
@@ -1767,6 +1772,8 @@ func respawn(at: Vector3) -> void:
 	hoisted_left = 0.0
 	spore_left = 0.0
 	hunted_left = 0.0
+	tick_on = 0
+	ticked_left = 0.0
 	if _spore_light:
 		_spore_light.visible = false
 	_drag_left = 0.0
@@ -1811,7 +1818,28 @@ func sight_factor() -> float:
 
 ## Burning counts: you are your own torch. So do a Glowcap's spores.
 func is_lit() -> bool:
-	return _lit or burn_time > 0.0 or spore_left > 0.0 or hunted_left > 0.0
+	return _lit or burn_time > 0.0 or spore_left > 0.0 or hunted_left > 0.0 or tick_on != 0
+
+
+## A Bloodtick has dropped onto you (its body's net id), or let go (0). Each phone keeps its own player's.
+func latch_tick(id: int) -> void:
+	if id != 0 and tick_on == 0:
+		say("A bloodtick on your back! A friend's blow or the lodge's fire gets it off.")
+	tick_on = id
+	ticked_left = 1.0 if id != 0 else 0.0
+	_tick_sip = 0.0
+
+
+## While a Bloodtick is on you, it drinks; once its body is gone (killed, burned off), so is it.
+func _tick_drinks(delta: float) -> void:
+	var tick := world.zombie_by_id(tick_on)
+	if tick == null or not tick.is_alive() or tick.type_id != "bloodtick":
+		latch_tick(0)
+		return
+	_tick_sip += delta
+	if _tick_sip >= 1.0:
+		_tick_sip -= 1.0
+		hurt(SelvaWildMind.DRAIN, tick.position, tick)
 
 
 ## Venadora's Horn Call blown (VenaMind): the hunt sees you for `seconds`, wherever you are.
@@ -4418,6 +4446,8 @@ func _physics_step(delta: float) -> void:
 	slowed_left = maxf(0.0, slowed_left - delta)
 	_status_immune = maxf(0.0, _status_immune - delta)
 	hunted_left = maxf(0.0, hunted_left - delta)
+	if tick_on != 0:
+		_tick_drinks(delta)
 	if spore_left > 0.0:
 		spore_left = maxf(0.0, spore_left - delta)
 		_spore_light.light_energy = (1.3 + 0.25 * sin(world.now * 3.0)) * minf(1.0, spore_left)

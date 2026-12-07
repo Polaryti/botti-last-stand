@@ -925,6 +925,58 @@ func set_snares() -> void:
 			_snares[i] = snare
 
 
+## Bloodticks on the trunks: one on each of TICK_SITES trees picked once a night, away from the lodges,
+## the Landing and the Heart Oak; one that falls is replaced after TICK_REGROW, on a site nobody is near.
+var _tick_sites: Array[Vector4] = [] # (x, y, z of the trunk, its girth)
+var _ticks := {} # site -> its Bloodtick, or when it fell
+func set_ticks() -> void:
+	if _tick_sites.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = 90210
+		var trunks: Array[Vector4] = []
+		for i in world.tree_spots.size():
+			var at: Vector3 = world.tree_spots[i]
+			trunks.append(Vector4(at.x, at.y, at.z, world.tree_girth[i] if i < world.tree_girth.size() else 0.0))
+		for i in range(trunks.size() - 1, 0, -1):
+			var j := r.randi_range(0, i)
+			var keep: Vector4 = trunks[i]
+			trunks[i] = trunks[j]
+			trunks[j] = keep
+		for t: Vector4 in trunks:
+			if t.w <= 0.0 or t.w > 0.8:
+				continue # (not a tree it can cling to: of unknown girth, or the Heart Oak)
+			if _tick_sites.size() >= SelvaWildMind.TICK_SITES:
+				break
+			if world.sanctuary_spots.any(func(s: Dictionary) -> bool: return Vector2(s["at"].x - t.x, s["at"].z - t.z).length() < 20.0):
+				continue
+			if world.heart_oak_at != Vector3.INF and Vector2(world.heart_oak_at.x - t.x, world.heart_oak_at.z - t.z).length() < 15.0:
+				continue
+			if not world.start_spots.is_empty() and Vector2(world.start_spots[0].x - t.x, world.start_spots[0].z - t.z).length() < 30.0:
+				continue
+			if _tick_sites.any(func(o: Vector4) -> bool: return Vector2(o.x - t.x, o.z - t.z).length() < 12.0):
+				continue
+			_tick_sites.append(t)
+	for i in _tick_sites.size():
+		var z = _ticks.get(i)
+		if z is Zombie and is_instance_valid(z) and (z as Zombie).is_alive() and (z as Zombie).get_meta("tick_site", -1) == i:
+			continue
+		if z is float and elapsed < float(z) + SelvaWildMind.TICK_REGROW:
+			continue
+		if z is Zombie:
+			_ticks[i] = elapsed # it has just fallen (or left its trunk for good): count from now
+			continue
+		var site: Vector4 = _tick_sites[i]
+		var trunk := Vector3(site.x, site.y, site.z)
+		if elapsed > 0.0 and world.players.any(func(p: Target) -> bool: return not p.dead and p.global_position.distance_to(trunk) < SelvaWildMind.TICK_UNSEEN):
+			continue
+		if world.spawn_zombie("bloodtick", Vector3(trunk.x, world.ground_at(trunk), trunk.z)):
+			var tick: Zombie = world.zombies.back()
+			var a := float(i) * 2.399 # (each faces its own way round its trunk)
+			(tick.mesenlla_mind as SelvaWildMind).set_on(tick, trunk, Vector3(sin(a), 0, cos(a)), site.w)
+			tick.set_meta("tick_site", i)
+			_ticks[i] = tick
+
+
 ## The Hunted: a stampede runs across the forest near one of the party (the quarry first) every
 ## STAMPEDE_EVERY seconds from STAMPEDE_FROM.
 const STAMPEDE_FROM := 150.0
@@ -968,6 +1020,7 @@ func _tick_selvaria() -> void:
 	if _follows_host:
 		return
 	set_snares()
+	set_ticks()
 	if not _court_came.has("selva_master") and SelvaHunt.horn_at(elapsed) >= MASTER_HORN:
 		bring_master()
 	if elapsed >= _next_stampede:
