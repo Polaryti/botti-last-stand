@@ -478,6 +478,8 @@ func _pick_roamer() -> String:
 	if world.map_id == "thalys":
 		return _thalys_roamer()
 	var kind := ZombieDefs.pick_roamer(elapsed, world.spawn_map())
+	if kind == "bristle_sow" and world.count_type("bristle_sow") >= SelvaWildMind.SOW_MOST:
+		return "trophy_thrall"
 	# Coastal flyers share three ranged slots, leaving room for the drowned on phones.
 	if kind in VaelSkyMind.KINDS:
 		var flyers := 0
@@ -1101,8 +1103,11 @@ func _spawn_roamer() -> void:
 		return
 	if not world.terrain.has_islands():
 		var kind := _pick_roamer()
-		if world.spawn_zombie(kind) and kind == "trophy_thrall":
-			_thrall_band(world.zombies.back())
+		if world.spawn_zombie(kind):
+			if kind == "trophy_thrall":
+				_thrall_band(world.zombies.back())
+			elif kind == "bristle_sow":
+				_sow_family(world.zombies.back())
 		return
 	# Keep pressure near explorers and replenish the least populated outer island.
 	if world.storm_finale() or (world.count_living() >= 8 and randf() < 0.5):
@@ -1137,6 +1142,21 @@ func _thrall_band(lead: Zombie) -> void:
 			at.y = world.ground_at(at)
 			if world.grid.is_free(world.grid.to_cell(at)):
 				world.spawn_zombie("trophy_thrall", at)
+				break
+
+
+## A Bristle Sow comes with her litter at her heels.
+func _sow_family(sow: Zombie) -> void:
+	var mind := sow.mesenlla_mind as SelvaWildMind
+	for k in randi_range(SelvaWildMind.LITTER.x, SelvaWildMind.LITTER.y):
+		for attempt in 8:
+			var a := randf() * TAU
+			var at := sow.position + Vector3(sin(a), 0, cos(a)) * randf_range(1.2, 3.0)
+			at.y = world.ground_at(at)
+			if world.grid.is_free(world.grid.to_cell(at)) and world.spawn_zombie("tuskling", at):
+				var pig: Zombie = world.zombies.back()
+				(pig.mesenlla_mind as SelvaWildMind).mother = sow
+				mind.litter.append(pig)
 				break
 
 

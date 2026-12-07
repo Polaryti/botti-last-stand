@@ -83,7 +83,9 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample",
 	"master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives",
 	"venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal", "boss_bells_venadora",
-	"thrall_inhale", "thrall_bugle", "thrall_voice", "thrall_hurt", "thrall_death"]
+	"thrall_inhale", "thrall_bugle", "thrall_voice", "thrall_hurt", "thrall_death",
+	"sow_grunt", "sow_warn", "sow_charge", "sow_gore", "sow_tree", "sow_hurt", "sow_death",
+	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -2381,6 +2383,17 @@ func selva_stampede(from: Vector3, to: Vector3) -> void:
 func _selva_stampede(from: Vector3, to: Vector3) -> void:
 	if world and is_instance_valid(world):
 		world.selva_stampede(from, to)
+
+
+## A thicket torn up by a Bristle Sow's litter, on the host: torn on every phone (SelvaHunt.tear).
+func selva_torn(thicket: int, seconds: float) -> void:
+	_selva_torn.rpc(thicket, seconds)
+
+
+@rpc("authority", "reliable")
+func _selva_torn(thicket: int, seconds: float) -> void:
+	if world and is_instance_valid(world) and world.selva_hunt:
+		world.selva_hunt.tear(thicket, seconds)
 
 
 func selva_hunt(quarry: int, master_alive: bool) -> void:

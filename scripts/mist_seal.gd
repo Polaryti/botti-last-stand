@@ -15,7 +15,7 @@ const LIMIT := 40 # at once on the field: a god's rain round four of you and its
 const STING_STUN := 0.8 # how long a Lantern Jelly's sting stuns you (ZombieDefs "sting_stun")
 ## How hard a closing circle hits a stronghold's portal it lands on, for each point it does to a player.
 const PORTAL_SHARE := 1.5
-enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP, DRIVE, HOIST, LASH, SPORE, SPEAR, SPEAR_PATH, BOLAS, HORN, VOLLEY, CHARGE, SNARE, POUNCE } # new ones go at the end
+enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP, DRIVE, HOIST, LASH, SPORE, SPEAR, SPEAR_PATH, BOLAS, HORN, VOLLEY, CHARGE, SNARE, POUNCE, TUSK, NIP } # new ones go at the end
 const FROST_FREEZE := 0.6
 const FROST_SLOW := 2.0
 const LOOKS := {
@@ -46,6 +46,8 @@ const LOOKS := {
 	Style.CHARGE: [Color(0.95, 0.9, 0.7), Color(0.75, 0.55, 0.3)],
 	Style.SNARE: [Color(0.62, 0.85, 0.35), Color(0.4, 0.3, 0.18)],
 	Style.POUNCE: [Color(0.85, 1.0, 0.65), Color(0.25, 0.55, 0.2)],
+	Style.TUSK: [Color(1.0, 0.82, 0.55), Color(0.6, 0.36, 0.2)],
+	Style.NIP: [Color(1.0, 0.85, 0.6), Color(0.7, 0.45, 0.3)],
 	Style.HOOK: [Color(0.7, 0.72, 0.76), Color(0.95, 0.55, 0.2)],
 	Style.LAMP: [Color(1.0, 0.7, 0.25), Color(1.0, 0.36, 0.08)],
 	Style.SLAM: [Color(0.5, 0.85, 0.75), Color(0.85, 0.4, 0.55)],
@@ -70,11 +72,11 @@ const LOOKS := {
 }
 ## What each sounds like as its circle appears, and as it closes.
 const WARN_SOUNDS := {Style.MIST: "mist_warning", Style.QUAKE: "quake_warning", Style.STORM: "storm_call", Style.FIRE: "fire_warning",
-	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain", Style.DRIVE: "", Style.HOIST: "", Style.LASH: "", Style.SPORE: "", Style.SPEAR: "", Style.SPEAR_PATH: "", Style.BOLAS: "", Style.HORN: "", Style.VOLLEY: "", Style.CHARGE: "", Style.SNARE: "", Style.POUNCE: "",
+	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain", Style.DRIVE: "", Style.HOIST: "", Style.LASH: "", Style.SPORE: "", Style.SPEAR: "", Style.SPEAR_PATH: "", Style.BOLAS: "", Style.HORN: "", Style.VOLLEY: "", Style.CHARGE: "", Style.SNARE: "", Style.POUNCE: "", Style.TUSK: "", Style.NIP: "",
 	Style.HOOK: "", Style.LAMP: "", Style.SLAM: "", Style.FLASH: "lamp_flare", Style.CROWN: "crown_toll", Style.SALT: "", Style.BRINE_BOLT: "", Style.KNELL: "", Style.INK: "",
 	Style.STINGER: "", Style.BITE: "", Style.WEB: "", Style.KICK: "", Style.DUST: "moth_flutter", Style.ELIXIR: "", Style.BASH: "", Style.SWEEP: "", Style.CHANGE: "transmute_rite", Style.NOVA: "alq_gather", Style.SHARD: ""}
 const STRIKE_SOUNDS := {Style.MIST: "mist_burst", Style.QUAKE: "earth_slam", Style.STORM: "thunder", Style.FIRE: "fire_breath",
-	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam", Style.DRIVE: "beater_drive", Style.HOIST: "springbough_snap", Style.LASH: "springbough_lash", Style.SPORE: "glowcap_burst", Style.SPEAR: "master_spear_hit", Style.SPEAR_PATH: "", Style.BOLAS: "master_bolas_wrap", Style.HORN: "", Style.VOLLEY: "venadora_arrows", Style.CHARGE: "", Style.SNARE: "venadora_roots", Style.POUNCE: "venadora_strike",
+	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam", Style.DRIVE: "beater_drive", Style.HOIST: "springbough_snap", Style.LASH: "springbough_lash", Style.SPORE: "glowcap_burst", Style.SPEAR: "master_spear_hit", Style.SPEAR_PATH: "", Style.BOLAS: "master_bolas_wrap", Style.HORN: "", Style.VOLLEY: "venadora_arrows", Style.CHARGE: "", Style.SNARE: "venadora_roots", Style.POUNCE: "venadora_strike", Style.TUSK: "sow_gore", Style.NIP: "tuskling_nip",
 	Style.HOOK: "hook_catch", Style.LAMP: "lamp_smash", Style.SLAM: "kraken_slam", Style.FLASH: "lamp_blaze", Style.CROWN: "crown_fall", Style.SALT: "salt_splash", Style.BRINE_BOLT: "brine_crack", Style.KNELL: "knell_strike", Style.INK: "kraken_ink",
 	Style.STINGER: "bee_sting", Style.BITE: "wasp_bite", Style.WEB: "spider_bite", Style.KICK: "ostrich_kick", Style.DUST: "moth_dust", Style.ELIXIR: "elixir_shatter", Style.BASH: "shield_bash", Style.SWEEP: "spear_sweep", Style.CHANGE: "alq_change", Style.NOVA: "alq_nova", Style.SHARD: "alq_shard", Style.FEAST: "pelagros_crash", Style.PIPS: "pipburst_pop", Style.OVEN: "ovenback_crash", Style.PEPPER: "pepperwing_blast"}
 ## Thrown things (a net, a hook, a lamp) leave the thrower's hand for the last part of the tell.
@@ -88,6 +90,10 @@ static func sector_of(kind: int) -> float:
 		Style.HORN: return SelvaMind.HORN_HALF_ANGLE
 	return 0.0
 const THROW_FLIGHT := 0.55
+## Rings laid along a line that land one after another as something goes by (a spear, a charge): each
+## of them hits whoever it catches only once, however many of its rings they are carried through.
+const LINE_STYLES := [Style.SPEAR_PATH, Style.CHARGE, Style.TUSK]
+const LINE_ONCE := 2.0
 ## What each of the drowned court's circles does to you (VaelMind has the numbers).
 const NET_HOLD := VaelMind.NET_HOLD
 const WAVE_SLOW := VaelMind.WAVE_SLOW
@@ -487,7 +493,7 @@ func strike() -> void:
 			world.fx_gore(position + Vector3.UP * 0.2, Color(0.4, 0.32, 0.2))
 			if _boulder:
 				_boulder.global_position = position + Vector3.UP * 0.35 # the arrows stand in the ground
-		Style.CHARGE:
+		Style.CHARGE, Style.TUSK:
 			world.fx_gore(position + Vector3.UP * 0.3, Color(0.45, 0.38, 0.26))
 		Style.SNARE:
 			# Roots burst up out of the ground and close.
@@ -573,6 +579,11 @@ func strike() -> void:
 	for target: Target in targets:
 		if target.dead or target is Avatar or not contains(target.global_position):
 			continue
+		if style in LINE_STYLES:
+			var key := "line_hit_%d" % source_id
+			if target.has_meta(key) and world.now - float(target.get_meta(key)) < LINE_ONCE:
+				continue
+			target.set_meta(key, world.now)
 		if style == Style.LASH and target is Player and (target as Player).hoisted_left > 0.0:
 			continue # the lash is for whoever comes to cut the snared one down
 		if style == Style.SPORE:
@@ -653,6 +664,11 @@ func strike() -> void:
 					p.say("Snared by roots!")
 				Style.POUNCE:
 					p.stun_by_creature(VenaMind.POUNCE_STUN)
+				Style.TUSK:
+					# Tossed on along her line, off your feet.
+					var line := Vector3(sin(sweep_yaw), 0, cos(sweep_yaw))
+					p.velocity += line * SelvaWildMind.SOW_TOSS + Vector3.UP * 6.0
+					p.say("Tossed by the sow!")
 				Style.BOLAS:
 					p.root_by_creature(SelvaMind.BOLAS_ROOT)
 					p.say("Caught by the bolas!")

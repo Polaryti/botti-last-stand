@@ -49,6 +49,13 @@ var _dark_told := -1
 var _master_was := false
 var _fallen_tell := 0.0 # after his last words: what his fall changes (each phone tells its own)
 const FALLEN_TELL := 4.5
+const TORN_GROW := 3.0 # the last seconds of a torn thicket, in which its plants stand back up
+const TORN_FLATTEN := 1.0 # how long its plants take to go down as it is torn
+const TORN_MOST := 8 # torn thickets drawn flattened at once (flora_sway.gdshader "flattened")
+var torn := {} # thicket index (World.thickets) -> seconds until it has grown back
+var _torn_for := {} # how long each was torn for
+var _torn_earth := {} # thicket index -> the dug earth and broken fronds left on the ground
+var _flattening := false # plants are being drawn flattened (until the last torn one has grown back)
 
 
 func _init(owner_world: World) -> void:
@@ -116,10 +123,105 @@ func in_lodge(at: Vector3) -> bool:
 
 
 func in_thicket(at: Vector3) -> bool:
-	for t: Vector3 in world.thickets:
-		if Vector2(at.x - t.x, at.z - t.y).length() < t.z * THICKET_DEPTH:
+	for i in world.thickets.size():
+		var t: Vector3 = world.thickets[i]
+		if Vector2(at.x - t.x, at.z - t.y).length() < t.z * THICKET_DEPTH and not torn.has(i):
 			return true
 	return false
+
+
+# --- Thickets torn up (by a Bristle Sow's litter, SelvaWildMind) -------------------------------------
+
+func _exit_tree() -> void:
+	# (The plants' material outlives this island: nothing stays flattened on the next one.)
+	if _flattening:
+		var none: Array[Vector4] = []
+		none.resize(TORN_MOST)
+		none.fill(Vector4.ZERO)
+		FontaFlora.herb_material().set_shader_parameter("flattened", none)
+
+
+func is_torn(i: int) -> bool:
+	return torn.has(i)
+
+
+## A thicket rooted up: for `seconds` it hides nobody, its plants lie flattened outwards and the earth
+## is dug up among them; then they stand back up. The deciding phone tells the others (Net.selva_torn).
+func tear(i: int, seconds: float) -> void:
+	if i < 0 or i >= world.thickets.size():
+		return
+	var fresh := not torn.has(i)
+	torn[i] = seconds
+	_torn_for[i] = seconds
+	var t: Vector3 = world.thickets[i]
+	var at := Vector3(t.x, world.ground_at(Vector3(t.x, 0, t.y)), t.y)
+	if fresh:
+		if _deciding():
+			world.sfx_at("thicket_torn", at, 2.0) # (heard on every phone)
+		world.fx_gore(at + Vector3.UP * 0.5, Color(0.3, 0.42, 0.18))
+		_dig(i, t)
+	if _deciding() and Net.active():
+		Net.selva_torn(i, seconds)
+
+
+## The earth a litter dug up, and the fronds it broke, left lying in a torn thicket.
+func _dig(i: int, t: Vector3) -> void:
+	if _torn_earth.has(i) and is_instance_valid(_torn_earth[i]):
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = i * 7919 + 31
+	var l := LowPoly.new()
+	for k in 9:
+		var a := r.randf() * TAU
+		var d := sqrt(r.randf()) * t.z * 0.7
+		var spot := Vector3(t.x + cos(a) * d, 0, t.y + sin(a) * d)
+		spot.y = world.ground_at(spot) - 0.03
+		var size := r.randf_range(0.4, 0.75)
+		l.ovoid(spot - Vector3(t.x, 0, t.y), Vector3(size, r.randf_range(0.2, 0.3), size * r.randf_range(0.6, 1.0)), Color(0.36, 0.25, 0.15), Color(0.2, 0.14, 0.08), 3, 8)
+		for c in 3:
+			var clod := spot + Vector3(r.randf_range(-size, size), 0.18, r.randf_range(-size, size) * 0.7)
+			l.ovoid(clod - Vector3(t.x, 0, t.y), Vector3(0.09, 0.07, 0.08), Color(0.3, 0.2, 0.12), Color(0.18, 0.12, 0.07), 2, 5)
+	for k in 14:
+		var a := r.randf() * TAU
+		var d := sqrt(r.randf()) * t.z * 0.8
+		var spot := Vector3(t.x + cos(a) * d, 0, t.y + sin(a) * d)
+		spot.y = world.ground_at(spot) + 0.03
+		l.turned_box(spot - Vector3(t.x, 0, t.y), Vector3(0.09, 0.02, r.randf_range(0.4, 0.8)), Color(0.24, 0.36, 0.14).darkened(r.randf_range(0.0, 0.3)), Basis(Vector3.UP, r.randf() * TAU))
+	var earth := MeshInstance3D.new()
+	earth.mesh = l.commit()
+	earth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(earth)
+	earth.global_position = Vector3(t.x, 0, t.y)
+	_torn_earth[i] = earth
+
+
+## Torn thickets grow back; the plants of those torn are drawn flattened (FontaFlora.herb_material).
+func _grow_back(delta: float) -> void:
+	if torn.is_empty() and not _flattening:
+		return
+	_flattening = not torn.is_empty()
+	var discs: Array[Vector4] = []
+	for i: int in torn.keys():
+		torn[i] = float(torn[i]) - delta
+		var left: float = torn[i]
+		if left <= 0.0:
+			torn.erase(i)
+			_torn_for.erase(i)
+			var earth: MeshInstance3D = _torn_earth.get(i)
+			_torn_earth.erase(i)
+			if earth and is_instance_valid(earth):
+				var fade := earth.create_tween()
+				fade.tween_property(earth, "scale", Vector3(1.0, 0.01, 1.0), 2.0)
+				fade.tween_callback(earth.queue_free)
+			continue
+		var since := float(_torn_for.get(i, left)) - left
+		var down := minf(smoothstep(0.0, TORN_FLATTEN, since), smoothstep(0.0, TORN_GROW, left))
+		var t: Vector3 = world.thickets[i]
+		if discs.size() < TORN_MOST:
+			discs.append(Vector4(t.x, t.y, t.z + 0.6, down))
+	while discs.size() < TORN_MOST:
+		discs.append(Vector4.ZERO)
+	FontaFlora.herb_material().set_shader_parameter("flattened", discs)
 
 
 # --- What it does to how far you are seen (Player.sight_factor) ------------------------------------
@@ -141,6 +243,7 @@ func pull(t: Target) -> float:
 # --- Every tick ------------------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_grow_back(delta)
 	if not _running():
 		_show_lodge()
 		return

@@ -236,7 +236,16 @@ Still for later steps: bots that follow her trail and break her call (step 9); h
 - **Sounds:** `thrall_inhale`, `_bugle`, `_voice`, `_hurt`, `_death`, at the end of the lists. Icon `trophy_thrall`. `Net.PROTOCOL` 88 (new pose "Bugle").
 - **Tests:** features `_trophy_thralls` (only roamer at the start, band, too close, the call and who hears it, the hush, the choke, the trophy at rest); the LAN mode checks the guest sees the bugle pose and the trophy fall.
 
-Next in 6b: the Bristle Sow and Tusklings, the Bloodtick and the White Hart.
+**Step 6b, the Bristle Sow and her Tusklings: done (7 Dec 2026).** Rigs of their own in `SowModels` (`scripts/sow_models.gd`): a great grizzled sow, mud on her flanks, a long snout with a pale nose disc and short tusks, floppy ears, amber eyes, and a ridge of bristles down her spine that lies flat while she is calm; the piglets striped cream and brown.
+- **The family** (`SelvaWildMind`, numbers there): a sow roams from 1:00 (weight 0.8), at most two families out at once, with three or four piglets (`Director._sow_family`). The piglets keep within 7 m of her; every 20 s or so one roots up a thicket near her for 4 s ("m_boar", earth flying). A torn thicket hides nobody for 45 s (`SelvaHunt.tear`, every phone told by `Net.selva_torn`): its plants lie flattened outwards (`flora_sway.gdshader` "flattened", up to 8 at once) among heaps of dug earth, then stand back up. A cornered piglet nips (`Style.NIP`).
+- **The sow:** she grazes after her litter. Come within 7 m of the family and she bristles and paws (2 s, "m_paw"); still within 5 m at the end, and she charges. Hurt her or one of her litter and she charges whoever did it, again and again for 20 s, and for good once her litter is all dead. Her charge: a 0.9 s tell, then a line of rings past you (`Style.TUSK`, tossing whoever is in it); a trunk in her line ends it and dazes her for 2.5 s.
+- **Rings along a line hit once:** a charge or spear path now hits each body once (`MistSeal.LINE_STYLES`, LL-035), for Venadora's charge and the Master's spear too.
+- **Walking:** minds that move their bodies themselves follow the path grid and stride like the dead when far off (`SelvaWildMind._walk`, LL-034).
+- **Deaths:** her forelegs buckle, she goes over onto her side, a last heave, and sinks; a piglet flops over, kicks and sinks.
+- **Sounds:** `sow_grunt`, `_warn`, `_charge`, `_gore`, `_tree`, `_hurt`, `_death`; `tuskling_squeak`, `_root`, `_nip`, `_hurt`, `_death`; `thicket_torn`. Icons `bristle_sow`, `tuskling`. `Net.PROTOCOL` 88 (styles TUSK and NIP).
+- **Tests:** features `_bristle_sow`; the LAN mode tears a thicket on the host and checks the guest in it is no longer hidden, and that her charge tosses the guest on its own phone.
+
+Next in 6b: the Bloodtick, then the White Hart.
 
 Not yet: the birds are crows, dark against the trees at night, so their cry carries that tell more than the sight (art pass, step 8).
 

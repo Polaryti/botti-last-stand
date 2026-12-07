@@ -2553,6 +2553,80 @@ func _selvaria() -> void:
 	var trophy := w.get_children().any(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).mesh == SelvaGear._meshes.get("thrall_trophy"))
 	ok(trophy, "its trophy falls from its head on this phone")
 	await sync(938)
+	# A Bristle Sow's litter tears up a thicket: torn on every phone, hiding nobody; her charge tosses the
+	# guest on its own phone.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await sync(939)
+	hunt.torn.clear() # (the night's own families may have rooted it up already)
+	var ti := 0
+	var tk: Vector3 = w.thickets[ti]
+	var inside := Vector3(tk.x, w.ground_at(Vector3(tk.x, 0, tk.y)), tk.y)
+	if not host:
+		pl.global_position = inside + Vector3.UP * 0.05
+		pl.velocity = Vector3.ZERO
+		pl.cover_broken_left = 0.0
+	await wait(0.6)
+	if not host:
+		ok(pl.hidden_left > 0.0, "the guest hides in a thicket")
+	await sync(940)
+	if host:
+		hunt.tear(ti, 30.0)
+	await wait(0.8)
+	await sync(941)
+	ok(hunt.is_torn(ti), "the thicket is torn up on this phone")
+	if not host:
+		ok(pl.hidden_left == 0.0, "and the guest in it is hidden no longer")
+	await sync(942)
+	var sow: Zombie = null
+	if host:
+		var spot := inside + Vector3(-9.0, 0, 0)
+		for k in 16:
+			var a := k * TAU / 16.0
+			var try := inside + Vector3(sin(a), 0, cos(a)) * 9.0
+			if w.grid.is_free(w.grid.to_cell(try)) and w.terrain.is_walkable(try.x, try.z):
+				spot = try
+				break
+		spot.y = w.ground_at(spot)
+		w.spawn_zombie("bristle_sow", spot)
+		sow = w.zombies.back()
+		(sow.mesenlla_mind as SelvaWildMind).cooldown = 99.0
+	await wait(1.6)
+	await sync(943)
+	for z: Zombie in w.zombies:
+		if z.type_id == "bristle_sow" and z.is_alive():
+			sow = z
+	ok(sow != null, "both phones see the Bristle Sow")
+	var stood := pl.global_position
+	if host and sow:
+		var guest_pl: Target = null
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				guest_pl = p
+		if guest_pl:
+			# (What is checked here is her toss reaching the guest's phone, so no trunk may stop her short.)
+			var spots := w.tree_spots.duplicate()
+			w.tree_spots.clear()
+			var sm := sow.mesenlla_mind as SelvaWildMind
+			sm.enrage(sow, guest_pl)
+			sm._lower(sow, guest_pl)
+			w.tree_spots.assign(spots)
+	var furthest := 0.0
+	var highest := 0.0
+	for k in int((SelvaWildMind.SOW_TELL + 1.6) / 0.05):
+		await wait(0.05)
+		furthest = maxf(furthest, Vector2(pl.global_position.x - stood.x, pl.global_position.z - stood.z).length())
+		highest = maxf(highest, pl.global_position.y - stood.y)
+	await sync(944)
+	if not host:
+		ok(furthest > 1.0 and highest > 0.3, "the guest is tossed by her charge, on its own phone (%.1f m along, %.1f up)" % [furthest, highest])
+	await sync(945)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	hunt.torn.clear()
+	await sync(946)
 	hunt.quarry = 0
 	w.director.set_process(true)
 

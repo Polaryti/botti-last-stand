@@ -3133,6 +3133,7 @@ func _selva_hunt(isle: World) -> void:
 	await _selva_master(isle)
 	await _venadora(isle)
 	await _trophy_thralls(isle)
+	await _bristle_sow(isle)
 
 
 ## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn
@@ -3409,6 +3410,173 @@ func _trophy_thralls(isle: World) -> void:
 		check(absf(middle.y - isle.ground_at(middle)) < 0.4 and (trophy.global_basis * Vector3.BACK).normalized().y > 0.8, "and comes to rest on its back on the ground, the skull looking up")
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()
+	await get_tree().process_frame
+
+
+## The Bristle Sow and her Tusklings (DEC-024): a family; the litter tears thickets up so they hide nobody
+## for a while; the sow warns off whoever comes near and charges whoever stays, or hurts one of hers.
+func _bristle_sow(isle: World) -> void:
+	for id: String in ["bristle_sow", "tuskling"]:
+		var def: Dictionary = ZombieDefs.ALL[id]
+		check(Icons.exists(id) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get(id, 0) > 0 and MesenllaModels.KINDS.has(id), "%s: Selvaria's, with its own rig and icon" % id)
+	check(ZombieDefs.roams("bristle_sow", 61.0, "selvaria") and not ZombieDefs.roams("bristle_sow", 30.0, "selvaria") and not ZombieDefs.roams("tuskling", 9000.0, "selvaria"),
+		"sows roam from the first minute; piglets only ever come with their mother")
+	check(["sow_grunt", "sow_warn", "sow_charge", "sow_gore", "sow_tree", "sow_hurt", "sow_death", "tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("sow_grunt") == Net.SOUNDS.find("thrall_death") + 1, "their grunts, squeals and the thicket tearing are heard, added after the older sounds")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var hunt := isle.selva_hunt
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	# A family, by a thicket.
+	var ti := 0
+	var t: Vector3 = isle.thickets[ti]
+	var tat := Vector3(t.x, isle.ground_at(Vector3(t.x, 0, t.y)), t.y)
+	var at := tat + Vector3(t.z + 4.0, 0, 0)
+	at.y = isle.ground_at(at)
+	you.global_position = at + Vector3(0, 0, 40)
+	isle.spawn_zombie("bristle_sow", at)
+	var sow: Zombie = isle.zombies.back()
+	isle.director._sow_family(sow)
+	var sm := sow.mesenlla_mind as SelvaWildMind
+	check(sm.litter.size() >= SelvaWildMind.LITTER.x and sm.litter.size() <= SelvaWildMind.LITTER.y and sm.litter.all(func(p: Zombie) -> bool: return (p.mesenlla_mind as SelvaWildMind).mother == sow),
+		"she comes with a litter of %d at her heels" % sm.litter.size())
+	isle.spawn_zombie("bristle_sow", at + Vector3(30, 0, 0))
+	var picks := {}
+	for k in 300:
+		isle.director.elapsed = 400.0
+		picks[isle.director._pick_roamer()] = true
+	check(not picks.has("bristle_sow") and not picks.has("tuskling"), "no more than %d families are out at once" % SelvaWildMind.SOW_MOST)
+	(isle.zombies.back() as Zombie).release()
+	# A piglet roots up the thicket: it hides nobody until it grows back.
+	var pig: Zombie = sm.litter[0]
+	var pm := pig.mesenlla_mind as SelvaWildMind
+	pm.cooldown_b = 0.0
+	pm.tick(pig, you, Vector3.ZERO, 40.0, 0.05)
+	check(pm.phase == "to_root" and pm._rooting >= 0, "a piglet makes for a thicket near its mother")
+	var going := pm._rooting
+	var step := pig.get_physics_process_delta_time() # (move_and_slide moves one physics step at a time)
+	for k in int(20.0 / step):
+		pig._physics_process(step)
+		if pm.phase != "to_root":
+			break
+	check(pm.phase == "root" and pig._current_anim == "m_boar", "and roots in it")
+	for k in int(SelvaWildMind.ROOT_TIME / 0.1) + 2:
+		pm.tick(pig, you, Vector3.ZERO, 40.0, 0.1)
+	check(hunt.is_torn(going) and pm.phase == "follow", "until it is torn up")
+	var g: Vector3 = isle.thickets[going]
+	var inside := Vector3(g.x, isle.ground_at(Vector3(g.x, 0, g.y)), g.y)
+	check(not hunt.in_thicket(inside), "a torn thicket hides nobody")
+	var was := you.global_position
+	you.global_position = inside
+	you.cover_broken_left = 0.0
+	hunt._tick_player(you, 0.05)
+	check(you.hidden_left == 0.0, "standing in it, you are not hidden")
+	hunt._grow_back(0.1)
+	var flat: Array = FontaFlora.herb_material().get_shader_parameter("flattened")
+	check(flat.size() == SelvaHunt.TORN_MOST and (flat[0] as Vector4).w > 0.0 and absf((flat[0] as Vector4).x - g.x) < 0.01, "its plants are drawn flattened")
+	hunt._grow_back(SelvaWildMind.TORN_TIME)
+	hunt._grow_back(0.1)
+	hunt._tick_player(you, 0.05)
+	check(not hunt.is_torn(going) and hunt.in_thicket(inside) and you.hidden_left > 0.0, "once it grows back, it hides you again")
+	flat = FontaFlora.herb_material().get_shader_parameter("flattened")
+	check((flat[0] as Vector4).w == 0.0, "and its plants stand back up")
+	you.global_position = was
+	# A cornered piglet nips.
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	pm.phase = "follow"
+	pm.cooldown = 0.0
+	pm.cooldown_b = 99.0
+	you.global_position = pig.position + Vector3(0.8, 0, 0)
+	pm.tick(pig, you, Vector3.ZERO, 0.8, 0.05)
+	check(pm.phase == "nip" and isle.mist_seals.any(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.NIP and s.contains(you.global_position)), "corner one and it nips at your ankles")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	pm.phase = "follow"
+	# The sow warns off whoever comes near; walk away and she lets it be.
+	for p: Zombie in sm.litter:
+		p.position = sow.position + Vector3(0, 0, -2)
+		(p.mesenlla_mind as SelvaWildMind).cooldown_b = 99.0
+	sm.phase = "graze"
+	sm.cooldown = 0.0
+	sm.rage_left = 0.0
+	you.global_position = sow.position + Vector3(0, 0, SelvaWildMind.SOW_WARN - 1.0)
+	sm.tick(sow, you, Vector3.ZERO, 6.0, 0.05)
+	check(sm.phase == "warn" and sow._current_anim == "m_paw" and not sow.is_warning(), "come near her family and she bristles and paws the ground, warning you off")
+	you.global_position = sow.position + Vector3(0, 0, SelvaWildMind.SOW_WARN + 6.0)
+	for k in int(SelvaWildMind.SOW_WARN_TIME / 0.1) + 2:
+		sm.tick(sow, you, Vector3.ZERO, 13.0, 0.1)
+	check(sm.phase == "graze" and not isle.mist_seals.any(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK), "back away and she lets you be")
+	# Stay, and she charges: a marked line through you.
+	sm.cooldown = 0.0
+	you.global_position = sow.position + Vector3(0, 0, SelvaWildMind.SOW_CLOSE - 2.0)
+	sm.tick(sow, you, Vector3.ZERO, 3.0, 0.05)
+	for k in int(SelvaWildMind.SOW_WARN_TIME / 0.1) + 2:
+		sm.tick(sow, you, Vector3.ZERO, 3.0, 0.1)
+		if sm.phase == "lower":
+			break
+	check(sm.phase == "lower" and sm.rage_at == you and sow.is_warning() and isle.mist_seals.any(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s.contains(you.global_position)),
+		"stay close and she lowers her head to charge: her line is marked through you")
+	var line := (isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s.contains(you.global_position)) as Array).front() as MistSeal
+	you.velocity = Vector3.ZERO
+	you._status_immune = 0.0
+	line.strike()
+	check(you.velocity.length() > SelvaWildMind.SOW_TOSS * 0.6 and you.velocity.y > 2.0, "whoever is in it is tossed")
+	var hp := you.hp
+	you.velocity = Vector3.ZERO
+	var next_ring := (isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s != line) as Array)
+	if not next_ring.is_empty():
+		(next_ring[0] as MistSeal).position = you.global_position
+		(next_ring[0] as MistSeal).strike()
+	check(you.velocity == Vector3.ZERO and you.hp == hp, "her charge hits you once, however many of its rings you are carried through")
+	you.velocity = Vector3.ZERO
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for k in 60:
+		sm.tick(sow, you, Vector3.ZERO, 3.0, 0.05)
+		if sm.phase in ["after", "rage", "graze"]:
+			break
+	check(sm.phase in ["after", "rage"] and sow.position.distance_to(at) > 2.0, "and she runs her line")
+	# A trunk in her line: she runs into it, dazed.
+	sow.position = at
+	var spots := isle.tree_spots.duplicate()
+	isle.tree_spots.clear()
+	isle.tree_spots.append(at + Vector3(0.2, 0, 4.0))
+	you.global_position = at + Vector3(0, 0, 8.0)
+	sm.cooldown = 0.0
+	sm._lower(sow, you)
+	check(sm._charge_tree and sm._charge_to.distance_to(at) < 4.6, "a trunk in her line ends it")
+	for k in 120:
+		sm.tick(sow, you, Vector3.ZERO, 8.0, 0.05)
+		if sm.phase == "dazed":
+			break
+	check(sm.phase == "dazed" and sow._current_anim == "m_stag", "she runs into the tree, and is dazed")
+	isle.tree_spots.assign(spots)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	# Hurt one of hers and she turns on you; kill the whole litter and she does not stop.
+	sm.phase = "graze"
+	sm.rage_at = null
+	sm.rage_left = 0.0
+	sow.position = at
+	you.global_position = at + Vector3(0, 0, 30.0)
+	var first: Zombie = sm.litter[0]
+	first.take_damage(2.0, Vector3.ZERO, 0.0, first.centre())
+	check(sm.rage_at == you and sm.phase == "rage" and sm.rage_left > 0.0 and sm.rage_left < INF, "hurt one of her litter, even from afar, and she comes for you")
+	for p: Zombie in sm.litter.duplicate():
+		p.take_damage(p.hp + 1.0, Vector3.ZERO, 0.0, p.centre())
+	check(sm.litter.is_empty() and sm.rage_left == INF, "kill her whole litter and she will not stop")
+	sow.take_damage(sow.hp + 1.0, Vector3.ZERO, 0.0, sow.centre())
+	check(not sow.is_alive(), "she can be killed")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	hunt.torn.clear()
+	hunt._grow_back(0.1)
 	await get_tree().process_frame
 
 

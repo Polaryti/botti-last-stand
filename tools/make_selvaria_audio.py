@@ -708,6 +708,159 @@ def thrall_death():
     return reverb(x, 0.6, 0.2)
 
 
+# --- The Bristle Sow and her Tusklings: grunts, squeals, hooves, earth ------------------------------
+
+def grunt(length=0.22, f=95.0, rough=0.6, nasal=(180, 900)):
+    """One grunt of a pig: a short low voiced burst through the snout, rough and nasal."""
+    m = n(length)
+    tt = t_(m)
+    f0 = f * (1.0 + 0.12 * (1 - tt / length))
+    phase = np.cumsum(f0) / SR
+    pulse = np.sign(np.sin(2 * np.pi * phase)) * 0.5 + np.sin(2 * np.pi * phase)
+    x = band(pulse * (1.0 + rough * band(noise(m), 40, 200) * 6.0), nasal[0], nasal[1]) + band(noise(m), 300, 1500) * 0.25
+    return x * env(m, 0.015, 1.6)
+
+
+def squeal(length=0.6, f0=900.0, f1=1300.0, wobble=0.06, harsh=0.6):
+    """A pig's squeal: high, harsh, wavering, nasal."""
+    m = n(length)
+    tt = t_(m)
+    f = np.interp(tt, [0, length * 0.3, length], [f0, f1, f0 * 0.85]) * (1.0 + wobble * np.sin(2 * np.pi * 11 * tt))
+    phase = np.cumsum(f) / SR
+    tone = np.sin(2 * np.pi * phase) + 0.6 * np.sin(4 * np.pi * phase) + 0.35 * np.sin(6 * np.pi * phase)
+    tone = tone * (1.0 + harsh * band(noise(m), 100, 600) * 4.0)
+    return band(tone, 500, 5000) * env(m, 0.03, 1.2)
+
+
+def snuffle(total, rate=7.0):
+    """A snout working through the leaves: quick wet sniffs."""
+    m = n(total)
+    x = np.zeros(m)
+    k = 0.0
+    while k < total - 0.1:
+        sm = n(0.07)
+        x += at(band(noise(sm), 800, 3500) * env(sm, 0.01, 2.0) * rng.uniform(0.4, 0.9), k, total)
+        k += rng.uniform(0.6, 1.4) / rate
+    return x
+
+
+def sow_grunt():
+    """The sow grazing: deep contented grunts, a snuffle in the leaves."""
+    total = 1.6
+    x = at(snuffle(1.2) * 0.35, 0.0, total)
+    for k, when in enumerate((0.1, 0.55, 0.85)):
+        x += at(lowp(grunt(0.24, 85 + k * 6), 1400) * 0.8, when, total)
+    return reverb(x, 0.4, 0.12)
+
+
+def sow_warn():
+    """She bristles: hard huffing grunts, faster and louder, teeth champing, a forefoot thumping."""
+    total = 2.0
+    x = np.zeros(n(total))
+    for k in range(7):
+        when = 0.05 + k * (0.28 - k * 0.015)
+        x += at(lowp(grunt(0.18, 110 + k * 4, rough=0.9), 1800) * (0.6 + k * 0.06), when, total)
+        x += at(bone_knock(1100) * 0.3, when + 0.12, total) # teeth champing
+    for k in range(4):
+        x += at(hoof(100, 0.7) * 0.5, 0.2 + k * 0.42, total)
+    return reverb(x, 0.4, 0.15)
+
+
+def sow_charge():
+    """She charges: a roaring squeal and hooves hammering the earth."""
+    total = 1.6
+    x = at(squeal(0.9, 500, 750, wobble=0.08, harsh=1.0) * 0.6, 0.0, total)
+    x += at(lowp(grunt(0.3, 120, rough=1.0), 1500) * 0.7, 0.0, total)
+    for k in range(10):
+        x += at(hoof(110 + (k % 2) * 20, 0.9) * 0.55, 0.15 + k * 0.13, total)
+    return reverb(x, 0.4, 0.15)
+
+
+def sow_gore():
+    """Run down: a heavy blow, a snort, the leaves flying."""
+    total = 0.9
+    x = thud(n(total), 0.0, 1.2, 90) * 0.8 + at(lowp(grunt(0.2, 130, rough=1.0), 1500) * 0.6, 0.05, total)
+    return reverb(x + at(leaf_rush(0.4, 1000, 6000, 0.03, 2.0) * 0.3, 0.02, total), 0.3, 0.12)
+
+
+def sow_tree():
+    """Into a tree: a deep wooden thump, the trunk shuddering, a dazed squeal and snort."""
+    total = 1.8
+    x = thud(n(total), 0.0, 1.5, 70) * 0.9 + at(creak(0.4, 90, 70, rate=25.0) * 0.35, 0.05, total)
+    x += at(squeal(0.4, 700, 600, wobble=0.12, harsh=0.4) * 0.35, 0.25, total)
+    x += at(lowp(grunt(0.3, 80, rough=1.0), 1200) * 0.6, 0.9, total)
+    return reverb(x + at(leaf_rush(0.8, 1500, 6000, 0.1, 1.6) * 0.25, 0.05, total), 0.6, 0.2)
+
+
+def sow_hurt():
+    """Struck: a short angry squeal-grunt."""
+    total = 0.7
+    return reverb(at(squeal(0.35, 650, 900, harsh=0.9) * 0.6, 0.0, total) + at(lowp(grunt(0.2, 120, rough=1.0), 1600) * 0.6, 0.0, total), 0.3, 0.1)
+
+
+def sow_death():
+    """She goes down: a long squeal falling away into a groan, a heavy fall, a last breath."""
+    total = 3.0
+    x = at(squeal(1.2, 800, 500, wobble=0.1, harsh=0.8) * 0.5, 0.0, total)
+    gm = n(0.8)
+    groan = lowp(voice(gm, curve(gm, (0, 110), (1, 70)), VOWEL_U, breath=0.6, rough=0.9), 1200) * env(gm, 0.1, 1.5)
+    x += at(groan * 0.6, 1.0, total) + thud(n(total), 1.2, 1.2, 70) * 0.6
+    bm = n(0.6)
+    x += at(band(noise(bm), 300, 1500) * env(bm, 0.3, 1.5) * 0.25, 2.0, total)
+    return reverb(x, 0.6, 0.2)
+
+
+def tuskling_squeak():
+    """A piglet trotting: little grunts and squeaks, a snuffle."""
+    total = 1.0
+    x = at(snuffle(0.6, 10.0) * 0.25, 0.0, total)
+    x += at(lowp(grunt(0.1, 210, rough=0.5, nasal=(300, 1800)), 2500) * 0.6, 0.1, total)
+    x += at(squeal(0.12, 1500, 1800, harsh=0.3) * 0.35, 0.35, total)
+    x += at(lowp(grunt(0.09, 230, rough=0.5, nasal=(300, 1800)), 2500) * 0.5, 0.6, total)
+    return reverb(x, 0.3, 0.1)
+
+
+def tuskling_root():
+    """Rooting: a snout shoving through the earth, snuffling, roots tearing, earth thrown."""
+    total = 3.6
+    x = at(snuffle(3.4, 9.0) * 0.6, 0.0, total)
+    for k in range(5):
+        x += at(creak(0.25, 300, 200, rate=60.0, rough=0.9) * 0.25, 0.4 + k * 0.6, total) # roots tearing
+        x += at(lowp(grunt(0.09, 220, rough=0.6, nasal=(300, 1800)), 2400) * 0.4, 0.2 + k * 0.7, total)
+    return reverb(x + at(lowp(noise(n(3.2)), 900) * env(n(3.2), 0.3, 0.6) * 0.15, 0.2, total), 0.3, 0.1)
+
+
+def tuskling_nip():
+    """A piglet's snap at your ankle: a click of teeth and a squeak."""
+    total = 0.5
+    return reverb(at(bone_knock(1800) * 0.7, 0.0, total) + at(squeal(0.12, 1600, 1900, harsh=0.4) * 0.4, 0.03, total), 0.2, 0.08)
+
+
+def tuskling_hurt():
+    """Struck: a piercing squeal."""
+    total = 0.8
+    return reverb(at(squeal(0.45, 1500, 2100, wobble=0.1, harsh=0.7) * 0.6, 0.0, total), 0.3, 0.1)
+
+
+def tuskling_death():
+    """It falls: a squeal cut short, a little thump in the leaves."""
+    total = 0.9
+    return reverb(at(squeal(0.3, 1700, 1300, wobble=0.12, harsh=0.6) * 0.6, 0.0, total) + thud(n(total), 0.3, 0.4, 160) * 0.4, 0.3, 0.1)
+
+
+def thicket_torn():
+    """A thicket torn up: brambles ripping, ferns snapping, earth thrown about."""
+    total = 1.4
+    x = at(leaf_rush(1.0, 800, 6000, 0.05, 1.4) * 0.5, 0.0, total)
+    for k in range(6):
+        x += at(creak(0.12, 500, 300, rate=90.0, rough=1.0) * 0.4, 0.05 + k * 0.15, total)
+    return reverb(x + at(lowp(noise(n(0.8)), 700) * env(n(0.8), 0.05, 1.2) * 0.3, 0.1, total), 0.4, 0.12)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("sow_grunt", 0.55), ("sow_warn", 0.75), ("sow_charge", 0.85), ("sow_gore", 0.8), ("sow_tree", 0.8), ("sow_hurt", 0.65), ("sow_death", 0.75),
+    ("tuskling_squeak", 0.45), ("tuskling_root", 0.5), ("tuskling_nip", 0.55), ("tuskling_hurt", 0.55), ("tuskling_death", 0.6), ("thicket_torn", 0.65))})
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("thrall_inhale", 0.55), ("thrall_bugle", 0.85), ("thrall_voice", 0.5), ("thrall_hurt", 0.65), ("thrall_death", 0.75))})
 

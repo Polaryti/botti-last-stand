@@ -1130,6 +1130,43 @@ def trophy_thrall():
     return board + nails + moss + antlers + skull + sockets + glints + mark + nose
 PLAIN.append(trophy_thrall)
 
+def bristle_sow():
+    # A Bristle Sow in profile, facing left, her bristles up: the long wedge of a snout ending in a pale
+    # disc, a short tusk curving up, a floppy ear, an amber eye, a crest of dark bristles standing along
+    # her neck and back, short legs; a striped piglet under her snout.
+    legs = "".join(rect("#2a221a", x, 70, 9, 18, 2, 1.8) for x in (40, 54, 74, 86))
+    body = f'<path d="M98 44 C98 30 84 24 64 26 C50 28 40 32 30 38 L10 50 C6 53 6 59 10 61 L30 66 C40 72 52 78 70 78 C88 78 98 62 98 44 Z" fill="{grad("#6e5e4c", "#2e2620")}" stroke="#1a1410" stroke-width="2.6"/>'
+    crest = ""
+    for i in range(8):
+        x = 40 + i * 7
+        y = 24 + abs(i - 2) * 1.6
+        crest += f'<path d="M{x} {y + 8} L{x + 3} {y - 10} L{x + 7} {y + 8} Z" fill="#2c241c" stroke="#1a1410" stroke-width="1.4"/>'
+        crest += line("#a89a80", 1.3, (x + 3, y - 8), (x + 3.3, y - 3))
+    belly = f'<path d="M46 70 C56 76 72 78 84 74" fill="none" stroke="#8a7462" stroke-width="2"/>'
+    nose = ell(("#a27a70", "#6a4a44"), 9.5, 55.5, 4.5, 6.5, 0, 2)
+    nostrils = ell("#2a1a18", 8.8, 53.5, 1.2, 1.4, 0, 0) + ell("#2a1a18", 8.8, 57.5, 1.2, 1.4, 0, 0)
+    tusk = f'<path d="M20 62 C20 56 23 51 27 49 C25 54 24 58 24 63 Z" fill="#f3ead0" stroke="#1a1410" stroke-width="1.6"/>'
+    ear = f'<path d="M44 34 C52 28 60 32 60 38 C56 44 50 48 44 48 Z" fill="#3a3028" stroke="#1a1410" stroke-width="2.2"/>'
+    eye = ell("#1a1410", 35, 44, 3.6, 3.0, 0, 0) + ell("#ffaa55", 35, 44, 2.0, 1.6, 0, 0)
+    piglet = f'<path d="M8 88 C8 81 14 78 22 78 C30 78 36 82 36 88 C36 94 30 97 22 97 C14 97 8 95 8 88 Z" fill="{grad("#a8784a", "#5a3e22")}" stroke="#1a1410" stroke-width="2"/>'
+    piglet += "".join(line("#f2e0b4", 2.0, (13, 83.5 + k * 4), (33, 83.5 + k * 4)) for k in range(3))
+    piglet += ell(("#c49a8a", "#7a5448"), 7.5, 88.5, 2.0, 2.8, 0, 1.2) + ell("#1a1410", 13, 85, 1.2, 1.2, 0, 0)
+    return legs + body + belly + crest + ear + nose + nostrils + tusk + eye + piglet
+PLAIN.append(bristle_sow)
+
+def tuskling():
+    # A Tuskling: a wild piglet in profile, facing left, striped lengthways cream and brown, big-eared,
+    # its little tail curled.
+    body = f'<path d="M90 56 C90 40 76 34 58 34 C42 34 30 40 22 48 L10 54 C7 56 7 62 10 64 L22 68 C30 76 44 80 60 80 C78 80 90 72 90 56 Z" fill="{grad("#a8784a", "#5a3e22")}" stroke="#1a1410" stroke-width="2.6"/>'
+    stripes = "".join(f'<path d="M{28 + k * 0} {44 + k * 7} C44 {40 + k * 7} 66 {38 + k * 7} 86 {46 + k * 6}" fill="none" stroke="#f2e0b4" stroke-width="3.2" stroke-linecap="round"/>' for k in range(4))
+    legs = "".join(rect("#4a3220", x, 76, 6, 14, 1.5, 1.6) for x in (30, 42, 66, 78))
+    nose = ell(("#c49a8a", "#7a5448"), 9.5, 59, 3.6, 5.2, 0, 1.8)
+    ear = f'<path d="M34 42 C36 28 46 24 50 30 C50 38 44 44 38 46 Z" fill="#6a4a2c" stroke="#1a1410" stroke-width="2"/>'
+    eye = ell("#1a1410", 28, 52, 2.8, 2.6, 0, 0) + ell("#ffffff", 27.2, 51.2, 0.9, 0.9, 0, 0)
+    tail = curve("#6a4a2c", 2.4, "M90 52 C96 48 98 56 94 58 C91 59 92 54 95 53", ink=True)
+    return legs + body + stripes + ear + nose + eye + tail
+PLAIN.append(tuskling)
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)

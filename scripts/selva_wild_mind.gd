@@ -7,8 +7,16 @@ extends VaelMind
 ##     every other Thrall within BUGLE_REACH comes running to the spot where it saw you. A blow in its
 ##     tell chokes the call. A Thrall bugles at most every BUGLE_EVERY, and none bugles within
 ##     BUGLE_HUSH of another's call nearby (they answer; they do not all call).
+##   Bristle Sow and her Tusklings: a family (Director._sow_family), LITTER piglets at her heels. The
+##     piglets wander within LEASH of her and root up thickets (ROOT_TIME): torn, a thicket hides nobody
+##     for TORN_TIME (SelvaHunt.tear), and the family moves on to the next. A piglet nips (NIP_TELL) at
+##     whoever corners it. The sow grazes; whoever comes within SOW_WARN of her family is warned off
+##     (she bristles and paws, SOW_WARN_TIME), and charged if still within SOW_CLOSE after it. Whoever
+##     hurts one of her litter, or her, she charges along a marked line (SOW_TELL; MistSeal.Style.TUSK
+##     tosses whoever is in it), again and again for RAGE_TIME, and for good once her litter is gone.
+##     A trunk in her line stops her, dazed (SOW_DAZE).
 
-const WILD := ["trophy_thrall"]
+const WILD := ["trophy_thrall", "bristle_sow", "tuskling"]
 const BUGLE_TELL := 1.1
 const BUGLE_REACH := 45.0
 const BUGLE_NEAR := 6.0
@@ -17,8 +25,49 @@ const BUGLE_HUSH := 8.0
 const BAND := Vector2i(2, 3) # how many Thralls come together
 const BAND_SPREAD := 3.0
 
+const LITTER := Vector2i(3, 4)
+const LEASH := 7.0 # how far a piglet strays from its mother
+const PIGLET_WALK := 2.2
+const ROOT_FIND := 14.0 # how far from its mother a piglet goes to root up a thicket
+const ROOT_TIME := 4.0
+const ROOT_EVERY := 20.0
+const TORN_TIME := 45.0
+const NIP_REACH := 1.6
+const NIP_TELL := 0.35
+const NIP_EVERY := 1.4
+const SOW_WALK := 1.3
+const SOW_WARN := 7.0
+const SOW_WARN_TIME := 2.0
+const SOW_CLOSE := 5.0
+const SOW_TELL := 0.9
+const SOW_REACH := 18.0
+const SOW_PAST := 4.0
+const SOW_STEP := 2.0
+const SOW_WIDTH := 1.3
+const SOW_SPEED := 11.0
+const SOW_POWER := 1.2 # of her damage
+const SOW_TOSS := 14.0 # how hard she throws you along her line (MistSeal)
+const SOW_DAZE := 2.5
+const SOW_CHARGE_EVERY := 3.0
+const RAGE_TIME := 20.0
+const SOW_MOST := 2 # families out at once
+
 var _bugled_at := -99.0 # (world.now when this one last called)
 var _seen := Vector3.INF # where it saw whoever it is calling the others to
+var mother: Zombie # (a piglet's)
+var litter: Array[Zombie] = [] # (the sow's)
+var rage_at: Target # whoever the sow is charging, while she rages
+var rage_left := 0.0
+var _goal := Vector3.INF # where it is walking to
+var _rooting := -1 # the thicket a piglet is rooting up
+var _charge_to := Vector3.ZERO
+var _charge_from := Vector3.ZERO
+var _charge_tree := false
+var _route := PackedVector3Array() # (_walk's way round the trees)
+var _route_i := 0
+var _route_to := Vector3.INF
+var _stuck_for := 0.0
+const STUCK_AFTER := 3.0
 
 
 static func handles(id: String) -> bool:
@@ -28,12 +77,19 @@ static func handles(id: String) -> bool:
 func _init(id: String) -> void:
 	super(id)
 	cooldown = randf_range(2.0, 6.0) # (a fresh band does not all bugle at once)
+	if id == "bristle_sow":
+		phase = "graze" # (they think every frame: a family keeps to itself until it is crossed)
+	elif id == "tuskling":
+		phase = "follow"
+		cooldown_b = randf_range(2.0, ROOT_EVERY * 0.5)
 
 
 func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> bool:
 	cooldown -= delta
 	match kind:
 		"trophy_thrall": return _thrall(z, target, to, dist, delta)
+		"bristle_sow": return _sow(z, delta)
+		"tuskling": return _piglet(z, delta)
 	return false
 
 
@@ -89,16 +145,41 @@ func _bugle(z: Zombie) -> void:
 func on_death(z: Zombie) -> void:
 	if kind == "trophy_thrall":
 		z.world.fx_gore(z.centre(), SelvaGear.MOSS) # moss torn from it as it falls
+	elif kind == "tuskling" and _alive(mother):
+		var mm := mother.mesenlla_mind as SelvaWildMind
+		mm.litter.erase(z)
+		var by := _hitter(z)
+		if by:
+			mm.enrage(mother, by)
+		if mm.litter.is_empty():
+			mm.rage_left = INF # her litter gone: she will not stop
+	elif kind == "bristle_sow":
+		for p: Zombie in litter:
+			if _alive(p):
+				(p.mesenlla_mind as SelvaWildMind).mother = null
 
 
 func on_hurt(z: Zombie) -> void:
 	if phase == "bugle":
 		_choke(z)
+	elif kind == "bristle_sow":
+		var by := _hitter(z)
+		if by:
+			enrage(z, by)
+	elif kind == "tuskling":
+		var by := _hitter(z)
+		if by and _alive(mother):
+			(mother.mesenlla_mind as SelvaWildMind).enrage(mother, by)
 
 
 func interrupt(z: Zombie) -> void:
 	if phase == "bugle":
 		_choke(z)
+	elif kind == "bristle_sow" and phase in ["lower", "warn"]:
+		phase = "graze" if rage_left <= 0.0 else "rage"
+		left = 0.6
+		_show(z, "m_stag")
+		z.mesenlla_warning = false
 
 
 ## Struck in its tell: the call dies in its throat, and it does not try again for a while.
@@ -107,3 +188,325 @@ func _choke(z: Zombie) -> void:
 	z._current_anim = ""
 	z.world.sfx_at("thrall_hurt", z.position, 2.0)
 	cooldown = BUGLE_EVERY * 0.5
+
+
+
+# --- The Bristle Sow and her Tusklings ---------------------------------------------------------------
+
+static func _alive(z: Zombie) -> bool:
+	return z != null and is_instance_valid(z) and z.is_alive()
+
+
+## Whoever's blow it was (Zombie.last_hitter), as a body on this phone.
+func _hitter(z: Zombie) -> Target:
+	var by := z.last_hitter if Net.active() else Net.my_id()
+	for p: Target in z.world.players:
+		if not p.dead and z.world.peer_of(p) == by:
+			return p
+	return null
+
+
+## Walk (or run) towards `at` along the path grid, round the trees; true once there. One that makes no
+## headway for STUCK_AFTER gives up (`stuck`).
+func _walk(z: Zombie, at: Vector3, speed: float, delta: float, near := 0.8) -> bool:
+	var to := Vector3(at.x - z.position.x, 0, at.z - z.position.z)
+	if to.length() <= near:
+		z.velocity = Vector3.ZERO
+		_stuck_for = 0.0
+		return true
+	if _route_to.distance_to(at) > 0.5:
+		_route_to = at
+		_route = z.world.grid.path(z.position, at)
+		_route_i = 0
+	var next := at
+	while _route_i < _route.size() and Vector2(_route[_route_i].x - z.position.x, _route[_route_i].z - z.position.z).length() < 0.7:
+		_route_i += 1
+	if _route_i < _route.size():
+		next = _route[_route_i]
+	var step := Vector3(next.x - z.position.x, 0, next.z - z.position.z)
+	if step.length() < 0.05:
+		step = to
+	var before := z.position
+	var going := step.normalized() * speed * (0.5 if z._slow > 0.0 else 1.0)
+	# move_and_slide takes one physics step; far off, a creature thinks less often and takes longer strides
+	# (as Zombie._move does).
+	z.velocity = going * float(maxi(1, z._tick_every))
+	z.move_and_slide()
+	z.velocity = going
+	z.position.y = z.world.ground_at(z.position)
+	_face(z, z.position + going, delta, 6.0)
+	_stuck_for = _stuck_for + delta if before.distance_to(z.position) < speed * delta * 0.25 else 0.0
+	return false
+
+
+## Whether it has made no headway for a while (and so gives up on where it was going).
+func stuck() -> bool:
+	if _stuck_for < STUCK_AFTER:
+		return false
+	_stuck_for = 0.0
+	_route_to = Vector3.INF
+	return true
+
+
+## The sow turns on whoever hurt her or hers.
+func enrage(z: Zombie, at: Target) -> void:
+	if not _alive(z):
+		return
+	var first := rage_left <= 0.0
+	rage_at = at
+	rage_left = maxf(rage_left, RAGE_TIME)
+	if phase in ["graze", "warn"]:
+		phase = "rage"
+		cooldown = 0.3 if first else cooldown
+	if first:
+		z.world.sfx_at("sow_warn", z.position, 6.0)
+
+
+func _sow(z: Zombie, delta: float) -> bool:
+	litter = litter.filter(func(p: Zombie) -> bool: return _alive(p))
+	rage_left -= delta
+	match phase:
+		"lower":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			_face(z, _charge_to, delta, 8.0)
+			if left <= 0.0:
+				phase = "charge"
+				_show(z, "m_charge")
+				z.world.sfx_at("sow_charge", z.position, 6.0)
+			return true
+		"charge":
+			return _sow_charging(z, delta)
+		"dazed", "after":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			if left <= 0.0:
+				phase = "rage" if rage_left > 0.0 else "graze"
+				_show(z, "")
+			return true
+		"warn":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			var near := _nearest(z, SOW_WARN)
+			if near:
+				_face(z, near.global_position, delta, 4.0)
+			if left <= 0.0:
+				near = _nearest(z, SOW_CLOSE)
+				if near:
+					enrage(z, near) # you were warned
+					_lower(z, near)
+				else:
+					phase = "graze"
+					cooldown = 3.0
+					_show(z, "")
+			return true
+		"rage":
+			if rage_left <= 0.0 or rage_at == null or not is_instance_valid(rage_at) or rage_at.dead:
+				rage_at = null
+				rage_left = 0.0
+				phase = "graze"
+				_show(z, "")
+				return true
+			var to := rage_at.global_position - z.position
+			var flat := Vector2(to.x, to.z).length()
+			if cooldown <= 0.0 and flat < SOW_REACH - SOW_PAST and z._stun <= 0.0:
+				_lower(z, rage_at)
+				return true
+			_show(z, "")
+			_walk(z, rage_at.global_position, z._speed, delta, SOW_REACH * 0.5)
+			return true
+	# Grazing: she follows her litter, slowly, snout in the leaves; whoever comes near is warned off.
+	var near := _nearest(z, SOW_WARN)
+	if near and cooldown <= 0.0 and z._stun <= 0.0:
+		phase = "warn"
+		left = SOW_WARN_TIME
+		_show(z, "m_paw")
+		z.world.sfx_at("sow_warn", z.position, 4.0)
+		return true
+	var centre := z.position
+	if not litter.is_empty():
+		centre = Vector3.ZERO
+		for p: Zombie in litter:
+			centre += p.position
+		centre /= litter.size()
+	elif _goal == Vector3.INF or z.position.distance_to(_goal) < 1.0 or stuck():
+		_goal = _wander(z, z.position, 10.0)
+		centre = _goal
+	else:
+		centre = _goal
+	if Vector2(centre.x - z.position.x, centre.z - z.position.z).length() > 3.0:
+		_walk(z, centre, SOW_WALK, delta, 3.0)
+	else:
+		z.velocity = Vector3.ZERO
+	return true
+
+
+## The nearest living player within `reach` of her, or of any of her litter.
+func _nearest(z: Zombie, reach: float) -> Target:
+	var best: Target = null
+	var best_d := INF
+	for p: Target in z.world.players:
+		if p.dead:
+			continue
+		var d := p.global_position.distance_to(z.position)
+		for pig: Zombie in litter:
+			d = minf(d, p.global_position.distance_to(pig.position))
+		if d < reach and d < best_d:
+			best = p
+			best_d = d
+	return best
+
+
+## Head down, bristles up: her line marked from her, past whoever she means to run down; it ends at a
+## trunk if one stands in it (VenaMind.tree_in_way).
+func _lower(z: Zombie, at: Target) -> void:
+	phase = "lower"
+	left = SOW_TELL
+	cooldown = SOW_CHARGE_EVERY + SOW_TELL
+	var line := at.global_position - z.position
+	line.y = 0.0
+	var reach := minf(SOW_REACH, line.length() + SOW_PAST)
+	line = line.normalized() if line.length() > 0.1 else Vector3(sin(z.rotation.y), 0, cos(z.rotation.y))
+	_charge_from = z.position
+	var tree := VenaMind.tree_in_way(z.world, z.position, line, reach)
+	_charge_tree = tree >= 0.0
+	if _charge_tree:
+		reach = tree
+	_charge_to = z.position + line * reach
+	_show(z, "m_paw", true)
+	z.world.sfx_at("sow_warn", z.position, 6.0)
+	var yaw := atan2(line.x, line.z)
+	var rings := maxi(1, int(reach / SOW_STEP))
+	for k in rings:
+		var along := 1.2 + k * SOW_STEP
+		if along > reach:
+			break
+		var passes := SOW_TELL + along / SOW_SPEED
+		MistSeal.cast(z, _ground(z, z.position + line * along), SOW_WIDTH, passes, z._damage * SOW_POWER, 0.0, MistSeal.Style.TUSK, yaw)
+
+
+func _sow_charging(z: Zombie, delta: float) -> bool:
+	var to := Vector3(_charge_to.x - z.position.x, 0, _charge_to.z - z.position.z)
+	var step := SOW_SPEED * delta
+	if to.length() <= step:
+		z.position = Vector3(_charge_to.x, z.world.ground_at(_charge_to), _charge_to.z)
+		z.velocity = Vector3.ZERO
+		if _charge_tree:
+			phase = "dazed"
+			left = SOW_DAZE
+			_show(z, "m_stag")
+			z.world.sfx_at("sow_tree", z.position, 6.0)
+			z.world.fx_gore(z.centre() + Vector3.UP * 0.4, Color(0.4, 0.32, 0.22))
+		else:
+			phase = "after"
+			left = 0.5
+			_show(z, "")
+		return true
+	z.position += to.normalized() * step
+	z.position.y = z.world.ground_at(z.position)
+	z.velocity = to.normalized() * SOW_SPEED
+	z.rotation.y = atan2(to.x, to.z)
+	return true
+
+
+## A spot to wander to near `around`, on open ground.
+func _wander(z: Zombie, around: Vector3, spread: float) -> Vector3:
+	for attempt in 8:
+		var a := randf() * TAU
+		var at := around + Vector3(sin(a), 0, cos(a)) * randf_range(spread * 0.3, spread)
+		if z.world.grid.is_free(z.world.grid.to_cell(at)) and z.world.terrain.is_walkable(at.x, at.z):
+			at.y = z.world.ground_at(at)
+			return at
+	return around
+
+
+func _piglet(z: Zombie, delta: float) -> bool:
+	cooldown_b -= delta
+	var home := mother.position if _alive(mother) else z.position
+	match phase:
+		"nip":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			if left <= 0.0:
+				phase = "follow"
+				_show(z, "")
+			return true
+		"root":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			var hunt := z.world.selva_hunt
+			if hunt == null or _rooting < 0 or hunt.is_torn(_rooting):
+				phase = "follow"
+				_rooting = -1
+				_show(z, "")
+				return true
+			if left <= 0.0:
+				hunt.tear(_rooting, TORN_TIME)
+				phase = "follow"
+				_rooting = -1
+				cooldown_b = ROOT_EVERY * randf_range(0.8, 1.2)
+				_show(z, "")
+			return true
+		"to_root":
+			var hunt := z.world.selva_hunt
+			if hunt == null or _rooting < 0 or hunt.is_torn(_rooting):
+				phase = "follow"
+				_rooting = -1
+				return true
+			var t: Vector3 = z.world.thickets[_rooting]
+			if stuck():
+				phase = "follow"
+				_rooting = -1
+				_goal = Vector3.INF
+				cooldown_b = 5.0
+				return true
+			if _walk(z, _goal, PIGLET_WALK * 1.3, delta, 0.8):
+				phase = "root"
+				left = ROOT_TIME
+				_show(z, "m_boar")
+				z.world.sfx_at("tuskling_root", z.position, 0.0)
+				_face(z, Vector3(t.x, z.position.y, t.y), 1.0, 20.0)
+			return true
+	# Cornered: a quick nip at whoever is on top of it.
+	for p: Target in z.world.players:
+		if not p.dead and p.global_position.distance_to(z.position) < NIP_REACH and cooldown <= 0.0:
+			phase = "nip"
+			left = NIP_TELL + 0.25
+			cooldown = NIP_EVERY
+			_face(z, p.global_position, 1.0, 30.0)
+			_show(z, "m_bite", true)
+			MistSeal.cast(z, _ground(z, p.global_position), 0.8, NIP_TELL, z._damage, 0.0, MistSeal.Style.NIP)
+			return true
+	# A thicket near its mother to root up.
+	var hunt := z.world.selva_hunt
+	if hunt and cooldown_b <= 0.0:
+		var best := -1
+		var best_d := ROOT_FIND
+		for i in z.world.thickets.size():
+			var t: Vector3 = z.world.thickets[i]
+			var d := Vector2(t.x - home.x, t.y - home.z).length()
+			if d < best_d and not hunt.is_torn(i) and not _taken(z, i):
+				best = i
+				best_d = d
+		cooldown_b = 2.0
+		if best >= 0:
+			var t: Vector3 = z.world.thickets[best]
+			_rooting = best
+			_goal = _wander(z, Vector3(t.x, 0, t.y), t.z * 0.5)
+			phase = "to_root"
+			return true
+	# At its mother's heels.
+	if _goal == Vector3.INF or z.position.distance_to(_goal) < 0.8 or _goal.distance_to(home) > LEASH or stuck():
+		_goal = _wander(z, home, LEASH * 0.7)
+	_walk(z, _goal, PIGLET_WALK, delta, 0.8)
+	return true
+
+
+## Whether another of the litter is already rooting up this thicket.
+func _taken(z: Zombie, thicket: int) -> bool:
+	if not _alive(mother):
+		return false
+	for p: Zombie in (mother.mesenlla_mind as SelvaWildMind).litter:
+		if p != z and _alive(p) and (p.mesenlla_mind as SelvaWildMind)._rooting == thicket:
+			return true
+	return false

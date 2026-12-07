@@ -14,11 +14,27 @@ uniform float flutter = 0.012; // leaves trembling (metres)
 uniform float pace = 1.0; // how quickly it nods: grasses quicker than trees
 uniform float gust = 0.0; // 0 a still night, 1 a windy one
 uniform vec2 wind = vec2(0.95, 0.3);
+// Selvaria's torn thickets (SelvaHunt): discs (x, z, radius, how far down) in which the plants lie
+// flattened outwards from the middle, as if rooted through.
+uniform vec4 flattened[8];
 
 void vertex() {
 	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float h = rooted_in_uv2 ? UV2.y : max(VERTEX.y - root.y, 0.0);
 	vec2 at = rooted_in_uv2 ? UV : root.xz;
+	for (int i = 0; i < 8; i++) {
+		vec4 f = flattened[i];
+		if (f.w > 0.0 && h > 0.0) {
+			vec2 out_dir = at - f.xy;
+			float d = length(out_dir);
+			if (d < f.z) {
+				float amount = f.w * (1.0 - smoothstep(f.z * 0.75, f.z, d));
+				vec2 away = d > 0.01 ? out_dir / d : vec2(1.0, 0.0);
+				VERTEX.xz += away * h * 0.6 * amount;
+				VERTEX.y -= h * 0.75 * amount;
+			}
+		}
+	}
 	vec2 to_eye = at - CAMERA_POSITION_WORLD.xz;
 	float distance_sq = dot(to_eye, to_eye);
 	float motion = 1.0 - smoothstep(1225.0, 4225.0, distance_sq);
