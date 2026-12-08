@@ -1,8 +1,9 @@
 class_name BirdRig
 extends Node3D
 ## Every bird in the game, as a body that can be posed: the Beastmaster's crow and the Raven familiar
-## ("crow"), the Carrion Crows of the Village and the Fort ("carrion"), and the Eagles and Mist Eagles
-## of the peaks ("eagle", "mist_eagle"). One rig, one way of flying; each kind its own build, colours,
+## ("crow"), the Carrion Crows of the Village and the Fort ("carrion"), the Eagles and Mist Eagles
+## of the peaks ("eagle", "mist_eagle"), and the wood pigeons Selvaria's stampedes startle out of the
+## trees ("woodpigeon"). One rig, one way of flying; each kind its own build, colours,
 ## wingbeat and glide (KINDS).
 ##
 ## Its parts: shoulders and elbows, so a wing folds on the upstroke and opens on the downstroke; a tail
@@ -33,7 +34,10 @@ const CALL_TIME := 0.38
 ## Each kind: its size; its wings (length of the arm and hand, and their breadth); its beats a second
 ## hovering, flying and climbing; how many beats before a glide and how long it glides; its colours
 ## (feathers, gloss, head, tail, beak, eyes, feet); whether its eyes glow and whether it is of the mist;
-## its beak (a crow's heavy bill or an eagle's hook); and how often it calls.
+## its beak (a crow's heavy bill, an eagle's hook, or a pigeon's short one); and how often it calls.
+## A pale bird of the night forest has more: its paler breast and underside, the white bar across each
+## wing and on its neck, and the dark band at the end of its tail. Seen from below at night, those
+## are what make it out against the trees.
 const KINDS := {
 	"crow": {"size": 1.0, "wing": 1.0, "chord": 1.0, "hover": 3.4, "flight": 4.2, "climb": 6.0, "flaps": 3, "glide": 0.55,
 		"ink": Color(0.075, 0.075, 0.1), "sheen": Color(0.15, 0.16, 0.3), "head": Color(0.085, 0.085, 0.11), "tail": Color(0.09, 0.09, 0.12),
@@ -47,6 +51,10 @@ const KINDS := {
 	"mist_eagle": {"size": 1.55, "wing": 1.25, "chord": 1.2, "hover": 2.6, "flight": 2.3, "climb": 3.6, "flaps": 2, "glide": 1.6,
 		"ink": Color(0.55, 0.82, 0.88), "sheen": Color(0.75, 0.95, 1.0), "head": Color(0.88, 0.98, 1.0), "tail": Color(0.8, 0.95, 1.0),
 		"beak": Color(0.75, 0.95, 1.0), "eye": Color(0.45, 0.95, 1.0), "feet": Color(0.7, 0.9, 0.95), "glow": true, "mist": true, "hook": true, "calls": Vector2(6.0, 11.0)},
+	"woodpigeon": {"size": 0.66, "wing": 1.05, "chord": 0.92, "hover": 5.0, "flight": 5.6, "climb": 7.6, "flaps": 4, "glide": 0.25,
+		"ink": Color(0.36, 0.38, 0.45), "sheen": Color(0.45, 0.47, 0.54), "head": Color(0.43, 0.45, 0.53), "tail": Color(0.4, 0.42, 0.49),
+		"beak": Color(0.92, 0.72, 0.42), "eye": Color(0.95, 0.9, 0.62), "feet": Color(0.78, 0.42, 0.45), "glow": false, "mist": false, "hook": false, "calls": Vector2(5.0, 9.0),
+		"short": true, "breast": Color(0.62, 0.5, 0.54), "under": Color(0.7, 0.72, 0.76), "bar": Color(0.93, 0.93, 0.9), "band": Color(0.12, 0.12, 0.15)},
 }
 
 static var _meshes := {}
@@ -402,12 +410,19 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 	var head_col: Color = look["head"]
 	var beak: Color = look["beak"]
 	var hook: bool = look["hook"]
+	var short: bool = look.get("short", false)
+	var breast: Color = look.get("breast", ink if not hook else head_col)
 	var out := {}
 	var b := LowPoly.new()
 	b.prism(Vector3(0, 0.0, -0.18), Vector3(0, 0.02, 0.14), 0.07, 0.095, 6, ink) # back and belly
-	b.prism(Vector3(0, 0.02, 0.1), Vector3(0, 0.05, 0.22), 0.095, 0.068, 6, ink if not hook else head_col) # chest into the neck
+	b.prism(Vector3(0, 0.02, 0.1), Vector3(0, 0.05, 0.22), 0.095, 0.068, 6, breast) # chest into the neck
+	if look.has("under"):
+		b.box(Vector3(0, -0.078, -0.03), Vector3(0.1, 0.018, 0.24), look["under"]) # the pale belly
+	if look.has("bar"):
+		for side: float in [-1.0, 1.0]: # the white patch on each side of its neck
+			b.box(Vector3(0.066 * side, 0.06, 0.18), Vector3(0.012, 0.03, 0.05), look["bar"])
 	b.box(Vector3(0, 0.083, -0.02), Vector3(0.11, 0.018, 0.26), sheen) # the gloss (or the paler mantle) along its back
-	for x: float in [-0.03, 0.0, 0.03]: # hackles at the throat
+	for x: float in ([] if short else [-0.03, 0.0, 0.03]): # hackles at the throat (a crow's)
 		b.prism(Vector3(x, 0.0, 0.2), Vector3(x * 1.4, -0.075, 0.17), 0.022, 0.0, 4, (ink if not hook else head_col).lightened(0.06))
 	if hook:
 		# An eagle's feathered legs: trousers of feathers down to the feet.
@@ -421,6 +436,10 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 		h.prism(Vector3(0, 0.045, 0.11), Vector3(0, 0.03, 0.22), 0.045, 0.02, 4, beak) # the hooked bill
 		h.prism(Vector3(0, 0.03, 0.22), Vector3(0, -0.02, 0.25), 0.02, 0.0, 4, beak.darkened(0.15))
 		h.box(Vector3(0, 0.05, 0.125), Vector3(0.06, 0.025, 0.03), beak.lightened(0.15)) # the cere
+	elif short:
+		h.box(Vector3(0, 0.088, 0.035), Vector3(0.1, 0.02, 0.11), sheen) # crown
+		h.prism(Vector3(0, 0.045, 0.11), Vector3(0, 0.035, 0.18), 0.022, 0.0, 4, beak) # a pigeon's short bill
+		h.box(Vector3(0, 0.058, 0.122), Vector3(0.03, 0.016, 0.025), Color(0.9, 0.88, 0.85)) # the pale cere at its root
 	else:
 		h.box(Vector3(0, 0.088, 0.035), Vector3(0.1, 0.02, 0.11), sheen) # crown
 		h.prism(Vector3(0, 0.045, 0.11), Vector3(0, 0.025, 0.27), 0.04, 0.0, 4, beak) # a crow's heavy bill
@@ -436,6 +455,8 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 	var j := LowPoly.new()
 	if hook:
 		j.prism(Vector3(0, -0.012, -0.005), Vector3(0, -0.012, 0.1), 0.025, 0.0, 4, beak.darkened(0.1))
+	elif short:
+		j.prism(Vector3(0, -0.006, -0.005), Vector3(0, -0.006, 0.06), 0.016, 0.0, 4, beak.darkened(0.2))
 	else:
 		j.prism(Vector3(0, -0.012, -0.005), Vector3(0, -0.012, 0.13), 0.025, 0.0, 4, beak.darkened(0.2))
 	out["jaw"] = j.commit()
@@ -449,6 +470,8 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 			length *= 0.78 # a torn feather
 		t.turned_box(Vector3(x * 1.2, 0.0, -length * 0.5), Vector3(0.034 * (1.2 if hook else 1.0), 0.012, length), tail_col.darkened(0.04 * (i % 2)), Basis(Vector3.UP, -x * 2.4))
 	t.box(Vector3(0, 0.012, -0.05), Vector3(0.1, 0.014, 0.1), ink.lightened(0.05)) # coverts over the root of the tail
+	if look.has("band"):
+		t.box(Vector3(0, 0.002, -tail_len + 0.035), Vector3(0.19, 0.016, 0.06), look["band"]) # the dark band at its end
 	out["tail"] = t.commit()
 	var f := LowPoly.new() # legs and feet, hanging down from the pivot under its belly
 	var foot: Color = look["feet"]
@@ -480,6 +503,10 @@ static func _arm(side: float, look: Dictionary) -> ArrayMesh:
 	a.base = Transform3D(Basis.from_scale(Vector3(side * w, 1, c)), Vector3.ZERO)
 	a.box(Vector3(0.135, 0.0, -0.01), Vector3(0.27, 0.032, 0.13), ink) # the leading edge and coverts
 	a.box(Vector3(0.12, 0.018, 0.0), Vector3(0.22, 0.01, 0.09), look["sheen"]) # their gloss
+	if look.has("bar"):
+		a.box(Vector3(0.235, 0.025, -0.005), Vector3(0.055, 0.012, 0.135), look["bar"]) # the white bar at the wrist
+	if look.has("under"):
+		a.box(Vector3(0.135, -0.02, -0.05), Vector3(0.26, 0.008, 0.19), look["under"]) # the pale underwing
 	for i in 5: # secondaries
 		var x := 0.03 + i * 0.058
 		var length := 0.17 * (0.8 if look.get("ragged", false) and i % 2 == 1 else 1.0)
@@ -496,6 +523,10 @@ static func _hand(side: float, look: Dictionary) -> ArrayMesh:
 	a.base = Transform3D(Basis.from_scale(Vector3(side * w, 1, c)), Vector3.ZERO)
 	a.box(Vector3(0.07, 0.0, -0.02), Vector3(0.15, 0.026, 0.12), ink)
 	a.box(Vector3(0.05, 0.015, -0.0), Vector3(0.1, 0.01, 0.07), Color(look["sheen"]).darkened(0.15))
+	if look.has("bar"):
+		a.box(Vector3(0.025, 0.02, -0.01), Vector3(0.05, 0.012, 0.125), look["bar"]) # the bar runs on past the wrist
+	if look.has("under"):
+		a.box(Vector3(0.07, -0.017, -0.03), Vector3(0.14, 0.008, 0.11), look["under"])
 	var lengths := [0.31, 0.34, 0.33, 0.29, 0.24]
 	for i in 5:
 		var root := Vector3(0.12 - i * 0.025, -0.004, -0.02 - i * 0.03)

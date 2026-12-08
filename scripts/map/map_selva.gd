@@ -27,7 +27,7 @@ extends MapPiece
 const STREAM_DEPTH := 0.38 # how far the water stands above the stream bed
 const STREAM_BANK := 6.5 # how far the cut blends back into the land either side: gentle enough to climb out anywhere
 
-@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall", "lodge_antlers", "falls", "ruined_tower") var kind := "thicket":
+@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall", "lodge_antlers", "falls", "ruined_tower", "sea_stack", "cave_mouth") var kind := "thicket":
 	set(v):
 		kind = v
 		refresh()
@@ -114,6 +114,10 @@ func build(b: MapBuilder) -> void:
 				SelvaFlora.plant_island(b, size)
 		"ruined_tower":
 			_ruined_tower(b)
+		"sea_stack":
+			_sea_stack(b)
+		"cave_mouth":
+			_cave_mouth(b)
 		"falls":
 			if not b.is_preview:
 				_falls(b)
@@ -127,6 +131,166 @@ func build(b: MapBuilder) -> void:
 				b.w.trophy_hall_gate = b.xf
 			else:
 				b.w.show_spot("place", "Trophy Hall gate", b.xf.origin)
+
+
+## A stack of the island's own dark rock standing in the sea, `size` metres high: two or three leaning
+## columns of blocks laid in courses, moss on their ledges and trailing down, heather and two
+## wind-bent trees on top, and foam where the swell breaks round its foot.
+func _sea_stack(b: MapBuilder) -> void:
+	var r := b.seeded()
+	var l := b.mesh()
+	var sea := Terrain.ISLE_SEA_Y - b.xf.origin.y
+	var moss := Color(0.24, 0.38, 0.16)
+	var tops: Array[Vector3] = []
+	for c in r.randi_range(2, 3):
+		var foot := Vector3(r.randf_range(-0.2, 0.2), 0, r.randf_range(-0.2, 0.2)) * size * (0.0 if c == 0 else 1.0)
+		var lean := Vector3(r.randf_range(-0.07, 0.07), 0, r.randf_range(-0.07, 0.07))
+		var h := size * (1.0 if c == 0 else r.randf_range(0.5, 0.78))
+		var y := sea - 2.0
+		var k := 0
+		while y < sea + h:
+			var course := r.randf_range(1.0, 1.8)
+			var up := clampf((y - sea) / h, 0.0, 1.0)
+			var breadth := size * lerpf(0.34 if c == 0 else 0.26, 0.15, up)
+			var axis := foot + lean * (y - sea) + Vector3(0, y + course * 0.5, 0)
+			# Each course two or three blocks, set off the column's line, so the stack is craggy, not
+			# a pile of crates.
+			for q in r.randi_range(2, 3):
+				var yaw := r.randf() * TAU
+				var off := Vector3(sin(yaw), 0, cos(yaw)) * breadth * r.randf_range(0.1, 0.28)
+				var col := FontaBuilder._mossy_colour(k + q + c * 3).darkened(r.randf_range(0.05, 0.2))
+				var block := Vector3(breadth * r.randf_range(0.6, 0.85), course * r.randf_range(0.8, 1.05), breadth * r.randf_range(0.55, 0.8))
+				l.box(axis + off + Vector3(0, r.randf_range(-0.15, 0.15), 0), block, col, Vector3(r.randf_range(-7, 7), rad_to_deg(yaw), r.randf_range(-7, 7)))
+			# Moss on its ledges, trailing down the face below.
+			if y > sea + 1.2 and r.randf() < 0.5:
+				var yaw := r.randf() * TAU
+				var out := Vector3(sin(yaw), 0, cos(yaw))
+				var ledge := axis + out * breadth * 0.5 + Vector3.UP * course * 0.45
+				l.ovoid(ledge, Vector3(0.9, 0.28, 0.7), moss, moss.darkened(0.3), 3, 6, Basis(Vector3.UP, yaw))
+				for q in 4:
+					var top := ledge + out.cross(Vector3.UP) * r.randf_range(-0.6, 0.6) + out * 0.2
+					l.prism(top, top + Vector3.DOWN * r.randf_range(0.8, 2.0) + out * 0.08, 0.09, 0.02, 4, Color(0.3, 0.42, 0.22))
+			y += course
+			k += 1
+		var top := foot + lean * h + Vector3(0, sea + h, 0)
+		tops.append(top)
+		# Its crown: a cushion of moss, and heather in flower.
+		var cap := size * lerpf(0.34 if c == 0 else 0.26, 0.15, 1.0)
+		l.ovoid(top + Vector3.UP * 0.15, Vector3(cap * 0.75, 0.45, cap * 0.7), Color(0.22, 0.33, 0.15), Color(0.18, 0.24, 0.12), 3, 7)
+		for q in 5:
+			var tuft := top + Vector3(r.randf_range(-0.45, 0.45) * cap, 0.45, r.randf_range(-0.45, 0.45) * cap)
+			l.ovoid(tuft, Vector3(0.5, 0.32, 0.45), Color(0.4, 0.26, 0.38) if q % 2 == 0 else Color(0.26, 0.36, 0.18), Color(0.2, 0.18, 0.18), 3, 5)
+	# Two trees on its tops, bent away from the sea wind.
+	var wind := Vector3(r.randf_range(-1, 1), 0, r.randf_range(-1, 1)).normalized()
+	for i in mini(2, tops.size()):
+		var root: Vector3 = tops[i] + Vector3.UP * 0.3
+		var tall := r.randf_range(3.4, 4.6) * (1.0 if i == 0 else 0.75)
+		var bend := root + Vector3.UP * tall * 0.5 + wind * tall * 0.15
+		var crown := root + Vector3.UP * tall + wind * tall * 0.45
+		l.prism(root, bend, 0.22, 0.16, 5, Color(0.24, 0.19, 0.15))
+		l.prism(bend, crown, 0.16, 0.07, 5, Color(0.24, 0.19, 0.15))
+		for q in 4:
+			var clump := crown - wind * (0.7 * q) + Vector3(0, -0.3 * q, 0) + wind.cross(Vector3.UP) * r.randf_range(-0.5, 0.5)
+			l.ovoid(clump, Vector3(1.6 - 0.25 * q, 0.6, 1.3 - 0.2 * q), Color(0.13, 0.25, 0.12).lightened(0.04 * q), Color(0.08, 0.15, 0.08), 3, 7, Basis(Vector3.UP, atan2(wind.x, wind.z)))
+	# Foam where the swell breaks round its foot (only over water).
+	for q in 16:
+		var yaw := TAU * q / 16.0 + r.randf_range(-0.1, 0.1)
+		var at := Vector3(sin(yaw), 0, cos(yaw)) * size * r.randf_range(0.28, 0.34) + Vector3(0, sea + 0.04, 0)
+		var there := b.xf * at
+		if b.terrain.ground_height(there.x, there.z) > Terrain.ISLE_SEA_Y - 0.1:
+			continue
+		var surf := Color(0.86, 0.92, 0.92).lerp(Color(0.55, 0.7, 0.72), r.randf_range(0.0, 0.5))
+		l.ovoid(at, Vector3(r.randf_range(1.6, 2.4), 0.05, r.randf_range(0.45, 0.8)), surf, surf.darkened(0.2), 2, 6, Basis(Vector3.UP, yaw))
+	b.add(l)
+	b.solid(Vector3(0, sea + size * 0.5, 0), Vector3(size * 0.5, size + 2.0, size * 0.5))
+
+
+## The Hermit's cave: a mouth in a spur of the crag's own rock, `wide` metres across and `size` high,
+## facing out along the piece's +Z. Boulders in leaning courses frame it and a heavy lintel spans it,
+## moss and ivy hanging over it; inside, the dark. By it the hermit's firewood, a hide hung half across
+## the opening and bundles of herbs drying from the lintel. Place it before the flora: it clears the
+## cliffs' own rock behind it (FontaBuilder.cliff_faces), which would otherwise bury it.
+func _cave_mouth(b: MapBuilder) -> void:
+	var r := b.seeded()
+	var l := b.mesh()
+	var half := wide * 0.5
+	var h := size
+	var deep := 2.2
+	var dark := Color(0.035, 0.04, 0.035)
+	var moss := Color(0.24, 0.38, 0.16)
+	var behind := b.xf * Vector3(0, 0, -deep - 0.5)
+	b._plant_clearings.append(Vector3(behind.x, behind.z, half + 0.6))
+	# Inside: the dark, deepening to black at the back.
+	l.box(Vector3(0, h * 0.5 + 0.3, -deep), Vector3(wide + 1.2, h + 1.6, 0.4), dark)
+	for g: float in [-1.0, 1.0]:
+		l.box(Vector3(g * (half + 0.35), h * 0.5 + 0.2, -deep * 0.5), Vector3(0.6, h + 1.2, deep), dark.lightened(0.05))
+	l.box(Vector3(0, h + 0.35, -deep * 0.5), Vector3(wide + 1.2, 0.7, deep), dark)
+	l.box(Vector3(0, 0.02, -deep * 0.5 + 0.2), Vector3(wide + 0.6, 0.06, deep), Color(0.1, 0.09, 0.08))
+	# The spur round it: boulders in leaning courses either side, rising into the crag.
+	var k := 0
+	for g: float in [-1.0, 1.0]:
+		var y := -0.3
+		var course := 0
+		while y < h + 2.6:
+			var bh := r.randf_range(0.8, 1.4)
+			var x := g * (half + 0.9 + r.randf_range(-0.1, 0.15) + maxf(0.0, y - h) * 0.15)
+			var col := FontaBuilder._mossy_colour(k).darkened(r.randf_range(0.0, 0.12))
+			var turn := Basis.from_euler(Vector3(deg_to_rad(r.randf_range(-10, 10)), deg_to_rad(r.randf_range(0, 180)), deg_to_rad(r.randf_range(-10, 10))))
+			l.ovoid(Vector3(x, y + bh * 0.5, r.randf_range(-0.9, -0.5)), Vector3(r.randf_range(1.0, 1.3), bh * 0.62, r.randf_range(1.3, 1.7)), col.lightened(0.04), col.darkened(0.2), 3, 6, turn)
+			# Moss on its shoulders now and then.
+			if r.randf() < 0.35:
+				l.ovoid(Vector3(x, y + bh * 0.95, -0.4), Vector3(0.6, 0.16, 0.5), moss, moss.darkened(0.3), 3, 6)
+			y += bh * 0.85
+			course += 1
+			k += 1
+		b.solid(Vector3(g * (half + 1.0), h * 0.5 + 1.0, -1.2), Vector3(1.6, h + 2.0, deep + 2.0))
+	# The lintel: two great slabs across, and more rock over them going up into the crag.
+	for q in 2:
+		var col := FontaBuilder._mossy_colour(k + q).darkened(r.randf_range(0.05, 0.15))
+		l.box(Vector3(r.randf_range(-0.2, 0.2), h + 0.45 + q * 0.95, -0.6 - q * 0.5), Vector3(wide + 2.6 - q * 0.4, 0.95, 1.6), col, Vector3(r.randf_range(-3, 3), r.randf_range(-6, 6), r.randf_range(-4, 4)))
+	for q in 4:
+		var col := FontaBuilder._mossy_colour(k + 3 + q).darkened(r.randf_range(0.05, 0.2))
+		l.ovoid(Vector3(r.randf_range(-half - 0.6, half + 0.6), h + 2.4 + r.randf_range(0.0, 0.8), -1.4 - r.randf_range(0.0, 0.6)), Vector3(r.randf_range(1.0, 1.5), 0.7, 1.4), col, col.darkened(0.2), 3, 6)
+	b.solid(Vector3(0, h + 1.6, -1.0), Vector3(wide + 3.0, 2.4, deep + 1.6))
+	b.solid(Vector3(0, h * 0.5, -deep - 0.2), Vector3(wide + 1.2, h + 1.0, 0.4))
+	# Moss along the lintel, and ivy and moss hanging over the mouth.
+	for q in 5:
+		var x := (q - 2) * (half + 1.0) * 0.42 + r.randf_range(-0.15, 0.15)
+		l.ovoid(Vector3(x, h + 0.95 + r.randf_range(0.0, 0.12), 0.1 + r.randf_range(-0.1, 0.1)), Vector3(r.randf_range(0.45, 0.7), r.randf_range(0.16, 0.26), 0.45), moss.darkened(r.randf_range(0.0, 0.15)), moss.darkened(0.3), 3, 6)
+	for q in 9:
+		var x := r.randf_range(-half - 0.4, half + 0.4)
+		var top := Vector3(x, h + 0.05, 0.2 + r.randf_range(-0.05, 0.1))
+		l.prism(top, top + Vector3(r.randf_range(-0.05, 0.05), -r.randf_range(0.5, 1.4), 0.02), 0.09, 0.02, 4, Color(0.3, 0.42, 0.22) if q % 3 else Color(0.2, 0.34, 0.15))
+	# Herbs drying from the lintel: bundles tied with cord.
+	for q in 3:
+		var x := -half * 0.6 + q * half * 0.55
+		var top := Vector3(x, h - 0.05, -0.1)
+		l.prism(top, top + Vector3.DOWN * 0.35, 0.01, 0.01, 3, Color(0.55, 0.48, 0.34))
+		l.prism(top + Vector3.DOWN * 0.3, top + Vector3.DOWN * 0.75, 0.04, 0.12, 5, Color(0.42, 0.46, 0.26).darkened(0.1 * q))
+	# A deer's hide hung half across the mouth from a pole, its lower edge ragged; the rest of the
+	# opening left dark.
+	var hide := Color(0.36, 0.26, 0.18)
+	l.box(Vector3(0, h - 0.08, -0.15), Vector3(wide + 0.2, 0.06, 0.06), Color(0.3, 0.22, 0.15)) # the pole
+	var strips := [h - 0.5, h - 0.25, h - 0.7, h - 0.4]
+	for q in strips.size():
+		var length: float = strips[q]
+		var x := half * 0.05 + q * half * 0.24
+		l.box(Vector3(x, h - 0.1 - length * 0.5, -0.15 - q * 0.015), Vector3(half * 0.26, length, 0.04), hide.darkened(0.06 * (q % 2)), Vector3(0, 0, r.randf_range(-2.0, 2.0)))
+	l.ovoid(Vector3(half * 0.4, h - 0.35, -0.12), Vector3(0.16, 0.12, 0.02), Color(0.56, 0.46, 0.34), hide, 2, 6) # a pale patch of belly fur
+	# Split firewood stacked against the rock, and a chopping block with its axe.
+	var wood := Color(0.42, 0.3, 0.2)
+	for row in 3:
+		for q in 4 - row:
+			var at := Vector3(half + 1.9 + (q + row * 0.5) * 0.24 - 0.4, 0.13 + row * 0.22, 0.9)
+			l.prism(at + Vector3(0, 0, -0.45), at + Vector3(0, 0, 0.45), 0.12, 0.12, 5, wood.darkened(0.08 * ((q + row) % 3)))
+			l.ovoid(at + Vector3(0, 0, 0.46), Vector3(0.1, 0.1, 0.01), Color(0.66, 0.54, 0.38), wood, 2, 5)
+	var stump := Vector3(-half - 1.6, 0, 1.3)
+	l.prism(stump, stump + Vector3.UP * 0.5, 0.3, 0.28, 7, wood.darkened(0.1))
+	l.ovoid(stump + Vector3.UP * 0.5, Vector3(0.28, 0.02, 0.28), Color(0.62, 0.5, 0.36), wood, 2, 7)
+	l.prism(stump + Vector3(0.05, 0.5, 0.0), stump + Vector3(0.3, 1.05, 0.15), 0.025, 0.02, 4, Color(0.36, 0.26, 0.17)) # the helve
+	l.box(stump + Vector3(0.02, 0.52, -0.02), Vector3(0.05, 0.1, 0.16), Color(0.35, 0.35, 0.37), Vector3(0, 30, 0)) # its head, sunk in the block
+	b.solid(Vector3(half + 1.9, 0.4, 0.9), Vector3(1.2, 0.8, 1.0))
+	b.add(l)
 
 
 ## The Ruined Tower: a squat core of mossy stone, its top broken into a ring of uneven wall stubs with a

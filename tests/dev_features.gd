@@ -3000,6 +3000,17 @@ func _selvaria() -> void:
 			by_stream = by_stream or Geometry2D.get_closest_point_to_segment(at, s0, s1).distance_to(at) < stream.wide * 0.5 + 0.4 + MapSelva.STREAM_BANK
 		dry = dry and (t.height(at.x, at.y) > lake.position.y + lake.wide or by_stream)
 	check(dry, "the lake's shore stands above its water all the way round, but for the stream's outflow")
+	# Its own rock out at sea, and the Hermit's cave in the crag (art pass, step 8e).
+	var own_stacks := 0
+	var old_stacks := 0
+	var caves := 0
+	for p: Node in scene.find_children("*", "Node3D", true, false):
+		if p is MapSelva:
+			own_stacks += int((p as MapSelva).kind == "sea_stack")
+			caves += int((p as MapSelva).kind == "cave_mouth")
+		elif p is MapFonta:
+			old_stacks += int((p as MapFonta).kind == "sea_stack")
+	check(own_stacks == 4 and old_stacks == 0 and caves == 1, "Selvaria's sea stacks are of its own dark rock, and the Hermit has a cave in his crag")
 	scene.free()
 	var landing := Vector3(4, 0, 96)
 	var goals: Array = []
@@ -4276,6 +4287,8 @@ func _selva_hunted(isle: World) -> void:
 	for k in int(SelvaStampede.WARN / 0.05) - 2:
 		s._process(0.05)
 	check(you.hp == hp and beater.is_alive(), "while the ground rumbles, nothing is hurt yet")
+	check(s._birds.size() == 7 and s._birds.all(func(bird: BirdRig) -> bool: return is_instance_valid(bird) and bird.kind == "woodpigeon"),
+		"wood pigeons burst up from the trees along the lane, pale against the night")
 	var after := hp
 	var hits := 0
 	for k in int(SelvaStampede.LENGTH / SelvaStampede.SPEED / 0.05) + 20:

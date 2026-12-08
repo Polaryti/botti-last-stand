@@ -218,17 +218,16 @@ func _nearest_on_lane() -> Vector3:
 	return from + _dir * along
 
 
-## Ahead of the herd, birds burst up out of the trees along the lane, crying.
+## Ahead of the herd, wood pigeons burst up out of the trees along the lane, wings clattering.
 func _raise_birds() -> void:
 	for k in 7:
-		var bird := BirdRig.new("crow")
+		var bird := BirdRig.new("woodpigeon")
 		bird.moving = true
 		bird.climbing = true
 		var at := from + _dir * (_length * (0.15 + 0.12 * k)) + _side * randf_range(-WIDTH, WIDTH)
 		at.y = world.ground_at(at) + randf_range(5.0, 9.0)
 		add_child(bird)
 		bird.global_position = at
-		bird.scale = Vector3.ONE * 0.6
 		bird.set_meta("away", (_side * randf_range(-1.0, 1.0) + _dir * 0.4 + Vector3.UP * 0.8).normalized() * randf_range(7.0, 10.0))
 		_birds.append(bird)
 	_play("hunted_birds", from + _dir * _length * 0.4, 0.0)

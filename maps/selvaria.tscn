@@ -528,6 +528,13 @@ kind = "sanctuary"
 lodge = 4
 title = "Hermit's Cave"
 
+[node name="HermitsCave" type="Node3D" parent="Lodges"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 74, 0, 66.2)
+script = ExtResource("selva")
+kind = "cave_mouth"
+size = 2.6
+wide = 2.4
+
 [node name="LodgeAntlers" type="Node3D" parent="Lodges"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -32.45)
 script = ExtResource("selva")
@@ -1043,28 +1050,28 @@ on_ground = false
 
 [node name="SeaStack" type="Node3D" parent="Archipelago"]
 transform = Transform3D(-0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, -0.98481, 130, 0, -70)
-script = ExtResource("fonta")
+script = ExtResource("selva")
 kind = "sea_stack"
 size = 12
 on_ground = false
 
 [node name="SeaStack2" type="Node3D" parent="Archipelago"]
 transform = Transform3D(-0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, -0.5, -120, 0, -80)
-script = ExtResource("fonta")
+script = ExtResource("selva")
 kind = "sea_stack"
 size = 10
 on_ground = false
 
 [node name="SeaStack3" type="Node3D" parent="Archipelago"]
 transform = Transform3D(-0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, -0.98481, -130, 0, 70)
-script = ExtResource("fonta")
+script = ExtResource("selva")
 kind = "sea_stack"
 size = 9
 on_ground = false
 
 [node name="SeaStack4" type="Node3D" parent="Archipelago"]
-transform = Transform3D(-0.27564, 0, -0.96126, 0, 1, 0, 0.96126, 0, -0.27564, 118, 0, 74)
-script = ExtResource("fonta")
+transform = Transform3D(-0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, -0.98481, 130, 0, 82)
+script = ExtResource("selva")
 kind = "sea_stack"
 size = 11
 on_ground = false

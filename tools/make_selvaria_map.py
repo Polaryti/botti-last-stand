@@ -223,6 +223,7 @@ for (x, z) in [(-76, 60), (-90, 72), (-100, 62), (-78, 44), (-96, 42), (-72, 66)
 # 4 The Hermit's Cave in the crag.
 node("Hermitage", lodges, "house", (56, 0, 72, 60), width=6.0, depth=5.0, height=2.8, walls="Color(0.4, 0.4, 0.42, 1)", roof="Color(0.27, 0.2, 0.2, 1)", south="door:0")
 selva("HermitHearth", lodges, "sanctuary", (50, 0, 64), lodge=4, title="Hermit's Cave")
+selva("HermitsCave", lodges, "cave_mouth", (74, 0, 66.2, 180), size=2.6, wide=2.4)
 # Antlers over the lodges' doors, facing out (each worked out from its house's size and turn).
 for (x, z, yaw) in [(-60, -32.45, 0), (65.25, 5.73, -70), (-95.36, 48.47, 120), (58.21, 73.28, 60)]:
     selva("LodgeAntlers", lodges, "lodge_antlers", (x, 0, z, yaw))
@@ -321,8 +322,8 @@ for (x, z, size) in placed:
 far = group("Archipelago")
 for (x, z, s) in [(-250, -60, 70.0), (220, -170, 80.0), (170, 220, 55.0), (-210, 190, 50.0), (-40, -260, 90.0)]:
     fonta("HorizonIsle", far, "horizon_isle", (x, 0, z, x % 360), size=s, on_ground=False)
-for (x, z, s) in [(130, -70, 12.0), (-120, -80, 10.0), (-130, 70, 9.0), (118, 74, 11.0)]:
-    fonta("SeaStack", far, "sea_stack", (x, 0, z, x * 7 % 360), size=s, on_ground=False)
+for (x, z, s) in [(130, -70, 12.0), (-120, -80, 10.0), (-130, 70, 9.0), (130, 82, 11.0)]:
+    selva("SeaStack", far, "sea_stack", (x, 0, z, x * 7 % 360), size=s, on_ground=False)
 
 # --- Supplies ------------------------------------------------------------------------------------
 loot = group("Loot")

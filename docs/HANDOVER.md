@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 7 Dec 2026 (Selvaria's falls and Ruined Tower; step 8d).
+**Updated:** 8 Dec 2026 (Selvaria's art pass done; step 8e).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 8e (step 8 complete): wood pigeons rise ahead of a stampede (`BirdRig` "woodpigeon"), the near sea stacks are Selvaria's own dark mossy rock (`MapSelva` "sea_stack"), and the Hermit has a cave mouth in his crag (`MapSelva` "cave_mouth").
 - Selvaria step 8d: the falls (white water, foam, spray and a looping roar) and the Ruined Tower (broken top, ivy, fallen stones).
 - Selvaria step 8c: its own music, `selva_night`, `selva_hunted`, `selva_dawn` (G minor, the hunting horn's call, the gallop, a dawn in B flat), rendered from the VSCO 2 CE samples (kept in the workspace at `/home/claude/vsco/repo`, never in Git).
 - Selvaria step 8b (art pass, first part): the Heart Oak rebuilt (hollow with a green light, buttress roots, hanging moss), Selvaria's own forest ground and mossy rock, and the lodges dressed (timber and moss, antlers over the doors, fire rings, the lit lodge's fire).
@@ -32,7 +33,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: the last of Selvaria's art pass (`docs/SELVARIA.md`, step 8d "Still to do"): the Hermit's cave mouth (needs a gap in `FontaBuilder.cliff_faces`), night-forest birds instead of crows, Selvaria's rock for the near sea stacks. Then step 9 (bots, performance, tuning).
+Next feature step: Selvaria step 9 (`docs/SELVARIA.md`): bots' errands (run to the lit lodge, carry and hang trophies, cut down the hoisted, brace the Boar Spear, throw bolas, keep clear of a sow's family, knock ticks off friends, leave the Hart alone), load time and frame rate on phones (the forest is not cached like Fontanova's), and tuning the roamers' weights and counts with the night.
 
 Selvaria is now offered on dev builds, so Mario can play it on the Dev app once CI builds it.
 
@@ -44,6 +45,7 @@ Selvaria is now offered on dev builds, so Mario can play it on the Dev app once 
 
 - Selvaria is offered but not finished: bots do not yet run its errands (lodges, trophies, cutting down the hoisted, bracing), its load time on phones is unmeasured (its forest is not cached like Fontanova's), and its numbers are untuned (step 9).
 - Selvaria's music has not been heard by anyone yet (DEC-017): Mario to listen to the three stems on a phone, night, hunted (the horn and the gallop) and dawn.
+- On phones, still to see: the wood pigeons over a stampede's lane, the sea stacks from the shore, and the Hermit's cave from his trail.
 - On phones, still to see: the Heart Oak's hollow glow and the lit lodge's fire at night, and whether the forest's new ground colours read well on a phone screen.
 - On phones, still to see: the Boar Spear meeting a sow's or Venadora's charge (the facing window, 60° either side), and the Hunter's Bolas' reach.
 - On phones, still to see: the Trophy Hall's gate in its trench at night, the trophies on their pegs, the Recurve's mark over enemies at range, and the Mantle's hiding.
