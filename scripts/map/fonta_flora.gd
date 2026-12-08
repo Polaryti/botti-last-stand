@@ -445,6 +445,8 @@ static func herb_cell(b: MapBuilder) -> LowPoly:
 static func flush(b: MapBuilder) -> void:
 	var meshes: Array[Mesh] = []
 	var reach: float = [55.0, 78.0, 130.0][b.quality]
+	if b.look == "selvaria":
+		reach = SelvaFlora.HERB_SIGHT[b.quality] # (a forest floor, under trees and in its haze)
 	if b.sight > 1.0: # The title-screen flyover needs its wider planting range.
 		reach = [70.0, 95.0, 130.0][b.quality]
 	if _replay_herbs.is_empty():
@@ -534,6 +536,7 @@ static func forget_planting() -> void:
 	_memo.clear()
 	_recording = null
 	_replay_herbs = []
+	SelvaFlora.forget_planting()
 
 
 # --- The field: the whole island planted ---------------------------------------------------------

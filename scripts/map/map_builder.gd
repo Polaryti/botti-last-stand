@@ -206,7 +206,17 @@ func flush() -> void:
 		# "flora:<kind>" are Fontanova's, drawn by code and moving in the wind (FontaFlora), and
 		# "selva:<kind>" Selvaria's forest (SelvaFlora).
 		var tree_mesh: Mesh = MesenllaBuilder.tree_mesh(source.substr(5)) if source.begins_with("proc:") else FontaFlora.tree_mesh(source.substr(6)) if source.begins_with("flora:") else SelvaFlora.tree_mesh(source.substr(6)) if source.begins_with("selva:") else Models.merged(source)
-		w.add_child(Models.scatter(tree_mesh, list))
+		var near := Models.scatter(tree_mesh, list)
+		w.add_child(near)
+		if source.begins_with("selva:") and not is_preview:
+			# Selvaria's forest: the square's trees in full near by, and their far version beyond.
+			var switch: float = SelvaFlora.TREE_NEAR[quality]
+			near.visibility_range_end = switch
+			near.visibility_range_end_margin = 4.0
+			var far := Models.scatter(SelvaFlora.tree_mesh(source.substr(6), true), list)
+			far.visibility_range_begin = switch
+			far.visibility_range_begin_margin = 4.0
+			w.add_child(far)
 	_trees.clear()
 	for key: Vector2i in _cells:
 		(_cells[key] as LowPoly).base = Transform3D.IDENTITY

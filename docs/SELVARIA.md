@@ -322,7 +322,12 @@ The birds are wood pigeons (step 8e): pale undersides and white wing bars agains
 - **Bots and rings, on every map (LL-042):** no ring had ever struck a bot (its `Player` was never among the strike's targets). Now rings strike the host's bots, and bots step out of a ring about to land on them (`BotPlayer._out_of_ring`, into its eye when nearer), still fighting as they go. On Selvaria the hunt now ticks bots too: they hide in thickets, mend at the lodge, hang trophies, are revealed by Venadora's call, trampled by the Hunted, ticked and cut down. Fontanova's altar blessing and bloom poison reach bots too.
 - Still for step 9: breaking a Beater line on purpose (they fight it as any enemy), bracing or throwing the bolas on purpose; load time and frame rate on phones; tuning.
 
-The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
+**Step 9b, performance: done (8 Dec 2026).** Measured with a probe from the player's eye (20 views: the start, three lodges and the Heart Oak, four ways each, at night; Mesa llvmpipe, 1280 × 720, so counts compare and timings only relatively):
+- **Far trees** (`SelvaFlora.TREE_NEAR`, `tree_mesh(key, far)`): each tree shape has a far version with about a quarter of its triangles (every other clump of leaves, 25% larger and plainer, from the same random draws so the crown keeps its shape; no root flares, small limbs or birch marks). Each 40 m square draws its trees in full near by and the far copy beyond (visibility ranges measured to the square's middle, 4 m margins), so draw calls do not change. Renders by night and dawn side by side with all trees in full: hard to tell apart.
+- **The forest floor's reach** (`SelvaFlora.HERB_SIGHT`, 40 / 55 / 72 m by quality, Fontanova's is 55 / 78 / 130): under the trees and in the haze the far floor hardly shows.
+- **Kept between worlds** (`SelvaFlora.plant_island`, as `FontaFlora`): the first world keeps its cliff faces, merged floor and grass; later worlds place them again, and thickets leave out plants the kept floor already has (planted after all if the land turns out to have changed).
+- Medium quality: triangles from 541k average / 981k worst to 340k / 492k (Fontanova 283k / 511k), draw calls 264 / 467 to 257 / 457. Low: 225k / 346k (Fontanova 217k / 406k). High: 653k / 869k (Fontanova 493k / 858k). A world after the first builds in 1.3 s instead of 4.3 s (Fontanova 1.3 s); the first is still about 5 s at medium.
+- Still to do on phones: Mario's frame rate and load time on his devices.
 
 ## Build order on `dev`
 

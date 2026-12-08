@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria step 9b: performance. Far trees past `SelvaFlora.TREE_NEAR`, a shorter reach for the forest floor (`HERB_SIGHT`), and the planting kept between worlds like Fontanova's. Medium quality: 340k triangles on average from the player's eye (was 541k), 492k worst (was 981k); a world after the first builds in 1.3 s (was 4.3 s).
 - Selvaria step 9a: bots on Selvaria (`SelvaBot`): leave the White Hart and a calm sow's family be, cut down snared and ticked friends first, carry trophies to the gate, wait and mend at the lit lodge, chase Venadora's flight, brace the Boar Spear against a charge. Found and fixed (LL-042): a bot's `Player` was never in `world.players`, so no ring had ever struck a bot on any map, and Selvaria's hunt, hall, horn call, stampede and Fontanova's altar and blooms skipped bots. Rings now strike the host's bots, and bots step out of rings (`BotPlayer._out_of_ring`).
 - Selvaria step 8e (step 8 complete): wood pigeons rise ahead of a stampede (`BirdRig` "woodpigeon"), the near sea stacks are Selvaria's own dark mossy rock (`MapSelva` "sea_stack"), and the Hermit has a cave mouth in his crag (`MapSelva` "cave_mouth").
 - Selvaria step 8d: the falls (white water, foam, spray and a looping roar) and the Ruined Tower (broken top, ivy, fallen stones).
@@ -34,7 +35,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next feature step: Selvaria step 9b, performance: load time and frame rate on phones (the forest is not cached like Fontanova's; measure draw calls and triangles from the player's eye against Mesenlla's, `docs/MOBILE_REVIEW.md`). Then 9c, tuning the roamers' weights and counts with the night.
+Next feature step: Selvaria step 9c, tuning: the roamers' weights and counts with the night, the hunt's numbers against a solo and a four-player night (a simulated night with bots, `tests/sim.gd`). Then Mario's phone checks before Selvaria can go to a release.
 
 Selvaria is now offered on dev builds, so Mario can play it on the Dev app once CI builds it.
 
@@ -45,7 +46,7 @@ Selvaria is now offered on dev builds, so Mario can play it on the Dev app once 
 ## Warnings
 
 - Bots now take ring attacks on every map (LL-042) and step out of them; before, they were immune. Bots may fall more often in god fights (Mists, Mesenlla, Port Vael, Fontanova, Thalys): Mario to judge on phones whether that feels right or bots need more care.
-- Selvaria is offered but not finished: its load time on phones is unmeasured (its forest is not cached like Fontanova's), and its numbers are untuned (step 9b, 9c).
+- Selvaria is offered but not finished: its numbers are untuned (step 9c), and its frame rate and load time are measured only in software (step 9b): Mario to check on phones, at Auto quality.
 - Selvaria's music has not been heard by anyone yet (DEC-017): Mario to listen to the three stems on a phone, night, hunted (the horn and the gallop) and dawn.
 - On phones, still to see: the wood pigeons over a stampede's lane, the sea stacks from the shore, and the Hermit's cave from his trail.
 - On phones, still to see: the Heart Oak's hollow glow and the lit lodge's fire at night, and whether the forest's new ground colours read well on a phone screen.

@@ -68,6 +68,8 @@ its five empty village viewpoints at high quality, and 351 draw calls / 138,358 
 23-enemy crowd. These are post-change measurements on Mesa llvmpipe, not Android/iOS timings
 or a controlled before/after frame-time comparison.
 
+Selvaria (8 Dec 2026, Mesa llvmpipe, 20 night views from the player's eye): its trees switch to a far version (about a quarter of the triangles) past `SelvaFlora.TREE_NEAR`, its forest floor stops at `SelvaFlora.HERB_SIGHT`, and its planting is kept between worlds like Fontanova's. Medium quality measures 340k triangles on average and 492k at worst with 257 / 457 draw calls (Fontanova 283k / 511k). Low quality measures 225k / 346k and High 653k / 869k. A world after the first builds in 1.3 s. These are software figures, not phone timings.
+
 At a count of 96 enemies with eight spacing queries per simulated physics tick, the former full
 scan took 0.259 ms per tick and the current search took 0.162 ms. With 144 enemies and twelve
 queries, the same test measured 0.604 ms and 0.264 ms. Both totals include index rebuilds and

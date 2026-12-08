@@ -6,9 +6,16 @@ class_name SelvaFlora
 ## moves in the wind with Fontanova's flora material (FontaFlora), and the small plants share its merged
 ## cells (FontaFlora.herb_cell), so the forest adds no draw calls of its own beyond its trees.
 ## Trees are drawn once each, in a few shapes, and scattered (MapBuilder.tree with "selva:<kind>").
+## Each shape has a far version too, about a quarter of its triangles: fewer, larger clumps of leaves
+## on the same crown and a plainer trunk. MapBuilder.flush draws a square's trees near and its far
+## copy beyond TREE_NEAR (measured to the square's middle), so the forest costs a phone what it can see.
 
 const NOMINAL := {"oak": 10.5, "beech": 15.0, "birch": 10.0}
 const VARIANTS := 3
+const TREE_NEAR := [50.0, 65.0, 75.0] # by quality: within this of a square's middle its trees are drawn in full
+const FAR_SIDES := 5
+const FAR_GROW := 1.25 # the far tree's clumps are this much larger, to fill the crown with fewer
+const HERB_SIGHT := [40.0, 55.0, 72.0] # by quality: how far the forest floor's plants are drawn
 
 const OAK_BARK := Color(0.22, 0.19, 0.15)
 const OAK_LEAF := Color(0.15, 0.26, 0.11)
@@ -33,6 +40,8 @@ const BLUEBELL := Color(0.36, 0.38, 0.85)
 const STEM := Color(0.25, 0.37, 0.16)
 
 static var _meshes := {}
+static var _scratch := LowPoly.new() # (where a far tree's left-out clumps go, so it draws as the near one does)
+static var _far_rng := RandomNumberGenerator.new()
 
 
 # --- Trees ---------------------------------------------------------------------------------------
@@ -53,31 +62,46 @@ static func girth(path: String) -> float:
 	return 0.35
 
 
-static func tree_mesh(key: String) -> Mesh:
-	if _meshes.has(key):
-		return _meshes[key]
+static func tree_mesh(key: String, far := false) -> Mesh:
+	var kept := key + ("|far" if far else "")
+	if _meshes.has(kept):
+		return _meshes[kept]
 	var kind := key.get_slice(".", 0)
 	var l := LowPoly.new()
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(key) ^ 9157
+	_far_rng.seed = hash(key) ^ 2711
 	match kind:
-		"oak": _oak(l, r)
-		"beech": _beech(l, r)
-		"birch": _birch(l, r)
+		"oak": _oak(l, r, far)
+		"beech": _beech(l, r, far)
+		"birch": _birch(l, r, far)
+	_scratch = LowPoly.new()
 	var m := l.commit()
 	if m.get_surface_count() > 0:
 		m.surface_set_material(0, FontaFlora.tree_material())
-	_meshes[key] = m
+	_meshes[kept] = m
 	return m
+
+
+## A clump of leaves. The far tree keeps only some (`keep`), larger and plainer; it still draws every
+## other one aside, so it takes the same numbers from `r` and its crown has the near tree's shape.
+static func _clump(l: LowPoly, at: Vector3, radius: float, squash: float, col: Color, r: RandomNumberGenerator, sides: int, far: bool, keep: bool) -> void:
+	if not far:
+		FontaFlora.clump(l, at, radius, squash, col, r, sides)
+		return
+	FontaFlora.clump(_scratch, at, radius, squash, col, r, sides)
+	if keep:
+		FontaFlora.clump(l, at, radius * FAR_GROW, squash, col, _far_rng, FAR_SIDES)
 
 
 ## The oak: a short massive trunk, flared at the foot, that splits low into crooked limbs reaching
 ## out more than up, and a broad, lumpy crown of dark leaves.
-static func _oak(l: LowPoly, r: RandomNumberGenerator) -> void:
-	FontaFlora.limb(l, [Vector3(0, -0.9, 0), Vector3(0.1, 1.5, 0.05), Vector3(-0.05, 3.0, 0.1)] as Array[Vector3], 0.62, 0.45, OAK_BARK, 8)
+static func _oak(l: LowPoly, r: RandomNumberGenerator, far := false) -> void:
+	FontaFlora.limb(l, [Vector3(0, -0.9, 0), Vector3(0.1, 1.5, 0.05), Vector3(-0.05, 3.0, 0.1)] as Array[Vector3], 0.62, 0.45, OAK_BARK, 5 if far else 8)
 	for k in 4:
 		var a := TAU * k / 4.0 + r.randf_range(-0.3, 0.3)
-		l.prism(Vector3(0, 0.6, 0), Vector3(cos(a) * 1.0, -0.3, sin(a) * 1.0), 0.3, 0.08, 5, OAK_BARK.darkened(0.08))
+		if not far:
+			l.prism(Vector3(0, 0.6, 0), Vector3(cos(a) * 1.0, -0.3, sin(a) * 1.0), 0.3, 0.08, 5, OAK_BARK.darkened(0.08))
 	var limbs := 5
 	var turn := r.randf() * TAU
 	for k in limbs:
@@ -86,63 +110,67 @@ static func _oak(l: LowPoly, r: RandomNumberGenerator) -> void:
 		var kink := Vector3(-out.z, 0, out.x) * r.randf_range(-0.6, 0.6)
 		var mid := out * 1.9 + kink + Vector3.UP * r.randf_range(4.0, 4.6)
 		var end := out * r.randf_range(3.4, 4.1) - kink * 0.5 + Vector3.UP * r.randf_range(5.4, 6.4)
-		FontaFlora.limb(l, [Vector3(0, 2.8, 0), mid, end] as Array[Vector3], 0.27, 0.09, OAK_BARK, 6)
+		FontaFlora.limb(l, [Vector3(0, 2.8, 0), mid, end] as Array[Vector3], 0.27, 0.09, OAK_BARK, 4 if far else 6)
 		# Leaves along the limb as well as at its end, so no bare stick shows under the crown.
-		FontaFlora.clump(l, mid + Vector3(0, 0.6, 0), r.randf_range(1.4, 1.8), 0.7, OAK_LEAF, r, 8)
+		_clump(l, mid + Vector3(0, 0.6, 0), r.randf_range(1.4, 1.8), 0.7, OAK_LEAF, r, 8, far, false)
 		for q in 3:
 			var at := end + Vector3(r.randf_range(-1.1, 1.1), r.randf_range(0.2, 1.3), r.randf_range(-1.1, 1.1))
-			FontaFlora.clump(l, at, r.randf_range(1.6, 2.2), 0.72, OAK_LEAF_LIGHT if q == 0 else OAK_LEAF, r, 8)
-	FontaFlora.clump(l, Vector3(0, 4.4, 0), 1.9, 0.75, OAK_LEAF.darkened(0.12), r, 8)
+			_clump(l, at, r.randf_range(1.6, 2.2), 0.72, OAK_LEAF_LIGHT if q == 0 else OAK_LEAF, r, 8, far, q == 0)
+	_clump(l, Vector3(0, 4.4, 0), 1.9, 0.75, OAK_LEAF.darkened(0.12), r, 8, far, true)
 	for q in 4:
 		var at := Vector3(r.randf_range(-1.6, 1.6), r.randf_range(7.0, 8.4), r.randf_range(-1.6, 1.6))
-		FontaFlora.clump(l, at, r.randf_range(1.9, 2.4), 0.68, OAK_LEAF_LIGHT if q % 2 == 0 else OAK_LEAF, r, 8)
+		_clump(l, at, r.randf_range(1.9, 2.4), 0.68, OAK_LEAF_LIGHT if q % 2 == 0 else OAK_LEAF, r, 8, far, q % 2 == 0)
 
 
 ## The beech: a smooth grey column rising clear for half its height, limbs sweeping up from it, and a
 ## tall dome of fresh leaves in tiers, with low sprays held out flat.
-static func _beech(l: LowPoly, r: RandomNumberGenerator) -> void:
-	FontaFlora.limb(l, [Vector3(0, -0.9, 0), Vector3(0.02, 4.0, 0), Vector3(0.06, 7.6, 0.03)] as Array[Vector3], 0.46, 0.3, BEECH_BARK, 8)
+static func _beech(l: LowPoly, r: RandomNumberGenerator, far := false) -> void:
+	FontaFlora.limb(l, [Vector3(0, -0.9, 0), Vector3(0.02, 4.0, 0), Vector3(0.06, 7.6, 0.03)] as Array[Vector3], 0.46, 0.3, BEECH_BARK, 5 if far else 8)
 	for k in 4:
 		var a := TAU * k / 4.0 + 0.4 + r.randf_range(-0.2, 0.2)
-		l.prism(Vector3(0, 0.4, 0), Vector3(cos(a) * 0.8, -0.3, sin(a) * 0.8), 0.24, 0.08, 5, BEECH_BARK.darkened(0.1))
+		if not far:
+			l.prism(Vector3(0, 0.4, 0), Vector3(cos(a) * 0.8, -0.3, sin(a) * 0.8), 0.24, 0.08, 5, BEECH_BARK.darkened(0.1))
 	var turn := r.randf() * TAU
 	for k in 5:
 		var a := turn + TAU * k / 5.0 + r.randf_range(-0.2, 0.2)
 		var out := Vector3(cos(a), 0, sin(a))
 		var end := out * r.randf_range(2.2, 2.8) + Vector3.UP * r.randf_range(10.0, 11.0)
-		FontaFlora.limb(l, [Vector3(0, 6.5, 0), out * 1.1 + Vector3.UP * 8.4, end] as Array[Vector3], 0.2, 0.07, BEECH_BARK, 6)
+		if not far:
+			FontaFlora.limb(l, [Vector3(0, 6.5, 0), out * 1.1 + Vector3.UP * 8.4, end] as Array[Vector3], 0.2, 0.07, BEECH_BARK, 6)
 	# A dome: clumps scattered over a half-ellipsoid, lighter towards the top.
 	for k in 16:
 		var a := turn + TAU * k / 16.0 * 2.0 + r.randf_range(-0.3, 0.3)
 		var up := clampf(float(k) / 15.0 + r.randf_range(-0.1, 0.1), 0.0, 1.0)
 		var reach := 3.3 * sqrt(1.0 - up * up * 0.85)
 		var at := Vector3(cos(a) * reach, 8.6 + up * 5.0, sin(a) * reach)
-		FontaFlora.clump(l, at, r.randf_range(1.5, 1.95), 0.72, BEECH_LEAF.lerp(BEECH_LEAF_LIGHT, up), r, 8)
+		_clump(l, at, r.randf_range(1.5, 1.95), 0.72, BEECH_LEAF.lerp(BEECH_LEAF_LIGHT, up), r, 8, far, k % 2 == 0)
 	# Low sprays held out flat from the trunk, as beeches carry them in their own shade.
 	for k in 3:
 		var a := turn + 1.1 + TAU * k / 3.0
 		var out := Vector3(cos(a), 0, sin(a))
-		FontaFlora.limb(l, [Vector3(0, 5.0 + k * 0.5, 0), out * 2.6 + Vector3.UP * (5.6 + k * 0.5)] as Array[Vector3], 0.09, 0.04, BEECH_BARK, 5)
-		FontaFlora.clump(l, out * 2.9 + Vector3.UP * (5.8 + k * 0.5), 1.3, 0.32, BEECH_LEAF, r, 7)
+		if not far:
+			FontaFlora.limb(l, [Vector3(0, 5.0 + k * 0.5, 0), out * 2.6 + Vector3.UP * (5.6 + k * 0.5)] as Array[Vector3], 0.09, 0.04, BEECH_BARK, 5)
+		_clump(l, out * 2.9 + Vector3.UP * (5.8 + k * 0.5), 1.3, 0.32, BEECH_LEAF, r, 7, far, k == 0)
 
 
 ## The birch: a slender white stem marked with black, and a light, narrow crown of small yellow-green
 ## clumps all the way up.
-static func _birch(l: LowPoly, r: RandomNumberGenerator) -> void:
+static func _birch(l: LowPoly, r: RandomNumberGenerator, far := false) -> void:
 	var lean := Vector3(r.randf_range(-0.25, 0.25), 0, r.randf_range(-0.25, 0.25))
-	FontaFlora.limb(l, [Vector3(0, -0.9, 0), Vector3(0.08, 4.0, 0.03) + lean * 0.4, Vector3(0, 8.6, 0.05) + lean] as Array[Vector3], 0.19, 0.08, BIRCH_BARK, 7)
+	FontaFlora.limb(l, [Vector3(0, -0.9, 0), Vector3(0.08, 4.0, 0.03) + lean * 0.4, Vector3(0, 8.6, 0.05) + lean] as Array[Vector3], 0.19, 0.08, BIRCH_BARK, 4 if far else 7)
 	for k in 9:
 		var y := 0.4 + k * 0.75 + r.randf_range(0.0, 0.3)
 		var a := r.randf() * TAU
 		var radius := lerpf(0.19, 0.1, y / 8.0) + 0.01
 		var at := Vector3(cos(a) * radius, y, sin(a) * radius) + lean * (y / 8.6)
-		l.box(at, Vector3(0.06, 0.05, 0.06), BIRCH_MARK, Vector3(0, rad_to_deg(-a), 0))
+		if not far: # (its black marks are too small to see from afar)
+			l.box(at, Vector3(0.06, 0.05, 0.06), BIRCH_MARK, Vector3(0, rad_to_deg(-a), 0))
 	for k in 11:
 		var y := r.randf_range(4.2, 9.4)
 		var a := r.randf() * TAU
 		var reach := lerpf(1.3, 0.5, (y - 4.2) / 5.2)
 		var at := Vector3(cos(a) * reach, y, sin(a) * reach) + lean * (y / 8.6)
-		FontaFlora.clump(l, at, r.randf_range(0.8, 1.15), 0.7, BIRCH_LEAF_LIGHT if k % 3 == 0 else BIRCH_LEAF, r, 7)
+		_clump(l, at, r.randf_range(0.8, 1.15), 0.7, BIRCH_LEAF_LIGHT if k % 3 == 0 else BIRCH_LEAF, r, 7, far, k % 2 == 0)
 
 
 ## The Heart Oak: Venadora's tree in the central glade, an oak many times the size of the rest, on a
@@ -361,6 +389,13 @@ static func _bluebell(l: LowPoly, at: Vector3, r: RandomNumberGenerator) -> void
 ## A thicket (MapSelva "thicket"): fern, bramble and hazel packed close, waist to head high, the hazel
 ## in its heart and bramble round the edge.
 static func thicket(b: MapBuilder, size: float) -> void:
+	if not b.is_preview and _planted.has(_land_key(b)):
+		_deferred.append([b.xf, size]) # (its plants are in the kept planting; see plant_island)
+		return
+	_thicket_plants(b, size)
+
+
+static func _thicket_plants(b: MapBuilder, size: float) -> void:
 	var r := b.seeded()
 	var l := FontaFlora.herb_cell(b)
 	var half := size * 0.5
@@ -414,8 +449,52 @@ static func zone_at(x: float, z: float) -> Dictionary:
 	return best
 
 
+# --- Kept between worlds -------------------------------------------------------------------------
+# As Fontanova's (FontaFlora "Kept between worlds"): the first world that plants the island keeps its
+# cliff faces, its merged floor (herbs and the thickets in it) and its grass, and every later world with
+# the same land and quality places those again; only the trees are worked out each time. The thickets,
+# which come before the flora piece, leave their plants out when a kept planting is expected
+# (_deferred), and are planted after all if it turns out the land has changed.
+static var _planted := {} # "terrain id|quality" -> the key FontaFlora keeps this island's planting under
+static var _deferred: Array = [] # [Transform3D, size] of each thicket left unplanted this build
+
+
+static func _land_key(b: MapBuilder) -> String:
+	return "%d|%d" % [b.terrain.get_instance_id(), b.quality]
+
+
+## Forgets what was kept (FontaFlora.forget_planting).
+static func forget_planting() -> void:
+	_planted.clear()
+	_deferred.clear()
+
+
 static func plant_island(b: MapBuilder, radius: float) -> void:
+	var key := FontaFlora.memo_key(b, radius) + "|selva"
+	var deferred := _deferred
+	_deferred = []
+	if FontaFlora._memo.has(key):
+		var kept: Dictionary = FontaFlora._memo[key]
+		for m: Mesh in kept["cliffs"]:
+			FontaFlora._place_mesh(b, m)
+		_plant(b, radius, kept)
+		return
+	var keep := b.xf
+	for d: Array in deferred: # (a kept planting was expected, but this land is new to it)
+		b.stand_at(d[0])
+		_thicket_plants(b, d[1])
+	b.stand_at(keep)
+	FontaFlora._recording = {"cliffs": [], "terraces": [], "carpet": [], "herbs": []}
 	FontaBuilder.cliff_faces(b, radius, true)
+	var made: Dictionary = FontaFlora._recording
+	_plant(b, radius)
+	FontaFlora._memo[key] = made
+	_planted[_land_key(b)] = key
+
+
+## The trees, then the forest floor in drifts and the grass; or, with a kept planting, the trees and
+## what was kept.
+static func _plant(b: MapBuilder, radius: float, kept := {}) -> void:
 	var t := b.terrain
 	var keep := b.xf
 	var grove_noise := FastNoiseLite.new()
@@ -453,6 +532,12 @@ static func plant_island(b: MapBuilder, radius: float) -> void:
 			if not b._plant_allowed(b.xf.origin, 2.0) or b.tree_clearings.any(func(c: Vector3) -> bool: return Vector2(x - c.x, z - c.y).length() < c.z):
 				continue
 			tree(b, kind, float(NOMINAL[kind]) * lerpf(0.75, 1.2, size_roll))
+	if not kept.is_empty():
+		FontaFlora._replay_herbs.assign(kept["herbs"])
+		for patch: Array in kept["carpet"]:
+			FontaFlora._carpet_patch(b, patch[0], patch[1])
+		b.stand_at(keep)
+		return
 	# The forest floor, in drifts.
 	steps = int(radius * 2.0 / HERB_CELL)
 	for j in steps:

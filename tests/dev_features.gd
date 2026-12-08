@@ -43,6 +43,7 @@ func _ready() -> void:
 	await _port_vael()
 	await _fontanova()
 	await _selvaria()
+	await _selva_kept()
 	await _drowned_court()
 	await _coastal_campaign()
 	await _feedback_and_numbers()
@@ -3159,6 +3160,59 @@ func _selva_hunt(isle: World) -> void:
 	await _trophy_hall(isle)
 	await _selva_weapons(isle)
 	await _selva_bots(isle)
+
+
+## Selvaria's planting is kept between worlds, as Fontanova's is (step 9b): a second world places the
+## first's floor and faces again, and thickets left for a kept planting that turns out not to fit (the
+## land changed) are planted after all. Its trees have a far version, drawn past SelvaFlora.TREE_NEAR.
+func _selva_kept() -> void:
+	var was_map := Game.night_map
+	var was_mode := Game.mode
+	Game.night_map = "selvaria"
+	Game.mode = Game.Mode.NIGHT
+	var built := func() -> Dictionary:
+		var space := SubViewport.new()
+		space.own_world_3d = true
+		add_child(space)
+		var isle := World.new()
+		space.add_child(isle)
+		var t0 := Time.get_ticks_msec()
+		isle.setup(Game.Mode.NIGHT)
+		var ms := Time.get_ticks_msec() - t0
+		var floor_verts := 0
+		var near := 0
+		var far := 0
+		var near_tris := 0
+		var far_tris := 0
+		for n: Node in isle.get_children():
+			if n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_end, float(SelvaFlora.HERB_SIGHT[Game.quality])):
+				floor_verts += (n as MeshInstance3D).mesh.surface_get_array_len(0)
+			elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).visibility_range_begin > 0.0:
+				far += (n as MultiMeshInstance3D).multimesh.instance_count
+				far_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
+			elif n is MultiMeshInstance3D and is_equal_approx((n as MultiMeshInstance3D).visibility_range_end, float(SelvaFlora.TREE_NEAR[Game.quality])):
+				near += (n as MultiMeshInstance3D).multimesh.instance_count
+				near_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
+		var out := {"ms": ms, "floor": floor_verts, "near": near, "far": far, "near_tris": near_tris, "far_tris": far_tris, "thickets": isle.thickets.size()}
+		space.queue_free()
+		return out
+	FontaFlora.forget_planting()
+	var first: Dictionary = built.call()
+	await frames(2)
+	var second: Dictionary = built.call()
+	await frames(2)
+	check(first["floor"] > 0 and second["floor"] == first["floor"] and second["thickets"] == first["thickets"],
+		"a second world places the first's forest floor again, thickets and all (%d vertices)" % first["floor"])
+	check(int(second["ms"]) * 2 < int(first["ms"]), "and builds in well under half the time (%d ms, the first %d ms)" % [second["ms"], first["ms"]])
+	check(first["near"] > 100 and first["far"] == first["near"] and second["near"] == first["near"] and float(first["far_tris"]) < float(first["near_tris"]) * 0.35,
+		"each tree has a far version, drawn past %.0f m, with %.0f%% of its triangles" % [SelvaFlora.TREE_NEAR[Game.quality], 100.0 * float(first["far_tris"]) / maxf(1.0, float(first["near_tris"]))])
+	# A kept planting expected, but not there (the land changed): the thickets left for it are planted.
+	FontaFlora._memo.clear()
+	var third: Dictionary = built.call()
+	await frames(2)
+	check(third["floor"] == first["floor"], "when the kept planting turns out not to fit, the thickets left for it are planted after all")
+	Game.night_map = was_map
+	Game.mode = was_mode
 
 
 ## Bots on Selvaria (step 9, SelvaBot): they leave the White Hart and a calm sow's family be, cut a
