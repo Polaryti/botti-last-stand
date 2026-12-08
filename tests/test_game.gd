@@ -2624,6 +2624,10 @@ func test_version_11() -> void:
 	ok(Net.host_game() == OK, "a game starts")
 	m.show_lobby()
 	await frames(2)
+	var flows: Array = m.ui_layer.find_children("*", "HFlowContainer", true, false)
+	var places := flows.filter(func(f: HFlowContainer) -> bool: return f.get_children().any(func(b: Node) -> bool: return b is Button and (b as Button).text == "Selvaria"))
+	ok(places.size() == 1 and (places[0] as Control).get_global_rect().end.x <= m.get_viewport().get_visible_rect().size.x + 1.0,
+		"the room's places wrap onto more lines and stay on the screen")
 	var left_at := Time.get_ticks_msec()
 	m._leave_lobby()
 	ok(Time.get_ticks_msec() - left_at < 300, "Leave is immediate (%d ms)" % (Time.get_ticks_msec() - left_at))

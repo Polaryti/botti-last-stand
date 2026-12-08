@@ -262,11 +262,11 @@ func _physics_process(delta: float) -> void:
 	if _fallen_tell > 0.0:
 		_fallen_tell -= delta
 		if _fallen_tell <= 0.0:
-			world.director.local_banner("The Master of the Horn has fallen: the lodges stay lit until each next horn, and the herd runs less often.", 5.0)
+			world.director.local_banner("The Master of the Horn is dead\nLodges stay lit, fewer stampedes", 5.0)
 	if dark_early(now) and _dark_told != horn:
 		_dark_told = horn
 		var gone := lodge(lodge_at(now))
-		world.director.local_banner("The Master of the Horn blows: the %s has gone dark early. Nowhere is safe until the next horn." % gone.get("name", "lodge"), 4.5)
+		world.director.local_banner("The Master's horn: %s went dark\nNo safe lodge until the next horn" % gone.get("name", "lodge"), 4.5)
 		Sfx.play("master_horn", 0.0, 0.7)
 	var next_at := (horn + 1) * HORN_EVERY
 	if now >= next_at - HORN_WARN and _warned != horn:
@@ -326,13 +326,13 @@ func _sound_horn(first: bool) -> void:
 	if s.is_empty():
 		return
 	if first:
-		world.director.local_banner("Venadora hunts tonight. Find the lit lodge: the %s." % s["name"], 5.0)
+		world.director.local_banner("Venadora hunts tonight\nRest at the lit lodge: %s" % s["name"], 5.0)
 		return
 	Sfx.play("trapper_horn", 2.0, 0.8)
 	if _deciding() and master_alive and world.director:
 		world.director.raise_stampede() # (his hunt brings the herd with every horn)
 	var dark := lodge(LODGE_ORDER[(_horn - 1) % LODGE_ORDER.size()])
-	world.director.local_banner("Venadora's horn! The %s has gone dark. Run for the %s." % [dark.get("name", "lodge"), s["name"]], 4.0)
+	world.director.local_banner("The %s went dark\nThe lit lodge is now %s" % [dark.get("name", "lodge"), s["name"]], 4.0)
 
 
 # --- The quarry ----------------------------------------------------------------------------------
@@ -371,9 +371,9 @@ func _tell_quarry() -> void:
 	for p: Target in world.players:
 		var id := world.peer_of(p)
 		if id == quarry:
-			world.director.show_banner("The hunt has chosen you. Enemies come for you first and see you from further away.", 4.0, id)
+			world.director.show_banner("You are the quarry\nEnemies hunt you first, from further away", 4.0, id)
 		else:
-			world.director.show_banner("The hunt has chosen %s as its quarry." % name_of, 4.0, id)
+			world.director.show_banner("%s is the quarry" % name_of, 4.0, id)
 
 
 ## A phone following the host: who the quarry is.

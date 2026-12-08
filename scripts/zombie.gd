@@ -1538,6 +1538,18 @@ func _in_beast_form() -> bool:
 	return _current_anim in ["m_beast", "m_swipe"] or (mesenlla_mind != null and mesenlla_mind.form == "beast")
 
 
+## A creature's own voice is heard once in a while from a crowd of its kind, not from each of them in
+## turn: the same voice is not raised again anywhere within VOICE_GAP (World.voiced).
+const VOICE_GAP := 2.5
+
+func _say(sound: String, volume_db: float) -> void:
+	if _voice() != "" and sound == _voice():
+		if world.now - float(world.voiced.get(sound, -INF)) < VOICE_GAP:
+			return
+		world.voiced[sound] = world.now
+	world.sfx_at(sound, position, volume_db)
+
+
 func _voice() -> String:
 	if type_id == "shapeshifter":
 		return "beast_growl" if _in_beast_form() else "stag_call"
@@ -2402,7 +2414,7 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		if world.now - _alerted_at > 4.0:
 			_alerted_at = world.now
 			world.call_horde(self, target.global_position, 15.0)
-			world.sfx_at(_alert_sound(), position, -6.0)
+			_say(_alert_sound(), -6.0)
 	match type_id:
 		"beast":
 			# A beast tracks by scent: hiding only delays it.
@@ -2817,7 +2829,7 @@ func _physics_process(delta: float) -> void:
 	_groan_cd -= delta
 	if _groan_cd <= 0.0:
 		_groan_cd = randf_range(5.0, 12.0)
-		world.sfx_at(_idle_sound(), position, -14.0)
+		_say(_idle_sound(), -14.0)
 
 	var storm := world.storm_at(position)
 	if storm and not def.get("mist_boss", false) and not mist_mind:
@@ -3394,7 +3406,7 @@ func _desired_speed() -> float:
 	if _hold or _attack_left > 0.0 or _hurt_stun > 0.0 or root_left > 0.0:
 		return 0.0
 	var mult := 0.5 if _slow > 0.0 else 1.0
-	if not flies and world.terrain.in_water(position.x, position.z):
+	if not flies and (world.terrain.in_water(position.x, position.z) or position.y < world.terrain.water_top(position.x, position.z) - Player.WADE_DEPTH):
 		mult *= Player.WADE_SPEED
 	if bleed_left > 0.0:
 		mult *= Player.BLEED_SPEED

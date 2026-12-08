@@ -21,6 +21,7 @@ const STEEP := 0.86 # height per metre: steeper than about 40 degrees cannot be 
 const BANK := 5.0
 const WADE := 0.6 # how deep the water can be before it stops you
 const CURRENT := 1.7 # metres a second the river carries you
+const STREAM_CURRENT := 0.6 # and Selvaria's stream
 
 var islands: Array[Vector4] = [] # x, z, radius and height. With any at all, the rest of the map is empty sky.
 var _island_wobble: Array[float] = []
@@ -51,6 +52,7 @@ const SEA_Y := -3.6
 const SEA_DEEP := -2.2 # past the flats and deeper than this: the open sea, which no one walks into
 var _pools: Array[Vector3] = []
 var _streams: Array = []
+var _pool_tops: Array[Vector3] = [] # (water height, reach) of each of _pools
 ## An island (Fontanova), or empty: land out to a wobbling shore "r" metres from the middle, then a
 ## shelf going down into the open sea, which stays deep (ISLE_FLOOR) out to the horizon. Low land
 ## meets the sea in long beaches; high land drops into it as cliffs. Wading in is allowed, but out
@@ -473,12 +475,51 @@ func river_distance(x: float, z: float) -> float:
 
 ## Standing in the river, shallows and ford included. A bridge is well above this.
 ## A pool on an island, with its streams: nothing to do with crossing, but nothing should lie in one.
-func add_pool(at: Vector2, radius: float) -> void:
+## `top` is its water's height, where it has one to wade in (water_top); `reach` how far from its middle
+## the water goes.
+func add_pool(at: Vector2, radius: float, top := -INF, reach := 0.0) -> void:
 	_pools.append(Vector3(at.x, at.y, radius))
+	_pool_tops.append(Vector3(top, maxf(reach, radius), 0.0))
 
 
-func add_stream(from: Vector2, to: Vector2, half_width: float) -> void:
-	_streams.append([from, to, half_width])
+## `top_from` and `top_to` are its water's height at each end, where it has one to wade in; with
+## `flows`, it carries you from `from` towards `to` (water_flow). (An island pool's outflows run over
+## the land's edge, so they do not.)
+func add_stream(from: Vector2, to: Vector2, half_width: float, top_from := -INF, top_to := -INF, flows := false) -> void:
+	_streams.append([from, to, half_width, top_from, top_to, flows])
+
+
+## The height of the water of a pool or stream at this point, or -INF where there is none (the Village's
+## river is in_water). Someone whose feet are under it is wading (Player.WADE_SPEED).
+func water_top(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	for i in _pools.size():
+		var top: Vector3 = _pool_tops[i]
+		if top.x > -INF and p.distance_to(Vector2(_pools[i].x, _pools[i].y)) < top.y:
+			return top.x
+	for st: Array in _streams:
+		if float(st[3]) == -INF:
+			continue
+		var a: Vector2 = st[0]
+		var ab: Vector2 = st[1] - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if (a + ab * t).distance_to(p) < float(st[2]):
+			return lerpf(float(st[3]), float(st[4]), t)
+	return -INF
+
+
+## Which way a stream carries you here, or nothing (still water, or none).
+func water_flow(x: float, z: float) -> Vector2:
+	var p := Vector2(x, z)
+	for st: Array in _streams:
+		if float(st[3]) == -INF:
+			continue
+		var a: Vector2 = st[0]
+		var ab: Vector2 = st[1] - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if (a + ab * t).distance_to(p) < float(st[2]):
+			return ab.normalized() if st[5] else Vector2.ZERO
+	return Vector2.ZERO
 
 
 func in_pool(x: float, z: float) -> bool:

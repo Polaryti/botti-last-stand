@@ -1020,7 +1020,7 @@ func bring_master() -> Zombie:
 		_court_came.erase("selva_master") # (tried again next tick)
 		return null
 	_sound("master_arrives", 6.0)
-	show_banner("The Master of the Horn joins the hunt: \u201c%s\u201d" % ZombieDefs.ALL["selva_master"]["first_words"], 4.5)
+	show_banner("The Master of the Horn joins the hunt", 4.5)
 	return world.zombies.back()
 
 
@@ -1041,7 +1041,7 @@ func _tick_selvaria() -> void:
 			var d := raise_drive()
 			if d:
 				_sound("beater_rattle", 1.0, 0.85)
-				show_banner("Rattles in the trees %s: Venadora's beaters are driving the forest." % FontaRites._bearing(d.centre), 3.5)
+				show_banner("Beaters %s\nThey drive you out of cover" % FontaRites._bearing(d.centre), 3.5)
 
 
 ## A line of Beaters, set out to drive the forest at the hunt's quarry (or the nearest player): somewhere

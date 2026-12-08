@@ -51,6 +51,7 @@ const LEVEL_UP_GUARD := 3.0 # seconds nothing can hurt you after gaining a level
 const PVP_STATUS := 0.6 # a freeze or a stun lasts this much as long on a player
 const CONTROL_RECOVERY := 1.5
 const WADE_SPEED := 0.7
+const WADE_DEPTH := 0.1 # how far under a pool's or stream's water your feet must be to wade
 const RAIN_REACH := 30.0
 const RAIN_RADIUS := 5.0
 const RAIN_ARROWS := 8
@@ -1841,7 +1842,7 @@ func join_pack(seconds: float, speed: float) -> void:
 ## A Bloodtick has dropped onto you (its body's net id), or let go (0). Each phone keeps its own player's.
 func latch_tick(id: int) -> void:
 	if id != 0 and tick_on == 0:
-		say("A bloodtick on your back! A friend's blow or the lodge's fire gets it off.")
+		say("Bloodtick on your back!\nA friend's hit or the lit lodge removes it")
 	tick_on = id
 	ticked_left = 1.0 if id != 0 else 0.0
 	_tick_sip = 0.0
@@ -4568,7 +4569,7 @@ func _physics_step(delta: float) -> void:
 	if bleed_left > 0.0:
 		speed *= BLEED_SPEED
 	# In the river, not over it on a bridge.
-	var wading := world.terrain.in_water(global_position.x, global_position.z) and global_position.y < Terrain.WATER_Y + 0.6
+	var wading := is_wading()
 	if wading and not has_flag("sea_legs"):
 		speed *= WADE_SPEED
 	if world.tide and not has_flag("sea_legs"):
@@ -4593,9 +4594,12 @@ func _physics_step(delta: float) -> void:
 	move_and_slide()
 	if world.portals:
 		_tick_islands(delta)
-	if wading and global_position.y < Terrain.WATER_Y + 0.6:
+	if wading and global_position.y < Terrain.WATER_Y + 0.6 and world.terrain.in_water(global_position.x, global_position.z):
 		var flow := world.terrain.river_flow(global_position.x, global_position.z)
 		move_and_collide(Vector3(flow.x, 0, flow.y) * Terrain.CURRENT * delta)
+	elif wading:
+		var along := world.terrain.water_flow(global_position.x, global_position.z) # a stream's current
+		move_and_collide(Vector3(along.x, 0, along.y) * Terrain.STREAM_CURRENT * delta)
 	if _lure_left > 0.0:
 		# A Siren's song, drawing you in over the ground whatever way you walk.
 		_lure_left -= delta
@@ -4622,6 +4626,14 @@ func _physics_step(delta: float) -> void:
 ## would not, so there it is short.
 const SNAP_FULL := 0.55
 const SNAP_LEVEL := 0.06
+## In water over its feet: the Village's river, or a pool or stream (Terrain.water_top).
+func is_wading() -> bool:
+	var at := global_position
+	if world.terrain.in_water(at.x, at.z) and at.y < Terrain.WATER_Y + 0.6:
+		return true
+	return at.y < world.terrain.water_top(at.x, at.z) - WADE_DEPTH
+
+
 func _snap_reach() -> float:
 	var t := world.terrain
 	var here := global_position
@@ -4739,7 +4751,10 @@ func _footsteps(delta: float) -> void:
 	if _step_timer <= 0.0:
 		_step_timer = 2.3
 		if not is_riding():
-			sfx("step", -15.0, 1.0, 0.1)
+			if is_wading():
+				sfx("wade", -11.0, 1.0, 0.1)
+			else:
+				sfx("step", -15.0, 1.0, 0.1)
 	_noise_timer -= delta
 	if _noise_timer <= 0.0:
 		_noise_timer = 0.5

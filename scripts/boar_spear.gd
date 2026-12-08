@@ -45,7 +45,7 @@ static func meets(p: Player, source: Zombie) -> bool:
 	w.sfx_at("spear_braced", source.centre(), 6.0)
 	p.velocity += -to.normalized() * 2.5 # the shock of it, back through your feet
 	if p == w.player:
-		p.say("Braced! It runs onto your spear")
+		p.say("Braced!")
 	stop(source)
 	return true
 

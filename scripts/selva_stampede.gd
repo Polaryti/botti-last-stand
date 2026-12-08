@@ -98,7 +98,7 @@ func _ready() -> void:
 		_beasts.append(b)
 	_play("hunted_rumble", _nearest_on_lane(), 4.0)
 	if world.player and _nearest_on_lane().distance_to(world.player.global_position) < 45.0:
-		world.player.say("The ground shakes: a stampede!")
+		world.player.say("Stampede! Get off the trail")
 
 
 func _exit_tree() -> void:

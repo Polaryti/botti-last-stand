@@ -49,7 +49,7 @@ BRIDGE_Y = 11.0
 # into the gorge between the fourth and fifth points from the end. It starts inside the lake, its water
 # a few centimetres under the lake's (MapSelva.STREAM_DEPTH over the bed), so the two meet without a
 # strip of bank between them and without flickering where they overlap.
-STREAM = [(-56, LAKE_FLOOR_Y - 0.09, -53.5), (-46, LAKE_FLOOR_Y - 0.12, -50), (-26, 6.85, -46), (-4, 6.8, -42), (16, 6.7, -39), (40, 6.6, -30), (60, 6.4, -22),
+STREAM = [(-56, LAKE_FLOOR_Y - 0.03, -53.5), (-46, LAKE_FLOOR_Y - 0.12, -50), (-26, 6.85, -46), (-4, 6.8, -42), (16, 6.7, -39), (40, 6.6, -30), (60, 6.4, -22),
           (74, 6.2, -14), (82, 6.0, -10), (88, 2.0, -5), (100, 1.0, 4), (120, 0.2, 18), (146, -0.9, 26)]
 
 nodes = []
@@ -231,9 +231,22 @@ for (x, z, yaw) in [(-60, -32.45, 0), (65.25, 5.73, -70), (-95.36, 48.47, 120), 
 # --- The Trophy Hall: a sunken hunting palace in the northern hills ---------------------------------
 hall = group("TrophyHall")
 node("HallFloor", hall, "level", (-28, HALL_FLOOR_Y, -106), size="Vector2(22, 16)", blend=2.5, on_ground=False)
-for (x, z, yaw, length, openings) in [(-28, -114.5, 0, 23.0, ""), (-39.5, -106, 90, 17.0, ""), (-16.5, -106, 90, 17.0, ""),
-                                      (-34, -97.5, 0, 11.0, ""), (-20, -97.5, 0, 7.0, "")]:
-    node("HallWall", hall, "wall", (x, HALL_FLOOR_Y, z, yaw), length=length, height=5.2, merlons=False, openings=openings, on_ground=False)
+# Its walls hold back the hills round it, so each stretch stands at least 2 m (more than a jump) above
+# the ground outside it: a player outside cannot step or jump in over them (measured from the terrain,
+# tests/dev_features.gd "_selvaria" checks it). (x0, x1) or (z0, z1) along each side, and the height.
+HALL_WALLS = [
+    ("N", -114.5, [(-39.5, -33.75, 7.0), (-33.75, -28.0, 8.0), (-28.0, -22.25, 8.5), (-22.25, -16.5, 9.0)]),
+    ("W", -39.5, [(-114.5, -108.83, 6.5), (-108.83, -103.17, 7.5), (-103.17, -97.5, 7.5)]),
+    ("E", -16.5, [(-114.5, -108.83, 11.0), (-108.83, -103.17, 11.0), (-103.17, -97.5, 11.0)]),
+    ("S", -97.5, [(-39.5, -34.0, 9.0), (-34.0, -28.5, 9.5), (-23.5, -16.5, 10.5)]),
+]
+for (side, line, stretches) in HALL_WALLS:
+    for (a, b, h) in stretches:
+        mid, length = (a + b) / 2.0, abs(b - a) + 0.6
+        at = (mid, HALL_FLOOR_Y, line, 0) if side in "NS" else (line, HALL_FLOOR_Y, mid, 90)
+        selva("HallWall", hall, "hall_wall", at, size=length, wide=h, on_ground=False)
+# Over the gate, the wall goes on above an opening just taller than the gate's crown of antlers.
+selva("HallWall", hall, "hall_wall", (-26, HALL_FLOOR_Y, -97.5, 0), size=5.6, wide=9.5, opening="Vector2(5, 6.8)", on_ground=False)
 # The way down: a sunken ramp of earth through the gap in the south wall.
 road("HallWay", hall, [(-26, 12.6, -84), (-26, HALL_FLOOR_Y, -99)], 4.0, cut=True, draw=False, blend=2.0)
 roads_2d.append([(-26, -84), (-26, -99)])

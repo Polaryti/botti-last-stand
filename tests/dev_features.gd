@@ -3016,6 +3016,31 @@ func _selvaria() -> void:
 			caves += int((p as MapSelva).kind == "cave_mouth")
 		elif p is MapFonta:
 			old_stacks += int((p as MapFonta).kind == "sea_stack")
+	# The Trophy Hall's walls stand higher over the ground either side than anyone jumps, even riding,
+	# so nobody gets in over them, or is left inside with the gate shut.
+	var lowest := INF
+	var walls := 0
+	for p: Node in scene.find_children("*", "Node3D", true, false):
+		if not (p is MapSelva and (p as MapSelva).kind == "hall_wall"):
+			continue
+		walls += 1
+		var xf := (p as Node3D).transform
+		var up := p.get_parent()
+		while up is Node3D:
+			xf = (up as Node3D).transform * xf
+			up = up.get_parent()
+		var piece := p as MapSelva
+		for i in 9:
+			var along := lerpf(-0.5, 0.5, i / 8.0) * piece.size
+			if piece.opening.x > 0.0 and absf(along) < piece.opening.x * 0.5:
+				continue
+			for d: float in [0.6, 1.5, 3.0]:
+				for side: float in [-1.0, 1.0]:
+					var at := xf * Vector3(along, 0, side * d)
+					lowest = minf(lowest, xf.origin.y + piece.wide - isle.ground_at(at))
+	var leap := Player.JUMP_SPEED * 1.2
+	check(walls >= 14 and lowest > leap * leap / (2.0 * Player.GRAVITY) + 0.3, "the Trophy Hall's walls stand at least %.1f m over the ground either side: more than a jump" % lowest)
+	check(SelvaHall.OPENING_TOP > SelvaHall.LINTEL_Y + 1.5, "and its gate fills the opening in the wall to the stone while it is shut")
 	check(own_stacks == 4 and old_stacks == 0 and caves == 1, "Selvaria's sea stacks are of its own dark rock, and the Hermit has a cave in his crag")
 	scene.free()
 	var landing := Vector3(4, 0, 96)
@@ -3165,6 +3190,7 @@ func _selva_hunt(isle: World) -> void:
 	await _trophy_hall(isle)
 	await _selva_weapons(isle)
 	await _selva_bots(isle)
+	await _selva_fixes(isle)
 
 
 ## Selvaria's planting is kept between worlds, as Fontanova's is (step 9b): a second world places the
@@ -3218,6 +3244,89 @@ func _selva_kept() -> void:
 	check(third["floor"] == first["floor"], "when the kept planting turns out not to fit, the thickets left for it are planted after all")
 	Game.night_map = was_map
 	Game.mode = was_mode
+
+
+## Mario's first play of Selvaria (8 Dec 2026): you wade in its water as in the Village's river; a
+## crowd of one kind is heard once in a while, not every few seconds; banners wrap onto lines;
+## Venadora stamps whoever is close and bounds clear of what holds her up.
+func _selva_fixes(isle: World) -> void:
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var you := isle.player
+	# The lake and the stream.
+	var lake := Vector3(-64, 0, -56)
+	you.global_position = Vector3(lake.x, isle.ground_at(lake), lake.z)
+	var deep := you.is_wading()
+	var dry := Vector3(-30, 0, -70)
+	you.global_position = Vector3(dry.x, isle.ground_at(dry), dry.z)
+	check(deep and not you.is_wading() and isle.terrain.water_top(lake.x, lake.z) > isle.ground_at(lake), "you wade in Selvaria's lake, and not on dry land")
+	var brook := Vector3(16, 0, -39)
+	you.global_position = Vector3(brook.x, isle.ground_at(brook), brook.z)
+	var flow := isle.terrain.water_flow(brook.x, brook.z)
+	check(you.is_wading() and flow.x > 0.5, "and in its stream, which carries you downstream")
+	var lakes := 0
+	for m: ShaderMaterial in isle.lit_waters:
+		lakes += int(m.shader.resource_path.ends_with("selva_water.gdshader"))
+	check(lakes >= 2, "its water brightens with the dawn")
+	var grunt: Zombie = null
+	var at := Vector3(4, 0, 80)
+	at.y = isle.ground_at(at)
+	if isle.spawn_zombie("trophy_thrall", at):
+		grunt = isle.zombies.back()
+	if grunt:
+		isle.voiced.clear()
+		grunt._say("thrall_voice", -6.0)
+		var first := float(isle.voiced.get("thrall_voice", -INF))
+		isle.voiced["thrall_voice"] = isle.now
+		var said := isle.now
+		grunt._say("thrall_voice", -6.0)
+		check(first == said and float(isle.voiced["thrall_voice"]) == said, "a crowd of Thralls is heard once in %.1f s, not each of them in turn" % Zombie.VOICE_GAP)
+		grunt.release()
+	# Banners wrap onto lines, the second part smaller, rather than shrinking to one long line.
+	var lines := Hud.lay_banner(UiTheme.title_font(), "Venadora flees to the Heart Oak\nCatch her before she heals", 600.0)
+	check(lines.size() >= 2 and int(lines[0][1]) >= 34 and int(lines.back()[1]) < int(lines[0][1]), "a banner wraps onto lines at a readable size (%d lines)" % lines.size())
+	# Venadora: close in, she stamps; held up, she bounds clear.
+	var v_at := isle.heart_oak_at + Vector3(16, 0, 4)
+	v_at.y = isle.ground_at(v_at)
+	isle.spawn_zombie("venadora", v_at)
+	var god: Zombie = isle.zombies.back()
+	god.set_physics_process(false)
+	var vm := god.mesenlla_mind as VenaMind
+	vm._risen = true
+	vm._cool_stamp = 0.0
+	vm.cooldown = 99.0
+	you.global_position = god.position + Vector3(2.0, 0, 0)
+	you.dead = false
+	vm.tick(god, you, you.global_position, 2.0, 0.01)
+	check(vm.phase == "stamp" and isle.mist_seals.any(func(m: MistSeal) -> bool: return m.source_id == god.net_id and is_equal_approx(m.radius, VenaMind.STAMP_REACH)), "Venadora stamps whoever comes within %.1f m" % VenaMind.STAMP_REACH)
+	vm._done(god)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	var from := god.position
+	var leapt := vm._bound(god, from + Vector3(0, 0, 20))
+	for k in 60:
+		if vm.phase != "bound":
+			break
+		vm.tick(god, you, you.global_position, 2.0, 1.0 / 60.0)
+	check(leapt and Vector2(god.position.x - from.x, god.position.z - from.z).length() > VenaMind.BOUND_REACH * 0.8 and vm.phase == "", "held up, she bounds %.0f m clear" % VenaMind.BOUND_REACH)
+	vm.cooldown = 0.0
+	you.global_position = god.position + Vector3(10.0, 0, 0)
+	vm._cool_stamp = 99.0
+	vm._cool_charge = 99.0
+	vm._cool_snare = 99.0
+	vm._cool_call = 99.0
+	vm._cool_green = 99.0
+	vm.cooldown = 99.0
+	var was := god.position
+	god.set_physics_process(true)
+	for k in 60:
+		await get_tree().physics_frame
+	god.set_physics_process(false)
+	var away := Vector2(god.position.x - you.global_position.x, god.position.z - you.global_position.z).length() - Vector2(was.x - you.global_position.x, was.z - you.global_position.z).length()
+	check(away < 1.0 and Vector2(god.position.x - was.x, god.position.z - was.z).length() > 1.0, "within her range she circles you, not backing straight off (%.1f m further)" % away)
+	god.release()
+	await get_tree().process_frame
 
 
 ## Bots on Selvaria (step 9, SelvaBot): they leave the White Hart and a calm sow's family be, cut a
@@ -3513,7 +3622,7 @@ func _venadora(isle: World) -> void:
 	v.take_damage(VenaMind.call_break(isle) * 0.3, Vector3.ZERO, 0.0, v.centre())
 	check(mind.phase == "call", "a little damage does not break the call")
 	v.take_damage(VenaMind.call_break(isle), Vector3.ZERO, 0.0, v.centre())
-	check(mind.phase != "call" and dir.banner.contains("You broke"), "enough breaks it, and whoever did is told")
+	check(mind.phase != "call" and dir.banner.contains("You stopped"), "enough breaks it, and whoever did is told")
 	mind._done(v)
 	mind._call(v)
 	var herds := isle.stampedes.size()
@@ -4248,7 +4357,7 @@ func _selva_weapons(isle: World) -> void:
 	BoarSpear.tangle(god, 2.0)
 	check(god.root_left <= 0.0 and vm.phase == "charge", "Venadora shrugs the bolas off")
 	BoarSpear.stop(god)
-	check(vm.phase == "stunned" and isle.director.banner.contains("boar spear"), "but run onto a braced spear, she reels")
+	check(vm.phase == "stunned" and isle.director.banner.contains("spear"), "but run onto a braced spear, she reels")
 	isle.tree_spots.assign(spots)
 	you.setup_class(was_class)
 	for seal: MistSeal in isle.mist_seals.duplicate():
@@ -4467,7 +4576,7 @@ func _selva_master(isle: World) -> void:
 	check(not hunt.master_alive and not hunt.dark_early(horn_start + SelvaHunt.MASTER_LIT + 1.0) and dir.banner.contains("goes on"), "killed, he has his last words, and the lodges stay lit until each next horn again")
 	for k in int(SelvaHunt.FALLEN_TELL / 0.1) + 2:
 		hunt._physics_process(0.1)
-	check(dir.banner.contains("has fallen"), "then everyone is told what his fall changes")
+	check(dir.banner.contains("is dead"), "then everyone is told what his fall changes")
 	herds = isle.stampedes.size()
 	hunt._sound_horn(false)
 	check(isle.stampedes.size() == herds, "and the horns no longer send the herd")

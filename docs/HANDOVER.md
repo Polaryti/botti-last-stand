@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 8 Dec 2026 (Selvaria step 9a: bots; bots and rings on every map, LL-042).
+**Updated:** 8 Dec 2026 (Mario's first play of Selvaria: fixes; LL-044 to LL-046).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Mario's first play of Selvaria, fixed: the lobby's places wrap (`Main._setting_row` is an HFlowContainer); banners wrap to a headline and a smaller line (`Hud.lay_banner`) and Selvaria's messages are rewritten short; the Trophy Hall's walls are coursed stone (`MapSelva` "hall_wall") standing over the hills (LL-044); Selvaria's water has its own shader and you wade in it (LL-045, `Terrain.water_top`, wading splashes); Thralls' voice limited and remade (LL-046); Venadora stalks and circles instead of kiting, Hoof Stamp close in, bounds clear when stuck, shorter cooldowns, a new fall.
 - Selvaria step 9c, a tuning screen (`tests/sim.gd` now takes `map=`): fixed the opening crowd (it counted spawn calls, so Thrall bands made it about 14 instead of 6, LL-043) and made Bloodticks fixtures. After that a sim player lasts about as long on Selvaria as on Fontanova; no numbers were changed.
 - Selvaria step 9b: performance. Far trees past `SelvaFlora.TREE_NEAR`, a shorter reach for the forest floor (`HERB_SIGHT`), and the planting kept between worlds like Fontanova's. Medium quality: 340k triangles on average from the player's eye (was 541k), 492k worst (was 981k); a world after the first builds in 1.3 s (was 4.3 s).
 - Selvaria step 9a: bots on Selvaria (`SelvaBot`): leave the White Hart and a calm sow's family be, cut down snared and ticked friends first, carry trophies to the gate, wait and mend at the lit lodge, chase Venadora's flight, brace the Boar Spear against a charge. Found and fixed (LL-042): a bot's `Player` was never in `world.players`, so no ring had ever struck a bot on any map, and Selvaria's hunt, hall, horn call, stampede and Fontanova's altar and blooms skipped bots. Rings now strike the host's bots, and bots step out of rings (`BotPlayer._out_of_ring`).

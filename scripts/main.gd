@@ -2058,15 +2058,24 @@ func _purse() -> HBoxContainer:
 
 
 ## A setting with its name in a column of its own, so a page of them lines up.
-func _setting_row(box: Control, title: String) -> HBoxContainer:
+## A setting's name in a column and, beside it, the place for its choices, which wrap onto more lines
+## when there are more than the screen is wide (the Place row, with every map).
+func _setting_row(box: Control, title: String) -> HFlowContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
 	box.add_child(row)
 	var name_label := _soft(title, UiTheme.FS_BODY)
 	name_label.custom_minimum_size.x = 150
-	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_label.custom_minimum_size.y = UiTheme.BTN_SHORT
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(name_label)
-	return row
+	var choices := HFlowContainer.new()
+	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices.add_theme_constant_override("h_separation", UiTheme.GAP_SMALL)
+	choices.add_theme_constant_override("v_separation", UiTheme.GAP_SMALL)
+	row.add_child(choices)
+	return choices
 
 
 func show_pause() -> void:

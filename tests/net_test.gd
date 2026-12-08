@@ -2271,10 +2271,10 @@ func _selvaria() -> void:
 	await wait(1.2)
 	await sync(902)
 	if host:
-		ok(w.director.banner == "The hunt has chosen %s as its quarry." % Net.roster[them]["name"], "the host is told who the quarry is: %s" % w.director.banner)
+		ok(w.director.banner == "%s is the quarry" % Net.roster[them]["name"], "the host is told who the quarry is: %s" % w.director.banner)
 	else:
 		ok(hunt.quarry == me and pl.quarry_left > 0.0, "the guest knows it is the quarry")
-		ok(w.director.banner.begins_with("The hunt has chosen you."), "the guest is told in its own words: %s" % w.director.banner)
+		ok(w.director.banner.begins_with("You are the quarry"), "the guest is told in its own words: %s" % w.director.banner)
 	await sync(903)
 	# And the other way round.
 	if host:
@@ -2284,10 +2284,10 @@ func _selvaria() -> void:
 	await wait(1.2)
 	await sync(904)
 	if host:
-		ok(w.director.banner.begins_with("The hunt has chosen you."), "the host, now the quarry, is told in its own words")
+		ok(w.director.banner.begins_with("You are the quarry"), "the host, now the quarry, is told in its own words")
 	else:
 		ok(hunt.quarry == Net.roster.keys().filter(func(p: int) -> bool: return p != me)[0] and pl.quarry_left <= 0.0, "the guest is no longer the quarry")
-		ok(w.director.banner == "The hunt has chosen %s as its quarry." % Net.roster[hunt.quarry]["name"], "the guest is told the host's name: %s" % w.director.banner)
+		ok(w.director.banner == "%s is the quarry" % Net.roster[hunt.quarry]["name"], "the guest is told the host's name: %s" % w.director.banner)
 	await sync(905)
 	# The guest steps into a thicket: hidden on its own phone, and so on the host, where enemies are run.
 	var thicket: Vector3 = w.thickets[0]
@@ -2491,7 +2491,7 @@ func _selvaria() -> void:
 		master.take_damage(master.hp + 1.0, Vector3.ZERO, 0.0, master.centre())
 	await wait(SelvaHunt.FALLEN_TELL + 3.0)
 	await sync(927)
-	ok(not hunt.master_alive and w.director.banner.contains("has fallen"), "this phone learns he has fallen, and what that changes")
+	ok(not hunt.master_alive and w.director.banner.contains("is dead"), "this phone learns he has fallen, and what that changes")
 	await sync(928)
 	# Venadora: both phones see her; her Horn Call, blown, reveals the guest on its own phone; a guest's
 	# blow that breaks the next call is credited to the guest.
@@ -2538,7 +2538,7 @@ func _selvaria() -> void:
 	if host and vena:
 		ok((vena.mesenlla_mind as VenaMind).phase != "call", "the guest's blow breaks her call on the host")
 	if not host:
-		ok(w.director.banner.contains("You broke"), "and the guest is told it broke the call")
+		ok(w.director.banner.contains("You stopped"), "and the guest is told it broke the call")
 	await wait(VenaMind.CALL_TELL + 0.5)
 	ok(pl.hunted_left == 0.0, "a broken call marks no one")
 	await sync(934)

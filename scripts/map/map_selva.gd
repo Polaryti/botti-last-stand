@@ -21,13 +21,16 @@ extends MapPiece
 ##     rising, and the roar of it.
 ##   ruined_tower: an old round watchtower, `wide` metres round and `size` tall as it once stood: its
 ##     top broken, ivy up its stones, fallen blocks at its foot.
+##   hall_wall: a stretch of the Trophy Hall's wall along X, `size` long and `wide` high from its foot,
+##     holding back the hills round the sunken hall: coursed stone, a coping, moss and ivy; `opening`
+##     (width, height) leaves a way through its middle (the gate's). Courses the ground buries are left out.
 ##   flora: the whole island planted from its land (SelvaFlora.plant_island), `size` metres round the
 ##     middle. Place it last, after everything it has to grow round.
 
 const STREAM_DEPTH := 0.38 # how far the water stands above the stream bed
 const STREAM_BANK := 6.5 # how far the cut blends back into the land either side: gentle enough to climb out anywhere
 
-@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall", "lodge_antlers", "falls", "ruined_tower", "sea_stack", "cave_mouth") var kind := "thicket":
+@export_enum("stream", "lake", "thicket", "sanctuary", "heart_oak", "glade", "clearing", "springbough", "flora", "trophy_hall", "lodge_antlers", "falls", "ruined_tower", "sea_stack", "cave_mouth", "hall_wall") var kind := "thicket":
 	set(v):
 		kind = v
 		refresh()
@@ -47,6 +50,7 @@ const STREAM_BANK := 6.5 # how far the cut blends back into the land either side
 		course = v
 		refresh()
 ## Which hunting lodge a sanctuary is (0 to 4), and its name.
+@export var opening := Vector2.ZERO
 @export var lodge := 0
 @export var title := ""
 
@@ -63,13 +67,14 @@ func land(t: Terrain, at: Transform3D) -> void:
 				return
 			t.cut(points, wide * 0.5 + 0.4, STREAM_BANK)
 			for i in points.size() - 1:
-				t.add_stream(Vector2(points[i].x, points[i].z), Vector2(points[i + 1].x, points[i + 1].z), wide * 0.5)
+				t.add_stream(Vector2(points[i].x, points[i].z), Vector2(points[i + 1].x, points[i + 1].z), wide * 0.5 + 0.4,
+					points[i].y + STREAM_DEPTH, points[i + 1].y + STREAM_DEPTH, true)
 		"lake":
 			# The floor is levelled well inside the water's edge, so the shore always rises above the
 			# water before the water ends, even across the square floor's corners.
 			var c := Vector2(at.origin.x, at.origin.z)
 			t.level(c, Vector2(size, size) * 0.3, 0.0, at.origin.y, size * 0.11)
-			t.add_pool(c, size * 0.5 - 1.0)
+			t.add_pool(c, size * 0.5 - 1.0, at.origin.y + wide, size * 0.5)
 
 
 func _course(at: Transform3D) -> Array[Vector3]:
@@ -118,6 +123,8 @@ func build(b: MapBuilder) -> void:
 			_sea_stack(b)
 		"cave_mouth":
 			_cave_mouth(b)
+		"hall_wall":
+			_hall_wall(b)
 		"falls":
 			if not b.is_preview:
 				_falls(b)
@@ -290,6 +297,77 @@ func _cave_mouth(b: MapBuilder) -> void:
 	l.prism(stump + Vector3(0.05, 0.5, 0.0), stump + Vector3(0.3, 1.05, 0.15), 0.025, 0.02, 4, Color(0.36, 0.26, 0.17)) # the helve
 	l.box(stump + Vector3(0.02, 0.52, -0.02), Vector3(0.05, 0.1, 0.16), Color(0.35, 0.35, 0.37), Vector3(0, 30, 0)) # its head, sunk in the block
 	b.solid(Vector3(half + 1.9, 0.4, 0.9), Vector3(1.2, 0.8, 1.0))
+	b.add(l)
+
+
+const HALL_THICK := 0.8
+const HALL_STONE := Color(0.47, 0.45, 0.41)
+
+func _hall_wall(b: MapBuilder) -> void:
+	var r := b.seeded()
+	var l := b.mesh()
+	var half := size * 0.5
+	var h := wide
+	var t := HALL_THICK
+	var gap := opening.x * 0.5
+	var moss := Color(0.25, 0.37, 0.17)
+	var ivy := Color(0.19, 0.32, 0.14)
+	var buried := func(at: Vector3) -> float: # how high the ground stands over this point of the wall
+		var p := b.xf * at
+		return b.terrain.ground_height(p.x, p.z) - p.y
+	# The core, behind the stone faces (and what blocks the way).
+	var spans: Array[Vector2] = [Vector2(-half, half)]
+	if gap > 0.0:
+		spans = [Vector2(-half, -gap), Vector2(gap, half)]
+	for s: Vector2 in spans:
+		var mid := Vector3((s.x + s.y) * 0.5, h * 0.5, 0)
+		l.box(mid, Vector3(s.y - s.x, h, t - 0.12), HALL_STONE.darkened(0.3))
+		b.solid(mid, Vector3(s.y - s.x, h, t))
+	if gap > 0.0:
+		var over := Vector3(0, (opening.y + h) * 0.5, 0)
+		l.box(over, Vector3(gap * 2.0, h - opening.y, t - 0.12), HALL_STONE.darkened(0.3))
+		b.solid(over, Vector3(gap * 2.0, h - opening.y, t))
+		# A lintel stone over the opening.
+		l.box(Vector3(0, opening.y + 0.22, 0), Vector3(gap * 2.0 + 1.0, 0.44, t + 0.12), HALL_STONE.darkened(0.08))
+	# Its two faces, in courses of blocks, each course's joints set off from the last.
+	for face: float in [-1.0, 1.0]:
+		var y := 0.0
+		var row := 0
+		while y < h - 0.05:
+			var tall := minf(r.randf_range(0.48, 0.7), h - y)
+			var x := -half - (r.randf_range(0.2, 0.6) if row % 2 else 0.0)
+			while x < half:
+				var long := minf(r.randf_range(0.8, 1.5), half - x)
+				var mid := Vector3(x + long * 0.5, y + tall * 0.5, face * (t * 0.5 - 0.05))
+				x += long
+				if long < 0.15 or (gap > 0.0 and absf(mid.x) < gap + 0.05 and mid.y < opening.y + 0.44):
+					continue
+				if buried.call(mid + Vector3(0, tall * 0.5, face * 0.3)) > 0.15:
+					continue # under the ground outside
+				var col := HALL_STONE.darkened(r.randf_range(-0.04, 0.14))
+				if y < 1.2 or r.randf() < 0.1:
+					col = col.lerp(moss, r.randf_range(0.15, 0.45)) # damp, mossy at the foot
+				var out := r.randf_range(0.0, 0.05)
+				l.box(mid + Vector3(0, 0, face * out), Vector3(long - 0.05, tall - 0.05, 0.16), col)
+			y += tall
+			row += 1
+	# The coping along its top, moss on it, and ivy hanging down its faces.
+	l.box(Vector3(0, h + 0.14, 0), Vector3(size + 0.1, 0.28, t + 0.24), HALL_STONE.lightened(0.04))
+	var x := -half + r.randf_range(0.3, 1.2)
+	while x < half - 0.3:
+		if r.randf() < 0.55:
+			l.ovoid(Vector3(x, h + 0.3, r.randf_range(-0.2, 0.2)), Vector3(r.randf_range(0.4, 0.8), 0.14, 0.4), moss.darkened(r.randf_range(0.0, 0.15)), moss.darkened(0.3), 2, 6)
+		for face: float in [-1.0, 1.0]:
+			if r.randf() < 0.4 and not (gap > 0.0 and absf(x) < gap + 0.3):
+				var top := Vector3(x, h + 0.05, face * (t * 0.5 + 0.08))
+				var down := r.randf_range(1.2, 3.6)
+				if buried.call(top + Vector3(0, -down, face * 0.3)) > -0.2:
+					down = maxf(0.4, down * 0.3)
+				l.ovoid(top + Vector3(0, -0.25, 0), Vector3(0.55, 0.45, 0.18), ivy.lightened(r.randf_range(0.0, 0.1)), ivy.darkened(0.3), 2, 6)
+				for q in 2:
+					var at := top + Vector3(r.randf_range(-0.3, 0.3), 0, 0)
+					l.prism(at, at + Vector3(r.randf_range(-0.2, 0.2), -down * r.randf_range(0.6, 1.0), 0), 0.07, 0.03, 4, ivy if q == 0 else ivy.lightened(0.08))
+		x += r.randf_range(0.8, 1.6)
 	b.add(l)
 
 
@@ -516,14 +594,22 @@ func _stream(b: MapBuilder) -> void:
 		run += length
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var water := ShaderMaterial.new()
-	water.shader = load("res://assets/shaders/water.gdshader")
-	water.set_shader_parameter("ripple", 0.6)
-	mi.material_override = water
+	mi.material_override = water_material(b.w, Terrain.STREAM_CURRENT)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.w.add_child(mi)
 	for p: Vector3 in line:
 		b._plant_clearings.append(Vector3(p.x, p.z, wide * 0.5 + 0.8))
+
+
+## Selvaria's water (selva_water.gdshader), `flow` metres a second; it follows the night to the dawn
+## (World._apply_sky, through World.lit_waters).
+static func water_material(w: World, flow: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/selva_water.gdshader")
+	m.set_shader_parameter("flow", flow)
+	if w:
+		w.lit_waters.append(m)
+	return m
 
 
 ## The lake: a disc of still water over a level floor.
@@ -543,11 +629,7 @@ func _lake(b: MapBuilder) -> void:
 			st.add_vertex(p)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var water := ShaderMaterial.new()
-	water.shader = load("res://assets/shaders/island_water.gdshader")
-	water.set_shader_parameter("pool_origin", Vector2(c.x, c.z))
-	water.set_shader_parameter("pool_radius", r)
-	mi.material_override = water
+	mi.material_override = water_material(b.w, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.w.add_child(mi)
 	b._plant_clearings.append(Vector3(c.x, c.z, r + 0.5))

@@ -60,11 +60,11 @@ const NAMES := ["feast_bake", "feast_shatter", "kraken_strain", "bell", "blast",
 	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn",
 	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death",
 	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain",
-	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide", "spear_braced", "dawn_selvaria"]
+	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide", "spear_braced", "dawn_selvaria", "wade_a", "wade_b"]
 const VARIANTS := {"groan": ["groan_a", "groan_b", "groan_c", "groan_d"], "attack": ["attack_a", "attack_b"],
 	"zombie_hurt": ["zombie_hurt_a", "zombie_hurt_b"], "zombie_death": ["zombie_death_a", "zombie_death_b"],
 	"hurt": ["hurt_a", "hurt_b"], "swing": ["swing_a", "swing_b", "swing_c"], "hit": ["hit_a", "hit_b"],
-	"clang": ["clang", "clang_b"], "step": ["step_a", "step_b", "step_c"]}
+	"clang": ["clang", "clang_b"], "step": ["step_a", "step_b", "step_c"], "wade": ["wade_a", "wade_b"]}
 const POOL := 14
 ## Each place has its own music, in three stems that stay in step: calm, hunted and dawn.
 ## The menu has one theme of its own.

@@ -750,7 +750,7 @@ func _pool(b: MapBuilder, w: Array, water: ShaderMaterial) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const SEGMENTS := 18
 	var centre := Vector3(at.x, y, at.y)
-	b.terrain.add_pool(at, r)
+	b.terrain.add_pool(at, r, y, r + 0.4)
 	for n in SEGMENTS:
 		var a0 := TAU * n / SEGMENTS
 		var a1 := TAU * (n + 1) / SEGMENTS
@@ -766,7 +766,7 @@ func _pool(b: MapBuilder, w: Array, water: ShaderMaterial) -> void:
 		var mouth := at + d * sqrt(maxf(0.0, (r + 0.4) * (r + 0.4) - 1.9 * 1.9))
 		var run := mouth.distance_to(edge) + 2.4
 		var end := mouth + d * run
-		b.terrain.add_stream(mouth, end, 1.9)
+		b.terrain.add_stream(mouth, end, 1.9, y, y)
 		var corners := [[mouth + side, 0.0, 0.0], [mouth - side, 1.0, 0.0], [end + side, 0.0, run], [end - side, 1.0, run]]
 		for q: int in [0, 2, 1, 1, 2, 3]:
 			var v: Array = corners[q]

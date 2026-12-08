@@ -21,7 +21,7 @@ extends RefCounted
 ## Her death: down on her knees, her head bowed under the antlers, then she comes apart into leaves.
 
 const KINDS := ["venadora"]
-const DEATH_TIME := 4.2
+const DEATH_TIME := 5.4
 const SKIN := Color(0.86, 0.8, 0.7)
 const SKIN_DARK := Color(0.6, 0.52, 0.44)
 const BONE := Color(0.95, 0.93, 0.86)
@@ -478,26 +478,36 @@ static func begin_death(_z: Zombie, root: Node3D) -> void:
 	(root.get_node("Rustle") as CPUParticles3D).emitting = false
 
 
-## Her death, `t` seconds in: she sinks to her knees, her head bows under the antlers, and then she
-## comes apart into leaves, from her hooves up, the light of her eyes last.
+## Her death, `t` seconds in: she staggers, sinks to her knees, her head bows under the antlers and she
+## falls on her side; she lies still a moment, and then the forest takes her back: she sinks into the
+## floor in a swirl of green and golden leaves.
 static func fall(z: Zombie, root: Node3D, t: float) -> void:
 	var rig := root.get_node("Rig") as Node3D
 	var chest := rig.get_node("Hips/Chest") as Node3D
 	var head := chest.get_node("Neck/Head") as Node3D
-	var down := smoothstep(0.0, 1.2, t)
+	# A stagger back, then down on her knees.
+	var reel := smoothstep(0.0, 0.35, t) * (1.0 - smoothstep(0.35, 0.8, t))
+	var down := smoothstep(0.4, 1.4, t)
 	_kneel(rig, down)
 	_set_leg(rig, "R", lerpf(-0.35, 0.4, down), lerpf(0.8, 2.3, down), -1.4 * down)
 	(rig.get_node("Hips") as Node3D).position.y = lerpf(HIP - 0.12, HIP - 1.15, down)
-	chest.rotation.x = 0.5 * down
-	head.rotation.x = 0.7 * smoothstep(0.6, 1.8, t)
-	_set_arm(rig, "L", Vector3(0.3 * down, 0.0, -0.2), -0.2)
-	_set_arm(rig, "R", Vector3(0.3 * down, 0.0, 0.2), -0.2)
-	var gone := smoothstep(2.0, DEATH_TIME - 0.3, t)
-	rig.scale = Vector3(1.0 - gone * 0.3, 1.0 - gone, 1.0 - gone * 0.3)
-	rig.visible = gone < 0.98
-	for k in 4:
+	chest.rotation.x = -0.4 * reel + 0.5 * down
+	head.rotation.x = -0.5 * reel + 0.7 * smoothstep(1.0, 2.0, t)
+	_set_arm(rig, "L", Vector3(0.3 * down, 0.0, -0.2 - 0.6 * reel), -0.2)
+	_set_arm(rig, "R", Vector3(0.3 * down, 0.0, 0.2 + 0.6 * reel), -0.2)
+	# Over on her side, slowly, the way something heavy goes down.
+	var over := ease(smoothstep(1.6, 2.6, t), 1.6)
+	rig.rotation.z = -1.3 * over
+	rig.position = Vector3(0.55 * over, 0.25 * over, 0.0)
+	_set_arm(rig, "L", Vector3(0.3 * down - 0.9 * over, 0.0, -0.2 - 0.9 * over), -0.2)
+	# Taken back into the forest floor.
+	var sink := smoothstep(3.3, DEATH_TIME - 0.2, t)
+	rig.position.y -= 3.4 * sink
+	rig.visible = sink < 0.99
+	for k in 5:
 		var mark := "did_leaves_%d" % k
-		if t >= 2.0 + k * 0.45 and not root.has_meta(mark):
+		if t >= 3.1 + k * 0.42 and not root.has_meta(mark):
 			root.set_meta(mark, true)
-			z.world.fx_gore(z.position + Vector3.UP * (0.6 + k * 0.7), LEAF_GOLD if k % 2 else LEAF)
-			z.world.fx_mist(z.position + Vector3.UP * (1.0 + k * 0.6), 1.4)
+			var spot := z.position + z.global_basis * Vector3(0.6 - k * 0.35, 0.4 + k * 0.15, 0.0)
+			z.world.fx_gore(spot, LEAF_GOLD if k % 2 else LEAF)
+			z.world.fx_gore(spot + Vector3.UP * 0.5, LEAF if k % 2 else LEAF_GOLD)

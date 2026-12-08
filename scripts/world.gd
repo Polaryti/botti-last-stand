@@ -170,6 +170,8 @@ var _body: StaticBody3D
 var _barriers: StaticBody3D
 var _spinners: Array[Dictionary] = []
 var _water_material: ShaderMaterial
+var voiced := {} # when each creature's voice was last raised (Zombie._say)
+var lit_waters: Array[ShaderMaterial] = [] # other water that follows the dawn (MapSelva.water_material)
 var _pools := {}
 var _by_id: Array[Zombie] = []
 var _pickup_ids := {}
@@ -1408,6 +1410,8 @@ func _apply_sky(dawn: float) -> void:
 	_sky_material.set_shader_parameter("dawn", dawn)
 	if _water_material:
 		_water_material.set_shader_parameter("dawn", bright)
+	for m: ShaderMaterial in lit_waters:
+		m.set_shader_parameter("dawn", bright)
 	if tide:
 		tide.set_dawn(bright)
 	if isle_sea:
@@ -3696,7 +3700,7 @@ func _scan_pickups_for(who: Player) -> void:
 			Pickup.Kind.TROPHY:
 				if distance_squared < 1.8 * 1.8 and who.trophies < SelvaHall.TROPHY_MAX and selva_hall and not selva_hall.open:
 					who.trophies += 1
-					who.say("Thrall Trophy: %d carried\nHang %d on the Trophy Hall's gate to open it" % [who.trophies, SelvaHall.PEGS])
+					who.say("Thrall Trophy (%d carried)\nHang %d on the Trophy Hall gate" % [who.trophies, SelvaHall.PEGS])
 					who.sfx("trophy_take", -3.0)
 					remove_pickup(p)
 			Pickup.Kind.WOOD:

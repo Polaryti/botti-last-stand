@@ -339,13 +339,55 @@ func _banner_text(t: String, centre: Vector2, a: float) -> void:
 	draw_banner(self, title, t, centre, a, size.x)
 
 
-## A line across the screen in the title face (the night's banners), shrunk to fit `width`.
+## The night's banners, across the screen in the title face, centred on `centre`: the headline, and
+## under it, smaller, what follows a "\n". Each wraps by words onto more lines rather than shrinking to
+## fit `width` on one; only a banner that would still need more than BANNER_LINES is set smaller.
+const BANNER_SIZE := 46
+const BANNER_DETAIL := 0.7 # the second part's size, of the headline's
+const BANNER_LINES := 3
+static var _banner_laid := {}
+
+
 static func draw_banner(ci: CanvasItem, title: Font, t: String, centre: Vector2, a: float, width: float) -> void:
-	var fs := 46
-	var full_width := title.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	if full_width > width - 100.0:
-		fs = maxi(18, int(fs * (width - 100.0) / full_width))
-	_draw_effect_line(ci, title, t, centre, fs, Color(UiTheme.BONE, a), 7)
+	var key := "%s|%d" % [t, int(width)]
+	if not _banner_laid.has(key):
+		if _banner_laid.size() >= 32:
+			_banner_laid.clear()
+		_banner_laid[key] = lay_banner(title, t, width - 100.0)
+	var lines: Array = _banner_laid[key]
+	var height := 0.0
+	for line: Array in lines:
+		height += float(line[1]) * 1.25
+	var y := centre.y - height * 0.5
+	for line: Array in lines:
+		var fs: int = line[1]
+		y += fs * 0.625
+		_draw_effect_line(ci, title, line[0], Vector2(centre.x, y), fs, Color(UiTheme.BONE, a * (1.0 if fs >= lines[0][1] else 0.92)), 7 if fs >= 30 else 5)
+		y += fs * 0.625
+
+
+## A banner's lines, each [text, font size], wrapped to `room`.
+static func lay_banner(face: Font, t: String, room: float) -> Array:
+	var fs := BANNER_SIZE
+	while true:
+		var lines: Array = []
+		var parts := t.split("\n")
+		for k in parts.size():
+			var size := fs if k == 0 else maxi(16, roundi(fs * BANNER_DETAIL))
+			var line := ""
+			for word: String in parts[k].split(" ", false):
+				var longer := word if line == "" else line + " " + word
+				if line != "" and face.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+					lines.append([line, size])
+					line = word
+				else:
+					line = longer
+			lines.append([line, size])
+		var fits := lines.size() <= BANNER_LINES and lines.all(func(l: Array) -> bool: return face.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x <= room)
+		if fits or fs <= 18:
+			return lines
+		fs -= 4
+	return []
 
 
 static var _message_spans: Dictionary = {}

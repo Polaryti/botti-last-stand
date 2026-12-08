@@ -18,6 +18,7 @@ const WIDE := 5.0 # the gap in the wall the gate fills
 const LEAF_HIGH := 3.4
 const BEAM_Y := 3.85 # the pegs' crossbeam
 const LINTEL_Y := 4.75
+const OPENING_TOP := 6.8 # the top of the opening in the wall the gate stands in (make_selvaria_map.py)
 const TROPHY_SCALE := 0.5
 const PEG_X := [-1.6, 0.0, 1.6]
 const DAIS_IN := 12.5 # how far in from the gate the dais stands
@@ -107,9 +108,10 @@ func _build_gate() -> void:
 	_body.collision_layer = 1
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(WIDE + 0.6, LEAF_HIGH + 0.4, 0.5)
+	# Shut, it fills the opening to the top: nobody climbs over the leaves or squeezes under the stone.
+	box.size = Vector3(WIDE + 0.6, OPENING_TOP, 0.5)
 	shape.shape = box
-	shape.position = Vector3(0, (LEAF_HIGH + 0.4) * 0.5, 0)
+	shape.position = Vector3(0, OPENING_TOP * 0.5, 0)
 	_body.add_child(shape)
 	add_child(_body)
 	world.grid.block_turned(gate_at, Vector3(WIDE + 0.6, 2.0, 1.0))
@@ -220,7 +222,7 @@ func _tick_hang(p: Player, delta: float) -> void:
 		hung = mini(PEGS, hung + 1) # shown at once here; the host's count follows
 		Net.selva_hang()
 	if p == world.player:
-		p.say("Trophy hung (%d of %d)" % [mini(hung, PEGS), PEGS] if hung < PEGS else "The Trophy Hall's gate opens...")
+		p.say("Trophy hung (%d of %d)" % [mini(hung, PEGS), PEGS] if hung < PEGS else "The Trophy Hall opens")
 
 
 ## A trophy hung (on the deciding phone), by `by`'s player.

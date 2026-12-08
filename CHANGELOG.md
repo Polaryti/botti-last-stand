@@ -16,6 +16,13 @@
 - On Selvaria, bots leave the White Hart and calm sows alone, free snared friends, carry trophies, rest at the lit lodge and meet charges with the Boar Spear.
 - Selvaria draws far trees more simply and loads faster after the first match.
 - Selvaria's night no longer opens with too many Trophy Thralls.
+- The game room's list of places wraps instead of running off the screen.
+- Banners wrap onto a second, smaller line instead of shrinking to one long line.
+- Selvaria's messages are shorter.
+- The Trophy Hall's walls are taller, so nobody gets stuck inside.
+- Selvaria's lake and stream have new water, slow you down and splash as you wade.
+- Trophy Thralls call less often, with a low grunt.
+- Venadora circles and presses you instead of backing away, stamps anyone close, leaps over what blocks her, and attacks more often. Her fall is new.
 
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 

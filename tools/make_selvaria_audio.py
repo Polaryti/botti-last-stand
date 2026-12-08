@@ -680,13 +680,17 @@ def thrall_bugle():
 
 
 def thrall_voice():
-    """A Thrall walking: the rasp of its breath through the skull, the board knocking, a low murmur."""
-    total = 1.4
-    x = at(skull_breath(0.7, 300, 900) * env(n(0.7), 0.3, 1.0) * 0.5, 0.0, total)
-    x += at(bone_knock(900) * 0.5, 0.55, total) + at(bone_knock(1100) * 0.35, 0.7, total)
-    mm = n(0.5)
-    x += at(lowp(voice(mm, curve(mm, (0, 90), (1, 80)), VOWEL_U, breath=0.6, rough=0.6), 1200) * env(mm, 0.1, 1.5) * 0.35, 0.8, total)
-    return reverb(x, 0.6, 0.2)
+    """A Thrall that has seen you: a hoarse grunt low in its dead throat and a second shorter one, the
+    trophy board knocking against its chest. Low and short, with no whistle or wail in it: a crowd of
+    them must not sound like a Banshee (it was a breath swept up through the skull, which did)."""
+    total = 1.0
+    x = np.zeros(n(total))
+    for k, (start, f0, f1, length) in enumerate([(0.0, 105, 82, 0.34), (0.42, 96, 78, 0.22)]):
+        mm = n(length)
+        grunt = voice(mm, curve(mm, (0, f0), (1, f1)), VOWEL_U, breath=0.45, rough=0.75) * env(mm, 0.03, 1.8)
+        x += at(lowp(grunt, 900) * (0.6 if k == 0 else 0.42), start, total)
+    x += at(bone_knock(820) * 0.45, 0.2, total) + at(bone_knock(980) * 0.3, 0.33, total)
+    return reverb(x, 0.35, 0.12)
 
 
 def thrall_hurt():
@@ -1120,6 +1124,32 @@ def falls_roar():
     return x
 
 
+def _wade(seed):
+    """A step through shallow water: the slosh of the leg pushing through, the splash as the foot comes
+    down, a few drops and bubbles after (Player._footsteps, when wading)."""
+    r = np.random.default_rng(seed)
+    total = 0.55
+    m = n(0.4)
+    push = band(noise(m), 250, 1400) * env(m, 0.12, 1.4) * 0.5
+    sm = n(0.18)
+    splash = band(noise(sm), 900, 5200) * env(sm, 0.005, 3.0) * 0.55
+    x = at(push, 0.0, total) + at(splash, 0.12, total)
+    for k in range(5):
+        g = n(0.05)
+        f = r.uniform(500, 1300)
+        blob = np.sin(2 * np.pi * np.cumsum(np.linspace(f, f * 1.7, g)) / SR) * env(g, 0.005, 3.0) * 0.12
+        x += at(blob, 0.16 + r.uniform(0.0, 0.3), total)
+    return lowp(x, 6000)
+
+
+def wade_a():
+    return _wade(11)
+
+
+def wade_b():
+    return _wade(23)
+
+
 def chirp(f, length, rise=1.25):
     """One small bird's note: a quick upward sweep that falls away, with its own faint overtone."""
     m = n(length)
@@ -1149,7 +1179,7 @@ def dawn_selvaria():
 
 
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
-    ("spear_braced", 0.85), ("dawn_selvaria", 0.75), ("falls_roar", 0.55),
+    ("spear_braced", 0.85), ("dawn_selvaria", 0.75), ("falls_roar", 0.55), ("wade_a", 0.6), ("wade_b", 0.6),
     ("trophy_take", 0.6), ("trophy_hang", 0.7), ("hall_open", 0.85), ("recurve_shot", 0.7), ("quarry_mark", 0.5), ("mantle_hide", 0.35))})
 
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
