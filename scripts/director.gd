@@ -174,7 +174,12 @@ func begin(with_zombies: bool) -> void:
 		if world.map_id == "thalys":
 			_grow_map_hives()
 		_spawn_timer = 0.0
-		for i in target_population():
+		# Filled by bodies, not by calls: a roamer may bring others (a Thrall its band, a sow her
+		# litter), and one that finds no room is tried again.
+		var want := target_population()
+		for i in want * 2:
+			if world.count_living() >= want:
+				break
 			_spawn_roamer()
 		show_banner(opening_line(), 4.0)
 

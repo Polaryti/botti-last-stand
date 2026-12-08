@@ -15,6 +15,7 @@
 - Bots are hit by ground attacks and step out of them.
 - On Selvaria, bots leave the White Hart and calm sows alone, free snared friends, carry trophies, rest at the lit lodge and meet charges with the Boar Spear.
 - Selvaria draws far trees more simply and loads faster after the first match.
+- Selvaria's night no longer opens with too many Trophy Thralls.
 
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 

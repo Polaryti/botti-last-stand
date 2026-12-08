@@ -2971,6 +2971,11 @@ func _selvaria() -> void:
 	space.add_child(isle)
 	isle.setup(Game.Mode.NIGHT)
 	check(Sfx.music_set == "selvaria" and (Sfx.MUSIC_SETS["selvaria"] as Array).all(func(n: String) -> bool: return n.begins_with("selva_") and ResourceLoader.exists("res://assets/music/%s.ogg" % n)), "Selvaria plays music of its own")
+	if isle.director.running:
+		var opening := isle.count_living()
+		var want := isle.director.target_population()
+		check(opening >= want and opening <= want + SelvaWildMind.BAND.y - 1, "the night opens with %d of the dead, not a band for each (%d wanted; bands come in up to %d)" % [opening, want, SelvaWildMind.BAND.y])
+	check(ZombieDefs.ALL["bloodtick"].get("fixture", false) and ZombieDefs.ALL["springbough"].get("fixture", false), "ticks waiting on their trunks, like snares, take no room from the night's crowd")
 	isle.director.set_process(false)
 	for z: Zombie in isle.zombies.duplicate(): z.release()
 	var t := isle.terrain

@@ -329,6 +329,11 @@ The birds are wood pigeons (step 8e): pale undersides and white wing bars agains
 - Medium quality: triangles from 541k average / 981k worst to 340k / 492k (Fontanova 283k / 511k), draw calls 264 / 467 to 257 / 457. Low: 225k / 346k (Fontanova 217k / 406k). High: 653k / 869k (Fontanova 493k / 858k). A world after the first builds in 1.3 s instead of 4.3 s (Fontanova 1.3 s); the first is still about 5 s at medium.
 - Still to do on phones: Mario's frame rate and load time on his devices.
 
+**Step 9c, a tuning screen: done (8 Dec 2026); numbers left for Mario's play.** `tests/sim.gd` takes `map=` now. Two fixes came out of it:
+- **The opening crowd** (`Director.begin`): the night opened by calling for its starting number of roamers, but each Thrall brings its band, so Selvaria opened with about 14 Thralls instead of 6, and their bugles drew 11 onto the player within 5 s (the sim died at 46 s). The opening now fills by bodies (and tries again where a roamer finds no room), on every map (LL-043).
+- **Bloodticks are fixtures**, like Springboughs: a tick waiting on its trunk no longer takes room from the night's crowd.
+- After them, a sim player (skill "good", medium quality, seeds 731 and 732) survived Selvaria for 104, 559 (infantry) and 340, 313 s (ranger), mean 329 s, against Fontanova's 264, 599, 257, 272, mean 348 s, without using the thickets or the lodges. Trophy Thralls dealt most of the damage, and more enemies hunted at once (12 to 20, against 6 to 8). No number changed: four nights is too few to tune by, and the sim does not hide or shelter as the night is meant to be played.
+
 ## Build order on `dev`
 
 1. Map blockout and walk test.
