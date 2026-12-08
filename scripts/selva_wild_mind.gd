@@ -26,8 +26,36 @@ extends VaelMind
 ##     everyone near (HART_RUN) until nobody is within HART_SAFE; struck, it bolts at once. Killed, it leaves
 ##     its heart (PowerDefs.HART, a relic) where it fell, and whoever killed it is made the hunt's quarry
 ##     at once and marked by it (Player.hunted_by_horn, HART_MARK).
+##   Hound of Venadora: packs of PACK (Director._hound_pack), the first its leader. The first of a pack to
+##     see you from further than HOUND_CLOSE bays (BAY_TELL, "m_howl"), and every hound of its pack, and
+##     any within BAY_REACH, comes running. A hound within HOUND_NOSE finds you by scent: a thicket does
+##     not hide you from it (Zombie._can_see). Close, they circle you at CIRCLE_RANGE, each at its own
+##     side, and lunge in turns: one at a time, each at most every LEAP_EVERY, it crouches (LEAP_TELL,
+##     "m_rear"), a ring marked where you stand (MistSeal.Style.LUNGE), and leaps there (LEAP_TIME).
+##   Night Owl: flies as the eagles do, circling, screeching and stooping (Zombie._fly), but first, when it
+##     sees you and the hunt does not already, it hangs in the air and hoots (HOOT_TELL): you are revealed
+##     to the hunt for OWL_REVEAL (Player.hunted_by_horn), wherever you hide. It hoots at most every
+##     HOOT_EVERY.
 
-const WILD := ["trophy_thrall", "bristle_sow", "tuskling", "bloodtick", "white_hart"]
+const WILD := ["trophy_thrall", "bristle_sow", "tuskling", "bloodtick", "white_hart", "venadora_hound", "night_owl"]
+const PACK := 3
+const HOUND_MOST := 9 # hounds on the island at once
+const HOUND_CLOSE := 7.0
+const BAY_TELL := 1.0
+const BAY_REACH := 40.0
+const BAY_HUSH := 10.0
+const HOUND_NOSE := 16.0 # (where a thicket would hide you from the dead at about half this)
+const CIRCLE_RANGE := 4.5
+const CIRCLE_NEAR := 9.0 # within this of whoever it hunts, a hound circles rather than runs straight in
+const LEAP_EVERY := 3.0
+const LEAP_TELL := 0.55
+const LEAP_TIME := 0.35
+const LEAP_REACH := 7.0
+const LEAP_RADIUS := 1.3
+const LEAP_SLOW := 1.0 # seconds a bite slows you
+const HOOT_TELL := 0.9
+const HOOT_EVERY := 14.0
+const OWL_REVEAL := 6.0
 const BUGLE_TELL := 1.1
 const BUGLE_REACH := 45.0
 const BUGLE_NEAR := 6.0
@@ -103,6 +131,11 @@ var perch := Vector3.INF # (a Bloodtick's place on its trunk)
 var held: Target # whoever a Bloodtick clings to
 var _drank := 0.0
 var _scent := 0.0
+var leader: Zombie # (a hound's pack leader; none for the leader itself)
+var _bayed_at := -99.0
+var _side := 0.0 # (where round whoever it hunts a hound keeps)
+var _leap_from := Vector3.ZERO
+var _leap_to := Vector3.ZERO
 const STUCK_AFTER := 3.0
 
 
@@ -122,6 +155,10 @@ func _init(id: String) -> void:
 		phase = "ground" # (until Director.set_ticks puts it on a trunk)
 	elif id == "white_hart":
 		phase = "graze"
+	elif id == "venadora_hound":
+		cooldown = randf_range(0.5, LEAP_EVERY)
+	elif id == "night_owl":
+		cooldown_b = randf_range(2.0, 5.0)
 
 
 func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> bool:
@@ -132,6 +169,8 @@ func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> 
 		"tuskling": return _piglet(z, delta)
 		"bloodtick": return _tick(z, delta)
 		"white_hart": return _hart(z, delta)
+		"venadora_hound": return _hound(z, target, dist, delta)
+		"night_owl": return _night_owl(z, target, delta)
 	return false
 
 
@@ -149,6 +188,161 @@ func _thrall(z: Zombie, target: Target, _to: Vector3, dist: float, delta: float)
 		_raise(z, target)
 		return true
 	return false # (it fights as any of the dead do)
+
+
+# --- Hounds of Venadora ---------------------------------------------------------------------------------
+
+func _hound(z: Zombie, target: Target, dist: float, delta: float) -> bool:
+	if z._stun > 0.0 and phase in ["bay", "crouch"]:
+		phase = "" # (struck off its feet: no bay, no leap)
+		_show(z, "")
+		return false
+	match phase:
+		"bay":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			_face(z, _seen, delta, 4.0)
+			if left <= 0.0:
+				_bay(z)
+			return true
+		"crouch":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			_face(z, _leap_to, delta, 12.0)
+			if left <= 0.0:
+				phase = "leap"
+				left = LEAP_TIME
+				_leap_from = z.position
+				_show(z, "m_lunge", true)
+			return true
+		"leap":
+			left -= delta
+			var t := clampf(1.0 - left / LEAP_TIME, 0.0, 1.0)
+			var at := _leap_from.lerp(_leap_to, t)
+			z.position = Vector3(at.x, z.world.ground_at(at) + sin(t * PI) * 0.7, at.z)
+			z.velocity = Vector3.ZERO
+			if left <= 0.0:
+				z.position.y = z.world.ground_at(z.position)
+				phase = "worry"
+				left = 0.5
+				_show(z, "m_bite")
+			return true
+		"worry":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			if left <= 0.0:
+				phase = ""
+				_show(z, "")
+			return true
+	if target == null or target.dead or z._stun > 0.0 or not z._sees:
+		return false
+	# The first of its pack to see you from afar bays them all in.
+	if dist > HOUND_CLOSE and z.world.now - _pack_bayed(z) > BAY_HUSH:
+		phase = "bay"
+		left = BAY_TELL
+		_bayed_at = z.world.now
+		_seen = target.global_position
+		z.velocity = Vector3.ZERO
+		_show(z, "m_howl")
+		z.world.sfx_at("vhound_bay", z.position, 6.0)
+		return true
+	if dist > CIRCLE_NEAR:
+		return false # (it runs in as any of the dead do)
+	# Its turn: crouch, the ground marked where you stand, and leap there.
+	if cooldown <= 0.0 and dist > 1.6 and dist < LEAP_REACH and not _pack_leaping(z) and z.world.has_line_of_sight(z.centre(), target.eye_position()):
+		cooldown = LEAP_EVERY * randf_range(0.9, 1.2)
+		phase = "crouch"
+		left = LEAP_TELL
+		var spot := target.global_position
+		var short := Vector3(spot.x - z.position.x, 0, spot.z - z.position.z)
+		var land := spot - short.normalized() * 0.8 # (it lands at you, not inside you)
+		_leap_to = Vector3(land.x, z.world.ground_at(land), land.z)
+		_show(z, "m_rear", true)
+		z.world.sfx_at("vhound_snarl", z.position, 2.0)
+		MistSeal.cast(z, _ground(z, spot), LEAP_RADIUS, LEAP_TELL + LEAP_TIME, z._damage, 0.0, MistSeal.Style.LUNGE)
+		return true
+	# Waiting its turn: round whoever it hunts, at its own side of them.
+	if _side == 0.0:
+		_side = randf_range(-PI, PI)
+	_side += delta * 0.35
+	var beside := target.global_position + Vector3(cos(_side), 0, sin(_side)) * CIRCLE_RANGE
+	_walk(z, beside, z._speed * 0.8, delta, 0.6)
+	_face(z, target.global_position, delta, 6.0)
+	if stuck():
+		_side += PI * 0.5
+	return true
+
+
+## The last time any hound of its pack bayed.
+func _pack_bayed(z: Zombie) -> float:
+	var last := _bayed_at
+	for o: Zombie in z.world.zombies:
+		if o != z and o.type_id == "venadora_hound" and o.is_alive() and o.mesenlla_mind is SelvaWildMind:
+			var m := o.mesenlla_mind as SelvaWildMind
+			if _same_pack(z, o) or o.position.distance_to(z.position) < 15.0:
+				last = maxf(last, m._bayed_at)
+	return last
+
+
+## Whether another hound of its pack is crouched or in the air: they go in turns.
+func _pack_leaping(z: Zombie) -> bool:
+	for o: Zombie in z.world.zombies:
+		if o != z and o.type_id == "venadora_hound" and o.is_alive() and o.mesenlla_mind is SelvaWildMind:
+			if (o.mesenlla_mind as SelvaWildMind).phase in ["crouch", "leap"] and (_same_pack(z, o) or o.position.distance_to(z.position) < 12.0):
+				return true
+	return false
+
+
+func _same_pack(a: Zombie, b: Zombie) -> bool:
+	var la: Zombie = (a.mesenlla_mind as SelvaWildMind).leader if a.mesenlla_mind is SelvaWildMind else null
+	var lb: Zombie = (b.mesenlla_mind as SelvaWildMind).leader if b.mesenlla_mind is SelvaWildMind else null
+	return (la if _alive(la) else a) == (lb if _alive(lb) else b) or la == b or lb == a
+
+
+## The bay: its pack, and any hound within BAY_REACH, come running to where it saw you.
+func _bay(z: Zombie) -> void:
+	phase = ""
+	_show(z, "")
+	for o: Zombie in z.world.zombies:
+		if o.type_id == "venadora_hound" and o.is_alive() and (_same_pack(z, o) or o.position.distance_to(z.position) < BAY_REACH):
+			o._start_chase(_seen)
+
+
+# --- Night Owls ---------------------------------------------------------------------------------------
+
+func _night_owl(z: Zombie, target: Target, delta: float) -> bool:
+	cooldown_b -= delta
+	if phase == "hoot":
+		left -= delta
+		z.velocity = Vector3.ZERO
+		if target:
+			_face(z, target.global_position, delta, 6.0)
+		if left <= 0.0:
+			phase = ""
+			_show(z, "")
+			if target and not target.dead and z._sees:
+				_reveal(z, target)
+		return true
+	if target == null or target.dead or not z._sees or cooldown_b > 0.0 or z._dive > 0.0 or z._windup > 0.0:
+		return false
+	if target is Player and (target as Player).hunted_left > 0.0:
+		return false
+	cooldown_b = HOOT_EVERY * randf_range(0.9, 1.2)
+	phase = "hoot"
+	left = HOOT_TELL
+	_show(z, "m_howl")
+	z.world.sfx_at("nightowl_hoot", z.position, 6.0)
+	return true
+
+
+## What an owl sees, the hunt sees: whoever it hooted at is revealed for OWL_REVEAL, on their own phone.
+func _reveal(z: Zombie, target: Target) -> void:
+	var peer := z.world.peer_of(target)
+	if not Net.active() or peer == Net.my_id():
+		if z.world.player and not z.world.player.dead:
+			z.world.player.hunted_by_horn(OWL_REVEAL)
+	else:
+		Net.selva_marked(peer, OWL_REVEAL) # (on its own phone, or the host's bot here: LL-042)
 
 
 ## Whether another Thrall nearby has just called: then this one answers by coming, and does not call.

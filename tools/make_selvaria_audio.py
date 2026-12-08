@@ -1178,6 +1178,128 @@ def dawn_selvaria():
     return reverb(x, 1.8, 0.35)
 
 
+
+# --- The Hounds of Venadora: big rough deerhounds ------------------------------------------------------
+
+def dog_bark(f=210.0, length=0.32, rough=0.5, vowel=VOWEL_A, fall=0.75):
+    """One deep bark: a hard voiced burst out of a big chest, its pitch dropping, a rasp of breath on it."""
+    m = n(length)
+    tt = t_(m)
+    f0 = np.interp(tt, [0, length * 0.25, length], [f * 0.85, f, f * fall])
+    x = voice(m, f0, vowel, breath=0.35, rough=rough) + band(noise(m), 600, 3000) * 0.12
+    return lowp(x, 2600) * env(m, 0.006, 2.4)
+
+
+def vhound_bay():
+    """A hound has seen you and bays the pack in: three deep baying barks, each drawn out at its end, from
+    far off through the trees. A bark, not a wail: low and broken, never a long rising cry."""
+    total = 2.2
+    x = np.zeros(n(total))
+    for k, when in enumerate((0.0, 0.55, 1.15)):
+        x += at(dog_bark(230 - k * 8, 0.5 if k < 2 else 0.7, 0.45, VOWEL_O, 0.62) * (0.9 - k * 0.1), when, total)
+    return reverb(x, 1.3, 0.35)
+
+
+def vhound_snarl():
+    """Crouched to spring: a low rattling snarl through bared teeth."""
+    total = 0.9
+    m = n(0.8)
+    tt = t_(m)
+    rattle = 1.0 + 0.8 * np.sin(2 * np.pi * 28 * tt)
+    x = voice(m, np.interp(tt, [0, 0.8], [95, 82]), VOWEL_U, breath=0.6, rough=0.9) * rattle
+    x = lowp(x + band(noise(m), 300, 1800) * 0.3 * rattle, 1800) * env(m, 0.06, 1.2)
+    return reverb(at(x * 0.9, 0.0, total), 0.3, 0.08)
+
+
+def vhound_bite():
+    """It lands on you: a snap of jaws and a short worrying growl."""
+    total = 0.7
+    sm = n(0.05)
+    snap = band(noise(sm), 1200, 6000) * env(sm, 0.001, 3.0)
+    x = at(snap * 0.9, 0.0, total) + at(thud(n(0.2), 0.2, 0.4, 140), 0.0, total) * 0.5
+    m = n(0.5)
+    tt = t_(m)
+    growl = voice(m, np.full(m, 110.0), VOWEL_U, breath=0.5, rough=0.9) * (1.0 + 0.7 * np.sin(2 * np.pi * 9 * tt))
+    x += at(lowp(growl, 1500) * env(m, 0.02, 2.0) * 0.6, 0.06, total)
+    return reverb(x, 0.25, 0.08)
+
+
+def vhound_hurt():
+    """Struck: a sharp yelp, cut off."""
+    total = 0.5
+    m = n(0.22)
+    f = np.interp(t_(m), [0, 0.05, 0.22], [700, 980, 520])
+    yelp = voice(m, f, VOWEL_A, breath=0.3, rough=0.25)
+    return reverb(at(lowp(yelp, 3500) * env(m, 0.004, 2.6) * 0.8, 0.0, total), 0.3, 0.12)
+
+
+def vhound_death():
+    """It falls: a last yelp sinking to a whine, a heavy fall in the leaves, and a long breath out."""
+    total = 2.2
+    m = n(0.9)
+    f = np.interp(t_(m), [0, 0.08, 0.9], [760, 640, 260])
+    whine = lowp(voice(m, f, VOWEL_U, breath=0.4, rough=0.3), 2500) * env(m, 0.01, 1.6)
+    x = at(whine * 0.7, 0.0, total) + at(thud(n(1.2), 0.8, 0.8, 85), 0.5, total) * 0.5
+    bm = n(0.8)
+    x += at(band(noise(bm), 250, 1200) * env(bm, 0.1, 1.5) * 0.25, 1.2, total)
+    return reverb(x, 0.8, 0.25)
+
+
+# --- The Night Owls -------------------------------------------------------------------------------------
+
+def owl_note(f=330.0, length=0.45, fall=0.88):
+    """One owl's hoot: a soft round low whistle, breathy, falling a little at its end."""
+    m = n(length)
+    tt = t_(m)
+    f0 = np.interp(tt, [0, length * 0.2, length], [f * 0.94, f, f * fall])
+    ph = np.cumsum(f0) / SR
+    x = np.sin(2 * np.pi * ph) + 0.12 * np.sin(4 * np.pi * ph) + band(noise(m), f * 0.8, f * 2.5) * 0.15
+    return x * env(m, 0.05, 1.3)
+
+
+def nightowl_hoot():
+    """An owl has found you and tells the hunt: the long call of a great owl, low and soft and carrying,
+    hoo, hoo-hoo, hoooo."""
+    total = 2.4
+    x = np.zeros(n(total))
+    for when, f, length in ((0.0, 330, 0.42), (0.62, 340, 0.2), (0.86, 340, 0.2), (1.16, 320, 0.8)):
+        x += at(owl_note(f, length) * 0.7, when, total)
+    return reverb(lowp(x, 2000), 1.6, 0.4)
+
+
+def nightowl_screech():
+    """It stoops: a short rasping hiss of a screech, harsh and breathy (not a sung wail)."""
+    total = 0.9
+    m = n(0.6)
+    tt = t_(m)
+    rasp = band(noise(m), 2200, 7000) * (1.0 + 0.6 * np.sin(2 * np.pi * 37 * tt))
+    tone = np.sin(2 * np.pi * np.cumsum(np.interp(tt, [0, 0.6], [1700, 1300])) / SR) * 0.25
+    x = (rasp + tone) * env(m, 0.02, 1.8)
+    x = at(x * 0.7, 0.0, total) + at(leaf_rush(0.6, 800, 4000, 0.02, 1.4) * 0.2, 0.25, total)
+    return reverb(x, 0.4, 0.15)
+
+
+def nightowl_hurt():
+    """Struck: a clatter of wings and a sharp chitter."""
+    total = 0.6
+    x = at(leaf_rush(0.35, 600, 3500, 0.01, 2.0) * 0.5, 0.0, total)
+    for k in range(4):
+        x += at(chirp(1900 - k * 120, 0.05, 1.1) * 0.35, 0.05 + k * 0.06, total)
+    return reverb(x, 0.3, 0.12)
+
+
+def nightowl_death():
+    """It falls: one broken hoot, a flurry of wings, and a soft fall into the leaves."""
+    total = 1.8
+    x = at(owl_note(300, 0.5, 0.6) * 0.6, 0.0, total)
+    x += at(leaf_rush(0.6, 500, 3000, 0.02, 1.5) * 0.45, 0.25, total)
+    x += at(thud(n(0.8), 0.5, 0.4, 110), 0.9, total) * 0.35
+    return reverb(x, 0.8, 0.25)
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("vhound_bay", 0.8), ("vhound_snarl", 0.6), ("vhound_bite", 0.7), ("vhound_hurt", 0.55), ("vhound_death", 0.65),
+    ("nightowl_hoot", 0.7), ("nightowl_screech", 0.6), ("nightowl_hurt", 0.5), ("nightowl_death", 0.55))})
+
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("spear_braced", 0.85), ("dawn_selvaria", 0.75), ("falls_roar", 0.55), ("wade_a", 0.6), ("wade_b", 0.6),
     ("trophy_take", 0.6), ("trophy_hang", 0.7), ("hall_open", 0.85), ("recurve_shot", 0.7), ("quarry_mark", 0.5), ("mantle_hide", 0.35))})

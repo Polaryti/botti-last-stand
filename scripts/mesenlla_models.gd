@@ -15,8 +15,8 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# Fontanova's god (GodModels).
 	"alquimelea", "pelagros", "pipburst", "ovenback", "pepperwing",
 	# Selvaria's (SelvaModels), its god (VenaModels) and its wild swine (SowModels).
-	"springbough", "glowcap", "venadora", "bristle_sow", "tuskling", "bloodtick", "white_hart"]
-const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern"]
+	"springbough", "glowcap", "venadora", "bristle_sow", "tuskling", "bloodtick", "white_hart", "venadora_hound", "night_owl"]
+const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern", "night_owl"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
 const FUR := Color(0.36, 0.24, 0.15)
@@ -700,6 +700,8 @@ static func build(id: String) -> Node3D:
 			_quadruped(root, "mist_bear", _bear_look(MIST_FUR, MIST_FUR.darkened(0.3), MIST_FUR.lightened(0.2), MIST_GLOW, true))
 		"eagle", "mist_eagle":
 			_eagle_parts(root, id == "mist_eagle")
+		"night_owl":
+			EnemyModels._bird(root, "owl") # Selvaria's Night Owl (BirdRig "owl")
 		"shapeshifter":
 			var stag_holder := _pivot(root, Vector3.ZERO, "Stag")
 			_quadruped(stag_holder, "stag", _stag_look())
@@ -868,7 +870,7 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 			# A wyvern's wings are heard on each downstroke, on this phone only.
 			if z.world.player and was > rig._beat and float(rig._env.get("amp", 0.0)) > 0.3:
 				Sfx.play_at("wing_flap", z.position, z.world.player.global_position, -9.0 if z.model_id == "war_wyvern" else -13.0)
-		"eagle", "mist_eagle":
+		"eagle", "mist_eagle", "night_owl":
 			(root.get_meta("bird") as BirdRig).drive(z, delta)
 		"shapeshifter":
 			_animate_shifter(z, root, delta, speed, state, t)
@@ -1649,7 +1651,7 @@ static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> vo
 				"Boar": _fall_quadruped(root.get_node("Boar") as Node3D, k, side, 0.3)
 				_: _fall_quadruped(root.get_node("Stag") as Node3D, k, side, 0.32)
 			root.position.y = -sink * 1.2
-		"eagle", "mist_eagle", "wyvern", "war_wyvern", "crow":
+		"eagle", "mist_eagle", "wyvern", "war_wyvern", "crow", "night_owl":
 			_fall_flyer(z, root, k, delta, side)
 			root.position.y -= sink * delta * 1.6
 		"earth_elemental", "great_revenant_elemental":

@@ -23,6 +23,7 @@
 - Selvaria's lake and stream have new water, slow you down and splash as you wade.
 - Trophy Thralls call less often, with a low grunt.
 - Venadora circles and presses you instead of backing away, stamps anyone close, leaps over what blocks her, and attacks more often. Her fall is new.
+- New on Selvaria: packs of Venadora's hounds, which smell you through thickets, and Night Owls, which reveal you to the hunt.
 
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 

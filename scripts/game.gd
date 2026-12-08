@@ -489,7 +489,7 @@ const BASTION_POOLS := {"woods_child": 26, "bear": 6, "mist_bear": 3, "eagle": 6
 
 
 ## Selvaria's own creatures, so far (DEC-022: its hunt is being built one creature at a time).
-const SELVA_POOLS := {"trophy_thrall": 18, "bristle_sow": 2, "tuskling": 8, "bloodtick": 14, "white_hart": 1, "selva_beater": 15, "springbough": 12, "glowcap": 8, "selva_master": 1, "venadora": 1} # (Springboughs: one for each of the map's snare sites)
+const SELVA_POOLS := {"venadora_hound": 12, "night_owl": 4, "trophy_thrall": 18, "bristle_sow": 2, "tuskling": 8, "bloodtick": 14, "white_hart": 1, "selva_beater": 15, "springbough": 12, "glowcap": 8, "selva_master": 1, "venadora": 1} # (Springboughs: one for each of the map's snare sites)
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,

@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 8 Dec 2026 (Mario's first play of Selvaria: fixes; LL-044 to LL-046).
+**Updated:** 8 Dec 2026 (Mario's first play of Selvaria: fixes, then the hounds and owls; LL-044 to LL-047, DEC-026).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria's variety (DEC-026, Mario's choice): packs of Hounds of Venadora (bay, track by scent through thickets, circle and lunge in turns with a marked leap) and Night Owls (hoot to reveal you to the hunt, then stoop). `WildModels`, `SelvaWildMind._hound`/`_night_owl`, `Director._hound_pack`, `MistSeal.Style.LUNGE`, sounds `vhound_*`/`nightowl_*` (LL-047: the first names overwrote Port Vael's and Mesenlla's sounds, restored). Thralls rarer. Details: `docs/SELVARIA.md` step 10.
 - Mario's first play of Selvaria, fixed: the lobby's places wrap (`Main._setting_row` is an HFlowContainer); banners wrap to a headline and a smaller line (`Hud.lay_banner`) and Selvaria's messages are rewritten short; the Trophy Hall's walls are coursed stone (`MapSelva` "hall_wall") standing over the hills (LL-044); Selvaria's water has its own shader and you wade in it (LL-045, `Terrain.water_top`, wading splashes); Thralls' voice limited and remade (LL-046); Venadora stalks and circles instead of kiting, Hoof Stamp close in, bounds clear when stuck, shorter cooldowns, a new fall.
 - Selvaria step 9c, a tuning screen (`tests/sim.gd` now takes `map=`): fixed the opening crowd (it counted spawn calls, so Thrall bands made it about 14 instead of 6, LL-043) and made Bloodticks fixtures. After that a sim player lasts about as long on Selvaria as on Fontanova; no numbers were changed.
 - Selvaria step 9b: performance. Far trees past `SelvaFlora.TREE_NEAR`, a shorter reach for the forest floor (`HERB_SIGHT`), and the planting kept between worlds like Fontanova's. Medium quality: 340k triangles on average from the player's eye (was 541k), 492k worst (was 981k); a world after the first builds in 1.3 s (was 4.3 s).
@@ -37,7 +38,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next: Mario's phone checks on Selvaria (Dev app), listed under Warnings, and his word on its numbers: Trophy Thralls are its main threat and more enemies hunt at once than on Fontanova (`docs/SELVARIA.md` step 9c). Selvaria's build order is complete; what follows is Mario's call (release, more tuning, or the next island).
+Next: Mario plays Selvaria again on the Dev app: whether the fixes from his first play hold, and whether the hounds and owls make the night harder and less samey (their numbers are untuned for a player who hides; `docs/SELVARIA.md` step 10). Then his phone checks under Warnings. Selvaria's build order is complete; what follows is Mario's call (release, more tuning, or the next island).
 
 Selvaria is now offered on dev builds, so Mario can play it on the Dev app once CI builds it.
 
@@ -48,6 +49,7 @@ Selvaria is now offered on dev builds, so Mario can play it on the Dev app once 
 ## Warnings
 
 - Bots now take ring attacks on every map (LL-042) and step out of them; before, they were immune. Bots may fall more often in god fights (Mists, Mesenlla, Port Vael, Fontanova, Thalys): Mario to judge on phones whether that feels right or bots need more care.
+- On phones, still to see: a hound pack baying and circling, its leap's mark and bite, its fall; an owl's hoot and the reveal it brings. Their sounds have not been heard by anyone (DEC-017).
 - Selvaria's numbers have only been screened by the sim (step 9c), and its frame rate and load time are measured only in software (step 9b): Mario to check on phones, at Auto quality.
 - Selvaria's music has not been heard by anyone yet (DEC-017): Mario to listen to the three stems on a phone, night, hunted (the horn and the gallop) and dawn.
 - On phones, still to see: the wood pigeons over a stampede's lane, the sea stacks from the shore, and the Hermit's cave from his trail.

@@ -1204,6 +1204,42 @@ def white_hart():
     return antlers + ears + face + eyes + nose + flies
 PLAIN.append(white_hart)
 
+def venadora_hound():
+    # A Hound of Venadora: a shaggy grey deerhound's head in profile, facing left: a deep skull, a long
+    # muzzle with a rough beard, jaws parted on its teeth, a folded ear, an eye of green fire under a
+    # heavy brow, a ruff of shaggy coat with moss in it, and a collar of braided vine with a bone token.
+    coat = grad("#a4aa9c", "#5a6056")
+    neck = f'<path d="M54 50 C60 66 64 82 66 98 L98 98 C96 78 90 58 80 42 Z" fill="{grad("#8e9488", "#4a5048")}" stroke="#1a1410" stroke-width="2.6"/>'
+    ruff = "".join(f'<path d="M{x} {y} l6 12 l5 -9 Z" fill="#6a7066"/>' for x, y in ((62, 60), (70, 70), (78, 62), (66, 82), (82, 78), (74, 88)))
+    moss = ell("#4e7032", 84, 66, 5, 3, -30, 0) + ell("#4e7032", 72, 90, 4, 2.6, 20, 0)
+    head = f'<path d="M82 40 C82 24 70 14 56 16 C46 18 40 24 36 30 C30 32 20 34 12 38 C6 40 4 44 6 48 C8 50 12 50 18 50 L34 50 C42 56 54 60 66 58 C76 56 82 50 82 40 Z" fill="{coat}" stroke="#1a1410" stroke-width="2.6"/>'
+    jaw = f'<path d="M12 51 L34 51 C42 56 50 59 58 59 C50 66 38 68 28 64 L14 57 Z" fill="#4a5048" stroke="#1a1410" stroke-width="2.2"/>'
+    teeth = "".join(f'<path d="M{x} 50.8 L{x + 1.8} 55 L{x + 3.6} 51 Z" fill="#f2ecd8"/>' for x in (16, 23, 30))
+    beard = "".join(f'<path d="M{x} 58 l-4 10 l6 -4 l2 6 Z" fill="#8a9084" stroke="#1a1410" stroke-width="1.2"/>' for x in (20, 28))
+    nose = ell("#141210", 7.5, 42, 3.6, 3.0, 0, 0)
+    brow = curve("#5a6056", 3.0, "M38 28 C44 24 52 24 58 28", ink=False)
+    ear = f'<path d="M62 22 C72 16 82 18 88 26 C84 32 76 34 68 34 C64 30 62 26 62 22 Z" fill="#4a5048" stroke="#1a1410" stroke-width="2.2"/>'
+    collar = curve("#3e5422", 5.0, "M54 60 C64 60 76 56 84 48") + f'<path d="M66 60 L68 72 L71 60 Z" fill="#e4dcc4" stroke="#1a1410" stroke-width="1.6"/>'
+    eye = ell("#1a1410", 48, 32, 4.4, 3.2, -10, 0) + ell("#9aff6a", 48, 32, 2.8, 2.0, -10, 0) + ell("#e8ffd0", 49, 31.4, 0.9, 0.7, 0, 0)
+    return neck + ruff + moss + head + jaw + teeth + beard + nose + brow + ear + collar + eye
+PLAIN.append(venadora_hound)
+
+def night_owl():
+    # A Night Owl from the front, wings half open: a round face in its pale disc with a dark rim, ear
+    # tufts, burning orange eyes, a small hooked beak, a barred breast.
+    wings = (f'<path d="M30 44 C16 46 6 58 4 76 C14 72 22 72 30 76 Z" fill="{grad("#8a6a44", "#3e2c1a")}" stroke="#1a1410" stroke-width="2.4"/>'
+        + f'<path d="M70 44 C84 46 94 58 96 76 C86 72 78 72 70 76 Z" fill="{grad("#8a6a44", "#3e2c1a")}" stroke="#1a1410" stroke-width="2.4"/>')
+    body = ell(("#c09a6a", "#6a4a2a"), 50, 66, 22, 28, 0, 2.6)
+    bars = "".join(curve("#5a3e22", 2.0, f"M{38 + (k % 2) * 3} {58 + k * 6} C46 {60 + k * 6} 54 {60 + k * 6} {62 - (k % 2) * 3} {58 + k * 6}", ink=False) for k in range(5))
+    tufts = poly("#5a3e22", (30, 26), (24, 6), (40, 20), w=2.2) + poly("#5a3e22", (70, 26), (76, 6), (60, 20), w=2.2)
+    head = ell(("#a07c50", "#5a3e22"), 50, 32, 22, 19, 0, 2.6)
+    discs = ell("#e8d8b4", 40, 33, 10, 10, 0, 1.8) + ell("#e8d8b4", 60, 33, 10, 10, 0, 1.8)
+    eyes = "".join(ell("#ff8a1a", x, 33, 6, 6, 0, 1.2) + ell("#14100e", x, 33, 2.8, 2.8, 0, 0) + ell("#fff4d0", x + 1.4, 31.6, 1.0, 1.0, 0, 0) for x in (40, 60))
+    beak = poly("#d8c08a", (46, 40), (54, 40), (50, 50), w=1.8)
+    feet = line("#d8b860", 2.4, (42, 92), (42, 97)) + line("#d8b860", 2.4, (58, 92), (58, 97))
+    return wings + body + bars + feet + tufts + head + discs + eyes + beak
+PLAIN.append(night_owl)
+
 def hart_heart():
     # The Heart of the White Hart: a glowing heart, pale green-white, a pair of small silver antlers
     # rising from it, motes of light about it.

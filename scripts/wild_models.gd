@@ -15,8 +15,24 @@ class_name WildModels
 ##              ("m_rear": head high, ears forward, a forefoot stamping), bolting ("m_beast": a bounding
 ##              gallop, head low). Its death: its legs fold, it lies down on its side, and it goes up in
 ##              motes of light.
+##   venadora_hound  a tall grey deerhound, shaggy, moss in its coat, eyes of green fire, a collar of
+##              braided vine with a little antler-bone token. Trotting (""), running (a double-suspension
+##              gallop, as fast as it moves), sniffing the ground when it stands. Baying ("m_howl": head
+##              thrown up, jaw wide, chest heaving). Crouched to spring ("m_rear": forequarters down,
+##              hindquarters bunched, lips back). The leap ("m_lunge": stretched out, forelegs reaching,
+##              jaws wide). Worrying ("m_bite": head shaking). Its death: its legs go, it falls on its side,
+##              paddles and is still, then the moss takes it in green motes.
 
-const KINDS := ["bloodtick", "white_hart"]
+const KINDS := ["bloodtick", "white_hart", "venadora_hound"]
+const HOUND_DEATH := 3.4
+const HOUND_COAT := Color(0.47, 0.49, 0.45)
+const HOUND_SHADE := Color(0.3, 0.32, 0.29)
+const HOUND_MOSS := Color(0.3, 0.43, 0.2)
+const HOUND_VINE := Color(0.24, 0.33, 0.14)
+const HOUND_EYE := Color(0.6, 1.0, 0.42)
+const HOUND_NOSE := Color(0.1, 0.09, 0.09)
+## Its measure, as the Hart's: back height, half its body's length, legs apart, upper leg and shank.
+const HOUND := {"back": 0.74, "long": 0.6, "wide": 0.13, "leg": 0.34, "shin": 0.4}
 const HART_DEATH := 3.6
 const HART_COAT := Color(0.93, 0.93, 0.9)
 const HART_SHADE := Color(0.7, 0.72, 0.72)
@@ -61,6 +77,8 @@ static func _mesh(parent: Node3D, geometry: LowPoly, look: Material = null) -> M
 static func build(id: String) -> Node3D:
 	if id == "white_hart":
 		return _hart()
+	if id == "venadora_hound":
+		return _hound()
 	var root := Node3D.new()
 	var rig := _pivot(root, "Rig", Vector3.ZERO)
 	var body := _pivot(rig, "Body", Vector3(0, 0.1, 0))
@@ -122,6 +140,9 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float, clock:
 	if z.model_id == "white_hart":
 		_animate_hart(z, root, delta, moving, clock, act)
 		return
+	if z.model_id == "venadora_hound":
+		_animate_hound(z, root, moving, clock, act)
+		return
 	var rig := root.get_node("Rig") as Node3D
 	var body := rig.get_node("Body") as Node3D
 	var belly := body.get_node("Belly") as Node3D
@@ -177,11 +198,11 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float, clock:
 
 
 static func death_time(id: String) -> float:
-	return HART_DEATH if id == "white_hart" else TICK_DEATH
+	return HART_DEATH if id == "white_hart" else HOUND_DEATH if id == "venadora_hound" else TICK_DEATH
 
 
 static func begin_death(z: Zombie, root: Node3D) -> void:
-	if z.model_id == "white_hart":
+	if z.model_id in ["white_hart", "venadora_hound"]:
 		for n in root.find_children("*", "Node3D", true, false):
 			if n.has_meta("rest"):
 				(n as Node3D).transform = n.get_meta("rest")
@@ -196,6 +217,9 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 static func fall(z: Zombie, root: Node3D, t: float) -> void:
 	if z.model_id == "white_hart":
 		_hart_falls(z, root, t)
+		return
+	if z.model_id == "venadora_hound":
+		_hound_falls(z, root, t)
 		return
 	var rig := root.get_node("Rig") as Node3D
 	var body := rig.get_node("Body") as Node3D
@@ -411,3 +435,224 @@ static func _hart_falls(z: Zombie, root: Node3D, t: float) -> void:
 	var motes := root.get_node_or_null("Motes") as CPUParticles3D
 	if motes:
 		motes.emitting = t < 3.0
+
+
+# --- The Hound of Venadora -----------------------------------------------------------------------------
+
+static func _hound() -> Node3D:
+	var root := Node3D.new()
+	var rig := _pivot(root, "Rig", Vector3.ZERO)
+	var m := HOUND
+	var body := _pivot(rig, "Body", Vector3(0, float(m["back"]), 0))
+	var b := LowPoly.new()
+	# A deep narrow chest, a tucked-up waist and lean haunches: built to run.
+	b.ovoid(Vector3(0, -0.05, 0.3), Vector3(0.2, 0.28, 0.36), HOUND_COAT, HOUND_SHADE, 5, 10)
+	b.ovoid(Vector3(0, 0.02, -0.06), Vector3(0.15, 0.17, 0.42), HOUND_COAT, HOUND_SHADE, 4, 10)
+	b.ovoid(Vector3(0, 0.02, -0.42), Vector3(0.18, 0.2, 0.24), HOUND_COAT, HOUND_SHADE, 4, 10)
+	# Its shaggy coat: tufts along the back and down the flanks, and moss grown into it.
+	for k in 11:
+		var z := 0.48 - k * 0.095
+		b.prism(Vector3(0, 0.14 - absf(z) * 0.08, z), Vector3(0, 0.22 - absf(z) * 0.08, z - 0.08), 0.035, 0.0, 3, HOUND_COAT.lightened(0.05 * (k % 2)))
+		for sx: float in [-1.0, 1.0]:
+			if k % 2 == 0:
+				b.prism(Vector3(sx * 0.12, -0.08, z), Vector3(sx * 0.16, -0.2, z - 0.05), 0.03, 0.0, 3, HOUND_SHADE.lightened(0.08))
+	for spot: Vector3 in [Vector3(0.09, 0.11, 0.3), Vector3(-0.07, 0.13, 0.05), Vector3(0.06, 0.12, -0.28), Vector3(-0.1, 0.06, 0.34)]:
+		b.ovoid(spot, Vector3(0.07, 0.04, 0.08), HOUND_MOSS, HOUND_MOSS.darkened(0.3), 2, 6)
+	_mesh(body, b)
+	var neck := _pivot(body, "Neck", Vector3(0, 0.1, 0.56))
+	var n := LowPoly.new()
+	n.prism(Vector3(0, -0.08, -0.08), Vector3(0, 0.22, 0.12), 0.13, 0.08, 7, HOUND_COAT)
+	for k in 4: # the ruff at its throat
+		n.prism(Vector3((k - 1.5) * 0.04, 0.0, 0.03), Vector3((k - 1.5) * 0.05, -0.16, 0.08), 0.035, 0.0, 3, HOUND_COAT.lightened(0.05))
+	# A collar of braided vine, and the antler-bone token on it.
+	n.prism(Vector3(0, 0.02, 0.0), Vector3(0, 0.06, 0.03), 0.12, 0.12, 8, HOUND_VINE)
+	n.prism(Vector3(0, -0.06, 0.1), Vector3(0, -0.15, 0.12), 0.02, 0.008, 4, HART_ANTLER)
+	_mesh(neck, n)
+	var head := _pivot(neck, "Head", Vector3(0, 0.24, 0.13))
+	var h := LowPoly.new()
+	h.ovoid(Vector3(0, 0.02, 0.0), Vector3(0.085, 0.08, 0.12), HOUND_COAT, HOUND_SHADE, 3, 8) # a long narrow skull
+	h.prism(Vector3(0, 0.0, 0.06), Vector3(0, -0.02, 0.27), 0.055, 0.03, 6, HOUND_COAT.lightened(0.04)) # the muzzle
+	h.ovoid(Vector3(0, -0.01, 0.28), Vector3(0.025, 0.022, 0.02), HOUND_NOSE, HOUND_NOSE, 2, 5)
+	h.prism(Vector3(0, 0.05, -0.04), Vector3(0, 0.07, 0.12), 0.03, 0.01, 4, HOUND_SHADE) # the brow
+	for k in 3: # a beard of rough hair under the muzzle
+		h.prism(Vector3((k - 1) * 0.02, -0.04, 0.16 + k * 0.02), Vector3((k - 1) * 0.025, -0.1, 0.15 + k * 0.02), 0.018, 0.0, 3, HOUND_COAT.lightened(0.08))
+	_mesh(head, h)
+	var jaw := _pivot(head, "Jaw", Vector3(0, -0.035, 0.06))
+	var j := LowPoly.new()
+	j.prism(Vector3(0, 0.0, 0.0), Vector3(0, -0.01, 0.19), 0.035, 0.018, 5, HOUND_SHADE.lightened(0.05))
+	for k in 3: # teeth
+		j.prism(Vector3(0.018, 0.0, 0.08 + k * 0.04), Vector3(0.018, 0.025, 0.08 + k * 0.04), 0.006, 0.0, 3, Color(0.92, 0.9, 0.82))
+		j.prism(Vector3(-0.018, 0.0, 0.08 + k * 0.04), Vector3(-0.018, 0.025, 0.08 + k * 0.04), 0.006, 0.0, 3, Color(0.92, 0.9, 0.82))
+	_mesh(jaw, j)
+	var eyes := LowPoly.new()
+	for sx: float in [-1.0, 1.0]:
+		eyes.ovoid(Vector3(sx * 0.058, 0.045, 0.075), Vector3(0.024, 0.016, 0.016), HOUND_EYE, HOUND_EYE, 2, 5)
+	var glints := _mesh(head, eyes, MesenllaModels.glow_material())
+	glints.name = "Eyes"
+	glints.set_meta("no_flash", true)
+	for sx: float in [-1.0, 1.0]: # small rose ears, folded back and down along the neck
+		var ear := _pivot(head, "Ear" + ("L" if sx < 0 else "R"), Vector3(sx * 0.06, 0.06, -0.06))
+		var e := LowPoly.new()
+		e.prism(Vector3.ZERO, Vector3(sx * 0.05, -0.06, -0.07), 0.035, 0.012, 4, HOUND_SHADE)
+		_mesh(ear, e)
+	var tail := _pivot(body, "Tail", Vector3(0, 0.1, -0.62))
+	var t := LowPoly.new()
+	t.prism(Vector3.ZERO, Vector3(0, -0.15, -0.22), 0.035, 0.025, 5, HOUND_COAT)
+	t.prism(Vector3(0, -0.15, -0.22), Vector3(0, -0.36, -0.3), 0.025, 0.01, 5, HOUND_COAT)
+	for k in 4: # feathering along it
+		var on := Vector3(0, -0.06 - k * 0.07, -0.1 - k * 0.05)
+		t.prism(on, on + Vector3(0, -0.08, 0.02), 0.025, 0.0, 3, HOUND_COAT.lightened(0.06))
+	_mesh(tail, t)
+	for front: bool in [true, false]:
+		for sx: float in [-1.0, 1.0]:
+			var leg := _pivot(body, "Leg%s%s" % ["F" if front else "B", "L" if sx < 0 else "R"], Vector3(sx * float(m["wide"]), -0.1, 0.36 if front else -0.44))
+			var u := LowPoly.new()
+			u.ovoid(Vector3(0, -0.08, 0), Vector3(0.075 if front else 0.095, 0.16, 0.09 if front else 0.13), HOUND_COAT, HOUND_SHADE, 3, 6)
+			u.prism(Vector3.ZERO, Vector3(0, -float(m["leg"]), 0.0 if front else -0.04), 0.055, 0.04, 5, HOUND_COAT)
+			_mesh(leg, u)
+			var knee := _pivot(leg, "Knee", Vector3(0, -float(m["leg"]), 0.0 if front else -0.04))
+			var k2 := LowPoly.new()
+			k2.prism(Vector3.ZERO, Vector3(0, -float(m["shin"]), 0.02 if front else 0.05), 0.036, 0.028, 5, HOUND_SHADE.lightened(0.1))
+			k2.ovoid(Vector3(0, -float(m["shin"]) + 0.01, 0.05), Vector3(0.045, 0.028, 0.065), HOUND_SHADE, HOUND_SHADE.darkened(0.3), 2, 5) # the paw
+			_mesh(knee, k2)
+	return root
+
+
+static func _animate_hound(z: Zombie, root: Node3D, moving: float, clock: float, act: float) -> void:
+	var rig := root.get_node("Rig") as Node3D
+	var body := rig.get_node("Body") as Node3D
+	var neck := body.get_node("Neck") as Node3D
+	var head := neck.get_node("Head") as Node3D
+	var jaw := head.get_node("Jaw") as Node3D
+	var state := z._current_anim
+	var back := float(HOUND["back"])
+	var legs := {}
+	var neck_x := 0.2
+	var head_x := 0.0
+	var head_z := 0.0
+	var jaw_x := 0.0
+	var tail_x := 0.2
+	var tail_y := 0.0
+	var ears := 0.0
+	body.rotation = Vector3.ZERO
+	body.position = Vector3(0, back, 0)
+	match state:
+		"m_howl":
+			# Baying: head thrown up, jaw wide, the chest heaving with it.
+			var rise := smoothstep(0.0, 0.35, act)
+			neck_x = lerpf(0.2, -0.55, rise)
+			head_x = lerpf(0.0, -0.35, rise)
+			jaw_x = (0.38 + 0.1 * sin(clock * 9.0)) * smoothstep(0.2, 0.4, act)
+			body.rotation.x = -0.12 * rise
+			body.position.y = back - 0.04 * rise + sin(clock * 6.0) * 0.015
+			legs = {"LegBL": Vector2(0.35 * rise, -0.4 * rise), "LegBR": Vector2(0.35 * rise, -0.4 * rise)}
+			tail_x = 0.6
+			ears = -0.6
+		"m_rear":
+			# Crouched to spring: the forequarters down, the hind legs bunched under it, lips back.
+			var down := smoothstep(0.0, 0.3, act)
+			body.rotation.x = 0.22 * down
+			body.position.y = back - 0.2 * down
+			legs = {"LegFL": Vector2(-0.6 * down, 1.1 * down), "LegFR": Vector2(-0.6 * down, 1.1 * down),
+				"LegBL": Vector2(0.75 * down, -1.2 * down), "LegBR": Vector2(0.75 * down, -1.2 * down)}
+			neck_x = 0.2 * down
+			head_x = -0.35 * down
+			jaw_x = 0.25 * down + 0.05 * sin(clock * 20.0)
+			tail_x = -0.2
+			ears = -1.0
+		"m_lunge":
+			# The leap: stretched out flat, forelegs reaching for you, hind legs thrown back, jaws wide.
+			legs = {"LegFL": Vector2(-1.3, 0.3), "LegFR": Vector2(-1.2, 0.2), "LegBL": Vector2(1.2, -0.2), "LegBR": Vector2(1.1, -0.1)}
+			body.rotation.x = -0.1
+			neck_x = 0.0
+			head_x = 0.1
+			jaw_x = 0.6
+			tail_x = -0.1
+			ears = -1.0
+		"m_bite":
+			# Worrying what it caught: head down and shaking.
+			neck_x = 0.7
+			head_x = 0.2
+			head_z = sin(clock * 22.0) * 0.35
+			jaw_x = 0.15
+			legs = {"LegFL": Vector2(-0.3, 0.4), "LegFR": Vector2(-0.3, 0.4), "LegBL": Vector2(0.3, -0.3), "LegBR": Vector2(0.3, -0.3)}
+			tail_x = 0.0
+			tail_y = sin(clock * 9.0) * 0.4
+			ears = -0.6
+		_:
+			if moving > 3.0:
+				# A double-suspension gallop: forelegs reaching together, hind legs driving, the back flexing.
+				var p := fmod(clock * 3.0, 1.0) * TAU
+				for leg_name: String in ["LegFL", "LegFR", "LegBL", "LegBR"]:
+					var front := leg_name.begins_with("LegF")
+					var off := 0.25 if leg_name.ends_with("R") else 0.0
+					var s := sin(p + off + (0.0 if front else PI))
+					legs[leg_name] = Vector2(s * (1.0 if front else 0.9), maxf(0.0, -s) * (1.1 if front else -1.0))
+				body.rotation = Vector3(sin(p) * 0.1, 0.0, 0.0)
+				body.position.y = back + maxf(0.0, sin(p + PI * 0.5)) * 0.1
+				neck_x = 0.45 + sin(p) * 0.08
+				head_x = -0.25
+				tail_x = 0.05
+				ears = -0.8
+			elif moving > 0.2:
+				# A trot: diagonal pairs together.
+				var p := clock * lerpf(6.0, 9.0, clampf(moving / 3.0, 0.0, 1.0))
+				for leg_name: String in ["LegFL", "LegFR", "LegBL", "LegBR"]:
+					var pair := 0.0 if leg_name in ["LegFL", "LegBR"] else PI
+					var s := sin(p + pair)
+					legs[leg_name] = Vector2(s * 0.42, maxf(0.0, cos(p + pair)) * (0.7 if leg_name.begins_with("LegF") else -0.6))
+				body.position.y = back + absf(sin(p)) * 0.02
+				neck_x = 0.35
+				tail_y = sin(p * 0.5) * 0.15
+			else:
+				# Standing: nose to the ground, casting about for the scent; now and then the head comes up.
+				var look := sin(clock * 0.37 + z.net_id) > 0.7
+				neck_x = 0.25 if look else 0.95
+				head_x = 0.0 if look else 0.3
+				head_z = 0.0 if look else sin(clock * 3.0) * 0.12
+				jaw_x = 0.08 + 0.03 * sin(clock * 11.0) # panting
+				ears = 0.4 if look else 0.0
+				tail_y = sin(clock * 1.3) * 0.2
+	for leg_name: String in ["LegFL", "LegFR", "LegBL", "LegBR"]:
+		var leg := body.get_node(leg_name) as Node3D
+		var v: Vector2 = legs.get(leg_name, Vector2.ZERO)
+		leg.rotation = Vector3(v.x, 0.0, 0.0)
+		(leg.get_node("Knee") as Node3D).rotation = Vector3(v.y, 0.0, 0.0)
+	neck.rotation = Vector3(neck_x, 0.0, 0.0)
+	head.rotation = Vector3(head_x, 0.0, head_z)
+	jaw.rotation = Vector3(jaw_x, 0.0, 0.0)
+	(body.get_node("Tail") as Node3D).rotation = Vector3(tail_x, tail_y, 0.0)
+	for sx: float in [-1.0, 1.0]:
+		(head.get_node("Ear" + ("L" if sx < 0 else "R")) as Node3D).rotation = Vector3(-0.35 * ears, 0.0, sx * 0.25 * ears)
+
+
+## Its death, `t` seconds in: its legs go and it falls on its side, paddles a moment and is still; then
+## the moss takes it, in green motes.
+static func _hound_falls(z: Zombie, root: Node3D, t: float) -> void:
+	var rig := root.get_node("Rig") as Node3D
+	var body := rig.get_node("Body") as Node3D
+	var neck := body.get_node("Neck") as Node3D
+	var back := float(HOUND["back"])
+	var fold := smoothstep(0.0, 0.45, t)
+	var over := smoothstep(0.3, 0.9, t)
+	var kick := (1.0 - smoothstep(1.0, 1.8, t)) * smoothstep(0.8, 1.0, t)
+	for leg_name: String in ["LegFL", "LegFR", "LegBL", "LegBR"]:
+		var leg := body.get_node(leg_name) as Node3D
+		var front := leg_name.begins_with("LegF")
+		var paddle := sin(t * 14.0 + (0.0 if front else 1.7)) * 0.4 * kick
+		leg.rotation = Vector3((-0.5 if front else 0.5) * fold * (1.0 - over) + (0.35 if front else -0.35) * over + paddle, 0.0, 0.0)
+		(leg.get_node("Knee") as Node3D).rotation = Vector3((1.4 if front else -1.4) * fold * (1.0 - over) + 0.3 * over, 0.0, 0.0)
+	body.position = Vector3(0.12 * over, lerpf(back, 0.2, over), 0)
+	body.rotation = Vector3(0.0, 0.0, 1.45 * over)
+	neck.rotation = Vector3(lerpf(0.2, -0.3, smoothstep(0.6, 1.4, t)), 0.0, 0.0)
+	((neck.get_node("Head") as Node3D).get_node("Jaw") as Node3D).rotation = Vector3(0.3 * over, 0.0, 0.0)
+	var eyes := (neck.get_node("Head") as Node3D).get_node("Eyes") as Node3D
+	eyes.visible = t < 1.6 # the fire in its eyes goes out
+	var gone := smoothstep(2.2, HOUND_DEATH - 0.1, t)
+	rig.position.y = -0.45 * gone
+	rig.visible = gone < 0.97
+	for k in 3:
+		var mark := "did_moss_%d" % k
+		if t >= 2.1 + k * 0.35 and not root.has_meta(mark):
+			root.set_meta(mark, true)
+			z.world.fx_gore(z.position + Vector3.UP * (0.25 + k * 0.12), HOUND_MOSS if k != 1 else HOUND_COAT)

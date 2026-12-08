@@ -479,6 +479,8 @@ func minute() -> int:
 	return int(elapsed / 60.0)
 
 
+const OWLS_MOST := 3 # Night Owls over Selvaria at once
+
 func _pick_roamer() -> String:
 	if world.map_id == "thalys":
 		return _thalys_roamer()
@@ -487,6 +489,10 @@ func _pick_roamer() -> String:
 		return "trophy_thrall"
 	if kind == "white_hart" and (hart_slain or world.count_type("white_hart") > 0):
 		return "trophy_thrall" # (one a night, and only one at a time)
+	if kind == "night_owl" and world.count_type("night_owl") >= OWLS_MOST:
+		return "trophy_thrall"
+	if kind == "venadora_hound" and world.count_type(kind) > SelvaWildMind.HOUND_MOST - SelvaWildMind.PACK:
+		return "trophy_thrall" # (enough packs out: another would make more than HOUND_MOST)
 	# Coastal flyers share three ranged slots, leaving room for the drowned on phones.
 	if kind in VaelSkyMind.KINDS:
 		var flyers := 0
@@ -1167,6 +1173,8 @@ func _spawn_roamer() -> void:
 		if world.spawn_zombie(kind):
 			if kind == "trophy_thrall":
 				_thrall_band(world.zombies.back())
+			elif kind == "venadora_hound":
+				_hound_pack(world.zombies.back())
 			elif kind == "bristle_sow":
 				_sow_family(world.zombies.back())
 		return
@@ -1203,6 +1211,18 @@ func _thrall_band(lead: Zombie) -> void:
 			at.y = world.ground_at(at)
 			if world.grid.is_free(world.grid.to_cell(at)):
 				world.spawn_zombie("trophy_thrall", at)
+				break
+
+
+## A Hound of Venadora comes with its pack, the first their leader (SelvaWildMind).
+func _hound_pack(lead: Zombie) -> void:
+	for k in SelvaWildMind.PACK - 1:
+		for attempt in 8:
+			var a := randf() * TAU
+			var at := lead.position + Vector3(sin(a), 0, cos(a)) * randf_range(1.5, 3.5)
+			at.y = world.ground_at(at)
+			if world.grid.is_free(world.grid.to_cell(at)) and world.spawn_zombie("venadora_hound", at):
+				(world.zombies.back().mesenlla_mind as SelvaWildMind).leader = lead
 				break
 
 

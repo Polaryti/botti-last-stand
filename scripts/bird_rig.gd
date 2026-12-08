@@ -35,6 +35,9 @@ const CALL_TIME := 0.38
 ## hovering, flying and climbing; how many beats before a glide and how long it glides; its colours
 ## (feathers, gloss, head, tail, beak, eyes, feet); whether its eyes glow and whether it is of the mist;
 ## its beak (a crow's heavy bill, an eagle's hook, or a pigeon's short one); and how often it calls.
+## An owl ("owl", the Night Owls of Selvaria) has a broad round head with a pale facial disc ringed in
+## dark, two ear tufts, great forward eyes burning orange and a small hooked beak in the disc; a
+## streaked buff breast and a short tail.
 ## A pale bird of the night forest has more: its paler breast and underside, the white bar across each
 ## wing and on its neck, and the dark band at the end of its tail. Seen from below at night, those
 ## are what make it out against the trees.
@@ -55,6 +58,10 @@ const KINDS := {
 		"ink": Color(0.36, 0.38, 0.45), "sheen": Color(0.45, 0.47, 0.54), "head": Color(0.43, 0.45, 0.53), "tail": Color(0.4, 0.42, 0.49),
 		"beak": Color(0.92, 0.72, 0.42), "eye": Color(0.95, 0.9, 0.62), "feet": Color(0.78, 0.42, 0.45), "glow": false, "mist": false, "hook": false, "calls": Vector2(5.0, 9.0),
 		"short": true, "breast": Color(0.62, 0.5, 0.54), "under": Color(0.7, 0.72, 0.76), "bar": Color(0.93, 0.93, 0.9), "band": Color(0.12, 0.12, 0.15)},
+	"owl": {"size": 1.3, "wing": 1.15, "chord": 1.3, "hover": 3.2, "flight": 3.0, "climb": 4.0, "flaps": 3, "glide": 1.1,
+		"ink": Color(0.4, 0.3, 0.2), "sheen": Color(0.52, 0.4, 0.27), "head": Color(0.5, 0.38, 0.25), "tail": Color(0.44, 0.33, 0.22),
+		"beak": Color(0.3, 0.27, 0.22), "eye": Color(1.0, 0.62, 0.12), "feet": Color(0.72, 0.66, 0.52), "glow": true, "mist": false, "hook": false, "calls": Vector2(7.0, 12.0),
+		"owl": true, "breast": Color(0.74, 0.64, 0.48), "under": Color(0.82, 0.76, 0.62), "disc": Color(0.86, 0.8, 0.66), "rim": Color(0.26, 0.18, 0.12)},
 }
 
 static var _meshes := {}
@@ -157,6 +164,8 @@ func drive(z: Zombie, delta: float) -> void:
 	_last_pos = here
 	_last_yaw = z.rotation.y
 	var warning := z.is_warning()
+	if z._current_anim == "m_howl":
+		_call = CALL_TIME # an owl hooting, its head up (SelvaWildMind._owl), on every phone
 	var diving := (z._dive > 0.0) if not z.puppet else (warning and _vel.y < -2.0)
 	stoop(diving)
 	screeching = warning and not diving
@@ -410,7 +419,8 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 	var head_col: Color = look["head"]
 	var beak: Color = look["beak"]
 	var hook: bool = look["hook"]
-	var short: bool = look.get("short", false)
+	var owl: bool = look.get("owl", false)
+	var short: bool = look.get("short", false) or owl
 	var breast: Color = look.get("breast", ink if not hook else head_col)
 	var out := {}
 	var b := LowPoly.new()
@@ -430,8 +440,20 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 			b.prism(Vector3(x, -0.05, 0.03), Vector3(x, -0.1, 0.04), 0.03, 0.022, 5, ink.lightened(0.08))
 	out["body"] = b.commit()
 	var h := LowPoly.new()
-	h.box(Vector3(0, 0.035, 0.05), Vector3(0.125, 0.115, 0.15), head_col if hook else head_col.lightened(0.04)) # skull
-	if hook:
+	if owl:
+		h.ovoid(Vector3(0, 0.04, 0.03), Vector3(0.09, 0.085, 0.08), head_col, head_col.darkened(0.25), 3, 10) # the broad round head
+		h.ovoid(Vector3(0, 0.035, 0.095), Vector3(0.082, 0.072, 0.02), look["disc"], Color(look["disc"]).darkened(0.12), 2, 12) # its facial disc
+		h.ovoid(Vector3(0, 0.035, 0.088), Vector3(0.09, 0.08, 0.012), look["rim"], look["rim"], 2, 12) # the dark ring round it
+		for side: float in [-1.0, 1.0]:
+			h.prism(Vector3(0.05 * side, 0.1, 0.04), Vector3(0.075 * side, 0.165, 0.02), 0.022, 0.004, 4, head_col.darkened(0.1)) # an ear tuft
+		h.prism(Vector3(0, 0.03, 0.105), Vector3(0, 0.0, 0.135), 0.016, 0.004, 4, beak) # the small hooked beak
+		for k in 5: # streaks on its crown
+			h.box(Vector3((k - 2) * 0.03, 0.1, 0.01 + (k % 2) * 0.03), Vector3(0.01, 0.006, 0.03), Color(look["ink"]).darkened(0.3))
+	else:
+		h.box(Vector3(0, 0.035, 0.05), Vector3(0.125, 0.115, 0.15), head_col if hook else head_col.lightened(0.04)) # skull
+	if owl:
+		pass
+	elif hook:
 		h.box(Vector3(0, 0.075, 0.1), Vector3(0.13, 0.03, 0.06), head_col.darkened(0.12)) # the brow over its eyes
 		h.prism(Vector3(0, 0.045, 0.11), Vector3(0, 0.03, 0.22), 0.045, 0.02, 4, beak) # the hooked bill
 		h.prism(Vector3(0, 0.03, 0.22), Vector3(0, -0.02, 0.25), 0.02, 0.0, 4, beak.darkened(0.15))
@@ -446,14 +468,20 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 		h.box(Vector3(0, 0.06, 0.13), Vector3(0.05, 0.022, 0.04), ink) # the bristles over its nostrils
 	out["head"] = h.commit()
 	var e := LowPoly.new()
-	for side: float in [-1.0, 1.0]:
+	for side: float in ([] if owl else [-1.0, 1.0]):
 		e.box(Vector3(0.063 * side, 0.055, 0.085), Vector3(0.014, 0.03, 0.03), look["eye"])
 		if not look["glow"]:
 			e.box(Vector3(0.068 * side, 0.058, 0.09), Vector3(0.008, 0.012, 0.012), Color(0.05, 0.04, 0.03)) # the pupil
 			e.box(Vector3(0.069 * side, 0.064, 0.094), Vector3(0.006, 0.006, 0.006), Color(1, 1, 0.9)) # the glint
+	if owl:
+		for side: float in [-1.0, 1.0]: # its great eyes, forward in the disc
+			e.ovoid(Vector3(0.035 * side, 0.048, 0.104), Vector3(0.022, 0.022, 0.008), look["eye"], Color(look["eye"]).darkened(0.3), 2, 8)
+			e.ovoid(Vector3(0.035 * side, 0.048, 0.11), Vector3(0.009, 0.009, 0.004), Color(0.08, 0.04, 0.02), Color(0.05, 0.03, 0.02), 2, 6)
 	out["eyes"] = e.commit()
 	var j := LowPoly.new()
-	if hook:
+	if owl:
+		j.prism(Vector3(0, -0.004, 0.08), Vector3(0, -0.01, 0.11), 0.01, 0.0, 4, beak.darkened(0.2))
+	elif hook:
 		j.prism(Vector3(0, -0.012, -0.005), Vector3(0, -0.012, 0.1), 0.025, 0.0, 4, beak.darkened(0.1))
 	elif short:
 		j.prism(Vector3(0, -0.006, -0.005), Vector3(0, -0.006, 0.06), 0.016, 0.0, 4, beak.darkened(0.2))
@@ -462,7 +490,7 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 	out["jaw"] = j.commit()
 	var t := LowPoly.new() # the tail: seven feathers side by side, the middle ones longest
 	var tail_col: Color = look["tail"]
-	var tail_len := 0.27 * (1.1 if hook else 1.0)
+	var tail_len := 0.27 * (1.1 if hook else 0.7 if owl else 1.0)
 	for i in 7:
 		var x := (i - 3) * 0.022 * (1.25 if hook else 1.0)
 		var length := tail_len - absf(i - 3) * (0.008 if hook else 0.018)

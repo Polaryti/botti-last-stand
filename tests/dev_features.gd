@@ -3187,6 +3187,7 @@ func _selva_hunt(isle: World) -> void:
 	await _bristle_sow(isle)
 	await _bloodtick(isle)
 	await _white_hart(isle)
+	await _hounds_and_owls(isle)
 	await _trophy_hall(isle)
 	await _selva_weapons(isle)
 	await _selva_bots(isle)
@@ -4374,6 +4375,133 @@ func dir_banner(isle: World) -> String:
 
 ## The White Hart (DEC-024): one a night; it grazes, startles and bolts, never harming anyone; killed, it
 ## leaves its heart (a relic) and its killer is made the quarry and marked by the hunt.
+func _hounds_and_owls(isle: World) -> void:
+	for id: String in ["venadora_hound", "night_owl"]:
+		var def: Dictionary = ZombieDefs.ALL[id]
+		check(Icons.exists(id) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get(id, 0) > 0 and MesenllaModels.KINDS.has(id) and SelvaWildMind.WILD.has(id),
+			"%s is Selvaria's, with its icon, its rig and its mind" % def["name"])
+	check(ZombieDefs.ALL["night_owl"].get("flies", false) and MesenllaModels.FLYERS.has("night_owl"), "the owl flies, on a bird's rig")
+	var sounds := ["vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death"]
+	check(sounds.all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("vhound_bay") == Net.SOUNDS.find("dawn_selvaria") + 1 and Net.SOUNDS.back() == "nightowl_death", "their sounds are heard, added after the older ones")
+	check(MistSeal.Style.LUNGE == MistSeal.Style.size() - 1 and MistSeal.STRIKE_SOUNDS[MistSeal.Style.LUNGE] == "vhound_bite", "the hound's leap is the newest mark, and lands with a bite")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var dir := isle.director
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	you.hidden_left = 0.0
+	var at := Vector3(0, 0, 20)
+	at.y = isle.ground_at(at)
+	# A pack: the first its leader, the others close by and following it.
+	isle.spawn_zombie("venadora_hound", at)
+	var lead: Zombie = isle.zombies.back()
+	dir._hound_pack(lead)
+	var pack := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "venadora_hound" and z.is_alive())
+	check(pack.size() == SelvaWildMind.PACK and pack.all(func(z: Zombie) -> bool: return z == lead or ((z.mesenlla_mind as SelvaWildMind).leader == lead and z.position.distance_to(lead.position) < 4.0)),
+		"hounds come in packs of %d, following the first (%d)" % [SelvaWildMind.PACK, pack.size()])
+	var picks := {}
+	for k in 400:
+		dir.elapsed = 400.0
+		picks[dir._pick_roamer()] = true
+	check(picks.has("venadora_hound") and picks.has("night_owl"), "both roam Selvaria by night")
+	for k in SelvaWildMind.HOUND_MOST - SelvaWildMind.PACK - SelvaWildMind.PACK + 1:
+		isle.spawn_zombie("venadora_hound", at + Vector3(k * 1.5 - 2.0, 0, -6))
+	picks.clear()
+	for k in 400:
+		picks[dir._pick_roamer()] = true
+	check(not picks.has("venadora_hound"), "no more than %d hounds out at once (%d)" % [SelvaWildMind.HOUND_MOST, isle.count_type("venadora_hound")])
+	for z: Zombie in isle.zombies.duplicate():
+		if z not in pack:
+			z.release()
+	# The bay: the first to see you from afar bays, its pack comes running.
+	var hm := lead.mesenlla_mind as SelvaWildMind
+	you.global_position = at + Vector3(0, 0, 14)
+	lead.rotation.y = 0.0
+	lead._sees = true
+	hm.tick(lead, you, Vector3.ZERO, 14.0, 0.05)
+	check(hm.phase == "bay" and lead._current_anim == "m_howl", "seeing you from afar, a hound bays: head up, jaw wide")
+	var other := pack.filter(func(z: Zombie) -> bool: return z != lead)[0] as Zombie
+	var om := other.mesenlla_mind as SelvaWildMind
+	other._sees = true
+	om.tick(other, you, Vector3.ZERO, 14.0, 0.05)
+	check(om.phase != "bay", "one bay a pack: the others do not bay over it")
+	hm.left = 0.01
+	hm.tick(lead, you, Vector3.ZERO, 14.0, 0.05)
+	check(hm.phase == "" and pack.all(func(z: Zombie) -> bool: return z.state == Zombie.State.CHASE), "then its whole pack comes running")
+	# Scent: a thicket hides you from the dead, not from a hound close by.
+	var thrall_ok := isle.spawn_zombie("trophy_thrall", at + Vector3(1.5, 0, 0))
+	var thrall: Zombie = isle.zombies.back()
+	you.global_position = at + Vector3(0, 0, 12)
+	you.hidden_left = 5.0
+	thrall.rotation.y = 0.0
+	lead.rotation.y = 0.0
+	var to := you.global_position - lead.position
+	var clear := isle.has_line_of_sight(lead.position + Vector3.UP * lead.height * 0.85, you.eye_position())
+	check(not thrall_ok or not clear or not thrall._can_see(you, you.global_position - thrall.position, 12.0), "in a thicket, the dead lose you")
+	check(not clear or lead._can_see(you, to, 12.0), "but a hound finds you by scent")
+	check(not lead._can_see(you, to, SelvaWildMind.HOUND_NOSE + 6.0) or float(ZombieDefs.ALL["venadora_hound"]["sight"]) * you.sight_factor() > SelvaWildMind.HOUND_NOSE + 6.0, "only close by")
+	you.hidden_left = 0.0
+	if thrall_ok:
+		thrall.release()
+	# The lunge: in turns, each crouching first, the ground marked where you stand.
+	you.global_position = at + Vector3(0, 0, 4.5)
+	hm.cooldown = 0.0
+	om.cooldown = 0.0
+	hm.tick(lead, you, Vector3.ZERO, 4.5, 0.05)
+	var ring := isle.mist_seals.filter(func(m: MistSeal) -> bool: return m.source_id == lead.net_id)
+	check(hm.phase == "crouch" and lead._current_anim == "m_rear" and lead.is_warning() and ring.size() == 1 and ring[0].style == MistSeal.Style.LUNGE
+		and Vector2(ring[0].global_position.x - you.global_position.x, ring[0].global_position.z - you.global_position.z).length() < 0.2, "a hound crouches to spring, the ground marked where you stand")
+	other.global_position = at + Vector3(2.0, 0, 0)
+	om.tick(other, you, Vector3.ZERO, 4.7, 0.05)
+	check(om.phase != "crouch", "and its pack waits its turn")
+	hm.left = 0.01
+	hm.tick(lead, you, Vector3.ZERO, 4.5, 0.05)
+	check(hm.phase == "leap" and lead._current_anim == "m_lunge", "then leaps")
+	for k in int(SelvaWildMind.LEAP_TIME / 0.05) + 2:
+		hm.tick(lead, you, Vector3.ZERO, 1.0, 0.05)
+	var landed := Vector2(lead.position.x - you.global_position.x, lead.position.z - you.global_position.z).length()
+	check(hm.phase == "worry" and landed > 0.4 and landed < 1.3 and absf(lead.position.y - isle.ground_at(lead.position)) < 0.05, "and lands at you, not inside you (%.1f m)" % landed)
+	var before := you.hp
+	for k in 30:
+		for m: MistSeal in isle.mist_seals.duplicate():
+			if is_instance_valid(m):
+				m._physics_process(0.05)
+	check(you.hp < before and you.slowed_left > 0.0, "its bite hurts and drags at you (%.0f, slowed %.1f s)" % [before - you.hp, you.slowed_left])
+	# A stun breaks its crouch.
+	hm.phase = "crouch"
+	hm.left = 0.3
+	lead._stun = 0.5
+	hm.tick(lead, you, Vector3.ZERO, 4.5, 0.05)
+	check(hm.phase == "", "struck off its feet, it does not leap")
+	lead._stun = 0.0
+	for z: Zombie in pack:
+		z.release()
+	# The owl: it hoots, and the hunt sees you.
+	you.hp = you.max_hp()
+	you.slowed_left = 0.0
+	isle.spawn_zombie("night_owl", at + Vector3(0, 8, 0))
+	var owl: Zombie = isle.zombies.back()
+	var wm := owl.mesenlla_mind as SelvaWildMind
+	you.global_position = at + Vector3(0, 0, 10)
+	owl._sees = true
+	wm.cooldown_b = 0.0
+	wm.tick(owl, you, Vector3.ZERO, 12.0, 0.05)
+	check(wm.phase == "hoot" and owl._current_anim == "m_howl" and you.hunted_left == 0.0, "an owl that sees you hangs in the air and hoots")
+	wm.left = 0.01
+	wm.tick(owl, you, Vector3.ZERO, 12.0, 0.05)
+	check(wm.phase == "" and absf(you.hunted_left - SelvaWildMind.OWL_REVEAL) < 0.1 and you.is_lit(), "then the hunt sees you, wherever you hide")
+	check(wm.cooldown_b > SelvaWildMind.HOOT_EVERY * 0.5, "and it does not hoot again for a while")
+	wm.cooldown_b = 0.0
+	wm.tick(owl, you, Vector3.ZERO, 12.0, 0.05)
+	check(wm.phase != "hoot", "nor at someone the hunt already sees")
+	owl.release()
+	you.hunted_left = 0.0
+
+
 func _white_hart(isle: World) -> void:
 	var def: Dictionary = ZombieDefs.ALL["white_hart"]
 	check(Icons.exists("white_hart") and Icons.exists("hart_heart") and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("white_hart", 0) == 1 and MesenllaModels.KINDS.has("white_hart"),
