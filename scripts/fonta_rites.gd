@@ -364,10 +364,10 @@ func _bless_claimed() -> void:
 		return
 	world.sfx_at("altar_bless", at, 2.0)
 	world.fx_ring(at + Vector3.UP * 0.2, ALTAR_REACH * 1.6, GOD_COLOURS.get(_last_god, Color.WHITE))
-	for p: Target in world.players:
+	for p: Player in world.local_players(): # this phone's player and its bots (LL-042)
 		if _mine(p) and not p.dead:
 			if Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < ALTAR_REACH * 1.6:
-				(p as Player).bless("god_%d" % _last_god)
+				p.bless("god_%d" % _last_god)
 
 
 func _show_altar() -> void:
@@ -512,11 +512,11 @@ func _tick_blooms(delta: float) -> void:
 	if _hurt_tick > 0.0:
 		return
 	_hurt_tick = 0.5
-	for p: Target in world.players:
+	for p: Player in world.local_players(): # this phone's player and its bots (LL-042)
 		if _mine(p) and not p.dead:
 			if in_bloom(p.global_position):
-				(p as Player).poison_by_creature(BLOOM_POISON)
-				(p as Player).drown(BLOOM_HURT * 0.5, "the blooms")
+				p.poison_by_creature(BLOOM_POISON)
+				p.drown(BLOOM_HURT * 0.5, "the blooms")
 
 
 func in_bloom(at: Vector3) -> bool:

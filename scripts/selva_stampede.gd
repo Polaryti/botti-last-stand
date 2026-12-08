@@ -188,8 +188,8 @@ func _process(delta: float) -> void:
 
 
 func _trample(at: Vector3) -> void:
-	for p: Target in world.players:
-		if p is Player and not p.dead and not _trampled.has(p.get_instance_id()) and _near(p.global_position, at):
+	for p: Player in world.local_players(): # this phone's player and its bots (LL-042)
+		if not p.dead and not _trampled.has(p.get_instance_id()) and _near(p.global_position, at):
 			_trampled[p.get_instance_id()] = true
 			var pl := p as Player
 			pl.hurt(TRAMPLE_DAMAGE, at - _dir)

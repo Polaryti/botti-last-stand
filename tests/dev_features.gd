@@ -3158,6 +3158,200 @@ func _selva_hunt(isle: World) -> void:
 	await _white_hart(isle)
 	await _trophy_hall(isle)
 	await _selva_weapons(isle)
+	await _selva_bots(isle)
+
+
+## Bots on Selvaria (step 9, SelvaBot): they leave the White Hart and a calm sow's family be, cut a
+## snared or ticked friend free first, fetch trophies and carry them to the gate, wait at the lit lodge,
+## mend there when hurt, run after Venadora's flight, and meet a charge on the Boar Spear.
+func _selva_bots(isle: World) -> void:
+	isle.director.set_process(false)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for k: Pickup in isle.pickups.duplicate():
+		isle.remove_pickup(k)
+	await get_tree().process_frame
+	var you := isle.player
+	var spots := isle.tree_spots.duplicate()
+	isle.tree_spots.clear()
+	var at := Vector3(4, 0, 80)
+	at.y = isle.ground_at(at)
+	var info := {"name": "Woodward", "class": "infantry", "team": 0}
+	var body := Avatar.new(isle, Net.BOT_BASE + 92, info)
+	isle.add_child(body)
+	var bot := BotPlayer.new(isle, body, info)
+	isle.add_child(bot)
+	await frames(3)
+	bot.set_physics_process(false)
+	bot.pawn.set_physics_process(false)
+	var me := bot.pawn
+	var stand := func(spot: Vector3) -> void:
+		me.global_position = Vector3(spot.x, isle.ground_at(spot) + 0.05, spot.z)
+	stand.call(at)
+	var place := func(kind: String, off: Vector3) -> Zombie:
+		var spot := at + off
+		spot.y = isle.ground_at(spot)
+		if not isle.spawn_zombie(kind, spot):
+			return null
+		var z: Zombie = isle.zombies.back()
+		z.set_physics_process(false)
+		return z
+	var clear := func() -> void:
+		for z: Zombie in isle.zombies.duplicate():
+			z.release()
+		for seal: MistSeal in isle.mist_seals.duplicate():
+			seal.fizzle()
+	# The White Hart is left be, and whatever is beyond it fought.
+	var hart: Zombie = place.call("white_hart", Vector3(0, 0, -6))
+	bot._decide()
+	check(hart != null and bot._target == null, "a bot leaves the White Hart be")
+	var beater: Zombie = place.call("selva_beater", Vector3(1, 0, -12))
+	bot._decide()
+	check(bot._target == beater, "and fights whatever is beyond it")
+	clear.call()
+	await get_tree().process_frame
+	# A calm sow's family: kept clear of, never struck. Raging, she is fought.
+	var sow: Zombie = place.call("bristle_sow", Vector3(0, 0, -12))
+	var piglet: Zombie = place.call("tuskling", Vector3(2, 0, -9))
+	var sm := sow.mesenlla_mind as SelvaWildMind
+	(piglet.mesenlla_mind as SelvaWildMind).mother = sow
+	sm.litter.append(piglet)
+	sm.rage_left = 0.0
+	bot._decide()
+	check(bot._target == null and isle.ground_shunned(sow.position + Vector3(SelvaBot.SOW_BERTH - 1.0, 0, 0)) and not isle.ground_shunned(sow.position + Vector3(SelvaBot.SOW_BERTH + 1.0, 0, 0)),
+		"a calm sow and her litter are left be, and kept %.1f m clear of" % SelvaBot.SOW_BERTH)
+	stand.call(sow.position + Vector3(4, 0, 0))
+	bot._decide()
+	check(bot._errand == "evacuate" and Vector2(bot._goal.x - sow.position.x, bot._goal.z - sow.position.z).length() > SelvaBot.SOW_BERTH, "a bot that finds itself near her backs off")
+	stand.call(at)
+	sm.rage_left = 5.0
+	bot._decide()
+	check(bot._target == sow and not isle.ground_shunned(sow.position + Vector3(4, 0, 0)), "raging, she is fought, though never her litter")
+	clear.call()
+	await get_tree().process_frame
+	# A friend snared, or ticked: cut free before anything else in sight, unless something is at its throat.
+	stand.call(at)
+	you.dead = false
+	you.global_position = Vector3(at.x - 3.0, isle.ground_at(at + Vector3(-3, 0, -14)), at.z - 14.0)
+	var snare: Zombie = place.call("springbough", Vector3(-3, 0, -14))
+	beater = place.call("selva_beater", Vector3(2, 0, -7))
+	(snare.mesenlla_mind as SelvaMind).held = you
+	bot._decide()
+	check(bot._target == snare, "a bot goes to cut down a snared friend before the Beater nearer it")
+	beater.position = me.global_position + Vector3(0, 0, -2.0)
+	bot._decide()
+	check(bot._target == beater, "but first whatever is at its throat")
+	(snare.mesenlla_mind as SelvaMind).held = null
+	beater.position = at + Vector3(2, 0, -7)
+	var tick: Zombie = place.call("bloodtick", Vector3(-3, 1.2, -14))
+	var tm := tick.mesenlla_mind as SelvaWildMind
+	tm.phase = "latched"
+	tm.held = you
+	bot._decide()
+	check(bot._target == tick, "and to strike a Bloodtick off a friend's back")
+	tm.phase = "ground"
+	tm.held = null
+	clear.call()
+	await get_tree().process_frame
+	# Trophies: fetched, and carried to the gate, which hangs them.
+	var hall := isle.selva_hall
+	var hall_was := [hall.hung, hall.open]
+	hall.hung = 0
+	hall.open = false
+	stand.call(at)
+	var lie := at
+	for off: Vector3 in [Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(0, 0, 4), Vector3(0, 0, -4), Vector3(3, 0, 3)]:
+		if isle.in_reach(at + off):
+			lie = at + off
+			break
+	var trophy := isle.spawn_pickup_at(lie, Pickup.Kind.TROPHY, "trophy")
+	bot._decide()
+	check(bot._item == trophy and bot._errand == "item", "a bot fetches a Thrall's trophy")
+	isle.remove_pickup(trophy)
+	me.trophies = 1
+	bot._decide()
+	check(bot._errand == "trophy" and bot._goal.distance_to(hall.hang_spot()) < 0.1, "and carries it to the Trophy Hall's gate")
+	stand.call(hall.hang_spot())
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.1)
+	check(hall.hung == 1 and me.trophies == 0, "where it is hung")
+	hall.hung = hall_was[0]
+	hall.open = hall_was[1]
+	# The lit lodge: with nobody to follow it waits there; hurt or ticked, it goes to mend.
+	var lodge := isle.selva_hunt.lit_lodge()
+	check(not lodge.is_empty(), "(a lodge is lit)")
+	if not lodge.is_empty():
+		var hearth: Vector3 = lodge["at"]
+		stand.call(at)
+		bot._decide()
+		check(bot._errand == "lodge" and bot._has_goal and bot._goal.distance_to(hearth) < 0.1, "a bot with nobody to follow goes to the lit lodge")
+		stand.call(hearth + Vector3(1.5, 0, 0))
+		bot._decide()
+		check(bot._errand == "lodge" and not bot._has_goal, "and waits there")
+		me.hp = me.max_hp() * 0.5
+		isle.selva_hunt._physics_process(1.0)
+		check(me.hp > me.max_hp() * 0.5 and me.sanctuary_left > 0.0, "mending, as a person does (the hunt ticks the host's bots, LL-042)")
+		me.hp = me.max_hp()
+		stand.call(hearth + Vector3(SelvaBot.LODGE_GO - 10.0, 0, 0))
+		me.hp = me.max_hp()
+		check(SelvaBot.lodge_goal(isle, me, false) == Vector3.INF, "while it is well, it keeps to whoever it follows")
+		me.hp = me.max_hp() * (SelvaBot.HURT - 0.1)
+		var hurt_goes := SelvaBot.lodge_goal(isle, me, false) != Vector3.INF
+		me.hp = me.max_hp()
+		me.tick_on = 1
+		check(hurt_goes and SelvaBot.lodge_goal(isle, me, false) != Vector3.INF, "hurt below %d%%, or with a tick on its back, it goes to mend" % int(SelvaBot.HURT * 100.0))
+		me.tick_on = 0
+	# Venadora's flight: after her, seen or not.
+	stand.call(at)
+	var god: Zombie = place.call("venadora", Vector3(0, 0, -(BotPlayer.GOD_SIGHT + 10.0)))
+	var vm := god.mesenlla_mind as VenaMind
+	vm.phase = ""
+	bot._decide()
+	var unseen := bot._target != god
+	vm.phase = "flee"
+	bot._decide()
+	check(unseen and bot._target == god, "when Venadora flees for the Heart Oak, a bot runs after her, though she is out of its sight")
+	vm.phase = ""
+	clear.call()
+	await get_tree().process_frame
+	# Rings strike the host's bots as they do people (LL-042), and bots step out of them.
+	stand.call(at)
+	beater = place.call("selva_beater", Vector3(0, 0, -8))
+	var ring := MistSeal.create(isle, me.global_position + Vector3(0.8, 0, 0), 2.5, 0.0, 1.0, 10.0, beater.net_id, MistSeal.Style.QUAKE)
+	bot._target = null
+	bot._decide_goal()
+	check(bot._errand == "dodge" and not ring.contains(bot._goal) and bot._goal.distance_to(me.global_position) < ring.radius + BotPlayer.RING_CLEAR + 1.0,
+		"a bot in a ring about to land steps out of it, the short way")
+	me.hp = me.max_hp()
+	ring.strike()
+	check(me.hp < me.max_hp(), "and one that stays in it is struck (%.0f taken)" % (me.max_hp() - me.hp))
+	me.hp = me.max_hp()
+	me.frozen_left = 0.0
+	clear.call()
+	await get_tree().process_frame
+	# A charge met on the Boar Spear: once its tell has shown for the bot's thinking time.
+	stand.call(at)
+	me.give_weapon(WeaponDefs.BOAR_SPEAR)
+	if me.weapon_id() == WeaponDefs.BOAR_SPEAR and me.slots[1 - me.current] != null:
+		me.switch_weapon()
+	var held_first := me.weapon_id()
+	var charger: Zombie = place.call("selva_beater", Vector3(0, 0, -8))
+	me.yaw = PI
+	me.rotation.y = PI
+	var seal := MistSeal.create(isle, me.global_position, 1.5, 0.0, 1.0, 10.0, charger.net_id, MistSeal.Style.DRIVE)
+	bot._has_goal = false
+	bot._target = null
+	bot._act(0.01)
+	var waited := me.weapon_id() == held_first
+	seal.elapsed = float(BotPlayer.SMARTS[clampi(Game.difficulty, 0, 2)]["think"]) * SelvaBot.BRACE_AFTER + 0.01
+	bot._act(0.01)
+	check(held_first != WeaponDefs.BOAR_SPEAR and waited and me.weapon_id() == WeaponDefs.BOAR_SPEAR and BoarSpear.meets(me, charger),
+		"a bot carrying the Boar Spear takes it up, faces the charge and meets it")
+	clear.call()
+	isle.tree_spots = spots
+	bot.queue_free()
+	await frames(2)
 
 
 ## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn

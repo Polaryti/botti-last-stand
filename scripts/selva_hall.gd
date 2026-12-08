@@ -187,9 +187,9 @@ static func leaf_mesh(side: float) -> Mesh:
 # --- Hanging, every tick -------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	for p: Target in world.players:
-		if p is Player and _mine(p):
-			_tick_hang(p as Player, delta)
+	for p: Player in world.local_players(): # (its bots' bodies are not in world.players, LL-042)
+		if _mine(p):
+			_tick_hang(p, delta)
 	if _deciding():
 		if hung >= PEGS and not open:
 			_open()

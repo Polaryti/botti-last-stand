@@ -312,6 +312,16 @@ The birds are wood pigeons (step 8e): pale undersides and white wing bars agains
 - **The near sea stacks** (`MapSelva` "sea_stack", in place of Fontanova's limestone pillars): two or three leaning columns of the island's dark rock in craggy courses, moss on their ledges trailing down, heather on top, two trees bent by the sea wind and a ring of surf at the foot (only over water). The stack that stood at the waterline is moved out to sea (130, 82).
 - **The Hermit's cave** (`MapSelva` "cave_mouth", on the crag's south face at (74, 66.2), clear of the hut, facing the Hermit's trail): a spur of boulders in leaning courses framing a dark mouth under a heavy lintel, moss and ivy hanging over it, a deer's hide hung in strips half across it, herbs drying, firewood stacked and a chopping block with its axe. It stands proud of the face and clears the cliff rock just behind it (a planting clearing laid before the flora, which `FontaBuilder.cliff_faces` already honours); you can step 2 m inside.
 
+**Step 9a, bots on Selvaria: done (8 Dec 2026).** `SelvaBot` (`scripts/selva_bot.gd`) holds the rules and numbers; `BotPlayer` asks it.
+- **Left be:** the White Hart always; a calm Bristle Sow and her litter (never struck, kept `SOW_BERTH` clear of through `World.ground_shunned`, a bot inside backs out). Raging, the sow is fought; her litter never.
+- **Rescue:** a friend hung from a Springbough or with a Bloodtick on their back, within `RESCUE_REACH`, is cut free before anything else in sight, unless something is at the bot's throat.
+- **Trophies:** a bot fetches a Thrall's trophy and carries it to the gate (it hangs there like a person's).
+- **The lit lodge:** with nobody to follow, a bot waits there; hurt below `HURT` or ticked, it goes to mend (within `LODGE_GO`), backing off a fight to it.
+- **Venadora's flight:** bots run after her, seen or not.
+- **The Boar Spear:** a charge's ring about to strike a bot that carries the spear: the spear in hand, facing the charger, standing (after its thinking time times `BRACE_AFTER`).
+- **Bots and rings, on every map (LL-042):** no ring had ever struck a bot (its `Player` was never among the strike's targets). Now rings strike the host's bots, and bots step out of a ring about to land on them (`BotPlayer._out_of_ring`, into its eye when nearer), still fighting as they go. On Selvaria the hunt now ticks bots too: they hide in thickets, mend at the lodge, hang trophies, are revealed by Venadora's call, trampled by the Hunted, ticked and cut down. Fontanova's altar blessing and bloom poison reach bots too.
+- Still for step 9: breaking a Beater line on purpose (they fight it as any enemy), bracing or throwing the bolas on purpose; load time and frame rate on phones; tuning.
+
 The forest planting is not cached between worlds the way Fontanova's is (`FontaFlora.plant_island`), so load time on phones still needs measuring.
 
 ## Build order on `dev`

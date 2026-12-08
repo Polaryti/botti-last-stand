@@ -12,6 +12,8 @@
 - The Ascendant's fourth profession, the Adorer of Venadora, earned by winning on Selvaria.
 - Selvaria's Trophy Hall holds Venadora's Recurve and the Mantle of Leaves. The Boar Spear and Hunter's Bolas lie about the island.
 - One-line notices no longer repeat their words in smaller text.
+- Bots are hit by ground attacks and step out of them.
+- On Selvaria, bots leave the White Hart and calm sows alone, free snared friends, carry trophies, rest at the lit lodge and meet charges with the Boar Spear.
 
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 

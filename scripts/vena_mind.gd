@@ -349,9 +349,9 @@ func _blow(z: Zombie) -> void:
 	z.world.director.show_banner("Venadora's horn: the hunt sees every one of you!", 4.0)
 	if Net.active():
 		Net.selva_called(CALL_REVEAL)
-	for p: Target in z.world.players:
-		if p is Player and not p.dead and ((p as Player) == z.world.player or (p as Player).is_bot()):
-			(p as Player).hunted_by_horn(CALL_REVEAL)
+	for p: Player in z.world.local_players(): # this phone's player and its bots (LL-042)
+		if not p.dead:
+			p.hunted_by_horn(CALL_REVEAL)
 	z.world.director.raise_stampede()
 	phase = "recover"
 	left = 0.8

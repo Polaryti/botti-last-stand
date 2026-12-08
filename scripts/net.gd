@@ -2354,10 +2354,11 @@ func _fonta_rites(lit: int, door: bool, god: int, hold: float, claims: int) -> v
 
 ## A Springbough's snare let go of this phone's player: cut down by someone, or the snare is gone (host).
 func selva_unhoist(peer: int, why: String) -> void:
-	if peer == my_id():
-		if world and is_instance_valid(world) and world.player:
-			world.player.unhoist(why)
-	elif roster.has(peer) and not is_bot(peer):
+	if peer == my_id() or is_bot(peer):
+		var p := local_player(peer) # (one of the host's bots is cut down here, LL-042)
+		if p:
+			p.unhoist(why)
+	elif roster.has(peer):
 		_selva_unhoist.rpc_id(peer, why)
 
 
@@ -2403,6 +2404,11 @@ func _pack_called(members: Array, seconds: float, rules: Dictionary) -> void:
 
 ## `peer`'s player killed the White Hart: Venadora's hunt marks them (Player.hunted_by_horn) on their phone.
 func selva_marked(peer: int, seconds: float) -> void:
+	if is_bot(peer):
+		var bot := local_player(peer) # (the host's own bot, LL-042)
+		if bot and not bot.dead:
+			bot.hunted_by_horn(seconds)
+		return
 	_selva_marked.rpc(peer, seconds)
 
 
@@ -2414,6 +2420,11 @@ func _selva_marked(peer: int, seconds: float) -> void:
 
 ## A Bloodtick has latched onto `peer`'s player (its body's net id), or let go (0): that phone's player.
 func selva_latched(peer: int, tick: int) -> void:
+	if is_bot(peer):
+		var bot := local_player(peer) # (the host's own bot, LL-042)
+		if bot:
+			bot.latch_tick(tick)
+		return
 	_selva_latched.rpc(peer, tick)
 
 

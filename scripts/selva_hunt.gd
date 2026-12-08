@@ -287,9 +287,9 @@ func _physics_process(delta: float) -> void:
 			_sent = quarry
 			_sent_master = master_alive
 			Net.selva_hunt(quarry, master_alive)
-	for p: Target in world.players:
-		if p is Player and _mine(p):
-			_tick_player(p as Player, delta)
+	for p: Player in world.local_players(): # (its bots' bodies are not in world.players, LL-042)
+		if _mine(p):
+			_tick_player(p, delta)
 	_show_lodge()
 
 

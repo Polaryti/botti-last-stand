@@ -15,6 +15,7 @@ const AT_YOUR_THROAT := 5.0 # nearer than this, whatever it is comes before a go
 const FOLLOW_AT := 5.0
 const SHOT_REACH := 22.0
 const MELEE_SLACK := 0.3
+const RING_CLEAR := 1.2 # how far past a ring's edge it steps to be out of it
 ## By difficulty: how often it thinks, how far it sees, how far off its aim can be (radians), how
 ## much slower than it could it attacks, how hurt it must be to back off, how far it goes for an
 ## item, whether it keeps its distance with a bow, and how often it uses an ability when it could.
@@ -61,7 +62,7 @@ var _last_spot := Vector3.ZERO
 var _raining := -1.0 # aiming a Rain of Arrows: how long until it lets go
 var _next_stance := 0.0
 var _away := false # walking away from what it fights, with a spirit or a low life
-var _errand := "" # why it is going where it goes: fight, item, mend, fog, follow
+var _errand := "" # why it is going where it goes: fight, dodge, item, mend, fog, follow, trophy, lodge
 
 ## For everything that used to ask the bot itself.
 var at: Vector3:
@@ -234,10 +235,19 @@ func _spend_points() -> void:
 func _decide() -> void:
 	var eye := pawn.eye_position()
 	var zombie: Zombie = world.nearest_zombie(eye, SEE_ZOMBIES * float(_smart["see"]), true)
+	var selva := SelvaBot.on(world)
+	if selva and zombie and SelvaBot.let_be(zombie):
+		zombie = _nearest_to_fight(eye, SEE_ZOMBIES * float(_smart["see"]))
 	# Dawn waits on a god: seen, it is the one to fight, unless something nearer is at its throat.
 	var god := _god_in_sight(eye)
+	if selva and god == null:
+		god = SelvaBot.fleeing_god(world) # Venadora's flight: after her, seen or not
 	if god and (zombie == null or zombie.position.distance_to(pawn.global_position) > AT_YOUR_THROAT):
 		zombie = god
+	# Selvaria: a friend snared or ticked is cut free before anything else, unless something is at its throat.
+	var help := SelvaBot.rescue(world, pawn) if selva else null
+	if help and (zombie == null or zombie == help or zombie.position.distance_to(pawn.global_position) > AT_YOUR_THROAT):
+		zombie = help
 	var rival := _nearest_rival(SEE_RIVALS * float(_smart["see"]), true)
 	_target = zombie
 	if rival:
@@ -259,6 +269,11 @@ func _decide_goal() -> void:
 	var fog := world.fog
 	_away = false
 	_errand = "fight"
+	var ring := _out_of_ring()
+	if ring != Vector3.INF:
+		_goal = ring # a ring about to land on it: out, still fighting as it goes
+		_errand = "dodge"
+		return
 	if world.ground_shunned(here):
 		_goal = world.off_shunned(here)
 		_errand = "evacuate"
@@ -272,6 +287,10 @@ func _decide_goal() -> void:
 		# Out of its body: away from the fight, to come back later where it is safe.
 		_goal = here + (here - _target.global_position).normalized() * 10.0
 		_away = true
+	elif _backing_off() and SelvaBot.on(world) and SelvaBot.lodge_goal(world, pawn, false) != Vector3.INF:
+		_goal = SelvaBot.lodge_goal(world, pawn, false) # to the lit lodge, to mend
+		_away = true
+		_errand = "lodge"
 	elif _backing_off():
 		var friend := _nearest_friend()
 		var away := (here - _target.global_position).normalized() * 12.0
@@ -296,6 +315,8 @@ func _decide_goal() -> void:
 			_explore = Vector3(land.x + 8, land.w, land.y)
 		_goal = _explore
 		_errand = "explore"
+	elif SelvaBot.on(world) and _selva_errand():
+		pass
 	else:
 		var friend := _leader()
 		_errand = "follow"
@@ -311,6 +332,59 @@ func _decide_goal() -> void:
 		_has_goal = Vector2(_goal.x - here.x, _goal.z - here.z).length() > 1.5
 	elif _away and not world.in_reach(_goal):
 		_has_goal = false
+
+
+## A ring about to land where it stands (MistSeal; they strike the host's bots as they do people,
+## LL-042): the nearest way out, into its eye if that is nearer, and not into another; else INF.
+## Seen when it next thinks, so the quicker it thinks, the sooner it is out.
+func _out_of_ring() -> Vector3:
+	var here := pawn.global_position
+	for seal: MistSeal in world.mist_seals:
+		if seal.struck or not seal.is_physics_processing() or not seal.contains(here): # (not a warm-up's still ring)
+			continue
+		var off := Vector2(here.x - seal.position.x, here.z - seal.position.z)
+		var d := off.length()
+		var out := off / d if d > 0.1 else Vector2.from_angle(randf() * TAU)
+		var centre := Vector2(seal.position.x, seal.position.z)
+		var ways: Array[Vector2] = []
+		if seal.inner > 0.0 and d - seal.inner < seal.radius - d:
+			ways.append(centre + out * maxf(seal.inner - 0.8, 0.0))
+		for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2]:
+			ways.append(centre + out.rotated(turn) * (seal.radius + RING_CLEAR))
+		for way: Vector2 in ways:
+			var at := Vector3(way.x, world.ground_at(Vector3(way.x, 0, way.y)), way.y)
+			if world.terrain.is_walkable(at.x, at.z) and not world.mist_seals.any(func(other: MistSeal) -> bool: return not other.struck and other.contains(at)):
+				return at
+	return Vector3.INF
+
+
+## Selvaria, with nothing to fight: trophies to the Trophy Hall's gate, and the lit lodge when hurt or
+## ticked, or to wait in with nobody to follow (SelvaBot). False when it has no such errand.
+func _selva_errand() -> bool:
+	var here := pawn.global_position
+	var gate := SelvaBot.trophy_gate(world, pawn)
+	if gate != Vector3.INF:
+		_goal = gate
+		_errand = "trophy"
+		return true
+	var leader := _leader()
+	var person := leader != null and not Net.is_bot(world.peer_of(leader as Target))
+	var lodge := SelvaBot.lodge_goal(world, pawn, not person)
+	if lodge == Vector3.INF:
+		return false
+	_goal = lodge
+	_errand = "lodge"
+	_has_goal = Vector2(lodge.x - here.x, lodge.z - here.z).length() > SelvaBot.LODGE_WAIT
+	return true
+
+
+## The nearest enemy in sight that is not to be left be (SelvaBot.let_be), or null.
+func _nearest_to_fight(eye: Vector3, reach: float) -> Zombie:
+	var skip: Array[RID] = []
+	for z: Zombie in world.zombies:
+		if z.is_alive() and SelvaBot.let_be(z):
+			skip.append(z.get_rid())
+	return world.nearest_zombie_excluding(eye, reach, skip)
 
 
 ## Too hurt to carry on with this fight.
@@ -362,6 +436,8 @@ func _worth(p: Pickup) -> float:
 			return 3.0 if PowerDefs.ALL[p.item_id]["familiar"] else 1.0
 		Pickup.Kind.WOOD:
 			return 2.0 if world.fort and pawn.wood < Fort.WOOD_MAX else 0.0
+		Pickup.Kind.TROPHY:
+			return 2.5 if SelvaBot.on(world) and SelvaBot.wants_trophy(world, pawn) else 0.0
 		Pickup.Kind.WEAPON:
 			if not pawn.can_use(p.weapon_id) or pawn.carries(p.weapon_id) or (p.weapon_id == pawn.shun_weapon):
 				return 0.0
@@ -502,6 +578,14 @@ func _act(delta: float) -> void:
 		_raining -= delta
 		if _raining < 0.0:
 			pawn.art_release()
+	# Selvaria: a charge coming at it, met on the Boar Spear if it carries one (SelvaBot).
+	if SelvaBot.on(world):
+		var charge := SelvaBot.charge_at(world, pawn, float(_smart["think"]) * SelvaBot.BRACE_AFTER)
+		if charge and SelvaBot.ready_spear(pawn):
+			var charger := world.zombie_by_id(charge.source_id)
+			_face(charger.centre(), false)
+			_set_move(Vector3.ZERO)
+			return
 	if has_target and not _away and _raining < 0.0:
 		var aim := _target_point()
 		_face(aim, true)

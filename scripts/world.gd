@@ -562,6 +562,8 @@ func ground_shunned(p: Vector3) -> bool:
 			return true
 	if _stampede_at(p) != null:
 		return true
+	if selva_hunt and SelvaBot.sow_berth(self, p) != Vector3.INF:
+		return true # a calm Bristle Sow's family (SelvaBot)
 	return storm_at(p) != null
 
 
@@ -594,7 +596,12 @@ func off_shunned(p: Vector3) -> Vector3:
 	var lane := _stampede_at(p)
 	if lane:
 		return lane.out_of(p)
-	for z: Vector3 in shunned:
+	var circles := shunned.duplicate()
+	if selva_hunt:
+		var sow := SelvaBot.sow_berth(self, p)
+		if sow != Vector3.INF:
+			circles.push_front(sow)
+	for z: Vector3 in circles:
 		var out := Vector2(p.x - z.x, p.z - z.y)
 		if out.length() <= z.z:
 			if out.length() < 0.1:

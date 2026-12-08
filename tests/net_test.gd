@@ -532,6 +532,25 @@ func _with_bots() -> void:
 				await wait(0.1)
 				t += 0.1
 			ok(int(Net.roster[ids[1]]["score"]) > scored, "real bot attacks kill and credit the bot (%.1f s, %s)" % [t, bot._class_id])
+			# The host's bots are its own players (LL-042): a ring strikes them, and a word meant for a
+			# bot's phone (cut down, a tick on its back) reaches it here.
+			bot.set_physics_process(false)
+			bot.pawn.guard_left = 0.0
+			bot.pawn.hp = bot.pawn.max_hp()
+			var ring := MistSeal.create(w, bot.pawn.global_position, 2.0, 0.0, 1.0, 6.0, -1, MistSeal.Style.MIST)
+			ring.strike()
+			ok(bot.pawn.hp < bot.pawn.max_hp(), "a ring strikes the host's bot (%.0f taken)" % (bot.pawn.max_hp() - bot.pawn.hp))
+			bot.pawn.hp = bot.pawn.max_hp()
+			bot.pawn.slowed_left = 0.0
+			bot.pawn._status_immune = 0.0
+			bot.pawn.hoist(bot.pawn.global_position + Vector3.UP * 2.0, 10.0)
+			var hung := bot.pawn.hoisted_left > 0.0
+			Net.selva_unhoist(ids[1], "Cut down!")
+			ok(hung and bot.pawn.hoisted_left <= 0.0, "a snared bot is cut down on the host")
+			Net.selva_latched(ids[1], 77)
+			ok(bot.pawn.tick_on == 77, "and a tick latches on to it there")
+			bot.pawn.latch_tick(0)
+			bot.set_physics_process(true)
 
 	await sync(55)
 	await wait(0.3)

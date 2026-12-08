@@ -573,7 +573,10 @@ func strike() -> void:
 	if world.player and strike_sound != "":
 		Sfx.play_at(strike_sound, position, world.player.global_position, 0.0)
 	var source := world.zombie_by_id(source_id)
-	var targets: Array = world.players.duplicate()
+	# This phone's own players: its player, and on the host its bots, whose bodies are not in
+	# world.players (their Avatars are, and an Avatar is hurt on its own phone) (LL-042).
+	var targets: Array = []
+	targets.append_array(world.local_players())
 	if not Net.active() or Net.is_host():
 		targets.append_array(world.allies)
 	for target: Target in targets:
