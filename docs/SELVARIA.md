@@ -339,6 +339,44 @@ The birds are wood pigeons (step 8e): pale undersides and white wing bars agains
 - **The Night Owl** (`BirdRig` "owl", a flyer): circles and stoops as the eagles do, but first, seeing someone the hunt does not already see, hangs and hoots (`HOOT_TELL`): they are revealed (`hunted_by_horn`, `OWL_REVEAL`) on their own phone (`Net.selva_marked` for others and bots). At most every `HOOT_EVERY`; `Director.OWLS_MOST` at once. Sounds `nightowl_*`.
 - Trophy Thralls are rarer (weight 2.2, was 3.0). A sim night (ranger and infantry, seeds as before) now sees about 12 packs, 12 to 18 bays, 24 to 76 leaps and 3 hoots; hounds dealt 98 and 117 damage, and the sim lasted 354 to 544 s (329 s mean before). The sim does not hide, so it cannot judge what the hounds and owls are for: Mario's play decides their numbers.
 
+## The rebuild (DEC-027, Mario 13 Dec 2026)
+
+Mario: "The map and gameplay could be improved greatly. Be ambitious." He chose distinct forest zones, a dark and frightening night, the lodges as set pieces, a stealth hunting loop and a night in acts, delivered as **one big rebuild** (pushed to `dev` only when all of it is done and tested). The island's shape, coast, trails and lodge places stay. Numbers marked *start* are for tuning.
+
+**1. Forest zones** (`SelvaFlora.ZONES`): each part of the island its own trees, floor, light and sound, so every route looks and plays differently.
+- **Old Oak Wood** (the middle, round the Heart Oak): ancient spreading oaks, a few giants with trunks two to three times as thick, mossy boulders, fallen oaks with their root plates up, ferns and bluebells. Medium cover.
+- **Beech Height** (north-east, the Ruined Tower): tall straight grey beeches, a high canopy, a bare floor of copper leaves. Long sight lines and little cover: dangerous to cross.
+- **Yew Dark** (north and west, the Trophy Hall): old yews, low and dense, a floor of needles and little light. The best cover and the darkest place.
+- **Birch Marsh** (the lake shore and along the stream): birches and alders on tussocks, reeds and pools, mist over the water, moonlight on it.
+- **Charcoal Coppice** (south-west): hazel stools, stumps and stacked logs, bramble, smoke drifting from the clamp.
+- **Gorge** (east): steep mossy rock, ferns, the falls.
+- **Crag Heath** (south-east, the Hermit): pines on rock, heather and gorse, boulders.
+- New pieces: giant oak, yew, Scots pine, alder, a dead snag, fallen logs and root plates, boulders; floors of leaf litter, needles, reeds, heather.
+
+**2. A dark night**: dark under the canopy, moonlit in the glades, so hiding means something.
+- The dark follows where you stand: each zone has its own darkness (ambient light, fog thickness and colour) and the night's light eases to the zone you are in. Yew Dark is the darkest, the glades and marsh the brightest.
+- Moonlight shafts in the glades, mist lying in hollows and over the marsh, fireflies in the marsh and glades; the lit lodge's fire glows through the trees and its sparks rise over the canopy.
+- Your own light (`Player._light`) and enemies' glowing eyes keep the fight readable. Measured against step 9b for phone cost.
+
+**3. The lodges as set pieces**, each its own place, with its hearth (`MapSelva` "sanctuary") inside:
+- **Lakeside Boathouse**: a lodge on stilts over the lake, a deck, a jetty and a moored punt; reached along the jetty.
+- **Ruined Tower**: a stair inside climbs to its broken top, a lookout over the beech canopy.
+- **Gorge Lodge**: on the gorge's lip, a deck out over the falls, the fallen-tree bridge from its end.
+- **Charcoal Burners' Clearing**: the clamp, a smoking earth mound glowing through its vents; its smoke hides you as a thicket does. Log stacks and the burners' hut with its lean-to.
+- **Hermit's Cave**: a cave you walk into, a rock chamber with a bed, candles and drying herbs; one way in.
+
+**4. The stealth hunting loop**: turn the hunt back on the hunters.
+- Enemies show what they know: a small mark over each, none while unaware, "?" while suspicious or searching, "!" while hunting you.
+- **Losing them**: hidden in a thicket (or smoke) and out of a hunter's sight for LOSE_TIME (*start* 3 s), it loses you and searches where it last saw you, beating through the thickets near it for SEARCH_TIME (*start* 12 s), then goes back to roaming. Hounds still find you by scent.
+- **Ambush**: on Selvaria any blow on an unaware enemy deals AMBUSH more (*start* +100%), with its own notice and sound; from a thicket, the first blow also staggers it. Backstab gifts add to it.
+
+**5. The night in acts**: each horn opens an act with a goal for the party, shown as a banner and a goal line, the same on every phone.
+- **Kindle the lodge** (every act): a newly lit lodge's fire has to catch: someone stands at its hearth for KINDLE (*start* 20 s) while the hunt closes in. Until it catches, it does not mend or calm. Kindled, it drops a supply cache.
+- **Act I, The Hunt Gathers** (the start): reach and kindle the first lodge.
+- **Act II, The Master of the Horn** (the first horn): he comes; silence him (as now: lodges stay lit longer).
+- **Act III, The Hounds Loosed** (the second horn): Venadora's pack is loosed on the quarry; reach the lit lodge (hounds will not cross its kindled fire) or bring down the pack's leader.
+- **Act IV, Venadora** (her arrival): the hunt is hers.
+
 ## Build order on `dev`
 
 1. Map blockout and walk test.
