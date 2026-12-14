@@ -789,6 +789,18 @@ static func _ascendant() -> Dictionary:
 			a("stout_guest", "Stout Guest", "+25 max health.", "heart+shield", {"max_hp": 25.0})]],
 			a("last_course", "The Last Course", "Feast of Embers heals 12 more and deals 26 more damage.", "", {}, [], "last_course"),
 			"adorer_pelagros"),
+		_spec("adorer_venadora", "Adorer of Venadora", "Venadora's Horn makes you and nearby allies the Pack. Hit the same enemy together to bring it down", Color("b4d46a"),
+			a("adorer_venadora_entry", "Adorer of Venadora", "Ascend becomes Venadora's Horn. You and allies within 10 m join the Pack for 8 s, moving 20% faster. Each Pack hit marks an enemy Harried, 2 marks when the last was another member's. At 3 marks it is Brought Down: knocked down for 1 s and struck for 45. Bosses and minibosses are only struck.", "spec_adorer_venadora", {}, [], "art_horn"),
+			[[a("long_call", "Long Call", "Venadora's Horn reaches 4 m further.", "spec_adorer_venadora+up", {"horn_reach": AscendantKit.LONG_CALL}),
+			a("swift_pack", "Swift Pack", "The Pack moves 15% faster again.", "boot+up", {"pack_speed": AscendantKit.SWIFT_PACK})],
+			[a("blood_scent", "Blood Scent", "Harried enemies take 15% more damage from everyone.", "target+drop", {}, [], "blood_scent"),
+			a("share_of_kill", "Share of the Kill", "Each enemy Brought Down heals every Pack member 8.", "heart+antlers", {}, [], "share_of_kill")],
+			[a("long_hunt", "Long Hunt", "The Pack lasts 3 s longer.", "spec_adorer_venadora+clock", {"pack_time": AscendantKit.LONG_HUNT}),
+			a("rallying_horn", "Rallying Horn", "Venadora's Horn comes back 25% sooner.", "clock+wind", {"art_cd": -0.25})],
+			[a("brought_low", "Brought Low", "Brought Down holds enemies down 0.6 s longer and strikes them for 15 more.", "skull+quake", {}, [], "brought_low"),
+			a("second_wind", "Second Wind", "Venadora's Horn heals you and the allies it reaches 10.", "heart+wind", {}, [], "second_wind")]],
+			a("turned_hunt", "The Turned Hunt", "Brought Down strikes for 20 more.", "", {}, [], "turned_hunt"),
+			"adorer_venadora"),
 	]}
 
 

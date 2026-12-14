@@ -55,6 +55,7 @@ func _ready() -> void:
 	await _tidecaller()
 	print("REWORK ascendant")
 	await _ascendant()
+	await _adorer_venadora()
 	print("REWORK fontanova finds")
 	await _fonta_finds()
 	print("REWORK ferryman")
@@ -1321,18 +1322,37 @@ func _path_upgrades() -> void:
 	pawn("commander", 0)
 	check(PathUpgrades.bolt_every(p) == PathUpgrades.ARCANE_SURGE_EVERY, "Arcane Surge: a bolt every third attack")
 	pawn("commander", 1)
-	var shots: Array[bool] = []
-	var loaded: Array[int] = []
-	p.toast = ""
-	p.grapeshot_flash = 0.0
-	for k in 4:
-		loaded.append(PathUpgrades.grapeshot_in(p))
-		shots.append(PathUpgrades.grapeshot(p, p.eye_position(), -p.global_basis.z, WeaponDefs.ALL["musket"]))
-	check(shots == Array([false, false, false, true], TYPE_BOOL, "", null), "Grapeshot: every fourth musket shot")
-	check(loaded == Array([3, 2, 1, 0], TYPE_INT, "", null), "the HUD's marks count down to it: %s" % str(loaded))
-	check(p.toast == "" and p.grapeshot_flash == 1.0, "it goes off with no word on the screen, only the burst round the crosshair (toast '%s')" % p.toast)
-	var pellets := w._projectiles.filter(func(q: Projectile) -> bool: return q.active and q.mesh == w._shot_mesh("pellet"))
-	check(pellets.size() == PathUpgrades.GRAPESHOT_PELLETS, "its pellets fly as glowing iron, not as musket balls (%d)" % pellets.size())
+	p.powers["fire_arrows"] = 20.0
+	p.powers["bounce_arrows"] = 20.0
+	var musket: Dictionary = WeaponDefs.ALL["musket"]
+	var normal_damage := WeaponDefs.DAMAGE * float(musket["power"]) * p._ranged_mult()
+	var normal_range := float(musket["range"]) * p.m("ranged_power")
+	var armed: Array[bool] = []
+	for i in PathUpgrades.BREACH_EVERY:
+		var readiness := p.readiness().filter(func(entry: Dictionary) -> bool: return entry["key"] == "grapeshot")
+		armed.append(bool(readiness[0]["primed"]))
+		p._fire_arrow(musket)
+		var balls := w._projectiles.filter(func(q: Projectile) -> bool: return q.active and q.mesh == w._shot_mesh("musket_ball"))
+		check(balls.size() == 1, "Gunner fires a single ball on shot %d" % (i + 1))
+		if balls.size() != 1:
+			continue
+		var shot: Projectile = balls[0]
+		var breach := i + 1 == PathUpgrades.BREACH_EVERY
+		check(is_equal_approx(shot.damage, normal_damage * (PathUpgrades.BREACH_DAMAGE if breach else 1.0)) and is_equal_approx(shot._left, normal_range), "Breach Round preserves range and adds damage only on the fourth shot")
+		check(shot.pierce == int(p.m("pierce")) + (PathUpgrades.BREACH_PIERCE if breach else 0), "the fourth ball can pierce two extra enemies")
+		check(shot.fire and shot.bounces == PowerDefs.BOUNCES + int(p.m("bounces")), "both arrow potions apply to every musket shot")
+		shot.stop()
+	check(armed == Array([false, false, false, true], TYPE_BOOL, "", null) and p.breach_flash == 1.0, "the HUD primes and flashes on the fourth shot")
+	Game.switched_off["grapeshot"] = true
+	p.musket_shots = PathUpgrades.BREACH_EVERY - 1
+	p.breach_flash = 0.0
+	p._fire_arrow(musket)
+	var plain_balls := w._projectiles.filter(func(q: Projectile) -> bool: return q.active and q.mesh == w._shot_mesh("musket_ball"))
+	check(plain_balls.size() == 1 and is_equal_approx(plain_balls[0].damage, normal_damage) and p.breach_flash == 0.0, "switching Breach Round off restores the plain musket")
+	for shot: Projectile in plain_balls:
+		shot.stop()
+	Game.switched_off.erase("grapeshot")
+	p.powers.clear()
 	pawn("commander", 2)
 	CommanderKit.cast(p)
 	check(is_equal_approx(p.ward_hp, PathUpgrades.SHIELD_WALL_AMOUNT) and p.status_effects().any(func(e: Dictionary) -> bool: return str(e["icon"]).begins_with("shield_round")), "Command raises a Shield Wall, and the status bar shows it")
@@ -1816,9 +1836,9 @@ func _ascendant() -> void:
 	check(d["weapon"] == "ruin_greataxe" and d.get("earned", "") == "archipelago" and not ClassDefs.for_sale().has("ascendant") and ClassDefs.available().has("ascendant") == Game.owns_class("ascendant"), "the Ascendant starts with the Ruin-Breaker Greataxe and is earned in the Archipelagos")
 	check(ClassDefs.weapon_categories("ascendant") == Array(["melee", "two_handed", "ranged"], TYPE_STRING, "", null), "it wields Melee, Two-Handed and Ranged weapons")
 	var specs: Array = AbilityData.tree("ascendant")["specs"]
-	check(specs.map(func(x: Dictionary) -> String: return x["id"]) == ["godslayer", "adorer", "adorer_pelagros"], "the Ascendant has the Godslayer and both god professions")
-	check(not specs[0].has("earned") and specs[1].get("earned", "") == "adorer" and specs[2].get("earned", "") == "adorer_pelagros", "the Godslayer is open and the two god professions must be earned")
-	for id: String in ["crest_ascendant", "spec_godslayer", "spec_adorer", "spec_adorer_pelagros", "ascend", "deicide", "elixir", "rite_break", "ruin_greataxe"]:
+	check(specs.map(func(x: Dictionary) -> String: return x["id"]) == ["godslayer", "adorer", "adorer_pelagros", "adorer_venadora"], "the Ascendant has the Godslayer and the three god professions")
+	check(not specs[0].has("earned") and specs[1].get("earned", "") == "adorer" and specs[2].get("earned", "") == "adorer_pelagros" and specs[3].get("earned", "") == "adorer_venadora", "the Godslayer is open and the three god professions must be earned")
+	for id: String in ["crest_ascendant", "spec_godslayer", "spec_adorer", "spec_adorer_pelagros", "spec_adorer_venadora", "ascend", "deicide", "elixir", "rite_break", "ruin_greataxe"]:
 		check(Icons.exists(id), "%s icon" % id)
 	for sound: String in ["ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end"]:
 		check(Sfx.NAMES.has(sound) and Net.SOUNDS.has(sound) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % sound), "%s sound" % sound)
@@ -1948,6 +1968,112 @@ func _ascendant() -> void:
 	p.changed_left = 0.01
 	AscendantKit.tick(p, 0.02)
 	check(p.changed_left == 0.0 and not p._buffs.has("changed") and ring.hp < r0 and ring.burn_time > 0.0, "the change ends, and its Crucible Heart bursts out")
+	Game.earned_specs = had_specs
+	pawn("infantry")
+
+
+## The Adorer of Venadora (Selvaria): earned by winning a night there as the Ascendant; Venadora's Horn
+## makes a Pack; Pack hits Harry, three marks Bring an enemy Down; the Turned Hunt at the top.
+func _adorer_venadora() -> void:
+	var specs: Array = AbilityData.tree("ascendant")["specs"]
+	var spec: Dictionary = specs[3]
+	for sound: String in ["pack_horn", "pack_brought_down", "turned_hunt"]:
+		check(Sfx.NAMES.has(sound) and Net.SOUNDS.has(sound) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % sound), "%s sound" % sound)
+	check(StatusCatalog.TIMED.any(func(e: Dictionary) -> bool: return e["field"] == "pack_left"), "the Pack shows on the status bar")
+	# Earned by a win on Selvaria as the Ascendant, and only so.
+	var had_specs: Dictionary = Game.earned_specs.duplicate()
+	var was_mode := Game.mode
+	var was_map := Game.night_map
+	var was_class := Game.player_class
+	Game.earned_specs.erase("adorer_venadora")
+	Game.mode = Game.Mode.NIGHT
+	Game.player_class = "infantry"
+	Game.night_map = "selvaria"
+	Game.note_beyond_win()
+	check(not Game.earned_specs.has("adorer_venadora"), "a win on Selvaria as another class does not earn the Adorer of Venadora")
+	Game.player_class = "ascendant"
+	Game.night_map = "fontanova"
+	Game.note_beyond_win()
+	check(not Game.earned_specs.has("adorer_venadora"), "nor a win elsewhere as the Ascendant")
+	Game.night_map = "selvaria"
+	Game.note_beyond_win()
+	check(Game.earned_specs.has("adorer_venadora") and Game.owns_spec(spec) and Game.spec_earn_text(spec).contains("Selvaria"), "a win on Selvaria as the Ascendant earns it, and its card says so")
+	Game.mode = was_mode
+	Game.night_map = was_map
+	Game.player_class = was_class
+	# Venadora's Horn: the Pack.
+	pawn("ascendant", 3)
+	_face_ahead()
+	check(p.spec_id == "adorer_venadora" and p.art_def()["name"] == "Venadora's Horn", "an Adorer of Venadora's Ascend is Venadora's Horn")
+	AscendantKit.horn(p)
+	check(is_equal_approx(p.pack_left, AscendantKit.PACK_TIME) and float(w.pack_until.get(w.peer_of(p), 0.0)) > w.now, "it sounds the horn and runs with the Pack")
+	# Its blows Harry; the third mark brings the enemy down.
+	var a := foe("normal", 2.0, 0.0, 1000.0)
+	a.set_physics_process(false)
+	var was := w.begin_act(p)
+	a.take_damage(1.0, Vector3.FORWARD, 0.0, a.centre())
+	w.end_act(was)
+	await frames(1)
+	check(a.harried == 1 and a.harried_by == w.peer_of(p), "a Pack hit marks it Harried")
+	was = w.begin_act(p)
+	a.take_damage(1.0, Vector3.FORWARD, 0.0, a.centre())
+	w.end_act(was)
+	await frames(1)
+	var hp := a.hp
+	was = w.begin_act(p)
+	a.take_damage(1.0, Vector3.FORWARD, 0.0, a.centre())
+	w.end_act(was)
+	await frames(1)
+	check(a._stun > 0.0 and a.hp <= hp - AscendantKit.BROUGHT_DAMAGE * 0.9 and a.harried == 0, "the third brings it down: knocked down and struck (%.0f)" % (hp - a.hp))
+	# Another Pack member's hit counts twice.
+	var b := foe("normal", 2.0, 2.0, 1000.0)
+	b.set_physics_process(false)
+	w.pack_until[4242] = w.now + 5.0
+	AscendantKit.harry(b, w.peer_of(p))
+	AscendantKit.harry(b, 4242)
+	check(b._stun > 0.0 and b.brought_until > w.now, "a mark after another member's counts twice: hit it together and it comes down sooner")
+	# Marks fade; a boss is only struck.
+	var c := foe("normal", 2.0, -2.0, 1000.0)
+	c.set_physics_process(false)
+	AscendantKit.harry(c, w.peer_of(p))
+	c.harried_at -= AscendantKit.HARRIED_FADE + 1.0
+	AscendantKit.harry(c, w.peer_of(p))
+	check(c.harried == 1, "marks fade when no Pack hit comes for a while")
+	var big := foe("normal", 2.0, -4.0, 1000.0)
+	big.set_physics_process(false)
+	big.def = big.def.duplicate()
+	big.def["miniboss"] = true
+	for k in AscendantKit.HARRIED_NEED:
+		AscendantKit.harry(big, w.peer_of(p))
+	check(big._stun <= 0.0 and big.hp <= 1000.0 - AscendantKit.BROUGHT_DAMAGE * 0.9 and big.brought_until > w.now, "a miniboss brought down is struck but not knocked down")
+	# Out of the Pack, blows mark nothing.
+	w.pack_until.clear()
+	p.pack_left = 0.0
+	var d := foe("normal", 2.0, 4.0, 1000.0)
+	d.set_physics_process(false)
+	was = w.begin_act(p)
+	d.take_damage(1.0, Vector3.FORWARD, 0.0, d.centre())
+	w.end_act(was)
+	await frames(1)
+	check(d.harried == 0, "out of the Pack, blows mark nothing")
+	# The Turned Hunt: the horn readies it; tapped again, the herd runs through the enemy faced.
+	pawn("ascendant", 3, true)
+	_face_ahead()
+	check(ProfessionCapstone.owns(p, "adorer_venadora") and p.has_flag("turned_hunt"), "the Turned Hunt is learned at the top of the path")
+	var quarry := foe("normal", 8.0, 0.0, 1000.0)
+	var beside := foe("normal", 14.0, 0.5, 1000.0)
+	var aside := foe("normal", 6.0, 6.0, 1000.0)
+	for z: Zombie in [quarry, beside, aside]:
+		z.set_physics_process(false)
+	AscendantKit.horn(p)
+	check(ProfessionCapstone.armed(p, "turned_hunt") and ProfessionCapstone.follow_up(p) == "Turn the hunt", "the horn readies the Turned Hunt")
+	var q0 := quarry.hp
+	var b0 := beside.hp
+	var s0 := aside.hp
+	check(ProfessionCapstone.press(p), "tapped again, the hunt is sent")
+	check(quarry.hp <= q0 - ProfessionCapstone.tune(p, "damage") * 0.9 and beside.hp < b0 and is_equal_approx(aside.hp, s0) and not ProfessionCapstone.armed(p, "turned_hunt"),
+		"it strikes the enemy faced and what is in its path, nothing aside, and is spent")
+	check(w.get_children().any(func(n: Node) -> bool: return n is TurnedHunt), "Venadora's herd of light runs through them")
 	Game.earned_specs = had_specs
 	pawn("infantry")
 

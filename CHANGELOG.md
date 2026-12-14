@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)
+
+A new island, Selvaria, Venadora's hunting forest, and a minimap on every map.
+
+### Selvaria
+- New island for Survive the Night and Co-op. Hide in the bushes, kindle the fire at the lit lodge when her horn sounds, and outlast the goddess.
+- Seven parts of forest, each with its own trees and ground. Dark under the trees, moonlit in the open, with mist and fireflies.
+- Five lodges: a boathouse on the lake, a tower to climb, a lookout over the falls, a smoking charcoal clamp and a cave. A lodge shelters you once you kindle its fire.
+- Stay hidden and enemies lose you and search the bushes. Strike from hiding for an Ambush. When the bushes hide you, the line under the clock says so.
+- Creatures: Beaters, Springboughs, Glowcaps, the Hunted, Trophy Thralls, Archers of the Hunt, Venadora's hounds, Night Owls, the Bristle Sow and her Tusklings, Bloodticks, the White Hart, the Master of the Horn and Venadora.
+- The Trophy Hall stands on a terrace. Hang seven Thrall trophies on its gate to win Venadora's Recurve and the Mantle of Leaves. Once it opens, no more trophies appear.
+- The Boar Spear and Hunter's Bolas lie about the island.
+- The Ascendant's fourth profession, the Adorer of Venadora, earned by winning on Selvaria.
+- Bots leave the White Hart and calm sows alone, free snared friends, carry trophies, rest at the lit lodge and meet charges with the Boar Spear.
+
+### Everywhere
+- A minimap on every map. Tap it, or press M, to see the whole map.
+- The map is drawn from the land itself, with woods, water and shores. Names no longer overlap.
+- Menus, the minimap and toggle buttons act when you lift your finger. Slide off a button to cancel.
+- The title screen flies over Selvaria.
+- Pickups and the Codex show effect details with the shared combat colours.
+- Ranger, Bandit and Plague Doctor add arrow bundles to the match. Ranged potions and ammo stay on the ground for teammates who can use them.
+- Thief Imps fetch usable supplies and leave ordinary food for wounded players.
+- Gunner shots carry arrow potion effects. Breach Round replaces Grapeshot with a stronger fourth shot that pierces two extra enemies.
+- Banners wrap onto a second, smaller line instead of shrinking to one long line.
+
+### Fixes
+- Bots and enemies cross Fontanova's rope bridges along the middle of the planks.
+- One-line notices no longer repeat their words in smaller text.
+- Bots are hit by ground attacks and step out of them.
+- The game room's list of places wraps instead of running off the screen.
+- Maps build faster.
+
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 
 Clearer class and map information, separate controls for overlapping abilities, and fixes for co-op combat and crowded fights.

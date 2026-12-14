@@ -22,12 +22,12 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 81
-const POSE_BYTES := 41 # one player's pose on the wire: see pose_bytes
+const PROTOCOL := 92 # (92: the Archer of the Hunt, its poses and sounds)
+const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
 const BOT_NAMES := ["Aldric", "Mara", "Osric", "Ysolde", "Bram", "Wynn"]
-enum Fx { FIRE_PATCH, SPARK, SENTRY, POISON_PATCH, MIST_PATCH, FLARE, HARPOON_LIE, HARPOON_GONE, QUAKE, CENSER, CHANGE_FIELD, BEES }
+enum Fx { FIRE_PATCH, SPARK, SENTRY, POISON_PATCH, MIST_PATCH, FLARE, HARPOON_LIE, HARPOON_GONE, QUAKE, CENSER, CHANGE_FIELD, BEES, HARRIED, QUARRY_MARK }
 enum Support { ASSIST, INTERRUPT, SAVE }
 enum Status { FREEZE, STUN, SLOW, BURN, POISON, BLEED, ROOT, REVEAL, BLIND } # new ones go at the end: the number travels
 const LIVES := 3 # All vs All: how many times you can fall
@@ -75,10 +75,22 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"brazier_lit", "sanctum_open", "altar_wake", "altar_bless", "tide_rising",
 	"cult_chant", "worshipper_hurt", "worshipper_death", "priest_intone", "priest_hurt", "priest_death", "elixir_throw", "elixir_shatter", "anoint_chime", "guardian_shout", "guardian_hurt", "guardian_death", "shield_rush", "shield_bash",
 	"hierophant_voice", "hierophant_hurt", "hierophant_death", "transmute_rite", "polemarch_voice", "polemarch_hurt", "polemarch_death", "spear_sweep", "phalanx_call",
-	"pipburst_tell", "pipburst_pop", "pipburst_hurt", "ovenback_tell", "ovenback_crash", "ovenback_hurt", "pepperwing_tell", "pepperwing_blast", "pepperwing_hurt",
+	"beater_rattle", "beater_clatter", "beater_drive", "beater_hurt", "beater_death", "springbough_creak", "springbough_snap", "springbough_lash", "springbough_hurt", "springbough_death", "glowcap_shuffle", "glowcap_swell", "glowcap_puff", "glowcap_burst", "glowcap_hurt", "glowcap_death", "pipburst_tell", "pipburst_pop", "pipburst_hurt", "ovenback_tell", "ovenback_crash", "ovenback_hurt", "pepperwing_tell", "pepperwing_blast", "pepperwing_hurt",
 	"pelagros_arrive", "pelagros_charge", "pelagros_crash", "pelagros_fall", "feast_bless",
 	"alq_voice", "alq_roar", "alq_hurt", "alq_death", "alq_shatter", "alq_gather", "alq_nova", "alq_change", "alq_shard", "alq_lance", "boss_bells_alquimelea", "boss_bells_pelagros",
-	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour"]
+	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour",
+	# Selvaria's Hunted (added at the end: sounds travel by their place here).
+	"hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample",
+	"master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives",
+	"venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal", "boss_bells_venadora",
+	"thrall_inhale", "thrall_bugle", "thrall_voice", "thrall_hurt", "thrall_death",
+	"sow_grunt", "sow_warn", "sow_charge", "sow_gore", "sow_tree", "sow_hurt", "sow_death",
+	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn",
+	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death",
+	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain",
+	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide", "spear_braced", "dawn_selvaria",
+	"vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death",
+	"sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -90,7 +102,17 @@ const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_
 	# court's throws and calls (BodyAnim). Never more than 63 of these: the top bits carry poison and bleeding.
 	"m_sting", "m_song", "m_rise", "m_sink", "Throw", "WindUp", "Raise",
 	# The Kraken: its sweep, its ink, its hook, its roar and its whirlpool (KrakenModels).
-	"m_sweep", "m_ink", "m_grab", "m_roar", "m_pull"]
+	"m_sweep", "m_ink", "m_grab", "m_roar", "m_pull",
+	# Selvaria's Springbough springing up and bending itself back down (SelvaModels).
+	"m_spring", "m_reset",
+	# Selvaria's Glowcap swelling to burst (SelvaModels).
+	"m_swell",
+	# The Master of the Horn raising his horn to his lips (BodyAnim).
+	"HornBlow",
+	# A Trophy Thrall throwing its head back to bugle (BodyAnim).
+	"Bugle",
+	# An Archer of the Hunt drawing its longbow, and loosing (BodyAnim).
+	"BowDraw", "BowLoose"]
 
 var role: int = Role.OFFLINE
 var way: int = Way.LOCAL
@@ -1147,6 +1169,8 @@ func _world_fx(kind: int, a: Vector3, b: Vector3, by: int) -> void:
 	if world == null or not is_instance_valid(world):
 		return
 	match kind:
+		Fx.HARRIED: HarriedMarks.show_on(world.zombie_by_id(int(b.y)), int(b.x))
+		Fx.QUARRY_MARK: QuarryMark.show_on(world.zombie_by_id(int(b.y)), clampf(b.x, 0.0, 30.0))
 		Fx.FIRE_PATCH: world.drop_poison(a, true, b.x, b.y, true, by)
 		Fx.POISON_PATCH: world.drop_poison(a, false, b.x, b.y, true, by)
 		Fx.SPARK: world.fx_spark(a, b)
@@ -1612,6 +1636,8 @@ func pose_bytes(p: Player) -> PackedByteArray:
 	b[38] = p.status_bits()
 	b[39] = clampi(p.level, 1, 255)
 	b[40] = p.skin_bits()
+	# Hung from a Springbough's noose (Avatar.show_hoisted); glowing with a Glowcap's spores (Avatar.show_spores).
+	b[41] = (1 if p.hoisted_left > 0.0 and not p.dead else 0) | (2 if p.spore_left > 0.0 and not p.dead else 0)
 	return b
 
 
@@ -1626,6 +1652,8 @@ func _apply_pose(a: Avatar, b: PackedByteArray) -> void:
 	a.show_statuses(b[38])
 	a.level = maxi(1, b[39])
 	a.set_skin(b[40])
+	a.show_hoisted(b[41] & 1 != 0)
+	a.show_spores(b[41] & 2 != 0)
 
 
 ## Validate before touching an avatar: truncated packets, unknown weapon indices and NaN/Inf
@@ -2326,6 +2354,150 @@ func fonta_rites(lit: int, door: bool, god: int, hold: float, claims: int) -> vo
 func _fonta_rites(lit: int, door: bool, god: int, hold: float, claims: int) -> void:
 	if world and is_instance_valid(world) and world.fonta_rites and is_finite(hold):
 		world.fonta_rites.follow(lit & 7, door, clampi(god, 0, 4), clampf(hold, 0.0, 60.0), maxi(claims, 0))
+
+
+## A Springbough's snare let go of this phone's player: cut down by someone, or the snare is gone (host).
+func selva_unhoist(peer: int, why: String) -> void:
+	if peer == my_id() or is_bot(peer):
+		var p := local_player(peer) # (one of the host's bots is cut down here, LL-042)
+		if p:
+			p.unhoist(why)
+	elif roster.has(peer):
+		_selva_unhoist.rpc_id(peer, why)
+
+
+@rpc("authority", "reliable")
+func _selva_unhoist(why: String) -> void:
+	if world and is_instance_valid(world) and world.player:
+		world.player.unhoist(why.substr(0, 40))
+
+
+## Selvaria's hunt: who its quarry is (SelvaHunt), from the host, whenever it changes and now and then
+## for a phone that has just joined.
+## Venadora's Horn Call blown: every phone's player is seen by the hunt for `seconds` (Player.hunted).
+func selva_called(seconds: float) -> void:
+	_selva_called.rpc(seconds)
+
+
+@rpc("authority", "reliable")
+func _selva_called(seconds: float) -> void:
+	if world and is_instance_valid(world) and world.player and not world.player.dead:
+		world.player.hunted_by_horn(seconds)
+
+
+func selva_stampede(from: Vector3, to: Vector3) -> void:
+	_selva_stampede.rpc(from, to)
+
+
+@rpc("authority", "reliable")
+func _selva_stampede(from: Vector3, to: Vector3) -> void:
+	if world and is_instance_valid(world):
+		world.selva_stampede(from, to)
+
+
+## Venadora's Horn sounded (AscendantKit.horn), on whichever phone: the Pack on every other phone.
+func pack_call(members: Array, seconds: float, rules: Dictionary) -> void:
+	_pack_called.rpc(members, seconds, rules)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _pack_called(members: Array, seconds: float, rules: Dictionary) -> void:
+	if world and is_instance_valid(world) and not members.is_empty() and seconds > 0.0 and seconds < 60.0:
+		world.join_pack(members, seconds, rules)
+
+
+## `peer`'s player killed the White Hart: Venadora's hunt marks them (Player.hunted_by_horn) on their phone.
+func selva_marked(peer: int, seconds: float) -> void:
+	if is_bot(peer):
+		var bot := local_player(peer) # (the host's own bot, LL-042)
+		if bot and not bot.dead:
+			bot.hunted_by_horn(seconds)
+		return
+	_selva_marked.rpc(peer, seconds)
+
+
+@rpc("authority", "reliable")
+func _selva_marked(peer: int, seconds: float) -> void:
+	if world and is_instance_valid(world) and world.player and peer == my_id() and not world.player.dead:
+		world.player.hunted_by_horn(seconds)
+
+
+## A Bloodtick has latched onto `peer`'s player (its body's net id), or let go (0): that phone's player.
+func selva_latched(peer: int, tick: int) -> void:
+	if is_bot(peer):
+		var bot := local_player(peer) # (the host's own bot, LL-042)
+		if bot:
+			bot.latch_tick(tick)
+		return
+	_selva_latched.rpc(peer, tick)
+
+
+@rpc("authority", "reliable")
+func _selva_latched(peer: int, tick: int) -> void:
+	if world and is_instance_valid(world) and world.player and peer == my_id():
+		world.player.latch_tick(tick)
+
+
+## A thicket torn up by a Bristle Sow's litter, on the host: torn on every phone (SelvaHunt.tear).
+func selva_torn(thicket: int, seconds: float) -> void:
+	_selva_torn.rpc(thicket, seconds)
+
+
+@rpc("authority", "reliable")
+func _selva_torn(thicket: int, seconds: float) -> void:
+	if world and is_instance_valid(world) and world.selva_hunt:
+		world.selva_hunt.tear(thicket, seconds)
+
+
+func selva_hunt(quarry: int, master_alive: bool, kindle: float) -> void:
+	_selva_hunt.rpc(quarry, master_alive, kindle)
+
+
+@rpc("authority", "reliable")
+func _selva_hunt(quarry: int, master_alive: bool, kindle: float) -> void:
+	if world and is_instance_valid(world) and world.selva_hunt:
+		var hunt := world.selva_hunt
+		hunt.follow(maxi(quarry, 0))
+		hunt.master_alive = master_alive
+		var was := hunt.kindled()
+		hunt.kindle = clampf(kindle, 0.0, 1.0)
+		if hunt.kindled() and not was:
+			hunt.tell_caught()
+
+
+## Selvaria's Trophy Hall (SelvaHall): how many trophies hang on its gate, and whether it is open.
+func selva_hall(hung: int, open: bool) -> void:
+	_selva_hall.rpc(hung, open)
+
+
+@rpc("authority", "reliable")
+func _selva_hall(hung: int, open: bool) -> void:
+	if world and is_instance_valid(world) and world.selva_hall:
+		world.selva_hall.follow(clampi(hung, 0, SelvaHall.PEGS), open)
+
+
+## A charge met on a guest's Boar Spear, or tangled in its bolas: the host stops it (BoarSpear.stop).
+func charge_stopped(net_id: int, only_charging: bool) -> void:
+	_charge_stopped.rpc_id(1, net_id, only_charging)
+
+
+@rpc("any_peer", "reliable")
+func _charge_stopped(net_id: int, only_charging: bool) -> void:
+	if is_host() and world and is_instance_valid(world):
+		var z: Zombie = world.zombie_by_id(net_id)
+		if z and z.is_alive():
+			BoarSpear.stop(z, only_charging)
+
+
+## A guest's player hung a trophy it carried on the Trophy Hall's gate.
+func selva_hang() -> void:
+	_selva_hang.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _selva_hang() -> void:
+	if is_host() and world and is_instance_valid(world) and world.selva_hall:
+		world.selva_hall.hang(multiplayer.get_remote_sender_id())
 
 
 func last_light(progress: float, bits: int, dim: float) -> void:

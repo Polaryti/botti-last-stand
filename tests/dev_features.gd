@@ -42,6 +42,8 @@ func _ready() -> void:
 	await _vael_weapons()
 	await _port_vael()
 	await _fontanova()
+	await _selvaria()
+	await _selva_kept()
 	await _drowned_court()
 	await _coastal_campaign()
 	await _feedback_and_numbers()
@@ -359,6 +361,7 @@ func _after_0212() -> void:
 	Net.leave()
 	check(Net.next_seq("clock") == 0, "and starts again with a new game")
 	check(Net.SNAPSHOT_CHUNK * 12 + 64 < 1170, "a snapshot part fits one Epic packet with room for its header")
+	check(Hud.toast_detail("The Pack!") == "" and Hud.toast_detail("Changed!\nFaster for 6 s") == "Faster for 6 s", "a one-line toast has no second line (it once drew its words twice)")
 	# The drop button: up top, away from the fighting thumb, and it needs a held press.
 	var hud := Hud.new()
 	add_child(hud)
@@ -378,6 +381,39 @@ func _after_0212() -> void:
 	hud._process(0.4)
 	check(not can_drop or p.slots[1] == null, "holding it half a second does")
 	hud._touch_up(5)
+	# Menus, the minimap and the toggles act when the finger lifts on them, not when it lands (Mario,
+	# 14 Dec 2026); one that slides off looks around instead and opens nothing.
+	var asked := {"pause": 0, "map": 0}
+	hud.pause_requested.connect(func() -> void: asked["pause"] += 1)
+	hud.map_requested.connect(func() -> void: asked["map"] += 1)
+	var pause: Vector2 = hud._buttons["pause"]["pos"]
+	var view := [p.yaw, p.pitch, p._sway] # (the slide below looks around: put the view back after, LL-053)
+	hud._touch_down(6, pause)
+	check(asked["pause"] == 0, "touching Pause does nothing yet")
+	hud._touch_up(6, false, pause + Vector2(4, 3))
+	check(asked["pause"] == 1, "lifting the finger on it pauses")
+	hud._touch_down(6, pause)
+	var slide := InputEventScreenDrag.new()
+	slide.index = 6
+	slide.position = pause + Vector2(-220, 90)
+	slide.relative = Vector2(-220, 90)
+	hud._touch_drag(slide)
+	hud._touch_up(6, false, slide.position)
+	check(asked["pause"] == 1 and not hud._fingers.has(6) and p.yaw != view[0], "sliding off it and lifting there does not, and the finger looked around")
+	p.yaw = view[0]
+	p.pitch = view[1]
+	p._sway = view[2]
+	p.rotation.y = p.yaw
+	p.head.rotation.x = p.pitch
+	hud._touch_down(6, pause)
+	hud._touch_up(6, true, pause)
+	check(asked["pause"] == 1, "nor does a touch the phone cancels")
+	var mini := Rect2(hud.minimap.position, hud.minimap.size)
+	hud.minimap.visible = true
+	hud._touch_down(7, mini.get_center())
+	check(asked["map"] == 0, "touching the minimap does not open the map yet")
+	hud._touch_up(7, false, mini.get_center())
+	check(asked["map"] == 1, "lifting the finger on it does")
 	hud.queue_free()
 	for item: Pickup in w.pickups.duplicate(): w.remove_pickup(item)
 	# Each player's health and countdown, for the list in a game together.
@@ -445,9 +481,15 @@ func _ui_initialization() -> void:
 	check(formatted.get_parsed_text() == sample, "description displays literal brackets, without interpreting markup")
 	formatted.free()
 	check(EffectText.spans("Mist Storms in 20 s. Leave the outer islands.")[0]["effect"] == "danger", "map warnings use the same effect palette")
+	for effect: Array in [[PowerDefs.food_description("honey"), ["heal", "speed"]], [PowerDefs.ALL["fire_arrows"]["desc"], ["burn"]], [PowerDefs.ALL["bounce_arrows"]["desc"], ["control"]], [PowerDefs.FLASK_GIFTS[2]["effect"], ["defence"]]]:
+		var colored := EffectText.spans(effect[0]).map(func(span: Dictionary) -> String: return span["effect"])
+		check(effect[1].all(func(kind: String) -> bool: return kind in colored), "pickup detail uses the shared palette: %s" % effect[0])
+
 	for entry: Dictionary in StatusCatalog.TIMED:
 		for glyph: String in entry["icon"].split("+"):
 			check(Icons.exists(glyph), "status glyph exists: " + glyph)
+		if entry.get("chip", false):
+			continue # (shown under the clock instead: Hud.hiding_chip)
 		p.set(entry["field"], 2.5)
 		p.is_iced = true
 		var duration := -1.0 if entry.get("no_timer", false) else 2.5
@@ -829,7 +871,7 @@ func _together_store_and_dawn() -> void:
 	check(ShopDefs.skin_on("stag_steed") and caption.text == "Wearing: White Stag" and stag_button.text == "Worn", "which puts it on")
 	# Worn, the stag is what you ride, on your phone and, by the pose, on everyone else's.
 	check(ShopDefs.skin_on("stag_steed") and p.skin_bits() == 1, "the White Stag is worn")
-	check(Net.POSE_BYTES == 41 and Net.pose_bytes(p)[40] == 1, "and sent in the pose")
+	check(Net.POSE_BYTES == 42 and Net.pose_bytes(p)[40] == 1, "and sent in the pose")
 	var a := Avatar.new(w, 901, {"name": "Rider", "class": "chivalry", "team": 0})
 	w.add_child(a)
 	a._riding = true
@@ -1224,7 +1266,7 @@ func _feedback_and_numbers() -> void:
 	var kegs := w._projectiles.filter(func(q: Projectile) -> bool: return q.active and q.mesh == w._shot_mesh("keg"))
 	check(kegs.size() == 1 and p.toast == "", "the keg flies as a keg, with no word after it (toast '%s')" % p.toast)
 	check(not (entry_of.call("great_keg") as Dictionary)["primed"], "and the count starts again")
-	# Grapeshot: counted under the crosshair, and the musket glows while it is loaded.
+	# Breach Round: counted under the crosshair, and the musket glows while it is loaded.
 	p.setup_class("commander")
 	p.spec_id = "gunner"
 	Game.owned_items["grapeshot"] = true
@@ -1232,10 +1274,10 @@ func _feedback_and_numbers() -> void:
 	p.slots = ["musket", null]
 	p.current = 0
 	p._equip()
-	p.musket_shots = PathUpgrades.GRAPESHOT_EVERY - 1
+	p.musket_shots = PathUpgrades.BREACH_EVERY - 1
 	p._primed_wait = 0.0
 	p._tick_primed_glow(0.016)
-	check((entry_of.call("grapeshot") as Dictionary).get("primed", false) and p.weapon_glows() and p._vm_mesh.material_overlay != null, "loaded Grapeshot: its mark glows, and so does the musket")
+	check((entry_of.call("grapeshot") as Dictionary).get("primed", false) and p.weapon_glows() and p._vm_mesh.material_overlay != null, "loaded Breach Round: its mark glows, and so does the musket")
 	p.musket_shots = 0
 	p._primed_wait = 0.0
 	p._tick_primed_glow(0.016)
@@ -1503,9 +1545,9 @@ func _mesenlla_finds() -> void:
 		valleys[PowerDefs.pick_familiar("bastion")] = true
 	check(not village.has("stone_sprite") and not village.has("mistberry_draught") and not village.has("antler_charm"), "none of them turns up in the Village")
 	check(valleys.has("stone_sprite") and valleys.has("mistberry_draught") and valleys.has("antler_charm"), "all of them turn up beyond the Mists")
-	check(str(PowerDefs.ALL["stone_sprite"]["desc"]).contains("Every %d seconds" % int(PowerDefs.STONE_INTERVAL)), "the Stone Sprite says how often its ward rises")
-	check(str(PowerDefs.ALL["mistberry_draught"]["desc"]).contains("%d health a second" % int(PowerDefs.MISTBERRY_HEAL)), "the Draught says how fast it mends")
-	check(str(PowerDefs.ALL["antler_charm"]["desc"]).contains("%s seconds" % str(PowerDefs.ANTLER_ROOT)) and str(PowerDefs.ALL["antler_charm"]["desc"]).contains("for %d seconds after" % int(PowerDefs.ANTLER_AGAIN)), "the Charm says how long the vines hold")
+	check(str(PowerDefs.ALL["stone_sprite"]["desc"]).contains("recharges in %s s" % PowerDefs.STONE_INTERVAL), "the Stone Sprite says how often its ward rises")
+	check(str(PowerDefs.ALL["mistberry_draught"]["desc"]).contains("%s health per second" % PowerDefs.MISTBERRY_HEAL), "the Draught says how fast it mends")
+	check(str(PowerDefs.ALL["antler_charm"]["desc"]).contains("for %s s" % PowerDefs.ANTLER_ROOT) and str(PowerDefs.ALL["antler_charm"]["desc"]).contains("every %s s" % PowerDefs.ANTLER_AGAIN), "the Charm says how long the vines hold")
 	# The Stone Sprite: its ward takes the next blow and throws back whoever struck.
 	p.setup_class("heavy")
 	p.hp = p.max_hp()
@@ -2273,7 +2315,7 @@ func _drowned_court() -> void:
 	for id: String in court:
 		var d: Dictionary = ZombieDefs.ALL[id]
 		check(SpawnRules.is_vael(d) and VaelMind.handles(id) and str(d.get("lore", "")).length() > 60 and Icons.exists(str(d["icon"]).get_slice("+", 0)), "%s: of Vael, with its own mind, lore and icon" % id)
-		check(CodexPanel.enemy_group(id) == (8 if id == "hollow_sovereign" else 5), "%s in the Codex with the drowned of Vael%s" % [id, " (with the bosses)" if id == "hollow_sovereign" else ""])
+		check(CodexPanel.enemy_group(id) == (9 if id == "hollow_sovereign" else 5), "%s in the Codex with the drowned of Vael%s" % [id, " (with the bosses)" if id == "hollow_sovereign" else ""])
 		var voices: Array = [Zombie.MESENLLA_VOICES.get(id, ""), Zombie.MESENLLA_HURT.get(id, ""), Zombie.MESENLLA_DEATHS.get(id, "")]
 		check(voices.all(func(v: String) -> bool: return v != "" and Sfx.NAMES.has(v) and Net.SOUNDS.has(v) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % v)), "%s has a voice, a hurt and a death of its own" % id)
 	var wanders := func(id: String) -> bool: return ZombieDefs.roams(id, 999.0, "vael") and float(ZombieDefs.ALL[id]["weight"]) > 0.0
@@ -2535,7 +2577,7 @@ func _last_light() -> void:
 	check(Game.MAPS.has("lantern_road") and Places.ALL.has("lantern_road") and Places.ORDER.has("lantern_road") and WorldAtlas.SPOTS.has("lantern_road") and Icons.exists("map_lantern_road"), "the Lantern Road is a map of its own, in the Places, on the atlas, with its icon")
 	check(ResourceLoader.exists("res://maps/lantern_road.tscn") and Sfx.MUSIC_SETS.has("lantern") and (Sfx.MUSIC_SETS["lantern"] as Array).all(func(m: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % m)), "with its own music")
 	var levi: Dictionary = ZombieDefs.ALL["leviathan"]
-	check(levi.get("vael_boss", false) and VaelMind.handles("leviathan") and Icons.exists("leviathan") and str(levi.get("lore", "")).length() > 60 and CodexPanel.enemy_group("leviathan") == 8, "the Leviathan of the Mists: a boss of Vael, with its own mind, icon, lore and place in the Codex")
+	check(levi.get("vael_boss", false) and VaelMind.handles("leviathan") and Icons.exists("leviathan") and str(levi.get("lore", "")).length() > 60 and CodexPanel.enemy_group("leviathan") == 9, "the Leviathan of the Mists: a boss of Vael, with its own mind, icon, lore and place in the Codex")
 	var voices: Array = [Zombie.MESENLLA_VOICES.get("leviathan", ""), Zombie.MESENLLA_HURT.get("leviathan", ""), Zombie.MESENLLA_DEATHS.get("leviathan", ""), "leviathan_bite", "leviathan_rise", "waystation", "lighthouse_lit", "boss_bells_leviathan"]
 	check(voices.all(func(v: String) -> bool: return v != "" and Sfx.NAMES.has(v) and Net.SOUNDS.has(v) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % v)), "it and the road have sounds of their own")
 	check(Director.BOSS_CARDS.has("leviathan"), "it enters with its own card")
@@ -2940,6 +2982,2446 @@ func _vael_weapons() -> void:
 
 ## The mutants of Fontanova: each one's tell, what lands and how to step out of it, what it leaves
 ## behind, and where the night puts them.
+## Selvaria, the third island (DEC-022, docs/SELVARIA.md): offered for the night and co-op, never versus;
+## its land is whole. Every lodge, the Trophy Hall and the far side of the falls can be walked to from the
+## Landing, the lake's shore stands above its water, and the way over the gorge keeps to the fallen tree.
+func _selvaria() -> void:
+	check("selvaria" in SpawnRules.ARCHIPELAGO and Game.MAPS.has("selvaria") and not "selvaria" in Game.VERSUS_MAPS and "selvaria" in Game.ARCHIPELAGO_MAPS and "selvaria" in Board.MAPS,
+		"Selvaria is offered for the night and co-op, never in versus, earns the Ascendant and has its boards")
+	var place: Dictionary = Places.ALL.get("selvaria", {})
+	check("selvaria" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 60
+		and PlaceVista.LOOKS.has("selvaria") and WorldAtlas.SEA_SPOTS.has("selvaria") and WorldAtlas.LINKS.has(["thalys", "selvaria", false]) and WorldAtlas.view_of("selvaria") == WorldAtlas.ARCHIPELAGO,
+		"it has its place: its name, icon, lore and tips, its painted view, and its spot on the sea chart, sailed to from Thalys")
+	check(Director.DAWN_SOUNDS.get("selvaria", "") == "dawn_selvaria" and Sfx.NAMES.has("dawn_selvaria") and Net.SOUNDS.find("dawn_selvaria") > Net.SOUNDS.find("spear_braced"), "its own dawn")
+	check(CodexPanel.enemy_group("trophy_thrall") == 7 and CodexPanel.enemy_group("venadora") == 9 and CodexPanel.enemy_group("mutant_bee") == 6 and CodexPanel.enemy_group("cult_priest") == 8,
+		"the Codex lists Selvaria's creatures under their own name")
+	var was_map := Game.night_map
+	var was_mode := Game.mode
+	Game.night_map = "selvaria"
+	Game.mode = Game.Mode.NIGHT
+	var space := SubViewport.new()
+	space.own_world_3d = true
+	add_child(space)
+	var isle := World.new()
+	space.add_child(isle)
+	isle.setup(Game.Mode.NIGHT)
+	check(Sfx.music_set == "selvaria" and (Sfx.MUSIC_SETS["selvaria"] as Array).all(func(n: String) -> bool: return n.begins_with("selva_") and ResourceLoader.exists("res://assets/music/%s.ogg" % n)), "Selvaria plays music of its own")
+	if isle.director.running:
+		var opening := isle.count_living()
+		var want := isle.director.target_population()
+		check(opening >= want and opening <= want + SelvaWildMind.BAND.y - 1, "the night opens with %d of the dead, not a band for each (%d wanted; bands come in up to %d)" % [opening, want, SelvaWildMind.BAND.y])
+	check(ZombieDefs.ALL["bloodtick"].get("fixture", false) and ZombieDefs.ALL["springbough"].get("fixture", false), "ticks waiting on their trunks, like snares, take no room from the night's crowd")
+	isle.director.set_process(false)
+	for z: Zombie in isle.zombies.duplicate(): z.release()
+	var t := isle.terrain
+	check(isle.map_id == "selvaria" and not t.isle.is_empty(), "Selvaria is an island")
+	var lodges := {}
+	for s: Dictionary in isle.sanctuary_spots:
+		lodges[int(s["lodge"])] = str(s["name"])
+	check(lodges.size() == 5 and lodges.values().all(func(n: String) -> bool: return n != ""), "five hunting lodges, each named: %s" % ", ".join(lodges.values()))
+	var named := isle.map_marks.map(func(mark: Dictionary) -> String: return str(mark["name"]))
+	check(lodges.values().all(func(n: String) -> bool: return n in named), "every lodge is named on the map, so a horn's lodge can be found")
+	check(isle.thickets.size() >= 40, "thickets to hide in all over the island (%d)" % isle.thickets.size())
+	# The lake: its shore everywhere above its water, so no sheet of water hangs past the bank.
+	var lake: MapSelva = null
+	var stream: MapSelva = null
+	var scene: Node = (load("res://maps/selvaria.tscn") as PackedScene).instantiate()
+	for p: Node in scene.find_children("*", "Node3D", true, false):
+		if p is MapSelva and (p as MapSelva).kind in ["lake", "stream"]:
+			if (p as MapSelva).kind == "lake": lake = p
+			else: stream = p
+	var dry := true
+	for k in 24:
+		var at := Vector2(lake.position.x, lake.position.z) + Vector2.from_angle(TAU * k / 24.0) * (lake.size * 0.5 + 0.3)
+		# Where the stream leaves the lake, the water runs on into its bed and its cut banks.
+		var by_stream := false
+		for i in stream.course.size() - 1:
+			var s0 := Vector2(stream.course[i].x, stream.course[i].z)
+			var s1 := Vector2(stream.course[i + 1].x, stream.course[i + 1].z)
+			by_stream = by_stream or Geometry2D.get_closest_point_to_segment(at, s0, s1).distance_to(at) < stream.wide * 0.5 + 0.4 + MapSelva.STREAM_BANK
+		dry = dry and (t.height(at.x, at.y) > lake.position.y + lake.wide or by_stream)
+	check(dry, "the lake's shore stands above its water all the way round, but for the stream's outflow")
+	# Its own rock out at sea, and the Hermit's cave in the crag (art pass, step 8e).
+	var own_stacks := 0
+	var old_stacks := 0
+	var caves := 0
+	for p: Node in scene.find_children("*", "Node3D", true, false):
+		if p is MapSelva:
+			own_stacks += int((p as MapSelva).kind == "sea_stack")
+			caves += int((p as MapSelva).kind == "hermit_cave")
+		elif p is MapFonta:
+			old_stacks += int((p as MapFonta).kind == "sea_stack")
+	# The Trophy Hall's walls stand higher over the ground either side than anyone jumps, even riding,
+	# so nobody gets in over them, or is left inside with the gate shut.
+	var lowest := INF
+	var walls := 0
+	var hall_floor := isle.ground_at(Vector3(-28, 0, -106))
+	var rise := -INF # the ground outside the Hall over its floor, at its highest
+	for p: Node in scene.find_children("*", "Node3D", true, false):
+		if not (p is MapSelva and (p as MapSelva).kind == "hall_wall"):
+			continue
+		walls += 1
+		var xf := (p as Node3D).transform
+		var up := p.get_parent()
+		while up is Node3D:
+			xf = (up as Node3D).transform * xf
+			up = up.get_parent()
+		var piece := p as MapSelva
+		for i in 9:
+			var along := lerpf(-0.5, 0.5, i / 8.0) * piece.size
+			if piece.opening.x > 0.0 and absf(along) < piece.opening.x * 0.5:
+				continue
+			for d: float in [0.6, 1.5, 3.0]:
+				for side: float in [-1.0, 1.0]:
+					var at := xf * Vector3(along, 0, side * d)
+					lowest = minf(lowest, xf.origin.y + piece.wide - isle.ground_at(at))
+				var out := xf * Vector3(along, 0, 4.0)
+				if Vector2(out.x + 28.0, out.z + 106.0).length() < Vector2(xf.origin.x + 28.0, xf.origin.z + 106.0).length():
+					out = xf * Vector3(along, 0, -4.0)
+				rise = maxf(rise, isle.ground_at(out) - hall_floor)
+	var leap := Player.JUMP_SPEED * 1.2
+	check(walls >= 14 and lowest > leap * leap / (2.0 * Player.GRAVITY) + 0.3, "the Trophy Hall's walls stand at least %.1f m over the ground either side: more than a jump" % lowest)
+	# And it stands up on its terrace, not down in a pit: no ground beside it outside is above its floor,
+	# so nobody can fall in over a wall from higher ground (Mario, 14 Dec 2026).
+	check(rise < 0.3, "the Trophy Hall stands on a terrace: the ground outside its walls is no higher than its floor (%.1f m)" % rise)
+	check(SelvaHall.OPENING_TOP > SelvaHall.LINTEL_Y + 1.5, "and its gate fills the opening in the wall to the stone while it is shut")
+	check(own_stacks == 4 and old_stacks == 0 and caves == 1, "Selvaria's sea stacks are of its own dark rock, and the Hermit has a cave against his crag")
+	scene.free()
+	var landing := Vector3(4, 0, 96)
+	var goals: Array = []
+	for s: Dictionary in isle.sanctuary_spots:
+		goals.append([s["at"], s["name"]])
+	goals.append([Vector3(-26, 0, -95), "the Trophy Hall's gate"]) # (shut: in through it, _trophy_hall)
+	goals.append([Vector3(100, 0, -18), "the far side of the falls"])
+	for g: Array in goals:
+		var way := isle.grid.path(landing, g[0])
+		check(way.size() > 1 and Vector2(way[-1].x - g[0].x, way[-1].z - g[0].z).length() < 4.0, "a way on foot from the Landing to %s" % g[1])
+	# The gorge: one fallen tree across it, and a way over it that keeps to the tree.
+	check(t.bridges().size() == 1, "one fallen tree spans the gorge")
+	var deck: Dictionary = t.bridges()[0]
+	var a: Vector2 = deck["a"]
+	var along: Vector2 = deck["along"]
+	var across: Vector2 = deck["across"]
+	var mid: Vector2 = a + along * float(deck["length"]) * 0.5
+	check(t.deck_y(deck, 0.5) > t.ground_height(mid.x, mid.y) + 5.0, "high over the stream (%.1f m)" % (t.deck_y(deck, 0.5) - t.ground_height(mid.x, mid.y)))
+	var beside := mid + across * (float(deck["half"]) + 1.5)
+	check(isle.grid.astar.is_point_solid(isle.grid.to_cell(Vector3(beside.x, 0, beside.y))) and not isle.grid.astar.is_point_solid(isle.grid.to_cell(Vector3(mid.x, 0, mid.y))),
+		"the air beside the tree is shut to paths, the tree itself open")
+	var over := isle.grid.path(Vector3(80, 0, 10), Vector3(100, 0, -18))
+	var keeps := over.size() > 1
+	for p: Vector3 in over:
+		var q := Vector2(p.x, p.z) - a
+		var run := q.dot(along)
+		# Over the drop it keeps to the planks; on the level landings at its ends it may come at them aslant.
+		if run > 0.0 and run < float(deck["length"]) and t.ground_height(p.x, p.z) < t.deck_y(deck, run / float(deck["length"])) - PathGrid.DECK_DROP:
+			keeps = keeps and absf(q.dot(across)) < float(deck["half"])
+	check(keeps, "the way over the falls keeps to the fallen tree")
+	var you := isle.player
+	you.set_physics_process(false)
+	await frames(3)
+	var south: Vector2 = deck["b"] - along * 1.5
+	var north: Vector2 = a + along * 1.5
+	await _walk_surface(you, Vector3(south.x, isle.ground_at(Vector3(south.x, 0, south.y)), south.y), Vector3(north.x, t.deck_y(deck, 0.1), north.y), "you can walk over the fallen tree")
+	await _walk_surface(you, Vector3(-26, isle.ground_at(Vector3(-26, 0, -84)), -84), Vector3(-26, isle.ground_at(Vector3(-26, 0, -95.5)), -95.5), "you can walk down to the Trophy Hall's gate")
+	await _selva_hunt(isle)
+	space.queue_free()
+	Game.night_map = was_map
+	Game.mode = was_mode
+	await frames(2)
+
+
+## Selvaria's hunted night (SelvaHunt): the lodges on the clock, hiding in thickets, the sanctuary,
+## and the quarry the hunt goes for first.
+func _selva_hunt(isle: World) -> void:
+	var hunt := isle.selva_hunt
+	check(hunt != null and is_equal_approx(Game.night_length(), 720.0), "the hunt runs on Selvaria, and a night there lasts twelve minutes")
+	var order: Array[int] = []
+	for n in SelvaHunt.LODGE_ORDER.size():
+		order.append(SelvaHunt.lodge_at(n * SelvaHunt.HORN_EVERY + 1.0))
+	var unique := {}
+	for n: int in order:
+		unique[n] = true
+	check(unique.size() == 5 and order.all(func(n: int) -> bool: return not hunt.lodge(n).is_empty()) and SelvaHunt.lodge_at(SelvaHunt.HORN_EVERY - 1.0) == order[0],
+		"the horn moves the lit lodge on through all five, in turn")
+	check(int(ceil(Game.night_length() / SelvaHunt.HORN_EVERY)) == SelvaHunt.LODGE_ORDER.size(), "one lodge for each stretch of the night between horns")
+	var moves := true
+	for n in order.size() - 1:
+		moves = moves and Vector3(hunt.lodge(order[n])["at"]).distance_to(hunt.lodge(order[n + 1])["at"]) > 100.0
+	check(moves, "each horn sends the party across the island")
+	var you := isle.player
+	you.dead = false
+	isle.director.elapsed = 1.0
+	hunt.set_physics_process(false) # each step by hand below
+	hunt.quarry = 0
+	# Hiding.
+	var thicket: Vector3 = isle.thickets[0]
+	var open_ground := Vector3(4, 0, 96)
+	you.global_position = Vector3(open_ground.x, isle.ground_at(open_ground), open_ground.z)
+	hunt._tick_player(you, 0.1)
+	var seen_open := you.sight_factor()
+	you.global_position = Vector3(thicket.x, isle.ground_at(Vector3(thicket.x, 0, thicket.y)), thicket.y)
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left > 0.0 and is_equal_approx(you.sight_factor(), seen_open * SelvaHunt.THICKET_SIGHT * (1.0 - SelvaHunt.DARK_HIDE * SelvaFlora.dark_at(thicket.x, thicket.y))) and
+		not you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "tree+eye_closed"), "in a thicket enemies see you only from close by")
+	var chip := Hud.hiding_chip(you)
+	check(chip.size() == 3 and str(chip[0]) == "Hidden in the bushes" and Icons.exists(str(chip[1])), "and the row under the clock says plainly that the bushes hide you (not a status icon)")
+	var watcher_at := you.global_position + Vector3(9.0, 0, 0)
+	isle.spawn_zombie("selva_beater", watcher_at)
+	var watcher: Zombie = isle.zombies.back()
+	watcher.position = watcher_at
+	watcher.look_at(you.global_position, Vector3.UP, true)
+	var near := watcher._sight * SelvaHunt.THICKET_SIGHT
+	check(not watcher._can_see(you, you.global_position - watcher.position, near + 1.0) and watcher._sight > near + 1.0, "an enemy a little further off than that does not see you there")
+	watcher.release()
+	you.attack_count += 1
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left <= 0.0 and is_equal_approx(you.cover_broken_left, SelvaHunt.COVER_BREAK), "attacking gives you away for a moment")
+	check(not Hud.hiding_chip(you).is_empty() and str(Hud.hiding_chip(you)[0]) == "In the bushes, but seen", "and the row under the clock says so")
+	hunt._tick_player(you, SelvaHunt.COVER_BREAK + 0.1)
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left > 0.0, "and then you are hidden again")
+	var out_at := you.global_position
+	you.global_position = Vector3(open_ground.x, isle.ground_at(open_ground), open_ground.z)
+	hunt._tick_player(you, 0.1)
+	check(Hud.hiding_chip(you).is_empty(), "out of the bushes, nothing about them")
+	you.global_position = out_at
+	hunt._tick_player(you, 0.1)
+	you.burn_time = 2.0
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left <= 0.0, "burning, you are your own torch: no thicket hides you")
+	you.burn_time = 0.0
+	# The sanctuary.
+	var lit := hunt.lit_lodge()
+	you.global_position = Vector3(lit["at"].x, isle.ground_at(lit["at"]), lit["at"].z)
+	you.hp = you.max_hp() * 0.5
+	var before := you.hp
+	hunt.kindle = 0.0
+	hunt._tick_player(you, 1.0)
+	check(you.sanctuary_left <= 0.0 and you.hp == before, "until its fire has caught, the lit lodge does not mend you")
+	var cached := isle.pickups.size()
+	hunt._kindle_tick(SelvaHunt.KINDLE * 0.5)
+	check(not hunt.kindled() and is_equal_approx(hunt.kindle, 0.5), "standing at its hearth, you kindle it")
+	hunt._kindle_tick(SelvaHunt.KINDLE * 0.5 + 0.1)
+	check(hunt.kindled() and isle.pickups.size() == cached + 2, "it catches, and leaves a cache of food and arrows")
+	hunt._tick_player(you, 1.0)
+	check(you.sanctuary_left > 0.0 and is_equal_approx(you.hp - before, SelvaHunt.LODGE_MEND), "the lit lodge mends you, %s health a second" % SelvaHunt.LODGE_MEND)
+	var rose_near := false
+	for k in 40:
+		var at := isle._pick_spawn_point()
+		rose_near = rose_near or (at != Vector3.INF and Vector2(at.x - lit["at"].x, at.z - lit["at"].z).length() < SelvaHunt.LODGE_CALM)
+	check(not rose_near, "nothing rises near the lit lodge")
+	var dark := hunt.lodge(order[1])
+	you.global_position = Vector3(dark["at"].x, isle.ground_at(dark["at"]), dark["at"].z)
+	hunt._tick_player(you, 1.0)
+	check(you.sanctuary_left <= 0.0, "a dark lodge is no sanctuary")
+	# The quarry.
+	hunt._pick_quarry()
+	check(hunt.quarry == isle.peer_of(you), "alone, you are always the quarry")
+	hunt._tick_player(you, 0.1)
+	you.global_position = Vector3(open_ground.x, isle.ground_at(open_ground), open_ground.z)
+	hunt._tick_player(you, 0.1)
+	check(is_equal_approx(you.sight_factor(), seen_open * SelvaHunt.QUARRY_SIGHT) and you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "antlers+target"),
+		"the quarry is seen from further away, and the status bar says so")
+	var info := {"name": "Wren", "class": "infantry", "team": 0}
+	var other := Avatar.new(isle, Net.BOT_BASE + 91, info)
+	isle.add_child(other)
+	isle.players.append(other)
+	other.global_position = you.global_position + Vector3(3, 0, 0)
+	var from := you.global_position + Vector3(10, 0, 0)
+	check(isle.nearest_player(from) == you, "enemies go for the quarry before a nearer player (%.0f m against %.0f m)" % [from.distance_to(you.global_position), from.distance_to(other.global_position)])
+	hunt.quarry = isle.peer_of(other)
+	check(isle.nearest_player(from) == other, "and for the nearer player once someone else is the quarry")
+	hunt._pick_quarry()
+	check(hunt.quarry == isle.peer_of(you), "the next horn picks someone other than the last quarry")
+	isle.players.erase(other)
+	other.queue_free()
+	hunt.quarry = 0
+	hunt.set_physics_process(true)
+	await frames(2)
+	await _selva_beaters(isle)
+	await _selva_springbough(isle)
+	await _selva_glowcap(isle)
+	await _selva_hunted(isle)
+	await _selva_master(isle)
+	await _venadora(isle)
+	await _trophy_thralls(isle)
+	await _bristle_sow(isle)
+	await _bloodtick(isle)
+	await _white_hart(isle)
+	await _hounds_and_owls(isle)
+	await _selva_archer(isle)
+	await _selva_rebuild(isle)
+	await _trophy_hall(isle)
+	await _selva_weapons(isle)
+	await _selva_bots(isle)
+	await _selva_fixes(isle)
+
+
+## Selvaria's planting is kept between worlds, as Fontanova's is (step 9b): a second world places the
+## first's floor and faces again, and thickets left for a kept planting that turns out not to fit (the
+## land changed) are planted after all. Its trees have a far version, drawn past SelvaFlora.TREE_NEAR.
+func _selva_kept() -> void:
+	var was_map := Game.night_map
+	var was_mode := Game.mode
+	Game.night_map = "selvaria"
+	Game.mode = Game.Mode.NIGHT
+	var built := func() -> Dictionary:
+		var space := SubViewport.new()
+		space.own_world_3d = true
+		add_child(space)
+		var isle := World.new()
+		space.add_child(isle)
+		var t0 := Time.get_ticks_msec()
+		isle.setup(Game.Mode.NIGHT)
+		var ms := Time.get_ticks_msec() - t0
+		var floor_verts := 0
+		var near := 0
+		var far := 0
+		var near_tris := 0
+		var far_tris := 0
+		for n: Node in isle.get_children():
+			if n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_end, float(SelvaFlora.HERB_SIGHT[Game.quality])):
+				floor_verts += (n as MeshInstance3D).mesh.surface_get_array_len(0)
+			elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).visibility_range_begin > 0.0:
+				far += (n as MultiMeshInstance3D).multimesh.instance_count
+				far_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
+			elif n is MultiMeshInstance3D and is_equal_approx((n as MultiMeshInstance3D).visibility_range_end, float(SelvaFlora.TREE_NEAR[Game.quality])):
+				near += (n as MultiMeshInstance3D).multimesh.instance_count
+				near_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
+		var out := {"ms": ms, "floor": floor_verts, "near": near, "far": far, "near_tris": near_tris, "far_tris": far_tris, "thickets": isle.thickets.size()}
+		space.queue_free()
+		return out
+	FontaFlora.forget_planting()
+	var first: Dictionary = built.call()
+	await frames(2)
+	var second: Dictionary = built.call()
+	await frames(2)
+	check(first["floor"] > 0 and second["floor"] == first["floor"] and second["thickets"] == first["thickets"],
+		"a second world places the first's forest floor again, thickets and all (%d vertices)" % first["floor"])
+	check(int(second["ms"]) * 2 < int(first["ms"]), "and builds in well under half the time (%d ms, the first %d ms)" % [second["ms"], first["ms"]])
+	check(first["near"] > 100 and first["far"] == first["near"] and second["near"] == first["near"] and float(first["far_tris"]) < float(first["near_tris"]) * 0.35,
+		"each tree has a far version, drawn past %.0f m, with %.0f%% of its triangles" % [SelvaFlora.TREE_NEAR[Game.quality], 100.0 * float(first["far_tris"]) / maxf(1.0, float(first["near_tris"]))])
+	# A kept planting expected, but not there (the land changed): the thickets left for it are planted.
+	FontaFlora._memo.clear()
+	var third: Dictionary = built.call()
+	await frames(2)
+	check(third["floor"] == first["floor"], "when the kept planting turns out not to fit, the thickets left for it are planted after all")
+	Game.night_map = was_map
+	Game.mode = was_mode
+
+
+## Mario's first play of Selvaria (8 Dec 2026): you wade in its water as in the Village's river; a
+## crowd of one kind is heard once in a while, not every few seconds; banners wrap onto lines;
+## Venadora stamps whoever is close and bounds clear of what holds her up.
+func _selva_fixes(isle: World) -> void:
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var you := isle.player
+	# The lake and the stream.
+	var lake := Vector3(-64, 0, -56)
+	you.global_position = Vector3(lake.x, isle.ground_at(lake), lake.z)
+	var deep := you.is_wading()
+	var dry := Vector3(-30, 0, -70)
+	you.global_position = Vector3(dry.x, isle.ground_at(dry), dry.z)
+	check(deep and not you.is_wading() and isle.terrain.water_top(lake.x, lake.z) > isle.ground_at(lake), "you wade in Selvaria's lake, and not on dry land")
+	var brook := Vector3(16, 0, -39)
+	you.global_position = Vector3(brook.x, isle.ground_at(brook), brook.z)
+	var flow := isle.terrain.water_flow(brook.x, brook.z)
+	check(you.is_wading() and flow.x > 0.5, "and in its stream, which carries you downstream")
+	var lakes := 0
+	for m: ShaderMaterial in isle.lit_waters:
+		lakes += int(m.shader.resource_path.ends_with("selva_water.gdshader"))
+	check(lakes >= 2, "its water brightens with the dawn")
+	var grunt: Zombie = null
+	var at := Vector3(4, 0, 80)
+	at.y = isle.ground_at(at)
+	if isle.spawn_zombie("trophy_thrall", at):
+		grunt = isle.zombies.back()
+	if grunt:
+		isle.voiced.clear()
+		grunt._say("thrall_voice", -6.0)
+		var first := float(isle.voiced.get("thrall_voice", -INF))
+		isle.voiced["thrall_voice"] = isle.now
+		var said := isle.now
+		grunt._say("thrall_voice", -6.0)
+		check(first == said and float(isle.voiced["thrall_voice"]) == said, "a crowd of Thralls is heard once in %.1f s, not each of them in turn" % Zombie.VOICE_GAP)
+		grunt.release()
+	# Banners wrap onto lines, the second part smaller, rather than shrinking to one long line.
+	var lines := Hud.lay_banner(UiTheme.title_font(), "Venadora flees to the Heart Oak\nCatch her before she heals", 600.0)
+	check(lines.size() >= 2 and int(lines[0][1]) >= 34 and int(lines.back()[1]) < int(lines[0][1]), "a banner wraps onto lines at a readable size (%d lines)" % lines.size())
+	# Venadora: close in, she stamps; held up, she bounds clear.
+	var v_at := isle.heart_oak_at + Vector3(16, 0, 4)
+	v_at.y = isle.ground_at(v_at)
+	isle.spawn_zombie("venadora", v_at)
+	var god: Zombie = isle.zombies.back()
+	god.set_physics_process(false)
+	var vm := god.mesenlla_mind as VenaMind
+	vm._risen = true
+	vm._cool_stamp = 0.0
+	vm.cooldown = 99.0
+	you.global_position = god.position + Vector3(2.0, 0, 0)
+	you.dead = false
+	vm.tick(god, you, you.global_position, 2.0, 0.01)
+	check(vm.phase == "stamp" and isle.mist_seals.any(func(m: MistSeal) -> bool: return m.source_id == god.net_id and is_equal_approx(m.radius, VenaMind.STAMP_REACH)), "Venadora stamps whoever comes within %.1f m" % VenaMind.STAMP_REACH)
+	vm._done(god)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	var from := god.position
+	var leapt := vm._bound(god, from + Vector3(0, 0, 20))
+	for k in 60:
+		if vm.phase != "bound":
+			break
+		vm.tick(god, you, you.global_position, 2.0, 1.0 / 60.0)
+	check(leapt and Vector2(god.position.x - from.x, god.position.z - from.z).length() > VenaMind.BOUND_REACH * 0.8 and vm.phase == "", "held up, she bounds %.0f m clear" % VenaMind.BOUND_REACH)
+	vm.cooldown = 0.0
+	you.global_position = god.position + Vector3(10.0, 0, 0)
+	vm._cool_stamp = 99.0
+	vm._cool_charge = 99.0
+	vm._cool_snare = 99.0
+	vm._cool_call = 99.0
+	vm._cool_green = 99.0
+	vm.cooldown = 99.0
+	var was := god.position
+	god.set_physics_process(true)
+	for k in 60:
+		await get_tree().physics_frame
+	god.set_physics_process(false)
+	var away := Vector2(god.position.x - you.global_position.x, god.position.z - you.global_position.z).length() - Vector2(was.x - you.global_position.x, was.z - you.global_position.z).length()
+	check(away < 1.0 and Vector2(god.position.x - was.x, god.position.z - was.z).length() > 1.0, "within her range she circles you, not backing straight off (%.1f m further)" % away)
+	god.release()
+	await get_tree().process_frame
+
+
+## Bots on Selvaria (step 9, SelvaBot): they leave the White Hart and a calm sow's family be, cut a
+## snared or ticked friend free first, fetch trophies and carry them to the gate, wait at the lit lodge,
+## mend there when hurt, run after Venadora's flight, and meet a charge on the Boar Spear.
+func _selva_bots(isle: World) -> void:
+	isle.director.set_process(false)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for k: Pickup in isle.pickups.duplicate():
+		isle.remove_pickup(k)
+	await get_tree().process_frame
+	var you := isle.player
+	var spots := isle.tree_spots.duplicate()
+	isle.tree_spots.clear()
+	var at := Vector3(4, 0, 80)
+	at.y = isle.ground_at(at)
+	var info := {"name": "Woodward", "class": "infantry", "team": 0}
+	var body := Avatar.new(isle, Net.BOT_BASE + 92, info)
+	isle.add_child(body)
+	var bot := BotPlayer.new(isle, body, info)
+	isle.add_child(bot)
+	await frames(3)
+	bot.set_physics_process(false)
+	bot.pawn.set_physics_process(false)
+	var me := bot.pawn
+	var stand := func(spot: Vector3) -> void:
+		me.global_position = Vector3(spot.x, isle.ground_at(spot) + 0.05, spot.z)
+	stand.call(at)
+	var place := func(kind: String, off: Vector3) -> Zombie:
+		var spot := at + off
+		spot.y = isle.ground_at(spot)
+		if not isle.spawn_zombie(kind, spot):
+			return null
+		var z: Zombie = isle.zombies.back()
+		z.set_physics_process(false)
+		return z
+	var clear := func() -> void:
+		for z: Zombie in isle.zombies.duplicate():
+			z.release()
+		for seal: MistSeal in isle.mist_seals.duplicate():
+			seal.fizzle()
+	# The White Hart is left be, and whatever is beyond it fought.
+	var hart: Zombie = place.call("white_hart", Vector3(0, 0, -6))
+	bot._decide()
+	check(hart != null and bot._target == null, "a bot leaves the White Hart be")
+	var beater: Zombie = place.call("selva_beater", Vector3(1, 0, -12))
+	bot._decide()
+	check(bot._target == beater, "and fights whatever is beyond it")
+	clear.call()
+	await get_tree().process_frame
+	# A calm sow's family: kept clear of, never struck. Raging, she is fought.
+	var sow: Zombie = place.call("bristle_sow", Vector3(0, 0, -12))
+	var piglet: Zombie = place.call("tuskling", Vector3(2, 0, -9))
+	var sm := sow.mesenlla_mind as SelvaWildMind
+	(piglet.mesenlla_mind as SelvaWildMind).mother = sow
+	sm.litter.append(piglet)
+	sm.rage_left = 0.0
+	bot._decide()
+	check(bot._target == null and isle.ground_shunned(sow.position + Vector3(SelvaBot.SOW_BERTH - 1.0, 0, 0)) and not isle.ground_shunned(sow.position + Vector3(SelvaBot.SOW_BERTH + 1.0, 0, 0)),
+		"a calm sow and her litter are left be, and kept %.1f m clear of" % SelvaBot.SOW_BERTH)
+	stand.call(sow.position + Vector3(4, 0, 0))
+	bot._decide()
+	check(bot._errand == "evacuate" and Vector2(bot._goal.x - sow.position.x, bot._goal.z - sow.position.z).length() > SelvaBot.SOW_BERTH, "a bot that finds itself near her backs off")
+	stand.call(at)
+	sm.rage_left = 5.0
+	bot._decide()
+	check(bot._target == sow and not isle.ground_shunned(sow.position + Vector3(4, 0, 0)), "raging, she is fought, though never her litter")
+	clear.call()
+	await get_tree().process_frame
+	# A friend snared, or ticked: cut free before anything else in sight, unless something is at its throat.
+	stand.call(at)
+	you.dead = false
+	you.global_position = Vector3(at.x - 3.0, isle.ground_at(at + Vector3(-3, 0, -14)), at.z - 14.0)
+	var snare: Zombie = place.call("springbough", Vector3(-3, 0, -14))
+	beater = place.call("selva_beater", Vector3(2, 0, -7))
+	(snare.mesenlla_mind as SelvaMind).held = you
+	bot._decide()
+	check(bot._target == snare, "a bot goes to cut down a snared friend before the Beater nearer it")
+	beater.position = me.global_position + Vector3(0, 0, -2.0)
+	bot._decide()
+	check(bot._target == beater, "but first whatever is at its throat")
+	(snare.mesenlla_mind as SelvaMind).held = null
+	beater.position = at + Vector3(2, 0, -7)
+	var tick: Zombie = place.call("bloodtick", Vector3(-3, 1.2, -14))
+	var tm := tick.mesenlla_mind as SelvaWildMind
+	tm.phase = "latched"
+	tm.held = you
+	bot._decide()
+	check(bot._target == tick, "and to strike a Bloodtick off a friend's back")
+	tm.phase = "ground"
+	tm.held = null
+	clear.call()
+	await get_tree().process_frame
+	# Trophies: fetched, and carried to the gate, which hangs them.
+	var hall := isle.selva_hall
+	var hall_was := [hall.hung, hall.open]
+	hall.hung = 0
+	hall.open = false
+	stand.call(at)
+	var lie := at
+	for off: Vector3 in [Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(0, 0, 4), Vector3(0, 0, -4), Vector3(3, 0, 3)]:
+		if isle.in_reach(at + off):
+			lie = at + off
+			break
+	var trophy := isle.spawn_pickup_at(lie, Pickup.Kind.TROPHY, "trophy")
+	bot._decide()
+	check(bot._item == trophy and bot._errand == "item", "a bot fetches a Thrall's trophy")
+	isle.remove_pickup(trophy)
+	me.trophies = 1
+	bot._decide()
+	check(bot._errand == "trophy" and bot._goal.distance_to(hall.hang_spot()) < 0.1, "and carries it to the Trophy Hall's gate")
+	stand.call(hall.hang_spot())
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.1)
+	check(hall.hung == 1 and me.trophies == 0, "where it is hung")
+	hall.hung = hall_was[0]
+	hall.open = hall_was[1]
+	# The lit lodge: with nobody to follow it waits there; hurt or ticked, it goes to mend.
+	var lodge := isle.selva_hunt.lit_lodge()
+	check(not lodge.is_empty(), "(a lodge is lit)")
+	if not lodge.is_empty():
+		var hearth: Vector3 = lodge["at"]
+		isle.selva_hunt.kindle = 0.0 # (its fire not yet caught)
+		stand.call(at)
+		bot._decide()
+		check(bot._errand == "lodge" and bot._has_goal and bot._goal.distance_to(hearth) < 0.1, "a bot with nobody to follow goes to the lit lodge")
+		stand.call(hearth + Vector3(1.5, 0, 0))
+		bot._decide()
+		check(bot._errand == "lodge" and not bot._has_goal, "and waits there")
+		check(not isle.selva_hunt.kindled() and bot._goal.distance_to(hearth) < 0.1, "(its fire not yet caught: the bot waits at the hearth, near enough to kindle it)")
+		isle.selva_hunt.kindle = 1.0
+		me.hp = me.max_hp() * 0.5
+		isle.selva_hunt._physics_process(1.0)
+		check(me.hp > me.max_hp() * 0.5 and me.sanctuary_left > 0.0, "mending, as a person does (the hunt ticks the host's bots, LL-042)")
+		me.hp = me.max_hp()
+		stand.call(hearth + Vector3(SelvaBot.LODGE_GO - 10.0, 0, 0))
+		me.hp = me.max_hp()
+		check(SelvaBot.lodge_goal(isle, me, false) == Vector3.INF, "while it is well, it keeps to whoever it follows")
+		me.hp = me.max_hp() * (SelvaBot.HURT - 0.1)
+		var hurt_goes := SelvaBot.lodge_goal(isle, me, false) != Vector3.INF
+		me.hp = me.max_hp()
+		me.tick_on = 1
+		check(hurt_goes and SelvaBot.lodge_goal(isle, me, false) != Vector3.INF, "hurt below %d%%, or with a tick on its back, it goes to mend" % int(SelvaBot.HURT * 100.0))
+		me.tick_on = 0
+	# Venadora's flight: after her, seen or not.
+	stand.call(at)
+	var god: Zombie = place.call("venadora", Vector3(0, 0, -(BotPlayer.GOD_SIGHT + 10.0)))
+	var vm := god.mesenlla_mind as VenaMind
+	vm.phase = ""
+	bot._decide()
+	var unseen := bot._target != god
+	vm.phase = "flee"
+	bot._decide()
+	check(unseen and bot._target == god, "when Venadora flees for the Heart Oak, a bot runs after her, though she is out of its sight")
+	vm.phase = ""
+	clear.call()
+	await get_tree().process_frame
+	# Rings strike the host's bots as they do people (LL-042), and bots step out of them.
+	stand.call(at)
+	beater = place.call("selva_beater", Vector3(0, 0, -8))
+	var ring := MistSeal.create(isle, me.global_position + Vector3(0.8, 0, 0), 2.5, 0.0, 1.0, 10.0, beater.net_id, MistSeal.Style.QUAKE)
+	bot._target = null
+	bot._decide_goal()
+	check(bot._errand == "dodge" and not ring.contains(bot._goal) and bot._goal.distance_to(me.global_position) < ring.radius + BotPlayer.RING_CLEAR + 1.0,
+		"a bot in a ring about to land steps out of it, the short way")
+	me.hp = me.max_hp()
+	ring.strike()
+	check(me.hp < me.max_hp(), "and one that stays in it is struck (%.0f taken)" % (me.max_hp() - me.hp))
+	me.hp = me.max_hp()
+	me.frozen_left = 0.0
+	clear.call()
+	await get_tree().process_frame
+	# A charge met on the Boar Spear: once its tell has shown for the bot's thinking time.
+	stand.call(at)
+	me.give_weapon(WeaponDefs.BOAR_SPEAR)
+	if me.weapon_id() == WeaponDefs.BOAR_SPEAR and me.slots[1 - me.current] != null:
+		me.switch_weapon()
+	var held_first := me.weapon_id()
+	var charger: Zombie = place.call("selva_beater", Vector3(0, 0, -8))
+	me.yaw = PI
+	me.rotation.y = PI
+	var seal := MistSeal.create(isle, me.global_position, 1.5, 0.0, 1.0, 10.0, charger.net_id, MistSeal.Style.DRIVE)
+	bot._has_goal = false
+	bot._target = null
+	bot._act(0.01)
+	var waited := me.weapon_id() == held_first
+	seal.elapsed = float(BotPlayer.SMARTS[clampi(Game.difficulty, 0, 2)]["think"]) * SelvaBot.BRACE_AFTER + 0.01
+	bot._act(0.01)
+	check(held_first != WeaponDefs.BOAR_SPEAR and waited and me.weapon_id() == WeaponDefs.BOAR_SPEAR and BoarSpear.meets(me, charger),
+		"a bot carrying the Boar Spear takes it up, faces the charge and meets it")
+	clear.call()
+	isle.tree_spots = spots
+	bot.queue_free()
+	await frames(2)
+
+
+## Venadora: comes at her hour near the quarry; volley, antler charge (stopped by a trunk), snare, the Horn
+## Call (broken by damage, or revealing everyone and sending the herd), Into the Green and the pounce; at a
+## third of her health she flees for the Heart Oak, caught on the way or healing there once; dawn waits
+## for her.
+func _venadora(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["venadora"]
+	check(def.get("god_boss", false) and Icons.exists("venadora") and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("venadora", 0) == 1
+		and Director.BOSS_CARDS.has(VenaMind.ID) and not ZombieDefs.roams("venadora", 9000.0, "selvaria"), "Venadora is Selvaria's god, with her icon and her card")
+	check(Sfx.NAMES.has("boss_bells_venadora") and Net.SOUNDS.find("boss_bells_venadora") == Net.SOUNDS.find("venadora_heal") + 1 and Net.SOUNDS.find("venadora_voice") == Net.SOUNDS.find("master_arrives") + 1 and ["venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n)),
+		"her bells and voice and every move are heard, added at the end of the sounds")
+	check(isle.heart_oak_at != Vector3.INF and Vector2(isle.heart_oak_at.x, isle.heart_oak_at.z).length() < 10.0, "the map knows where the Heart Oak stands")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var dir := isle.director
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	you.velocity = Vector3.ZERO
+	you.hunted_left = 0.0
+	dir._mist_boss_spawned = false
+	dir._mist_boss_defeated = false
+	dir.elapsed = VenaMind.ARRIVAL - 5.0
+	dir._tick_mist_boss()
+	check(not isle.zombies.any(func(z: Zombie) -> bool: return z.type_id == "venadora"), "she is not out before her hour")
+	check(dir.requires_regent(), "and dawn will wait for her")
+	dir.elapsed = VenaMind.ARRIVAL + 1.0
+	dir._tick_mist_boss()
+	dir._tick_mist_boss()
+	var them := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "venadora" and z.is_alive())
+	check(them.size() == 1 and dir.boss_card == VenaMind.ID, "at her hour she comes, once, with her card")
+	if them.is_empty():
+		return
+	var v: Zombie = them[0]
+	var nearest := 9999.0
+	for p: Target in isle.players:
+		nearest = minf(nearest, p.global_position.distance_to(v.position))
+	check(nearest >= Director.MASTER_FROM - 1.0, "out of the forest, not at anyone's elbow (%.0f m)" % nearest)
+	var mind := v.mesenlla_mind as VenaMind
+	mind.phase = ""
+	mind._risen = true
+	v.mesenlla_warning = false
+	var at := Vector3(0, 0, 20)
+	at.y = isle.ground_at(at)
+	v.position = at
+	you.global_position = at + Vector3(0, 0, 12)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	# Volley.
+	mind._volley(v)
+	var arrows := isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.VOLLEY)
+	check(arrows.size() == VenaMind.VOLLEY_PER and v.is_warning() and v._current_anim == "m_cast" and arrows.any(func(s: MistSeal) -> bool: return s.contains(you.global_position)),
+		"her volley falls in rings round you, one on you")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	mind._done(v)
+	# The Antler Charge: past you on open ground; into a trunk if one stands in her line.
+	var spots := isle.tree_spots.duplicate()
+	isle.tree_spots.clear()
+	mind._lower(v, you)
+	var line := isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.CHARGE)
+	check(line.size() >= 5 and not mind._charge_tree and mind._charge_to.distance_to(v.position) > you.global_position.distance_to(v.position) and line.any(func(s: MistSeal) -> bool: return s.contains(you.global_position)),
+		"her charge is marked, a line from her past you")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	mind._done(v)
+	isle.tree_spots.append(at + Vector3(0.3, 0, 7.0))
+	mind._lower(v, you)
+	check(mind._charge_tree and absf(mind._charge_to.z - (at.z + 7.0)) < 0.6, "with a trunk in her line, the line ends at the tree")
+	for k in int((VenaMind.ANTLER_TELL + 1.5) / 0.05):
+		mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+		if mind.phase == "stunned":
+			break
+	check(mind.phase == "stunned" and v._current_anim == "m_stag", "she runs into it, and is stunned")
+	isle.tree_spots.assign(spots)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	mind._done(v)
+	v.position = at
+	# A charge ring throws you aside.
+	MistSeal.cast(v, you.global_position, VenaMind.ANTLER_WIDTH, 0.5, 10.0, 0.0, MistSeal.Style.CHARGE, 0.0)
+	you.velocity = Vector3.ZERO
+	(isle.mist_seals.back() as MistSeal).strike()
+	check(absf(you.velocity.x) > VenaMind.ANTLER_KNOCK * 0.5, "whoever she runs down is thrown aside")
+	you.velocity = Vector3.ZERO
+	# Snare Ring.
+	isle.selva_hunt.quarry = isle.peer_of(you)
+	mind._snare(v)
+	var snare: MistSeal = isle.mist_seals.back()
+	check(snare.style == MistSeal.Style.SNARE and snare.contains(you.global_position), "her ring of roots is marked under the quarry")
+	you._status_immune = 0.0
+	snare.strike()
+	check(you.rooted_left > 0.0, "and roots whoever is still in it")
+	you.rooted_left = 0.0
+	mind._done(v)
+	# The Horn Call: broken by damage, or blown.
+	mind._call(v)
+	check(mind.phase == "call" and v.is_warning() and v._current_anim == "m_howl", "she raises her horn")
+	v.take_damage(VenaMind.call_break(isle) * 0.3, Vector3.ZERO, 0.0, v.centre())
+	check(mind.phase == "call", "a little damage does not break the call")
+	v.take_damage(VenaMind.call_break(isle), Vector3.ZERO, 0.0, v.centre())
+	check(mind.phase != "call" and dir.banner.contains("You stopped"), "enough breaks it, and whoever did is told")
+	mind._done(v)
+	mind._call(v)
+	var herds := isle.stampedes.size()
+	for k in int(VenaMind.CALL_TELL / 0.1) + 2:
+		mind.tick(v, you, you.global_position - v.position, 12.0, 0.1)
+	check(you.hunted_left > 0.0 and you.is_lit() and isle.stampedes.size() > herds, "blown, the hunt sees every one of you, and the herd is sent")
+	var th: Vector3 = isle.thickets[0]
+	var was := you.global_position
+	you.global_position = Vector3(th.x, isle.ground_at(Vector3(th.x, 0, th.y)), th.y)
+	you.cover_broken_left = 0.0
+	isle.selva_hunt._tick_player(you, 0.05)
+	check(you.hidden_left == 0.0, "no thicket hides you from it")
+	you.global_position = was
+	you.hunted_left = 0.0
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	await get_tree().process_frame
+	mind._done(v)
+	# Into the Green, driven out by light.
+	mind._sink(v)
+	check(mind.phase == "green" and v._current_anim == "m_sink", "she sinks into the green")
+	v.reveal(2.0)
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	var pounce: MistSeal = isle.mist_seals.back()
+	check(mind.phase == "pounce" and v._current_anim == "m_lunge" and pounce.style == MistSeal.Style.POUNCE and pounce.contains(you.global_position), "light drives her out, in a pounce on the quarry, marked first")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	mind._done(v)
+	v.revealed_left = 0.0
+	# Her flight: at a third of her health she runs for the Heart Oak.
+	v.hp = v.max_hp * VenaMind.FLEE_AT - 1.0
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	check(mind.phase == "flee" and v._current_anim == "m_beast" and dir.banner.contains("Heart Oak"), "at a third of her health she flees for the Heart Oak")
+	var start := Vector2(v.position.x - isle.heart_oak_at.x, v.position.z - isle.heart_oak_at.z).length()
+	for k in 60:
+		v._physics_process(1.0 / 30.0)
+	var now := Vector2(v.position.x - isle.heart_oak_at.x, v.position.z - isle.heart_oak_at.z).length()
+	check(now < start - 4.0, "she runs for it (%.0f m to go from %.0f)" % [now, start])
+	# From far off (the Ruined Tower), round the forest, all the way.
+	var tower: Vector3 = isle.selva_hunt.lodge(1)["at"]
+	v.position = Vector3(tower.x, isle.ground_at(tower), tower.z)
+	mind._flee(v)
+	var ran := 0.0
+	while ran < 40.0 and mind.phase == "flee":
+		v._physics_process(1.0 / 30.0)
+		ran += 1.0 / 30.0
+	check(mind.phase == "rise" and Vector2(v.position.x - isle.heart_oak_at.x, v.position.z - isle.heart_oak_at.z).length() <= VenaMind.OAK_REACH + 0.5,
+		"from the Ruined Tower she reaches the Heart Oak, round the forest (%.1f s)" % ran)
+	mind._fled = true
+	mind._healed = false
+	mind.phase = "flee"
+	_hp_reset(v, mind)
+	# Caught on the way.
+	v.take_damage(v.max_hp * VenaMind.CATCH + 1.0, Vector3.ZERO, 0.0, v.centre())
+	check(mind.phase == "stunned" and dir.banner.contains("Caught"), "damage enough on the way catches her: she turns at bay, stunned")
+	# Or, reaching the oak, she heals there, once.
+	mind._fled = false
+	mind._healed = false
+	mind._done(v)
+	v.hp = v.max_hp * VenaMind.FLEE_AT - 1.0
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	v.position = isle.heart_oak_at + Vector3(0, 0, VenaMind.OAK_REACH - 1.0)
+	var hp := v.hp
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	check(v.hp > hp + v.max_hp * VenaMind.HEAL * 0.9 and mind._stage == 2 and v._current_anim == "m_rise", "reaching the oak, she heals there")
+	mind._done(v)
+	mind.tick(v, you, you.global_position - v.position, 12.0, 0.05)
+	check(mind.phase != "flee", "and flees only once")
+	# Killed, dawn may come.
+	v.take_damage(v.hp + 1.0, Vector3.ZERO, 0.0, v.centre())
+	check(not v.is_alive() and dir._mist_boss_defeated, "killed, dawn may come")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	dir._mist_boss_spawned = false
+	dir._mist_boss_defeated = false
+	dir.elapsed = 0.0
+	isle.selva_hunt.quarry = 0
+
+
+## The Trophy Thralls (DEC-024): Selvaria's common roamers, in bands; one that sees you from a distance
+## bugles, and the others within reach run to where it saw you; a blow in its tell chokes the call; a
+## fallen Thrall's trophy falls from its head and lies on the ground.
+func _trophy_thralls(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["trophy_thrall"]
+	check(Icons.exists("trophy_thrall") and def["maps"] == ["selvaria"] and ZombieDefs.roams("trophy_thrall", 0.0, "selvaria") and Game.zombie_pool_plan().get("trophy_thrall", 0) >= 12
+		and not ZombieDefs.roams("trophy_thrall", 600.0, "fontanova"), "Trophy Thralls roam Selvaria from the start, and nowhere else")
+	var picks := {}
+	for k in 400:
+		var id := ZombieDefs.pick_roamer(10.0, "selvaria")
+		picks[id] = int(picks.get(id, 0)) + 1
+	check(picks.keys() == ["trophy_thrall"], "at the start they are all that roam (%s)" % str(picks))
+	check(Net.ANIMS.has("Bugle") and BodyAnim.POSES.has("Bugle") and Net.ANIMS.size() <= 63, "its bugle is a pose every phone is sent")
+	check(["thrall_inhale", "thrall_bugle", "thrall_voice", "thrall_hurt", "thrall_death"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("thrall_inhale") == Net.SOUNDS.find("boss_bells_venadora") + 1, "its breath, bugle and voice are heard, added after the older sounds")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var you := isle.player
+	you.dead = false
+	var at := Vector3(0, 0, 20)
+	at.y = isle.ground_at(at)
+	you.global_position = at + Vector3(0, 0, 14)
+	# A band.
+	isle.spawn_zombie("trophy_thrall", at)
+	var a: Zombie = isle.zombies.back()
+	isle.director._thrall_band(a)
+	var band := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "trophy_thrall" and z.is_alive())
+	check(band.size() >= SelvaWildMind.BAND.x and band.size() <= SelvaWildMind.BAND.y and band.all(func(z: Zombie) -> bool: return z.position.distance_to(a.position) <= SelvaWildMind.BAND_SPREAD + 0.1),
+		"they come in a band of %d" % band.size())
+	for z: Zombie in band:
+		if z != a:
+			z.release()
+	# One within reach of its call, one beyond it.
+	var near_at := at + Vector3(-25, 0, -10)
+	near_at.y = isle.ground_at(near_at)
+	isle.spawn_zombie("trophy_thrall", near_at)
+	var b: Zombie = isle.zombies.back()
+	var far_at := at + Vector3(0, 0, -(SelvaWildMind.BUGLE_REACH + 10.0))
+	far_at.y = isle.ground_at(far_at)
+	isle.spawn_zombie("trophy_thrall", far_at)
+	var c: Zombie = isle.zombies.back()
+	for z: Zombie in [b, c]:
+		z.state = Zombie.State.ROAM
+		z._clear_goal()
+	var ma := a.mesenlla_mind as SelvaWildMind
+	var mb := b.mesenlla_mind as SelvaWildMind
+	ma.cooldown = 0.0
+	mb.cooldown = 0.0
+	# Too close, it just fights.
+	you.global_position = at + Vector3(0, 0, SelvaWildMind.BUGLE_NEAR - 2.0)
+	a._sees = true
+	check(not ma.tick(a, you, you.global_position - a.position, SelvaWildMind.BUGLE_NEAR - 2.0, 0.05) and ma.phase == "", "close in, it fights instead of calling")
+	# Seen from a distance: it calls.
+	you.global_position = at + Vector3(0, 0, 14)
+	check(ma.tick(a, you, you.global_position - a.position, 14.0, 0.05) and ma.phase == "bugle" and a._current_anim == "Bugle", "seeing you from a distance, it throws its head back to bugle")
+	b._sees = true
+	check(not mb.tick(b, you, you.global_position - b.position, 30.0, 0.05) or mb.phase != "bugle", "another nearby does not call over it")
+	var seen := you.global_position
+	you.global_position = at + Vector3(10, 0, 30) # (gone from there by the time it calls)
+	for k in int(SelvaWildMind.BUGLE_TELL / 0.05) + 2:
+		ma.tick(a, you, you.global_position - a.position, 14.0, 0.05)
+	check(ma.phase == "" and b.state == Zombie.State.CHASE and b._last_seen.distance_to(seen) < 0.5, "its bugle sends the others within reach running to where it saw you")
+	check(c.state != Zombie.State.CHASE, "one beyond its reach does not hear it")
+	check(SelvaWildMind.hushed(b), "and the others hold their calls a while")
+	# A blow in its tell chokes the call.
+	b.state = Zombie.State.ROAM
+	b._clear_goal()
+	ma._bugled_at = -99.0
+	mb._bugled_at = -99.0
+	ma.cooldown = 0.0
+	you.global_position = seen
+	ma.tick(a, you, you.global_position - a.position, 14.0, 0.05)
+	a.take_damage(5.0, Vector3.ZERO, 0.0, a.centre())
+	for k in int(SelvaWildMind.BUGLE_TELL / 0.05) + 2:
+		ma.tick(a, you, you.global_position - a.position, 14.0, 0.05)
+	check(ma.phase == "" and b.state != Zombie.State.CHASE and ma.cooldown > 1.0, "a blow in its tell chokes the call, and nobody comes")
+	# Killed: its trophy falls from its head and lies on the ground.
+	var pieces := isle.get_children().size()
+	a.take_damage(a.hp + 1.0, Vector3.ZERO, 0.0, a.centre())
+	var trophy: MeshInstance3D = null
+	for n: Node in isle.get_children():
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh == SelvaGear._meshes.get("thrall_trophy"):
+			trophy = n
+	check(trophy != null and isle.get_children().size() > pieces, "killed, its trophy falls from its head")
+	await get_tree().create_timer(1.0).timeout
+	if trophy:
+		var middle := trophy.global_transform * SelvaGear.TROPHY_MIDDLE
+		check(absf(middle.y - isle.ground_at(middle)) < 0.4 and (trophy.global_basis * Vector3.BACK).normalized().y > 0.8, "and comes to rest on its back on the ground, the skull looking up")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+
+
+## The Bristle Sow and her Tusklings (DEC-024): a family; the litter tears thickets up so they hide nobody
+## for a while; the sow warns off whoever comes near and charges whoever stays, or hurts one of hers.
+func _bristle_sow(isle: World) -> void:
+	for id: String in ["bristle_sow", "tuskling"]:
+		var def: Dictionary = ZombieDefs.ALL[id]
+		check(Icons.exists(id) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get(id, 0) > 0 and MesenllaModels.KINDS.has(id), "%s: Selvaria's, with its own rig and icon" % id)
+	check(ZombieDefs.roams("bristle_sow", 61.0, "selvaria") and not ZombieDefs.roams("bristle_sow", 30.0, "selvaria") and not ZombieDefs.roams("tuskling", 9000.0, "selvaria"),
+		"sows roam from the first minute; piglets only ever come with their mother")
+	check(["sow_grunt", "sow_warn", "sow_charge", "sow_gore", "sow_tree", "sow_hurt", "sow_death", "tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("sow_grunt") == Net.SOUNDS.find("thrall_death") + 1, "their grunts, squeals and the thicket tearing are heard, added after the older sounds")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var hunt := isle.selva_hunt
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	# A family, by a thicket.
+	var ti := 0
+	var t: Vector3 = isle.thickets[ti]
+	var tat := Vector3(t.x, isle.ground_at(Vector3(t.x, 0, t.y)), t.y)
+	var at := tat + Vector3(t.z + 4.0, 0, 0)
+	at.y = isle.ground_at(at)
+	you.global_position = at + Vector3(0, 0, 40)
+	isle.spawn_zombie("bristle_sow", at)
+	var sow: Zombie = isle.zombies.back()
+	isle.director._sow_family(sow)
+	var sm := sow.mesenlla_mind as SelvaWildMind
+	check(sm.litter.size() >= SelvaWildMind.LITTER.x and sm.litter.size() <= SelvaWildMind.LITTER.y and sm.litter.all(func(p: Zombie) -> bool: return (p.mesenlla_mind as SelvaWildMind).mother == sow),
+		"she comes with a litter of %d at her heels" % sm.litter.size())
+	isle.spawn_zombie("bristle_sow", at + Vector3(30, 0, 0))
+	var picks := {}
+	for k in 300:
+		isle.director.elapsed = 400.0
+		picks[isle.director._pick_roamer()] = true
+	check(not picks.has("bristle_sow") and not picks.has("tuskling"), "no more than %d families are out at once" % SelvaWildMind.SOW_MOST)
+	(isle.zombies.back() as Zombie).release()
+	# A piglet roots up the thicket: it hides nobody until it grows back.
+	var pig: Zombie = sm.litter[0]
+	var pm := pig.mesenlla_mind as SelvaWildMind
+	pm.cooldown_b = 0.0
+	pm.tick(pig, you, Vector3.ZERO, 40.0, 0.05)
+	check(pm.phase == "to_root" and pm._rooting >= 0, "a piglet makes for a thicket near its mother")
+	var going := pm._rooting
+	var step := _frame_step(pig)
+	for k in int(20.0 / step):
+		pig._physics_process(step)
+		if pm.phase != "to_root":
+			break
+	check(pm.phase == "root" and pig._current_anim == "m_boar", "and roots in it")
+	for k in int(SelvaWildMind.ROOT_TIME / 0.1) + 2:
+		pm.tick(pig, you, Vector3.ZERO, 40.0, 0.1)
+	check(hunt.is_torn(going) and pm.phase == "follow", "until it is torn up")
+	var g: Vector3 = isle.thickets[going]
+	var inside := Vector3(g.x, isle.ground_at(Vector3(g.x, 0, g.y)), g.y)
+	check(not hunt.in_thicket(inside), "a torn thicket hides nobody")
+	var was := you.global_position
+	you.global_position = inside
+	you.cover_broken_left = 0.0
+	hunt._tick_player(you, 0.05)
+	check(you.hidden_left == 0.0, "standing in it, you are not hidden")
+	hunt._grow_back(0.1)
+	var flat: Array = FontaFlora.herb_material().get_shader_parameter("flattened")
+	check(flat.size() == SelvaHunt.TORN_MOST and (flat[0] as Vector4).w > 0.0 and absf((flat[0] as Vector4).x - g.x) < 0.01, "its plants are drawn flattened")
+	hunt._grow_back(SelvaWildMind.TORN_TIME)
+	hunt._grow_back(0.1)
+	hunt._tick_player(you, 0.05)
+	check(not hunt.is_torn(going) and hunt.in_thicket(inside) and you.hidden_left > 0.0, "once it grows back, it hides you again")
+	flat = FontaFlora.herb_material().get_shader_parameter("flattened")
+	check((flat[0] as Vector4).w == 0.0, "and its plants stand back up")
+	you.global_position = was
+	# A cornered piglet nips.
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	pm.phase = "follow"
+	pm.cooldown = 0.0
+	pm.cooldown_b = 99.0
+	you.global_position = pig.position + Vector3(0.8, 0, 0)
+	pm.tick(pig, you, Vector3.ZERO, 0.8, 0.05)
+	check(pm.phase == "nip" and isle.mist_seals.any(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.NIP and s.contains(you.global_position)), "corner one and it nips at your ankles")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	pm.phase = "follow"
+	# The sow warns off whoever comes near; walk away and she lets it be.
+	for p: Zombie in sm.litter:
+		p.position = sow.position + Vector3(0, 0, -2)
+		(p.mesenlla_mind as SelvaWildMind).cooldown_b = 99.0
+	sm.phase = "graze"
+	sm.cooldown = 0.0
+	sm.rage_left = 0.0
+	you.global_position = sow.position + Vector3(0, 0, SelvaWildMind.SOW_WARN - 1.0)
+	sm.tick(sow, you, Vector3.ZERO, 6.0, 0.05)
+	check(sm.phase == "warn" and sow._current_anim == "m_paw" and not sow.is_warning(), "come near her family and she bristles and paws the ground, warning you off")
+	you.global_position = sow.position + Vector3(0, 0, SelvaWildMind.SOW_WARN + 6.0)
+	for k in int(SelvaWildMind.SOW_WARN_TIME / 0.1) + 2:
+		sm.tick(sow, you, Vector3.ZERO, 13.0, 0.1)
+	check(sm.phase == "graze" and not isle.mist_seals.any(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK), "back away and she lets you be")
+	# Stay, and she charges: a marked line through you.
+	sm.cooldown = 0.0
+	you.global_position = sow.position + Vector3(0, 0, SelvaWildMind.SOW_CLOSE - 2.0)
+	sm.tick(sow, you, Vector3.ZERO, 3.0, 0.05)
+	for k in int(SelvaWildMind.SOW_WARN_TIME / 0.1) + 2:
+		sm.tick(sow, you, Vector3.ZERO, 3.0, 0.1)
+		if sm.phase == "lower":
+			break
+	check(sm.phase == "lower" and sm.rage_at == you and sow.is_warning() and isle.mist_seals.any(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s.contains(you.global_position)),
+		"stay close and she lowers her head to charge: her line is marked through you")
+	var line := (isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s.contains(you.global_position)) as Array).front() as MistSeal
+	you.velocity = Vector3.ZERO
+	you._status_immune = 0.0
+	line.strike()
+	check(you.velocity.length() > SelvaWildMind.SOW_TOSS * 0.6 and you.velocity.y > 2.0, "whoever is in it is tossed")
+	var hp := you.hp
+	you.velocity = Vector3.ZERO
+	var next_ring := (isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s != line) as Array)
+	if not next_ring.is_empty():
+		(next_ring[0] as MistSeal).position = you.global_position
+		(next_ring[0] as MistSeal).strike()
+	check(you.velocity == Vector3.ZERO and you.hp == hp, "her charge hits you once, however many of its rings you are carried through")
+	you.velocity = Vector3.ZERO
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for k in 60:
+		sm.tick(sow, you, Vector3.ZERO, 3.0, 0.05)
+		if sm.phase in ["after", "rage", "graze"]:
+			break
+	check(sm.phase in ["after", "rage"] and sow.position.distance_to(at) > 2.0, "and she runs her line")
+	# A trunk in her line: she runs into it, dazed.
+	sow.position = at
+	var spots := isle.tree_spots.duplicate()
+	isle.tree_spots.clear()
+	isle.tree_spots.append(at + Vector3(0.2, 0, 4.0))
+	you.global_position = at + Vector3(0, 0, 8.0)
+	sm.cooldown = 0.0
+	sm._lower(sow, you)
+	check(sm._charge_tree and sm._charge_to.distance_to(at) < 4.6, "a trunk in her line ends it")
+	for k in 120:
+		sm.tick(sow, you, Vector3.ZERO, 8.0, 0.05)
+		if sm.phase == "dazed":
+			break
+	check(sm.phase == "dazed" and sow._current_anim == "m_stag", "she runs into the tree, and is dazed")
+	isle.tree_spots.assign(spots)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	# Hurt one of hers and she turns on you; kill the whole litter and she does not stop.
+	sm.phase = "graze"
+	sm.rage_at = null
+	sm.rage_left = 0.0
+	sow.position = at
+	you.global_position = at + Vector3(0, 0, 30.0)
+	var first: Zombie = sm.litter[0]
+	first.take_damage(2.0, Vector3.ZERO, 0.0, first.centre())
+	check(sm.rage_at == you and sm.phase == "rage" and sm.rage_left > 0.0 and sm.rage_left < INF, "hurt one of her litter, even from afar, and she comes for you")
+	for p: Zombie in sm.litter.duplicate():
+		p.take_damage(p.hp + 1.0, Vector3.ZERO, 0.0, p.centre())
+	check(sm.litter.is_empty() and sm.rage_left == INF, "kill her whole litter and she will not stop")
+	sow.take_damage(sow.hp + 1.0, Vector3.ZERO, 0.0, sow.centre())
+	check(not sow.is_alive(), "she can be killed")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	hunt.torn.clear()
+	hunt._grow_back(0.1)
+	await get_tree().process_frame
+
+
+## The Bloodtick (DEC-024): on the trunks; it drops onto whoever passes under, drinks, and the dead follow
+## its scent; a friend's blow or the lodge's fire gets it off; gorged, it lets go and crawls after you.
+func _bloodtick(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["bloodtick"]
+	check(Icons.exists("bloodtick") and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("bloodtick", 0) >= SelvaWildMind.TICK_SITES and MesenllaModels.KINDS.has("bloodtick")
+		and not ZombieDefs.roams("bloodtick", 9000.0, "selvaria"), "Bloodticks are Selvaria's, on a rig of their own, set on the trees rather than roaming")
+	check(["tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("tick_quest") == Net.SOUNDS.find("thicket_torn") + 1, "its sounds are heard, added after the older ones")
+	check(StatusCatalog.TIMED.any(func(e: Dictionary) -> bool: return e["field"] == "ticked_left"), "a tick on you shows on the status bar")
+	check(isle.tree_girth.size() == isle.tree_spots.size() and isle.tree_girth.any(func(g: float) -> bool: return g > 0.1 and g < 0.8), "every tree's girth is known")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var dir := isle.director
+	var hunt := isle.selva_hunt
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	you.hp = you.max_hp()
+	dir._tick_sites.clear()
+	dir._ticks.clear()
+	dir.elapsed = 0.0
+	dir.set_ticks()
+	var ticks := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "bloodtick" and z.is_alive())
+	check(ticks.size() == SelvaWildMind.TICK_SITES, "the night begins with %d ticks on the trees" % ticks.size())
+	var placed := true
+	for t: Zombie in ticks:
+		var m := t.mesenlla_mind as SelvaWildMind
+		var site: Vector4 = dir._tick_sites[t.get_meta("tick_site")]
+		var off := Vector2(t.position.x - site.x, t.position.z - site.z).length()
+		placed = placed and m.phase == "perched" and t._current_anim == "m_rise" and absf(off - site.w) < 0.1 and absf(t.position.y - isle.ground_at(Vector3(site.x, 0, site.z)) - SelvaWildMind.TICK_HIGH) < 0.05
+		placed = placed and not isle.sanctuary_spots.any(func(s: Dictionary) -> bool: return Vector2(s["at"].x - site.x, s["at"].z - site.z).length() < 20.0)
+	check(placed, "each clings to the bark of its trunk, head-high and more, away from the lodges")
+	var tick: Zombie = ticks[0]
+	var tm := tick.mesenlla_mind as SelvaWildMind
+	var under := Vector3(tm.perch.x, isle.ground_at(tm.perch), tm.perch.z)
+	for o: Zombie in ticks:
+		if o != tick:
+			o.release()
+	# Questing, then dropping onto whoever passes under it.
+	you.global_position = under + Vector3(4.0, 0, 0)
+	tm.tick(tick, you, Vector3.ZERO, 4.0, 0.05)
+	check(tm.phase == "quest" and tick._current_anim == "m_paw" and tick.position == tm.perch, "come near and it reaches out from its trunk")
+	you.global_position = under + Vector3(0.6, 0, 0)
+	tm.tick(tick, you, Vector3.ZERO, 0.6, 0.05)
+	check(tm.phase == "drop" and tick._current_anim == "m_dive", "pass under and it drops")
+	for k in int(SelvaWildMind.DROP_TIME / 0.05) + 2:
+		tm.tick(tick, you, Vector3.ZERO, 0.6, 0.05)
+	check(tm.phase == "latched" and you.tick_on == tick.net_id and you.ticked_left > 0.0 and tick.collision_layer == 0 and tick._current_anim == "m_bite", "onto your back")
+	check(you.is_lit(), "the dead can smell you out")
+	# It drinks.
+	var hp := you.hp
+	you._status_immune = 0.0
+	for k in 21:
+		you._tick_drinks(0.1)
+	check(you.hp < hp - SelvaWildMind.DRAIN, "it drinks (%.1f)" % (hp - you.hp)) # (armour takes its share)
+	you.hp = you.max_hp()
+	# The dead follow the scent.
+	var far := you.global_position + Vector3(20, 0, 0)
+	far.y = isle.ground_at(far)
+	isle.spawn_zombie("trophy_thrall", far)
+	var t2: Zombie = isle.zombies.back()
+	t2.state = Zombie.State.ROAM
+	tm._scent = 0.0
+	tm.tick(tick, you, Vector3.ZERO, 0.0, 0.05)
+	check(t2.state == Zombie.State.CHASE and t2._last_seen.distance_to(you.global_position) < 0.5, "the dead within reach come to where you are")
+	t2.release()
+	# No thicket hides you.
+	var th: Vector3 = isle.thickets[1]
+	var was := you.global_position
+	you.global_position = Vector3(th.x, isle.ground_at(Vector3(th.x, 0, th.y)), th.y)
+	you.cover_broken_left = 0.0
+	hunt.torn.clear()
+	hunt._tick_player(you, 0.05)
+	check(you.hidden_left == 0.0, "with a tick on you, no thicket hides you")
+	you.global_position = was
+	# A friend's blow kills it.
+	tick.take_damage(tick.hp + 1.0, Vector3.ZERO, 0.0, tick.position)
+	you._tick_drinks(0.05)
+	check(not tick.is_alive() and you.tick_on == 0 and you.ticked_left == 0.0, "a blow kills it, and it is gone from your back")
+	# The lodge's fire burns one off.
+	var lodge := hunt.lit_lodge()
+	if not lodge.is_empty():
+		isle.spawn_zombie("bloodtick", you.global_position)
+		var t3: Zombie = isle.zombies.back()
+		var m3 := t3.mesenlla_mind as SelvaWildMind
+		m3._latch(t3, you)
+		check(you.tick_on == t3.net_id, "another climbs on")
+		you.global_position = lodge["at"] + Vector3(1.0, 0, 0)
+		isle.selva_hunt.kindle = 1.0 # (once its fire has caught)
+		m3.tick(t3, you, Vector3.ZERO, 0.0, 0.05)
+		you._tick_drinks(0.05)
+		check(not t3.is_alive() and you.tick_on == 0, "the lit lodge's fire burns it off")
+		you.global_position = was
+	# Gorged, one lets go, then crawls after you and climbs back on.
+	isle.spawn_zombie("bloodtick", you.global_position)
+	var t4: Zombie = isle.zombies.back()
+	var m4 := t4.mesenlla_mind as SelvaWildMind
+	m4._latch(t4, you)
+	m4._drank = SelvaWildMind.GORGED_AFTER
+	m4.tick(t4, you, Vector3.ZERO, 0.0, 0.05)
+	check(m4.phase == "ground" and you.tick_on == 0 and t4.collision_layer == Zombie.LAYER, "gorged, it lets go")
+	you.global_position = t4.position + Vector3(SelvaWildMind.LATCH_REACH * 0.5, 0, 0)
+	m4.tick(t4, you, Vector3.ZERO, 0.5, 0.05)
+	check(m4.phase == "climb" and t4._current_anim == "m_lunge", "on the ground, it goes for you again")
+	for k in int(SelvaWildMind.CLIMB_TELL / 0.05) + 2:
+		m4.tick(t4, you, Vector3.ZERO, 0.5, 0.05)
+	check(m4.phase == "latched" and you.tick_on == t4.net_id, "and climbs back on")
+	you.latch_tick(0)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	dir._tick_sites.clear()
+	dir._ticks.clear()
+	await get_tree().process_frame
+
+
+## The Trophy Hall (DEC-025): fallen Thralls leave trophies to carry; three hung on the gate open it;
+## Venadora's Recurve (its arrows mark the quarry) and the Mantle of Leaves (stand still, hidden) lie inside.
+func _trophy_hall(isle: World) -> void:
+	var hall := isle.selva_hall
+	check(hall != null and hall.hung == 0 and not hall.open, "Selvaria has its Trophy Hall, its gate shut")
+	if hall == null:
+		return
+	isle.director.set_process(false) # (the night's own Thralls, and its herds, keep out of it: LL-036)
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	isle.stampedes.clear()
+	check(["trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and Net.SOUNDS.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("trophy_take") > Net.SOUNDS.find("turned_hunt"), "its sounds are heard, added after the older ones")
+	check(["thrall_trophy", "venadora_recurve", "mantle_of_leaves"].all(func(n: String) -> bool: return Icons.exists(n)) and Icons.weapon(WeaponDefs.RECURVE) == "venadora_recurve", "the trophy, the bow and the mantle have their icons")
+	var gate := hall.gate_at.origin
+	check(absf(gate.x + 26.0) < 0.5 and absf(gate.z + 97.5) < 0.5 and not isle.grid.is_free(isle.grid.to_cell(gate)), "its gate stands in the gap in the Hall's wall, and nothing walks through it")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.trophies = 0
+	for k: Variant in isle.pickups.duplicate():
+		if is_instance_valid(k) and (k as Pickup).kind == Pickup.Kind.TROPHY:
+			isle.remove_pickup(k) # (the Thralls' earlier)
+	# A fallen Thrall leaves a trophy to take up.
+	var at := Vector3(-26, 0, -80)
+	at.y = isle.ground_at(at)
+	hall.trophy_tally = 0.0
+	var none := 0
+	for k in 2: # (a share of them, steadily)
+		isle.spawn_zombie("trophy_thrall", at)
+		var t0: Zombie = isle.zombies.back()
+		t0.set_physics_process(false)
+		t0.take_damage(t0.hp + 1.0, Vector3.ZERO, 0.0, t0.centre())
+	await get_tree().create_timer(SelvaGear.TROPHY_RISE + 0.3).timeout
+	none = isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.TROPHY).size()
+	check(none == 0 and SelvaHall.TROPHY_SHARE < 0.5 and SelvaHall.PEGS > SelvaHall.TROPHY_MAX * 2, "not every Thrall leaves a trophy, and the Hall wants many")
+	hall.trophy_tally = 0.95
+	isle.spawn_zombie("trophy_thrall", at)
+	var thrall: Zombie = isle.zombies.back()
+	thrall.set_physics_process(false)
+	thrall.take_damage(thrall.hp + 1.0, Vector3.ZERO, 0.0, thrall.centre())
+	await get_tree().create_timer(SelvaGear.TROPHY_RISE + 0.3).timeout
+	var left := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(at) < 6.0)
+	check(left.size() == 1 and (left[0] as Pickup).global_position.distance_to(at) < 2.5 and (left[0] as Pickup).life > 100.0, "a fallen Thrall leaves its trophy to take up")
+	if left.is_empty():
+		return
+	var trophy: Pickup = left[0]
+	check(trophy.display_name() == "Thrall Trophy" and trophy.effect_description(you).contains("Trophy Hall"), "it says what it is for")
+	you.global_position = trophy.global_position
+	isle._scan_pickups_for(you)
+	check(you.trophies == 1 and not is_instance_valid(trophy) or trophy.is_queued_for_deletion(), "walked over, it is carried")
+	check(you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "thrall_trophy" and int(e["stacks"]) == 1), "and shows on the status bar")
+	# No more than three are carried.
+	you.trophies = SelvaHall.TROPHY_MAX
+	var extra := isle.spawn_pickup_at(you.global_position, Pickup.Kind.TROPHY, "trophy")
+	isle._scan_pickups_for(you)
+	check(you.trophies == SelvaHall.TROPHY_MAX and is_instance_valid(extra) and not extra.is_queued_for_deletion(), "no more than %d are carried" % SelvaHall.TROPHY_MAX)
+	isle.remove_pickup(extra)
+	# Fallen, you leave them where you fell.
+	var stood := you.global_position
+	you._kill()
+	var dropped := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and not k.is_queued_for_deletion() and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(stood) < 2.0)
+	check(you.trophies == 0 and dropped.size() == SelvaHall.TROPHY_MAX, "fallen, you leave them where you fell")
+	you.respawn(stood)
+	you.guard_left = 0.0
+	you.dead = false
+	you.hp = you.max_hp()
+	for k: Pickup in dropped:
+		isle.remove_pickup(k)
+	# Hung on the gate, one by one; the third opens it.
+	you.trophies = 2
+	you.global_position = hall.hang_spot()
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+	check(hall.hung == 2 and you.trophies == 0 and not hall.open and hall._trophies[0].visible and hall._trophies[1].visible and not hall._trophies[2].visible, "trophies carried to the gate are hung on its pegs")
+	you.global_position = hall.hang_spot() + Vector3(0, 0, 8)
+	you.trophies = 1
+	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+	check(hall.hung == 2 and you.trophies == 1, "only at the gate")
+	you.global_position = hall.hang_spot()
+	var lying := isle.spawn_pickup_at(at + Vector3(3, 0, 0), Pickup.Kind.TROPHY, "trophy")
+	for k in SelvaHall.PEGS - 2:
+		you.trophies = 2 if k == SelvaHall.PEGS - 3 else 1 # (one more in hand than the gate needs)
+		hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+		if k == 0:
+			check(not hall.open, "(%d of %d hung, still shut)" % [hall.hung, SelvaHall.PEGS])
+	check(hall.open and hall.hung == SelvaHall.PEGS and isle.grid.is_free(isle.grid.to_cell(gate)) and dir_banner(isle).contains("Trophy Hall"), "the last opens the gate, and the way in")
+	check(you.trophies == 0 and (not is_instance_valid(lying) or lying.is_queued_for_deletion()) and not you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "thrall_trophy"),
+		"open, it wants no more trophies: none stay in hand or lying about")
+	var late := isle.spawn_pickup_at(you.global_position, Pickup.Kind.TROPHY, "trophy")
+	you.trophies = 0
+	isle._scan_pickups_for(you)
+	check(you.trophies == 0, "and none can be taken up")
+	isle.remove_pickup(late)
+	for k in 40:
+		hall._physics_process(0.1)
+	var way := isle.grid.path(Vector3(4, 0, 96), Vector3(-28, 0, -108))
+	check(way.size() > 1 and Vector2(way[-1].x + 28.0, way[-1].z + 108.0).length() < 4.0, "open, there is a way on foot from the Landing to the Hall's floor")
+	you.set_physics_process(false)
+	await _walk_surface(you, Vector3(-26, isle.ground_at(Vector3(-26, 0, -92)), -92), Vector3(-26, isle.ground_at(Vector3(-26, 0, -101)), -101), "and you can walk through the gate into the Hall")
+	check(absf(absf(hall._leaves[0].rotation.y) - SelvaHall.OPEN_ANGLE) < 0.01 and hall._leaves[0].rotation.y == -hall._leaves[1].rotation.y and (hall._leaves[0].global_basis * Vector3.RIGHT).z < 0.0, "its leaves swing in")
+	var dais := hall.dais_at()
+	var bow := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.WEAPON and k.weapon_id == WeaponDefs.RECURVE)
+	var mantle := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.POWER and k.item_id == PowerDefs.MANTLE)
+	check(bow.size() == 1 and mantle.size() == 1 and (bow[0] as Pickup).global_position.distance_to(dais) < 2.0 and (mantle[0] as Pickup).global_position.distance_to(dais) < 2.0
+		and (bow[0] as Pickup).life > 1000.0, "on the dais inside lie Venadora's Recurve and the Mantle of Leaves, until taken")
+	# Open, the Thralls leave no more trophies.
+	isle.spawn_zombie("trophy_thrall", at)
+	thrall = isle.zombies.back()
+	thrall.set_physics_process(false)
+	thrall.take_damage(thrall.hp + 1.0, Vector3.ZERO, 0.0, thrall.centre())
+	await get_tree().create_timer(SelvaGear.TROPHY_RISE + 0.3).timeout
+	check(not isle.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(at) < 6.0), "once it is open, the Thralls leave no more trophies")
+	var fell_at := you.global_position
+	you.trophies = 1
+	you._kill()
+	check(you.trophies == 0 and not isle.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and not k.is_queued_for_deletion() and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(fell_at) < 2.0), "nor does anyone who falls")
+	you.respawn(fell_at)
+	you.guard_left = 0.0
+	you.dead = false
+	you.hp = you.max_hp()
+	# Venadora's Recurve: found only there; its arrows mark the quarry.
+	var rd: Dictionary = WeaponDefs.ALL[WeaponDefs.RECURVE]
+	var picks := {}
+	for k in 400:
+		picks[WeaponDefs.pick_random("selvaria")] = true
+		picks[WeaponDefs.pick_rare("selvaria")] = true
+	check(WeaponDefs.lies_around(WeaponDefs.RECURVE) and not WeaponDefs.random_find(WeaponDefs.RECURVE) and not picks.has(WeaponDefs.RECURVE) and rd["maps"] == ["selvaria"], "the Recurve is never random loot")
+	check(WeaponDefs.ALL.keys().find(WeaponDefs.RECURVE) > WeaponDefs.ALL.keys().find("musket"), "it is added after the older weapons (their numbers travel)")
+	var was_class := you.class_id
+	you.setup_class("ranger")
+	you.give_weapon(WeaponDefs.RECURVE)
+	check(you.weapon_id() == WeaponDefs.RECURVE and you.can_use(WeaponDefs.RECURVE), "it can be held and shot")
+	var shoot_from := hall.hang_spot() + Vector3(0, 0, 3)
+	shoot_from.y = isle.ground_at(shoot_from)
+	you.global_position = shoot_from
+	var foe_at := shoot_from + Vector3(0, 0, 8)
+	foe_at.y = isle.ground_at(foe_at)
+	isle.spawn_zombie("trophy_thrall", foe_at) # (the gate is open: it leaves no trophy)
+	var foe: Zombie = null
+	for z: Zombie in isle.zombies:
+		if z.is_alive() and z.position.distance_to(foe_at) < 1.5:
+			foe = z
+	check(foe != null, "(a Thrall to shoot at)")
+	if foe == null:
+		return
+	foe.set_physics_process(false)
+	foe.hp = 2000.0
+	foe.max_hp = 2000.0
+	var from := you.eye_position()
+	var shot := isle.spawn_player_arrow(you, from, (foe.centre() - from).normalized() * float(rd["speed"]), 0.0, 40.0, 1.0, 10.0)
+	check(shot != null and shot.marks == rd["marks"], "its arrows carry the hunt's mark")
+	for k in 400:
+		await get_tree().physics_frame
+		if foe._mark_time > 0.0:
+			break
+	var marks: Vector2 = rd["marks"]
+	check(foe._mark_time > 0.0 and is_equal_approx(foe._mark_mult, marks.x) and foe.get_node_or_null("QuarryMark") != null, "the enemy hit is marked as the quarry, the hunt's sign over it")
+	var hp := foe.hp
+	foe.take_damage(10.0, Vector3.ZERO, 0.0, foe.centre())
+	check(is_equal_approx(hp - foe.hp, 10.0 * marks.x), "and everyone's blows land %d%% harder" % roundi((marks.x - 1.0) * 100.0))
+	foe.release()
+	you.setup_class(was_class)
+	# The Mantle of Leaves: stand still and you are hidden, anywhere; lost on death.
+	var hunt := isle.selva_hunt
+	var open_ground := hall.hang_spot() + Vector3(0, 0, 10)
+	open_ground.y = isle.ground_at(open_ground)
+	you.global_position = open_ground
+	you.velocity = Vector3.ZERO
+	you.cover_broken_left = 0.0
+	check(not hunt.in_thicket(open_ground), "(out in the open)")
+	hunt._tick_player(you, 0.5)
+	check(you.hidden_left <= 0.0, "without the mantle, nobody is hidden in the open")
+	you.activate_power(PowerDefs.MANTLE)
+	you.velocity = Vector3(3, 0, 0)
+	hunt._tick_player(you, 0.1) # (stillness counts from here)
+	you.velocity = Vector3.ZERO
+	hunt._tick_player(you, PowerDefs.MANTLE_STILL * 0.5)
+	check(you.hidden_left <= 0.0, "with it, not before you have stood still for %d s" % int(PowerDefs.MANTLE_STILL))
+	hunt._tick_player(you, PowerDefs.MANTLE_STILL)
+	check(you.hidden_left > 0.0 and you.sight_factor() < 0.5, "then you are hidden, anywhere")
+	you.velocity = Vector3(3, 0, 0)
+	hunt._tick_player(you, 0.1)
+	check(you.hidden_left <= 0.0, "moving, you show again")
+	you.velocity = Vector3.ZERO
+	stood = you.global_position
+	you._kill()
+	check(not you.has_power(PowerDefs.MANTLE), "and the mantle is lost when you fall")
+	you.respawn(stood)
+	you.guard_left = 0.0
+	you.dead = false
+	you.hp = you.max_hp()
+	for k: Variant in bow + mantle:
+		if is_instance_valid(k):
+			isle.remove_pickup(k)
+	isle.director.set_process(true)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+
+
+## Selvaria's own weapons: the Boar Spear (braced, a charge from the front runs onto it and is stopped)
+## and the Hunter's Bolas (the first enemy hit rooted, a charging one stopped; bosses shrug them off).
+func _selva_weapons(isle: World) -> void:
+	var keys := WeaponDefs.ALL.keys()
+	check(keys.slice(keys.size() - 3) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS], "they are added after the older weapons (their numbers travel)")
+	var picks := {}
+	for k in 600:
+		picks[WeaponDefs.pick_random("selvaria")] = true
+	var elsewhere := {}
+	for k in 600:
+		elsewhere[WeaponDefs.pick_random("fontanova")] = true
+	check(picks.has(WeaponDefs.BOAR_SPEAR) and picks.has(WeaponDefs.HUNTER_BOLAS) and not elsewhere.has(WeaponDefs.BOAR_SPEAR) and not elsewhere.has(WeaponDefs.HUNTER_BOLAS),
+		"both lie about on Selvaria, and only there")
+	check(Icons.weapon(WeaponDefs.BOAR_SPEAR) == "boar_spear" and Icons.weapon(WeaponDefs.HUNTER_BOLAS) == "hunter_bolas" and Icons.exists("boar_spear") and Icons.exists("hunter_bolas")
+		and Sfx.NAMES.has("spear_braced") and Net.SOUNDS.find("spear_braced") > Net.SOUNDS.find("mantle_hide") and ResourceLoader.exists("res://assets/sounds/spear_braced.ogg"), "with their icons, and the spear's sound")
+	isle.director.set_process(false)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	await get_tree().process_frame
+	var you := isle.player
+	var was_class := you.class_id
+	you.setup_class("infantry")
+	you.dead = false
+	you.hp = you.max_hp()
+	you.give_weapon(WeaponDefs.BOAR_SPEAR)
+	check(you.weapon_id() == WeaponDefs.BOAR_SPEAR and BoarSpear.braced(you) and you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "boar_spear+shield"), "the Boar Spear in hand, you are braced, and the status bar says so")
+	var spots := isle.tree_spots.duplicate()
+	isle.tree_spots.clear()
+	var at := Vector3(4, 0, 80)
+	at.y = isle.ground_at(at)
+	isle.spawn_zombie("bristle_sow", at)
+	var sow: Zombie = isle.zombies.back()
+	sow.set_physics_process(false)
+	var sm := sow.mesenlla_mind as SelvaWildMind
+	# Facing her: her charge runs onto the spear.
+	you.global_position = at + Vector3(0, 0, 6.0)
+	you.yaw = 0.0
+	you.rotation.y = 0.0
+	you.pitch = 0.0
+	you.camera.rotation = Vector3.ZERO
+	you.velocity = Vector3.ZERO
+	you._status_immune = 0.0
+	sm.cooldown = 0.0
+	sm._lower(sow, you)
+	sm.phase = "charge"
+	var ring := (isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s.contains(you.global_position)) as Array).front() as MistSeal
+	var hp := you.hp
+	var her := sow.hp
+	ring.strike()
+	var thrust := WeaponDefs.DAMAGE * float(WeaponDefs.ALL[WeaponDefs.BOAR_SPEAR]["power"]) * you.damage_multiplier()
+	check(you.hp == hp and you.velocity.y <= 0.0, "facing her, her charge runs onto your spear: you take nothing and stay on your feet")
+	check(her - sow.hp >= thrust * BoarSpear.POWER * 0.9, "and she takes %d times a thrust (%.0f)" % [int(BoarSpear.POWER), her - sow.hp])
+	check(sm.phase == "dazed" and sow._current_anim == "m_stag" and not isle.mist_seals.any(func(s: MistSeal) -> bool: return s.source_id == sow.net_id and not s.struck), "her charge is stopped, the rest of her line fades, and she is dazed")
+	check(not BoarSpear.braced(you), "the spear needs a moment before it meets another")
+	# Turned away, it is no help.
+	you.set_meta("brace_again", 0.0)
+	you.rotation.y = PI
+	you.yaw = PI
+	sm.phase = "graze"
+	sm.cooldown = 0.0
+	sm._lower(sow, you)
+	sm.phase = "charge"
+	ring = (isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.TUSK and s.contains(you.global_position) and not s.struck) as Array).front() as MistSeal
+	hp = you.hp
+	you.velocity = Vector3.ZERO
+	you._status_immune = 0.0
+	you.remove_meta("line_hit_%d" % sow.net_id) # (a line hits each body once: this is another charge)
+	ring.strike()
+	check(you.hp < hp and you.velocity.length() > 2.0 and sm.phase == "charge", "with your back to her, she tosses you as ever")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	# Another weapon in hand: not braced.
+	you.give_weapon("sword")
+	check(not BoarSpear.braced(you), "with another weapon in hand you are not braced")
+	# The Hunter's Bolas: rooted, the charge stopped.
+	you.rotation.y = 0.0
+	you.yaw = 0.0
+	you.give_weapon(WeaponDefs.HUNTER_BOLAS)
+	sm.phase = "graze"
+	sm.cooldown = 0.0
+	sow.root_left = 0.0
+	sm._lower(sow, you)
+	var from := you.eye_position()
+	var shot := isle.spawn_player_arrow(you, from, (sow.centre() - from).normalized() * 24.0, 0.0, 20.0, 0.5, 5.0)
+	check(shot != null and is_equal_approx(shot.roots, float(WeaponDefs.ALL[WeaponDefs.HUNTER_BOLAS]["roots"])), "the bolas carry their hold")
+	for k in 400:
+		await get_tree().physics_frame
+		if sow.root_left > 0.0:
+			break
+	check(sow.root_left > 0.0 and sm.phase == "dazed" and not isle.mist_seals.any(func(s: MistSeal) -> bool: return s.source_id == sow.net_id and not s.struck), "the bolas root her, and stop her charge")
+	# A god shrugs the bolas off, but not the spear.
+	var god_at := at + Vector3(14, 0, 0)
+	god_at.y = isle.ground_at(god_at)
+	isle.spawn_zombie("venadora", god_at)
+	var god: Zombie = isle.zombies.back()
+	god.set_physics_process(false)
+	var vm := god.mesenlla_mind as VenaMind
+	vm.phase = "charge"
+	BoarSpear.tangle(god, 2.0)
+	check(god.root_left <= 0.0 and vm.phase == "charge", "Venadora shrugs the bolas off")
+	BoarSpear.stop(god)
+	check(vm.phase == "stunned" and isle.director.banner.contains("spear"), "but run onto a braced spear, she reels")
+	isle.tree_spots.assign(spots)
+	you.setup_class(was_class)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	isle.director.set_process(true)
+	await get_tree().process_frame
+
+
+func dir_banner(isle: World) -> String:
+	return isle.director.banner
+
+
+## The White Hart (DEC-024): one a night; it grazes, startles and bolts, never harming anyone; killed, it
+## leaves its heart (a relic) and its killer is made the quarry and marked by the hunt.
+func _selva_rebuild(isle: World) -> void:
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var hunt := isle.selva_hunt
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	you.cover_broken_left = 0.0
+	# The forest's parts: each its own trees and cover.
+	var counts := {}
+	for t: Vector3 in isle.thickets:
+		var n: String = SelvaFlora.zone_at(t.x, t.y)["name"]
+		counts[n] = int(counts.get(n, 0)) + 1
+	check(int(counts.get("yewdark", 0)) > int(counts.get("beechwood", 0)) * 2, "the Yew Dark is thick with cover, the Beech Height open (%s)" % str(counts))
+	check(SelvaFlora.zone_at(54, -84)["name"] == "beechwood" and SelvaFlora.zone_at(-30, -92)["name"] == "yewdark" and SelvaFlora.zone_at(-60, -52)["name"] == "marsh", "the parts lie where meant")
+	check(isle.tree_girth.filter(func(g: float) -> bool: return g > 1.0).size() >= SelvaFlora.GIANTS.size(), "the giants stand in the old oak wood")
+	# The night: darker under the yews than in the marsh, and darker under trees than in the open.
+	var night := isle.selva_night
+	check(night != null and night.dark_here(Vector3(-104, 0, -6)) > night.dark_here(Vector3(-60, 0, -52)) * 2.0, "the Yew Dark is the darkest place, the marsh among the lightest")
+	check(night.open_at(0, 4) > 0.8 and night.open_at(-104, -6) < 0.5, "the Heart Oak's glade is open to the sky, the yews close over")
+	# The lodges as set pieces.
+	var spots := {}
+	for sp: Dictionary in isle.sanctuary_spots:
+		spots[sp["lodge"]] = sp["at"]
+	check(spots.size() == 5, "five lodges")
+	var space := isle.get_world_3d().direct_space_state
+	await get_tree().physics_frame
+	var deck: Vector3 = spots[0]
+	var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(deck + Vector3.UP * 3.0, deck + Vector3.DOWN * 3.0))
+	check(not down.is_empty() and absf(down["position"].y - deck.y) < 0.15 and isle.terrain.water_top(deck.x, deck.z - 6.0) > isle.terrain.height(deck.x, deck.z - 6.0), "the boathouse's hearth is on its deck, out over the lake")
+	var cave: Vector3 = spots[4]
+	var mouth := space.intersect_ray(PhysicsRayQueryParameters3D.create(cave + Vector3(-0.707 * 9.0, 1.4, -0.707 * 9.0), cave + Vector3.UP * 1.4))
+	check(mouth.is_empty(), "the hermit's hearth is in his cave, and its mouth is open")
+	var tower := Vector3(54, 0, -92)
+	tower.y = isle.ground_at(tower)
+	var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(tower + Vector3(0, 40, 0), tower))
+	check(not top.is_empty() and top["position"].y - tower.y > 15.0, "the Ruined Tower's top stands over the beech canopy (%.0f m)" % (top.get("position", tower).y - tower.y))
+	var last := PI * 0.5 + deg_to_rad(MapSelva.STAIR_TURN - 10.0) # (its last flight, above where it starts)
+	var stair := tower + Vector3(cos(last) * 4.6, 50, sin(last) * 4.6)
+	var landing := space.intersect_ray(PhysicsRayQueryParameters3D.create(stair, stair + Vector3.DOWN * 60.0))
+	check(not landing.is_empty() and top.get("position", tower).y - landing["position"].y < 1.0, "and its stair climbs all the way up")
+	check(not isle.smoke_cover.is_empty() and hunt.in_thicket(Vector3(isle.smoke_cover[0].x, 0, isle.smoke_cover[0].y)), "the charcoal clamp's smoke hides you")
+	# Losing the hunt: hidden in a thicket and out of sight, a hunter loses you, and beats the thickets.
+	var g: Vector3 = Vector3.INF
+	for t: Vector3 in isle.thickets:
+		var at := Vector3(t.x, 0, t.y)
+		if isle.grid.is_free(isle.grid.to_cell(at)) and Vector2(t.x, t.y).length() > 40.0 and isle.thickets.filter(func(o: Vector3) -> bool: return Vector2(o.x - t.x, o.y - t.y).length() < SelvaStealth.SEARCH_REACH + o.z).size() >= 2:
+			g = t
+			break
+	check(g != Vector3.INF, "(a thicket with others near it)")
+	var inside := Vector3(g.x, 0, g.y)
+	inside.y = isle.ground_at(inside)
+	you.global_position = inside
+	hunt._tick_player(you, 0.05)
+	check(you.hidden_left > 0.0 and SelvaStealth.hidden(isle, you), "in a thicket you are hidden")
+	isle.spawn_zombie("trophy_thrall", inside + Vector3(16, 0, 0))
+	var thrall: Zombie = isle.zombies.back()
+	check(SelvaStealth.loses(thrall, you, SelvaStealth.LOSE_TIME + 0.1) and not SelvaStealth.loses(thrall, you, SelvaStealth.LOSE_TIME - 0.5), "a hunter loses you once you have been hidden out of its sight a while")
+	isle.spawn_zombie("venadora_hound", inside + Vector3(-16, 0, 0))
+	var hound: Zombie = isle.zombies.back()
+	check(not SelvaStealth.loses(hound, you, 30.0), "a hound never loses your scent")
+	hound.release()
+	# It saw you out in the open, and you slipped into a thicket out of its sight.
+	var seen := inside + Vector3(16, 0, 0)
+	seen.y = isle.ground_at(seen)
+	thrall.position = inside + Vector3(30, 0, 0)
+	thrall.position.y = isle.ground_at(thrall.position)
+	thrall._start_chase(seen)
+	thrall._seen_at = seen
+	thrall.rotation.y = PI * 0.5 # (looking away)
+	# (Real frames: a walker's paths are rationed each frame by the world.)
+	var searched := false
+	var started := isle.now
+	while isle.now - started < 8.0:
+		hunt._tick_player(you, get_physics_process_delta_time())
+		await get_tree().physics_frame
+		if thrall.state == Zombie.State.SEARCH and thrall._beat_from != Vector3.INF:
+			searched = true
+			break
+	check(searched and thrall._beaten.size() == 1, "out of its sight, it goes to beat through the thickets where it saw you")
+	var moved_from := thrall.position
+	started = isle.now
+	while isle.now - started < 3.0 and thrall.state == Zombie.State.SEARCH:
+		hunt._tick_player(you, get_physics_process_delta_time())
+		await get_tree().physics_frame
+	check(thrall.position.distance_to(moved_from) > 2.0, "and it goes")
+	while SelvaStealth.next_beat(thrall) != Vector3.INF:
+		pass
+	check(thrall._beaten.size() >= 1 and thrall._beaten.size() <= SelvaStealth.BEAT_MOST, "a few of them, nearest first (%d)" % thrall._beaten.size())
+	# The ambush.
+	thrall.state = Zombie.State.ROAM
+	thrall._stun = 0.0
+	var hidden_blow := you.modify_damage(thrall, 10.0)
+	check(is_equal_approx(hidden_blow, 10.0 * (1.0 + SelvaStealth.AMBUSH)) and thrall._stun > 0.0, "a blow from hiding on an unaware enemy is an ambush: more damage, and it staggers")
+	you.global_position = inside + Vector3(30, 0, 0)
+	you.global_position.y = isle.ground_at(you.global_position)
+	hunt._tick_player(you, 0.05)
+	hunt._tick_player(you, 0.05)
+	thrall._stun = 0.0
+	check(you.hidden_left <= 0.0 and is_equal_approx(you.modify_damage(thrall, 10.0), 10.0), "a shot from the open at a roaming one is only a shot")
+	thrall.state = Zombie.State.SEARCH
+	check(is_equal_approx(you.modify_damage(thrall, 10.0), 10.0 * (1.0 + SelvaStealth.AMBUSH)) and thrall._stun == 0.0, "but one searching for you is ambushed from anywhere, without the stagger")
+	thrall.state = Zombie.State.CHASE
+	check(is_equal_approx(you.modify_damage(thrall, 10.0), 10.0), "and one hunting you is not")
+	thrall.release()
+	# The night in acts: the second horn looses Venadora's pack on the quarry, out of their sight.
+	hunt._pick_quarry()
+	var before_hounds := isle.count_type("venadora_hound")
+	isle.director.loose_hounds()
+	var pack := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "venadora_hound" and z.is_alive())
+	check(pack.size() == before_hounds + SelvaWildMind.PACK and pack.all(func(z: Zombie) -> bool: return z.state == Zombie.State.CHASE and z.position.distance_to(you.global_position) > Director.LOOSE_FROM - 3.0),
+		"the pack is loosed on the quarry from out in the forest, on their trail at once")
+	# A kindled lodge's fire keeps the hounds off.
+	var lodge := hunt.lit_lodge()
+	var hearth: Vector3 = lodge["at"]
+	you.global_position = hearth
+	hunt.kindle = 1.0
+	var lead: Zombie = pack[0]
+	lead.position = hearth + Vector3(SelvaHunt.LODGE_REACH + 1.0, 0, 0)
+	lead.position.y = isle.ground_at(lead.position)
+	lead._sees = true
+	var lm := lead.mesenlla_mind as SelvaWildMind
+	lm.phase = ""
+	lm.cooldown = 0.0
+	lm._bayed_at = isle.now
+	for k in 40:
+		lm.tick(lead, you, Vector3.ZERO, lead.position.distance_to(you.global_position), 0.05)
+	check(lm.phase != "crouch" and lm.phase != "leap" and Vector2(lead.position.x - hearth.x, lead.position.z - hearth.z).length() > SelvaHunt.LODGE_REACH, "a hound will not come into a kindled lodge's light after you")
+	for z: Zombie in pack:
+		z.release()
+	check(SelvaHunt.HOUNDS_HORN == 1 and Director.MASTER_HORN == 2, "the pack comes with the first horn, the Master with the second")
+
+
+## The Archer of the Hunt, Selvaria's one enemy that fights from afar (Mario, 14 Dec 2026): it keeps its
+## distance, draws with a tell every phone sees, looses its own arrow, and a stun in the draw spoils it.
+func _selva_archer(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["selva_archer"]
+	check(Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("selva_archer", 0) > Director.ARCHERS_MOST
+		and SelvaMind.handles("selva_archer") and SelvaGear.GEARED.has("selva_archer") and Zombie.BODY_FILES.has("selva_archer"), "the Archer of the Hunt is Selvaria's, with its icon, its clothes, its body and its mind")
+	check(Net.ANIMS.has("BowDraw") and Net.ANIMS.has("BowLoose") and BodyAnim.POSES.has("BowDraw") and BodyAnim.POSES.has("BowLoose") and Net.ANIMS.size() <= 63, "its draw and its loose are seen on every phone")
+	var sounds := ["sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death"]
+	check(sounds.all(func(n: String) -> bool: return Sfx.NAMES.has(n) and Net.SOUNDS.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("sarcher_draw") == Net.SOUNDS.find("nightowl_death") + 1, "its bow and its voice are heard, the sounds added after the older ones")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	you.hidden_left = 0.0
+	var here := Vector3(14, 0, 22)
+	here.y = isle.ground_at(here)
+	you.global_position = here
+	you.velocity = Vector3.ZERO
+	var at := Vector3(14, 0, 7)
+	at.y = isle.ground_at(at)
+	isle.spawn_zombie("selva_archer", at)
+	var z: Zombie = isle.zombies.back()
+	var mind := z.mesenlla_mind as SelvaMind
+	check(mind != null and z.type_id == "selva_archer", "it rises with its own mind")
+	if mind == null:
+		return
+	var drew := false
+	var told := false
+	var loosed := false
+	var arrow := false
+	for k in 480:
+		you.global_position = here
+		await frames(1)
+		if mind.phase == "draw":
+			drew = true
+			told = told or z.is_warning()
+		elif drew and mind.phase == "after":
+			loosed = true
+			arrow = isle._projectiles.any(func(p: Projectile) -> bool: return is_instance_valid(p) and p.source == "selva_archer")
+			break
+	check(drew and told, "it draws on you from afar, and the draw is a tell")
+	check(loosed and arrow, "then looses its own arrow at you")
+	var hit := false
+	for k in 60:
+		you.global_position = here
+		await frames(1)
+		hit = hit or you.hp < you.max_hp()
+	check(hit, "which flies true at someone standing still (%.0f of %.0f)" % [you.hp, you.max_hp()])
+	# Struck in its draw, the shot is spoilt.
+	mind.phase = ""
+	mind.cooldown = 0.0
+	var spoilt := false
+	for k in 240:
+		you.global_position = here
+		await frames(1)
+		if mind.phase == "draw":
+			z.flinch(0.5)
+			spoilt = mind.phase != "draw" and not z.is_warning()
+			break
+	check(spoilt, "a stun in its draw spoils the shot")
+	for k in 45:
+		you.global_position = here
+		await frames(1) # (until the flinch has passed)
+	# Come close, and it backs away.
+	mind.phase = ""
+	mind.cooldown = 99.0
+	var near := z.position + (here - z.position).normalized() * 5.0
+	near.y = isle.ground_at(near)
+	var start := Vector2(near.x - z.position.x, near.z - z.position.z).length()
+	for k in 90:
+		you.global_position = near
+		await frames(1)
+	var now := Vector2(near.x - z.position.x, near.z - z.position.z).length()
+	check(now > start + 1.5, "come within its reach and it backs away to shoot again (%.1f to %.1f m)" % [start, now])
+	# Only so many out at once.
+	var dir := isle.director
+	for k in Director.ARCHERS_MOST:
+		isle.spawn_zombie("selva_archer", at + Vector3(k * 1.5, 0, -4))
+	var picks := {}
+	var was := dir.elapsed
+	dir.elapsed = 600.0
+	for k in 400:
+		picks[dir._pick_roamer()] = true
+	dir.elapsed = was # (the hunt's clock: which lodge is lit, for the tests after this one)
+	check(not picks.has("selva_archer"), "no more than %d Archers out at once" % Director.ARCHERS_MOST)
+	for other: Zombie in isle.zombies.duplicate():
+		other.release()
+	you.hp = you.max_hp()
+	await get_tree().process_frame
+
+
+func _hounds_and_owls(isle: World) -> void:
+	for id: String in ["venadora_hound", "night_owl"]:
+		var def: Dictionary = ZombieDefs.ALL[id]
+		check(Icons.exists(id) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get(id, 0) > 0 and MesenllaModels.KINDS.has(id) and SelvaWildMind.WILD.has(id),
+			"%s is Selvaria's, with its icon, its rig and its mind" % def["name"])
+	check(ZombieDefs.ALL["night_owl"].get("flies", false) and MesenllaModels.FLYERS.has("night_owl"), "the owl flies, on a bird's rig")
+	var sounds := ["vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death"]
+	check(sounds.all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("vhound_bay") == Net.SOUNDS.find("dawn_selvaria") + 1 and Net.SOUNDS.find("sarcher_draw") == Net.SOUNDS.find("nightowl_death") + 1, "their sounds are heard, added after the older ones")
+	check(MistSeal.Style.LUNGE == MistSeal.Style.size() - 1 and MistSeal.STRIKE_SOUNDS[MistSeal.Style.LUNGE] == "vhound_bite", "the hound's leap is the newest mark, and lands with a bite")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var dir := isle.director
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	you.hidden_left = 0.0
+	var at := Vector3(0, 0, 20)
+	at.y = isle.ground_at(at)
+	# A pack: the first its leader, the others close by and following it.
+	isle.spawn_zombie("venadora_hound", at)
+	var lead: Zombie = isle.zombies.back()
+	dir._hound_pack(lead)
+	var pack := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "venadora_hound" and z.is_alive())
+	check(pack.size() == SelvaWildMind.PACK and pack.all(func(z: Zombie) -> bool: return z == lead or ((z.mesenlla_mind as SelvaWildMind).leader == lead and z.position.distance_to(lead.position) < 4.0)),
+		"hounds come in packs of %d, following the first (%d)" % [SelvaWildMind.PACK, pack.size()])
+	var picks := {}
+	for k in 400:
+		dir.elapsed = 400.0
+		picks[dir._pick_roamer()] = true
+	check(picks.has("venadora_hound") and picks.has("night_owl"), "both roam Selvaria by night")
+	for k in SelvaWildMind.HOUND_MOST - SelvaWildMind.PACK - SelvaWildMind.PACK + 1:
+		isle.spawn_zombie("venadora_hound", at + Vector3(k * 1.5 - 2.0, 0, -6))
+	picks.clear()
+	for k in 400:
+		picks[dir._pick_roamer()] = true
+	check(not picks.has("venadora_hound"), "no more than %d hounds out at once (%d)" % [SelvaWildMind.HOUND_MOST, isle.count_type("venadora_hound")])
+	for z: Zombie in isle.zombies.duplicate():
+		if z not in pack:
+			z.release()
+	# The bay: the first to see you from afar bays, its pack comes running.
+	var hm := lead.mesenlla_mind as SelvaWildMind
+	you.global_position = at + Vector3(0, 0, 14)
+	lead.rotation.y = 0.0
+	lead._sees = true
+	hm.tick(lead, you, Vector3.ZERO, 14.0, 0.05)
+	check(hm.phase == "bay" and lead._current_anim == "m_howl", "seeing you from afar, a hound bays: head up, jaw wide")
+	var other := pack.filter(func(z: Zombie) -> bool: return z != lead)[0] as Zombie
+	var om := other.mesenlla_mind as SelvaWildMind
+	other._sees = true
+	om.tick(other, you, Vector3.ZERO, 14.0, 0.05)
+	check(om.phase != "bay", "one bay a pack: the others do not bay over it")
+	hm.left = 0.01
+	hm.tick(lead, you, Vector3.ZERO, 14.0, 0.05)
+	check(hm.phase == "" and pack.all(func(z: Zombie) -> bool: return z.state == Zombie.State.CHASE), "then its whole pack comes running")
+	# Scent: a thicket hides you from the dead, not from a hound close by.
+	var thrall_ok := isle.spawn_zombie("trophy_thrall", at + Vector3(1.5, 0, 0))
+	var thrall: Zombie = isle.zombies.back()
+	you.global_position = at + Vector3(0, 0, 12)
+	you.hidden_left = 5.0
+	thrall.rotation.y = 0.0
+	lead.rotation.y = 0.0
+	var to := you.global_position - lead.position
+	var clear := isle.has_line_of_sight(lead.position + Vector3.UP * lead.height * 0.85, you.eye_position())
+	check(not thrall_ok or not clear or not thrall._can_see(you, you.global_position - thrall.position, 12.0), "in a thicket, the dead lose you")
+	check(not clear or lead._can_see(you, to, 12.0), "but a hound finds you by scent")
+	check(not lead._can_see(you, to, SelvaWildMind.HOUND_NOSE + 6.0) or float(ZombieDefs.ALL["venadora_hound"]["sight"]) * you.sight_factor() > SelvaWildMind.HOUND_NOSE + 6.0, "only close by")
+	you.hidden_left = 0.0
+	if thrall_ok:
+		thrall.release()
+	# The lunge: in turns, each crouching first, the ground marked where you stand.
+	you.global_position = at + Vector3(0, 0, 4.5)
+	hm.cooldown = 0.0
+	om.cooldown = 0.0
+	hm.tick(lead, you, Vector3.ZERO, 4.5, 0.05)
+	var ring := isle.mist_seals.filter(func(m: MistSeal) -> bool: return m.source_id == lead.net_id)
+	check(hm.phase == "crouch" and lead._current_anim == "m_rear" and lead.is_warning() and ring.size() == 1 and ring[0].style == MistSeal.Style.LUNGE
+		and Vector2(ring[0].global_position.x - you.global_position.x, ring[0].global_position.z - you.global_position.z).length() < 0.2, "a hound crouches to spring, the ground marked where you stand")
+	other.global_position = at + Vector3(2.0, 0, 0)
+	om.tick(other, you, Vector3.ZERO, 4.7, 0.05)
+	check(om.phase != "crouch", "and its pack waits its turn")
+	hm.left = 0.01
+	hm.tick(lead, you, Vector3.ZERO, 4.5, 0.05)
+	check(hm.phase == "leap" and lead._current_anim == "m_lunge", "then leaps")
+	for k in int(SelvaWildMind.LEAP_TIME / 0.05) + 2:
+		hm.tick(lead, you, Vector3.ZERO, 1.0, 0.05)
+	var landed := Vector2(lead.position.x - you.global_position.x, lead.position.z - you.global_position.z).length()
+	check(hm.phase == "worry" and landed > 0.4 and landed < 1.3 and absf(lead.position.y - isle.ground_at(lead.position)) < 0.05, "and lands at you, not inside you (%.1f m)" % landed)
+	var before := you.hp
+	for k in 30:
+		for m: MistSeal in isle.mist_seals.duplicate():
+			if is_instance_valid(m):
+				m._physics_process(0.05)
+	check(you.hp < before and you.slowed_left > 0.0, "its bite hurts and drags at you (%.0f, slowed %.1f s)" % [before - you.hp, you.slowed_left])
+	# A stun breaks its crouch.
+	hm.phase = "crouch"
+	hm.left = 0.3
+	lead._stun = 0.5
+	hm.tick(lead, you, Vector3.ZERO, 4.5, 0.05)
+	check(hm.phase == "", "struck off its feet, it does not leap")
+	lead._stun = 0.0
+	for z: Zombie in pack:
+		z.release()
+	# The owl: it hoots, and the hunt sees you.
+	you.hp = you.max_hp()
+	you.slowed_left = 0.0
+	isle.spawn_zombie("night_owl", at + Vector3(0, 8, 0))
+	var owl: Zombie = isle.zombies.back()
+	var wm := owl.mesenlla_mind as SelvaWildMind
+	you.global_position = at + Vector3(0, 0, 10)
+	owl._sees = true
+	wm.cooldown_b = 0.0
+	wm.tick(owl, you, Vector3.ZERO, 12.0, 0.05)
+	check(wm.phase == "hoot" and owl._current_anim == "m_howl" and you.hunted_left == 0.0, "an owl that sees you hangs in the air and hoots")
+	wm.left = 0.01
+	wm.tick(owl, you, Vector3.ZERO, 12.0, 0.05)
+	check(wm.phase == "" and absf(you.hunted_left - SelvaWildMind.OWL_REVEAL) < 0.1 and you.is_lit(), "then the hunt sees you, wherever you hide")
+	check(wm.cooldown_b > SelvaWildMind.HOOT_EVERY * 0.5, "and it does not hoot again for a while")
+	wm.cooldown_b = 0.0
+	wm.tick(owl, you, Vector3.ZERO, 12.0, 0.05)
+	check(wm.phase != "hoot", "nor at someone the hunt already sees")
+	owl.release()
+	you.hunted_left = 0.0
+
+
+func _white_hart(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["white_hart"]
+	check(Icons.exists("white_hart") and Icons.exists("hart_heart") and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("white_hart", 0) == 1 and MesenllaModels.KINDS.has("white_hart"),
+		"the White Hart is Selvaria's, on a rig of its own, with its icon and its heart's")
+	check(ZombieDefs.roams("white_hart", 121.0, "selvaria") and not ZombieDefs.roams("white_hart", 60.0, "selvaria") and float(def["damage"]) == 0.0, "it comes after the first two minutes, and harms nobody")
+	check(["hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain"].all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("hart_alarm") == Net.SOUNDS.find("tick_death") + 1, "its sounds are heard, added after the older ones")
+	var relic: Dictionary = PowerDefs.ALL[PowerDefs.HART]
+	check(relic.get("relic", false) and relic["maps"] == ["selvaria"] and float(relic["weight"]) == 0.0 and PowerDefs.pick_potion("selvaria") != PowerDefs.HART, "its heart is a relic, never random loot")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var dir := isle.director
+	var hunt := isle.selva_hunt
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	dir.hart_slain = false
+	var at := Vector3(0, 0, 20)
+	at.y = isle.ground_at(at)
+	you.global_position = at + Vector3(0, 0, 60)
+	isle.spawn_zombie("white_hart", at)
+	var hart: Zombie = isle.zombies.back()
+	var hm := hart.mesenlla_mind as SelvaWildMind
+	var picks := {}
+	for k in 300:
+		dir.elapsed = 400.0
+		picks[dir._pick_roamer()] = true
+	check(not picks.has("white_hart"), "only one at a time")
+	# Grazing; startled by whoever it sees; bolting away.
+	hm.tick(hart, you, Vector3.ZERO, 60.0, 0.05)
+	check(hm.phase == "graze", "it grazes, nobody near")
+	you.global_position = at + Vector3(0, 0, SelvaWildMind.HART_ALERT - 6.0)
+	hart.rotation.y = 0.0
+	var saw := isle.has_line_of_sight(hart.position + Vector3.UP * 1.6, you.eye_position())
+	hm.tick(hart, you, Vector3.ZERO, 14.0, 0.05)
+	check(not saw or (hm.phase == "startle" and hart._current_anim == "m_rear"), "seeing you near, it startles: head up, ears forward")
+	hm.phase = "startle"
+	hm.left = 0.01
+	hm.tick(hart, you, Vector3.ZERO, 14.0, 0.05)
+	var away_before := hart.position.distance_to(you.global_position)
+	check(hm.phase == "bolt" and hart._current_anim == "m_beast" and hm._goal.distance_to(you.global_position) > away_before, "then bolts away from you")
+	var step := _frame_step(hart)
+	for k in int(2.0 / step):
+		hart._physics_process(step)
+	check(hart.position.distance_to(you.global_position) > away_before + 4.0, "and runs (%.0f m off, from %.0f)" % [hart.position.distance_to(you.global_position), away_before])
+	check(not isle.mist_seals.any(func(s: MistSeal) -> bool: return s.source_id == hart.net_id) and you.hp == you.max_hp(), "it never harms anyone")
+	# Killed: its heart left behind, its killer the quarry and marked.
+	hunt.quarry = 0
+	hart.take_damage(hart.hp + 1.0, Vector3.ZERO, 0.0, hart.centre())
+	var hearts := isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.item_id == PowerDefs.HART)
+	check(not hart.is_alive() and hearts.size() == 1 and hearts[0].global_position.distance_to(hart.position) < 2.0, "killed, it leaves its heart where it fell")
+	check(hunt.quarry == isle.peer_of(you) and you.hunted_left > 0.0 and you.is_lit() and dir.banner.contains("White Hart"), "and whoever killed it is the hunt's quarry, marked")
+	check(dir.hart_slain, "the night will send no other")
+	picks.clear()
+	for k in 300:
+		picks[dir._pick_roamer()] = true
+	check(not picks.has("white_hart"), "none comes after it")
+	# Its heart: swifter, healing, lost on death.
+	you.activate_power(PowerDefs.HART)
+	check(you.has_power(PowerDefs.HART) and PowerDefs.relic_banner(PowerDefs.HART).contains("White Hart"), "taken up, the heart says what it is")
+	you.powers.erase(PowerDefs.HART)
+	you.hp = you.max_hp() * 0.5
+	var hp := you.hp
+	you._tick_powers(1.0)
+	var own := you.hp - hp # (whatever else heals you meanwhile)
+	you.activate_power(PowerDefs.HART)
+	you.hp = you.max_hp() * 0.5
+	you._tick_powers(1.0)
+	check(is_equal_approx(you.hp - hp - own, PowerDefs.HART_REGEN), "it heals %d health a second" % int(PowerDefs.HART_REGEN))
+	var stood := you.global_position
+	you._kill()
+	check(not you.has_power(PowerDefs.HART), "and is lost when you fall")
+	you.respawn(stood)
+	you.guard_left = 0.0
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	hunt.quarry = 0
+	dir.hart_slain = false
+	for k: Pickup in hearts:
+		if is_instance_valid(k):
+			k.queue_free()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+
+
+## How long one of the engine's physics frames really is here, as move_and_slide moves a body: the checks
+## run at a fixed rate (--fixed-fps), which get_physics_process_delta_time() does not tell (LL-034).
+func _frame_step(body: CharacterBody3D) -> float:
+	var was := body.velocity
+	var at := body.global_position
+	body.velocity = Vector3(1.0, 0, 0)
+	body.move_and_slide()
+	var moved := Vector2(body.global_position.x - at.x, body.global_position.z - at.z).length()
+	body.global_position = at
+	body.velocity = was
+	return moved if moved > 0.0001 else 1.0 / Engine.physics_ticks_per_second
+
+
+func _hp_reset(v: Zombie, mind: VenaMind) -> void:
+	v.hp = v.max_hp * VenaMind.FLEE_AT - 1.0
+	mind._hp_at_tell = v.hp
+
+
+## The Master of the Horn: comes with the second horn; while he lives the lodges go dark early and every
+## horn sends the herd; his spear, bolas and horn each come with a tell; killed, the night is as it was.
+func _selva_master(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["selva_master"]
+	check(def.get("miniboss", false) and Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("selva_master", 0) == 1 and not ZombieDefs.roams("selva_master", 9000.0, "selvaria"),
+		"the Master of the Horn is Selvaria's miniboss, with his icon, never one of the roamers")
+	check(Net.ANIMS.has("HornBlow") and BodyAnim.POSES.has("HornBlow") and Net.ANIMS.size() <= 63, "his horn raised to his lips is seen on every phone")
+	check(["master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s))
+		and Net.SOUNDS.find("master_voice") == Net.SOUNDS.find("hunted_trample") + 1, "his voice, horn, spear and bolas are heard, their sounds added after the older ones")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var hunt := isle.selva_hunt
+	var dir := isle.director
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	dir._court_came.erase("selva_master")
+	dir.elapsed = SelvaHunt.HORN_EVERY * (Director.MASTER_HORN - 1) + 5.0
+	dir._next_stampede = 99999.0
+	dir._tick_selvaria()
+	check(not isle.zombies.any(func(z: Zombie) -> bool: return z.type_id == "selva_master"), "he is not out before the second horn")
+	dir.elapsed = SelvaHunt.HORN_EVERY * Director.MASTER_HORN + 1.0
+	dir._tick_selvaria()
+	dir._tick_selvaria()
+	var masters := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "selva_master" and z.is_alive())
+	check(masters.size() == 1 and dir.banner.contains("Master of the Horn"), "with the second horn he joins the hunt, once, and says so")
+	if masters.is_empty():
+		return
+	var m: Zombie = masters[0]
+	var nearest := 9999.0
+	for p: Target in isle.players:
+		nearest = minf(nearest, p.global_position.distance_to(m.position))
+	check(nearest >= Director.MASTER_FROM - 1.0, "he comes out of the forest, not at anyone's elbow (%.0f m)" % nearest)
+	hunt._physics_process(0.016)
+	check(hunt.master_alive, "the hunt knows he is out")
+	var horn_start := SelvaHunt.HORN_EVERY * Director.MASTER_HORN
+	check(not hunt.dark_early(horn_start + 10.0) and hunt.dark_early(horn_start + SelvaHunt.MASTER_LIT + 1.0), "while he lives, the lit lodge goes dark early, before the next horn")
+	dir.elapsed = horn_start + SelvaHunt.MASTER_LIT + 1.0
+	check(hunt.lit_lodge().is_empty() and not hunt.calm_at(you.global_position), "and then there is nowhere to hide")
+	var herds := isle.stampedes.size()
+	dir.elapsed = horn_start + 1.0 # (at the horn itself, the new lodge is lit)
+	hunt._horn = 3
+	hunt._sound_horn(false)
+	check(isle.stampedes.size() == herds + 1, "every horn sends the herd while he lives")
+	hunt._horn = SelvaHunt.horn_at(dir.elapsed) # (back to the night's own horn)
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	await get_tree().process_frame
+	# His spear: a line of rings from him past you, the spear itself at its far end.
+	var mind := m.mesenlla_mind as SelvaMind
+	var at := m.position + Vector3(0, 0, 12.0)
+	at.y = isle.ground_at(at)
+	you.global_position = at
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	you.velocity = Vector3.ZERO # (no running start from earlier checks to aim ahead of)
+	mind._spear(m, you)
+	var rings := isle.mist_seals.filter(func(s: MistSeal) -> bool: return s.style in [MistSeal.Style.SPEAR, MistSeal.Style.SPEAR_PATH])
+	var ends := rings.filter(func(s: MistSeal) -> bool: return s.style == MistSeal.Style.SPEAR)
+	var on_line := rings.all(func(s: MistSeal) -> bool: return absf(s.position.x - m.position.x) < 1.5)
+	check(rings.size() >= 8 and ends.size() == 1 and on_line and m.is_warning(), "his spear is marked: a line of rings from him past you, %d of them" % rings.size())
+	check(rings.any(func(s: MistSeal) -> bool: return s.contains(you.global_position)), "and you stand in it")
+	var hp := you.hp
+	for s: MistSeal in rings:
+		s.strike()
+	check(you.hp < hp, "the spear hurts whoever it passes")
+	# A stun in his tell breaks it.
+	mind.phase = ""
+	mind._bolas(m, you)
+	var bolas: MistSeal = isle.mist_seals.back()
+	check(bolas.style == MistSeal.Style.BOLAS and bolas.contains(you.global_position), "his bolas are marked round you")
+	mind.interrupt(m)
+	check(not isle.mist_seals.has(bolas) or bolas.struck, "a stun in his tell breaks it: the bolas never come")
+	mind.phase = ""
+	mind._bolas(m, you)
+	you._status_immune = 0.0
+	(isle.mist_seals.back() as MistSeal).strike()
+	check(you.rooted_left > 0.0, "caught, they root you")
+	you.rooted_left = 0.0
+	# His horn: a cone before him that throws you back; not behind him.
+	you.global_position = m.position + Vector3(0, 0, 4.0)
+	you.velocity = Vector3.ZERO
+	mind.phase = ""
+	mind._horn(m, you)
+	var horn: MistSeal = isle.mist_seals.back()
+	var behind := m.position + Vector3(0, 0, -4.0)
+	check(horn.style == MistSeal.Style.HORN and horn.contains(you.global_position) and not horn.contains(behind), "his horn's blast is a cone before him, not behind")
+	horn.strike()
+	check(you.velocity.z > SelvaMind.HORN_KNOCK * 0.5, "and throws you back from him")
+	# Killed, the night is as it was.
+	m.take_damage(m.hp + 1.0, Vector3.ZERO, 0.0, m.centre())
+	hunt._physics_process(0.016)
+	check(not hunt.master_alive and not hunt.dark_early(horn_start + SelvaHunt.MASTER_LIT + 1.0) and dir.banner.contains("goes on"), "killed, he has his last words, and the lodges stay lit until each next horn again")
+	for k in int(SelvaHunt.FALLEN_TELL / 0.1) + 2:
+		hunt._physics_process(0.1)
+	check(dir.banner.contains("is dead"), "then everyone is told what his fall changes")
+	herds = isle.stampedes.size()
+	hunt._sound_horn(false)
+	check(isle.stampedes.size() == herds, "and the horns no longer send the herd")
+	hunt._horn = SelvaHunt.horn_at(dir.elapsed)
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	dir._court_came.erase("selva_master")
+	dir.elapsed = 0.0
+	hunt._horn = -1
+
+
+## The Hunted: a stampede runs a marked lane and tramples players and the dead alike; bots keep out of it.
+func _selva_hunted(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["selva_hunted"]
+	check(def.get("hazard", false) and Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and not ZombieDefs.roams("selva_hunted", 9000.0, "selvaria"),
+		"the Hunted are a hazard of Selvaria with an icon, never one of the night's roamers")
+	check(CodexPanel.enemy_note("selva_hunted") == "Cannot be killed" and CodexPanel.HIDDEN_HAZARD.begins_with("Live through"), "the Codex says they cannot be killed, and what it takes to learn of them")
+	check(["hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
+		"their rumble, birds, call, gallop and trample are heard")
+	var after_older := Net.SOUNDS.find("flask_sour") + 1
+	check(Net.SOUNDS.slice(after_older, after_older + 5) == ["hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample"], "their sounds were added after the older ones, where adding moves no other sound")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	you.spore_left = 0.0
+	# A lane is always on walkable ground, about its length, and never through the lit lodge.
+	var lodge: Vector3 = isle.selva_hunt.lit_lodge()["at"]
+	var lanes := 0
+	var bad := 0
+	for k in 40:
+		var near := lodge + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30))
+		var lane := SelvaStampede.pick_lane(isle, near)
+		if lane.is_empty():
+			continue
+		lanes += 1
+		var a: Vector3 = lane[0]
+		var b: Vector3 = lane[1]
+		var dir := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var along := clampf((lodge - a).dot(dir), 0.0, SelvaStampede.LENGTH)
+		var off := Vector2(a.x + dir.x * along - lodge.x, a.z + dir.z * along - lodge.z).length()
+		if not isle.terrain.is_walkable(a.x, a.z) or not isle.terrain.is_walkable(b.x, b.z) or absf(Vector2(b.x - a.x, b.z - a.z).length() - SelvaStampede.LENGTH) > 0.5 or off < SelvaHunt.LODGE_REACH + SelvaStampede.WIDTH:
+			bad += 1
+	check(lanes >= 10 and bad == 0, "lanes cross walkable ground and pass the lit lodge by (%d lanes, %d bad)" % [lanes, bad])
+	# One across you and a Beater; another of the party stands clear.
+	var at := Vector3(0, 0, 24)
+	at.y = isle.ground_at(at)
+	you.global_position = at
+	var a := at + Vector3(0, 0, -40)
+	var b := at + Vector3(0, 0, 40)
+	a.y = isle.ground_at(a)
+	b.y = isle.ground_at(b)
+	var b_at := at + Vector3(1.0, 0, 8.0)
+	b_at.y = isle.ground_at(b_at)
+	isle.spawn_zombie("selva_beater", b_at)
+	var beater: Zombie = isle.zombies.back()
+	beater.stun(60.0)
+	var s := isle.selva_stampede(a, b)
+	check(isle.stampedes.has(s) and isle.ground_shunned(at) and not isle.ground_shunned(at + Vector3(SelvaStampede.WIDTH + 3.0, 0, 0)),
+		"its lane is marked: shunned ground for bots from the first moment, and only the lane")
+	var out := isle.off_shunned(at)
+	check(not isle.ground_shunned(out) and out.distance_to(at) < SelvaStampede.WIDTH + 6.0, "a bot in it is sent the short way out, sideways")
+	var hp := you.hp
+	for k in int(SelvaStampede.WARN / 0.05) - 2:
+		s._process(0.05)
+	check(you.hp == hp and beater.is_alive(), "while the ground rumbles, nothing is hurt yet")
+	check(s._birds.size() == 7 and s._birds.all(func(bird: BirdRig) -> bool: return is_instance_valid(bird) and bird.kind == "woodpigeon"),
+		"wood pigeons burst up from the trees along the lane, pale against the night")
+	var after := hp
+	var hits := 0
+	for k in int(SelvaStampede.LENGTH / SelvaStampede.SPEED / 0.05) + 20:
+		s._process(0.05)
+		if you.hp < after:
+			hits += 1
+			after = you.hp
+	check(hits == 1 and you.hp < hp, "the herd tramples you, once, though all of it runs over you (%.0f taken)" % (hp - you.hp))
+	check(not beater.is_alive() and beater.last_hitter == -1, "and the dead in its way, credited to nobody")
+	for k in 40:
+		s._process(0.1)
+	await get_tree().process_frame
+	check(not is_instance_valid(s) and isle.stampedes.is_empty() and not isle.ground_shunned(at), "then it is gone, and its lane with it")
+	# The night sends them (the host), near the party.
+	isle.director.elapsed = SelvaStampede.WARN
+	isle.director._next_stampede = 0.0
+	isle.director._tick_selvaria()
+	check(isle.stampedes.size() == 1, "the night sends a stampede across the forest near the party")
+	for st: SelvaStampede in isle.stampedes.duplicate():
+		st.queue_free()
+	await get_tree().process_frame
+	isle.director._next_stampede = Director.STAMPEDE_FROM
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+
+
+## The Glowcap: shuffles up, swells and bursts; its spores light whoever they coat, players and enemies.
+func _selva_glowcap(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["glowcap"]
+	check(Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("glowcap", 0) > 0
+		and ZombieDefs.roams("glowcap", 60.0, "selvaria") and not ZombieDefs.roams("glowcap", 600.0, "fontanova") and not ZombieDefs.roams("glowcap", 600.0, "village"),
+		"the Glowcap has its icon and roams Selvaria, and nowhere else")
+	check(["glowcap_shuffle", "glowcap_swell", "glowcap_puff", "glowcap_burst", "glowcap_hurt", "glowcap_death"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
+		"its shuffle, swell, puff, burst, hurt and death are heard on every phone")
+	check(Net.ANIMS.has("m_swell") and Net.ANIMS.size() <= 63, "its swelling is seen on every phone")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	var you := isle.player
+	you.dead = false
+	you.spore_left = 0.0
+	var at := Vector3(0, 0, 18)
+	at.y = isle.ground_at(at)
+	isle.spawn_zombie("glowcap", at)
+	var g: Zombie = isle.zombies.back()
+	var mind := g.mesenlla_mind as SelvaMind
+	you.global_position = at + Vector3(0, 0, 6.0)
+	mind.tick(g, you, you.global_position - g.position, 6.0, 0.05)
+	check(mind.phase == "stalk" and not g.is_warning(), "further off, it shuffles after you like any of the dead")
+	you.global_position = at + Vector3(0, 0, SelvaMind.SWELL_REACH - 0.5)
+	var seals := isle.mist_seals.size()
+	mind.tick(g, you, you.global_position - g.position, SelvaMind.SWELL_REACH - 0.5, 0.05)
+	var burst: MistSeal = isle.mist_seals.back() if isle.mist_seals.size() > seals else null
+	check(mind.phase == "swell" and g.is_warning() and g._current_anim == "m_swell" and burst != null and burst.style == MistSeal.Style.SPORE
+		and is_equal_approx(burst.radius, SelvaMind.BURST_RADIUS), "close, it swells, a ring marked round it")
+	if burst == null:
+		return
+	var b_at := at + Vector3(2.0, 0, 0)
+	b_at.y = isle.ground_at(b_at)
+	isle.spawn_zombie("selva_beater", b_at)
+	var beater: Zombie = isle.zombies.back()
+	var far_at := at + Vector3(30.0, 0, 0)
+	far_at.y = isle.ground_at(far_at)
+	isle.spawn_zombie("selva_beater", far_at)
+	var far_beater: Zombie = isle.zombies.back()
+	var plain := you.sight_factor()
+	for k in int(SelvaMind.SWELL_TIME / 0.05) + 2:
+		mind.tick(g, you, you.global_position - g.position, 2.0, 0.05)
+	burst.strike()
+	check(not g.is_alive() and g.last_hitter == -1, "then bursts, and nobody is credited with it")
+	check(you.spore_left == SelvaMind.SPORE_TIME and you.is_lit() and you.sight_factor() > plain, "its spores coat you: you glow, and the dead see you from further away")
+	check(beater.spore_left > 0.0 and beater._parts.any(func(m: MeshInstance3D) -> bool: return m.material_overlay != null) and far_beater.spore_left == 0.0,
+		"and coat the dead in reach, who glow through the undergrowth; not those out of it")
+	var th: Vector3 = isle.thickets[0]
+	you.global_position = Vector3(th.x, isle.ground_at(Vector3(th.x, 0, th.y)), th.y)
+	isle.selva_hunt._tick_player(you, 0.05)
+	you.cover_broken_left = 0.0
+	isle.selva_hunt._tick_player(you, 0.05)
+	check(you.hidden_left == 0.0, "no thicket hides you while you glow")
+	check(Net.pose_bytes(you)[41] & 2 != 0, "and every phone hears you glow")
+	var a := Avatar.new(isle, 903, {"name": "Lit", "class": "infantry", "team": 0})
+	isle.add_child(a)
+	a.show_spores(true)
+	check(a._spore_light.visible and a._spore_halo.visible, "where they see you glowing")
+	a.queue_free()
+	for k in int(SelvaMind.SPORE_TIME / 0.25) + 2:
+		you._physics_step(0.25)
+	you.cover_broken_left = 0.0 # (earlier checks' blows still give you away for a moment)
+	isle.selva_hunt._tick_player(you, 0.05)
+	check(you.spore_left == 0.0 and not you.is_lit() and you.hidden_left > 0.0, "until the glow wears off, and the thicket hides you again")
+	# Struck, it puffs; not again at once; killed, it bursts all the same.
+	isle.spawn_zombie("glowcap", at)
+	g = isle.zombies.back()
+	mind = g.mesenlla_mind as SelvaMind
+	seals = isle.mist_seals.size()
+	g.take_damage(5.0, Vector3.ZERO, 0.0, g.centre())
+	var puff: MistSeal = isle.mist_seals.back() if isle.mist_seals.size() > seals else null
+	check(puff != null and puff.style == MistSeal.Style.SPORE and is_equal_approx(puff.radius, SelvaMind.PUFF_RADIUS), "struck, it puffs a little cloud of spores")
+	seals = isle.mist_seals.size()
+	g.take_damage(5.0, Vector3.ZERO, 0.0, g.centre())
+	check(isle.mist_seals.size() == seals, "but not at every blow")
+	g.take_damage(g.hp + 1.0, Vector3.ZERO, 0.0, g.centre())
+	var last: MistSeal = isle.mist_seals.back() if isle.mist_seals.size() > seals else null
+	check(not g.is_alive() and last != null and is_equal_approx(last.radius, SelvaMind.BURST_RADIUS), "killed, it bursts all the same")
+	beater.spore_glow(1.0)
+	beater.release()
+	isle.spawn_zombie("selva_beater", b_at)
+	check((isle.zombies.back() as Zombie).spore_left == 0.0 and not (isle.zombies.back() as Zombie)._parts.any(func(m: MeshInstance3D) -> bool: return m.material_overlay != null), "a body back from the pool comes back clean")
+	you.spore_coat(5.0)
+	you.respawn(you.global_position)
+	check(you.spore_left == 0.0 and you.hoisted_left == 0.0, "and so does a player who falls and rises again")
+	for seal: MistSeal in isle.mist_seals.duplicate():
+		seal.fizzle()
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+
+
+## The Springbough: set at its sites beside the trails; whoever steps in its noose is hung by an ankle until
+## a friend's blow cuts them down, they struggle free, or it dies; fallen, it grows back unseen.
+func _selva_springbough(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["springbough"]
+	check(Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and def.get("rooted", false) and Game.zombie_pool_plan().get("springbough", 0) >= isle.springbough_spots.size(),
+		"the Springbough has its icon, belongs to Selvaria, never walks, and there is one for every site")
+	check(["springbough_creak", "springbough_snap", "springbough_lash", "springbough_hurt", "springbough_death"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
+		"its creak, snap, lash, hurt and death are heard on every phone")
+	check(Net.ANIMS.has("m_spring") and Net.ANIMS.has("m_reset") and Net.ANIMS.size() <= 63, "its springing and resetting are seen on every phone")
+	check(isle.springbough_spots.size() >= 10, "snares are set along the trails (%d)" % isle.springbough_spots.size())
+	var badly_set := 0
+	for site: Transform3D in isle.springbough_spots:
+		var loop := site.origin + site.basis.z * SelvaMind.LOOP_AHEAD
+		var by_lodge := isle.sanctuary_spots.any(func(l: Dictionary) -> bool: return Vector2(l["at"].x - site.origin.x, l["at"].z - site.origin.z).length() < SelvaHunt.LODGE_REACH * 2.0)
+		if isle.selva_hunt.in_thicket(loop) or by_lodge or not isle.grid.is_free(isle.grid.to_cell(loop)):
+			badly_set += 1
+	check(badly_set == 0, "every noose lies on open, walkable ground, never in a thicket or by a lodge")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	isle.director._snares.clear()
+	isle.director.elapsed = 0.0
+	isle.director.set_snares()
+	var snares := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "springbough")
+	check(snares.size() == isle.springbough_spots.size(), "as the night begins, a Springbough is set at every site")
+	var sb: Zombie = snares[0]
+	var site0: Transform3D = isle.springbough_spots[int(sb.get_meta("snare_site"))]
+	check(sb.global_basis.z.dot(site0.basis.z) > 0.99 and Vector2(sb.position.x - site0.origin.x, sb.position.z - site0.origin.z).length() < 0.1,
+		"each in its place, its noose towards the trail")
+	var mind := sb.mesenlla_mind as SelvaMind
+	check(mind.phase == "set", "set, waiting")
+	var you := isle.player
+	you.dead = false
+	you.guard_left = 0.0
+	you._status_immune = 0.0
+	var loop := SelvaMind.loop_at(sb)
+	you.global_position = loop + sb.global_basis.x * 3.0
+	sb._physics_process(0.05)
+	check(mind.phase == "set" and you.hoisted_left == 0.0, "walking past, out of its noose, nothing happens")
+	# In the noose.
+	you.global_position = loop
+	sb._physics_process(0.05)
+	var seal: MistSeal = isle.mist_seals.back() if not isle.mist_seals.is_empty() else null
+	check(mind.phase == "hold" and sb._current_anim == "m_spring" and seal != null and seal.style == MistSeal.Style.HOIST, "step in its noose and it springs")
+	if seal == null:
+		return
+	seal.strike()
+	var hang := sb.position + sb.global_basis.z * SelvaMind.HANG_AHEAD
+	check(you.hoisted_left == SelvaMind.HOIST_TIME and is_equal_approx(you._hoist_at.y, isle.ground_at(hang) + SelvaMind.HANG_HIGH), "and hangs you by an ankle")
+	check(StatusCatalog.TIMED.any(func(st: Dictionary) -> bool: return st["field"] == "hoisted_left"), "Hoisted, under your statuses")
+	you.input_move = Vector2(0, -1)
+	for k in 30:
+		you._physics_step(1.0 / 30.0)
+	you.input_move = Vector2.ZERO
+	check(Vector2(you.global_position.x - hang.x, you.global_position.z - hang.z).length() < 0.4 and you.global_position.y > isle.ground_at(hang) + 0.5,
+		"you cannot walk out of it: you swing where it hangs you")
+	check(Net.pose_bytes(you)[41] == 1, "and every phone hears you are hung")
+	var a := Avatar.new(isle, 902, {"name": "Hung", "class": "infantry", "team": 0})
+	isle.add_child(a)
+	a.show_hoisted(true)
+	a._process(0.016)
+	check(a._visual.basis.y.y < -0.5 and a._visual.position.y > 1.0, "where they see you upside down")
+	a.show_hoisted(false)
+	check(a._visual.basis.y.y > 0.5 and a._visual.position.y < 0.01, "and on your feet again once you are down")
+	a.queue_free()
+	# Your own blows do not cut the cord; a friend's do.
+	sb.last_hitter = isle.peer_of(you)
+	mind.on_hurt(sb)
+	check(you.hoisted_left > 0.0 and mind.phase == "hold", "your own blows do not cut you down")
+	sb.last_hitter = 987654
+	mind.on_hurt(sb)
+	check(you.hoisted_left == 0.0 and you._status_immune > 0.0 and mind.phase == "spent", "a friend's blow on it cuts you down")
+	mind.left = 0.0
+	sb._physics_process(0.05)
+	check(mind.phase == "reset" and sb._current_anim == "m_reset", "spent, after a while it bends itself back down")
+	mind.left = 0.0
+	sb._physics_process(0.05)
+	check(mind.phase == "set", "and is set again")
+	# Alone, you struggle free.
+	you._status_immune = 0.0
+	you.global_position = loop
+	sb._physics_process(0.05)
+	(isle.mist_seals.back() as MistSeal).strike()
+	for k in int(SelvaMind.HOIST_TIME * 30.0) + 2:
+		you._physics_step(1.0 / 30.0)
+	check(you.hoisted_left == 0.0, "alone, you struggle free in the end")
+	# Its lash: a blow and a knock at whoever comes near; never at the one it holds.
+	MistSeal.cast(sb, sb.position, SelvaMind.LASH_REACH, SelvaMind.LASH_TELL, 10.0, 0.0, MistSeal.Style.LASH)
+	var lash: MistSeal = isle.mist_seals.back()
+	you.global_position = sb.position + sb.global_basis.x * 2.0
+	you.velocity = Vector3.ZERO
+	you.guard_left = 0.0
+	var hp := you.hp
+	lash.strike()
+	check(you.hp < hp and Vector2(you.velocity.x, you.velocity.z).length() > SelvaMind.LASH_KNOCK * 0.5, "its lash strikes and throws back whoever comes near")
+	# Killed while it holds someone: they drop.
+	you._status_immune = 0.0
+	mind.phase = "set"
+	mind.cooldown = 99.0
+	you.global_position = loop
+	sb._physics_process(0.05)
+	(isle.mist_seals.back() as MistSeal).strike()
+	check(you.hoisted_left > 0.0, "caught again")
+	sb.take_damage(sb.hp + 1.0, Vector3.ZERO, 0.0, sb.centre())
+	check(not sb.is_alive() and you.hoisted_left == 0.0, "and its death lets you drop")
+	# It grows back, but never under anyone's eyes.
+	var i := int(sb.get_meta("snare_site"))
+	isle.director.set_snares()
+	isle.director.elapsed += Director.SNARE_REGROW + 1.0
+	var site: Transform3D = isle.springbough_spots[i]
+	you.global_position = site.origin
+	isle.director.set_snares()
+	check(not isle.director._snares[i] is Zombie, "it does not grow back while someone stands by")
+	you.global_position = site.origin + Vector3(Director.SNARE_UNSEEN + 10.0, 0, 0)
+	isle.director.set_snares()
+	check(isle.director._snares[i] is Zombie and (isle.director._snares[i] as Zombie).is_alive(), "but grows back unseen, in time")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	isle.director._snares.clear()
+
+
+## Venadora's Beaters: a line raised out of the quarry's sight, walking at it together; whoever stands in
+## front of one is driven on and out of cover; a fallen one's gap closes after a while.
+func _selva_beaters(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["selva_beater"]
+	check(Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().has("selva_beater"), "the Beater has its icon and belongs to Selvaria")
+	check(["beater_rattle", "beater_clatter", "beater_drive", "beater_hurt", "beater_death"].all(func(s: String) -> bool: return Sfx.NAMES.has(s) and Net.SOUNDS.has(s) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % s)),
+		"its rattle, clatter, drive, hurt and death are heard on every phone")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var you := isle.player
+	you.dead = false
+	var stand := Vector3(-30, 0, 52)
+	you.global_position = Vector3(stand.x, isle.ground_at(stand), stand.z)
+	isle.selva_hunt.quarry = isle.peer_of(you)
+	isle.director.elapsed = 1.0
+	isle.selva_hunt.kindle = 1.0 # (a kindled lodge, so that keeping away from it means something)
+	var d := isle.director.raise_drive()
+	check(d != null and d.places.size() == Director.LINE + (1 if Game.difficulty >= 2 else 0), "a line of Beaters is raised round the quarry")
+	if d == null:
+		return
+	var hidden := true
+	var near_lodge := false
+	for z: Zombie in d.places:
+		hidden = hidden and z.position.distance_to(you.global_position) >= Director.DRIVE_UNSEEN
+		near_lodge = near_lodge or isle.selva_hunt.calm_at(z.position)
+	check(hidden and not near_lodge, "far out in the forest, never by the lit lodge")
+	var to_you := (you.global_position - d.centre) * Vector3(1, 0, 1)
+	check(d.heading.dot(to_you.normalized()) > 0.95, "it faces the quarry")
+	var before := d.centre.distance_to(you.global_position)
+	for z: Zombie in d.places:
+		z.global_position = d.place_of(z)
+	for k in 60:
+		d.advance(1.0 / 30.0)
+		d._frame = -1
+		for z: Zombie in d.places:
+			z.global_position = d.place_of(z) # every one keeps its place
+	check(d.centre.distance_to(you.global_position) < before - SelvaMind.MARCH * 1.5, "the line comes on at the quarry")
+	var first: Zombie = d.places[0]
+	var last: Zombie = d.places[d.places.size() - 1]
+	var spread := Vector2(first.global_position.x - last.global_position.x, first.global_position.z - last.global_position.z).length()
+	check(is_equal_approx(snappedf(spread, 0.01), snappedf(SelvaMind.SPACING * (d.places.size() - 1), 0.01)), "side by side, %s m apart" % SelvaMind.SPACING)
+	# Someone standing in front of a Beater: it lifts its rattle, and the circle it marks drives them on.
+	var b: Zombie = d.places[0]
+	var mind := b.mesenlla_mind as SelvaMind
+	mind.cooldown = 0.0
+	you.global_position = b.position + d.heading * 1.5
+	mind.tick(b, you, you.global_position - b.position, 1.5, 0.016)
+	check(mind.phase == "rattle" and b.mesenlla_warning and b._current_anim == "Raise", "in front of a Beater, it lifts its rattle: the warning")
+	var seal: MistSeal = isle.mist_seals.back() if not isle.mist_seals.is_empty() else null
+	check(seal != null and seal.style == MistSeal.Style.DRIVE and is_equal_approx(seal.warning, SelvaMind.SHOVE_TELL), "and marks where it will drive")
+	if seal:
+		you.global_position = seal.position
+		you.velocity = Vector3.ZERO
+		you.cover_broken_left = 0.0
+		seal.strike()
+		check(you.velocity.dot(d.heading) > SelvaMind.SHOVE_KNOCK * 0.5 and you.cover_broken_left > 0.0, "whoever is in it is driven on ahead of the line, and out of cover")
+	# A gap, and the line closing it.
+	var lost: Zombie = d.places[1]
+	lost.take_damage(lost.hp + 1.0, Vector3.ZERO, 0.0, lost.centre())
+	var count := d.places.size()
+	d.advance(0.016)
+	d._frame = -1
+	check(d.places.size() == count, "a fallen Beater leaves a gap")
+	isle.now += SelvaMind.CLOSE_AFTER + 0.1
+	d.advance(0.016)
+	d._frame = -1
+	check(d.places.size() == count - 1, "which the others close after a while")
+	# Past its quarry, the line breaks up.
+	d.centre = you.global_position + d.heading * (SelvaMind.DRIVE_PAST + 1.0)
+	d.advance(0.016)
+	check(d.done, "past its quarry, the line breaks up")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	isle.director.drives.clear()
+	isle.selva_hunt.quarry = 0
+
+
 ## Fontanova's land: high ground you can reach, a Ravine that kills, nothing floating, a full island.
 func _fonta_land(isle: World) -> void:
 	var t := isle.terrain
@@ -3195,7 +5677,7 @@ func _fonta_cult(isle: World) -> void:
 	await frames(1)
 	for id: String in CultMind.CULT:
 		var d: Dictionary = ZombieDefs.ALL[id]
-		check(d["maps"].has("fontanova") and SpawnRules.is_archipelago(d) and CodexPanel.enemy_group(id) == 7 and Icons.exists(id) and str(d.get("lore", "")).length() > 60 and CultMind.handles(id), id + ": of Fontanova's cult, in the Codex with its icon, lore and mind")
+		check(d["maps"].has("fontanova") and SpawnRules.is_archipelago(d) and CodexPanel.enemy_group(id) == 8 and Icons.exists(id) and str(d.get("lore", "")).length() > 60 and CultMind.handles(id), id + ": of Fontanova's cult, in the Codex with its icon, lore and mind")
 		for table: Dictionary in [Zombie.MESENLLA_VOICES, Zombie.MESENLLA_HURT, Zombie.MESENLLA_DEATHS]:
 			var sound: String = table.get(id, "")
 			check(sound != "" and Sfx.NAMES.has(sound) and Net.SOUNDS.has(sound) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % sound), "%s has its own voice (%s)" % [id, sound])
@@ -3296,7 +5778,7 @@ func _fonta_cult(isle: World) -> void:
 	# The cult's great ones.
 	for id: String in CultMind.GREAT:
 		var d: Dictionary = ZombieDefs.ALL[id]
-		check(d.get("miniboss", false) and CodexPanel.enemy_group(id) == 7 and Icons.exists(id) and CultMind.handles(id) and str(d.get("first_words", "")) != "" and str(d.get("last_words", "")) != "", id + ": a miniboss of the cult, with its icon, words and mind")
+		check(d.get("miniboss", false) and CodexPanel.enemy_group(id) == 8 and Icons.exists(id) and CultMind.handles(id) and str(d.get("first_words", "")) != "" and str(d.get("last_words", "")) != "", id + ": a miniboss of the cult, with its icon, words and mind")
 		for table: Dictionary in [Zombie.MESENLLA_VOICES, Zombie.MESENLLA_HURT, Zombie.MESENLLA_DEATHS]:
 			check(Sfx.NAMES.has(table.get(id, "")) and Net.SOUNDS.has(table.get(id, "")), "%s has its own voice (%s)" % [id, table.get(id, "")])
 	ready_you.call()
@@ -3761,7 +6243,7 @@ func _fonta_mutants(isle: World) -> void:
 		for table: Dictionary in [Zombie.MESENLLA_VOICES, Zombie.MESENLLA_HURT, Zombie.MESENLLA_DEATHS]:
 			var sound: String = table.get(id, "")
 			check(sound != "" and Sfx.NAMES.has(sound) and Net.SOUNDS.has(sound) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % sound), "%s has its own voice (%s)" % [id, sound])
-	check(CodexPanel.enemy_group("kraken") == 8 and CodexPanel.enemy_group("cult_priest") == 7, "the cult has its own place in the Codex, and the bosses still come last")
+	check(CodexPanel.enemy_group("kraken") == 9 and CodexPanel.enemy_group("cult_priest") == 8, "the cult has its own place in the Codex, and the bosses still come last")
 	for i in 300:
 		var pick := ZombieDefs.pick_roamer(900.0, "fontanova")
 		if pick in ["beehive", "mutant_spider", "ostrich_rider"] or not (FontaModels.KINDS.has(pick) or CultMind.CULT.has(pick)):

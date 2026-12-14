@@ -991,6 +991,356 @@ def cult_worshipper():
         + _violet_eyes(48) + poly(WAX_C, (44, 66), (50, 76), (56, 66), w=1.6))
 PLAIN.append(cult_worshipper)
 
+# Selvaria: Venadora's hunt.
+WICKER_C = ("#e8c27a", "#8a5c26"); WOOL_C = ("#cdbf9e", "#7d7056"); GOURD_C = ("#f0c464", "#9a6420")
+
+def selva_beater():
+    # A wicker mask over the whole head, woven in rounds, a crown of bare twigs, pale eye-glints; a gourd
+    # rattle held up beside it.
+    rounds = "".join(curve("#6e4a1e", 1.6, f"M{50 - w} {y} C{50 - w} {y + 4} {50 + w} {y + 4} {50 + w} {y}", ink=False)
+        for w, y in ((15, 22), (22, 30), (25, 39), (26, 48), (25, 57), (22, 66), (16, 74)))
+    ribs = "".join(curve("#6e4a1e", 1.4, f"M{50 + dx * 0.55} 16 C{50 + dx * 1.15} 34 {50 + dx * 1.15} 62 {50 + dx * 0.6} 80", ink=False)
+        for dx in (-22, -12, 0, 12, 22))
+    twigs = "".join(line("#5a4632", 2.2, (50 + dx, 20), (50 + dx * 1.7, 6), ink=True) + line("#5a4632", 1.4, (50 + dx * 1.35, 13), (50 + dx * 1.35 + (6 if dx > 0 else -6), 8), ink=False)
+        for dx in (-10, -4, 4, 10))
+    rattle = (line("#c9b28a", 3, (82, 92), (84, 62)) + ell(GOURD_C, 84, 52, 9, 12, 8, 2.2)
+        + "".join(circ("#5a3a12", 84 + dx, 50 + dy, 1.2, 0) for dx, dy in ((-3, -4), (3, -2), (-2, 3), (4, 5))))
+    return (path(WOOL_C, "M16 98 C18 82 28 76 40 74 L60 74 C72 76 82 82 84 98Z")
+        + twigs + ell(WICKER_C, 50, 48, 27, 33, 0, 2.6) + ribs + rounds
+        + ell("#141210", 41, 46, 5.2, 3.6, 0, 0) + ell("#141210", 59, 46, 5.2, 3.6, 0, 0)
+        + circ("#e6ffb0", 41, 46, 1.8, 0) + circ("#e6ffb0", 59, 46, 1.8, 0)
+        + rect("#8c2e1c", 33, 34, 34, 4, 1.5, 0) + rect("#141210", 46, 60, 8, 3, 1, 0)
+        + rattle)
+PLAIN.append(selva_beater)
+
+SAPLING_C = "#a4a05c"; LEAF_C = ("#8cc45a", "#3c6a22"); CORD_C = "#f2e8c8"
+
+def springbough():
+    # Three green saplings grown from one mossy knot, bowed over in an arch, bound with pale cord; from
+    # their tips a cord drops to a noose open on the ground.
+    saps = "".join(curve(SAPLING_C, wid, f"M{36 + dx} 82 C{26 + dx} 36 {58 + dx} {12 + dx * 0.4} {80 + dx * 0.5} {30 + dx * 0.3}")
+        for dx, wid in ((-6, 3.6), (6, 3.6), (0, 4.6)))
+    leaves = "".join(ell(LEAF_C, x, y, 7, 3.8, rot, 2.0) for x, y, rot in ((50, 22, -25), (62, 17, 8), (73, 23, 35), (40, 36, -60), (84, 34, 70)))
+    knot = (ell(("#7a5e40", "#3a2a1a"), 36, 84, 18, 9, 0, 3.0) + ell("#5e8a32", 32, 79, 9, 3.6, -8, 0)
+        + "".join(line("#4a3824", 2.6, (36 + dx, 89), (36 + dx * 1.8, 96)) for dx in (-12, -4, 6, 13))
+        + "".join(rect(CORD_C, 29, 62 + k * 5, 15, 3, 1, 1.2) for k in range(2)))
+    cord = line(CORD_C, 2.2, (80, 31), (80, 72))
+    noose = (curve(CORD_C, 2.8, "M66 82 C66 74 92 74 92 82 C92 90 66 90 66 82Z")
+        + rect(CORD_C, 77, 69, 6, 6, 1.5, 1.6))
+    return saps + leaves + knot + cord + noose
+PLAIN.append(springbough)
+
+GILL_C = "#7dffb8"
+
+def glowcap():
+    # A mound of dark earth and moss on root-feet, crowded with pale spotted caps whose gills glow green,
+    # a few glowing spores drifting up off it.
+    feet = "".join(line("#6a5038", 4.2, (x0, 80), (x1, 94)) for x0, x1 in ((34, 26), (44, 40), (56, 58), (66, 74)))
+    mound = (ell(("#5a4632", "#2a2016"), 50, 77, 26, 14, 0, 3.0)
+        + "".join(ell("#5e8a32", x, y, rx, ry, rot, 0) for x, y, rx, ry, rot in ((38, 69, 9, 4.5, -18), (52, 66, 8, 4, 6), (64, 70, 8, 4, 22), (46, 74, 5, 2.6, 0)))
+        + "".join(ell("#8a8478", x, y, 2.6, 2.0, 0, 0) for x, y in ((30, 80), (68, 82))))
+    caps = ""
+    for x, y, r, stem in ((50, 30, 17, 22), (30, 46, 11, 16), (70, 44, 12, 18), (40, 54, 8, 10), (62, 57, 7, 8)):
+        caps += rect("#ece6d2", x - r * 0.22, y, r * 0.44, stem, r * 0.2, 1.4)
+        caps += ell(GILL_C, x, y + r * 0.12, r * 0.9, r * 0.2, 0, 0)
+        caps += f'<path d="M{x - r} {y + r * 0.1} Q{x} {y - r * 1.15} {x + r} {y + r * 0.1} Z" fill="#f2ecd8" stroke="#1a1410" stroke-width="2.4"/>'
+        caps += ell("#ffffff", x - r * 0.35, y - r * 0.35, r * 0.16, r * 0.12, 0, 0) + ell("#ffffff", x + r * 0.3, y - r * 0.2, r * 0.12, r * 0.09, 0, 0)
+    spores = "".join(ell(GILL_C, x, y, 1.8, 1.8, 0, 0) for x, y in ((24, 26), (78, 22), (66, 14), (32, 14), (84, 34)))
+    return feet + mound + caps + spores
+PLAIN.append(glowcap)
+
+SPIRIT_C = ("#e8f6ff", "#7fb8d8")
+
+def selva_hunted():
+    # A stag of pale light at full gallop, antlers swept back, forelegs reaching and hind legs flung out
+    # behind, streaks of light trailing it.
+    g = f'<g transform="translate(0 14)">'
+    trail = "".join(line("#9fd0ee", 2.4, (x0, y), (x1, y)) for x0, x1, y in ((6, 20, 34), (2, 18, 42)))
+    legs = "".join(curve(SPIRIT_C[1], 3.4, d) for d in (
+        "M64 56 L74 64 L86 62", "M60 58 L66 68 L78 72",
+        "M38 58 L26 64 L14 64", "M34 57 L22 58 L10 54"))
+    body = f'<path d="M28 48 C32 38 54 36 68 40 C74 42 76 48 72 54 C62 60 44 62 32 58 C26 56 25 52 28 48 Z" fill="{grad(*SPIRIT_C)}" stroke="#1a2a36" stroke-width="2.6"/>'
+    neck = f'<path d="M62 42 C66 32 70 26 76 23 L82 27 C78 32 74 40 71 48 Z" fill="{SPIRIT_C[0]}" stroke="#1a2a36" stroke-width="2.4"/>'
+    head = f'<path d="M74 22 C78 17 85 17 89 20 L96 27 C93 29 88 28 84 27 C80 27 76 26 74 22 Z" fill="{SPIRIT_C[0]}" stroke="#1a2a36" stroke-width="2.4"/>'
+    antlers = (curve("#ffffff", 2.8, "M79 19 C72 9 62 3 50 2") + curve("#ffffff", 2.4, "M66 6 L66 -6")
+        + curve("#ffffff", 2.4, "M57 3 L54 -7"))
+    return g + trail + legs + body + neck + head + antlers + "</g>"
+PLAIN.append(selva_hunted)
+
+def selva_master():
+    # The Master of the Horn: a wolf's pelt for a hood, the wolf's snout reaching out over his brow, fangs
+    # hanging; his face lost in its shadow but for two pale glints; a braided grey beard; the great
+    # horn, bound in bronze, curving up beside him.
+    horn = (f'<path d="M78 92 C86 78 90 60 86 40 C84 30 80 24 76 20 L72 24 C76 30 78 40 78 50 C78 66 74 80 68 90 Z" fill="{grad("#efe2c4", "#8a7454")}" stroke="#1a1410" stroke-width="2.6"/>'
+        + "".join(rect("#c08a3c", 70 + dx, y, 14, 4, 1, 1.4) for dx, y in ((6, 34), (8, 54), (4, 74))))
+    pelt = f'<path d="M20 94 C16 72 20 46 32 34 C40 26 58 26 66 34 C78 46 82 70 78 94 Z" fill="{grad("#7a7468", "#3a3732")}" stroke="#1a1410" stroke-width="2.6"/>'
+    face = ell("#0c0b0a", 49, 66, 16, 12, 0, 0)
+    eyes = ell("#dcff9a", 42, 64, 3.2, 1.8, 0, 0) + ell("#dcff9a", 56, 64, 3.2, 1.8, 0, 0)
+    # The wolf's head over his brow, seen from the front: broad skull, the muzzle narrowing down to its nose.
+    snout = f'<path d="M28 44 C30 30 40 24 49 24 C58 24 68 30 70 44 C64 46 58 50 55 56 L43 56 C40 50 34 46 28 44 Z" fill="{grad("#8a847a", "#55504a")}" stroke="#1a1410" stroke-width="2.4"/>'
+    muzzle = ell("#1a1612", 49, 55, 4.2, 3, 0, 0) + ell("#2a2622", 39, 38, 2.6, 1.8, -20, 0) + ell("#2a2622", 59, 38, 2.6, 1.8, 20, 0)
+    fangs = (f'<path d="M43 56 L45 64 L47 56 Z" fill="#f0ead8" stroke="#1a1410" stroke-width="1.4"/>'
+        + f'<path d="M51 56 L53 64 L55 56 Z" fill="#f0ead8" stroke="#1a1410" stroke-width="1.4"/>')
+    ears = (f'<path d="M32 34 L26 14 L42 27 Z" fill="#4a4640" stroke="#1a1410" stroke-width="2.2"/>'
+        + f'<path d="M66 34 L72 14 L56 27 Z" fill="#4a4640" stroke="#1a1410" stroke-width="2.2"/>')
+    beard = (ell(("#c4c0b8", "#7e7a72"), 49, 78, 10, 5.5, 0, 2.2)
+        + "".join(ell("#b0aca4", 44 + dx, 84 + k * 4, 2.8, 2.8, 0, 1.4) for dx in (0, 10) for k in range(2))
+        + rect("#c08a3c", 41.5, 91, 5, 3, 0.8, 1) + rect("#c08a3c", 51.5, 91, 5, 3, 0.8, 1))
+    return pelt + face + eyes + beard + snout + muzzle + fangs + ears + horn
+PLAIN.append(selva_master)
+
+def venadora():
+    # Venadora, the Huntress: her face under a great crown of antlers tipped with gold, a mask of white
+    # bone over her brow with green light for eyes, dark braids falling either side, a bronze torc.
+    antlers = ""
+    for sx in (-1, 1):
+        beam = f"M{50 + sx * 6} 30 C{50 + sx * 14} 20 {50 + sx * 26} 14 {50 + sx * 34} 4"
+        antlers += curve("#f3efe2", 4.2, beam, ink=True)
+        for (x0, y0, x1, y1) in ((50 + sx * 14, 22, 50 + sx * 12, 8), (50 + sx * 22, 16, 50 + sx * 22, 2), (50 + sx * 29, 10, 50 + sx * 38, 10)):
+            antlers += curve("#f3efe2", 3.0, f"M{x0} {y0} L{x1} {y1}", ink=True)
+            antlers += ell("#e0b84a", x1, y1, 2.0, 2.0, 0, 0)
+    braids = "".join(ell("#4a2a18", 50 + sx * 19, 50 + k * 8, 4.2, 4.6, 0, 1.6) for sx in (-1, 1) for k in range(5))
+    hair = f'<path d="M30 46 C30 28 70 28 70 46 L70 52 L30 52 Z" fill="#3e2214" stroke="#1a1410" stroke-width="2.4"/>'
+    face = ell(("#efe4d2", "#b9a68c"), 50, 52, 16, 20, 0, 2.6)
+    mask = f'<path d="M34 44 C36 34 64 34 66 44 C66 50 60 52 50 60 C40 52 34 50 34 44 Z" fill="{grad("#ffffff", "#cfc8b4")}" stroke="#1a1410" stroke-width="2.2"/>'
+    eyes = ell("#1a1410", 43, 45, 4.2, 2.8, 0, 0) + ell("#1a1410", 57, 45, 4.2, 2.8, 0, 0) + ell("#b8ff8a", 43, 45, 2.6, 1.5, 0, 0) + ell("#b8ff8a", 57, 45, 2.6, 1.5, 0, 0)
+    mouth = line("#7a5a48", 1.8, (46, 65), (54, 65))
+    torc = f'<path d="M36 76 C42 82 58 82 64 76" fill="none" stroke="#1a1410" stroke-width="7"/><path d="M36 76 C42 82 58 82 64 76" fill="none" stroke="#d9a44a" stroke-width="4"/>' + ell("#8aff7a", 50, 81, 2.6, 2.6, 0, 1.2)
+    return braids + antlers + hair + face + mask + eyes + mouth + torc
+PLAIN.append(venadora)
+
+def trophy_thrall():
+    # A Trophy Thrall: a shield-shaped trophy board of dark wood, nailed at its corners, and on it a deer's
+    # skull, its long face pointing down, two green glints deep in the sockets, the hunt's red mark on the
+    # brow, the antlers spreading wide above; moss hanging from the board's foot.
+    board = f'<path d="M24 34 C24 26 76 26 76 34 L76 66 C76 80 62 90 50 96 C38 90 24 80 24 66 Z" fill="{grad("#6a4a2c", "#2e1e10")}" stroke="#1a1410" stroke-width="2.6"/>'
+    nails = "".join(ell("#7a7a80", x, y, 2.2, 2.2, 0, 1) for x, y in ((30, 34), (70, 34), (31, 70), (69, 70)))
+    moss = "".join(ell("#4e6a34", 38 + k * 8, 88 - abs(k - 1.5) * 3, 4.5, 3, 0, 1.2) for k in range(4))
+    antlers = ""
+    for sx in (-1, 1):
+        beam = f"M{50 + sx * 8} 34 C{50 + sx * 18} 26 {50 + sx * 30} 18 {50 + sx * 40} 4"
+        antlers += curve("#efe8d4", 4.4, beam, ink=True)
+        for (x0, y0, x1, y1) in ((50 + sx * 16, 28, 50 + sx * 12, 12), (50 + sx * 27, 20, 50 + sx * 26, 4), (50 + sx * 35, 11, 50 + sx * 44, 14)):
+            antlers += curve("#efe8d4", 3.0, f"M{x0} {y0} L{x1} {y1}", ink=True)
+    skull = f'<path d="M36 40 C36 30 64 30 64 40 C64 48 58 52 56 58 L54 82 C53 87 47 87 46 82 L44 58 C42 52 36 48 36 40 Z" fill="{grad("#fbf6e6", "#bdb39a")}" stroke="#1a1410" stroke-width="2.4"/>'
+    sockets = ell("#14100c", 42, 45, 4.4, 3.4, -15, 0) + ell("#14100c", 58, 45, 4.4, 3.4, 15, 0)
+    glints = ell("#dcff9a", 42.5, 45, 2.0, 1.4, 0, 0) + ell("#dcff9a", 57.5, 45, 2.0, 1.4, 0, 0)
+    mark = rect("#8c3220", 43, 35, 14, 3.4, 1, 0)
+    nose = ell("#2a221a", 48, 82, 1.4, 1.2, 0, 0) + ell("#2a221a", 52, 82, 1.4, 1.2, 0, 0)
+    return board + nails + moss + antlers + skull + sockets + glints + mark + nose
+PLAIN.append(trophy_thrall)
+
+def selva_archer():
+    # An Archer of the Hunt: a deep cowl shingled with leaves, its face a dark hollow with two green glints;
+    # a yew longbow held up across the front, drawn, an arrow on the string pointing at you, fletched red.
+    leaves = ""
+    for k, (x, y, r) in enumerate(((30, 50, -40), (36, 34, -25), (50, 26, 0), (64, 34, 25), (70, 50, 40), (28, 66, -50), (72, 66, 50), (40, 22, -15), (60, 22, 15))):
+        leaves += ell(("#7aa84a", "#2e4a1a") if k % 2 else ("#a49a52", "#4a4220"), x, y, 7, 10, r, 1.6)
+    cowl = path(("#4e6e2e", "#1e2e12"), "M20 86 C16 56 26 22 50 16 C74 22 84 56 80 86 Z")
+    face = ell("#0c0e0a", 50, 54, 15, 17, 0, 0)
+    glints = ell("#dcff9a", 44, 52, 2.4, 1.5, 0, 0) + ell("#dcff9a", 56, 52, 2.4, 1.5, 0, 0)
+    bow = curve("#8a5a2e", 4.6, "M14 30 C26 50 26 70 14 92", ink=True) + curve("#e0c490", 1.6, "M15 31 C26 50 26 70 15 91", ink=False)
+    string = line("#ece2c4", 1.4, (14, 30), (46, 61), (14, 92), ink=False)
+    arrow = line("#6a4424", 2.4, (46, 61), (88, 61)) + poly("#c8ccd0", (86, 56), (96, 61), (86, 66), w=1.6) + poly("#b03a24", (46, 61), (40, 55), (44, 61), (40, 67), w=1.0)
+    return cowl + leaves + face + glints + bow + string + arrow
+PLAIN.append(selva_archer)
+
+def bristle_sow():
+    # A Bristle Sow in profile, facing left, her bristles up: the long wedge of a snout ending in a pale
+    # disc, a short tusk curving up, a floppy ear, an amber eye, a crest of dark bristles standing along
+    # her neck and back, short legs; a striped piglet under her snout.
+    legs = "".join(rect("#2a221a", x, 70, 9, 18, 2, 1.8) for x in (40, 54, 74, 86))
+    body = f'<path d="M98 44 C98 30 84 24 64 26 C50 28 40 32 30 38 L10 50 C6 53 6 59 10 61 L30 66 C40 72 52 78 70 78 C88 78 98 62 98 44 Z" fill="{grad("#6e5e4c", "#2e2620")}" stroke="#1a1410" stroke-width="2.6"/>'
+    crest = ""
+    for i in range(8):
+        x = 40 + i * 7
+        y = 24 + abs(i - 2) * 1.6
+        crest += f'<path d="M{x} {y + 8} L{x + 3} {y - 10} L{x + 7} {y + 8} Z" fill="#2c241c" stroke="#1a1410" stroke-width="1.4"/>'
+        crest += line("#a89a80", 1.3, (x + 3, y - 8), (x + 3.3, y - 3))
+    belly = f'<path d="M46 70 C56 76 72 78 84 74" fill="none" stroke="#8a7462" stroke-width="2"/>'
+    nose = ell(("#a27a70", "#6a4a44"), 9.5, 55.5, 4.5, 6.5, 0, 2)
+    nostrils = ell("#2a1a18", 8.8, 53.5, 1.2, 1.4, 0, 0) + ell("#2a1a18", 8.8, 57.5, 1.2, 1.4, 0, 0)
+    tusk = f'<path d="M20 62 C20 56 23 51 27 49 C25 54 24 58 24 63 Z" fill="#f3ead0" stroke="#1a1410" stroke-width="1.6"/>'
+    ear = f'<path d="M44 34 C52 28 60 32 60 38 C56 44 50 48 44 48 Z" fill="#3a3028" stroke="#1a1410" stroke-width="2.2"/>'
+    eye = ell("#1a1410", 35, 44, 3.6, 3.0, 0, 0) + ell("#ffaa55", 35, 44, 2.0, 1.6, 0, 0)
+    piglet = f'<path d="M8 88 C8 81 14 78 22 78 C30 78 36 82 36 88 C36 94 30 97 22 97 C14 97 8 95 8 88 Z" fill="{grad("#a8784a", "#5a3e22")}" stroke="#1a1410" stroke-width="2"/>'
+    piglet += "".join(line("#f2e0b4", 2.0, (13, 83.5 + k * 4), (33, 83.5 + k * 4)) for k in range(3))
+    piglet += ell(("#c49a8a", "#7a5448"), 7.5, 88.5, 2.0, 2.8, 0, 1.2) + ell("#1a1410", 13, 85, 1.2, 1.2, 0, 0)
+    return legs + body + belly + crest + ear + nose + nostrils + tusk + eye + piglet
+PLAIN.append(bristle_sow)
+
+def tuskling():
+    # A Tuskling: a wild piglet in profile, facing left, striped lengthways cream and brown, big-eared,
+    # its little tail curled.
+    body = f'<path d="M90 56 C90 40 76 34 58 34 C42 34 30 40 22 48 L10 54 C7 56 7 62 10 64 L22 68 C30 76 44 80 60 80 C78 80 90 72 90 56 Z" fill="{grad("#a8784a", "#5a3e22")}" stroke="#1a1410" stroke-width="2.6"/>'
+    stripes = "".join(f'<path d="M{28 + k * 0} {44 + k * 7} C44 {40 + k * 7} 66 {38 + k * 7} 86 {46 + k * 6}" fill="none" stroke="#f2e0b4" stroke-width="3.2" stroke-linecap="round"/>' for k in range(4))
+    legs = "".join(rect("#4a3220", x, 76, 6, 14, 1.5, 1.6) for x in (30, 42, 66, 78))
+    nose = ell(("#c49a8a", "#7a5448"), 9.5, 59, 3.6, 5.2, 0, 1.8)
+    ear = f'<path d="M34 42 C36 28 46 24 50 30 C50 38 44 44 38 46 Z" fill="#6a4a2c" stroke="#1a1410" stroke-width="2"/>'
+    eye = ell("#1a1410", 28, 52, 2.8, 2.6, 0, 0) + ell("#ffffff", 27.2, 51.2, 0.9, 0.9, 0, 0)
+    tail = curve("#6a4a2c", 2.4, "M90 52 C96 48 98 56 94 58 C91 59 92 54 95 53", ink=True)
+    return legs + body + stripes + ear + nose + eye + tail
+PLAIN.append(tuskling)
+
+def bloodtick():
+    # A Bloodtick from above: a flat body under a hard mottled shield, its soft belly swollen dark red
+    # behind, eight banded legs splayed, a small red head with its beak, two red eye-spots.
+    legs = ""
+    for k in range(4):
+        for sx in (-1, 1):
+            y = 38 + k * 10
+            knee = (50 + sx * 30, y - 8 + k * 4)
+            foot = (50 + sx * 42, y + 6 + k * 3)
+            legs += curve("#4a3c30", 3.4, f"M{50 + sx * 14} {y} L{knee[0]} {knee[1]} L{foot[0]} {foot[1]}", ink=True)
+            legs += ell("#b0a490", knee[0], knee[1], 2.2, 2.2, 0, 0.8)
+    belly = ell(("#7a2a30", "#3a1014"), 50, 66, 22, 24, 0, 2.6) + ell("#a04450", 44, 58, 6, 4, -30, 0)
+    shield = f'<path d="M32 44 C32 30 68 30 68 44 C68 54 60 58 50 58 C40 58 32 54 32 44 Z" fill="{grad("#7a6a58", "#3a2e24")}" stroke="#1a1410" stroke-width="2.4"/>'
+    mottle = "".join(ell("#a89a84", x, y, 3.0, 2.0, 0, 0) for x, y in ((42, 42), (58, 42), (50, 38), (46, 50), (54, 50)))
+    head = f'<path d="M43 32 L50 16 L57 32 Z" fill="#a8402c" stroke="#1a1410" stroke-width="2"/>'
+    eyes = ell("#ff6a50", 38, 40, 1.8, 1.8, 0, 0) + ell("#ff6a50", 62, 40, 1.8, 1.8, 0, 0)
+    return legs + belly + shield + mottle + head + eyes
+PLAIN.append(bloodtick)
+
+def white_hart():
+    # The White Hart: a white stag's head from the front, great silver antlers spread wide with many
+    # tines, dark eyes with a glint, ears out, fireflies about it.
+    antlers = ""
+    for sx in (-1, 1):
+        beam = f"M{50 + sx * 7} 34 C{50 + sx * 16} 24 {50 + sx * 30} 16 {50 + sx * 40} 2"
+        antlers += curve("#e6eaf2", 4.4, beam, ink=True)
+        for (x0, y0, x1, y1) in ((50 + sx * 12, 29, 50 + sx * 8, 14), (50 + sx * 20, 22, 50 + sx * 18, 6), (50 + sx * 28, 17, 50 + sx * 30, 2), (50 + sx * 35, 10, 50 + sx * 46, 10)):
+            antlers += curve("#e6eaf2", 3.0, f"M{x0} {y0} L{x1} {y1}", ink=True)
+    ears = (f'<path d="M36 42 C26 38 18 40 14 44 C20 48 28 48 36 46 Z" fill="#e8e8e2" stroke="#1a1410" stroke-width="2"/>'
+        + f'<path d="M64 42 C74 38 82 40 86 44 C80 48 72 48 64 46 Z" fill="#e8e8e2" stroke="#1a1410" stroke-width="2"/>')
+    face = f'<path d="M36 40 C36 30 64 30 64 40 C64 54 58 70 54 86 C52 92 48 92 46 86 C42 70 36 54 36 40 Z" fill="{grad("#ffffff", "#c8ccca")}" stroke="#1a1410" stroke-width="2.4"/>'
+    eyes = ell("#14100e", 42, 46, 3.4, 4.2, -15, 0) + ell("#14100e", 58, 46, 3.4, 4.2, 15, 0) + ell("#d8e8ff", 42.8, 44.8, 1.1, 1.1, 0, 0) + ell("#d8e8ff", 58.8, 44.8, 1.1, 1.1, 0, 0)
+    nose = ell("#2a2422", 50, 86, 4.4, 3.2, 0, 0)
+    flies = "".join(ell("#d8ff9a", x, y, 2.0, 2.0, 0, 0) for x, y in ((18, 64), (84, 60), (24, 84), (78, 82), (12, 30)))
+    return antlers + ears + face + eyes + nose + flies
+PLAIN.append(white_hart)
+
+def venadora_hound():
+    # A Hound of Venadora: a shaggy grey deerhound's head in profile, facing left: a deep skull, a long
+    # muzzle with a rough beard, jaws parted on its teeth, a folded ear, an eye of green fire under a
+    # heavy brow, a ruff of shaggy coat with moss in it, and a collar of braided vine with a bone token.
+    coat = grad("#a4aa9c", "#5a6056")
+    neck = f'<path d="M54 50 C60 66 64 82 66 98 L98 98 C96 78 90 58 80 42 Z" fill="{grad("#8e9488", "#4a5048")}" stroke="#1a1410" stroke-width="2.6"/>'
+    ruff = "".join(f'<path d="M{x} {y} l6 12 l5 -9 Z" fill="#6a7066"/>' for x, y in ((62, 60), (70, 70), (78, 62), (66, 82), (82, 78), (74, 88)))
+    moss = ell("#4e7032", 84, 66, 5, 3, -30, 0) + ell("#4e7032", 72, 90, 4, 2.6, 20, 0)
+    head = f'<path d="M82 40 C82 24 70 14 56 16 C46 18 40 24 36 30 C30 32 20 34 12 38 C6 40 4 44 6 48 C8 50 12 50 18 50 L34 50 C42 56 54 60 66 58 C76 56 82 50 82 40 Z" fill="{coat}" stroke="#1a1410" stroke-width="2.6"/>'
+    jaw = f'<path d="M12 51 L34 51 C42 56 50 59 58 59 C50 66 38 68 28 64 L14 57 Z" fill="#4a5048" stroke="#1a1410" stroke-width="2.2"/>'
+    teeth = "".join(f'<path d="M{x} 50.8 L{x + 1.8} 55 L{x + 3.6} 51 Z" fill="#f2ecd8"/>' for x in (16, 23, 30))
+    beard = "".join(f'<path d="M{x} 58 l-4 10 l6 -4 l2 6 Z" fill="#8a9084" stroke="#1a1410" stroke-width="1.2"/>' for x in (20, 28))
+    nose = ell("#141210", 7.5, 42, 3.6, 3.0, 0, 0)
+    brow = curve("#5a6056", 3.0, "M38 28 C44 24 52 24 58 28", ink=False)
+    ear = f'<path d="M62 22 C72 16 82 18 88 26 C84 32 76 34 68 34 C64 30 62 26 62 22 Z" fill="#4a5048" stroke="#1a1410" stroke-width="2.2"/>'
+    collar = curve("#3e5422", 5.0, "M54 60 C64 60 76 56 84 48") + f'<path d="M66 60 L68 72 L71 60 Z" fill="#e4dcc4" stroke="#1a1410" stroke-width="1.6"/>'
+    eye = ell("#1a1410", 48, 32, 4.4, 3.2, -10, 0) + ell("#9aff6a", 48, 32, 2.8, 2.0, -10, 0) + ell("#e8ffd0", 49, 31.4, 0.9, 0.7, 0, 0)
+    return neck + ruff + moss + head + jaw + teeth + beard + nose + brow + ear + collar + eye
+PLAIN.append(venadora_hound)
+
+def night_owl():
+    # A Night Owl from the front, wings half open: a round face in its pale disc with a dark rim, ear
+    # tufts, burning orange eyes, a small hooked beak, a barred breast.
+    wings = (f'<path d="M30 44 C16 46 6 58 4 76 C14 72 22 72 30 76 Z" fill="{grad("#8a6a44", "#3e2c1a")}" stroke="#1a1410" stroke-width="2.4"/>'
+        + f'<path d="M70 44 C84 46 94 58 96 76 C86 72 78 72 70 76 Z" fill="{grad("#8a6a44", "#3e2c1a")}" stroke="#1a1410" stroke-width="2.4"/>')
+    body = ell(("#c09a6a", "#6a4a2a"), 50, 66, 22, 28, 0, 2.6)
+    bars = "".join(curve("#5a3e22", 2.0, f"M{38 + (k % 2) * 3} {58 + k * 6} C46 {60 + k * 6} 54 {60 + k * 6} {62 - (k % 2) * 3} {58 + k * 6}", ink=False) for k in range(5))
+    tufts = poly("#5a3e22", (30, 26), (24, 6), (40, 20), w=2.2) + poly("#5a3e22", (70, 26), (76, 6), (60, 20), w=2.2)
+    head = ell(("#a07c50", "#5a3e22"), 50, 32, 22, 19, 0, 2.6)
+    discs = ell("#e8d8b4", 40, 33, 10, 10, 0, 1.8) + ell("#e8d8b4", 60, 33, 10, 10, 0, 1.8)
+    eyes = "".join(ell("#ff8a1a", x, 33, 6, 6, 0, 1.2) + ell("#14100e", x, 33, 2.8, 2.8, 0, 0) + ell("#fff4d0", x + 1.4, 31.6, 1.0, 1.0, 0, 0) for x in (40, 60))
+    beak = poly("#d8c08a", (46, 40), (54, 40), (50, 50), w=1.8)
+    feet = line("#d8b860", 2.4, (42, 92), (42, 97)) + line("#d8b860", 2.4, (58, 92), (58, 97))
+    return wings + body + bars + feet + tufts + head + discs + eyes + beak
+PLAIN.append(night_owl)
+
+def hart_heart():
+    # The Heart of the White Hart: a glowing heart, pale green-white, a pair of small silver antlers
+    # rising from it, motes of light about it.
+    heart = f'<path d="M50 90 C30 74 16 62 16 46 C16 34 26 28 34 28 C42 28 48 34 50 40 C52 34 58 28 66 28 C74 28 84 34 84 46 C84 62 70 74 50 90 Z" fill="{grad("#f6ffe8", "#9ad070")}" stroke="#1a1410" stroke-width="2.6"/>'
+    shine = ell("#ffffff", 34, 42, 6, 4, -30, 0)
+    antlers = ""
+    for sx in (-1, 1):
+        antlers += curve("#e6eaf2", 3.2, f"M{50 + sx * 8} 36 C{50 + sx * 14} 24 {50 + sx * 22} 16 {50 + sx * 26} 6", ink=True)
+        antlers += curve("#e6eaf2", 2.4, f"M{50 + sx * 15} 23 L{50 + sx * 10} 12", ink=True)
+    motes = "".join(ell("#d8ff9a", x, y, 2.2, 2.2, 0, 0) for x, y in ((12, 70), (88, 66), (20, 20), (82, 22)))
+    return heart + shine + antlers + motes
+PLAIN.append(hart_heart)
+
+def thrall_trophy():
+    # A Thrall's trophy: a shield of dark wood, a deer's skull on it, its antlers spreading, the hunt's
+    # ochre mark on the brow.
+    board = f'<path d="M50 40 C66 40 76 52 76 66 C76 82 64 94 50 94 C36 94 24 82 24 66 C24 52 34 40 50 40 Z" fill="{grad("#6a4a30", "#3a2618")}" stroke="#1a1410" stroke-width="2.6"/>'
+    nails = "".join(ell("#3a3a40", x, y, 2.2, 2.2, 0, 0) for x, y in ((32, 52), (68, 52), (32, 82), (68, 82)))
+    antlers = ""
+    for sx in (-1, 1):
+        antlers += curve("#efe6d0", 4.2, f"M{50 + sx * 7} 44 C{50 + sx * 18} 34 {50 + sx * 30} 26 {50 + sx * 42} 6", ink=True)
+        antlers += curve("#efe6d0", 3.0, f"M{50 + sx * 20} 32 L{50 + sx * 16} 14", ink=True)
+        antlers += curve("#efe6d0", 3.0, f"M{50 + sx * 32} 21 L{50 + sx * 32} 4", ink=True)
+    skull = f'<path d="M38 50 C38 42 62 42 62 50 C62 60 56 74 52 88 C51 91 49 91 48 88 C44 74 38 60 38 50 Z" fill="{grad("#fbf5e6", "#c8bc9c")}" stroke="#1a1410" stroke-width="2.2"/>'
+    eyes = ell("#14100e", 43, 54, 3.4, 4, -15, 0) + ell("#14100e", 57, 54, 3.4, 4, 15, 0)
+    mark = f'<path d="M44 47 L56 49" stroke="#b0381e" stroke-width="3.4" stroke-linecap="round"/>'
+    return board + nails + antlers + skull + eyes + mark
+PLAIN.append(thrall_trophy)
+
+def venadora_recurve():
+    # Venadora's Recurve: green-stained limbs that turn back at the tips, bone tips with tines, silver
+    # bands, a nocked arrow with the hunt's ochre fletching.
+    limb = curve("#3e6a3a", 7, "M30 6 C38 10 40 14 38 20 C64 34 64 66 38 80 C40 86 38 90 30 94")
+    tips = curve("#efe6d0", 6, "M30 6 C35 8 38 12 38 18", ink=False) + curve("#efe6d0", 6, "M30 94 C35 92 38 88 38 82", ink=False)
+    tines = curve("#efe6d0", 2.6, "M33 9 L27 3", ink=True) + curve("#efe6d0", 2.6, "M33 91 L27 97", ink=True)
+    bands = "".join(f'<path d="M{x - 4} {y} L{x + 5} {y}" stroke="#dfe3ea" stroke-width="4"/>' for x, y in ((52, 34), (52, 66)))
+    grip = rect("#4f7a3a", 52, 43, 9, 14, 2)
+    string = line("#eef2f8", 2, (30, 6), (22, 50), (30, 94), ink=False)
+    arrow = line("#a8743e", 3.4, (22, 50), (86, 50)) + poly(STEEL, (98, 50), (84, 42), (84, 58)) + poly(("#e2683e", "#8a2a14"), (24, 50), (14, 42), (20, 50), (14, 58))
+    return limb + tips + tines + bands + grip + string + arrow
+PLAIN.append(venadora_recurve)
+
+def mantle_of_leaves():
+    # The Mantle of Leaves: a hooded cloak seen from the front, all of overlapping green leaves, its
+    # hood dark, a wooden toggle at the throat.
+    cloak = f'<path d="M50 8 C30 8 24 26 24 40 C20 60 14 80 10 94 L90 94 C86 80 80 60 76 40 C76 26 70 8 50 8 Z" fill="{grad("#6fae4a", "#2e5a22")}" stroke="#1a1410" stroke-width="2.6"/>'
+    hood = f'<path d="M36 40 C36 24 64 24 64 40 C64 50 58 56 50 56 C42 56 36 50 36 40 Z" fill="#15200f"/>'
+    leaves = ""
+    for k, (x, y, a) in enumerate(((30, 66, -30), (44, 72, 10), (58, 70, -10), (72, 66, 30), (24, 84, -20), (38, 88, 15), (52, 86, -5), (66, 88, 20), (80, 84, 35), (34, 50, -40), (66, 50, 40))):
+        col = "#8cc86a" if k % 2 == 0 else "#5a9a42"
+        leaves += f'<ellipse cx="{x}" cy="{y}" rx="7" ry="3.6" transform="rotate({a} {x} {y})" fill="{col}" stroke="#1a1410" stroke-width="1.4"/>'
+    toggle = line("#8a5a32", 4, (44, 60), (56, 60), ink=True)
+    return cloak + hood + leaves + toggle
+PLAIN.append(mantle_of_leaves)
+
+def boar_spear():
+    # The Boar Spear, slanting up to the right: a stout shaft, a crossbar bound behind a broad leaf blade,
+    # a boar's tusk hanging from the binding.
+    shaft = line("#6a4528", 6, (10, 92), (66, 34))
+    bar = line("#6a6e78", 5, (56, 30), (72, 46))
+    binding = ell("#4a3020", 64, 38, 5, 5, 0, 1.6)
+    blade = f'<path d="M66 34 C70 20 82 10 94 4 C90 18 82 30 70 38 Z" fill="{grad("#eef1f6", "#8a909c")}" stroke="#1a1410" stroke-width="2.6"/>'
+    ridge = line("#bfc5d0", 1.6, (70, 34), (90, 10), ink=False)
+    tusk = curve("#f2ead6", 4, "M60 44 C56 54 58 62 64 66", ink=True)
+    return shaft + bar + binding + blade + ridge + tusk
+PLAIN.append(boar_spear)
+
+def hunter_bolas():
+    # The Hunter's Bolas: three hide-wrapped weights capped with bone on ochre cords, knotted with feathers.
+    cords = "".join(line("#b0482a", 3.4, (50, 46), p_) for p_ in ((18, 80), (82, 80), (50, 12)))
+    weights = ""
+    for x, y in ((18, 80), (82, 80), (50, 12)):
+        weights += ell(("#7a5634", "#3a2414"), x, y, 12, 12, 0) + ell("#f2ead6", x + (6 if x > 50 else -6 if x < 50 else 0), y + (4 if y > 50 else -6), 4.2, 4.2, 0, 1.4)
+    knot = ell("#8a3018", 50, 46, 6, 6, 0)
+    feathers = curve("#d8d0c0", 3.4, "M50 46 C58 52 62 60 60 68", ink=True) + curve("#8a9a7a", 3.4, "M50 46 C42 52 40 60 44 68", ink=True)
+    return cords + feathers + weights + knot
+PLAIN.append(hunter_bolas)
+
+def hunting_horn():
+    # A great hunting horn lying on its side, its bell to the right, bound with bronze, a cord slung from it.
+    horn = f'<path d="M14 62 C24 70 46 70 64 58 C74 51 82 40 86 30 L94 34 C90 50 78 66 62 74 C42 84 22 80 10 70 Z" fill="{grad("#f4ead0", "#9a8458")}" stroke="#1a1410" stroke-width="2.6"/>'
+    bands = "".join(f'<path d="M{x} {y0} L{x + 4} {y1}" stroke="#c08a3c" stroke-width="5"/>' for x, y0, y1 in ((32, 66, 78), (52, 60, 76), (70, 48, 64)))
+    mouth = ell("#3a2e22", 90, 32, 4.5, 3.0, 25, 1.2)
+    cord = curve("#5a3a22", 2.2, "M20 70 C30 92 64 92 74 62", ink=False)
+    return cord + horn + bands + mouth
+
 def cult_priest():
     # A hood woven like a bee-skep, a violet veil in strips, one violet eye at the brow; a green vial.
     rings = "".join(path(("#e8c068", "#8a6020"), f"M{50 - r} {y} C{50 - r} {y - 8} {50 + r} {y - 8} {50 + r} {y} L{50 + r - 2} {y + 9} C{50 + r - 2} {y + 2} {50 - r + 2} {y + 2} {50 - r + 2} {y + 9}Z", 1.6)
@@ -1200,6 +1550,7 @@ SPECS = {
     "leviathan_hunter": ("harpooner", lambda: at(42, 60, 0.7, leviathan_head()) + at(60, 42, 0.72, turn(-10, harpoon()))),
     "godslayer": ("ascendant", lambda: at(50, 54, 0.62, alquimelea()) + curve("#12141c", 5, "M40 20 L54 44 L44 60 L58 84", ink=False) + at(62, 46, 0.62, turn(-25, ruin_greataxe()))),
     "adorer": ("ascendant", lambda: at(50, 40, 0.56, alquimelea()) + at(50, 70, 0.5, elixir())),
+    "adorer_venadora": ("ascendant", lambda: at(50, 42, 0.62, venadora()) + at(50, 76, 0.5, hunting_horn())),
     "void_walker": ("adept", lambda: circ(NIGHT, 50, 50, 28) + at(50, 50, 0.7, eye_closed()) + at(74, 26, 0.22, star())),
 }
 

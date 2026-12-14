@@ -77,7 +77,7 @@ func open_cache(c: Dictionary, p: Player) -> void:
 	if weapon != "" and p.can_use(weapon):
 		p.give_weapon(weapon)
 		got += " and a %s" % WeaponDefs.ALL[weapon]["name"]
-	elif c["power"] != "":
+	elif c["power"] != "" and p.can_use_power(c["power"]):
 		p.activate_power(c["power"])
 		got += " and %s" % PowerDefs.ALL[c["power"]]["name"]
 	world.banner("Mist cache: %s" % got, 3.5)

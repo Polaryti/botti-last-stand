@@ -50,10 +50,9 @@ const TESLA_REACH := 8.0
 const TESLA_DAMAGE := 12.0
 # Commander
 const ARCANE_SURGE_EVERY := 3
-const GRAPESHOT_EVERY := 4
-const GRAPESHOT_PELLETS := 6
-const GRAPESHOT_DAMAGE := 20.0
-const GRAPESHOT_CONE := 20.0 # degrees, edge to edge
+const BREACH_EVERY := 4
+const BREACH_DAMAGE := 1.5
+const BREACH_PIERCE := 2
 const SHIELD_WALL_RADIUS := 10.0
 const SHIELD_WALL_AMOUNT := 40.0
 const SHIELD_WALL_TIME := 8.0
@@ -286,34 +285,12 @@ static func bolt_every(p: Player) -> int:
 	return ARCANE_SURGE_EVERY if p.has_item("arcane_surge") else 5
 
 
-## Gunner: every fourth shot of the musket is a spread of shot.
-static func grapeshot(p: Player, start: Vector3, dir: Vector3, d: Dictionary) -> bool:
+## Use the existing ownership key so bought and disabled upgrades keep their settings.
+static func load_breach_round(p: Player) -> bool:
 	if not p.has_item("grapeshot"):
 		return false
 	p.musket_shots += 1
-	if p.musket_shots % GRAPESHOT_EVERY != 0:
-		return false
-	var speed := float(d["speed"]) * p.m("ranged_power")
-	var reach := float(d["range"]) * p.m("ranged_power") * 0.5
-	var dmg := GRAPESHOT_DAMAGE * p._ranged_mult()
-	var side := dir.cross(Vector3.UP).normalized()
-	for i in GRAPESHOT_PELLETS:
-		var k := float(i) / (GRAPESHOT_PELLETS - 1) - 0.5
-		var spread := dir.rotated(Vector3.UP, deg_to_rad(GRAPESHOT_CONE) * k)
-		spread = spread.rotated(side, deg_to_rad(randf_range(-3.0, 3.0)))
-		p.world.spawn_player_arrow(p, start, spread * speed, 0.0, reach, 1.5, dmg, true, "pellet")
-	# No word on the screen: the musket says it. Fire and burning powder fan out of the muzzle, the
-	# pellets fly as glowing iron, and the HUD's charge marks burst around the crosshair.
-	p.world.fx_grapeshot(start, dir, GRAPESHOT_CONE * 1.4, GRAPESHOT_PELLETS)
-	if Net.active():
-		Net.blast_fx(start + Vector3(dir.x, 0.0, dir.z).normalized() * 0.7, 1.0, Color(1.0, 0.6, 0.2, 0.75))
-	p.grapeshot_flash = 1.0
-	return true
-
-
-## How many musket shots until the next Grapeshot, for the HUD: 0 means the next one is.
-static func grapeshot_in(p: Player) -> int:
-	return GRAPESHOT_EVERY - 1 - p.musket_shots % GRAPESHOT_EVERY
+	return p.musket_shots % BREACH_EVERY == 0
 
 
 ## Vanguard: Command (and Last Command) put a shield on you and every friend near you.

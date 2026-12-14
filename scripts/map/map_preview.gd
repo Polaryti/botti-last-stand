@@ -76,7 +76,7 @@ func start_fort() -> void:
 ## A small marker for things nobody sees in the game, so they can be found and picked here.
 func show_spot(kind: String, text: String, at: Vector3) -> void:
 	var col: Color = {"loot": Color(1.0, 0.8, 0.2), "poi": Color(0.9, 0.3, 0.3), "crop": Color(0.5, 0.8, 0.3), "wood": Color(0.7, 0.45, 0.2),
-		"yard_wood": Color(0.7, 0.45, 0.2), "start": Color(0.3, 0.9, 1.0), "rival": Color(0.9, 0.5, 1.0), "place": Color(1, 1, 1), "hill": Color(0.5, 0.75, 0.4),
+		"yard_wood": Color(0.7, 0.45, 0.2), "start": Color(0.3, 0.9, 1.0), "rival": Color(0.9, 0.5, 1.0), "place": Color(1, 1, 1), "region": Color(0.8, 0.85, 0.7), "hill": Color(0.5, 0.75, 0.4),
 		"cache": Color(1.0, 0.55, 0.1), "weapon": Color(0.9, 0.9, 1.0), "item": Color(0.5, 0.9, 0.6), "familiar": Color(0.8, 0.6, 1.0), "lane": Color(1.0, 0.25, 0.2), "muster": Color(0.45, 0.95, 0.92), "post": Color(0.3, 0.6, 1.0)}.get(kind, Color.WHITE)
 	var m := CylinderMesh.new()
 	m.top_radius = 0.0

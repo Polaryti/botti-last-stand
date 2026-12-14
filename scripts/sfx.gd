@@ -48,14 +48,25 @@ const NAMES := ["feast_bake", "feast_shatter", "kraken_strain", "bell", "blast",
 	"brazier_lit", "sanctum_open", "altar_wake", "altar_bless", "tide_rising",
 	"cult_chant", "worshipper_hurt", "worshipper_death", "priest_intone", "priest_hurt", "priest_death", "elixir_throw", "elixir_shatter", "anoint_chime", "guardian_shout", "guardian_hurt", "guardian_death", "shield_rush", "shield_bash",
 	"hierophant_voice", "hierophant_hurt", "hierophant_death", "transmute_rite", "polemarch_voice", "polemarch_hurt", "polemarch_death", "spear_sweep", "phalanx_call",
-	"boss_bells_pelagros", "pipburst_tell", "pipburst_pop", "pipburst_hurt", "ovenback_tell", "ovenback_crash", "ovenback_hurt", "pepperwing_tell", "pepperwing_blast", "pepperwing_hurt",
+	"boss_bells_pelagros", "beater_rattle", "beater_clatter", "beater_drive", "beater_hurt", "beater_death", "springbough_creak", "springbough_snap", "springbough_lash", "springbough_hurt", "springbough_death", "glowcap_shuffle", "glowcap_swell", "glowcap_puff", "glowcap_burst", "glowcap_hurt", "glowcap_death", "pipburst_tell", "pipburst_pop", "pipburst_hurt", "ovenback_tell", "ovenback_crash", "ovenback_hurt", "pepperwing_tell", "pepperwing_blast", "pepperwing_hurt",
 	"pelagros_arrive", "pelagros_charge", "pelagros_crash", "pelagros_fall", "feast_bless",
 	"alq_voice", "alq_roar", "alq_hurt", "alq_death", "alq_shatter", "alq_gather", "alq_nova", "alq_change", "alq_shard", "alq_lance", "boss_bells_alquimelea",
-	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour"]
+	"censer_swing", "censer_ready", "censer_release", "repeater_shot", "greataxe_swing", "ascend_leap", "ascend_crash", "deicide_strike", "rite_break", "elixir_drink", "change_end", "honeycomb_hum", "honey_forage", "flask_drink", "flask_sour",
+	"hunted_rumble", "hunted_birds", "hunted_call", "hunted_gallop", "hunted_trample",
+	"master_voice", "master_hurt", "master_death", "master_horn", "master_spear_draw", "master_spear_hit", "master_bolas_whirl", "master_bolas_wrap", "master_arrives",
+	"venadora_voice", "venadora_hurt", "venadora_death", "venadora_draw", "venadora_arrows", "venadora_snort", "venadora_charge", "venadora_tree", "venadora_snare", "venadora_roots", "venadora_call_rise", "venadora_call", "venadora_sink", "venadora_pounce", "venadora_strike", "venadora_flee", "venadora_heal", "boss_bells_venadora",
+	"thrall_inhale", "thrall_bugle", "thrall_voice", "thrall_hurt", "thrall_death",
+	"sow_grunt", "sow_warn", "sow_charge", "sow_gore", "sow_tree", "sow_hurt", "sow_death",
+	"tuskling_squeak", "tuskling_root", "tuskling_nip", "tuskling_hurt", "tuskling_death", "thicket_torn",
+	"tick_quest", "tick_drop", "tick_latch", "tick_burn", "tick_hurt", "tick_death",
+	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain",
+	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide", "spear_braced", "dawn_selvaria", "wade_a", "wade_b",
+	"vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death",
+	"sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death"]
 const VARIANTS := {"groan": ["groan_a", "groan_b", "groan_c", "groan_d"], "attack": ["attack_a", "attack_b"],
 	"zombie_hurt": ["zombie_hurt_a", "zombie_hurt_b"], "zombie_death": ["zombie_death_a", "zombie_death_b"],
 	"hurt": ["hurt_a", "hurt_b"], "swing": ["swing_a", "swing_b", "swing_c"], "hit": ["hit_a", "hit_b"],
-	"clang": ["clang", "clang_b"], "step": ["step_a", "step_b", "step_c"]}
+	"clang": ["clang", "clang_b"], "step": ["step_a", "step_b", "step_c"], "wade": ["wade_a", "wade_b"]}
 const POOL := 14
 ## Each place has its own music, in three stems that stay in step: calm, hunted and dawn.
 ## The menu has one theme of its own.
@@ -68,6 +79,7 @@ const MUSIC_SETS := {
 	"vael": ["vael_night", "vael_hunted", "vael_dawn"],
 	"fontanova": ["fonta_night", "fonta_hunted", "fonta_dawn"],
 	"thalys": ["fonta_night", "fort_hunted", "fonta_dawn"],
+	"selvaria": ["selva_night", "selva_hunted", "selva_dawn"],
 	"lantern": ["lantern_night", "lantern_hunted", "lantern_dawn"],
 	"menu": ["menu_fontanova", "", ""],
 }

@@ -3,7 +3,7 @@ extends Node
 ## human-like limits on reaction, turning and aim. It reads no hidden state a player
 ## could not see, and it changes no game rule. Output: one "SIM {json}" line per night.
 ##
-## godot --headless --path . res://tests/sim.tscn -- class=ranger spec=0 nights=2 skill=good quality=2
+## godot --headless --path . res://tests/sim.tscn -- class=ranger spec=0 nights=2 skill=good quality=2 [map=selvaria]
 
 const SPEED := 12
 
@@ -86,6 +86,7 @@ func _ready() -> void:
 				skill_name = kv[1]
 				skill = SKILLS[kv[1]]
 			"quality": Game.quality = int(kv[1])
+			"map": Game.night_map = kv[1]
 			"difficulty": Game.set("difficulty", int(kv[1]))
 			"trace": _trace_every = float(kv[1])
 	# Keep every physics step at 1/60 of a game second while running it much faster.
@@ -170,7 +171,7 @@ func _night() -> void:
 		await get_tree().physics_frame
 		_tick(1.0 / 60.0)
 	var result := {
-		"seed": _night_seed, "loadout": "full" if full_build else "progression", "class": cls, "spec": _spec_name(), "skill": skill_name, "won": _won, "time": snappedf(w.director.elapsed, 0.1),
+		"seed": _night_seed, "map": w.map_id, "loadout": "full" if full_build else "progression", "class": cls, "spec": _spec_name(), "skill": skill_name, "won": _won, "time": snappedf(w.director.elapsed, 0.1),
 		"heart_fell": _heart_fell, "heart": snappedf(w.fort.heart_hp, 1.0) if w.fort else 0.0,
 		"kills": pl.kills, "level": pl.level, "hp": snappedf(pl.hp, 1.0), "damage": _rounded(_damage), "heal": int(_heals),
 		"levels": _levels, "weapons": pl.slots, "by": str(pl.get("hit_by")), "hunters_max": _hunters_max,

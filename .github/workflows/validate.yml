@@ -92,6 +92,8 @@ jobs:
           - suite: network
             mode: thalys
           - suite: network
+            mode: selvaria
+          - suite: network
             mode: coop
           - suite: network
             mode: ffa

@@ -23,7 +23,7 @@ const FIRST_AMBUSH := 90.0
 const AMBUSH_EVERY := 35.0
 const DAWN_GLOW := 120.0 # seconds before dawn when the sky starts to change
 ## What each land sounds like when the dead sense the dawn. The Village and the Fort keep the wolf.
-const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova"}
+const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria"}
 const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you
 const LAST_STAND_CALL := 18.0
 const FAR_AWAY := 92.0
@@ -143,6 +143,18 @@ func begin_sandbox() -> void:
 		world.spawn_zombie("dummy", at)
 
 
+## One shared supply pool, with two extra bundles for each starting archer or dart user.
+func _extra_arrow_bundles() -> int:
+	const ARROW_CLASSES := ["ranger", "bandit", "plague_doctor"]
+	if not Net.active():
+		return 2 if world.player.class_id in ARROW_CLASSES else 0
+	var extra := 0
+	for entry: Dictionary in Net.roster.values():
+		if entry["class"] in ARROW_CLASSES:
+			extra += 2
+	return extra
+
+
 func begin(with_zombies: bool) -> void:
 	_waiting = false
 	running = with_zombies
@@ -150,7 +162,7 @@ func begin(with_zombies: bool) -> void:
 		stock(Pickup.Kind.WEAPON)
 	for i in (9 if world.terrain.has_islands() else 4):
 		stock(Pickup.Kind.FOOD)
-	for i in (7 if world.terrain.has_islands() else 3):
+	for i in (7 if world.terrain.has_islands() else 3) + _extra_arrow_bundles():
 		stock(Pickup.Kind.ARROWS)
 	for i in (4 if world.terrain.has_islands() else 2):
 		stock(Pickup.Kind.POWER)
@@ -162,7 +174,12 @@ func begin(with_zombies: bool) -> void:
 		if world.map_id == "thalys":
 			_grow_map_hives()
 		_spawn_timer = 0.0
-		for i in target_population():
+		# Filled by bodies, not by calls: a roamer may bring others (a Thrall its band, a sow her
+		# litter), and one that finds no room is tried again.
+		var want := target_population()
+		for i in want * 2:
+			if world.count_living() >= want:
+				break
 			_spawn_roamer()
 		show_banner(opening_line(), 4.0)
 
@@ -195,6 +212,7 @@ const BOSS_CARDS := {
 	LastLight.LEVIATHAN: {"name": "Leviathan of the Mists", "line": "the drowned harbour belongs to the deep", "color": Color(0.5, 0.95, 0.85), "glow": Color(0.05, 0.3, 0.35), "bells": "boss_bells_leviathan", "strikes": [0.0, 1.1, 2.2, 2.6, 3.0]},
 	VAEL_BOSS: {"name": "Hollow Sovereign", "line": "rises from the drowned harbour", "color": Color(0.98, 0.8, 0.36), "glow": Color(0.1, 0.42, 0.4), "bells": "boss_bells_sovereign", "strikes": [0.0, 0.9, 1.8, 2.25, 2.7]},
 	FeastMind.ID: {"name": "Pelagros", "line": "the god of food and feasts has come to collect", "color": Color("ffd075"), "glow": Color("b4482e"), "bells": "boss_bells_pelagros", "strikes": [0.0, 0.42, 0.75, 1.18, 1.75, 2.20, 2.85, 3.69]},
+	VenaMind.ID: {"name": "Venadora", "line": "the Huntress comes out of the forest", "color": Color(0.78, 1.0, 0.55), "glow": Color(0.25, 0.4, 0.12), "bells": "boss_bells_venadora", "strikes": [0.0, 0.5, 1.0, 1.25, 1.5, 2.4]},
 	ALQUIMELEA: {"name": "Al'quimelea", "line": "the god of change comes down from its temple", "color": Color(0.86, 0.6, 1.0), "glow": Color(0.2, 0.5, 0.18), "bells": "boss_bells_alquimelea", "strikes": [0.0, 0.4, 0.8, 1.4, 2.06, 2.6]},
 	KRAKEN: {"name": "The Kraken", "line": "the last of Vael rises from the deep", "color": Color(0.45, 1.0, 0.8), "glow": Color(0.32, 0.06, 0.2), "bells": "boss_bells_kraken", "strikes": [0.0, 0.32, 1.2, 1.86, 2.3, 3.3]},
 }
@@ -461,10 +479,23 @@ func minute() -> int:
 	return int(elapsed / 60.0)
 
 
+const OWLS_MOST := 3 # Night Owls over Selvaria at once
+const ARCHERS_MOST := 4 # Archers of the Hunt out at once (Game.SELVA_POOLS keeps one body spare)
+
 func _pick_roamer() -> String:
 	if world.map_id == "thalys":
 		return _thalys_roamer()
 	var kind := ZombieDefs.pick_roamer(elapsed, world.spawn_map())
+	if kind == "bristle_sow" and world.count_type("bristle_sow") >= SelvaWildMind.SOW_MOST:
+		return "trophy_thrall"
+	if kind == "white_hart" and (hart_slain or world.count_type("white_hart") > 0):
+		return "trophy_thrall" # (one a night, and only one at a time)
+	if kind == "night_owl" and world.count_type("night_owl") >= OWLS_MOST:
+		return "trophy_thrall"
+	if kind == "selva_archer" and world.count_type("selva_archer") >= ARCHERS_MOST:
+		return "trophy_thrall"
+	if kind == "venadora_hound" and world.count_type(kind) > SelvaWildMind.HOUND_MOST - SelvaWildMind.PACK:
+		return "trophy_thrall" # (enough packs out: another would make more than HOUND_MOST)
 	# Coastal flyers share three ranged slots, leaving room for the drowned on phones.
 	if kind in VaelSkyMind.KINDS:
 		var flyers := 0
@@ -523,6 +554,9 @@ func _tick_mist_boss() -> void:
 	if not _follows_host and not sandbox and world.map_id == "vael" and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= _mist_boss_at:
 		_raise_sovereign()
 		return
+	if not _follows_host and not sandbox and world.map_id == "selvaria" and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= VenaMind.ARRIVAL:
+		_raise_venadora()
+		return
 	if not _follows_host and not sandbox and world.map_id == "fontanova" and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= ALQ_AT:
 		_raise_alquimelea()
 		return
@@ -557,6 +591,21 @@ func _raise_mesenlla_boss() -> void:
 		CommandField.visual_impact(world, spot, 10.0, true)
 		if Net.is_host(): Net.command_impact_visual(spot, 10.0, true)
 		_sound("revenant_roar", 2.0)
+
+
+## Venadora comes out of the forest 30 to 45 m from the hunt's quarry, out of sight, never by the lit lodge.
+func _raise_venadora() -> void:
+	var living := world.players.filter(func(p: Target) -> bool: return not p.dead)
+	var near := Vector3.ZERO if living.is_empty() else (living[0] as Target).global_position
+	if world.selva_hunt and living.size() > 1:
+		living.sort_custom(func(a: Target, b: Target) -> bool: return world.selva_hunt.pull(a) < world.selva_hunt.pull(b))
+		near = (living[0] as Target).global_position
+	var at := world.spawn_point_near(near, MASTER_FROM, MASTER_UNTIL, func(p: Vector3) -> bool: return world.selva_hunt == null or not world.selva_hunt.calm_at(p))
+	if at == Vector3.INF:
+		at = world.spawn_point_near(near, MASTER_FROM, MASTER_UNTIL + 25.0)
+	if at != Vector3.INF and world.spawn_zombie(VenaMind.ID, at):
+		_mist_boss_spawned = true
+		world.fx_ring(at + Vector3.UP * 0.2, 10.0, VenaModels.HEAL_GLOW)
 
 
 ## Al'quimelea comes down from its temple on the Acropolis, and the island goes quiet for it.
@@ -594,6 +643,9 @@ func boss_fallen(_z: Zombie) -> void:
 	elif _z.type_id == ALQUIMELEA:
 		_mist_boss_defeated = true
 		show_banner("Al'quimelea is defeated.", 6.0)
+	elif _z.type_id == VenaMind.ID:
+		_mist_boss_defeated = true
+		MistSeal.break_from(world, _z.net_id)
 	elif _z.type_id != "leviathan":
 		_mist_boss_defeated = true
 
@@ -850,6 +902,197 @@ func _summon(id: String, near: Vector3, sound: String) -> bool:
 	return true
 
 
+## Selvaria: lines of Beaters drive the forest towards the hunt's quarry (SelvaMind.Drive), the first as
+## the night begins and then every DRIVE_EVERY seconds while fewer than MAX_DRIVES are out, each LINE Beaters
+## long (one more on Hard), raised DRIVE_FROM_QUARRY metres from it, none of them nearer anyone than
+## DRIVE_UNSEEN (out of sight in the night forest), never by the lit lodge.
+const DRIVE_FROM := 0.0 # the night opens with the hunt already in the woods
+const DRIVE_EVERY := 80.0
+const MAX_DRIVES := 2
+const LINE := 4
+const DRIVE_FROM_QUARRY := 46.0
+const DRIVE_UNSEEN := 36.0
+var drives: Array = [] # SelvaMind.Drive
+var _next_drive := DRIVE_FROM
+## Springboughs are set at the map's snare sites (World.springbough_spots) as the night begins; one
+## that falls grows back after SNARE_REGROW seconds, if nobody is within SNARE_UNSEEN of its site.
+const SNARE_REGROW := 120.0
+const SNARE_UNSEEN := 25.0
+var _snares := {} # site index -> its Springbough, or the elapsed time it fell
+func set_snares() -> void:
+	for i in world.springbough_spots.size():
+		var z = _snares.get(i)
+		if z is Zombie and is_instance_valid(z) and (z as Zombie).is_alive() and (z as Zombie).get_meta("snare_site", -1) == i:
+			continue # (a pooled body taken up again elsewhere is no longer this site's)
+		if z is float and elapsed < float(z) + SNARE_REGROW:
+			continue
+		if z is Zombie:
+			_snares[i] = elapsed # it has just fallen: count from now
+			continue
+		var site: Transform3D = world.springbough_spots[i]
+		var at := site.origin
+		at.y = world.ground_at(at)
+		if elapsed > 0.0 and world.players.any(func(p: Target) -> bool: return not p.dead and p.global_position.distance_to(at) < SNARE_UNSEEN):
+			continue
+		if world.spawn_zombie("springbough", at):
+			var snare: Zombie = world.zombies.back()
+			snare.rotation.y = site.basis.get_euler().y
+			snare.set_meta("snare_site", i)
+			_snares[i] = snare
+
+
+## Bloodticks on the trunks: one on each of TICK_SITES trees picked once a night, away from the lodges,
+## the Landing and the Heart Oak; one that falls is replaced after TICK_REGROW, on a site nobody is near.
+var hart_slain := false # the White Hart has been killed this night: no other comes
+var _tick_sites: Array[Vector4] = [] # (x, y, z of the trunk, its girth)
+var _ticks := {} # site -> its Bloodtick, or when it fell
+func set_ticks() -> void:
+	if _tick_sites.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = 90210
+		var trunks: Array[Vector4] = []
+		for i in world.tree_spots.size():
+			var at: Vector3 = world.tree_spots[i]
+			trunks.append(Vector4(at.x, at.y, at.z, world.tree_girth[i] if i < world.tree_girth.size() else 0.0))
+		for i in range(trunks.size() - 1, 0, -1):
+			var j := r.randi_range(0, i)
+			var keep: Vector4 = trunks[i]
+			trunks[i] = trunks[j]
+			trunks[j] = keep
+		for t: Vector4 in trunks:
+			if t.w <= 0.0 or t.w > 0.8:
+				continue # (not a tree it can cling to: of unknown girth, or the Heart Oak)
+			if _tick_sites.size() >= SelvaWildMind.TICK_SITES:
+				break
+			if world.sanctuary_spots.any(func(s: Dictionary) -> bool: return Vector2(s["at"].x - t.x, s["at"].z - t.z).length() < 20.0):
+				continue
+			if world.heart_oak_at != Vector3.INF and Vector2(world.heart_oak_at.x - t.x, world.heart_oak_at.z - t.z).length() < 15.0:
+				continue
+			if not world.start_spots.is_empty() and Vector2(world.start_spots[0].x - t.x, world.start_spots[0].z - t.z).length() < 30.0:
+				continue
+			if _tick_sites.any(func(o: Vector4) -> bool: return Vector2(o.x - t.x, o.z - t.z).length() < 12.0):
+				continue
+			_tick_sites.append(t)
+	for i in _tick_sites.size():
+		var z = _ticks.get(i)
+		if z is Zombie and is_instance_valid(z) and (z as Zombie).is_alive() and (z as Zombie).get_meta("tick_site", -1) == i:
+			continue
+		if z is float and elapsed < float(z) + SelvaWildMind.TICK_REGROW:
+			continue
+		if z is Zombie:
+			_ticks[i] = elapsed # it has just fallen (or left its trunk for good): count from now
+			continue
+		var site: Vector4 = _tick_sites[i]
+		var trunk := Vector3(site.x, site.y, site.z)
+		if elapsed > 0.0 and world.players.any(func(p: Target) -> bool: return not p.dead and p.global_position.distance_to(trunk) < SelvaWildMind.TICK_UNSEEN):
+			continue
+		if world.spawn_zombie("bloodtick", Vector3(trunk.x, world.ground_at(trunk), trunk.z)):
+			var tick: Zombie = world.zombies.back()
+			var a := float(i) * 2.399 # (each faces its own way round its trunk)
+			(tick.mesenlla_mind as SelvaWildMind).set_on(tick, trunk, Vector3(sin(a), 0, cos(a)), site.w)
+			tick.set_meta("tick_site", i)
+			_ticks[i] = tick
+
+
+## The Hunted: a stampede runs across the forest near one of the party (the quarry first) every
+## STAMPEDE_EVERY seconds from STAMPEDE_FROM.
+const STAMPEDE_FROM := 150.0
+const STAMPEDE_EVERY := 150.0
+var _next_stampede := STAMPEDE_FROM
+func raise_stampede() -> SelvaStampede:
+	var living := world.players.filter(func(p: Target) -> bool: return not p.dead)
+	if living.is_empty():
+		return null
+	living.sort_custom(func(a: Target, b: Target) -> bool: return world.selva_hunt.pull(a) < world.selva_hunt.pull(b))
+	var lane := SelvaStampede.pick_lane(world, (living[0] as Target).global_position)
+	if lane.is_empty():
+		return null
+	return world.selva_stampede(lane[0], lane[1])
+
+
+## The Master of the Horn comes with the hunt's MASTER_HORN horn, MASTER_FROM to MASTER_UNTIL metres from
+## its quarry (out of sight in the night forest), never by the lit lodge. Once a night.
+const MASTER_HORN := 2
+const MASTER_FROM := 30.0
+const MASTER_UNTIL := 45.0
+func bring_master() -> Zombie:
+	_court_came["selva_master"] = true
+	var living := world.players.filter(func(p: Target) -> bool: return not p.dead)
+	if living.is_empty():
+		return null
+	living.sort_custom(func(a: Target, b: Target) -> bool: return world.selva_hunt.pull(a) < world.selva_hunt.pull(b)) # (the quarry's pull is the least)
+	var near: Vector3 = (living[0] as Target).global_position
+	var at := world.spawn_point_near(near, MASTER_FROM, MASTER_UNTIL, func(p: Vector3) -> bool: return not world.selva_hunt.calm_at(p))
+	if at == Vector3.INF:
+		at = world.spawn_point_near(near, MASTER_FROM, MASTER_UNTIL + 25.0)
+	if at == Vector3.INF or not world.spawn_zombie("selva_master", at):
+		_court_came.erase("selva_master") # (tried again next tick)
+		return null
+	_sound("master_arrives", 6.0)
+	show_banner("The Master of the Horn joins the hunt", 4.5)
+	return world.zombies.back()
+
+
+func _tick_selvaria() -> void:
+	if _follows_host:
+		return
+	set_snares()
+	set_ticks()
+	if not _court_came.has("selva_master") and SelvaHunt.horn_at(elapsed) >= MASTER_HORN:
+		bring_master()
+	if elapsed >= _next_stampede:
+		_next_stampede = elapsed + STAMPEDE_EVERY
+		raise_stampede()
+	drives = drives.filter(func(d: SelvaMind.Drive) -> bool: return not d.done)
+	if elapsed >= _next_drive:
+		_next_drive = elapsed + DRIVE_EVERY
+		if drives.size() < MAX_DRIVES:
+			var d := raise_drive()
+			if d:
+				_sound("beater_rattle", 1.0, 0.85)
+				show_banner("Beaters %s\nThey drive you out of cover" % FontaRites._bearing(d.centre), 3.5)
+
+
+## A line of Beaters, set out to drive the forest at the hunt's quarry (or the nearest player): somewhere
+## round it that every one of them can stand, out of its sight, not by the lit lodge. Null if nowhere is.
+func raise_drive() -> SelvaMind.Drive:
+	var size := LINE + (1 if Game.difficulty >= 2 else 0)
+	var probe := SelvaMind.Drive.new(world, Vector3.ZERO, Vector3.FORWARD)
+	var quarry := probe.quarry()
+	if quarry == null:
+		return null
+	var from := quarry.global_position
+	for attempt in 12:
+		var a := randf() * TAU
+		var centre := from + Vector3(cos(a), 0, sin(a)) * DRIVE_FROM_QUARRY
+		var d := SelvaMind.Drive.new(world, centre, from - centre)
+		var spots: Array[Vector3] = []
+		for i in size:
+			var at := centre + d.side() * (i - (size - 1) * 0.5) * SelvaMind.SPACING
+			var cell := world.grid.to_cell(at)
+			if not world.grid.is_free(cell) or not world.terrain.is_walkable(at.x, at.z) or world.terrain.in_pool(at.x, at.z):
+				break
+			if world.selva_hunt and world.selva_hunt.calm_at(at):
+				break
+			at = world.grid.to_world(cell)
+			at.y = world.ground_at(at)
+			if world.players.any(func(p: Target) -> bool: return not p.dead and p.global_position.distance_to(at) < DRIVE_UNSEEN):
+				break
+			spots.append(at)
+		if spots.size() < size:
+			continue
+		for at: Vector3 in spots:
+			if world.spawn_zombie("selva_beater", at):
+				var z: Zombie = world.zombies.back()
+				(z.mesenlla_mind as SelvaMind).drive = d
+				d.places.append(z)
+		if d.places.is_empty():
+			return null
+		drives.append(d)
+		return d
+	return null
+
+
 func _tick_specials() -> void:
 	_tick_mist_boss()
 	if world.garrison:
@@ -865,6 +1108,9 @@ func _tick_specials() -> void:
 		return
 	if world.map_id == "fontanova":
 		_tick_fontanova()
+		return
+	if world.map_id == "selvaria":
+		_tick_selvaria()
 		return
 	if elapsed >= _next_rider and SpawnRules.allows(ZombieDefs.ALL["rider"], world.spawn_map()):
 		_next_rider = elapsed + RIDER_EVERY
@@ -908,7 +1154,10 @@ func _restock() -> void:
 		stock(Pickup.Kind.WEAPON)
 	if world.count_pickups(Pickup.Kind.FOOD) < (10 if world.terrain.has_islands() else 6):
 		stock(Pickup.Kind.FOOD)
-	if world.count_pickups(Pickup.Kind.ARROWS) < (8 if world.terrain.has_islands() else 4):
+	var extra := _extra_arrow_bundles()
+	var arrow_target := (8 if world.terrain.has_islands() else 4) + extra
+	var missing := arrow_target - world.count_pickups(Pickup.Kind.ARROWS)
+	for i in mini(missing, 2 if extra > 0 else 1):
 		stock(Pickup.Kind.ARROWS)
 	var potions := 0
 	for p in world.pickups:
@@ -923,7 +1172,14 @@ func _spawn_roamer() -> void:
 		world.vael_sites.maintain_pressure(_pick_roamer(), target_population(), 0.0)
 		return
 	if not world.terrain.has_islands():
-		world.spawn_zombie(_pick_roamer())
+		var kind := _pick_roamer()
+		if world.spawn_zombie(kind):
+			if kind == "trophy_thrall":
+				_thrall_band(world.zombies.back())
+			elif kind == "venadora_hound":
+				_hound_pack(world.zombies.back())
+			elif kind == "bristle_sow":
+				_sow_family(world.zombies.back())
 		return
 	# Keep pressure near explorers and replenish the least populated outer island.
 	if world.storm_finale() or (world.count_living() >= 8 and randf() < 0.5):
@@ -946,6 +1202,79 @@ func _spawn_roamer() -> void:
 		if world.grid.is_free(world.grid.to_cell(at)) and world.terrain.is_walkable(at.x, at.z) and not world.terrain.in_pool(at.x, at.z):
 			world.spawn_zombie(_pick_roamer(), at)
 			return
+
+
+## Trophy Thralls come in bands: one or two more beside the first.
+func _thrall_band(lead: Zombie) -> void:
+	var more := randi_range(SelvaWildMind.BAND.x, SelvaWildMind.BAND.y) - 1
+	for k in more:
+		for attempt in 8:
+			var a := randf() * TAU
+			var at := lead.position + Vector3(sin(a), 0, cos(a)) * randf_range(1.5, SelvaWildMind.BAND_SPREAD)
+			at.y = world.ground_at(at)
+			if world.grid.is_free(world.grid.to_cell(at)):
+				world.spawn_zombie("trophy_thrall", at)
+				break
+
+
+## Venadora's pack loosed on the quarry (SelvaHunt's second act, DEC-027): a pack of hounds out of sight
+## LOOSE_FROM to LOOSE_UNTIL metres from them, on their trail at once.
+const LOOSE_FROM := 28.0
+const LOOSE_UNTIL := 38.0
+
+func loose_hounds() -> void:
+	var hunt := world.selva_hunt
+	var prey: Target = null
+	for p: Target in world.players + world.local_players():
+		if not p.dead and (prey == null or world.peer_of(p) == hunt.quarry):
+			prey = p
+	if prey == null:
+		return
+	for attempt in 16:
+		var a := randf() * TAU
+		var at := prey.global_position + Vector3(sin(a), 0, cos(a)) * randf_range(LOOSE_FROM, LOOSE_UNTIL)
+		at.y = world.ground_at(at)
+		if world.terrain and world.terrain.isle_depth(at.x, at.z) > 0.0:
+			continue
+		if not world.grid.is_free(world.grid.to_cell(at)) or hunt.calm_at(at):
+			continue
+		if world.has_line_of_sight(at + Vector3.UP * 1.0, prey.eye_position()) and attempt < 12:
+			continue # (out of their sight, if it can)
+		if not world.spawn_zombie("venadora_hound", at):
+			return
+		var lead: Zombie = world.zombies.back()
+		_hound_pack(lead)
+		for z: Zombie in world.zombies:
+			if z.type_id == "venadora_hound" and z.is_alive() and (z == lead or (z.mesenlla_mind is SelvaWildMind and (z.mesenlla_mind as SelvaWildMind).leader == lead)):
+				z._start_chase(prey.global_position)
+		return
+
+
+## A Hound of Venadora comes with its pack, the first their leader (SelvaWildMind).
+func _hound_pack(lead: Zombie) -> void:
+	for k in SelvaWildMind.PACK - 1:
+		for attempt in 8:
+			var a := randf() * TAU
+			var at := lead.position + Vector3(sin(a), 0, cos(a)) * randf_range(1.5, 3.5)
+			at.y = world.ground_at(at)
+			if world.grid.is_free(world.grid.to_cell(at)) and world.spawn_zombie("venadora_hound", at):
+				(world.zombies.back().mesenlla_mind as SelvaWildMind).leader = lead
+				break
+
+
+## A Bristle Sow comes with her litter at her heels.
+func _sow_family(sow: Zombie) -> void:
+	var mind := sow.mesenlla_mind as SelvaWildMind
+	for k in randi_range(SelvaWildMind.LITTER.x, SelvaWildMind.LITTER.y):
+		for attempt in 8:
+			var a := randf() * TAU
+			var at := sow.position + Vector3(sin(a), 0, cos(a)) * randf_range(1.2, 3.0)
+			at.y = world.ground_at(at)
+			if world.grid.is_free(world.grid.to_cell(at)) and world.spawn_zombie("tuskling", at):
+				var pig: Zombie = world.zombies.back()
+				(pig.mesenlla_mind as SelvaWildMind).mother = sow
+				mind.litter.append(pig)
+				break
 
 
 ## The Mists end only when the Veil Regent falls, and Mesenlla only when the Great Revenant Elemental does.

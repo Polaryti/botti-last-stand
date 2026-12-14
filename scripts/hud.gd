@@ -7,6 +7,7 @@ signal pause_requested
 signal tree_requested
 signal sandbox_requested
 signal command_map_requested
+signal map_requested
 
 const UNLINKED := Color(1.0, 0.5, 0.34) # the beacon button, when a beacon planted now would link to nothing
 const JOY_R := 88.0
@@ -48,6 +49,14 @@ var _fill := UiTheme.flat(Color.WHITE, Color.TRANSPARENT, 5, 0.0)
 var _capsule := UiTheme.flat(Color(UiTheme.NIGHT, 0.6), Color.TRANSPARENT, 10, 0.0)
 var _capsule_soft := UiTheme.flat(BACKING, Color.TRANSPARENT, 15, 0.0)
 var _was_dead := false
+var minimap: MapPanel # the land round you, top right; a tap (or M) opens the whole map
+const MINI_SIDE := 168.0
+## Buttons that act when the finger lifts, still on them (Mario, 14 Dec 2026): the menus, the minimap and
+## the tap-to-toggle ones. A thumb that lands on one and slides away looks around instead, and nothing
+## opens. Fighting buttons (attack, jump, the arts) still act the moment they are touched.
+const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse"]
+const SLIDE_OFF := 1.35 # of a button's reach: a finger further than this has left it
+var _taps := {} # finger -> where it went down, for a button that acts on release
 var _drop_held := 0.0 # how long the drop button has been held, or -1 once it has dropped
 
 
@@ -62,6 +71,10 @@ func _ready() -> void:
 	_crosshair = load("res://assets/sprites/crosshair.png")
 	_glass = load("res://assets/ui/glass.png")
 	_ring = load("res://assets/ui/ring.png")
+	minimap = MapPanel.new()
+	minimap.name = "Minimap"
+	minimap.follow = true
+	add_child(minimap)
 	resized.connect(_layout)
 	_layout()
 
@@ -98,6 +111,11 @@ func _layout() -> void:
 		# A path's own ability beside the class's (the Bandit's Steal, Nightfall or Dagger Fan).
 		"path_art": {"pos": Vector2(right - 470, bottom - 190), "r": 52.0},
 	}
+	# Under the menu buttons and the skill tree's label, clear of the jump and zoom buttons below it.
+	const MINI_TOP := 132.0
+	var side := minf(MINI_SIDE, (bottom - 328.0) - MINI_TOP - 8.0)
+	minimap.position = Vector2(right + 4.0 - side, MINI_TOP)
+	minimap.size = Vector2(side, side)
 
 
 func _button_visible(id: String) -> bool:
@@ -131,9 +149,12 @@ func _input(event: InputEvent) -> void:
 	# A finger lifted always counts, whatever happened while it was down.
 	if event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed:
 		var touch := event as InputEventScreenTouch
-		_touch_up(touch.index, touch.canceled or get_tree().paused or menu_open or not visible)
+		_touch_up(touch.index, touch.canceled or get_tree().paused or menu_open or not visible, touch.position)
 		return
 	if player == null or get_tree().paused or menu_open or not visible:
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_M:
+		map_requested.emit()
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and player.world.last_light and not player.world.last_light.offer.is_empty():
 		var k := (event as InputEventKey).keycode - KEY_1
@@ -141,14 +162,15 @@ func _input(event: InputEvent) -> void:
 			player.world.last_light.choose(player.world.last_light.offer[k])
 			return
 	if player.dead:
+		# Fallen: the menu buttons, or a tap anywhere else to watch the next player, when the finger lifts.
 		if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 			var at: Vector2 = (event as InputEventScreenTouch).position
-			if at.distance_to(_buttons["pause"]["pos"]) < float(_buttons["pause"]["r"]) * 1.12:
-				pause_requested.emit()
-			elif at.distance_to(_buttons["tree"]["pos"]) < float(_buttons["tree"]["r"]) * 1.12:
-				tree_requested.emit()
-			elif Net.in_game:
-				Net.watch_next()
+			var id := "watch"
+			for b: String in ["pause", "tree"]:
+				if _on_button(b, at, 1.12):
+					id = b
+			_fingers[(event as InputEventScreenTouch).index] = "tap:" + id
+			_taps[(event as InputEventScreenTouch).index] = at
 		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
@@ -158,9 +180,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch_down(index: int, at: Vector2) -> void:
+	if minimap.visible and Rect2(minimap.position, minimap.size).has_point(at):
+		_fingers[index] = "tap:map"
+		_taps[index] = at
+		return
 	for i in _boon_cards.size():
 		if _boon_cards[i].has_point(at) and player.world.last_light and i < player.world.last_light.offer.size():
-			player.world.last_light.choose(player.world.last_light.offer[i])
+			_fingers[index] = "tap:boon%d" % i
+			_taps[index] = at
 			return
 	var best := ""
 	var best_d := INF
@@ -174,31 +201,20 @@ func _touch_down(index: int, at: Vector2) -> void:
 			best_d = d
 	if best != "":
 		_fingers[index] = best
+		if best in ON_RELEASE:
+			_fingers[index] = "tap:" + best
+			_taps[index] = at
+			return
 		match best:
 			"fire": player.input_fire = true
 			"jump": player.input_jump = true
-			"switch": player.switch_weapon()
 			"drop": _drop_held = 0.0
 			"bayonet": player.use_bayonet()
-			"zoom": player.toggle_zoom()
-			"take": player.take_nearby_weapon()
-			"pause": pause_requested.emit()
-			"tree": tree_requested.emit()
-			"sandbox": sandbox_requested.emit()
 			"burst": player.use_burst()
 			"path_art": player.use_path_art()
 			"art":
 				if player.press_art_button():
 					_fingers[index] = "aim_art"
-			"horse":
-				if player.ride_behind != 0:
-					player.leave_horse()
-				elif player.is_riding():
-					player.dismount()
-				elif player.horse_ready():
-					player.mount()
-				else:
-					player.board()
 		return
 	if at.x < size.x * 0.42 and _joy_finger < 0:
 		_joy_finger = index
@@ -210,9 +226,16 @@ func _touch_down(index: int, at: Vector2) -> void:
 		_fingers[index] = "look"
 
 
-func _touch_up(index: int, canceled := false) -> void:
+func _touch_up(index: int, canceled := false, at := Vector2.INF) -> void:
 	var role: String = _fingers.get(index, "")
 	_fingers.erase(index)
+	var down: Variant = _taps.get(index)
+	_taps.erase(index)
+	if role.begins_with("tap:"):
+		var id := role.trim_prefix("tap:")
+		if not canceled and down != null and _still_on(id, at if at != Vector2.INF else down):
+			_tap(id)
+		return
 	if role == "joy":
 		_joy_finger = -1
 		player.input_move = Vector2.ZERO
@@ -227,6 +250,11 @@ func _touch_up(index: int, canceled := false) -> void:
 
 func _touch_drag(e: InputEventScreenDrag) -> void:
 	var role: String = _fingers.get(e.index, "")
+	if role.begins_with("tap:") and not _still_on(role.trim_prefix("tap:"), e.position):
+		# Slid off the button it landed on: it will not act, and the thumb looks around instead.
+		_fingers[e.index] = "look"
+		_taps.erase(e.index)
+		role = "look"
 	match role:
 		"joy":
 			var off := e.position - _joy_origin
@@ -241,7 +269,58 @@ func _touch_drag(e: InputEventScreenDrag) -> void:
 			player.apply_look(e.relative.x, e.relative.y)
 
 
+## Whether a finger at `at` is still on what it went down on (ON_RELEASE).
+func _still_on(id: String, at: Vector2) -> bool:
+	if at == Vector2.INF:
+		return false
+	if id == "map":
+		return Rect2(minimap.position, minimap.size).grow(12.0).has_point(at)
+	if id.begins_with("boon"):
+		var i := int(id.trim_prefix("boon"))
+		return i < _boon_cards.size() and _boon_cards[i].grow(12.0).has_point(at)
+	if id == "watch":
+		return true
+	return _on_button(id, at, SLIDE_OFF)
+
+
+func _on_button(id: String, at: Vector2, reach: float) -> bool:
+	return _buttons.has(id) and at.distance_to(_buttons[id]["pos"]) < float(_buttons[id]["r"]) * reach
+
+
+## A button that acts on release, released on it.
+func _tap(id: String) -> void:
+	if player == null:
+		return
+	match id:
+		"map": map_requested.emit()
+		"pause": pause_requested.emit()
+		"tree": tree_requested.emit()
+		"sandbox": sandbox_requested.emit()
+		"watch":
+			if Net.in_game and player.dead:
+				Net.watch_next()
+		"switch": player.switch_weapon()
+		"zoom": player.toggle_zoom()
+		"take": player.take_nearby_weapon()
+		"horse":
+			if player.ride_behind != 0:
+				player.leave_horse()
+			elif player.is_riding():
+				player.dismount()
+			elif player.horse_ready():
+				player.mount()
+			else:
+				player.board()
+		_:
+			if id.begins_with("boon"):
+				var i := int(id.trim_prefix("boon"))
+				var ll := player.world.last_light
+				if ll and i < ll.offer.size():
+					ll.choose(ll.offer[i])
+
+
 func release_all() -> void:
+	_taps.clear()
 	_fingers.clear()
 	_joy_finger = -1
 	if player:
@@ -254,6 +333,9 @@ func _process(delta: float) -> void:
 	if player and player.dead != _was_dead:
 		_was_dead = player.dead
 		release_all()
+	if minimap:
+		minimap.world = player.world if player else null
+		minimap.visible = player != null and not player.dead and minimap.size.x > 60.0
 	if player and _fingers.values().has("drop") and _drop_held >= 0.0:
 		_drop_held += delta
 		if _drop_held >= DROP_HOLD:
@@ -339,13 +421,55 @@ func _banner_text(t: String, centre: Vector2, a: float) -> void:
 	draw_banner(self, title, t, centre, a, size.x)
 
 
-## A line across the screen in the title face (the night's banners), shrunk to fit `width`.
+## The night's banners, across the screen in the title face, centred on `centre`: the headline, and
+## under it, smaller, what follows a "\n". Each wraps by words onto more lines rather than shrinking to
+## fit `width` on one; only a banner that would still need more than BANNER_LINES is set smaller.
+const BANNER_SIZE := 46
+const BANNER_DETAIL := 0.7 # the second part's size, of the headline's
+const BANNER_LINES := 3
+static var _banner_laid := {}
+
+
 static func draw_banner(ci: CanvasItem, title: Font, t: String, centre: Vector2, a: float, width: float) -> void:
-	var fs := 46
-	var full_width := title.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	if full_width > width - 100.0:
-		fs = maxi(18, int(fs * (width - 100.0) / full_width))
-	_draw_effect_line(ci, title, t, centre, fs, Color(UiTheme.BONE, a), 7)
+	var key := "%s|%d" % [t, int(width)]
+	if not _banner_laid.has(key):
+		if _banner_laid.size() >= 32:
+			_banner_laid.clear()
+		_banner_laid[key] = lay_banner(title, t, width - 100.0)
+	var lines: Array = _banner_laid[key]
+	var height := 0.0
+	for line: Array in lines:
+		height += float(line[1]) * 1.25
+	var y := centre.y - height * 0.5
+	for line: Array in lines:
+		var fs: int = line[1]
+		y += fs * 0.625
+		_draw_effect_line(ci, title, line[0], Vector2(centre.x, y), fs, Color(UiTheme.BONE, a * (1.0 if fs >= lines[0][1] else 0.92)), 7 if fs >= 30 else 5)
+		y += fs * 0.625
+
+
+## A banner's lines, each [text, font size], wrapped to `room`.
+static func lay_banner(face: Font, t: String, room: float) -> Array:
+	var fs := BANNER_SIZE
+	while true:
+		var lines: Array = []
+		var parts := t.split("\n")
+		for k in parts.size():
+			var size := fs if k == 0 else maxi(16, roundi(fs * BANNER_DETAIL))
+			var line := ""
+			for word: String in parts[k].split(" ", false):
+				var longer := word if line == "" else line + " " + word
+				if line != "" and face.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+					lines.append([line, size])
+					line = word
+				else:
+					line = longer
+			lines.append([line, size])
+		var fits := lines.size() <= BANNER_LINES and lines.all(func(l: Array) -> bool: return face.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x <= room)
+		if fits or fs <= 18:
+			return lines
+		fs -= 4
+	return []
 
 
 static var _message_spans: Dictionary = {}
@@ -368,6 +492,29 @@ static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: 
 		ci.draw_string_outline(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, outline, Color(0, 0, 0, 0.6 * base.a))
 		ci.draw_string(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(tint, base.a))
 		at.x += face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
+
+var _detail_text := ""
+var _detail_lines := PackedStringArray()
+var _detail_width := 0.0
+var _toast_detail_text := ""
+var _toast_detail_width := 0.0
+var _toast_detail_lines := PackedStringArray()
+
+
+func _wrap_detail(text: String, width: float) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for word: String in text.split(" ", false):
+		var next := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x > width:
+			lines.append(line)
+			line = word
+		else:
+			line = next
+	if not line.is_empty():
+		lines.append(line)
+	return lines
 
 
 func _text(t: String, at: Vector2, fs: int, col: Color) -> void:
@@ -442,13 +589,31 @@ func _draw() -> void:
 	_draw_controls()
 	if player.toast_time > 0.0:
 		var tint := UiTheme.MOSS if "DODGE" in player.toast else UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE
-		_draw_effect_line(self, font, player.toast, Vector2(centre.x, s.y * 0.38), HUD_TOAST, Color(tint, minf(1.0, player.toast_time * 2.0)), 4)
+		var at := Vector2(centre.x, s.y * 0.38)
+		var base := Color(tint, minf(1.0, player.toast_time * 2.0))
+		var headline := player.toast.get_slice("\n", 0)
+		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4)
+		var detail := toast_detail(player.toast)
+		var width := minf(480.0, s.x - 24.0)
+		if detail != _toast_detail_text or width != _toast_detail_width:
+			_toast_detail_text = detail
+			_toast_detail_width = width
+			_toast_detail_lines = _wrap_detail(detail, width)
+		for line: String in _toast_detail_lines:
+			at.y += HUD_SMALL + 5.0
+			_draw_effect_line(self, font, line, at, HUD_SMALL, base, 4)
 	if player.support_left > 0.0:
 		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
 		draw_boss_card(self, title, s, director.boss_card, Director.BOSS_CARD_TIME - director.boss_card_time, director.boss_card_time)
 	elif director and director.banner_time > 0.0:
 		_banner_text(director.banner, Vector2(centre.x, maxf(s.y * 0.32, _centre_y + 40.0)), minf(1.0, director.banner_time))
+
+
+## A toast's second line, if it has one. (`get_slice` hands back the whole text when the slice is
+## missing, so a one-line toast drew its headline twice: LL-037.)
+static func toast_detail(toast: String) -> String:
+	return toast.get_slice("\n", 1) if toast.contains("\n") else ""
 
 
 func _bar(r: Rect2, f: float, col: Color) -> void:
@@ -703,20 +868,46 @@ func _chip(t: String, icon: String, col: Color, at: Vector2, centred := false) -
 	return w
 
 
+## Selvaria: whether the undergrowth hides you, said plainly in the row under the clock rather than as
+## a status icon (Mario, 14 Dec 2026): hidden in the bushes, in the clamp's smoke or by the Mantle of
+## Leaves; or in the bushes but seen (lit, burning or just attacked). [] when none of these.
+static func hiding_chip(p: Player) -> Array:
+	var hunt := p.world.selva_hunt if p.world else null
+	if hunt == null or p.dead:
+		return []
+	var at := p.global_position
+	var smoke := p.world.smoke_cover.any(func(c: Vector3) -> bool: return Vector2(at.x - c.x, at.z - c.y).length() < c.z)
+	var inside := hunt.in_thicket(at)
+	if p.hidden_left > 0.0:
+		return ["Hidden in the smoke" if smoke else "Hidden in the bushes" if inside else "Hidden by the Mantle of Leaves", "tree", UiTheme.MOSS.lightened(0.25)]
+	if inside:
+		return ["In the smoke, but seen" if smoke else "In the bushes, but seen", "eye", UiTheme.BLOOD.lightened(0.3)]
+	return []
+
+
 ## Under the clock, in one row: whether anything is hunting you, whether you stand in the light, what
 ## your way of fighting is doing, and the Mist Storm you are in. Each with its own icon.
 func _draw_chips(s: Vector2) -> void:
 	var chips: Array[Array] = [] # [words, icon, colour]
 	if Game.is_night() and director:
 		var hunting := player.world.count_hunting()
+		var hiding := hiding_chip(player)
 		if player.invis_left > 0.0:
 			chips.append(["Invisible", "invisible", UiTheme.MIST])
+		elif not hiding.is_empty():
+			chips.append(hiding)
+			if hunting > 0 and player.hidden_left > 0.0:
+				chips.append(["Hunted", "eye", UiTheme.BLOOD.lightened(0.3)])
 		elif hunting > 0:
 			chips.append(["Hunted", "eye", UiTheme.BLOOD.lightened(0.3)])
 		else:
 			chips.append(["Unseen", "eye_closed", UiTheme.MOSS])
 		if player.is_lit():
 			chips.append(["In the light", "sun", UiTheme.EMBER])
+		var hunt := player.world.selva_hunt
+		if hunt:
+			if not hunt.kindled() and not hunt.lit_lodge().is_empty() and director.running:
+				chips.append(["Kindle the fire: %d%%" % floori(hunt.kindle * 100.0), "lantern", UiTheme.EMBER])
 	if player.spirit_left > 0.0:
 		chips.append(["Your spirit walks: %d s" % ceili(player.spirit_left), "ghost", Color(0.7, 0.95, 1.0)])
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.5, 0.9, 1.0, 0.12))
@@ -861,7 +1052,7 @@ func _draw_level_flash(s: Vector2) -> void:
 	draw_string(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
 
 
-## The name of the closest item, so you know what a glow is before walking over to it.
+## The nearest pickup and its effect, shown before you enter collection range.
 func _draw_item_name() -> void:
 	var p := player.named_item
 	if p == null or not is_instance_valid(p):
@@ -873,10 +1064,28 @@ func _draw_item_name() -> void:
 	var at := cam.unproject_position(above) * size / Vector2(get_viewport().get_visible_rect().size)
 	var text := p.display_name()
 	var col := UiTheme.BONE
-	if p.kind == Pickup.Kind.WEAPON and not player.can_use(p.weapon_id):
-		text += " (not for your class)"
-		col = Color(0.75, 0.72, 0.68, 0.8)
-	_centered(text, at, HUD_TEXT, col)
+	var usable := true
+	match p.kind:
+		Pickup.Kind.WEAPON: usable = player.can_use(p.weapon_id)
+		Pickup.Kind.ARROWS: usable = player.can_use_arrows()
+		Pickup.Kind.POWER: usable = player.can_use_power(p.item_id)
+	if not usable:
+		text += " (cannot use)"
+		col = Color(0.75, 0.72, 0.68, 0.85)
+	var width := minf(440.0, size.x - 24.0)
+	var detail := p.effect_description(player)
+	if detail != _detail_text or width != _detail_width:
+		_detail_text = detail
+		_detail_width = width
+		_detail_lines = _wrap_detail(detail, width)
+	var half_width := maxf(width, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT).x) * 0.5 + 6.0
+	at.x = clampf(at.x, half_width, size.x - half_width)
+	var step := HUD_SMALL + 3.0
+	at.y = clampf(at.y, 14.0, size.y - step * _detail_lines.size() - 15.0)
+	_draw_effect_line(self, font, text, at, HUD_TEXT, col, 4)
+	for line: String in _detail_lines:
+		at.y += step
+		_draw_effect_line(self, font, line, at, HUD_SMALL, col, 4)
 
 
 ## A small health bar over anything just hit, and over a Fallen Hero that is hunting you.
@@ -964,8 +1173,7 @@ func _sensor_arrow(centre: Vector2, to: Vector3, col: Color) -> void:
 ## Special attacks, before they happen (Player.readiness): under the crosshair, a row for each
 ## thing counting up to its special use (a mark per use, the last glowing when the next one is it) or
 ## armed and waiting (its icon lit), and a ring round the crosshair while the next attack is
-## special. When Grapeshot goes off, a burst of ember round the crosshair, fanning like its pellets.
-const GRAPESHOT_EMBER := Color(1.0, 0.6, 0.22)
+## special. The Breach Round leaves a brief flash around the crosshair.
 const READY_ROWS := 3
 
 var _ready_cache: Array[Dictionary] = []
@@ -982,16 +1190,9 @@ func _readiness() -> Array[Dictionary]:
 
 
 func _draw_readiness(centre: Vector2) -> void:
-	if player.grapeshot_flash > 0.0:
-		var f := player.grapeshot_flash
-		var grow := 1.0 - f
-		draw_arc(centre, 26.0 + grow * 34.0, 0.0, TAU, 48, Color(GRAPESHOT_EMBER, f * 0.9), 3.0 + f * 3.0, true)
-		var cone := deg_to_rad(PathUpgrades.GRAPESHOT_CONE * 1.4)
-		for i in PathUpgrades.GRAPESHOT_PELLETS:
-			var k := float(i) / float(PathUpgrades.GRAPESHOT_PELLETS - 1) - 0.5
-			var ray := Vector2.UP.rotated(cone * k)
-			var from := 30.0 + grow * 30.0
-			draw_line(centre + ray * from, centre + ray * (from + 18.0 * f + 6.0), Color(GRAPESHOT_EMBER, f), 4.0, true)
+	if player.breach_flash > 0.0:
+		var f := player.breach_flash
+		draw_arc(centre, 26.0 + (1.0 - f) * 34.0, 0.0, TAU, 48, Color(UiTheme.EMBER, f * 0.9), 3.0 + f * 3.0, true)
 	var pulse := 0.6 + sin(Time.get_ticks_msec() * 0.012) * 0.4
 	var y := 34.0
 	var rows := 0
@@ -1139,7 +1340,7 @@ func _draw_controls() -> void:
 		var b: Dictionary = _buttons[id]
 		var pos: Vector2 = b["pos"]
 		var r: float = b["r"]
-		var held := _fingers.values().has(id) or (id == "art" and player.aiming_art)
+		var held := _fingers.values().has(id) or _fingers.values().has("tap:" + id) or (id == "art" and player.aiming_art)
 		var rect := Rect2(pos - Vector2.ONE * r, Vector2.ONE * r * 2.0)
 		var tint := Color(1, 1, 1, 1)
 		match id:

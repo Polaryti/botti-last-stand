@@ -2624,6 +2624,10 @@ func test_version_11() -> void:
 	ok(Net.host_game() == OK, "a game starts")
 	m.show_lobby()
 	await frames(2)
+	var flows: Array = m.ui_layer.find_children("*", "HFlowContainer", true, false)
+	var places := flows.filter(func(f: HFlowContainer) -> bool: return f.get_children().any(func(b: Node) -> bool: return b is Button and (b as Button).text == "Selvaria"))
+	ok(places.size() == 1 and (places[0] as Control).get_global_rect().end.x <= m.get_viewport().get_visible_rect().size.x + 1.0,
+		"the room's places wrap onto more lines and stay on the screen")
 	var left_at := Time.get_ticks_msec()
 	m._leave_lobby()
 	ok(Time.get_ticks_msec() - left_at < 300, "Leave is immediate (%d ms)" % (Time.get_ticks_msec() - left_at))
@@ -3488,7 +3492,7 @@ func test_flow() -> void:
 	m = load("res://scripts/main.gd").new()
 	add_child(m)
 	await frames(3)
-	ok(m.world != null and m.world.mode == Game.Mode.MENU and m.world.map_id == "fontanova", "the title screen shows Fontanova")
+	ok(m.world != null and m.world.mode == Game.Mode.MENU and m.world.map_id == "selvaria", "the title screen shows Selvaria, the newest island")
 	ok((m.panel.find_child("UpdateTitle", true, false) as Label).text == "Archipelagos of the Forgotten Gods", "the main title names the Archipelagos of the Forgotten Gods")
 	ok(m.world.player == null and m.world.zombies.is_empty() and not m.world.director.running, "the title backdrop has no active match")
 	await m.start_game(Game.Mode.SANDBOX)
@@ -4163,6 +4167,57 @@ func test_items() -> void:
 	ok(pl.arrows == 12, "arrows pickup adds 12")
 
 
+	# Pickup eligibility follows the current profession, even if a different weapon is equipped.
+	pl.setup_class("heavy")
+	var fire_potion := w.spawn_pickup_at(pl.global_position, Pickup.Kind.POWER, "fire_arrows")
+	var arrows := w.spawn_pickup_at(pl.global_position, Pickup.Kind.ARROWS, "arrows")
+	w._scan_pickups_for(pl)
+	ok(w.pickups.has(fire_potion) and w.pickups.has(arrows), "a melee-only player leaves arrow powers and ammo for teammates")
+	pl.setup_class("monk")
+	pl.spec_id = "bo_master"
+	pl.flags["bo_master"] = true
+	w._scan_pickups_for(pl)
+	ok(w.pickups.has(fire_potion) and w.pickups.has(arrows), "Bo Master cannot take a ranged potion or arrow bundle")
+	pl.flags.erase("bo_master")
+	pl.setup_class("commander")
+	pl.spec_id = "warlock"
+	ok(not pl.can_use_power("bounce_arrows"), "Warlock cannot use Bouncing Arrows")
+	pl.spec_id = "gunner"
+	w._scan_pickups_for(pl)
+	ok(pl.has_power("fire_arrows") and not w.pickups.has(fire_potion) and w.pickups.has(arrows), "Gunner takes the shot potion and leaves arrow ammo")
+	pl.setup_class("chivalry")
+	pl.spec_id = "horse_archer"
+	pl.flags["ranged_ok"] = true
+	w._scan_pickups_for(pl)
+	ok(pl.arrows == Pickup.ARROW_BUNDLE and not w.pickups.has(arrows), "Horse Archer can refill arrows after unlocking ranged weapons")
+	pl.flags.erase("ranged_ok")
+	pl.powers.clear()
+	pl.setup_class("heavy")
+	pl.spec_id = ""
+	var origin := pl.global_position
+	var food := w.spawn_pickup_at(origin + Vector3(3, 0, 0), Pickup.Kind.FOOD, "bread")
+	var potion := w.spawn_pickup_at(origin + Vector3(4, 0, 0), Pickup.Kind.POWER, "bounce_arrows")
+	var supplies := w.spawn_pickup_at(origin + Vector3(5, 0, 0), Pickup.Kind.ARROWS, "arrows")
+	var usable := w.spawn_pickup_at(origin + Vector3(6, 0, 0), Pickup.Kind.POWER, "speed")
+	w.imp_steal(pl)
+	ok(not food.in_delivery() and not potion.in_delivery() and not supplies.in_delivery() and usable.in_delivery(), "the imp skips nearer unusable pickups and picks the speed potion")
+	await seconds(0.9)
+	ok(pl.has_power("speed") and not is_instance_valid(usable), "the imp's delivery uses normal collection")
+	pl.hp = pl.max_hp() - 10.0
+	var food_start := food.global_position
+	w.imp_steal(pl)
+	ok(food.in_delivery(), "an injured player can ask the imp to bring food")
+	pl.hp = pl.max_hp()
+	await seconds(0.9)
+	ok(is_instance_valid(food) and not food.in_delivery() and food.global_position == food_start, "an imp leaves food in place if its owner heals during delivery")
+	clear_pickups()
+
+	pl.spec_id = ""
+	for cls: String in ["ranger", "bandit", "plague_doctor", "infantry"]:
+		pl.setup_class(cls)
+		ok(w.director._extra_arrow_bundles() == (0 if cls == "infantry" else 2), "%s gets the intended arrow supply" % cls)
+
+
 func test_powers() -> void:
 	place(OPEN)
 	clear_pickups()
@@ -4504,7 +4559,7 @@ func test_trees() -> void:
 		var tree := AbilityData.tree(id)
 		ok((tree["core"] as Array).size() == Player.CORE_STEPS, "%s has its shared tiers" % id)
 		# Three professions each; the Ascendant’s grow with the gods of the Archipelagos.
-		var professions := 3
+		var professions := 4 if id == "ascendant" else 3
 		ok((tree["specs"] as Array).size() == professions, "%s has %d specializations" % [id, professions])
 		var ids := {}
 		var icons := {}
@@ -4601,6 +4656,7 @@ func test_trees() -> void:
 	var had_specs: Dictionary = Game.earned_specs.duplicate()
 	Game.earned_specs["adorer"] = true
 	Game.earned_specs["adorer_pelagros"] = true
+	Game.earned_specs["adorer_venadora"] = true
 	for id: String in ClassDefs.ALL:
 		for spec_i in (AbilityData.tree(id)["specs"] as Array).size():
 			for pick in 2:

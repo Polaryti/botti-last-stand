@@ -51,6 +51,7 @@ const LEVEL_UP_GUARD := 3.0 # seconds nothing can hurt you after gaining a level
 const PVP_STATUS := 0.6 # a freeze or a stun lasts this much as long on a player
 const CONTROL_RECOVERY := 1.5
 const WADE_SPEED := 0.7
+const WADE_DEPTH := 0.1 # how far under a pool's or stream's water your feet must be to wade
 const RAIN_REACH := 30.0
 const RAIN_RADIUS := 5.0
 const RAIN_ARROWS := 8
@@ -132,7 +133,8 @@ const BASE_MODS := {"melee_damage": 1.0, "melee_rate": 1.0, "melee_reach": 0.0, 
 	"harpoon_back": 0.0, "mark_time": 0.0, "great_damage": 0.0,
 	"trident_reach": 0.0, "trident_hits": 0.0, "trident_tide": 0.0, "shell_hp": 0.0, "spear_range": 0.0, "chains": 0.0, "serpent_time": 0.0,
 	"cross_reach": 0.0, "ferry_cast_reach": 0.0, "cross_width": 0.0, "cross_damage": 0.0, "debt_time": 0.0, "obols": 0.0, "obol_heal": 0.0, "souls": 0.0, "soul_damage": 0.0,
-	"divine_bane": 0.0, "deicide_reach": 0.0, "changed_time": 0.0, "field_reach": 0.0, "feast_radius": 0.0, "feast_heal": 0.0, "feast_damage": 0.0}
+	"divine_bane": 0.0, "deicide_reach": 0.0, "changed_time": 0.0, "field_reach": 0.0, "feast_radius": 0.0, "feast_heal": 0.0, "feast_damage": 0.0,
+	"horn_reach": 0.0, "pack_speed": 0.0, "pack_time": 0.0}
 var mods := BASE_MODS.duplicate()
 var flags := {}
 var spec_id := ""
@@ -142,6 +144,25 @@ var _triggers := {} # event -> list of effect dictionaries with runtime counters
 ## runs out nothing can make you invisible again (an invisibility still running can be lengthened).
 const INVIS_LOCKOUT := 3.0
 var invis_lockout := 0.0
+# Selvaria's hunt (SelvaHunt), set by it each tick: hidden in a thicket, sheltered in the lit lodge, the
+# hunt's quarry; and how long attacking keeps you out of cover.
+var hidden_left := 0.0
+var sanctuary_left := 0.0
+var quarry_left := 0.0
+var cover_broken_left := 0.0
+# Hung by an ankle from a Springbough's noose (SelvaMind): until cut down, freed or struggled loose.
+var hoisted_left := 0.0
+var _hoist_at := Vector3.ZERO
+var spore_left := 0.0 # coated in a Glowcap's spores: glowing, and lit for it (is_lit)
+var hunted_left := 0.0 # Venadora's Horn Call: the hunt sees you (is_lit), no thicket hides you
+# A Bloodtick on your back (SelvaWildMind): it drinks (SelvaWildMind.DRAIN a second) and the dead smell
+# you out (is_lit), until a friend's blow or the lit lodge's fire gets it off. Its body's net id, or 0.
+var pack_left := 0.0 # in Venadora's Pack (AscendantKit.horn): quicker, and your blows Harry
+var _pack_speed := 0.0
+var tick_on := 0
+var ticked_left := 0.0 # (1 while one is on you: the status bar's flag)
+var _tick_sip := 0.0
+var _spore_light: OmniLight3D
 var charge_left := 0.0 # Lance Charge under way (UpgradeKit)
 var charge_dir := Vector3.FORWARD
 var charge_hit := {}
@@ -203,7 +224,7 @@ var spin_hits := 0
 var ward_hp := 0.0 # Shield Wall: harm still to be stopped
 var ward_left := 0.0
 var bombs_thrown := 0 # for the Great Keg
-var musket_shots := 0 # for Grapeshot
+var musket_shots := 0 # for Breach Round
 # The Class Upgrades of the Adept, the Cartographer and the Bandit (CrownUpgrades)
 var encore_count := 0 # stance changes, for the Encore
 var open_door_cd := 0.0
@@ -217,7 +238,7 @@ var fans_thrown := 0 # for the Toll
 var toll_fan := false # the fan just thrown was the Toll
 var _mended_by := {} # friend's net id -> healing their fields gave since the last report
 var _mended_wait := 0.0
-var grapeshot_flash := 0.0 # 1 when Grapeshot has just gone off, fading: the HUD's burst round the crosshair
+var breach_flash := 0.0 # The brief HUD flash after firing a Breach Round.
 var hunt_left := 0.0 # Wild Hunt under way
 var hunt_timer := 0.0
 var _rift_scarred: Array = [] # Torn Rifts: those this Rift Jump went through
@@ -288,6 +309,7 @@ var fog_flash := 0.0
 var passenger := 0 # who is riding behind you
 var ride_behind := 0 # whose horse you are on
 var wood := 0
+var trophies := 0 # Selvaria: Thrall trophies carried to the Trophy Hall's gate (SelvaHall)
 var hurt_from := Vector3.ZERO
 var hurt_dir_time := 0.0
 var level_flash := 0.0
@@ -564,7 +586,7 @@ func status_effects() -> Array[Dictionary]:
 	for entry: Dictionary in StatusCatalog.TIMED:
 		var field: String = entry["field"]
 		var remaining := float(get(field))
-		if remaining <= 0.0 or remaining >= 900.0:
+		if remaining <= 0.0 or remaining >= 900.0 or entry.get("chip", false):
 			continue
 		var state := StatusCatalog.STUNNED if field == "frozen_left" and not is_iced else entry
 		if field == "riding_left" and ride_behind != 0:
@@ -602,6 +624,10 @@ func status_effects() -> Array[Dictionary]:
 		var fall := (found as SurveyNet).next_fall() if found != null and is_instance_valid(found) else -1.0
 		if fall >= 0.0:
 			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1})
+	if world and BoarSpear.braced(self):
+		out.append({"icon": "boar_spear+shield", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
+	if trophies > 0:
+		out.append({"icon": "thrall_trophy", "color": Color(0.95, 0.75, 0.45), "left": -1.0, "stacks": trophies})
 	if world and not is_bot() and world.best_cover(global_position) != null:
 		out.append({"icon": "shield_rect+heart", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
 	return out
@@ -626,7 +652,7 @@ func readiness() -> Array[Dictionary]:
 			"need": 0, "have": 0, "primed": ready, "active": active})
 	# Counted to: the Nth use is the special one.
 	if wid == "musket" and has_item("grapeshot"):
-		every.call("grapeshot", _item_look("grapeshot", UiTheme.EMBER), "fire", PathUpgrades.GRAPESHOT_EVERY, musket_shots % PathUpgrades.GRAPESHOT_EVERY)
+		every.call("grapeshot", _item_look("grapeshot", UiTheme.EMBER), "fire", PathUpgrades.BREACH_EVERY, musket_shots % PathUpgrades.BREACH_EVERY)
 	if kind == WeaponDefs.Kind.RANGED and has_flag("overdraw"):
 		every.call("overdraw", _ability_look("overdraw"), "fire", AbilityNumbers.OVERDRAW_EVERY, _shot_count % AbilityNumbers.OVERDRAW_EVERY)
 	if kind == WeaponDefs.Kind.SPELL and has_flag("meteor"):
@@ -881,6 +907,20 @@ func can_use(id: String) -> bool:
 	return true
 
 
+func can_use_arrows() -> bool:
+	for id: String in WeaponDefs.ALL:
+		if WeaponDefs.uses_arrows(WeaponDefs.ALL[id]) and can_use(id):
+			return true
+	return false
+
+
+func can_use_power(id: String) -> bool:
+	var power: Dictionary = PowerDefs.ALL[id]
+	if str(power.get("spec", spec_id)) != spec_id:
+		return false
+	return not power.get("arrow_effect", false) or can_use("musket") or can_use_arrows()
+
+
 ## throws: for a weapon with its own ammunition, how many it brings; -1 for a fresh one's share.
 func give_weapon(id: String, throws := -1) -> void:
 	if WeaponDefs.own_ammo(id) > 0:
@@ -1121,14 +1161,19 @@ func _equip() -> void:
 	_refresh_light()
 
 
+## Under Selvaria's darkest trees your own glow reaches further, as eyes get used to the dark (SelvaNight,
+## 0 to 1). Only drawn: it changes nothing about who sees you.
+var night_eyes := 0.0
+
+
 ## The glow you carry: a burning weapon or a Wayfinder's Lantern throws it further.
 func _refresh_light() -> void:
 	if _light == null:
 		return
 	var burning: bool = weapon_def().get("burns", false)
 	var lantern := has_power("lantern")
-	_light.light_energy = lerpf(1.7 if burning else 1.5 if lantern else 0.9, 0.15, _dawn_bright)
-	_light.omni_range = 16.0 if burning else 18.0 if lantern else 11.0
+	_light.light_energy = lerpf(1.7 if burning else 1.5 if lantern else 0.9, 0.15, _dawn_bright) * (1.0 + SelvaNight.EYES_LIGHT * night_eyes)
+	_light.omni_range = (16.0 if burning else 18.0 if lantern else 11.0) * (1.0 + SelvaNight.EYES_REACH * night_eyes)
 
 
 func toggle_zoom() -> void:
@@ -1338,7 +1383,28 @@ func _tick_sea(delta: float) -> void:
 
 ## Caught in a Press Gang's net: you can fight and turn, but not move, for as long as it says.
 func _hard_control_blocked() -> bool:
-	return dead or guard_left > 0.0 or frozen_left > 0.0 or rooted_left > 0.0 or _drag_left > 0.0 or _status_immune > 0.0
+	return dead or guard_left > 0.0 or frozen_left > 0.0 or rooted_left > 0.0 or _drag_left > 0.0 or _status_immune > 0.0 or hoisted_left > 0.0
+
+
+## Snared by a Springbough: hung by an ankle at `at` for `seconds` (the time it takes to struggle loose
+## alone), able to look and fight but not to walk. An ally's blow on the snare cuts you down (unhoist).
+func hoist(at: Vector3, seconds: float) -> void:
+	if _hard_control_blocked() or is_riding() or TidecallerKit.steady(self):
+		return
+	hoisted_left = seconds
+	_hoist_at = at
+	velocity = Vector3.ZERO
+	say("Snared!")
+
+
+## Cut down, or the snare that held you is gone: you drop to the ground.
+func unhoist(why := "Cut down!") -> void:
+	if hoisted_left <= 0.0:
+		return
+	hoisted_left = 0.0
+	_status_immune = CONTROL_RECOVERY
+	velocity = Vector3(0, -1.0, 0)
+	say(why)
 
 
 func root_by_creature(seconds: float) -> void:
@@ -1646,7 +1712,7 @@ func royal_jelly() -> void:
 	unbroken_cd = 0.0
 	for stat: String in ["melee_rate", "spell_rate"]:
 		_buffs["royal_jelly_" + stat] = {"stat": stat, "val": PowerDefs.JELLY_RATE, "left": PowerDefs.JELLY_TIME, "stacks": 1}
-	say("Royal Jelly: heal, refill mana and attack faster for %d s" % int(PowerDefs.JELLY_TIME))
+	say("Royal Jelly\n" + PowerDefs.food_description("royal_jelly"))
 	sfx("level", -2.0)
 
 
@@ -1717,6 +1783,14 @@ func respawn(at: Vector3) -> void:
 	frozen_left = 0.0
 	slowed_left = 0.0
 	rooted_left = 0.0
+	hoisted_left = 0.0
+	spore_left = 0.0
+	hunted_left = 0.0
+	tick_on = 0
+	ticked_left = 0.0
+	pack_left = 0.0
+	if _spore_light:
+		_spore_light.visible = false
 	_drag_left = 0.0
 	slam_on_arrival = false
 	_lure_left = 0.0
@@ -1748,14 +1822,69 @@ func is_unseen() -> bool:
 	return invis_left > 0.0 or spirit_left > 0.0 or in_mist
 
 
-## Firelight shows you to everything out in the dark, and so does a torch in your hand.
+## Firelight shows you to everything out in the dark, and so does a torch in your hand. On Selvaria a
+## thicket hides you, and the hunt's quarry is seen from further (SelvaHunt.sight_for).
 func sight_factor() -> float:
-	return maxf(0.15, m("sight")) * (WorldLight.SEEN_IN_LIGHT if is_lit() else 1.0)
+	var f := maxf(0.15, m("sight")) * (WorldLight.SEEN_IN_LIGHT if is_lit() else 1.0)
+	if world and world.selva_hunt:
+		f *= world.selva_hunt.sight_for(self)
+	return f
 
 
-## Burning counts: you are your own torch.
+## Burning counts: you are your own torch. So do a Glowcap's spores.
 func is_lit() -> bool:
-	return _lit or burn_time > 0.0
+	return _lit or burn_time > 0.0 or spore_left > 0.0 or hunted_left > 0.0 or tick_on != 0
+
+
+## Venadora's Horn has made you one of the Pack for `seconds`, this much quicker.
+func join_pack(seconds: float, speed: float) -> void:
+	pack_left = maxf(pack_left, seconds)
+	_pack_speed = speed
+	if bot_peer == 0 and world.player == self:
+		say("You run with the Pack!")
+
+
+## A Bloodtick has dropped onto you (its body's net id), or let go (0). Each phone keeps its own player's.
+func latch_tick(id: int) -> void:
+	if id != 0 and tick_on == 0:
+		say("Bloodtick on your back!\nA friend's hit or the lit lodge removes it")
+	tick_on = id
+	ticked_left = 1.0 if id != 0 else 0.0
+	_tick_sip = 0.0
+
+
+## While a Bloodtick is on you, it drinks; once its body is gone (killed, burned off), so is it.
+func _tick_drinks(delta: float) -> void:
+	var tick := world.zombie_by_id(tick_on)
+	if tick == null or not tick.is_alive() or tick.type_id != "bloodtick":
+		latch_tick(0)
+		return
+	_tick_sip += delta
+	if _tick_sip >= 1.0:
+		_tick_sip -= 1.0
+		hurt(SelvaWildMind.DRAIN, tick.position, tick)
+
+
+## Venadora's Horn Call blown (VenaMind): the hunt sees you for `seconds`, wherever you are.
+func hunted_by_horn(seconds: float) -> void:
+	hunted_left = maxf(hunted_left, seconds)
+	say("The hunt sees you!")
+
+
+## Coated in a Glowcap's spores (MistSeal.Style.SPORE): you glow green for `seconds`, so no thicket hides
+## you and the dead see you from further away. Each phone coats its own player.
+func spore_coat(seconds: float) -> void:
+	if spore_left <= 0.0:
+		say("Glowing with spores!")
+	spore_left = maxf(spore_left, seconds)
+	if _spore_light == null:
+		_spore_light = OmniLight3D.new()
+		_spore_light.light_color = Color(0.55, 1.0, 0.72)
+		_spore_light.omni_range = 6.0
+		_spore_light.shadow_enabled = false
+		_spore_light.position = Vector3.UP * 1.0
+		add_child(_spore_light)
+	_spore_light.visible = true
 
 
 func look_direction() -> Vector3:
@@ -1798,6 +1927,21 @@ func _kill() -> void:
 		powers.erase(PowerDefs.EYE)
 		if bot_peer == 0 and world.director:
 			world.director.local_banner("The Oracle's Eye goes dark. Its sight is lost", 3.0)
+	if trophies > 0:
+		# What you carried for the Trophy Hall lies where you fell, for someone else to carry on (while
+		# the Hall still wants trophies).
+		if world.selva_hall and not world.selva_hall.open:
+			for k in trophies:
+				world.spawn_pickup_at(global_position + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.7, Pickup.Kind.TROPHY, "trophy")
+		trophies = 0
+	if has_power(PowerDefs.MANTLE):
+		powers.erase(PowerDefs.MANTLE)
+		if bot_peer == 0 and world.director:
+			world.director.local_banner("The Mantle of Leaves falls to dust", 3.0)
+	if has_power(PowerDefs.HART):
+		powers.erase(PowerDefs.HART)
+		if bot_peer == 0 and world.director:
+			world.director.local_banner("The Heart of the White Hart stops. Its strength is gone", 3.0)
 	world.on_player_died(self)
 
 
@@ -2299,6 +2443,8 @@ func modify_damage(z: Zombie, base: float) -> float:
 		dmg *= 1.0 + m("backstab")
 		fire("backstab", {"z": z})
 		say("✦ Backstab")
+	if world.selva_hunt:
+		dmg = SelvaStealth.ambush(self, z, dmg) # (DEC-027: any blow on an unaware enemy)
 	if has_flag("pack_tactics") and world.ally_near(z.position, AbilityNumbers.PACK_REACH):
 		dmg *= AbilityNumbers.PACK_TACTICS
 	if class_id == "harpooner":
@@ -2503,17 +2649,21 @@ func _trample(horiz: float) -> void:
 
 # --- Powers ------------------------------------------------------------------
 
+func power_duration(id: String) -> float:
+	var d: Dictionary = PowerDefs.ALL[id]
+	if d.get("relic", false):
+		return d["time"]
+	var time: float = d["time"] * (m("familiar_time") if d["familiar"] else m("potion_time"))
+	return time + m("lantern_time") if id == "lantern" else time
+
+
 func activate_power(id: String, forced_time := 0.0) -> void:
 	var d: Dictionary = PowerDefs.ALL[id]
-	var time: float = d["time"]
-	time *= m("familiar_time") if d["familiar"] else m("potion_time")
+	var time := power_duration(id)
 	if d.get("relic", false):
-		time = d["time"] # worn until you fall
 		if bot_peer == 0 and world.director:
 			world.director.local_banner(PowerDefs.relic_banner(id), 3.5)
 		sfx("crown_take", 0.0)
-	if id == "lantern":
-		time += m("lantern_time")
 	if forced_time > 0.0:
 		time = forced_time
 	powers[id] = maxf(time, float(powers.get(id, 0.0)))
@@ -2564,7 +2714,7 @@ func activate_power(id: String, forced_time := 0.0) -> void:
 		if id == "mystery_flask":
 			_open_flask(time)
 			return
-	say(str(d["name"]) + "!")
+	say("%s\n%s" % [PowerDefs.title(id), PowerDefs.effect_description(id, time)])
 
 
 ## The Raven familiar's size in view: its wings spread about 14 cm, like the other familiars beside it.
@@ -2581,6 +2731,8 @@ func _arrange_familiars() -> void:
 func _tick_powers(delta: float) -> void:
 	if has_power(PowerDefs.CROWN) and not dead:
 		hp = minf(max_hp(), hp + PowerDefs.CROWN_REGEN * delta)
+	if has_power(PowerDefs.HART) and not dead:
+		hp = minf(max_hp(), hp + PowerDefs.HART_REGEN * delta)
 	for id: String in powers.keys():
 		powers[id] = float(powers[id]) - delta
 		if float(powers[id]) <= 0.0:
@@ -2687,7 +2839,7 @@ func _open_flask(time: float) -> void:
 		powers.erase("mystery_flask")
 		poison_by_creature(PowerDefs.FLASK_POISON)
 		sfx("flask_sour", -1.0)
-		say("The flask has turned!")
+		say("Sour Flask\nPoisons you for %s s." % PowerDefs.FLASK_POISON)
 		return
 	var gift: Dictionary = PowerDefs.FLASK_GIFTS.pick_random()
 	take_flask_gift(gift, time)
@@ -2700,7 +2852,7 @@ func take_flask_gift(gift: Dictionary, time: float) -> void:
 	for stat: String in gift["buffs"]:
 		_buffs["flask_" + stat] = {"stat": stat, "val": float(gift["buffs"][stat]), "left": time, "stacks": 1}
 	sfx("flask_drink", -1.0)
-	say("Flask of %s!" % gift["name"])
+	say("Flask of %s\n%s for %s s." % [gift["name"], gift["effect"], time])
 
 
 ## The Stone Sprite: a ward of stones circles you until something hits you; then it rises again
@@ -4335,6 +4487,14 @@ func _physics_step(delta: float) -> void:
 		return
 	slowed_left = maxf(0.0, slowed_left - delta)
 	_status_immune = maxf(0.0, _status_immune - delta)
+	hunted_left = maxf(0.0, hunted_left - delta)
+	pack_left = maxf(0.0, pack_left - delta)
+	if tick_on != 0:
+		_tick_drinks(delta)
+	if spore_left > 0.0:
+		spore_left = maxf(0.0, spore_left - delta)
+		_spore_light.light_energy = (1.3 + 0.25 * sin(world.now * 3.0)) * minf(1.0, spore_left)
+		_spore_light.visible = spore_left > 0.0
 	if rooted_left > 0.0:
 		rooted_left = maxf(0.0, rooted_left - delta)
 		if rooted_left == 0.0:
@@ -4357,6 +4517,16 @@ func _physics_step(delta: float) -> void:
 			velocity.y = velocity.y - GRAVITY * delta if not is_on_floor() else 0.0
 			move_and_slide()
 			return
+	if hoisted_left > 0.0:
+		# Hanging from the noose: swaying a little, looking and fighting, going nowhere.
+		global_position = _hoist_at + Vector3(sin(world.now * 1.7) * 0.16, 0.0, cos(world.now * 1.3) * 0.1)
+		velocity = Vector3.ZERO
+		input_jump = false
+		if hoisted_left <= delta:
+			unhoist("You struggle free!")
+		else:
+			hoisted_left -= delta
+		return
 	if frozen_left > 0.0:
 		frozen_left -= delta
 		if frozen_left <= 0.0:
@@ -4393,7 +4563,7 @@ func _physics_step(delta: float) -> void:
 	var dir := global_basis * Vector3(input_move.x, 0, input_move.y)
 	if _cast_kind == "sharpshooter":
 		dir = Vector3.ZERO
-	var speed := WALK_SPEED * m("speed") * float(weapon_def().get("burden", 1.0)) * (1.4 if has_power("speed") else 1.0) * (CartographerKit.LANTERN_SPEED if has_power("lantern") else 1.0) * (0.5 if zoomed else 1.0) * (RAGE_SPEED if rage_left > 0.0 else 1.0)
+	var speed := WALK_SPEED * m("speed") * float(weapon_def().get("burden", 1.0)) * (1.4 if has_power("speed") else 1.0) * (PowerDefs.HART_SPEED if has_power(PowerDefs.HART) else 1.0) * (1.0 + _pack_speed if pack_left > 0.0 else 1.0) * (CartographerKit.LANTERN_SPEED if has_power("lantern") else 1.0) * (0.5 if zoomed else 1.0) * (RAGE_SPEED if rage_left > 0.0 else 1.0)
 	if is_riding():
 		speed = WALK_SPEED * (CHARIOT_SPEED if mount_kind() == "chariot" else HORSE_SPEED) * m("horse_speed")
 	elif input_move.y > 0.0:
@@ -4408,7 +4578,7 @@ func _physics_step(delta: float) -> void:
 	if bleed_left > 0.0:
 		speed *= BLEED_SPEED
 	# In the river, not over it on a bridge.
-	var wading := world.terrain.in_water(global_position.x, global_position.z) and global_position.y < Terrain.WATER_Y + 0.6
+	var wading := is_wading()
 	if wading and not has_flag("sea_legs"):
 		speed *= WADE_SPEED
 	if world.tide and not has_flag("sea_legs"):
@@ -4433,9 +4603,12 @@ func _physics_step(delta: float) -> void:
 	move_and_slide()
 	if world.portals:
 		_tick_islands(delta)
-	if wading and global_position.y < Terrain.WATER_Y + 0.6:
+	if wading and global_position.y < Terrain.WATER_Y + 0.6 and world.terrain.in_water(global_position.x, global_position.z):
 		var flow := world.terrain.river_flow(global_position.x, global_position.z)
 		move_and_collide(Vector3(flow.x, 0, flow.y) * Terrain.CURRENT * delta)
+	elif wading:
+		var along := world.terrain.water_flow(global_position.x, global_position.z) # a stream's current
+		move_and_collide(Vector3(along.x, 0, along.y) * Terrain.STREAM_CURRENT * delta)
 	if _lure_left > 0.0:
 		# A Siren's song, drawing you in over the ground whatever way you walk.
 		_lure_left -= delta
@@ -4462,6 +4635,14 @@ func _physics_step(delta: float) -> void:
 ## would not, so there it is short.
 const SNAP_FULL := 0.55
 const SNAP_LEVEL := 0.06
+## In water over its feet: the Village's river, or a pool or stream (Terrain.water_top).
+func is_wading() -> bool:
+	var at := global_position
+	if world.terrain.in_water(at.x, at.z) and at.y < Terrain.WATER_Y + 0.6:
+		return true
+	return at.y < world.terrain.water_top(at.x, at.z) - WADE_DEPTH
+
+
 func _snap_reach() -> float:
 	var t := world.terrain
 	var here := global_position
@@ -4579,7 +4760,10 @@ func _footsteps(delta: float) -> void:
 	if _step_timer <= 0.0:
 		_step_timer = 2.3
 		if not is_riding():
-			sfx("step", -15.0, 1.0, 0.1)
+			if is_wading():
+				sfx("wade", -11.0, 1.0, 0.1)
+			else:
+				sfx("step", -15.0, 1.0, 0.1)
 	_noise_timer -= delta
 	if _noise_timer <= 0.0:
 		_noise_timer = 0.5
@@ -4598,7 +4782,7 @@ func _process_step(delta: float) -> void:
 	heal_flash = maxf(0.0, heal_flash - delta * 2.2)
 	hurt_dir_time = maxf(0.0, hurt_dir_time - delta * 1.4)
 	level_flash = maxf(0.0, level_flash - delta * 1.2)
-	grapeshot_flash = maxf(0.0, grapeshot_flash - delta * 2.0)
+	breach_flash = maxf(0.0, breach_flash - delta * 2.0)
 	_report_mending(delta)
 	_tick_primed_glow(delta)
 	hit_marker = maxf(0.0, hit_marker - delta * 4.0)
@@ -4834,12 +5018,14 @@ func _fire_arrow(d: Dictionary) -> void:
 	if has_flag("killing_shot") and _kill_shot_cd <= 0.0:
 		_kill_shot_cd = AbilityNumbers.KILLING_SHOT_EVERY
 		dmg = AbilityNumbers.KILLING_SHOT_DAMAGE # the HUD showed it armed before the shot
-	if weapon_id() == "musket" and PathUpgrades.grapeshot(self, start, dir, d):
-		_kick = 1.0
-		sfx("blast", -5.0, 1.5, 0.05)
-		_noise(6.0)
-		return
-	world.spawn_player_arrow(self, start, dir * speed + Vector3.UP * 0.5, float(d["gravity"]), max_range, float(d["knock"]), dmg)
+	var musket := weapon_id() == "musket"
+	var breach := musket and PathUpgrades.load_breach_round(self)
+	if breach:
+		dmg *= PathUpgrades.BREACH_DAMAGE
+		breach_flash = 1.0
+	var shot := world.spawn_player_arrow(self, start, dir * speed + Vector3.UP * 0.5, float(d["gravity"]), max_range, float(d["knock"]), dmg, true, "musket_ball" if musket else "")
+	if shot and breach:
+		shot.pierce += PathUpgrades.BREACH_PIERCE
 	ProfessionCapstone.mounted_shot(self)
 	if has_flag("twin_shot"):
 		var side := dir.rotated(Vector3.UP, deg_to_rad(4.0))
@@ -4847,6 +5033,10 @@ func _fire_arrow(d: Dictionary) -> void:
 	_kick = 1.0
 	if d.get("silent", false):
 		sfx("bow", -16.0, 1.6)
+		return
+	if breach:
+		sfx("blast", -5.0, 1.5, 0.05)
+		_noise(10.0)
 		return
 	if d.get("gun", false):
 		sfx("flare_shot", -2.0, randf_range(0.96, 1.04))
@@ -5203,6 +5393,8 @@ func _animate_view(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, target_fov, min(1.0, delta * 12.0))
 	_shake = maxf(0.0, _shake - delta * 3.5)
 	camera.rotation.z = sin(Time.get_ticks_msec() * 0.045) * _shake * 0.03
+	if hoisted_left > 0.0:
+		camera.rotation.z += sin(world.now * 1.7) * 0.06 # swinging on the cord
 	if d.is_empty():
 		return
 	var horiz := Vector2(velocity.x, velocity.z).length()
@@ -5301,7 +5493,7 @@ func _pose_shot(d: Dictionary, pos: Vector3, q: Quaternion) -> void:
 		aim = Quaternion(Vector3(0, 0, 1), -loosed * 0.14) * Quaternion(Vector3(1, 0, 0), loosed * 0.1)
 	_vm_root.position = pos
 	_vm_root.basis = Basis(q * aim).scaled(Vector3.ONE * float(d["scale"]))
-	_vm_arrow.visible = weapon_id() in ["bow", "longbow", "crossbow"] and r >= 0.55 and arrows > 0
+	_vm_arrow.visible = weapon_id() in ["bow", "longbow", "crossbow", WeaponDefs.RECURVE] and r >= 0.55 and arrows > 0
 	if _vm_arrow.visible:
 		var nock: Vector3 = d.get("nock", Vector3.ZERO)
 		var slide := 1.0 - smoothstep(0.55, 0.85, r)

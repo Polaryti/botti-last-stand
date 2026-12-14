@@ -15,7 +15,7 @@ const LIMIT := 40 # at once on the field: a god's rain round four of you and its
 const STING_STUN := 0.8 # how long a Lantern Jelly's sting stuns you (ZombieDefs "sting_stun")
 ## How hard a closing circle hits a stronghold's portal it lands on, for each point it does to a player.
 const PORTAL_SHARE := 1.5
-enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP } # new ones go at the end
+enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP, DRIVE, HOIST, LASH, SPORE, SPEAR, SPEAR_PATH, BOLAS, HORN, VOLLEY, CHARGE, SNARE, POUNCE, TUSK, NIP, LUNGE } # new ones go at the end
 const FROST_FREEZE := 0.6
 const FROST_SLOW := 2.0
 const LOOKS := {
@@ -32,6 +32,23 @@ const LOOKS := {
 	Style.NET: [Color(0.85, 0.74, 0.5), Color(0.62, 0.5, 0.32)],
 	Style.WAVE: [Color(0.35, 0.8, 0.85), Color(0.75, 0.98, 1.0)],
 	Style.KRAKEN_SWEEP: [Color("64d1ae"), Color("c2ffdf")],
+	Style.DRIVE: [Color(0.86, 0.66, 0.34), Color(0.62, 0.24, 0.14)], # wicker and the hunt's ochre
+	Style.HOIST: [Color(0.9, 0.86, 0.7), Color(0.55, 0.42, 0.24)], # pale cord, green wood
+	Style.LASH: [Color(0.62, 0.8, 0.38), Color(0.36, 0.5, 0.2)],
+	Style.SPORE: [Color(0.55, 1.0, 0.74), Color(0.85, 1.0, 0.9)], # a Glowcap's spores, glowing
+	# The Master of the Horn's: the boar spear's line, the bolas, the horn's blast (SelvaMind).
+	Style.SPEAR: [Color(0.95, 0.62, 0.3), Color(0.7, 0.2, 0.12)],
+	Style.SPEAR_PATH: [Color(0.95, 0.62, 0.3), Color(0.7, 0.2, 0.12)],
+	Style.BOLAS: [Color(0.86, 0.74, 0.5), Color(0.55, 0.4, 0.24)],
+	Style.HORN: [Color(1.0, 0.86, 0.5), Color(0.85, 0.55, 0.2)],
+	# Venadora's: her arrows, her charge's line, her snare of roots, her pounce (VenaMind).
+	Style.VOLLEY: [Color(0.8, 1.0, 0.6), Color(0.35, 0.7, 0.3)],
+	Style.CHARGE: [Color(0.95, 0.9, 0.7), Color(0.75, 0.55, 0.3)],
+	Style.SNARE: [Color(0.62, 0.85, 0.35), Color(0.4, 0.3, 0.18)],
+	Style.POUNCE: [Color(0.85, 1.0, 0.65), Color(0.25, 0.55, 0.2)],
+	Style.TUSK: [Color(1.0, 0.82, 0.55), Color(0.6, 0.36, 0.2)],
+	Style.NIP: [Color(1.0, 0.85, 0.6), Color(0.7, 0.45, 0.3)],
+	Style.LUNGE: [Color(0.7, 1.0, 0.5), Color(0.3, 0.45, 0.25)],
 	Style.HOOK: [Color(0.7, 0.72, 0.76), Color(0.95, 0.55, 0.2)],
 	Style.LAMP: [Color(1.0, 0.7, 0.25), Color(1.0, 0.36, 0.08)],
 	Style.SLAM: [Color(0.5, 0.85, 0.75), Color(0.85, 0.4, 0.55)],
@@ -56,16 +73,28 @@ const LOOKS := {
 }
 ## What each sounds like as its circle appears, and as it closes.
 const WARN_SOUNDS := {Style.MIST: "mist_warning", Style.QUAKE: "quake_warning", Style.STORM: "storm_call", Style.FIRE: "fire_warning",
-	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain",
+	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain", Style.DRIVE: "", Style.HOIST: "", Style.LASH: "", Style.SPORE: "", Style.SPEAR: "", Style.SPEAR_PATH: "", Style.BOLAS: "", Style.HORN: "", Style.VOLLEY: "", Style.CHARGE: "", Style.SNARE: "", Style.POUNCE: "", Style.TUSK: "", Style.NIP: "", Style.LUNGE: "",
 	Style.HOOK: "", Style.LAMP: "", Style.SLAM: "", Style.FLASH: "lamp_flare", Style.CROWN: "crown_toll", Style.SALT: "", Style.BRINE_BOLT: "", Style.KNELL: "", Style.INK: "",
 	Style.STINGER: "", Style.BITE: "", Style.WEB: "", Style.KICK: "", Style.DUST: "moth_flutter", Style.ELIXIR: "", Style.BASH: "", Style.SWEEP: "", Style.CHANGE: "transmute_rite", Style.NOVA: "alq_gather", Style.SHARD: ""}
 const STRIKE_SOUNDS := {Style.MIST: "mist_burst", Style.QUAKE: "earth_slam", Style.STORM: "thunder", Style.FIRE: "fire_breath",
-	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam",
+	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam", Style.DRIVE: "beater_drive", Style.HOIST: "springbough_snap", Style.LASH: "springbough_lash", Style.SPORE: "glowcap_burst", Style.SPEAR: "master_spear_hit", Style.SPEAR_PATH: "", Style.BOLAS: "master_bolas_wrap", Style.HORN: "", Style.VOLLEY: "venadora_arrows", Style.CHARGE: "", Style.SNARE: "venadora_roots", Style.POUNCE: "venadora_strike", Style.TUSK: "sow_gore", Style.NIP: "tuskling_nip", Style.LUNGE: "vhound_bite",
 	Style.HOOK: "hook_catch", Style.LAMP: "lamp_smash", Style.SLAM: "kraken_slam", Style.FLASH: "lamp_blaze", Style.CROWN: "crown_fall", Style.SALT: "salt_splash", Style.BRINE_BOLT: "brine_crack", Style.KNELL: "knell_strike", Style.INK: "kraken_ink",
 	Style.STINGER: "bee_sting", Style.BITE: "wasp_bite", Style.WEB: "spider_bite", Style.KICK: "ostrich_kick", Style.DUST: "moth_dust", Style.ELIXIR: "elixir_shatter", Style.BASH: "shield_bash", Style.SWEEP: "spear_sweep", Style.CHANGE: "alq_change", Style.NOVA: "alq_nova", Style.SHARD: "alq_shard", Style.FEAST: "pelagros_crash", Style.PIPS: "pipburst_pop", Style.OVEN: "ovenback_crash", Style.PEPPER: "pepperwing_blast"}
 ## Thrown things (a net, a hook, a lamp) leave the thrower's hand for the last part of the tell.
-const THROWN := [Style.NET, Style.HOOK, Style.LAMP, Style.SALT, Style.INK, Style.ELIXIR, Style.PEPPER]
+const THROWN := [Style.NET, Style.HOOK, Style.LAMP, Style.SALT, Style.INK, Style.ELIXIR, Style.PEPPER, Style.SPEAR, Style.BOLAS, Style.VOLLEY]
+
+
+## How wide a cone a style's seal is, either side of its aim (sweep_yaw), or 0 for a full circle.
+static func sector_of(kind: int) -> float:
+	match kind:
+		Style.KRAKEN_SWEEP: return VaelMind.KRAKEN_SWEEP_HALF_ANGLE
+		Style.HORN: return SelvaMind.HORN_HALF_ANGLE
+	return 0.0
 const THROW_FLIGHT := 0.55
+## Rings laid along a line that land one after another as something goes by (a spear, a charge): each
+## of them hits whoever it catches only once, however many of its rings they are carried through.
+const LINE_STYLES := [Style.SPEAR_PATH, Style.CHARGE, Style.TUSK]
+const LINE_ONCE := 2.0
 ## What each of the drowned court's circles does to you (VaelMind has the numbers).
 const NET_HOLD := VaelMind.NET_HOLD
 const WAVE_SLOW := VaelMind.WAVE_SLOW
@@ -200,9 +229,9 @@ func _build() -> void:
 	_material.render_priority = 4
 	_material.shader = preload("res://assets/shaders/mist_seal.gdshader")
 	_material.set_shader_parameter("eye", inner / radius)
-	if style == Style.KRAKEN_SWEEP:
+	if sector_of(style) > 0.0:
 		_material.set_shader_parameter("direction", Vector2(sin(sweep_yaw), cos(sweep_yaw)))
-		_material.set_shader_parameter("sector_cos", cos(VaelMind.KRAKEN_SWEEP_HALF_ANGLE))
+		_material.set_shader_parameter("sector_cos", cos(sector_of(style)))
 	_material.set_shader_parameter("col_a", LOOKS[style][0])
 	_material.set_shader_parameter("col_b", LOOKS[style][1])
 	var mesh_node := MeshInstance3D.new()
@@ -215,6 +244,8 @@ func _build() -> void:
 func _throw() -> void:
 	var source := world.zombie_by_id(source_id)
 	_from = source.centre() + Vector3.UP * (1.2 if style == Style.BOULDER else 0.6) if source and source.active else position + Vector3(0, 14.0, 0)
+	if style == Style.VOLLEY:
+		_from = position + Vector3(randf_range(-2.0, 2.0), 18.0, randf_range(-2.0, 2.0)) # (arrows come down out of the sky)
 	if _boulder_mesh == null:
 		var l := LowPoly.new()
 		l.prism(Vector3(0, -0.55, 0), Vector3(0, 0.55, 0), 0.6, 0.48, 6, Color(0.46, 0.43, 0.4))
@@ -251,6 +282,23 @@ static func thrown_mesh(kind: int) -> Mesh:
 		return _thrown_meshes[kind]
 	var l := LowPoly.new()
 	match kind:
+		Style.SPEAR:
+			SelvaGear.boar_spear(l)
+		Style.VOLLEY:
+			# A sheaf of arrows coming down point first (built along +Y), fletched in green and gold.
+			for k in 5:
+				var off := Vector3(cos(k * 1.26) * 0.6, -k * 0.35, sin(k * 1.26) * 0.6)
+				l.prism(off + Vector3(0, -0.5, 0), off + Vector3(0, 0.5, 0), 0.015, 0.015, 3, Color(0.5, 0.36, 0.2))
+				l.prism(off + Vector3(0, 0.5, 0), off + Vector3(0, 0.68, 0), 0.04, 0.0, 4, Color(0.75, 0.75, 0.78))
+				l.turned_box(off + Vector3(0, -0.42, 0), Vector3(0.1, 0.16, 0.01), Color(0.3, 0.55, 0.22) if k % 2 else Color(0.8, 0.65, 0.25), Basis.IDENTITY)
+		Style.BOLAS:
+			# Three stones on cords, knotted at the middle, spinning.
+			for k in 3:
+				var a := TAU * k / 3.0
+				var stone := Vector3(cos(a) * 0.45, 0, sin(a) * 0.45)
+				l.prism(Vector3.ZERO, stone, 0.012, 0.012, 3, Color(0.55, 0.42, 0.28))
+				l.ovoid(stone, Vector3(0.08, 0.08, 0.08), Color(0.46, 0.44, 0.4), Color(0.28, 0.27, 0.25), 2, 6)
+			l.ovoid(Vector3.ZERO, Vector3(0.04, 0.04, 0.04), Color(0.4, 0.3, 0.2), Color(0.3, 0.22, 0.15), 2, 5)
 		Style.PEPPER:
 			l.ovoid(Vector3(0, 0.01, 0), Vector3(0.23, 0.35, 0.16), Color("ffe39b"), Color("dd6332"), 4, 8)
 			l.prism(Vector3.UP * 0.19, Vector3(0.03, 0.51, -0.09), 0.13, 0.015, 6, Color("e94336"))
@@ -308,6 +356,13 @@ static func thrown_mesh(kind: int) -> Mesh:
 	return _thrown_meshes[kind]
 
 
+## A basis that points a spear (built along +Y) along `along`.
+static func _spear_basis(along: Vector3) -> Basis:
+	var y := along.normalized() if along.length() > 0.01 else Vector3.FORWARD
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+	return Basis(x, y, x.cross(y))
+
+
 func _physics_process(delta: float) -> void:
 	elapsed += delta
 	_material.set_shader_parameter("progress", minf(elapsed / warning, 1.0))
@@ -315,13 +370,24 @@ func _physics_process(delta: float) -> void:
 		var t := minf(elapsed / warning, 1.0)
 		if style in THROWN:
 			# Thrown at the end of the wind-up: in the air for the last moments only.
-			var flight := minf(THROW_FLIGHT, warning)
+			var flight := minf(SelvaMind.SPEAR_FLIGHT if style == Style.SPEAR else THROW_FLIGHT, warning)
 			t = clampf((elapsed - (warning - flight)) / flight, 0.0, 1.0)
 			_boulder.visible = elapsed >= warning - flight
 		var at := _from.lerp(position + Vector3.UP * (0.15 if style == Style.NET else 0.6), t)
-		at.y += sin(t * PI) * maxf(1.5 if style in THROWN else 4.0, _from.distance_to(position) * (0.2 if style in THROWN else 0.35))
+		var lift := maxf(1.5 if style in THROWN else 4.0, _from.distance_to(position) * (0.2 if style in THROWN else 0.35))
+		if style == Style.SPEAR:
+			lift = maxf(0.5, _from.distance_to(position) * 0.05) # thrown hard and flat
+		elif style == Style.VOLLEY:
+			lift = 0.0 # straight down
+		at.y += sin(t * PI) * lift
 		_boulder.global_position = at
-		if style == Style.NET:
+		if style == Style.VOLLEY:
+			_boulder.global_basis = _spear_basis(position - _from)
+		elif style == Style.SPEAR:
+			# Point first, along its flight.
+			var ahead := (position - _from) + Vector3.UP * cos(t * PI) * lift * PI
+			_boulder.global_basis = _spear_basis(ahead)
+		elif style == Style.NET:
 			# It opens as it flies.
 			_boulder.scale = Vector3.ONE * lerpf(0.3, radius / 1.4, t)
 			_boulder.rotation = Vector3(0, t * 2.0, 0)
@@ -346,9 +412,9 @@ func _physics_process(delta: float) -> void:
 
 func strike() -> void:
 	var col: Color = LOOKS[style][1]
-	if style != Style.KRAKEN_SWEEP:
+	if sector_of(style) == 0.0:
 		world.show_ring(position, radius, col)
-	if style not in [Style.KNELL, Style.KRAKEN_SWEEP]:
+	if style not in [Style.KNELL, Style.KRAKEN_SWEEP, Style.HORN, Style.SPEAR_PATH]:
 		world.fx_blast(position + Vector3.UP * 0.5, radius, Color(col, 0.65))
 	match style:
 		Style.SALT:
@@ -411,6 +477,50 @@ func strike() -> void:
 			world.fx_mist(position + Vector3.UP * 0.5, radius * 0.45)
 			if _boulder:
 				_boulder.visible = false
+		Style.SPEAR:
+			# The spear stands in the ground where it lands, quivering, until the ring fades.
+			world.fx_gore(position + Vector3.UP * 0.3, Color(0.42, 0.34, 0.24))
+			if _boulder:
+				var flew := (position - _from)
+				flew.y = 0.0
+				_boulder.global_transform = Transform3D(_spear_basis(flew.normalized() + Vector3.DOWN * 0.45), position + Vector3.UP * 0.5)
+		Style.SPEAR_PATH:
+			pass # (its ring flashes as the spear goes by: nothing more in the eyes of whoever stands in it)
+		Style.BOLAS:
+			world.fx_gore(position + Vector3.UP * 0.2, Color(0.5, 0.42, 0.3))
+			if _boulder:
+				_boulder.visible = false
+		Style.VOLLEY:
+			world.fx_gore(position + Vector3.UP * 0.2, Color(0.4, 0.32, 0.2))
+			if _boulder:
+				_boulder.global_position = position + Vector3.UP * 0.35 # the arrows stand in the ground
+		Style.CHARGE, Style.TUSK:
+			world.fx_gore(position + Vector3.UP * 0.3, Color(0.45, 0.38, 0.26))
+		Style.SNARE:
+			# Roots burst up out of the ground and close.
+			world.fx_gore(position + Vector3.UP * 0.4, Color(0.4, 0.3, 0.18))
+			world.show_ring(position + Vector3.UP * 0.05, radius * 0.7, Color(0.55, 0.42, 0.24))
+		Style.POUNCE:
+			world.fx_gore(position + Vector3.UP * 0.5, Color(0.3, 0.5, 0.22))
+		Style.HORN:
+			# The blast: a wave of dust and leaves thrown out along the cone.
+			for i in 5:
+				var yaw := sweep_yaw + lerpf(-0.85, 0.85, float(i) / 4.0) * sector_of(style)
+				var at := position + Vector3(sin(yaw), 0.0, cos(yaw)) * radius * 0.7
+				at.y = world.ground_at(at)
+				world.fx_mist(at + Vector3.UP * 0.6, 1.4)
+			world.show_ring(position, radius * 0.4, col)
+		Style.SPORE:
+			# A cloud of spores, glowing, and whatever of the dead stood in it lit up with them, on
+			# every phone (each phone's own player is coated below).
+			world.fx_mist(position + Vector3.UP * 0.9, radius * 0.45)
+			world.fx_ring(position + Vector3.UP * 0.15, radius, LOOKS[style][1])
+			for z: Zombie in world.zombies:
+				if z.is_alive() and z.net_id != source_id and contains(z.position):
+					z.spore_glow(SelvaMind.SPORE_TIME)
+		Style.DRIVE:
+			world.fx_gore(position + Vector3.UP * 0.4, Color(0.55, 0.45, 0.3)) # torn leaves and bark
+			world.show_ring(position + Vector3.UP * 0.05, radius, Color(0.86, 0.66, 0.34))
 		Style.BASH:
 			world.fx_gore(position + Vector3.UP * 0.6, Color(0.62, 0.5, 0.3))
 			world.show_ring(position + Vector3.UP * 0.05, radius, Color(0.95, 0.75, 0.35))
@@ -464,11 +574,38 @@ func strike() -> void:
 	if world.player and strike_sound != "":
 		Sfx.play_at(strike_sound, position, world.player.global_position, 0.0)
 	var source := world.zombie_by_id(source_id)
-	var targets: Array = world.players.duplicate()
+	# This phone's own players: its player, and on the host its bots, whose bodies are not in
+	# world.players (their Avatars are, and an Avatar is hurt on its own phone) (LL-042).
+	var targets: Array = []
+	targets.append_array(world.local_players())
 	if not Net.active() or Net.is_host():
 		targets.append_array(world.allies)
 	for target: Target in targets:
 		if target.dead or target is Avatar or not contains(target.global_position):
+			continue
+		if style in LINE_STYLES:
+			var key := "line_hit_%d" % source_id
+			if target.has_meta(key) and world.now - float(target.get_meta(key)) < LINE_ONCE:
+				continue
+			target.set_meta(key, world.now)
+		if style == Style.LASH and target is Player and (target as Player).hoisted_left > 0.0:
+			continue # the lash is for whoever comes to cut the snared one down
+		if style in BoarSpear.CHARGES and target is Player and BoarSpear.meets(target as Player, source):
+			continue # run onto a braced Boar Spear: stopped, and nothing more to the one holding it
+		if style == Style.SPORE:
+			# Coated: you glow, and the dead see you for it (Player.is_lit).
+			if target is Player:
+				(target as Player).spore_coat(SelvaMind.SPORE_TIME)
+			if damage > 0.0:
+				target.hurt(damage, position, source)
+			continue
+		if style == Style.HOIST:
+			# Caught in the noose: hung by an ankle under the sprung tree (SelvaMind).
+			if target is Player:
+				var caster := world.zombie_by_id(source_id)
+				var hang := caster.position + caster.global_basis.z * SelvaMind.HANG_AHEAD if caster else position
+				hang.y = world.ground_at(hang) + SelvaMind.HANG_HIGH
+				(target as Player).hoist(hang, SelvaMind.HOIST_TIME)
 			continue
 		if style == Style.FLASH:
 			# Only whoever is looking at the lamp as it blazes.
@@ -522,6 +659,43 @@ func strike() -> void:
 				Style.ELIXIR:
 					p.poison_by_creature(ELIXIR_POISON)
 					p.slow_by_creature(ELIXIR_SLOW)
+				Style.CHARGE:
+					# Thrown aside off her line, the way you stood.
+					var line := Vector3(sin(sweep_yaw), 0, cos(sweep_yaw))
+					var side := line.cross(Vector3.UP)
+					var off := (p.global_position - position).dot(side)
+					p.velocity += side * signf(off if absf(off) > 0.05 else 1.0) * VenaMind.ANTLER_KNOCK + line * 3.0 + Vector3.UP * 4.0
+				Style.SNARE:
+					p.root_by_creature(VenaMind.SNARE_ROOT)
+					p.say("Snared by roots!")
+				Style.POUNCE:
+					p.stun_by_creature(VenaMind.POUNCE_STUN)
+				Style.LUNGE:
+					p.slow_by_creature(SelvaWildMind.LEAP_SLOW) # dragged at by the hound
+				Style.TUSK:
+					# Tossed on along her line, off your feet.
+					var line := Vector3(sin(sweep_yaw), 0, cos(sweep_yaw))
+					p.velocity += line * SelvaWildMind.SOW_TOSS + Vector3.UP * 6.0
+					p.say("Tossed by the sow!")
+				Style.BOLAS:
+					p.root_by_creature(SelvaMind.BOLAS_ROOT)
+					p.say("Caught by the bolas!")
+				Style.HORN:
+					# Blown back from the horn, off your feet for a moment.
+					var blown := Vector3(p.global_position.x - position.x, 0, p.global_position.z - position.z)
+					p.velocity += (blown.normalized() if blown.length() > 0.1 else Vector3(sin(sweep_yaw), 0, cos(sweep_yaw))) * SelvaMind.HORN_KNOCK + Vector3.UP * 4.5
+				Style.LASH:
+					var whipped := Vector3(p.global_position.x - position.x, 0, p.global_position.z - position.z)
+					p.velocity += (whipped.normalized() if whipped.length() > 0.1 else Vector3.FORWARD) * SelvaMind.LASH_KNOCK + Vector3.UP * 2.0
+				Style.DRIVE:
+					# Driven on ahead of the line, and out of whatever cover you were in.
+					var driven := Vector3(p.global_position.x - position.x, 0, p.global_position.z - position.z)
+					if source:
+						driven = Vector3(p.global_position.x - source.position.x, 0, p.global_position.z - source.position.z)
+					p.velocity += driven.normalized() * SelvaMind.SHOVE_KNOCK + Vector3.UP * 2.0
+					if world.selva_hunt:
+						p.cover_broken_left = maxf(p.cover_broken_left, SelvaHunt.COVER_BREAK)
+					p.say("Driven out!")
 				Style.BASH:
 					var shoved := Vector3(p.global_position.x - position.x, 0, p.global_position.z - position.z)
 					if source:
@@ -585,6 +759,6 @@ static func looking_at(p: Player, at: Vector3) -> bool:
 func contains(at: Vector3) -> bool:
 	var offset := Vector2(at.x - position.x, at.z - position.z)
 	var distance := offset.length()
-	if style == Style.KRAKEN_SWEEP and offset.normalized().dot(Vector2(sin(sweep_yaw), cos(sweep_yaw))) < cos(VaelMind.KRAKEN_SWEEP_HALF_ANGLE):
+	if sector_of(style) > 0.0 and distance > 0.3 and offset.normalized().dot(Vector2(sin(sweep_yaw), cos(sweep_yaw))) < cos(sector_of(style)):
 		return false
 	return distance <= radius and distance >= inner and absf(at.y - position.y) <= 3.5 and world.terrain.is_walkable(at.x, at.z)

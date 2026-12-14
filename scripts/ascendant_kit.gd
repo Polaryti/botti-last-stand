@@ -8,7 +8,12 @@ extends RefCounted
 ##   when they are low, and that breaks an attack being readied, even a god's (Zombie.break_rite);
 ## - an Adorer of Al'quimelea drinks the Elixir of Change: for a while it is Changed (quicker, its blows
 ##   poisoning), and a field of change opens where it stands that poisons and holds what stays in it.
-## The Adorer is earned (Game.earn_spec): win a night on Fontanova as the Ascendant.
+## - an Adorer of Pelagros shares the Feast of Embers: it heals allies and burns enemies round it;
+## - an Adorer of Venadora sounds Venadora's Horn: it and its allies near join the Pack (quicker), and
+##   every Pack hit Harries an enemy; Harried three times, it is Brought Down (knocked down, struck).
+##   The host counts the marks, for it sees every blow and whose it was (Zombie.take_damage).
+## The Adorers are earned (Game.earn_spec): of Al'quimelea by winning a night on Fontanova as the
+## Ascendant, of Pelagros by defeating him on Thalys, of Venadora by winning a night on Selvaria as it.
 ## Every number lives here; the text audit checks the words in the tree against them.
 
 # The class
@@ -69,12 +74,32 @@ const FEAST_COURSE := 12.0
 const FEAST_WARD := 1.1
 const FEAST_REFUND := 2.0
 const FEAST_LAST := 26.0
+# Adorer of Venadora: Venadora's Horn, the Pack, Harried and Brought Down
+const PACK_REACH := 10.0
+const PACK_TIME := 8.0
+const PACK_SPEED := 0.2
+const HARRIED_NEED := 3 # marks that bring an enemy down
+const HARRIED_FADE := 5.0 # marks fade when no Pack hit has come for this long
+const BROUGHT_STUN := 1.0
+const BROUGHT_DAMAGE := 45.0
+const BROUGHT_AGAIN := 3.0 # before the same enemy can be brought down again
+const LONG_CALL := 4.0 # Long Call: the horn reaches further
+const SWIFT_PACK := 0.15 # Swift Pack: the Pack quicker again
+const BLOOD_SCENT := 0.15 # Blood Scent: Harried enemies take more from everyone
+const SHARE_OF_KILL := 8.0 # Share of the Kill: each enemy Brought Down heals the Pack
+const LONG_HUNT := 3.0 # Long Hunt: the Pack lasts longer
+const BROUGHT_LOW_STUN := 0.6 # Brought Low: held down longer and struck harder
+const BROUGHT_LOW_DAMAGE := 15.0
+const SECOND_WIND := 10.0 # Second Wind: the horn heals you and the Pack
+const TURNED_DAMAGE := 20.0 # The Turned Hunt: Brought Down strikes harder again
+const PACK := Color(0.72, 0.9, 0.46) # the Pack's green
 
 const ARTS := {
 	"": {"name": "Ascend", "cost": 0.0, "cast": 0.1, "cd": 10.0, "icon": "ascend"},
 	"godslayer": {"name": "Deicide", "cost": 0.0, "cast": 0.1, "cd": 12.0, "icon": "deicide"},
 	"adorer_pelagros": {"name": "Feast of Embers", "cost": 0.0, "cast": 0.32, "cd": 16.0, "icon": "spec_adorer_pelagros", "anim": "Spellcast_Raise"},
 	"adorer": {"name": "Elixir of Change", "cost": 0.0, "cast": 0.35, "cd": 15.0, "icon": "elixir", "anim": "Spellcast_Raise"},
+	"adorer_venadora": {"name": "Venadora's Horn", "cost": 0.0, "cast": 0.3, "cd": 16.0, "icon": "spec_adorer_venadora", "anim": "Spellcast_Raise"},
 }
 const ICHOR := Color(0.62, 0.66, 0.24) # the class's colour: the olive-gold of ichor
 const CHANGE := Color(0.62, 0.95, 0.42)
@@ -94,6 +119,7 @@ static func cast(p: Player) -> void:
 				ProfessionCapstone.platter(p)
 			else:
 				feast(p)
+		"adorer_venadora": horn(p)
 		_: ascend(p)
 
 
@@ -414,3 +440,103 @@ static func _crucible(p: Player) -> void:
 ## Whether the button would do anything now.
 static func has_use(_p: Player) -> bool:
 	return true
+
+
+
+# --- Adorer of Venadora: Venadora's Horn ----------------------------------------------------------
+
+static func pack_reach(p: Player) -> float:
+	return PACK_REACH + p.m("horn_reach")
+
+
+static func pack_time(p: Player) -> float:
+	return PACK_TIME + p.m("pack_time")
+
+
+static func pack_speed(p: Player) -> float:
+	return PACK_SPEED + p.m("pack_speed")
+
+
+## The horn: you and every ally within reach join the Pack. What a Brought Down does is the horn's
+## sounder's (its tree), sent with the call: the host strikes with it, whoever's hits bring it down.
+static func horn(p: Player) -> void:
+	var at := p.global_position
+	var members: Array[int] = [p.world.peer_of(p)]
+	for ally: Target in p.world.friends_near(at, pack_reach(p)):
+		members.append(p.world.peer_of(ally))
+	var rules := {
+		"speed": pack_speed(p),
+		"damage": (BROUGHT_DAMAGE + (BROUGHT_LOW_DAMAGE if p.has_flag("brought_low") else 0.0) + (TURNED_DAMAGE if p.has_flag("turned_hunt") else 0.0)) * p.damage_multiplier(),
+		"stun": BROUGHT_STUN + (BROUGHT_LOW_STUN if p.has_flag("brought_low") else 0.0),
+		"scent": BLOOD_SCENT if p.has_flag("blood_scent") else 0.0,
+		"share": SHARE_OF_KILL if p.has_flag("share_of_kill") else 0.0,
+	}
+	p.world.join_pack(members, pack_time(p), rules)
+	if Net.active():
+		Net.pack_call(members, pack_time(p), rules)
+	if p.has_flag("second_wind"):
+		p.heal(SECOND_WIND)
+		for ally: Target in p.world.friends_near(at, pack_reach(p)):
+			Net.guard_peer(p.world.peer_of(ally), 0.0, SECOND_WIND)
+	p.world.fx_ring(at + Vector3.UP * 0.15, pack_reach(p), PACK)
+	p.world.fx_blast(at + Vector3.UP * 1.2, 1.4, Color(PACK, 0.4))
+	if Net.active():
+		Net.blast_fx(at + Vector3.UP * 1.2, 1.4, Color(PACK, 0.4))
+	p.world.sfx_at("pack_horn", at, 2.0)
+	p.say("The Pack!")
+	p.fire("horn", {"members": members.size()})
+	if ProfessionCapstone.owns(p, "adorer_venadora"):
+		ProfessionCapstone.window(p, "turned_hunt", ProfessionCapstone.tune(p, "window"))
+
+
+## A Pack member's blow on an enemy (on the host, or alone): a mark of Harried, two if the last mark was
+## another member's; at HARRIED_NEED it is Brought Down.
+static func harry(z: Zombie, by: int) -> void:
+	var w := z.world
+	if not z.is_alive() or w.now < z.brought_until:
+		return
+	if w.now - z.harried_at > HARRIED_FADE:
+		z.harried = 0
+		z.harried_by = 0
+	z.harried += 2 if (z.harried_by != 0 and z.harried_by != by) else 1
+	z.harried_by = by
+	z.harried_at = w.now
+	var rules: Dictionary = w.pack_rules
+	if float(rules.get("scent", 0.0)) > 0.0:
+		z.mark(1.0 + float(rules["scent"]), HARRIED_FADE)
+	_harried_fx(w, z)
+	if z.harried >= HARRIED_NEED:
+		brought_down(z, by)
+
+
+static func _harried_fx(w: World, z: Zombie) -> void:
+	HarriedMarks.show_on(z, z.harried)
+	if Net.active() and z.net_id >= 0:
+		Net.world_fx(Net.Fx.HARRIED, z.position, Vector3(z.harried, z.net_id, 0))
+
+
+## Brought down: knocked to the ground (a boss or miniboss only struck) and struck, the blow the Pack
+## member's whose hit it was.
+static func brought_down(z: Zombie, by: int) -> void:
+	var w := z.world
+	var rules: Dictionary = w.pack_rules
+	z.harried = 0
+	z.harried_by = 0
+	z.brought_until = w.now + BROUGHT_AGAIN
+	if not (z.is_boss() or z.is_miniboss() or z.control_immune()):
+		z.stun(float(rules.get("stun", BROUGHT_STUN)))
+	z.next_hitter = by
+	z.take_damage(float(rules.get("damage", BROUGHT_DAMAGE)), Vector3.ZERO, 2.0, z.centre())
+	w.fx_blast(z.centre(), 1.3, Color(PACK, 0.6))
+	w.fx_ring(z.position + Vector3.UP * 0.1, 2.2, PACK)
+	if Net.active():
+		Net.blast_fx(z.centre(), 1.3, Color(PACK, 0.6))
+	w.sfx_at("pack_brought_down", z.centre(), 2.0)
+	var share := float(rules.get("share", 0.0))
+	if share > 0.0:
+		for peer: int in w.pack_until:
+			if float(w.pack_until[peer]) > w.now:
+				if Net.active():
+					Net.guard_peer(peer, 0.0, share)
+				elif w.player and w.peer_of(w.player) == peer:
+					w.player.heal(share)

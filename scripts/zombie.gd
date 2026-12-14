@@ -21,7 +21,8 @@ const BODY_TOP := {"magic": 2.2027} # the mage's hat does not count towards its 
 const BODY_FILES := {"woods_child": "normal_b", "fallen_revenant": "clever", # a Fallen Revenant is a Revenant's own body
 	"drowned": "normal_a", "barnacle_brute": "normal_a", # the drowned of Vael, dressed by VaelModels
 	"press_gang": "normal_b", "tide_witch": "magic", "harbourmaster": "normal_a", "lighthouse_keeper": "clever", "hollow_sovereign": "normal_a",
-	"cult_worshipper": "normal_b", "cult_priest": "normal_a", "cult_guardian": "normal_a", "hierophant": "normal_a", "polemarch": "normal_a"} # the cult of Fontanova, dressed by CultGear
+	"cult_worshipper": "normal_b", "cult_priest": "normal_a", "cult_guardian": "normal_a", "hierophant": "normal_a", "polemarch": "normal_a", # the cult of Fontanova, dressed by CultGear
+	"selva_beater": "normal_b", "selva_master": "normal_a", "trophy_thrall": "normal_b", "selva_archer": "normal_b"} # Selvaria's hunt, dressed by SelvaGear
 const FAR := 34.0
 const DUMMY_WINDOW := 5.0
 
@@ -85,6 +86,10 @@ const DEATH_ALLY := 4
 var death_flags := 0
 var last_hitter := 0 # which player gets the kill
 var next_hitter := 0
+var harried := 0 # Venadora's Pack: marks of Harried (AscendantKit.harry), whose the last, and when
+var harried_by := 0
+var harried_at := -99.0
+var brought_until := -99.0 # (Brought Down: not again until then)
 var _net_pos := Vector3.ZERO
 var _net_rot := 0.0
 
@@ -126,6 +131,9 @@ var _blocked_from := Vector3.ZERO
 var _last_seen := Vector3.ZERO
 var _lost := 0.0
 var _search_left := 0.0
+var _seen_at := Vector3.ZERO # where it last saw whoever it hunts
+var _beat_from := Vector3.INF # (on Selvaria) where a search for someone hidden began (SelvaStealth)
+var _beaten: Array[int] = [] # and the thickets it has beaten through since
 var _wait := 0.0
 var _sees := false
 var _hold := false
@@ -504,6 +512,24 @@ func _build_visual() -> void:
 			for piece in worn:
 				piece.set_meta("own_material", piece.material_override)
 				_parts.append(piece)
+		elif model_id in SelvaGear.GEARED:
+			# Venadora's people on Selvaria: wicker, wool and bone (SelvaGear), eyes glinting in the masks.
+			_eyes.visible = false
+			var gear := SelvaGear.gear_for(model_id)
+			var worn: Array[MeshInstance3D] = []
+			for key: String in gear:
+				var bone := key.get_slice(":", 0)
+				var piece := _attach(bone, gear[key], Vector3.ZERO)
+				if key.ends_with(":glow"):
+					piece.material_override = MesenllaModels.glow_material()
+					piece.set_meta("selva_drop", "hide") # the glints go out when it falls
+					_eyes = piece
+				elif SelvaGear.DROPS.has(key):
+					piece.set_meta("selva_drop", SelvaGear.DROPS[key])
+				worn.append(piece)
+			for piece in worn:
+				piece.set_meta("own_material", piece.material_override)
+				_parts.append(piece)
 	if model_id == "hollow_sovereign": SovereignRegalia.install(self)
 	_shadow = World.make_blob_shadow(1.0)
 	add_child(_shadow)
@@ -566,6 +592,10 @@ func _set_enabled(on: bool) -> void:
 
 func spawn(id: String, at: Vector3, minute := 0) -> void:
 	spawn_generation += 1
+	harried = 0
+	harried_by = 0
+	harried_at = -99.0
+	brought_until = -99.0
 	fort_gate = -1
 	fort_air_goal = Vector3.INF
 	type_id = id
@@ -573,6 +603,9 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	haste_left = 0.0
 	root_left = 0.0
 	revealed_left = 0.0
+	if spore_left > 0.0:
+		spore_left = 0.0
+		_show_spores(false)
 	_root_again = -100.0
 	if _vines:
 		_vines.visible = false
@@ -581,6 +614,10 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	if model_id in MistModels.KINDS:
 		for part in _parts:
 			part.transform = part.get_meta("mist_rest", Transform3D.IDENTITY)
+	if model_id in SelvaGear.GEARED:
+		for part in _parts:
+			if part.has_meta("selva_drop"):
+				part.visible = true # its mask and rattle back, after the last time this body fell
 	if model_id in MesenllaModels.KINDS or model_id == "crow":
 		# Back on its feet after the last time this body fell.
 		MesenllaModels.reset_pose(_visual)
@@ -588,7 +625,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 			_visual.set_meta("risen", 0.0)
 			VaelModels.bury(_visual) # it lies in wait in the sand
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -1160,6 +1197,103 @@ func is_behind(from: Vector3) -> bool:
 	return to.length() > 0.01 and look.dot(to.normalized()) < -0.25
 
 
+## Coated in a Glowcap's spores (MistSeal.Style.SPORE, on every phone): a green glow over its whole
+## body that shows through leaves and walls, and spores drifting off it, for `seconds`.
+var spore_left := 0.0
+var _spore_fx: CPUParticles3D
+var _spore_halo: MeshInstance3D
+static var _spore_look: ShaderMaterial
+## A green rim of light round the body: up close it keeps its own look inside the rim. What shows
+## through leaves is its halo (spore_halo).
+static func spore_look() -> ShaderMaterial:
+	if _spore_look == null:
+		var code := Shader.new()
+		code.code = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, fog_disabled;
+uniform vec4 glow : source_color = vec4(0.4, 1.0, 0.62, 1.0);
+void fragment() {
+	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float pulse = 0.85 + 0.15 * sin(TIME * 3.0);
+	ALBEDO = glow.rgb;
+	ALPHA = clamp((0.04 + 0.7 * rim * rim * rim) * pulse, 0.0, 1.0);
+}
+"""
+		_spore_look = ShaderMaterial.new()
+		_spore_look.shader = code
+	return _spore_look
+
+
+## A soft green halo about a spore-coated body, `size` metres across, drawn over whatever stands in
+## front of it: what shows of it through the undergrowth.
+static var _halo_look: StandardMaterial3D
+static func spore_halo(size: float) -> MeshInstance3D:
+	if _halo_look == null:
+		var fade := Gradient.new()
+		fade.set_color(0, Color(0.55, 1.0, 0.72, 0.8))
+		fade.set_color(1, Color(0.3, 1.0, 0.6, 0.0))
+		fade.add_point(0.3, Color(0.45, 1.0, 0.68, 0.38))
+		var disc := GradientTexture2D.new()
+		disc.gradient = fade
+		disc.fill = GradientTexture2D.FILL_RADIAL
+		disc.fill_from = Vector2(0.5, 0.5)
+		disc.fill_to = Vector2(0.5, 0.0)
+		disc.width = 64
+		disc.height = 64
+		_halo_look = StandardMaterial3D.new()
+		_halo_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_halo_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_halo_look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_halo_look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_halo_look.no_depth_test = true
+		_halo_look.disable_fog = true
+		_halo_look.albedo_texture = disc
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	var halo := MeshInstance3D.new()
+	halo.mesh = quad
+	halo.material_override = _halo_look
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return halo
+
+
+func spore_glow(seconds: float) -> void:
+	if not is_alive():
+		return
+	if spore_left <= 0.0:
+		_show_spores(true)
+	spore_left = maxf(spore_left, seconds)
+
+
+func _show_spores(on: bool) -> void:
+	for part in _parts:
+		part.material_overlay = spore_look() if on else null
+	if on and _spore_fx == null:
+		_spore_fx = CPUParticles3D.new()
+		_spore_fx.amount = 12
+		_spore_fx.lifetime = 1.6
+		_spore_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_spore_fx.emission_sphere_radius = 0.5
+		_spore_fx.position = Vector3.UP * 1.0
+		_spore_fx.gravity = Vector3.UP * 0.25
+		_spore_fx.initial_velocity_max = 0.3
+		var mote := QuadMesh.new()
+		mote.size = Vector2(0.08, 0.08)
+		var look := StandardMaterial3D.new()
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		look.disable_fog = true
+		look.albedo_color = Color(0.65, 1.0, 0.78)
+		mote.material = look
+		_spore_fx.mesh = mote
+		add_child(_spore_fx)
+		_spore_halo = spore_halo(2.4 * maxf(1.0, _scale))
+		_spore_halo.position = Vector3.UP * 0.9 * maxf(1.0, _scale)
+		add_child(_spore_halo)
+	if _spore_fx:
+		_spore_fx.emitting = on
+		_spore_halo.visible = on
+
+
 ## Shown by a flare's light: nothing hidden stays hidden in it (Anglers lying in wait, for one).
 var revealed_left := 0.0
 func reveal(seconds: float) -> void:
@@ -1278,6 +1412,11 @@ func show_debuffs(poisoned: bool, bleeding: bool) -> void:
 
 # --- Damage ------------------------------------------------------------------
 
+func _harry_later(by: int) -> void:
+	if is_alive():
+		AscendantKit.harry(self, by)
+
+
 func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector3, ally_strike := false) -> void:
 	var dot := dot_kind
 	dot_kind = ""
@@ -1297,6 +1436,10 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		return
 	# Your side's blows (yours, your pet's, your summons') show what they took.
 	var ours := next_hitter == 0 and world.acting() == world.player
+	# A blow by one of Venadora's Pack Harries it (AscendantKit.harry), once this blow has landed.
+	var harrier := 0 if ally_strike else (next_hitter if next_hitter != 0 else (world.acting().net_id() if world.acting() is Player and dot == "" else 0))
+	if harrier != 0 and float(world.pack_until.get(harrier, 0.0)) > world.now:
+		_harry_later.call_deferred(harrier)
 	if next_hitter != 0:
 		last_hitter = next_hitter
 	elif Net.active():
@@ -1366,7 +1509,7 @@ const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", 
 	"kraken_arm": "kraken_rise", "hollow_sovereign": "sovereign_voice", "leviathan": "leviathan_roar", "kraken": "kraken_roar",
 	"mutant_bee": "bee_buzz", "beehive": "hive_hum", "mutant_wasp": "wasp_buzz", "mutant_snail": "snail_squelch", "wasp_hive_snail": "snail_squelch",
 	"mutant_spider": "spider_hiss", "battle_ostrich": "ostrich_hiss", "ember_moth": "moth_flutter", "thornback": "thornback_grunt",
-	"cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
+	"selva_beater": "beater_clatter", "trophy_thrall": "thrall_voice", "selva_archer": "sarcher_voice", "bristle_sow": "sow_grunt", "bloodtick": "tick_quest", "white_hart": "hart_voice", "venadora_hound": "vhound_snarl", "night_owl": "nightowl_hoot", "tuskling": "tuskling_squeak", "venadora": "venadora_voice", "selva_master": "master_voice", "springbough": "springbough_creak", "glowcap": "glowcap_shuffle", "cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 
 
 ## How each of them sounds when struck, and when it dies.
@@ -1379,7 +1522,7 @@ const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist
 	"kraken_arm": "kraken_hurt", "hollow_sovereign": "sovereign_hurt", "leviathan": "leviathan_hurt", "kraken": "kraken_hurt",
 	"mutant_bee": "insect_hurt", "beehive": "hive_hurt", "mutant_wasp": "insect_hurt", "mutant_snail": "snail_hurt", "wasp_hive_snail": "snail_hurt",
 	"mutant_spider": "spider_hurt", "battle_ostrich": "ostrich_hurt", "ember_moth": "insect_hurt", "thornback": "thornback_grunt",
-	"cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
+	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
 	"great_revenant_elemental": "revenant_death", "mist_elemental": "mist_dissipate", "storm_elemental": "storm_burst", "wyvern": "wyvern_death",
@@ -1390,12 +1533,24 @@ const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "
 	"kraken_arm": "kraken_death", "hollow_sovereign": "sovereign_death", "leviathan": "leviathan_death", "kraken": "kraken_end",
 	"mutant_bee": "insect_death", "beehive": "hive_break", "mutant_wasp": "insect_death", "mutant_snail": "snail_death", "wasp_hive_snail": "snail_death",
 	"mutant_spider": "spider_death", "battle_ostrich": "ostrich_death", "ember_moth": "insect_death", "thornback": "thornback_death",
-	"cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
+	"selva_beater": "beater_death", "trophy_thrall": "thrall_death", "selva_archer": "sarcher_death", "bristle_sow": "sow_death", "bloodtick": "tick_death", "white_hart": "hart_death", "venadora_hound": "vhound_death", "night_owl": "nightowl_death", "tuskling": "tuskling_death", "venadora": "venadora_death", "selva_master": "master_death", "springbough": "springbough_death", "glowcap": "glowcap_death", "cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
 
 
 ## The Shapeshifter speaks with whichever body it has: the stag's call, or the beast's growl.
 func _in_beast_form() -> bool:
 	return _current_anim in ["m_beast", "m_swipe"] or (mesenlla_mind != null and mesenlla_mind.form == "beast")
+
+
+## A creature's own voice is heard once in a while from a crowd of its kind, not from each of them in
+## turn: the same voice is not raised again anywhere within VOICE_GAP (World.voiced).
+const VOICE_GAP := 2.5
+
+func _say(sound: String, volume_db: float) -> void:
+	if _voice() != "" and sound == _voice():
+		if world.now - float(world.voiced.get(sound, -INF)) < VOICE_GAP:
+			return
+		world.voiced[sound] = world.now
+	world.sfx_at(sound, position, volume_db)
 
 
 func _voice() -> String:
@@ -1731,6 +1886,8 @@ func _show_death() -> void:
 	_knock = Vector3.ZERO
 	_current_anim = ""
 	_play("Death_A" if randf() < 0.5 else "Death_B", 1.2, 0.1)
+	if model_id in SelvaGear.GEARED:
+		SelvaGear.drop_on_death(self, _parts)
 	if model_id in MistModels.KINDS:
 		_dying = 1.6
 		world.fx_mist(centre(), 2.0)
@@ -2184,6 +2341,8 @@ func _can_see(target: Target, to: Vector3, dist: float) -> bool:
 	if target.is_unseen():
 		return false
 	sight *= target.sight_factor()
+	if type_id == "venadora_hound":
+		sight = maxf(sight, SelvaWildMind.HOUND_NOSE) # it finds you by scent, thicket or none
 	if dist > sight:
 		return false
 	# A statue on its perch watches every way at once.
@@ -2257,10 +2416,12 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		return
 	if _sees:
 		_start_chase(target.global_position)
+		_seen_at = target.global_position
+		_beat_from = Vector3.INF
 		if world.now - _alerted_at > 4.0:
 			_alerted_at = world.now
 			world.call_horde(self, target.global_position, 15.0)
-			world.sfx_at(_alert_sound(), position, -6.0)
+			_say(_alert_sound(), -6.0)
 	match type_id:
 		"beast":
 			# A beast tracks by scent: hiding only delays it.
@@ -2270,6 +2431,11 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		State.CHASE:
 			if not _sees:
 				_lost += dt
+				# On Selvaria, someone hidden in cover and out of its sight long enough is lost: it beats
+				# through the thickets where it last saw them (SelvaStealth).
+				if world.selva_hunt and SelvaStealth.loses(self, target, _lost):
+					SelvaStealth.begin_search(self, _seen_at)
+					return
 				# Lost from view: head for where you were going, not where you were.
 				if not _predicted and _lost > 0.5:
 					_predicted = true
@@ -2293,9 +2459,11 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 			_search_left -= dt
 			if _search_left <= 0.0:
 				state = State.ROAM
+				_beat_from = Vector3.INF
 				_clear_goal()
-			elif _arrived():
-				_set_goal(_random_spot(9.0))
+			elif _arrived() or (_beat_from != Vector3.INF and Vector2(position.x - _goal.x, position.z - _goal.z).length() < SelvaStealth.BEAT_NEAR):
+				var beat := SelvaStealth.next_beat(self) if _beat_from != Vector3.INF else Vector3.INF
+				_set_goal(beat if beat != Vector3.INF else _random_spot(9.0))
 		State.ROAM:
 			_roam(dt)
 	_hold = false
@@ -2675,7 +2843,7 @@ func _physics_process(delta: float) -> void:
 	_groan_cd -= delta
 	if _groan_cd <= 0.0:
 		_groan_cd = randf_range(5.0, 12.0)
-		world.sfx_at(_idle_sound(), position, -14.0)
+		_say(_idle_sound(), -14.0)
 
 	var storm := world.storm_at(position)
 	if storm and not def.get("mist_boss", false) and not mist_mind:
@@ -3201,7 +3369,7 @@ func _fly(target: Target, _to: Vector3, dist: float, delta: float) -> void:
 		if _clear and _special_cd <= 0.0 and dist < _sight and world.attack_open(self, target) and (type_id != "crow" or world.take_dive_turn()):
 			world.start_attack(self, target, true)
 			_windup = DIVE_WARNING
-			world.sfx_at("crow" if type_id == "crow" else "eagle_cry" if type_id.ends_with("eagle") else "wyvern_roar" if type_id.ends_with("wyvern") else "gargoyle", position, 0.0)
+			world.sfx_at("crow" if type_id == "crow" else "nightowl_screech" if type_id == "night_owl" else "eagle_cry" if type_id.ends_with("eagle") else "wyvern_roar" if type_id.ends_with("wyvern") else "gargoyle", position, 0.0)
 	var dir := aim - position
 	velocity = dir.normalized() * speed if dir.length() > 0.2 else Vector3.ZERO
 	position += (velocity + _knock) * delta
@@ -3252,7 +3420,7 @@ func _desired_speed() -> float:
 	if _hold or _attack_left > 0.0 or _hurt_stun > 0.0 or root_left > 0.0:
 		return 0.0
 	var mult := 0.5 if _slow > 0.0 else 1.0
-	if not flies and world.terrain.in_water(position.x, position.z):
+	if not flies and (world.terrain.in_water(position.x, position.z) or position.y < world.terrain.water_top(position.x, position.z) - Player.WADE_DEPTH):
 		mult *= Player.WADE_SPEED
 	if bleed_left > 0.0:
 		mult *= Player.BLEED_SPEED
@@ -3509,6 +3677,9 @@ func _tick_burn(delta: float) -> void:
 
 
 func _tick_flash(delta: float) -> void:
+	if model_id == "selva_archer" and _eyes:
+		# An Archer drawing: the glints in its hood flare green while it takes aim (the tell, on every phone).
+		_eyes.scale = _eyes.scale.lerp(Vector3.ONE * (2.2 if is_warning() else 1.0), minf(1.0, delta * 12.0))
 	if _flash > 0.0:
 		_flash -= delta
 		if _flash <= 0.0:
@@ -3519,6 +3690,11 @@ func _tick_flash(delta: float) -> void:
 func _process(delta: float) -> void:
 	_anim_accum += delta
 	_frame += 1
+	if spore_left > 0.0:
+		spore_left -= delta
+		if spore_left <= 0.0 or not is_alive():
+			spore_left = 0.0
+			_show_spores(false)
 	if soaked_left > 0.0:
 		soaked_left -= delta
 		if _drips:

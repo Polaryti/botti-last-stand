@@ -330,7 +330,7 @@ func _open(c: Dictionary, p: Player, n: int) -> void:
 		p.heal(35.0)
 		got += " and ship's biscuit"
 	else:
-		var power: String = PowerDefs.pick_potion(world.spawn_map())
+		var power: String = PowerDefs.pick_potion(world.spawn_map(), p.can_use("musket") or p.can_use_arrows())
 		if power != "":
 			p.activate_power(power)
 			got += " and %s" % PowerDefs.ALL[power]["name"]

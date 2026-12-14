@@ -18,13 +18,13 @@ signal viewed(view: String)
 const SPOTS := {"village": Vector2(0.16, 0.7), "fort": Vector2(0.37, 0.82), "mists": Vector2(0.5, 0.42), "mesenlla": Vector2(0.85, 0.78), "bastion": Vector2(0.8, 0.36), "vael": Vector2(0.66, 0.81), "lantern_road": Vector2(0.51, 0.76)}
 ## And on the sea chart of the Archipelago: Port Vael on the coast in the north-west corner, Fontanova
 ## the first island out, its beach (where the crossing lands) on its south side.
-const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64)}
+const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79)}
 const WORLD := "world"
 const ARCHIPELAGO := "archipelago"
 ## The gods' other islands, not yet charted: where they lie, and how big.
-const UNCHARTED := [Vector3(0.78, 0.3, 0.07), Vector3(0.91, 0.82, 0.042), Vector3(0.62, 0.14, 0.035)]
+const UNCHARTED := [Vector3(0.78, 0.3, 0.07), Vector3(0.62, 0.14, 0.035)]
 ## Roads walk; portals open. Each link is [from, to, through a portal].
-const LINKS := [["village", "fort", false], ["fort", "mists", true], ["mists", "bastion", true], ["bastion", "mesenlla", false], ["mesenlla", "vael", false], ["vael", "fontanova", false], ["fontanova", "thalys", false]]
+const LINKS := [["village", "fort", false], ["fort", "mists", true], ["mists", "bastion", true], ["bastion", "mesenlla", false], ["mesenlla", "vael", false], ["vael", "fontanova", false], ["fontanova", "thalys", false], ["thalys", "selvaria", false]]
 const MEDAL := 92.0
 
 var allowed: Array = []
@@ -416,6 +416,27 @@ func _archipelago(w: float, h: float) -> void:
 		draw_line(harvest + stripe, harvest + stripe + Vector2(13, 37), Color("a87353"), 3.0, true)
 	draw_polyline(shore + PackedVector2Array([shore[0]]), Color(0.8, 0.91, 0.83, 0.4), 2.0, true)
 	_glow(harvest, r * 0.72, Color("f9a555"), 0.23 + 0.12 * sin(_t * 1.5))
+	# Selvaria, Venadora's forest: a dark wooded island, pines all over it, the Heart Oak's green light
+	# in its middle and one lodge's fire lit.
+	var wood := spot("selvaria")
+	var sr := MEDAL * 0.66
+	var shoreline := PackedVector2Array()
+	for i in 30:
+		var a := TAU * i / 30.0
+		shoreline.append(wood + Vector2(cos(a) * sr * 1.05, sin(a) * sr * 0.82) * (1.0 + 0.1 * sin(a * 4.0 + 0.5) + 0.06 * cos(a * 7.0)))
+	draw_colored_polygon(shoreline, Color("8c7a56"))
+	var forest := PackedVector2Array()
+	for p in shoreline:
+		forest.append(wood.lerp(p, 0.9))
+	draw_colored_polygon(forest, Color("23402a"))
+	for k in 26:
+		var a := k * 2.39996
+		var d := sqrt((k + 0.5) / 26.0) * 0.8
+		var at := wood + Vector2(cos(a) * sr * 1.0, sin(a) * sr * 0.78) * d
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 4), at + Vector2(0, -8), at + Vector2(5, 4)]), Color("355c35"))
+	draw_polyline(shoreline + PackedVector2Array([shoreline[0]]), Color(0.7, 0.9, 0.86, 0.35), 2.0, true)
+	_glow(wood, sr * 0.6, Color(0.6, 0.95, 0.45), 0.2 + 0.1 * sin(_t * 1.2))
+	_glow(wood + Vector2(sr * 0.55, -sr * 0.3), 10.0, Color(1.0, 0.7, 0.35), 0.5 + 0.2 * sin(_t * 2.4))
 	# The gods' other islands, uncharted: dark shapes in the mist, each with a faint light on it.
 	for u: Vector3 in UNCHARTED:
 		var at := Vector2(u.x * w, u.y * h)

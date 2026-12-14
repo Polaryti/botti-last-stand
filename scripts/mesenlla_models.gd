@@ -13,8 +13,10 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# The mutants of Fontanova (FontaModels).
 	"mutant_bee", "beehive", "mutant_wasp", "mutant_snail", "wasp_hive_snail", "mutant_spider", "battle_ostrich", "ember_moth", "thornback",
 	# Fontanova's god (GodModels).
-	"alquimelea", "pelagros", "pipburst", "ovenback", "pepperwing"]
-const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern"]
+	"alquimelea", "pelagros", "pipburst", "ovenback", "pepperwing",
+	# Selvaria's (SelvaModels), its god (VenaModels) and its wild swine (SowModels).
+	"springbough", "glowcap", "venadora", "bristle_sow", "tuskling", "bloodtick", "white_hart", "venadora_hound", "night_owl"]
+const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern", "night_owl"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
 const FUR := Color(0.36, 0.24, 0.15)
@@ -674,6 +676,14 @@ static func steed_gait(root: Node3D, gait: float) -> void:
 static func build(id: String) -> Node3D:
 	if id in HarvestMind.KINDS:
 		return HarvestModels.build(id)
+	if id in SelvaModels.KINDS:
+		return SelvaModels.build(id)
+	if id in VenaModels.KINDS:
+		return VenaModels.build(id)
+	if id in SowModels.KINDS:
+		return SowModels.build(id)
+	if id in WildModels.KINDS:
+		return WildModels.build(id)
 	if id == FeastMind.ID:
 		return FeastModels.build()
 	if id in VaelSkyModels.KINDS:
@@ -690,6 +700,8 @@ static func build(id: String) -> Node3D:
 			_quadruped(root, "mist_bear", _bear_look(MIST_FUR, MIST_FUR.darkened(0.3), MIST_FUR.lightened(0.2), MIST_GLOW, true))
 		"eagle", "mist_eagle":
 			_eagle_parts(root, id == "mist_eagle")
+		"night_owl":
+			EnemyModels._bird(root, "owl") # Selvaria's Night Owl (BirdRig "owl")
 		"shapeshifter":
 			var stag_holder := _pivot(root, Vector3.ZERO, "Stag")
 			_quadruped(stag_holder, "stag", _stag_look())
@@ -836,6 +848,18 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
 		return
+	if z.model_id in SelvaModels.KINDS:
+		SelvaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in VenaModels.KINDS:
+		VenaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in SowModels.KINDS:
+		SowModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in WildModels.KINDS:
+		WildModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
 	match z.model_id:
 		"bear", "mist_bear":
 			_animate_bear(z, root, delta, speed, state)
@@ -846,7 +870,7 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 			# A wyvern's wings are heard on each downstroke, on this phone only.
 			if z.world.player and was > rig._beat and float(rig._env.get("amp", 0.0)) > 0.3:
 				Sfx.play_at("wing_flap", z.position, z.world.player.global_position, -9.0 if z.model_id == "war_wyvern" else -13.0)
-		"eagle", "mist_eagle":
+		"eagle", "mist_eagle", "night_owl":
 			(root.get_meta("bird") as BirdRig).drive(z, delta)
 		"shapeshifter":
 			_animate_shifter(z, root, delta, speed, state, t)
@@ -1479,6 +1503,14 @@ static func reset_pose(root: Node3D) -> void:
 static func death_time(id: String) -> float:
 	if id in HarvestModels.DEATH_TIMES:
 		return HarvestModels.DEATH_TIMES[id]
+	if id in SelvaModels.DEATH_TIMES:
+		return SelvaModels.DEATH_TIMES[id]
+	if id in VenaModels.KINDS:
+		return VenaModels.DEATH_TIME
+	if id in SowModels.KINDS:
+		return SowModels.death_time(id)
+	if id in WildModels.KINDS:
+		return WildModels.death_time(id)
 	if id == FeastMind.ID:
 		return 3.6
 	if id in FontaModels.KINDS:
@@ -1502,6 +1534,18 @@ static func death_time(id: String) -> float:
 ## The moment it dies: which way it falls, and the boss's name taken down.
 static func begin_death(z: Zombie, root: Node3D) -> void:
 	root.set_meta("side", -1.0 if randf() < 0.5 else 1.0)
+	if z.model_id in SelvaModels.KINDS:
+		SelvaModels.begin_death(z, root)
+		return
+	if z.model_id in VenaModels.KINDS:
+		VenaModels.begin_death(z, root)
+		return
+	if z.model_id in SowModels.KINDS:
+		SowModels.begin_death(z, root)
+		return
+	if z.model_id in WildModels.KINDS:
+		WildModels.begin_death(z, root)
+		return
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.begin_death(z, root)
 		return
@@ -1547,6 +1591,18 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 
 ## Each frame of a death, k seconds after it began.
 static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> void:
+	if z.model_id in SelvaModels.KINDS:
+		SelvaModels.fall(z, root, k)
+		return
+	if z.model_id in VenaModels.KINDS:
+		VenaModels.fall(z, root, k)
+		return
+	if z.model_id in SowModels.KINDS:
+		SowModels.fall(z, root, k)
+		return
+	if z.model_id in WildModels.KINDS:
+		WildModels.fall(z, root, k)
+		return
 	if z.model_id in HarvestMind.KINDS:
 		HarvestModels.fall(z, root, k)
 		return
@@ -1595,7 +1651,7 @@ static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> vo
 				"Boar": _fall_quadruped(root.get_node("Boar") as Node3D, k, side, 0.3)
 				_: _fall_quadruped(root.get_node("Stag") as Node3D, k, side, 0.32)
 			root.position.y = -sink * 1.2
-		"eagle", "mist_eagle", "wyvern", "war_wyvern", "crow":
+		"eagle", "mist_eagle", "wyvern", "war_wyvern", "crow", "night_owl":
 			_fall_flyer(z, root, k, delta, side)
 			root.position.y -= sink * delta * 1.6
 		"earth_elemental", "great_revenant_elemental":

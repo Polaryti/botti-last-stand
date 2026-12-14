@@ -59,9 +59,10 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 	"mists": {"name": "The Mists", "desc": "Rock islands high above the mist. Don't fall."},
 	"mesenlla": {"name": "Valleys of Mesenlla", "desc": "Mountain slopes, rifts and islands in the twilight."},
 	"vael": {"name": "Port Vael", "desc": "A drowned harbour. Survive fifteen minutes of Mist Tide."},
-	"fontanova": {"name": "Fontanova", "desc": "An island of forgotten gods. Survive twelve minutes."}}
+	"fontanova": {"name": "Fontanova", "desc": "An island of forgotten gods. Survive twelve minutes."},
+	"selvaria": {"name": "Selvaria", "desc": "Venadora's forest. Hide and survive twelve minutes."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
-const ARCHIPELAGO_MAPS := ["fontanova", "thalys"]
+const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
 const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a keep, and the portal inside."},
 	"bastion": {"name": "Mist Bastion", "desc": "A Great Portal on a mountaintop, and three lanes up."},
@@ -179,6 +180,7 @@ func night_length() -> float:
 	match current_map():
 		"vael": return 900.0
 		"fontanova": return 720.0
+		"selvaria": return 720.0
 		"thalys": return 600.0
 	return NIGHT_LENGTH
 
@@ -254,7 +256,7 @@ func earn_text(id: String) -> String:
 		"harbourmaster":
 			return "Defeat the Harbourmaster of Port Vael to unlock this class: be in the match when he falls."
 		"archipelago":
-			return "Finish a match on Fontanova or Thalys to unlock this class, win or lose."
+			return "Finish a match on Fontanova, Thalys or Selvaria to unlock this class, win or lose."
 		"beyond":
 			return "Win %d matches in the Valleys of Mesenlla and %d in Mist Bastion to unlock this class. So far: %d and %d." % [WINS_FOR_CARTOGRAPHER, WINS_FOR_CARTOGRAPHER, mini(mesenlla_wins, WINS_FOR_CARTOGRAPHER), mini(bastion_wins, WINS_FOR_CARTOGRAPHER)]
 	return ""
@@ -324,6 +326,10 @@ func note_beyond_win() -> void:
 			if player_class == "ascendant" and not earned_specs.has("adorer"):
 				earn_spec("adorer")
 			return
+		"selvaria":
+			if player_class == "ascendant" and not earned_specs.has("adorer_venadora"):
+				earn_spec("adorer_venadora")
+			return
 		"mesenlla":
 			mesenlla_wins += 1
 		"bastion":
@@ -385,6 +391,8 @@ static func spec_earn_text(spec: Dictionary) -> String:
 			return "Defeat Pelagros in Defend the Fort on Thalys."
 		"adorer":
 			return "Win a match on Fontanova as the Ascendant to unlock this profession."
+		"adorer_venadora":
+			return "Win a night on Selvaria as the Ascendant to unlock this profession."
 	return ""
 
 
@@ -480,6 +488,8 @@ const BASTION_POOLS := {"woods_child": 26, "bear": 6, "mist_bear": 3, "eagle": 6
 	"earth_elemental": 4, "mist_elemental": 3, "storm_elemental": 3, "wyvern": 2, "war_wyvern": 1}
 
 
+## Selvaria's own creatures, so far (DEC-022: its hunt is being built one creature at a time).
+const SELVA_POOLS := {"venadora_hound": 12, "night_owl": 4, "trophy_thrall": 18, "bristle_sow": 2, "tuskling": 8, "bloodtick": 14, "white_hart": 1, "selva_beater": 15, "selva_archer": 5, "springbough": 13, "glowcap": 8, "selva_master": 1, "venadora": 1} # (Springboughs: one for each of the map's snare sites, and one spare, for one to grow back while the fallen one is still dying)
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -506,6 +516,8 @@ func zombie_pool_plan() -> Dictionary:
 		return road
 	if mode == Mode.NIGHT and current_map() in SpawnRules.VAEL:
 		return VAEL_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "selvaria":
+		return SELVA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() in SpawnRules.ARCHIPELAGO:
 		return FONTA_POOLS.duplicate()
 	var plan := _zombie_pools()
@@ -517,6 +529,8 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = mini(int(VAEL_POOLS[model]), 4)
 		for model: String in FONTA_POOLS:
 			plan[model] = mini(int(FONTA_POOLS[model]), 4)
+		for model: String in SELVA_POOLS:
+			plan[model] = mini(int(SELVA_POOLS[model]), 4)
 		plan["leviathan"] = 1
 		plan["pelagros"] = 1
 		for model: String in HarvestMind.KINDS:

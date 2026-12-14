@@ -15,12 +15,12 @@ const TERMS := {
 	"heal": "heal(?:s|ed|ing)?|regenerate(?:s|d)? health|mend(?:s|ed|ing)?|regenerat(?:e|es|ion)|restores? (?:[0-9.]+ )?(?:max )?health|\\+\\d+ max (?:health|hp)",
 	"defence": "(?:\\d+% )?less (?:incoming )?(?:damage|harm)|half (?:the damage|of each hit)|damage reduction|armou?r(?:ed)?|defen[cs]e|protect(?:s|ed|ion)?|invulnerab(?:le|ility)|untouchable|absorb(?:s|ed)? (?:damage|hits?)|block(?:s|ed)? (?:frontal attacks|damage|hits?)|shield (?:wall|dome|up)|stone skin|tide shell|control immunity",
 	"freeze": "freez(?:e|es|ing)|frozen|ice damage|ice locks|frost|cryo flask",
-	"control": "slow(?:s|ed|ing)?|stun(?:s|ned|ning)?|stagger(?:s|ed|ing)?|root(?:s|ed|ing)?|knock(?:s|ed|ing)? (?:back|down)|knockback|held fast|caught in a net|hooked|pulled|blind(?:ed|ness)?|charmed|lured",
-	"speed": "(?:\\+?\\d+% )?(?:faster (?:attacks?|casts?|movement)|(?:attack|move(?:ment)?|cast(?:ing)?|riding) speed|speed)|\\d+% faster|swifter|swiftness|(?:move|run) faster",
-	"damage": "(?:[+−-]\\d+% |double |triple |more )?(?:(?:melee|ranged|spell) damage|crit(?:s|ical strikes?|ical chance)?)|\\+\\d+% damage|harder (?:blows|shots)|(?:more damage(?! taken)|allied damage)|(?:double|triple) damage",
+	"control": "slow(?:s|ed|ing)?|stun(?:s|ned|ning)?|stagger(?:s|ed|ing)?|root(?:s|ed|ing)?|knock(?:s|ed|ing)? (?:back|down)|knockback|held fast|caught in a net|hooked|pulled|blind(?:ed|ness)?|charmed|lured|ricochet(?:s|ed|ing)?",
+	"speed": "(?:\\+?\\d+% )?(?:faster (?:attacks?|casts?|movement)|(?:melee and spell attack|attack|move(?:ment)?|cast(?:ing)?|riding) speed|speed)|\\d+% faster|swifter|swiftness|(?:move|run) faster",
+	"damage": "(?:[+−-]\\d+% |double |triple |more )?(?:(?:melee|ranged|spell) damage|crit(?:s|ical strikes?|ical chance)?)|\\+\\d+% damage|harder (?:blows|shots)|lightning damage|pierces?(?: [0-9]+ extra enemies)?|(?:more damage(?! taken)|allied damage)|(?:double|triple) damage",
 	"stealth": "invisib(?:le|ility)|unseen|reveal(?:s|ed)?|mark(?:s|ed)? enemies|enemies (?:are )?marked",
 	"danger": "mist storms?|storm strikes?|(?:artillery|camp) barrage|high tide|rising tide|under attack|gate has fallen|drown(?:s|ing)?|too deep|more damage taken|evacuate|get out|leave the (?:flats|beaches)|strike him",
-	"objective": "low tide|golden cornucopia|great portal|waystones?|return to the arena|altar|salvage|repair(?:s|ed)?",
+	"objective": "low tide|golden cornucopia|great portal|waystones?|return to the arena|altar|salvage|(?:gate )?repair(?:s|ed)?|refill(?:s|ed)? (?:up to [0-9]+ )?(?:arrows|mana)|resets? select cooldowns",
 }
 
 static var _terms: RegEx

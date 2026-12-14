@@ -90,8 +90,9 @@ func _classes() -> void:
 ## Families are kept together; alphabetical order is only used within a family.
 static func enemy_group(id: String) -> int:
 	var d: Dictionary = ZombieDefs.ALL[id]
-	if d.get("mist_boss", false) or d.get("mesenlla_boss", false) or d.get("vael_boss", false) or d.get("god_boss", false): return 8
-	if d.get("cult", false): return 7
+	if d.get("mist_boss", false) or d.get("mesenlla_boss", false) or d.get("vael_boss", false) or d.get("god_boss", false): return 9
+	if d.get("cult", false): return 8
+	if d.get("maps", []) == ["selvaria"]: return 7
 	if SpawnRules.is_archipelago(d): return 6
 	if SpawnRules.is_vael(d): return 5
 	if SpawnRules.is_mesenlla(d): return 4
@@ -101,6 +102,7 @@ static func enemy_group(id: String) -> int:
 	return 1
 
 const HIDDEN_ENEMY := "Kill one to learn about it."
+const HIDDEN_HAZARD := "Live through one to learn about it."
 ## A "from" this late means the night's clock never brings it: something else calls it up.
 const UNTIMED := 9000.0
 
@@ -108,6 +110,8 @@ const UNTIMED := 9000.0
 ## up by the night itself; anyone else's first hour is learned by killing one, like what it is.
 static func enemy_note(id: String) -> String:
 	var d: Dictionary = ZombieDefs.ALL[id]
+	if d.get("hazard", false):
+		return "Cannot be killed"
 	var note := "Health %d, %d XP" % [int(d["hp"]), int(d["xp"])]
 	var from: float = d.get("from", -1.0)
 	if d.get("mist_boss", false) or d.get("mesenlla_boss", false) or d.get("vael_boss", false) or d.get("god_boss", false):
@@ -134,13 +138,13 @@ func _enemies() -> void:
 	for id: String in order:
 		var group := enemy_group(id)
 		if group != previous:
-			_section(["The undead", "Hunters and horrors", "Fallen heroes", "Creatures of The Mists", "Creatures of Mesenlla", "The drowned of Vael", "Creatures of Fontanova", "The cult of Al'quimelea", "Bosses"][group])
+			_section(["The undead", "Hunters and horrors", "Fallen heroes", "Creatures of The Mists", "Creatures of Mesenlla", "The drowned of Vael", "Creatures of Fontanova and Thalys", "Creatures of Selvaria", "The cult of Al'quimelea", "Bosses"][group])
 			previous = group
 		var d: Dictionary = ZombieDefs.ALL[id]
 		var locations := PackedStringArray()
 		for map_id: String in d.get("maps", []):
 			if map_id == "lantern_road": continue
-			locations.append({"mists": "The Mists", "village": "The Village", "fort": "The Fort", "mesenlla": "Valleys of Mesenlla", "vael": "Port Vael", "fontanova": "Fontanova", "lantern_road": "The Lantern Road", "bastion": "Mist Bastion"}.get(map_id, map_id.capitalize()))
+			locations.append({"mists": "The Mists", "village": "The Village", "fort": "The Fort", "mesenlla": "Valleys of Mesenlla", "vael": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "lantern_road": "The Lantern Road", "bastion": "Mist Bastion"}.get(map_id, map_id.capitalize()))
 		var note := enemy_note(id)
 		var words: String = d["desc"]
 		if d.has("lore"):
@@ -149,8 +153,8 @@ func _enemies() -> void:
 			# A boss's words: as it comes, and as it falls.
 			words += "\nAs it comes: \u201c%s\u201d\nAs it falls: \u201c%s\u201d" % [d["first_words"], d.get("last_words", "")]
 		if not Game.has_killed(id):
-			# What it is, and what it does, are learned by killing one.
-			words = HIDDEN_ENEMY
+			# What it is, and what it does, are learned by killing one (a hazard: by living through one).
+			words = HIDDEN_HAZARD if d.get("hazard", false) else HIDDEN_ENEMY
 		_row(d["icon"], d.get("tint", Color(0.34, 0.34, 0.38)).darkened(0.1), d["name"], words, note)
 		_map_badge(d, d.get("maps", []).has("village"))
 
@@ -181,6 +185,14 @@ func _items() -> void:
 		if not d["familiar"]:
 			_row(Icons.power(id), Color(d["color"]).darkened(0.35), PowerDefs.title(id), d["desc"], "Worn until you fall" if d.get("relic", false) else "Base duration: %d seconds" % int(d["time"]))
 			_map_badge(d)
+
+	for id: String in PowerDefs.FOODS:
+		var food: Dictionary = PowerDefs.FOODS[id]
+		_row("heart", Color("4a6141"), food["name"], PowerDefs.food_description(id))
+		_map_badge(food)
+	_row("arrow", Color("4d525c"), "Arrows", "Refills up to %d arrows." % Pickup.ARROW_BUNDLE)
+	_row("hammer", Color("5f4b39"), "Wood", "Adds %d wood for gate repairs." % Fort.WOOD_PER_PICKUP)
+	_row("thrall_trophy", Color("5f4b39"), "Thrall Trophy", "Selvaria. Some Trophy Thralls leave their trophy where they fall. Carry it to the Trophy Hall: when %d hang on its gate, the gate opens. You can carry %d, and drop them where you fall." % [SelvaHall.PEGS, SelvaHall.TROPHY_MAX])
 
 
 func _weapons() -> void:

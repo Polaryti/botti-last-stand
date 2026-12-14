@@ -149,6 +149,12 @@ func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> 
 
 
 ## Struck, and still standing (the host's or a lone phone's blow). Nothing, unless a mind says otherwise.
+## A charge stopped (BoarSpear.stop: a braced Boar Spear, the Hunter's Bolas), on the host. Whether this
+## mind ended the run its own way; if not, the charger is stunned.
+func braced(_z: Zombie) -> bool:
+	return false
+
+
 func on_hurt(z: Zombie) -> void:
 	if kind == "war_wyvern":
 		_call_eagles(z) # the blow that takes it below half calls them at once, whatever it is doing

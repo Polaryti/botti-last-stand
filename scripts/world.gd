@@ -31,7 +31,7 @@ const DAWN_FOG := Color(0.92, 0.66, 0.46)
 static var _shadow_mesh: QuadMesh
 static var _arrow_mesh: Mesh
 static var _stone_mesh: Mesh
-static var _pellet_mesh: Mesh
+static var _musket_ball_mesh: Mesh
 var _bee_mesh: Mesh # the Honeycomb's bees (bee_swarm_fx)
 static var _keg_mesh: Mesh
 static var _shard_mesh: Mesh
@@ -129,6 +129,7 @@ var last_light: LastLight
 var tide: MistTide # Port Vael's Mist Tide, or null
 var isle_sea: IsleSea # the sea round an island of the archipelago, or null
 var fonta_rites: FontaRites # Fontanova's braziers, altars, tides and blooms, or null
+var selva_hunt: SelvaHunt # Selvaria's lodges, horn, quarry and thickets, or null
 var fonta_trails: FontaTrails # the trails Fontanova's snails leave, made when the first one crawls
 var _tide_fog := 1.0 # how much thicker the tide makes the fog
 var shrines: Array[Dictionary] = [] # {at, blessing, glow: Array[Node3D]}: see MesenllaBuilder.shrine
@@ -143,10 +144,21 @@ const WOOD_NEAR_GATE_CLEARANCE := 9.0 # wood by the walls: off the gateway itsel
 ## Where new Fort wood lies: by the walls (6 to 15 m out), in the field (15 to 30 m) or in the woods.
 const WOOD_BANDS := {"near": 0.45, "field": 0.3, "forest": 0.25}
 var tree_spots: Array[Vector3] = []
+var pack_until := {} # Venadora's Pack: each member's peer -> until when (AscendantKit.horn)
+var pack_rules := {} # what a Brought Down does: the horn's sounder's (AscendantKit.horn)
+var tree_girth: Array[float] = [] # each tree's trunk radius a man's height up, where known (Selvaria), else 0
 var hive_spots: Array[Vector3] = [] # Where the map grows its beehives (MapSpot "hive")
 var grotto_rites := {} # Fontanova: the Oracle's Grotto's braziers, sealed door and relic (FontaRites)
 var altar_spots: Array[Dictionary] = [] # Fontanova: the lesser gods' altars, {god, at} (FontaRites)
 var spider_trunks: Array[Dictionary] = [] # Fontanova: tree trunks a spider can cling to, {at, girth, high}
+var thickets: Array[Vector3] = [] # Selvaria: undergrowth deep enough to hide in, (x, z, radius) (MapSelva)
+var smoke_cover: Array[Vector3] = [] # Selvaria: the charcoal clamp's smoke, which hides as a thicket does (x, z, radius)
+var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lodge, name, at} (MapSelva)
+var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs are set, facing the trail (MapSelva)
+var heart_oak_at := Vector3.INF # Selvaria: the Heart Oak's foot, where Venadora flees to (MapSelva, VenaMind)
+var trophy_hall_gate: Variant = null # Selvaria: the Trophy Hall's gate, a Transform3D on the ground, +Z out (MapSelva)
+var selva_hall: SelvaHall # Selvaria: the Trophy Hall's gate, its pegs and its reward, or null
+var stampedes: Array[SelvaStampede] = [] # Selvaria: the Hunted running now, or about to (each leaves it as it ends)
 var forest_wood_spots: Array[Vector3] = []
 var near_wood_spots: Array[Vector3] = []
 var field_wood_spots: Array[Vector3] = []
@@ -159,6 +171,8 @@ var _body: StaticBody3D
 var _barriers: StaticBody3D
 var _spinners: Array[Dictionary] = []
 var _water_material: ShaderMaterial
+var voiced := {} # when each creature's voice was last raised (Zombie._say)
+var lit_waters: Array[ShaderMaterial] = [] # other water that follows the dawn (MapSelva.water_material)
 var _pools := {}
 var _by_id: Array[Zombie] = []
 var _pickup_ids := {}
@@ -233,6 +247,15 @@ var _moon_now := 0.5
 var _moon_colour := Color(0.6, 0.7, 1.0)
 var _fog_now := 0.03
 var _fog_thick := 1.0
+## The dark under the trees where whoever is looking stands (SelvaNight, DEC-027): how much of the
+## night's ambient light, moonlight and fog clarity is left, and the colour the fog darkens to. 1, 1, 1
+## and no darkening everywhere else.
+var shade_ambient := 1.0
+var shade_moon := 1.0
+var shade_fog := 1.0
+var shade_fog_colour := Color(0, 0, 0, 0) # (its alpha: how far the fog's colour goes to it)
+var _fog_colour_now := Color.BLACK
+var selva_night: SelvaNight
 var view_at := Vector3.ZERO
 var view_forward := Vector3.ZERO
 var surveys := {} # Cartographer's peer -> SurveyNet
@@ -292,7 +315,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	Terrain.use_half(map.land_half)
@@ -304,22 +327,21 @@ func setup(game_mode: int) -> void:
 		map.plan_land(t)
 		_lands[file] = t
 	terrain = _lands[file]
+	# The map's solid things go onto these while they are out of the scene, and the bodies go in once it
+	# is built: a body in the scene takes each new shape more slowly the more it has (a forest of trunks
+	# took longer to give its colliders than to plant), out of it all at once costs next to nothing.
 	_body = StaticBody3D.new()
 	_body.collision_layer = 1
 	_body.collision_mask = 0
-	add_child(_body)
 	_barriers = StaticBody3D.new()
 	_barriers.collision_layer = Terrain.BARRIER
 	_barriers.collision_mask = 0
-	add_child(_barriers)
 	_windows = StaticBody3D.new()
 	_windows.collision_layer = Terrain.BARRIER | Terrain.WINDOW
 	_windows.collision_mask = 0
-	add_child(_windows)
 	_enemy_blocks = StaticBody3D.new()
 	_enemy_blocks.collision_layer = Terrain.ENEMY_ONLY
 	_enemy_blocks.collision_mask = 0
-	add_child(_enemy_blocks)
 	var ground := StaticBody3D.new()
 	ground.collision_layer = Terrain.LAYER
 	ground.collision_mask = 0
@@ -339,6 +361,8 @@ func setup(game_mode: int) -> void:
 	if mode == Game.Mode.MENU:
 		builder.grass_tufts *= 2 # and seen from up there, thin grass looks like none
 	builder.build(map)
+	for solid: StaticBody3D in [_body, _barriers, _windows, _enemy_blocks]:
+		add_child(solid)
 	flush_glows()
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
@@ -355,6 +379,7 @@ func setup(game_mode: int) -> void:
 		if terrain.seaside():
 			grid.block_steep(terrain, STEEP_RISE)
 			grid.block_chasms(terrain)
+			grid.block_off_decks(terrain)
 			grid.fine_only = true
 		grid.astar.update()
 		grid.build_far_grid()
@@ -383,6 +408,11 @@ func setup(game_mode: int) -> void:
 	if map_id == "fontanova" and mode != Game.Mode.MENU:
 		fonta_rites = FontaRites.new(self)
 		add_child(fonta_rites)
+	if map_id == "selvaria" and mode != Game.Mode.MENU:
+		selva_hunt = SelvaHunt.new(self)
+		add_child(selva_hunt)
+		if trophy_hall_gate is Transform3D:
+			selva_hall = SelvaHall.build(self, trophy_hall_gate)
 	if map_id in SpawnRules.MESENLLA:
 		add_child(Ambience.new(self)) # wisps, motes and falling leaves or mist round the camera
 	if mode == Game.Mode.MENU:
@@ -543,12 +573,48 @@ func ground_shunned(p: Vector3) -> bool:
 	for z: Vector3 in shunned:
 		if Vector2(p.x - z.x, p.z - z.y).length() <= z.z:
 			return true
+	if _stampede_at(p) != null:
+		return true
+	if selva_hunt and SelvaBot.sow_berth(self, p) != Vector3.INF:
+		return true # a calm Bristle Sow's family (SelvaBot)
 	return storm_at(p) != null
+
+
+## The stampede whose lane `p` is in, while it is to be run or being run, or null.
+func _stampede_at(p: Vector3) -> SelvaStampede:
+	for s: SelvaStampede in stampedes:
+		if s.shuns(p):
+			return s
+	return null
+
+
+## Selvaria: a mark of Venadora's trail as she flees for the Heart Oak (VenaModels.trail_mark), made on
+## each phone as it sees her run; it lasts TRAIL_LIFE, so the party can follow it.
+const TRAIL_LIFE := 30.0
+func selva_trail(at: Vector3) -> void:
+	VenaModels.trail_mark(self, at, TRAIL_LIFE)
+
+
+## A stampede of the Hunted along a -> b, on this phone, and from the host on every phone.
+func selva_stampede(a: Vector3, b: Vector3) -> SelvaStampede:
+	var s := SelvaStampede.run(self, a, b)
+	stampedes.append(s)
+	if Net.active() and Net.is_host():
+		Net.selva_stampede(a, b)
+	return s
 
 
 ## The nearest spot off shunned ground, going straight out from the middle of it.
 func off_shunned(p: Vector3) -> Vector3:
-	for z: Vector3 in shunned:
+	var lane := _stampede_at(p)
+	if lane:
+		return lane.out_of(p)
+	var circles := shunned.duplicate()
+	if selva_hunt:
+		var sow := SelvaBot.sow_berth(self, p)
+		if sow != Vector3.INF:
+			circles.push_front(sow)
+	for z: Vector3 in circles:
 		var out := Vector2(p.x - z.x, p.z - z.y)
 		if out.length() <= z.z:
 			if out.length() < 0.1:
@@ -591,21 +657,30 @@ func storm_air() -> void:
 func set_fog_thickness(amount: float) -> void:
 	if not is_equal_approx(amount, _fog_thick):
 		_fog_thick = amount
-		_env.fog_density = _fog_now * _fog_thick * _tide_fog
+		_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
 
 
 ## The Mist Tide rolling in thickens the fog over all of Port Vael.
 func set_tide_fog(amount: float) -> void:
 	if not is_equal_approx(amount, _tide_fog):
 		_tide_fog = amount
-		_env.fog_density = _fog_now * _fog_thick * _tide_fog
+		_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
+
+
+## The night's light and fog as the sky has them, darkened by the shade where whoever is looking stands.
+func apply_shade() -> void:
+	_env.ambient_light_energy = _ambient_now * shade_ambient
+	_moon.light_energy = _moon_now * shade_moon
+	_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
+	if not _storm_inside:
+		_env.fog_light_color = _fog_colour_now.lerp(Color(shade_fog_colour, 1.0), shade_fog_colour.a)
 
 
 ## Lightning lights up the whole world for a moment.
 func show_lightning(amount: float) -> void:
 	_sky_material.set_shader_parameter("flash", amount)
-	_env.ambient_light_energy = _ambient_now + amount * 1.5
-	_moon.light_energy = _moon_now + amount * 1.6
+	_env.ambient_light_energy = _ambient_now * shade_ambient + amount * 1.5
+	_moon.light_energy = _moon_now * shade_moon + amount * 1.6
 	if amount > 0.0:
 		_moon.light_color = Color(0.8, 0.88, 1.0)
 	else:
@@ -651,6 +726,20 @@ const MENU_TOUR_FONTANOVA := [
 	[Vector3(92, 28, -40), Vector3(150, 14, 200)],
 	[Vector3(70, 18, 70), Vector3(10, 6, 80)],
 ]
+## Selvaria by night: in from the sea over the Landing, along Crag Heath to the Hermit's Cave, up the
+## Gorge to its falls, over the Beech Height to the Ruined Tower, round the Trophy Hall on its terrace,
+## down over the lake and the Boathouse, across the Yew Dark and back to the Heart Oak over the old oaks.
+## High over the forest, whose crowns stand twenty metres and more.
+const MENU_TOUR_SELVARIA := [
+	[Vector3(10, 16, 156), Vector3(2, 14, 20)],
+	[Vector3(78, 46, 126), Vector3(54, 8, 70)],
+	[Vector3(118, 32, 34), Vector3(82, 8, -6)],
+	[Vector3(96, 44, -58), Vector3(46, 12, -92)],
+	[Vector3(14, 40, -148), Vector3(-28, 18, -104)],
+	[Vector3(-96, 36, -104), Vector3(-62, 4, -54)],
+	[Vector3(-100, 44, 40), Vector3(-40, 14, 18)],
+	[Vector3(-36, 36, 50), Vector3(0, 24, -2)],
+]
 const MENU_LEG := 22.0 # seconds from one point of the tour to the next
 
 
@@ -676,6 +765,7 @@ func _menu_tour() -> Array:
 		"mesenlla": return MENU_TOUR
 		"vael": return MENU_TOUR_VAEL
 		"fontanova": return MENU_TOUR_FONTANOVA
+		"selvaria": return MENU_TOUR_SELVARIA
 	return []
 
 
@@ -695,7 +785,7 @@ func _map_file() -> String:
 	if Game.test_map != "":
 		return Game.test_map
 	match mode:
-		Game.Mode.MENU: return "res://maps/fontanova.tscn" # the title screen of the Archipelagos of the Forgotten Gods
+		Game.Mode.MENU: return "res://maps/selvaria.tscn" # the title screen: Selvaria, the newest land (Mario, 14 Dec 2026)
 		Game.Mode.FORT:
 			var stronghold := Net.fort_map if Net.active() else Game.fort_map
 			return "res://maps/%s.tscn" % (stronghold if Game.FORT_MAPS.has(stronghold) else "fort")
@@ -711,6 +801,8 @@ func _map_file() -> String:
 				return "res://maps/lantern_road.tscn"
 			if Game.current_map() == "fontanova":
 				return "res://maps/fontanova.tscn"
+			if Game.current_map() == "selvaria":
+				return "res://maps/selvaria.tscn"
 	return "res://maps/village.tscn"
 
 
@@ -1248,6 +1340,17 @@ func _archipelago_look() -> void:
 		night_ambient = Color("a6adb9")
 		night_moon_colour = Color("ffe6bf")
 		night_moon = 1.0
+	if map_id == "selvaria":
+		# Old forest under a pale moon: blue-green haze between the trunks, silver light on the leaves.
+		# Darker since the rebuild (DEC-027), and darker still under the trees (SelvaNight).
+		night_bg = Color(0.015, 0.03, 0.045)
+		night_fog_colour = Color(0.09, 0.13, 0.14)
+		night_fog = 0.0105 if Game.quality > 0 else 0.014
+		night_ambient = Color(0.36, 0.44, 0.5)
+		night_moon_colour = Color(0.8, 0.88, 1.0)
+		night_moon = 0.78
+		selva_night = SelvaNight.new(self)
+		add_child(selva_night)
 	if map_id == "fontanova":
 		var atmosphere := MistAtmosphere.new()
 		atmosphere.name = "FontaAura"
@@ -1345,6 +1448,8 @@ func _apply_sky(dawn: float) -> void:
 	_sky_material.set_shader_parameter("dawn", dawn)
 	if _water_material:
 		_water_material.set_shader_parameter("dawn", bright)
+	for m: ShaderMaterial in lit_waters:
+		m.set_shader_parameter("dawn", bright)
 	if tide:
 		tide.set_dawn(bright)
 	if isle_sea:
@@ -1355,15 +1460,13 @@ func _apply_sky(dawn: float) -> void:
 	_env.background_color = night_bg.lerp(DAWN_BG, bright)
 	_env.ambient_light_color = night_ambient.lerp(DAWN_AMBIENT, warm)
 	_ambient_now = lerpf(0.5, 0.8, bright) * (0.9 if wet else 1.0)
-	_env.ambient_light_energy = _ambient_now
-	_env.fog_light_color = night_fog_colour.lerp(DAWN_FOG, warm)
+	_fog_colour_now = night_fog_colour.lerp(DAWN_FOG, warm)
 	_fog_now = lerpf(night_fog, day_fog, bright) * (1.35 if wet else 1.0)
-	_env.fog_density = _fog_now * _fog_thick * _tide_fog
 	_moon.rotation_degrees = Vector3(lerpf(-48.0, -13.0, bright), lerpf(-32.0, -150.0, bright), 0.0)
 	_moon_colour = night_moon_colour.lerp(Color(1.0, 0.68, 0.42), warm)
 	_moon.light_color = _moon_colour
 	_moon_now = lerpf(night_moon, 1.35, bright) * (0.55 if wet else 1.0)
-	_moon.light_energy = _moon_now
+	apply_shade()
 	for l in _lanterns:
 		l.light_energy = lerpf(2.0, 0.25, bright)
 	if player:
@@ -1523,6 +1626,17 @@ func end_act(was: Player) -> void:
 
 
 ## Everyone this phone moves: its own player, and on the host the bots too.
+## Venadora's Horn has sounded: these players are the Pack for `seconds` (on every phone: each its own
+## players quicker, the host counting their blows).
+func join_pack(members: Array, seconds: float, rules: Dictionary) -> void:
+	pack_rules = rules
+	for peer: int in members:
+		pack_until[peer] = now + seconds
+	for p: Player in local_players():
+		if members.has(peer_of(p)):
+			p.join_pack(seconds, float(rules.get("speed", AscendantKit.PACK_SPEED)))
+
+
 func local_players() -> Array[Player]:
 	var out: Array[Player] = []
 	if player:
@@ -1606,6 +1720,8 @@ func nearest_player(from: Vector3) -> Target:
 		if p.dead:
 			continue
 		var d := from.distance_squared_to(p.global_position)
+		if selva_hunt:
+			d *= selva_hunt.pull(p) * selva_hunt.pull(p) # Selvaria's hunt goes for its quarry first
 		if d < best_d:
 			best_d = d
 			best = p
@@ -1992,18 +2108,22 @@ func _shot_mesh(id: String) -> Mesh:
 				l.prism(Vector3(0, 0, 0.16), Vector3(0, 0, 0.22), 0.045, 0.02, 3, Color(0.55, 0.7, 0.85))
 				_shard_mesh = l.commit()
 			return _shard_mesh
-		"pellet":
-			# Grapeshot: a lump of hot iron, a little star of two crossed cubes glowing like a coal.
-			if _pellet_mesh == null:
-				var l := LowPoly.new()
-				l.box(Vector3.ZERO, Vector3(0.08, 0.08, 0.08), Color(1.0, 0.55, 0.18))
-				l.box(Vector3.ZERO, Vector3(0.08, 0.08, 0.08), Color(0.95, 0.4, 0.12), Vector3(45, 45, 0))
-				_pellet_mesh = l.commit()
-			return _pellet_mesh
+		"musket_ball":
+			if _musket_ball_mesh == null:
+				var ball := SphereMesh.new()
+				ball.radius = 0.055
+				ball.height = 0.11
+				ball.radial_segments = 8
+				ball.rings = 4
+				var iron := StandardMaterial3D.new()
+				iron.albedo_color = Color("7a7f86")
+				ball.material = iron
+				_musket_ball_mesh = ball
+			return _musket_ball_mesh
 	return _arrow_mesh
 
 
-## `look`: what flies, when it is not the weapon's own shot ("pellet" for Grapeshot).
+## `look` overrides the weapon's default projectile mesh.
 func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_range: float, knock: float, dmg: float, from_hand := true, look := "") -> Projectile:
 	var bounce := int(p.m("bounces")) + (PowerDefs.BOUNCES if p.has_power("bounce_arrows") else 0)
 	var burning := p.has_power("fire_arrows") or (p.is_riding() and (p.has_flag("riding_fire") or p.has_flag("war_machine")))
@@ -2030,6 +2150,8 @@ func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_r
 			shot.on_burst = func(at: Vector3) -> void: flare(at, by)
 		shot.slow_secs = float(d.get("slows", 0.0))
 		shot.vs_flyers = float(d.get("flyers", 1.0))
+		shot.marks = d.get("marks", Vector2.ZERO)
+		shot.roots = float(d.get("roots", 0.0))
 		shot.set_owner_player(p)
 		shot.pierce = int(p.m("pierce")) + int(d.get("pierce", 0))
 		shot.poison = d.get("poison", Vector2.ZERO)
@@ -2039,7 +2161,7 @@ func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_r
 		shot.sharp = p.has_flag("sharpshooter")
 		shot.from_player = from_hand
 		if Net.active():
-			Net.shot(6 if look == "pellet" else 11 if look == "shard" else 8 if kind == "harpoon" else 9 if kind == "flare" else 5 if kind == "bolas" else 3 if shot.spins else 0, at, vel, grav, max_range, burning, Color(0.2, 0.9, 0.1) if shot.poison.y > 0 or shot.poison_trail else Color.WHITE)
+			Net.shot(6 if look == "musket_ball" else 11 if look == "shard" else 8 if kind == "harpoon" else 9 if kind == "flare" else 5 if kind == "bolas" else 3 if shot.spins else 0, at, vel, grav, max_range, burning, Color(0.2, 0.9, 0.1) if shot.poison.y > 0 or shot.poison_trail else Color.WHITE)
 	return shot
 
 
@@ -2415,7 +2537,8 @@ func spawn_enemy_arrow(at: Vector3, target: Vector3, damage: float, max_range: f
 	if Net.is_host():
 		Net.enemy_shot(false, at, target, damage, max_range, burning, source)
 	var stinger := source == "mutant_wasp"
-	var shot := _launch(Projectile.Kind.ENEMY_ARROW, _stinger_mesh() if stinger else _arrow_mesh, at, (target - at).normalized() * (22.0 if stinger else 26.0), 0.0, max_range + 4.0, damage, 0.0, burning)
+	var hunt := source == "selva_archer"
+	var shot := _launch(Projectile.Kind.ENEMY_ARROW, _stinger_mesh() if stinger else _hunt_arrow_mesh() if hunt else _arrow_mesh, at, (target - at).normalized() * (22.0 if stinger else 26.0), 0.0, max_range + 4.0, damage, 0.0, burning)
 	if shot:
 		shot.source = source
 		if stinger:
@@ -2423,8 +2546,25 @@ func spawn_enemy_arrow(at: Vector3, target: Vector3, damage: float, max_range: f
 			shot.spins = true
 			shot.spin_axis = Vector3.BACK
 			shot.poison_trail = true
-	if not stinger:
-		sfx_at("bow", at, -6.0)
+	if not stinger and not hunt:
+		sfx_at("bow", at, -6.0) # (an Archer of the Hunt's has its own, SelvaMind)
+
+
+## An Archer of the Hunt's arrow (SelvaGear): a long dark shaft of yew, grey goose fletchings and one
+## red, and a broad leaf-shaped head of dark iron, its edges bright.
+static var _hunt_arrow: Mesh
+func _hunt_arrow_mesh() -> Mesh:
+	if _hunt_arrow == null:
+		var l := LowPoly.new()
+		l.prism(Vector3(0, 0, 0.42), Vector3(0, 0, -0.42), 0.014, 0.014, 5, SelvaGear.YEW.darkened(0.3))
+		l.ovoid(Vector3(0, 0, -0.5), Vector3(0.045, 0.012, 0.1), SelvaGear.IRON.lightened(0.35), SelvaGear.IRON.darkened(0.3), 2, 6)
+		l.prism(Vector3(0, 0, -0.58), Vector3(0, 0, -0.64), 0.02, 0.0, 4, SelvaGear.IRON.lightened(0.4))
+		for k in 3:
+			var a := TAU * k / 3.0
+			var fin := Vector3(cos(a), sin(a), 0) * 0.04
+			l.prism(Vector3(0, 0, 0.26) + fin * 0.3, Vector3(0, 0, 0.4) + fin, 0.006, 0.022, 3, SelvaGear.FLETCH if k else SelvaGear.OCHRE_RED)
+		_hunt_arrow = l.commit()
+	return _hunt_arrow
 
 
 ## A Mutant Wasp's shot stinger: a long black barbed dart, red and yellow bands at its root where it
@@ -2517,6 +2657,12 @@ func tick_stands(delta: float) -> void:
 ## An enemy of your choice, a little way in front of you.
 func sandbox_spawn(id: String) -> bool:
 	var ahead := -player.global_basis.z
+	if ZombieDefs.ALL[id].get("hazard", false):
+		# The Hunted are no body to bring in: a stampede runs across in front of you.
+		var across := ahead.cross(Vector3.UP).normalized()
+		var mid := player.global_position + ahead * 9.0
+		selva_stampede(mid - across * SelvaStampede.LENGTH * 0.4, mid + across * SelvaStampede.LENGTH * 0.4)
+		return true
 	var at := player.global_position + ahead * 9.0
 	var cell := grid.to_cell(at)
 	if not grid.is_free(cell):
@@ -2862,7 +3008,7 @@ func net_visual_shot(mesh: int, at: Vector3, vel: Vector3, grav: float, reach: f
 	elif mesh == 5:
 		m = WeaponDefs.bolas_mesh()
 	elif mesh == 6:
-		m = _shot_mesh("pellet")
+		m = _shot_mesh("musket_ball")
 	elif mesh == 7:
 		m = _shot_mesh("keg")
 	elif mesh == 8:
@@ -2882,7 +3028,7 @@ func net_visual_shot(mesh: int, at: Vector3, vel: Vector3, grav: float, reach: f
 		if mesh == 4:
 			shot.spin_axis = Vector3.RIGHT
 			shot.toll = col.is_equal_approx(CrownUpgrades.COIN)
-		if mesh == 0 and col.g > col.r + 0.3:
+		if mesh in [0, 6] and col.g > col.r + 0.3:
 			shot.poison_trail = true
 
 
@@ -3280,6 +3426,8 @@ func _pick_spawn_point(fort_gate := -1) -> Vector3:
 		var c := grid.to_cell(p)
 		if not grid.is_free(c) or storm_at(grid.to_world(c)) != null:
 			continue # (the middle of its cell, where it really rises, can be over a storm's edge)
+		if selva_hunt and selva_hunt.calm_at(grid.to_world(c)):
+			continue # nor near Selvaria's lit lodge
 		var near := INF
 		var seen := false
 		for pl in players:
@@ -3520,7 +3668,7 @@ func wants_supply(who: Player, item: Pickup) -> bool:
 		Pickup.Kind.FOOD:
 			return _wants_food(who, PowerDefs.FOODS[item.item_id])
 		Pickup.Kind.ARROWS:
-			return who.arrows < who.max_arrows() and not who.class_def().get("no_weapons", false)
+			return who.arrows < who.max_arrows() and who.can_use_arrows()
 	return false
 
 
@@ -3529,18 +3677,17 @@ func collect_supply(who: Player, item: Pickup) -> bool:
 		return false
 	if item.kind == Pickup.Kind.FOOD:
 		var food: Dictionary = PowerDefs.FOODS[item.item_id]
-		who.heal(float(food["heal"]))
 		if food.get("jelly", false):
 			who.royal_jelly()
-		elif food.get("haste", false):
-			who._buffs["honey"] = {"stat": "speed", "val": PowerDefs.HONEY_SPEED, "left": PowerDefs.HONEY_HASTE, "stacks": 1}
-			who.say("+%d %s, and quicker for %d s" % [int(food["heal"]), item.display_name(), int(PowerDefs.HONEY_HASTE)])
 		else:
-			who.say("+%d %s" % [int(food["heal"]), item.display_name()])
+			who.heal(float(food["heal"]))
+			if food.get("haste", false):
+				who._buffs["honey"] = {"stat": "speed", "val": PowerDefs.HONEY_SPEED, "left": PowerDefs.HONEY_HASTE, "stacks": 1}
+			who.say("%s\n%s" % [item.display_name(), PowerDefs.food_description(item.item_id)])
 		who.sfx("eat", -2.0)
 	else:
 		var before := who.arrows
-		who.add_arrows(12)
+		who.add_arrows(Pickup.ARROW_BUNDLE)
 		who.say("+%d Arrows" % (who.arrows - before))
 		who.sfx("pickup", -5.0)
 	remove_pickup(item)
@@ -3565,7 +3712,7 @@ func _scan_pickups_for(who: Player) -> void:
 		if not is_instance_valid(pickups[i]):
 			pickups.remove_at(i)
 	for p: Pickup in pickups.duplicate():
-		if p.has_meta("rat_fetch"):
+		if p.in_delivery():
 			continue
 		var distance_squared := p.global_position.distance_squared_to(here)
 		if distance_squared >= 12.25: continue
@@ -3601,8 +3748,14 @@ func _scan_pickups_for(who: Player) -> void:
 				if distance_squared < 1.6 * 1.6:
 					collect_supply(who, p)
 			Pickup.Kind.POWER:
-				if distance_squared < 1.6 * 1.6 and who.spec_id == str(PowerDefs.ALL[p.item_id].get("spec", who.spec_id)):
+				if distance_squared < 1.6 * 1.6 and who.can_use_power(p.item_id):
 					who.activate_power(p.item_id)
+					remove_pickup(p)
+			Pickup.Kind.TROPHY:
+				if distance_squared < 1.8 * 1.8 and who.trophies < SelvaHall.TROPHY_MAX and selva_hall and not selva_hall.open:
+					who.trophies += 1
+					who.say("Thrall Trophy (%d carried)\nHang %d on the Trophy Hall gate" % [who.trophies, SelvaHall.PEGS])
+					who.sfx("trophy_take", -3.0)
 					remove_pickup(p)
 			Pickup.Kind.WOOD:
 				if distance_squared < 1.8 * 1.8 and who.wood < Fort.WOOD_MAX:
@@ -3742,26 +3895,45 @@ func prepare_allies(kind: String, count: int) -> void:
 		spare.append(a)
 
 
-## The imp fetches the nearest item on the map, though never a weapon.
+func _imp_wants(p: Player, item: Pickup) -> bool:
+	match item.kind:
+		Pickup.Kind.FOOD, Pickup.Kind.ARROWS:
+			return wants_supply(p, item)
+		Pickup.Kind.POWER:
+			if not p.can_use_power(item.item_id):
+				return false
+			if PowerDefs.ALL[item.item_id].get("relic", false):
+				return not p.has_power(item.item_id)
+			return float(p.powers.get(item.item_id, 0.0)) < p.power_duration(item.item_id) * 0.5
+		Pickup.Kind.WOOD:
+			return fort != null and p.wood < Fort.WOOD_MAX
+	return false
+
+
+## The imp brings the nearest usable supply within range, leaving weapons where they are.
 func imp_steal(p: Player) -> void:
 	var best: Pickup = null
 	var best_d := PowerDefs.IMP_RANGE * PowerDefs.IMP_RANGE
-	for it in pickups:
-		if not is_instance_valid(it) or it.kind == Pickup.Kind.WEAPON:
-			continue
-		if it.kind == Pickup.Kind.FOOD and not _wants_food(p, PowerDefs.FOODS[it.item_id]):
-			continue
-		if it.kind == Pickup.Kind.POWER and str(PowerDefs.ALL[it.item_id].get("spec", p.spec_id)) != p.spec_id:
+	for it: Pickup in pickups:
+		if not is_instance_valid(it) or it.is_queued_for_deletion() or it.in_delivery():
 			continue
 		var d := it.global_position.distance_squared_to(p.global_position)
-		if d < best_d and d > 4.0:
+		if d < best_d and d > 4.0 and _imp_wants(p, it):
 			best_d = d
 			best = it
-	if best:
-		var t := best.create_tween() # dies with the item, if the item expires on the way
-		var target := Vector3(p.global_position.x, ground_at(p.global_position), p.global_position.z)
-		t.tween_property(best, "global_position", target, 0.6)
-		p.sfx("pickup", -9.0, 0.8, 0.5)
+	if best == null:
+		return
+	best.set_meta("imp_fetch", true)
+	var origin := best.global_position
+	var t := best.create_tween() # dies with the item, if the item expires on the way
+	var target := Vector3(p.global_position.x, ground_at(p.global_position), p.global_position.z)
+	t.tween_property(best, "global_position", target, 0.6)
+	t.tween_callback(func() -> void:
+		if not is_instance_valid(p) or p.dead or not _imp_wants(p, best):
+			best.global_position = origin
+		best.remove_meta("imp_fetch")
+	)
+	p.sfx("pickup", -9.0, 0.8, 0.5)
 
 
 ## Real flames for fire, and rising bubbles for poison, on top of the glow on the ground.
@@ -4896,16 +5068,6 @@ func fx_blast(at: Vector3, radius: float, col: Color) -> void:
 	_blast.scale = Vector3.ONE * radius * 0.7
 	_blast.visible = true
 	_blast_life = 0.18
-
-
-## Grapeshot leaving the musket, as the one who fired it sees it: the burning powder thrown out along
-## the cone the pellets fly in. (The other phones see a flash of fire at the muzzle instead; up here
-## by the eyes a flash would fill the whole screen.)
-func fx_grapeshot(at: Vector3, dir: Vector3, cone_deg: float, rays: int) -> void:
-	for i in mini(rays, _sparks.size()):
-		var k := float(i) / maxf(1.0, float(rays - 1)) - 0.5
-		var ray := dir.rotated(Vector3.UP, deg_to_rad(cone_deg) * k)
-		fx_spark(at + ray * 0.6, at + ray * randf_range(3.0, 4.5), true)
 
 
 func fx_impact(at: Vector3) -> void:

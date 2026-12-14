@@ -1888,6 +1888,7 @@ func start_game(mode: int) -> void:
 	_fill(hud)
 	hud.pause_requested.connect(show_pause)
 	hud.tree_requested.connect(toggle_tree)
+	hud.map_requested.connect(open_map)
 	hud.sandbox_requested.connect(show_sandbox_menu)
 	# Nothing moves until the shaders are ready and the screen is showing the game.
 	world.process_mode = Node.PROCESS_MODE_DISABLED
@@ -2058,15 +2059,24 @@ func _purse() -> HBoxContainer:
 
 
 ## A setting with its name in a column of its own, so a page of them lines up.
-func _setting_row(box: Control, title: String) -> HBoxContainer:
+## A setting's name in a column and, beside it, the place for its choices, which wrap onto more lines
+## when there are more than the screen is wide (the Place row, with every map).
+func _setting_row(box: Control, title: String) -> HFlowContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
 	box.add_child(row)
 	var name_label := _soft(title, UiTheme.FS_BODY)
 	name_label.custom_minimum_size.x = 150
-	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_label.custom_minimum_size.y = UiTheme.BTN_SHORT
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(name_label)
-	return row
+	var choices := HFlowContainer.new()
+	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices.add_theme_constant_override("h_separation", UiTheme.GAP_SMALL)
+	choices.add_theme_constant_override("v_separation", UiTheme.GAP_SMALL)
+	row.add_child(choices)
+	return choices
 
 
 func show_pause() -> void:
@@ -2095,7 +2105,24 @@ func show_map() -> void:
 	_back = func() -> void:
 		root.queue_free()
 		_back = _resume
-	_square_map(root.get_meta("box")).world = world
+	var map := _square_map(root.get_meta("box"))
+	map.legend = true
+	map.world = world
+
+
+## The whole map, from the minimap (or M): as from the pause menu, and closing it goes straight back
+## to the game.
+func open_map() -> void:
+	if world == null or hud == null or hud.menu_open or tree_panel:
+		return
+	show_pause()
+	if _pause_root == null:
+		return
+	show_map()
+	var close := _back
+	_back = func() -> void:
+		close.call()
+		_resume()
 
 
 ## A map as big as the screen allows under its bar, and square.
@@ -3250,7 +3277,7 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",

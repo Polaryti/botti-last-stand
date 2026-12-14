@@ -203,9 +203,20 @@ func flush() -> void:
 		list.assign(_trees[key])
 		var source := key.get_slice("|", 0)
 		# "proc:<kind>" are trees drawn by code (MesenllaBuilder.tree_mesh), the rest come from files.
-		# "flora:<kind>" are Fontanova's, drawn by code and moving in the wind (FontaFlora).
-		var tree_mesh: Mesh = MesenllaBuilder.tree_mesh(source.substr(5)) if source.begins_with("proc:") else FontaFlora.tree_mesh(source.substr(6)) if source.begins_with("flora:") else Models.merged(source)
-		w.add_child(Models.scatter(tree_mesh, list))
+		# "flora:<kind>" are Fontanova's, drawn by code and moving in the wind (FontaFlora), and
+		# "selva:<kind>" Selvaria's forest (SelvaFlora).
+		var tree_mesh: Mesh = MesenllaBuilder.tree_mesh(source.substr(5)) if source.begins_with("proc:") else FontaFlora.tree_mesh(source.substr(6)) if source.begins_with("flora:") else SelvaFlora.tree_mesh(source.substr(6)) if source.begins_with("selva:") else Models.merged(source)
+		var near := Models.scatter(tree_mesh, list)
+		w.add_child(near)
+		if source.begins_with("selva:") and not is_preview:
+			# Selvaria's forest: the square's trees in full near by, and their far version beyond.
+			var switch: float = SelvaFlora.TREE_NEAR[quality]
+			near.visibility_range_end = switch
+			near.visibility_range_end_margin = 4.0
+			var far := Models.scatter(SelvaFlora.tree_mesh(source.substr(6), true), list)
+			far.visibility_range_begin = switch
+			far.visibility_range_begin_margin = 4.0
+			w.add_child(far)
 	_trees.clear()
 	for key: Vector2i in _cells:
 		(_cells[key] as LowPoly).base = Transform3D.IDENTITY
@@ -227,6 +238,8 @@ func no_fog() -> StandardMaterial3D:
 ## a lantern costs the few patches around it rather than all the ground on screen.
 func ground() -> void:
 	const CELLS := 12
+	if look == "selvaria" and not terrain.isle.is_empty():
+		terrain.isle["forest"] = true # its own ground colours (Terrain._tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/ground.gdshader")
 	mat.set_shader_parameter("tile", load("res://assets/sprites/ground_tile.png"))
@@ -248,6 +261,11 @@ func ground() -> void:
 	elif look == "thalys":
 		mat.set_shader_parameter("tint", Vector3(1.13, 1.13, 0.87))
 		mat.set_shader_parameter("dirt", Vector3(0.61, 0.44, 0.29))
+	elif look == "selvaria":
+		# Old forest floor: deep green moss and grass (Terrain._tint), dark leaf-mould earth.
+		mat.set_shader_parameter("tint", Vector3(0.95, 1.0, 0.94))
+		mat.set_shader_parameter("dirt", Vector3(0.22, 0.17, 0.12))
+		mat.set_shader_parameter("rock_tint", Vector3(0.62, 0.74, 0.6)) # dark northern rock, green with moss
 	elif look == "fontanova":
 		# Dry Mediterranean ground: golden-green grass burnt by the summer, and red-ochre earth.
 		mat.set_shader_parameter("tint", Vector3(1.08, 1.0, 0.86))
@@ -1269,7 +1287,9 @@ func prop(path: String, scale: float, solid_size: Vector3) -> void:
 func tree(path: String, scale: float, tall: float, is_solid: bool) -> void:
 	if not _plant_allowed(xf.origin, maxf(0.5, scale * 0.18)): return
 	var at := xf.origin
-	if not is_preview: w.tree_spots.append(at)
+	if not is_preview:
+		w.tree_spots.append(at)
+		w.tree_girth.append(SelvaFlora.girth(path) * scale if path.begins_with("selva:") else 0.0)
 	var key := "%s|%d|%d" % [path, int(floor(at.x / 40.0)), int(floor(at.z / 40.0))]
 	if not _trees.has(key):
 		_trees[key] = []

@@ -225,10 +225,16 @@ static func facts() -> Dictionary:
 		"hearth_guard": [AscendantKit.FEAST_WARD],
 		"host_reward": [AscendantKit.FEAST_REFUND],
 		"last_course": [AscendantKit.FEAST_COURSE, AscendantKit.FEAST_LAST],
+		"adorer_venadora_entry": [AscendantKit.PACK_REACH, AscendantKit.PACK_TIME, pct(AscendantKit.PACK_SPEED), 2.0, float(AscendantKit.HARRIED_NEED), AscendantKit.BROUGHT_STUN, AscendantKit.BROUGHT_DAMAGE],
+		"blood_scent": [pct(AscendantKit.BLOOD_SCENT)],
+		"share_of_kill": [AscendantKit.SHARE_OF_KILL],
+		"brought_low": [AscendantKit.BROUGHT_LOW_STUN, AscendantKit.BROUGHT_LOW_DAMAGE],
+		"second_wind": [AscendantKit.SECOND_WIND],
+		"turned_hunt": [AscendantKit.TURNED_DAMAGE],
 		# Fontanova's weapons and finds
 		"weapon:censer_flail": [(WeaponDefs.ALL["censer_flail"]["censer_smoke"] as Vector2).x, (WeaponDefs.ALL["censer_flail"]["censer_smoke"] as Vector2).y],
 		"power:honeycomb": [PowerDefs.COMB_INTERVAL, PowerDefs.COMB_REACH, PowerDefs.COMB_STING, PowerDefs.COMB_POISON.x, PowerDefs.COMB_POISON.y, PowerDefs.COMB_FORAGE],
-		"power:mystery_flask": [float(PowerDefs.ALL["mystery_flask"]["time"]), roundf(1.0 / PowerDefs.FLASK_BAD), PowerDefs.FLASK_POISON],
+		"power:mystery_flask": [1.0, roundf(1.0 / PowerDefs.FLASK_BAD), PowerDefs.FLASK_POISON],
 		# Commander
 		"composure": [pct(1.0 - CommanderKit.TRAINED_COMMAND_CD / CommanderKit.COMMAND_CD)],
 		"warlock": [WeaponDefs.DAMAGE * 1.8, 0.8, 16.0],
@@ -269,7 +275,7 @@ static func facts() -> Dictionary:
 		"item:rat_tide": [float(PathUpgrades.RAT_TIDE_RATS), PathUpgrades.RAT_TIDE_REACH, PathUpgrades.RAT_TIDE_DAMAGE, PathUpgrades.RAT_TIDE_STUN, PathUpgrades.RAT_TIDE_POISON.x, PathUpgrades.RAT_TIDE_POISON.y],
 		"item:field_turret": [PathUpgrades.FIELD_TURRET_TIME],
 		"item:tesla_coil": [float(PathUpgrades.TESLA_TARGETS), PathUpgrades.TESLA_REACH, PathUpgrades.TESLA_EVERY, PathUpgrades.TESLA_TIME, PathUpgrades.TESLA_DAMAGE],
-		"item:grapeshot": [float(PathUpgrades.GRAPESHOT_PELLETS), PathUpgrades.GRAPESHOT_DAMAGE],
+		"item:grapeshot": [float(PathUpgrades.BREACH_PIERCE), roundf((PathUpgrades.BREACH_DAMAGE - 1.0) * 100.0)],
 		"item:shield_wall": [PathUpgrades.SHIELD_WALL_RADIUS, PathUpgrades.SHIELD_WALL_AMOUNT, PathUpgrades.SHIELD_WALL_TIME],
 		"item:encore": [float(CrownUpgrades.ENCORE_EVERY), CrownUpgrades.ENCORE_REACH, pct(CrownUpgrades.ENCORE_POWER - 1.0), CrownUpgrades.ENCORE_DOWN],
 		"item:shattered_mirror": [float(CrownUpgrades.SHARDS), CrownUpgrades.SHARD_REACH, CrownUpgrades.SHARD_DAMAGE, CrownUpgrades.SHARD_BLEED.x, CrownUpgrades.SHARD_BLEED.y],
@@ -284,6 +290,8 @@ static func facts() -> Dictionary:
 		# Weapons whose rules are written in code
 		"weapon:flare_pistol": [Flare.BURN_RADIUS, Flare.TIME, Flare.REVEAL_RADIUS],
 		"weapon:blowgun": [pct(Player.POISON_HURT - 1.0)],
+		"weapon:boar_spear": [BoarSpear.POWER],
+		"weapon:venadora_recurve": [pct((WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x - 1.0), (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).y],
 		# Port Vael's foes (their special moves are VaelMind's), and the clock times they come at,
 		# read as minutes and seconds ("around 3:00").
 		"enemy:siren": [VaelMind.SONG_REACH, VaelMind.SONG_PULL],
@@ -306,8 +314,9 @@ static func facts() -> Dictionary:
 		"enemy:harbourmaster": _clock(Director.HARBOURMASTER_AT),
 		"enemy:lighthouse_keeper": [VaelMind.FLASH_REACH, VaelMind.FLASH_STUN, 2.0] + _clock(Director.KEEPER_AT),
 		"enemy:kraken_arm": _clock(MistTide.TURN * 3.0),
+		"enemy:venadora": _clock(VenaMind.ARRIVAL),
 		"enemy:hollow_sovereign": [float(VaelMind.UNDERTOW_WAVES), VaelMind.SURGE, float(VaelMind.COURT)] + _clock(510.0),
-		"power:sunken_crown": [PowerDefs.CROWN_REGEN] + _clock(Director.CROWN_AT),
+		"power:sunken_crown": [PowerDefs.CROWN_REGEN],
 		# Last Light
 		"enemy:leviathan": [float(VaelMind.TIDAL_WAVES), LastLight.DIM_RADIUS, LastLight.DIM_TIME, float(VaelMind.DIVE_RAISES)],
 		"boon:deep_lungs": [Boons.DEEP_GRACE],
@@ -388,6 +397,8 @@ func run() -> Array[String]:
 		if SpawnRules.is_vael(ZombieDefs.ALL[zid]):
 			_audit("enemy:" + zid, str(ZombieDefs.ALL[zid]["desc"]), [ZombieDefs.ALL[zid], [VaelSkyMind.REACH, VaelSkyMind.RECOVERY, 1.5, 2.0]] if zid in VaelSkyMind.KINDS else [ZombieDefs.ALL[zid]])
 	_audit("power:sunken_crown", str(PowerDefs.ALL[PowerDefs.CROWN]["desc"]), [PowerDefs.CROWN_DAMAGE])
+	_audit("power:white_hart_heart", str(PowerDefs.ALL[PowerDefs.HART]["desc"]), [roundf((PowerDefs.HART_SPEED - 1.0) * 100.0), PowerDefs.HART_REGEN])
+	_audit("power:mantle_of_leaves", str(PowerDefs.ALL[PowerDefs.MANTLE]["desc"]), [PowerDefs.MANTLE_STILL])
 	_audit("power:oracle_eye", str(PowerDefs.ALL[PowerDefs.EYE]["desc"]), [PowerDefs.EYE_RANGE, roundf((PowerDefs.EYE_DAMAGE - 1.0) * 100.0)])
 	_audit("power:honeycomb", str(PowerDefs.ALL["honeycomb"]["desc"]), [])
 	_audit("power:mystery_flask", str(PowerDefs.ALL["mystery_flask"]["desc"]), [PowerDefs.FLASK_GIFTS])

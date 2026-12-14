@@ -142,10 +142,16 @@ func _as_host() -> void:
 	if rules == "fontanova":
 		Net.set_night_map("fontanova")
 		ok(Net.night_map == "fontanova", "the host picks Fontanova")
+	if rules == "selvaria":
+		# Selvaria is not offered yet (DEC-022), so the lobby cannot pick it: the test sets it directly.
+		Net.night_map = "selvaria"
+		Net.map_random = false
+		Net._share_lobby()
+		ok(Net.night_map == "selvaria", "the host takes the party to Selvaria")
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"thalys": Net.Rules.FORT, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -315,6 +321,8 @@ func _play() -> void:
 		await _vael()
 	elif rules == "fontanova":
 		await _fontanova()
+	elif rules == "selvaria":
+		await _selvaria()
 	elif rules == "lantern":
 		await _lantern()
 	elif rules == "coop":
@@ -524,6 +532,25 @@ func _with_bots() -> void:
 				await wait(0.1)
 				t += 0.1
 			ok(int(Net.roster[ids[1]]["score"]) > scored, "real bot attacks kill and credit the bot (%.1f s, %s)" % [t, bot._class_id])
+			# The host's bots are its own players (LL-042): a ring strikes them, and a word meant for a
+			# bot's phone (cut down, a tick on its back) reaches it here.
+			bot.set_physics_process(false)
+			bot.pawn.guard_left = 0.0
+			bot.pawn.hp = bot.pawn.max_hp()
+			var ring := MistSeal.create(w, bot.pawn.global_position, 2.0, 0.0, 1.0, 6.0, -1, MistSeal.Style.MIST)
+			ring.strike()
+			ok(bot.pawn.hp < bot.pawn.max_hp(), "a ring strikes the host's bot (%.0f taken)" % (bot.pawn.max_hp() - bot.pawn.hp))
+			bot.pawn.hp = bot.pawn.max_hp()
+			bot.pawn.slowed_left = 0.0
+			bot.pawn._status_immune = 0.0
+			bot.pawn.hoist(bot.pawn.global_position + Vector3.UP * 2.0, 10.0)
+			var hung := bot.pawn.hoisted_left > 0.0
+			Net.selva_unhoist(ids[1], "Cut down!")
+			ok(hung and bot.pawn.hoisted_left <= 0.0, "a snared bot is cut down on the host")
+			Net.selva_latched(ids[1], 77)
+			ok(bot.pawn.tick_on == 77, "and a tick latches on to it there")
+			bot.pawn.latch_tick(0)
+			bot.set_physics_process(true)
 
 	await sync(55)
 	await wait(0.3)
@@ -2207,6 +2234,674 @@ func _thalys() -> void:
 	await until(func() -> bool: return Game.owns_spec({"earned": "adorer_pelagros"}), 3.0)
 	await sync(793)
 	ok(Game.owns_spec({"earned": "adorer_pelagros"}), "the boss defeat earns Adorer of Pelagros for both players")
+
+
+## Selvaria's hunt on two phones: the same lit lodge, the quarry told in its own words and the other
+## player in theirs, both ways round (LL-027), and a guest hidden in a thicket hidden on the host too.
+func _selvaria() -> void:
+	var hunt := w.selva_hunt
+	ok(w.map_id == "selvaria" and hunt != null and w.sanctuary_spots.size() == 5, "both phones are on Selvaria, with its five lodges")
+	if hunt == null:
+		return
+	w.director.set_process(false)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	var base := w.start_spots[0] if not w.start_spots.is_empty() else Vector3.ZERO
+	pl.global_position = Vector3(base.x + (-2.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	pl.guard_left = 0.0
+	await wait(0.6)
+	await sync(900)
+	if not host:
+		told.rpc(str(SelvaHunt.lodge_at(w.director.elapsed)))
+	await wait(0.4)
+	await sync(901)
+	if host:
+		ok(_told == str(SelvaHunt.lodge_at(w.director.elapsed)), "the same lodge is lit on both phones (%s)" % _told)
+	var me := Net.my_id()
+	var them := 0
+	for p: int in Net.roster:
+		if p != me and not Net.is_bot(p):
+			them = p
+	# The guest is the quarry: it hears so in its own words, the host hears the guest's name.
+	if host:
+		hunt.quarry = them
+		Net.selva_hunt(them, false, hunt.kindle)
+		hunt._tell_quarry()
+	await wait(1.2)
+	await sync(902)
+	if host:
+		ok(w.director.banner == "%s is the quarry" % Net.roster[them]["name"], "the host is told who the quarry is: %s" % w.director.banner)
+	else:
+		ok(hunt.quarry == me and pl.quarry_left > 0.0, "the guest knows it is the quarry")
+		ok(w.director.banner.begins_with("You are the quarry"), "the guest is told in its own words: %s" % w.director.banner)
+	await sync(903)
+	# And the other way round.
+	if host:
+		hunt.quarry = me
+		Net.selva_hunt(me, false, hunt.kindle)
+		hunt._tell_quarry()
+	await wait(1.2)
+	await sync(904)
+	if host:
+		ok(w.director.banner.begins_with("You are the quarry"), "the host, now the quarry, is told in its own words")
+	else:
+		ok(hunt.quarry == Net.roster.keys().filter(func(p: int) -> bool: return p != me)[0] and pl.quarry_left <= 0.0, "the guest is no longer the quarry")
+		ok(w.director.banner == "%s is the quarry" % Net.roster[hunt.quarry]["name"], "the guest is told the host's name: %s" % w.director.banner)
+	# Kindling (DEC-027): the host's phone kindles the lit lodge's fire; the guest's knows when it catches.
+	await sync(905)
+	if host:
+		hunt.kindle = 0.0
+		Net.selva_hunt(hunt.quarry, false, 0.0)
+	await wait(0.6)
+	await sync(906)
+	if not host:
+		ok(not hunt.kindled() and not hunt.in_lodge(hunt.lit_lodge()["at"]), "on the guest's phone too, an unkindled lodge shelters nobody")
+	await sync(907)
+	if host:
+		hunt.kindle = 1.0
+		Net.selva_hunt(hunt.quarry, false, 1.0)
+	await wait(0.8)
+	await sync(908)
+	if not host:
+		ok(hunt.kindled() and hunt.in_lodge(hunt.lit_lodge()["at"]) and w.director.banner.begins_with("The fire has caught"), "the guest is told the fire has caught, and the lodge shelters it")
+	await sync(905)
+	# The guest steps into a thicket: hidden on its own phone, and so on the host, where enemies are run.
+	var thicket: Vector3 = w.thickets[0]
+	if not host:
+		pl.global_position = Vector3(thicket.x, w.ground_at(Vector3(thicket.x, 0, thicket.y)) + 0.05, thicket.y)
+	await wait(1.0)
+	await sync(906)
+	if not host:
+		ok(pl.hidden_left > 0.0 and pl.sight_factor() < 0.5, "the guest is hidden in the thicket (%.2f)" % pl.sight_factor())
+	else:
+		var guest: Avatar = null
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				guest = p
+		ok(guest != null and guest.sight_factor() < 0.5, "the host sees the guest as hidden (%.2f)" % (guest.sight_factor() if guest else -1.0))
+	await sync(907)
+	# A Beater comes through the thicket at the guest: the host runs it, the guest is driven out of cover.
+	if host:
+		var guest: Avatar = null
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				guest = p
+		var dir := Vector3(1, 0, 0)
+		var at := guest.global_position - dir * 1.6
+		at.y = w.ground_at(at)
+		w.spawn_zombie("selva_beater", at)
+		var z: Zombie = w.zombies.back()
+		var d := SelvaMind.Drive.new(w, at, dir)
+		d.places.append(z)
+		var mind := z.mesenlla_mind as SelvaMind
+		mind.drive = d
+		mind.phase = "march"
+		mind.cooldown = 0.0
+	var flushed := 0.0
+	var t := 0.0
+	while t < 2.0:
+		flushed = maxf(flushed, pl.cover_broken_left)
+		await wait(0.05)
+		t += 0.05
+	await sync(908)
+	var beaters := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "selva_beater" and z.is_alive())
+	ok(beaters.size() == 1, "both phones see the Beater")
+	if not host:
+		ok(flushed > 0.0, "the guest is driven out of the thicket by it (%.1f s in the open)" % flushed)
+	await sync(909)
+	# A Springbough beside a trail: the guest steps in its noose and is hung by an ankle, seen upside
+	# down on the host; the host's blow on the snare cuts the guest down.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	pl.global_position = Vector3(base.x + (-2.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	await wait(0.4)
+	await sync(910)
+	var site: Transform3D = w.springbough_spots[0]
+	if host:
+		var at := site.origin
+		at.y = w.ground_at(at)
+		w.spawn_zombie("springbough", at)
+		(w.zombies.back() as Zombie).rotation.y = site.basis.get_euler().y
+	await wait(0.6)
+	await sync(911)
+	var snare: Zombie = null
+	for z: Zombie in w.zombies:
+		if z.type_id == "springbough" and z.is_alive():
+			snare = z
+	ok(snare != null, "both phones see the Springbough")
+	if not host and snare:
+		pl._status_immune = 0.0
+		pl.global_position = SelvaMind.loop_at(snare) + Vector3.UP * 0.05
+	await wait(1.0)
+	await sync(912)
+	var guest_avatar: Avatar = null
+	for p: Target in w.players:
+		if p is Avatar and (p as Avatar).peer == them:
+			guest_avatar = p
+	if host:
+		ok(snare != null and (snare.mesenlla_mind as SelvaMind).phase == "hold", "it springs on the guest, on the host where it is run")
+		ok(guest_avatar != null and guest_avatar._hoisted, "and the host sees the guest hung upside down")
+	else:
+		ok(pl.hoisted_left > 0.0 and pl.global_position.y > w.ground_at(pl.global_position) + 0.5, "the guest is hung by an ankle (%.1f s)" % pl.hoisted_left)
+		ok(snare != null and snare._current_anim == "m_spring", "and sees it spring")
+	await sync(913)
+	if host and snare:
+		var was := w.begin_act(pl)
+		snare.take_damage(5.0, Vector3.ZERO, 0.0, snare.centre())
+		w.end_act(was)
+	await wait(1.0)
+	await sync(914)
+	if not host:
+		ok(pl.hoisted_left == 0.0, "the host's blow on the snare cuts the guest down")
+	else:
+		ok(guest_avatar != null and not guest_avatar._hoisted, "and the host sees the guest on their feet again")
+	await sync(915)
+	# A Glowcap bursts beside the guest: the guest glows on both phones, and so does a Beater in the cloud.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	pl.global_position = Vector3(base.x + (-6.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	await wait(0.4)
+	await sync(916)
+	if host:
+		var guest_at: Vector3 = Vector3(base.x + 2.0, w.ground_at(base), base.z)
+		w.spawn_zombie("glowcap", guest_at + Vector3(0, 0, 1.5))
+		var cap: Zombie = w.zombies.back()
+		w.spawn_zombie("selva_beater", guest_at + Vector3(0, 0, -2.0))
+		(w.zombies.back() as Zombie).stun(5.0)
+		cap.take_damage(cap.hp + 1.0, Vector3.ZERO, 0.0, cap.centre())
+	await wait(1.2)
+	await sync(917)
+	var lit_beater := false
+	for z: Zombie in w.zombies:
+		if z.type_id == "selva_beater" and z.is_alive() and z.spore_left > 0.0:
+			lit_beater = true
+	ok(lit_beater, "the Beater in the spores glows on this phone")
+	var guest_avatar2: Avatar = null
+	for p: Target in w.players:
+		if p is Avatar and (p as Avatar).peer == them:
+			guest_avatar2 = p
+	if host:
+		ok(guest_avatar2 != null and guest_avatar2._spores, "the host sees the guest glowing")
+		ok(pl.spore_left == 0.0, "and the host, out of the cloud, does not glow")
+	else:
+		ok(pl.spore_left > 0.0 and pl.is_lit(), "the guest is coated in the spores, and lit")
+	await sync(918)
+	# The Hunted: the host sends a stampede across the guest's spot; both phones see its lane, the guest
+	# is trampled on its own phone, and a Beater in its way falls.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	pl.spore_left = 0.0
+	pl.global_position = Vector3(base.x + (-14.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	pl.guard_left = 0.0
+	await wait(0.4)
+	await sync(919)
+	var hp_before := pl.hp
+	if host:
+		var guest_spot := Vector3(base.x + 2.0, w.ground_at(base), base.z)
+		var lane_a := guest_spot + Vector3(0, 0, -30)
+		var lane_b := guest_spot + Vector3(0, 0, 30)
+		lane_a.y = w.ground_at(lane_a)
+		lane_b.y = w.ground_at(lane_b)
+		w.spawn_zombie("selva_beater", guest_spot + Vector3(0.5, 0, 6.0))
+		(w.zombies.back() as Zombie).stun(20.0)
+		w.selva_stampede(lane_a, lane_b)
+	await wait(0.6)
+	await sync(920)
+	ok(w.stampedes.size() == 1, "both phones run the stampede")
+	if not host:
+		ok(w.ground_shunned(pl.global_position), "the guest stands in its marked lane")
+	await wait(SelvaStampede.WARN + 30.0 / SelvaStampede.SPEED + 1.5)
+	await sync(921)
+	var beater_down := not w.zombies.any(func(z: Zombie) -> bool: return z.type_id == "selva_beater" and z.is_alive())
+	ok(beater_down, "the Beater in its way is trampled, seen on this phone")
+	if host:
+		ok(pl.hp == hp_before, "the host, out of the lane, is untouched")
+	else:
+		ok(pl.hp < hp_before, "the guest is trampled on its own phone (%.0f -> %.0f)" % [hp_before, pl.hp])
+	await sync(922)
+	# The Master of the Horn: the guest learns he is out (and so sees the lodges go dark early), is thrown
+	# back by his horn, and learns when he falls.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	pl.global_position = Vector3(base.x + (-16.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	pl.guard_left = 0.0
+	pl.velocity = Vector3.ZERO
+	await wait(0.4)
+	await sync(923)
+	var master: Zombie = null
+	if host:
+		var spot := Vector3(base.x + 2.0, 0, base.z - 5.0)
+		spot.y = w.ground_at(spot)
+		w.spawn_zombie("selva_master", spot)
+		master = w.zombies.back()
+		master.rotation.y = 0.0 # facing +Z, the guest
+		var mm := master.mesenlla_mind as SelvaMind
+		mm.cooldown = 99.0
+		mm.cooldown_b = 99.0
+		mm._horn_wait = 99.0
+	await wait(2.6)
+	await sync(924)
+	for z: Zombie in w.zombies:
+		if z.type_id == "selva_master" and z.is_alive():
+			master = z
+	ok(master != null, "both phones see the Master of the Horn")
+	ok(hunt.master_alive and hunt.dark_early(SelvaHunt.HORN_EVERY + SelvaHunt.MASTER_LIT + 1.0), "this phone knows he is out: the lodges go dark early")
+	var guest_was := pl.global_position
+	if host and master:
+		var guest_pl: Target = null
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				guest_pl = p
+		(master.mesenlla_mind as SelvaMind)._horn(master, guest_pl if guest_pl else pl)
+	await wait(SelvaMind.HORN_TELL + 1.2)
+	await sync(925)
+	if not host:
+		var thrown := Vector2(pl.global_position.x - guest_was.x, pl.global_position.z - guest_was.z)
+		ok(thrown.y > 1.5, "the guest is thrown back by his horn, on its own phone (%.1f m)" % thrown.length())
+	await sync(926)
+	if host and master:
+		master.take_damage(master.hp + 1.0, Vector3.ZERO, 0.0, master.centre())
+	await wait(SelvaHunt.FALLEN_TELL + 3.0)
+	await sync(927)
+	ok(not hunt.master_alive and w.director.banner.contains("is dead"), "this phone learns he has fallen, and what that changes")
+	await sync(928)
+	# Venadora: both phones see her; her Horn Call, blown, reveals the guest on its own phone; a guest's
+	# blow that breaks the next call is credited to the guest.
+	pl.hunted_left = 0.0
+	var vena: Zombie = null
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		var spot := Vector3(base.x, 0, base.z - 8.0)
+		spot.y = w.ground_at(spot)
+		w.spawn_zombie("venadora", spot)
+		vena = w.zombies.back()
+		var vm := vena.mesenlla_mind as VenaMind
+		vm._risen = true
+		vm.phase = ""
+		vm.cooldown = 99.0
+		vm.cooldown_b = 99.0
+		vm._cool_call = 99.0
+		vm._cool_green = 99.0
+		vm._cool_snare = 99.0
+		vm._cool_charge = 99.0
+	await wait(2.6)
+	await sync(929)
+	for z: Zombie in w.zombies:
+		if z.type_id == "venadora" and z.is_alive():
+			vena = z
+	ok(vena != null and vena.max_hp > 1000.0, "both phones see Venadora")
+	if host and vena:
+		(vena.mesenlla_mind as VenaMind)._call(vena)
+	await wait(VenaMind.CALL_TELL + 1.0)
+	await sync(930)
+	ok(pl.hunted_left > 0.0 and pl.is_lit(), "her horn call, blown, marks this phone's player for the hunt")
+	await sync(931)
+	pl.hunted_left = 0.0
+	if host and vena:
+		(vena.mesenlla_mind as VenaMind)._done(vena)
+		(vena.mesenlla_mind as VenaMind)._call(vena)
+	await wait(0.5)
+	await sync(932)
+	if not host and vena:
+		vena.take_damage(VenaMind.call_break(w) + 10.0, Vector3.ZERO, 0.0, vena.centre())
+	await wait(1.0)
+	await sync(933)
+	if host and vena:
+		ok((vena.mesenlla_mind as VenaMind).phase != "call", "the guest's blow breaks her call on the host")
+	if not host:
+		ok(w.director.banner.contains("You stopped"), "and the guest is told it broke the call")
+	await wait(VenaMind.CALL_TELL + 0.5)
+	ok(pl.hunted_left == 0.0, "a broken call marks no one")
+	await sync(934)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await sync(935)
+	# A Trophy Thrall: the guest sees it throw its head back to bugle, and its trophy fall when it dies.
+	# (The night's own creatures are cleared away and held back meanwhile, so it is the one found.)
+	var thrall: Zombie = null
+	w.director.set_process(false)
+	for st: SelvaStampede in w.stampedes.duplicate():
+		st.queue_free() # (the herd Venadora's call sent above would trample it)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	var thrall_at := Vector3(base.x + 3.0, 0, base.z - 9.0)
+	thrall_at.y = w.ground_at(thrall_at)
+	await wait(0.5)
+	await sync(936)
+	if host:
+		w.spawn_zombie("trophy_thrall", thrall_at)
+		thrall = w.zombies.back()
+		(thrall.mesenlla_mind as SelvaWildMind).cooldown = 99.0
+		thrall.set_physics_process(false) # (it stands where it was put)
+	await wait(2.0)
+	await sync(937)
+	for z: Zombie in w.zombies:
+		if z.type_id == "trophy_thrall" and z.is_alive() and z.position.distance_to(thrall_at) < 1.5:
+			thrall = z
+	if thrall == null:
+		for z: Zombie in w.zombies:
+			if z.type_id == "trophy_thrall":
+				print("THRALLDBG ", z.net_id, " at ", z.position, " alive ", z.is_alive(), " active ", z.active, " want ", thrall_at)
+		print("THRALLDBG none; zombies ", w.zombies.size())
+	ok(thrall != null, "both phones see the Trophy Thrall")
+	if host and thrall:
+		thrall.set_physics_process(true)
+	if host and thrall:
+		(thrall.mesenlla_mind as SelvaWildMind)._raise(thrall, pl)
+	await wait(0.5)
+	if not host and thrall:
+		ok(thrall._current_anim == "Bugle", "the guest sees it throw its head back to bugle")
+	await sync(938)
+	if host and thrall:
+		thrall.take_damage(thrall.hp + 1.0, Vector3.ZERO, 0.0, thrall.centre())
+	await wait(1.5)
+	var trophy := w.get_children().any(func(n: Node) -> bool: return n is MeshInstance3D and (n as MeshInstance3D).mesh == SelvaGear._meshes.get("thrall_trophy"))
+	ok(trophy, "its trophy falls from its head on this phone")
+	w.director.set_process(true)
+	await sync(939)
+	# A Bristle Sow's litter tears up a thicket: torn on every phone, hiding nobody; her charge tosses the
+	# guest on its own phone.
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await sync(940)
+	hunt.torn.clear() # (the night's own families may have rooted it up already)
+	var ti := 0
+	var tk: Vector3 = w.thickets[ti]
+	var inside := Vector3(tk.x, w.ground_at(Vector3(tk.x, 0, tk.y)), tk.y)
+	if not host:
+		pl.global_position = inside + Vector3.UP * 0.05
+		pl.velocity = Vector3.ZERO
+		pl.cover_broken_left = 0.0
+	await wait(0.6)
+	if not host:
+		ok(pl.hidden_left > 0.0, "the guest hides in a thicket")
+	await sync(941)
+	if host:
+		hunt.tear(ti, 30.0)
+	await wait(0.8)
+	await sync(942)
+	ok(hunt.is_torn(ti), "the thicket is torn up on this phone")
+	if not host:
+		ok(pl.hidden_left == 0.0, "and the guest in it is hidden no longer")
+	await sync(943)
+	var sow: Zombie = null
+	if host:
+		var spot := inside + Vector3(-9.0, 0, 0)
+		for k in 16:
+			var a := k * TAU / 16.0
+			var try := inside + Vector3(sin(a), 0, cos(a)) * 9.0
+			if w.grid.is_free(w.grid.to_cell(try)) and w.terrain.is_walkable(try.x, try.z):
+				spot = try
+				break
+		spot.y = w.ground_at(spot)
+		w.spawn_zombie("bristle_sow", spot)
+		sow = w.zombies.back()
+		(sow.mesenlla_mind as SelvaWildMind).cooldown = 99.0
+	await wait(1.6)
+	await sync(944)
+	for z: Zombie in w.zombies:
+		if z.type_id == "bristle_sow" and z.is_alive():
+			sow = z
+	ok(sow != null, "both phones see the Bristle Sow")
+	var stood := pl.global_position
+	if host and sow:
+		var guest_pl: Target = null
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				guest_pl = p
+		if guest_pl:
+			# (What is checked here is her toss reaching the guest's phone, so no trunk may stop her short.)
+			var spots := w.tree_spots.duplicate()
+			w.tree_spots.clear()
+			var sm := sow.mesenlla_mind as SelvaWildMind
+			sm.enrage(sow, guest_pl)
+			sm._lower(sow, guest_pl)
+			w.tree_spots.assign(spots)
+	var furthest := 0.0
+	var highest := 0.0
+	for k in int((SelvaWildMind.SOW_TELL + 1.6) / 0.05):
+		await wait(0.05)
+		furthest = maxf(furthest, Vector2(pl.global_position.x - stood.x, pl.global_position.z - stood.z).length())
+		highest = maxf(highest, pl.global_position.y - stood.y)
+	await sync(945)
+	if not host:
+		ok(furthest > 1.0 and highest > 0.3, "the guest is tossed by her charge, on its own phone (%.1f m along, %.1f up)" % [furthest, highest])
+	await sync(946)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	hunt.torn.clear()
+	await sync(947)
+	# A Bloodtick drops onto the guest: its phone knows (it drinks, no thicket hides it); the host's blow
+	# kills it, and it is gone from the guest's back.
+	var tick: Zombie = null
+	w.director.set_process(false) # (no ticks set on the trees meanwhile)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await wait(0.5)
+	await sync(948)
+	var tick_at := base + Vector3(0, 0, -30)
+	tick_at.y = w.ground_at(tick_at)
+	if host:
+		w.spawn_zombie("bloodtick", tick_at)
+	await wait(1.5)
+	await sync(949)
+	for z: Zombie in w.zombies: # (the nearest: a guest's copy may still be easing in from where it first showed)
+		if z.type_id == "bloodtick" and z.is_alive() and z.position.distance_to(tick_at) < 6.0 and (tick == null or z.position.distance_to(tick_at) < tick.position.distance_to(tick_at)):
+			tick = z
+	ok(tick != null, "both phones see the Bloodtick")
+	pl.hp = pl.max_hp()
+	var before_hp := pl.hp
+	if host and tick:
+		for p: Target in w.players:
+			if p is Avatar and (p as Avatar).peer == them:
+				(tick.mesenlla_mind as SelvaWildMind)._latch(tick, p)
+	await wait(2.5)
+	# (Each phone looks before the sync: after it, the host's blow may already be on its way.)
+	if not host:
+		ok(tick != null and pl.tick_on == tick.net_id and pl.is_lit() and pl.ticked_left > 0.0, "the tick is on the guest's back, on its own phone")
+		ok(pl.hp < before_hp, "and it drinks (%.1f)" % (before_hp - pl.hp))
+	await sync(950)
+	if host and tick:
+		ok((tick.mesenlla_mind as SelvaWildMind).phase == "latched" and tick.collision_layer == 0, "the host has it riding the guest")
+		tick.take_damage(tick.hp + 1.0, Vector3.ZERO, 0.0, tick.position)
+	await wait(1.0)
+	await sync(951)
+	if not host:
+		ok(pl.tick_on == 0 and pl.ticked_left == 0.0, "killed, it is gone from the guest's back")
+	# The White Hart, killed by the guest: its heart left on every phone, the guest made the quarry and
+	# marked on its own phone.
+	pl.hunted_left = 0.0
+	hunt.quarry = 0
+	var hart_at := base + Vector3(6, 0, -14)
+	hart_at.y = w.ground_at(hart_at)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		w.director.hart_slain = false
+	for st: SelvaStampede in w.stampedes.duplicate():
+		st.queue_free()
+	if host:
+		w.spawn_zombie("white_hart", hart_at)
+		(w.zombies.back() as Zombie).set_physics_process(false) # (it stays put for this)
+	await wait(1.2)
+	var hart: Zombie = null
+	for z: Zombie in w.zombies:
+		if z.type_id == "white_hart" and z.is_alive():
+			hart = z
+	ok(hart != null, "both phones see the White Hart") # (before the sync: after it, the host's blow is on its way)
+	await sync(952)
+	if host and hart:
+		hart.next_hitter = them # (the guest's blow, as its phone would send it)
+		hart.take_damage(hart.hp + 1.0, Vector3.ZERO, 0.0, hart.centre())
+	await wait(1.5)
+	ok(w.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.item_id == PowerDefs.HART), "its heart lies where it fell, on this phone")
+	ok(hunt.quarry == them if host else hunt.quarry == Net.my_id(), "the guest is the hunt's quarry, on both phones")
+	if not host:
+		ok(pl.hunted_left > 0.0 and pl.is_lit(), "and the hunt marks the guest, on its own phone")
+	await sync(953)
+	# Venadora's Horn (the Adorer of Venadora), sounded on the host with the guest in reach: the guest runs
+	# with the Pack on its own phone, and its own blows, landing on the host, Harry and bring an enemy down.
+	pl.pack_left = 0.0
+	w.pack_until.clear()
+	await sync(954) # (both phones clear first: a guest behind would otherwise wipe the Pack just sent, LL-036)
+	var prey_at := base + Vector3(-5, 0, -12)
+	prey_at.y = w.ground_at(prey_at)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		w.spawn_zombie("trophy_thrall", prey_at)
+		var prey0: Zombie = w.zombies.back()
+		prey0.set_physics_process(false)
+		prey0.hp = 2000.0
+		prey0.max_hp = 2000.0
+		var rules := {"speed": AscendantKit.PACK_SPEED, "damage": AscendantKit.BROUGHT_DAMAGE, "stun": AscendantKit.BROUGHT_STUN}
+		w.join_pack([Net.my_id(), them], AscendantKit.PACK_TIME, rules)
+		Net.pack_call([Net.my_id(), them], AscendantKit.PACK_TIME, rules)
+	await wait(1.2)
+	var prey: Zombie = null
+	for z: Zombie in w.zombies:
+		if z.type_id == "trophy_thrall" and z.is_alive() and z.position.distance_to(prey_at) < 1.5:
+			prey = z
+	if not host:
+		ok(pl.pack_left > 0.0 and float(w.pack_until.get(Net.my_id(), 0.0)) > w.now, "the guest runs with the Pack, on its own phone")
+		for k in AscendantKit.HARRIED_NEED:
+			if prey:
+				prey.take_damage(5.0, Vector3.FORWARD, 0.0, prey.centre()) # (the guest's own blows, sent to the host)
+			await wait(0.15)
+	await wait(0.8)
+	if host:
+		ok(prey != null and prey.brought_until > w.now and prey._stun > 0.0 and prey.hp < 2000.0 - AscendantKit.BROUGHT_DAMAGE * 0.9, "the guest's blows Harry it on the host, and bring it down")
+	await sync(955)
+	w.pack_until.clear()
+	pl.pack_left = 0.0
+	await sync(956)
+	# The Trophy Hall (DEC-025): the guest carries three trophies to its gate and hangs them; the host
+	# counts them and opens it, and both phones see it open and its reward on the dais. Then the guest's
+	# Recurve marks an enemy: marked on the host, the hunt's sign over it on both phones.
+	var hall := w.selva_hall
+	ok(hall != null and not hall.open and hall.hung == 0, "both phones have the Trophy Hall, shut")
+	if hall:
+		if not host:
+			pl.trophies = SelvaHall.PEGS
+			pl.global_position = hall.hang_spot()
+		await wait(SelvaHall.HANG_EVERY * SelvaHall.PEGS + 2.0)
+		ok(hall.open and hall.hung == SelvaHall.PEGS and (host or pl.trophies == 0), "the guest's trophies hang on the gate, and it opens, on this phone")
+		var dais := hall.dais_at()
+		ok(w.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.WEAPON and k.weapon_id == WeaponDefs.RECURVE and k.global_position.distance_to(dais) < 2.0)
+			and w.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.POWER and k.item_id == PowerDefs.MANTLE and k.global_position.distance_to(dais) < 2.0),
+			"the Recurve and the Mantle lie on the dais, on this phone")
+		pl.global_position = Vector3(base.x + (-2.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	await sync(957)
+	var mark_at := base + Vector3(2, 0, -10)
+	mark_at.y = w.ground_at(mark_at)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		w.spawn_zombie("trophy_thrall", mark_at)
+		var mz0: Zombie = w.zombies.back()
+		mz0.set_physics_process(false)
+		mz0.hp = 2000.0
+		mz0.max_hp = 2000.0
+	await wait(1.2)
+	var marked: Zombie = null
+	for z: Zombie in w.zombies:
+		if z.type_id == "trophy_thrall" and z.is_alive() and z.position.distance_to(mark_at) < 6.0:
+			marked = z
+	ok(marked != null, "both phones see the Thrall to mark")
+	await sync(958)
+	if not host and marked:
+		pl.give_weapon(WeaponDefs.RECURVE)
+		var from := pl.eye_position()
+		w.spawn_player_arrow(pl, from, (marked.centre() - from).normalized() * 52.0, 0.0, 40.0, 1.0, 5.0)
+	await wait(1.5)
+	if marked:
+		ok(marked.get_node_or_null("QuarryMark") != null, "the guest's arrow lays the hunt's sign over it, on this phone")
+		if host:
+			ok(marked._mark_time > 0.0 and is_equal_approx(marked._mark_mult, (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x), "and marks it on the host")
+	await sync(959)
+	# The Boar Spear: the guest braced, facing a spear_sow the host sets charging at it. On the guest's phone the
+	# charge runs onto the spear (no harm, not tossed); on the host the spear_sow is stopped, dazed and wounded.
+	# Then the guest's Hunter's Bolas stop her next charge on the host.
+	var guest_at := Vector3(base.x + 2.0, w.ground_at(base) + 0.05, base.z)
+	var spear_sow_at := guest_at + Vector3(0, 0, -9)
+	spear_sow_at.y = w.ground_at(spear_sow_at)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		pl.global_position = Vector3(base.x - 12.0, w.ground_at(base) + 0.05, base.z) # (out of her line)
+	else:
+		pl.global_position = guest_at
+		pl.rotation.y = 0.0
+		pl.yaw = 0.0
+		pl.pitch = 0.0
+		pl.camera.rotation = Vector3.ZERO
+		pl.give_weapon(WeaponDefs.BOAR_SPEAR)
+		pl.hp = pl.max_hp()
+	await wait(0.8)
+	await sync(960)
+	var spear_sow: Zombie = null
+	if host:
+		w.spawn_zombie("bristle_sow", spear_sow_at)
+		spear_sow = w.zombies.back()
+		spear_sow.hp = 1000.0
+		spear_sow.max_hp = 1000.0
+		await wait(0.6)
+		var guest_body := _avatar()
+		if guest_body:
+			(spear_sow.mesenlla_mind as SelvaWildMind).cooldown = 0.0
+			(spear_sow.mesenlla_mind as SelvaWildMind)._lower(spear_sow, guest_body)
+	var guest_hp := pl.hp
+	await wait(SelvaWildMind.SOW_TELL + 9.0 / SelvaWildMind.SOW_SPEED + 1.5)
+	if host:
+		var sm := spear_sow.mesenlla_mind as SelvaWildMind if spear_sow else null
+		ok(spear_sow != null and sm.phase == "dazed" and spear_sow.hp < 1000.0 - BoarSpear.POWER * WeaponDefs.DAMAGE * 0.9, "the guest's braced spear stops the sow on the host: dazed, and badly wounded")
+	else:
+		ok(pl.hp >= guest_hp - 0.1 and float(pl.get_meta("brace_again", 0.0)) > 0.0, "the charge runs onto the guest's spear: unhurt, on its own phone")
+	await sync(961)
+	if host and spear_sow and spear_sow.is_alive():
+		var sm2 := spear_sow.mesenlla_mind as SelvaWildMind
+		sm2.phase = "graze"
+		sm2.cooldown = 0.0
+		spear_sow.root_left = 0.0
+		spear_sow.position = spear_sow_at
+		var guest_body2 := _avatar()
+		if guest_body2:
+			sm2._lower(spear_sow, guest_body2)
+	await wait(0.3)
+	if not host:
+		pl.give_weapon(WeaponDefs.HUNTER_BOLAS)
+		var mark2: Zombie = null
+		for z: Zombie in w.zombies:
+			if z.type_id == "bristle_sow" and z.is_alive():
+				mark2 = z
+		if mark2:
+			var from2 := pl.eye_position()
+			w.spawn_player_arrow(pl, from2, (mark2.centre() - from2).normalized() * 24.0, 0.0, 20.0, 0.5, 2.0)
+	await wait(1.2)
+	if host and spear_sow:
+		ok((spear_sow.mesenlla_mind as SelvaWildMind).phase == "dazed" and not w.mist_seals.any(func(s: MistSeal) -> bool: return s.source_id == spear_sow.net_id and not s.struck), "the guest's bolas stop her next charge on the host, the rest of her line gone")
+	await sync(962)
+	if not host:
+		pl.give_weapon("sword")
+	pl.global_position = Vector3(base.x + (-2.0 if host else 2.0), w.ground_at(base) + 0.05, base.z)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	w.director.set_process(true)
+	await sync(963)
+	hunt.quarry = 0
+	w.director.set_process(true)
 
 
 func _fontanova() -> void:

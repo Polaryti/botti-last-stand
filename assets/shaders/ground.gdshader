@@ -13,6 +13,7 @@ uniform float map_half = 110.0;
 uniform float mask_reach = 3.0;
 uniform vec3 tint = vec3(1.0); // the grass of other lands
 uniform float cliffs = 0.0; // on the islands, the steep faces are banded rock
+uniform vec3 rock_tint = vec3(1.0); // that rock's colour, for each land (Selvaria's dark and mossy)
 uniform float highland = 0.0;
 uniform float shore = -1000.0; // below this height the land is the seabed: sand, then wet sand, mud and weed
 
@@ -54,6 +55,7 @@ void fragment() {
 		vec3 rock = mix(vec3(0.27, 0.3, 0.35), vec3(0.47, 0.49, 0.52), band * 0.8 + side_grain * 0.2);
 		float inland = highland * smoothstep(68.0, 106.0, -world_at.z);
 		rock = mix(rock, rock * vec3(1.15, 0.90, 1.05), inland);
+		rock *= rock_tint;
 		ground = mix(rock, ground, smoothstep(0.35, 0.75, flat_ground));
 	}
 	if (world_at.y < shore + 0.6) {

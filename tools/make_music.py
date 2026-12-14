@@ -30,7 +30,8 @@ TARGET_RMS = {"night": -15.5, "hunted": -13.5, "dawn": -14.5,
     "bastion_night": -15.5, "bastion_hunted": -13.5, "bastion_dawn": -14.5,
     "vael_night": -15.5, "vael_hunted": -13.5, "vael_dawn": -14.5,
     "lantern_night": -15.5, "lantern_hunted": -13.5, "lantern_dawn": -14.5,
-    "fonta_night": -15.5, "fonta_hunted": -13.5, "fonta_dawn": -14.5, "menu_fontanova": -16.0}
+    "fonta_night": -15.5, "fonta_hunted": -13.5, "fonta_dawn": -14.5, "menu_fontanova": -16.0,
+    "selva_night": -15.5, "selva_hunted": -13.5, "selva_dawn": -14.5}
 
 NAMES = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11}
 SAMPLES = ""
@@ -2042,6 +2043,209 @@ def write(name, x):
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, "-c:a", "libvorbis", "-q:a", "2.6", "-map_metadata", "-1", OUT + name + ".ogg"], check=True)
 
 
+# --- Selvaria: Venadora's hunting forest -----------------------------------------------------------
+# G minor, leaning on the hunt. A horn call (up the chord and back, the old hunting signal) opens the
+# night far off and comes back as the hunt runs; the theme goes to the horn, then the violins. Under it,
+# pizzicato footsteps creeping in the dark, an owl on the low flute, wind in a bowed cymbal. The hunt
+# gallops: long, short, short, in the strings and the kettledrums. At dawn the theme turns to B flat
+# major and the birds wake in the piccolo.
+
+SELVA_CHORDS = ["Gm", "Gm", "Eb", "F", "Gm", "Cm", "D", "D",
+    "Eb", "Bb", "F", "Gm", "Cm", "Gm", "Dsus", "D",
+    "Gm", "Eb", "Bb", "F", "Gm", "Eb", "Cm", "D",
+    "Eb", "F", "Gm", "Eb", "Cm", "Gm", "Dsus", "D"]
+
+SELVA_DAWN_CHORDS = ["Bb", "F", "Gm", "Eb", "Bb", "Eb", "F", "F",
+    "Gm", "Eb", "Bb", "F", "Eb", "Bb", "F", "F",
+    "Bb", "F", "Gm", "Eb", "Bb", "Eb", "F", "F",
+    "Bb", "F", "Gm", "Eb", "Bb", "Eb", "F", "F"]
+
+SELVA_CALL = "D4:1 G4:.5 Bb4:.5 D5:2 | Bb4:1 D5:.5 Bb4:.5 G4:2"
+SELVA_ECHO = "Eb4:1 G4:.5 Bb4:.5 Eb5:2 | C5:1 A4:.5 F4:.5 F4:2"
+SELVA_A = "G4:2 D5:1.5 C5:.5 | Bb4:2 A4:1 G4:1 | G4:1.5 Bb4:.5 Eb5:2 | D5:2 C5:1 A4:1 | Bb4:1.5 A4:.5 G4:1 D4:1 | Eb4:2 G4:1 C5:1 | A4:1.5 Bb4:.5 F#4:2 | A4:4"
+SELVA_A_LATE = "Bb4:1.5 A4:.5 G4:1 D4:1 | Eb4:2 G4:1 C5:1 | A4:1.5 Bb4:.5 F#4:2 | A4:4"  # its second half
+SELVA_B = "Bb5:3 G5:1 | F5:2 D5:1 F5:1 | A5:3 F5:1 | G5:2 D5:2 | Eb5:3 G5:1 | D5:2 Bb4:1 D5:1 | G5:2 A5:1 G5:1 | F#5:2 D5:1 A4:1"
+SELVA_B_SHORT = "Bb5:3 G5:1 | F5:2 D5:1 F5:1 | A5:3 F5:1 | G5:2 D5:2"
+SELVA_CLOSING = "Eb5:2 G5:2 | D5:2 Bb4:1 D5:1 | G5:2 A5:1 G5:1 | F#5:2 D5:1 A4:1"
+SELVA_DAWN_A = "Bb4:2 F5:1.5 Eb5:.5 | C5:2 A4:1 F4:1 | Bb4:1.5 D5:.5 G5:2 | G5:2 F5:1 Eb5:1 | D5:1.5 C5:.5 Bb4:1 F4:1 | G4:2 Bb4:1 Eb5:1 | C5:1.5 D5:.5 A4:2 | C5:4"
+SELVA_DAWN_B = "D5:3 Bb4:1 | G5:2 Eb5:1 G5:1 | F5:3 D5:1 | C5:2 A4:2 | Bb4:2 Eb5:1 G5:1 | F5:2 D5:1 Bb4:1 | C5:2 F5:1 A5:1 | A5:4"
+SELVA_DAWN_C = "F5:2 D5:2 | C5:3 A4:1 | D5:2 Bb4:1 G5:1 | G5:3 Bb5:1 | F5:2 D5:1 Bb4:1 | G5:2 Bb5:2 | A5:2 C6:1 A5:1 | F5:4"
+G_MINOR = (7, 9, 10, 0, 2, 3, 5, 6)  # with F sharp, for a sweep over D
+
+
+def footsteps(s, o, chords, first_bar, vel):
+    """Something creeping through the undergrowth: a soft pizzicato on the root, two steps and a pause."""
+    for i, ch in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        for at, a in ((0.0, 1.0), (1.0, 0.7), (2.5, 0.8)):
+            s.note(o.cel_pizz, root_in(ch, 38), beat + at, 0.8, vel * a)
+
+
+def owl(s, o, bar, vel):
+    """An owl, far off in the trees: the low flute, a short note and a long falling one."""
+    s.play_line(o.flute, "r:1 D5:.5 r:.5 D5:.75 Bb4:1.25", bar, vel=vel, swell=False)
+
+
+def gallop(s, o, chords, first_bar, vel, violins=False):
+    """The hunt at full stretch: long, short, short on every beat, the chord's root and fifth."""
+    for i, ch in enumerate(chords):
+        bar = first_bar + i
+        r = root_in(ch, 50)
+        fifth = (CHORDS[ch][2] - CHORDS[ch][0]) % 12
+        for b in range(4):
+            beat = (bar - 1) * 4.0 + b
+            for at, a in ((0.0, 1.0), (0.5, 0.62), (0.75, 0.7)):
+                m = r + (fifth if b % 2 == 1 and at == 0.0 else 0)
+                s.note(o.vla_short, m, beat + at, 0.3, vel * a)
+                s.note(o.cel_short, root_in(ch, 38), beat + at, 0.3, vel * a * 0.9)
+                if violins:
+                    s.note(o.vln_short, m + 12, beat + at, 0.3, vel * a * 0.85)
+        s.note(o.bas_short, root_in(ch, 33), (bar - 1) * 4.0, 0.5, vel)
+        s.note(o.bas_short, root_in(ch, 33), (bar - 1) * 4.0 + 2.0, 0.5, vel * 0.8)
+
+
+def gallop_drums(s, d, ch, bar, vel):
+    """The kettledrums at the gallop, the big drum on the strong beats."""
+    beat = (bar - 1) * 4.0
+    t = root_in(ch, 38)
+    for b in range(4):
+        for at, a in ((0.0, 1.0), (0.5, 0.5), (0.75, 0.6)):
+            d.timp(s, t, beat + b + at, vel * a * (1.0 if b % 2 == 0 else 0.8))
+    d.boom(s, beat, vel * 0.9)
+    d.boom(s, beat + 2.0, vel * 0.7)
+
+
+def birds(s, o, chords, first_bar, vel):
+    """Morning birds in the piccolo: quick little calls at the top of each chord, never twice the same."""
+    for i, ch in enumerate(chords):
+        top = tones(ch, 84, 96)
+        beat = (first_bar + i - 1) * 4.0
+        start = 1.0 + (i % 3) * 0.5
+        for k in range(3):
+            s.note(o.piccolo, top[(i + k * 2) % len(top)], beat + start + k * 0.25, 0.22, vel * (0.9 - k * 0.15), dyn=False)
+
+
+def compose_selva_night(o):
+    s = Score("selva_night", 301)
+    d = o.drums
+    s.dynamics = [(1, 0.48), (8, 0.54), (9, 0.6), (16, 0.7), (17, 0.88), (24, 0.92), (25, 0.68), (29, 0.56), (32, 0.48), (33, 0.48)]
+    ch = SELVA_CHORDS
+    play_pad(s, o.cellos, ch, 1, 2, 40, 55, 0.32)
+    s.note(o.basses, root_in(ch[0], 31), 0.0, 8.1, 0.4)
+    for i, c in enumerate(ch):
+        if i % 2 == 0:
+            harp_bar(s, o.harp, c, i + 1, 0.5, up_only=i % 4 == 2)
+    footsteps(s, o, ch[:8], 1, 0.42)
+    for beat in (0.0, 48.0, 96.0):
+        d.bowed(s, beat, 0.3)
+    # I. Far off, a hunting horn, and its echo from across the forest; then the theme, on the horn.
+    s.play_line(o.horns, SELVA_CALL, 1, vel=0.66, players=1)
+    s.play_line(o.horns, SELVA_ECHO, 3, vel=0.42, players=1)
+    s.play_line(o.horns, SELVA_A_LATE, 5, vel=0.72, players=1)
+    owl(s, o, 4, 0.5)
+    # II. The violins answer; voices far back, the pizzicato still creeping.
+    s.play_line(o.violins, SELVA_B, 9, vel=0.58, players=2)
+    s.play_line(o.oboe, "r:2 D5:1 Eb5:1 | F5:4", 11, vel=0.5)
+    choir_chords(s, o.choir, ch[8:16], 9, 0.38)
+    footsteps(s, o, ch[8:16], 9, 0.5)
+    owl(s, o, 14, 0.46)
+    d.roll(s, 38 + 12, 60.0, 4.0, 0.3, 0.85)
+    d.swell(s, 64.0, 0.6, "Median")
+    harp_run(s, o.harp, 62.0, 2.0, 55, 86, 0.55, G_MINOR)
+    # III. The whole forest: the theme high in the violins, the horns under it, the drums.
+    s.play_line(o.violins, SELVA_A, 17, shift=12, vel=0.96, players=3)
+    s.play_line(o.violas, SELVA_A, 17, vel=0.72, players=2)
+    s.play_line(o.horns, SELVA_A, 17, vel=0.62, players=3)
+    for m, b, l in harmony_below(SELVA_A, 17, [None] * 16 + ch[16:24]):
+        s.note(o.horns, m, b, l * 1.03, 0.5, legato=True)
+    play_pad(s, o.trombones, ch[16:24], 17, 2, 43, 55, 0.58)
+    choir_chords(s, o.choir, ch[16:24], 17, 0.86)
+    pulse_low(s, o, ch[16:24], 17, 0.8)
+    d.crash(s, 64.0, 0.5)
+    for bar in range(17, 25):
+        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0, 0.68)
+        d.boom(s, (bar - 1) * 4.0, 0.55)
+    # IV. The call again, nearer, and the closing; then the forest goes quiet.
+    s.play_line(o.horns, SELVA_CALL, 25, vel=0.78, players=2)
+    s.play_line(o.violins, SELVA_CLOSING, 29, vel=0.56, players=2)
+    s.play_line(o.horns, SELVA_ECHO, 27, vel=0.36, players=1)
+    footsteps(s, o, ch[24:32], 25, 0.44)
+    owl(s, o, 31, 0.4)
+    d.roll(s, 31 + 12, 124.0, 8.0, 0.28, 0.1)
+    return s
+
+
+def compose_selva_hunted(o):
+    s = Score("selva_hunted", 302)
+    d = o.drums
+    s.dynamics = [(1, 0.84), (8, 0.88), (9, 0.88), (16, 0.94), (17, 1.0), (24, 1.0), (25, 0.9), (32, 0.96), (33, 0.84)]
+    ch = SELVA_CHORDS
+    gallop(s, o, ch[:8], 1, 0.74)
+    gallop(s, o, ch[8:], 9, 0.84, violins=True)
+    for i, c in enumerate(ch):
+        gallop_drums(s, d, c, i + 1, 0.56)
+    for bar in (8, 16, 24, 32):
+        drum_fill(s, d, ch[bar - 1], bar, 0.8)
+    for bar in (9, 17, 25):
+        d.crash(s, (bar - 1) * 4.0, 0.62)
+    # The call, blared every phrase, as the hunt closes in.
+    for bar in (1, 9, 17, 25):
+        s.play_line(o.horns, SELVA_CALL, bar, vel=0.92, players=3)
+        s.play_line(o.trumpets, SELVA_CALL, bar, vel=0.62, players=1)
+    s.play_line(o.trombones, SELVA_A, 1, shift=-12, vel=0.84, players=2)
+    s.play_line(o.violins, SELVA_B, 9, vel=0.9, players=3)
+    s.play_line(o.horns, SELVA_B, 11, shift=-12, vel=0.66, players=3)
+    s.play_line(o.violins, SELVA_A, 17, shift=12, vel=1.0, players=3)
+    s.play_line(o.trombones, SELVA_A, 17, shift=-12, vel=0.86, players=2)
+    choir_chords(s, o.choir, ch[16:24], 17, 0.9)
+    for i in range(24, 32):
+        brass_stabs(s, o, ch[i], i + 1, 0.86)
+    s.play_line(o.violins, SELVA_B_SHORT, 25, vel=0.9, players=3)
+    s.play_line(o.violins, SELVA_CLOSING, 29, vel=0.88, players=3)
+    s.play_line(o.horns, SELVA_CLOSING, 29, shift=-12, vel=0.86, players=3)
+    choir_chords(s, o.choir, ch[24:32], 25, 0.66)
+    return s
+
+
+def compose_selva_dawn(o):
+    s = Score("selva_dawn", 303)
+    d = o.drums
+    s.dynamics = [(1, 0.86), (16, 0.92), (17, 0.7), (24, 0.8), (25, 1.0), (33, 0.88)]
+    ch = SELVA_DAWN_CHORDS
+    low_strings(s, o, ch, 1, 0.74)
+    play_pad(s, o.violas, ch, 1, 3, 57, 72, 0.6, players=2)
+    for i, c in enumerate(ch):
+        harp_bar(s, o.harp, c, i + 1, 0.7, up_only=i % 2 == 1)
+    birds(s, o, ch, 1, 0.42)
+    for bar in (1, 9, 17, 25):
+        harp_run(s, o.harp, (bar - 1) * 4.0 - 2.0, 2.0, 55, 89, 0.58, (10, 0, 2, 3, 5, 7, 9))
+        d.belltree(s, (bar - 1) * 4.0, 0.62)
+    # The horn's call, once, in the major: the hunt called off.
+    s.play_line(o.horns, "F4:1 Bb4:.5 D5:.5 F5:2 | D5:1 F5:.5 D5:.5 Bb4:2", 1, vel=0.7, players=2)
+    s.play_line(o.violins, SELVA_DAWN_A, 1, shift=12, vel=0.88, players=3)
+    s.play_line(o.flute, SELVA_DAWN_A, 1, shift=12, vel=0.58)
+    play_pad(s, o.trombones, ch[:16], 1, 2, 46, 58, 0.52)
+    s.play_line(o.violins, SELVA_DAWN_B, 9, vel=0.9, players=3)
+    s.play_line(o.trumpets, SELVA_DAWN_B, 9, shift=-12, vel=0.72, players=2)
+    choir_chords(s, o.choir, ch[8:16], 9, 0.62, lo=62, hi=79)
+    for bar in list(range(1, 17)) + list(range(25, 33)):
+        c = ch[bar - 1]
+        d.timp(s, root_in(c, 38), (bar - 1) * 4.0, 0.6)
+    # A breath of morning: the flute, the birds and the harp.
+    s.play_line(o.flute, SELVA_DAWN_A, 17, shift=12, vel=0.62)
+    play_pad(s, o.vln_trem, ch[16:24], 17, 3, 69, 84, 0.3)
+    d.roll(s, 34 + 12, 92.0, 4.0, 0.3, 0.88)
+    d.swell(s, 96.0, 0.6, "Median")
+    # And the sun over the forest.
+    s.play_line(o.violins, SELVA_DAWN_C, 25, vel=0.95, players=3)
+    s.play_line(o.trumpets, SELVA_DAWN_C, 25, shift=-12, vel=0.84, players=2)
+    s.play_line(o.horns, SELVA_DAWN_C, 25, shift=-24, vel=0.68, players=2)
+    play_pad(s, o.trombones, ch[24:32], 25, 2, 46, 58, 0.66)
+    choir_chords(s, o.choir, ch[24:32], 25, 0.84, lo=62, hi=79)
+    pulse_low(s, o, ch[24:32], 25, 0.7)
+    return s
+
+
 COMPOSERS = {"night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
     "mists_night": compose_mists_night, "mists_hunted": compose_mists_hunted, "mists_dawn": compose_mists_dawn,
     "fort_night": compose_fort_night, "fort_hunted": compose_fort_hunted, "fort_dawn": compose_fort_dawn,
@@ -2052,7 +2256,8 @@ COMPOSERS = {"night": compose_night, "hunted": compose_hunted, "dawn": compose_d
     "lantern_night": compose_lantern_night, "lantern_hunted": compose_lantern_hunted, "lantern_dawn": compose_lantern_dawn,
     "menu_vael": compose_menu_vael,
     "fonta_night": compose_fonta_night, "fonta_hunted": compose_fonta_hunted, "fonta_dawn": compose_fonta_dawn,
-    "menu_fontanova": compose_menu_fontanova}
+    "menu_fontanova": compose_menu_fontanova,
+    "selva_night": compose_selva_night, "selva_hunted": compose_selva_hunted, "selva_dawn": compose_selva_dawn}
 
 
 def main():

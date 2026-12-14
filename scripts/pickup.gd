@@ -2,12 +2,15 @@ class_name Pickup
 extends Node3D
 ## Something lying on the map, with a soft coloured beacon so it can be found at night.
 
-enum Kind { WEAPON, FOOD, ARROWS, POWER, WOOD }
+enum Kind { WEAPON, FOOD, ARROWS, POWER, WOOD, TROPHY }
 
+const ARROW_BUNDLE := 12
 const WEAPON_LIFE := 60.0
 const ITEM_LIFE := 45.0
 const FAMILIAR_LIFE := 80.0
 const WOOD_LIFE := 150.0
+const TROPHY_LIFE := 150.0 # a Thrall's trophy (Selvaria), for the Trophy Hall's gate (SelvaHall)
+const TROPHY_SCALE := 0.42
 const BLINK_TIME := 10.0
 const SHUN_REACH := 3.2 # how far you walk from a weapon you put down before it can be picked up again
 
@@ -56,6 +59,10 @@ func setup(k: int, id: String, bonus := 0) -> void:
 		life = PowerDefs.CROWN_TIME # a relic lies where it fell until someone takes it
 	if k == Kind.WOOD:
 		life = WOOD_LIFE
+	if k == Kind.TROPHY:
+		life = TROPHY_LIFE
+	if k == Kind.WEAPON and WeaponDefs.ALL[id].has("found"):
+		life = PowerDefs.CROWN_TIME # a weapon found in one place only (the Trophy Hall's) lies until taken
 	_spin = Node3D.new()
 	_spin.position.y = 0.8
 	add_child(_spin)
@@ -70,7 +77,7 @@ func setup(k: int, id: String, bonus := 0) -> void:
 				"dagger": mi.scale = Vector3.ONE * 0.5
 				"sword": mi.scale = Vector3.ONE * 0.5
 				"crossbow", "resin_repeater": mi.scale = Vector3.ONE * 0.42
-				"spear": mi.scale = Vector3.ONE * 0.5
+				"spear", "boar_spear": mi.scale = Vector3.ONE * 0.5
 				_: mi.scale = Vector3.ONE * 0.75
 			if id == "dagger" or id == "sword" or id == "mace":
 				mi.position.y = -0.3
@@ -99,6 +106,12 @@ func setup(k: int, id: String, bonus := 0) -> void:
 		Kind.WOOD:
 			mi.mesh = _wood_mesh()
 			col = Color(0.9, 0.62, 0.32)
+		Kind.TROPHY:
+			# The trophy board, the skull looking out, turning slowly like anything else lying there.
+			mi.mesh = SelvaGear.trophy_mesh()
+			mi.scale = Vector3.ONE * TROPHY_SCALE
+			mi.position = -SelvaGear.TROPHY_MIDDLE * TROPHY_SCALE
+			col = Color(0.95, 0.75, 0.45)
 	_spin.add_child(mi)
 	if _beacon_mesh == null:
 		_beacon_mesh = CylinderMesh.new()
@@ -131,10 +144,26 @@ static func _wood_mesh() -> Mesh:
 func display_name() -> String:
 	match kind:
 		Kind.WOOD: return "Wood"
+		Kind.TROPHY: return "Thrall Trophy"
 		Kind.WEAPON: return WeaponDefs.ALL[weapon_id]["name"]
 		Kind.FOOD: return PowerDefs.FOODS[item_id]["name"]
 		Kind.ARROWS: return "Arrows"
-	return PowerDefs.ALL[item_id]["name"]
+	return PowerDefs.title(item_id)
+
+
+func effect_description(who: Player) -> String:
+	match kind:
+		Kind.WEAPON: return WeaponDefs.ALL[weapon_id]["desc"]
+		Kind.FOOD: return PowerDefs.food_description(item_id)
+		Kind.ARROWS: return "Refills up to %d arrows." % ARROW_BUNDLE
+		Kind.POWER: return PowerDefs.effect_description(item_id, who.power_duration(item_id))
+		Kind.WOOD: return "Adds %d wood for gate repairs." % Fort.WOOD_PER_PICKUP
+		Kind.TROPHY: return "Carry it to the Trophy Hall. When %d hang on its gate, the gate opens. You can carry %d." % [SelvaHall.PEGS, SelvaHall.TROPHY_MAX]
+	return ""
+
+
+func in_delivery() -> bool:
+	return has_meta("rat_fetch") or has_meta("imp_fetch")
 
 
 func _process(delta: float) -> void:

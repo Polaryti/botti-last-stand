@@ -8,7 +8,7 @@ const CUES := {
 	"tether": "cloth", "fold": "cloth", "glass": "glass", "coins": "bell",
 	"pincer": "wood", "lance": "lance", "bell": "bell", "surf": "cloth", "stone": "impact",
 	"platter": "metal", "cutlery": "blade", "standard": "cloth", "wheel": "wood",
-	"trident": "lance", "ranging": "impact", "pin": "blade", "marker": "bell",
+	"trident": "lance", "ranging": "impact", "pin": "blade", "marker": "bell", "turned_hunt": "lance",
 }
 const COL := {
 	"shield": Color("bce0ed"), "cut": Color("f6e1d3"), "challenge": Color("ffcd75"),
@@ -38,6 +38,10 @@ static func emit(p: Player, effect: String, start: Vector3, end: Vector3) -> voi
 static func render(w: World, effect: String, start: Vector3, end: Vector3, allied := false) -> void:
 	if allied and not Net.pvp() and w.player and w.threatened_near(w.player.global_position):
 		w.sfx_here("capstone_" + CUES[effect], start, -12.0)
+		return
+	if effect == "turned_hunt":
+		TurnedHunt.run(w, start, end)
+		w.sfx_here("turned_hunt", start, -2.0)
 		return
 	var fx := CapstoneLook.new()
 	fx.kind = effect
