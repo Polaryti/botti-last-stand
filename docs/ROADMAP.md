@@ -10,7 +10,7 @@ Mario plays **0.23.4** (released 14 Dec: Selvaria, the minimap, taps on release)
 
 ## Pending features (no date)
 - Selvaria tuning after Mario plays it: darkness, frame rate, numbers (`docs/SELVARIA.md`).
-- **The final island** of the expansion (proposal `docs/FINAL_ISLAND.md`, 14 Dec): waiting on Mario's answers **(needs Mario)**.
+- **Campanara**, the expansion's final island (DEC-030, brief `docs/CAMPANARA.md`): concept agreed 14 Dec; building waits for Mario's go **(needs Mario)**.
 - More Archipelago islands and gods (the uncharted islands on the sea chart), each with an Ascendant profession earned by slaying its god.
 - More maps; skins in the Store (cosmetics section exists: White Stag).
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.
