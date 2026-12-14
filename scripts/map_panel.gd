@@ -738,10 +738,11 @@ func _draw_stronghold() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not targeting:
 		return
+	# A spot is chosen when the finger lifts (Mario, 14 Dec 2026: taps act on release).
 	var at := Vector2.ZERO
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		at = event.position
-	elif event is InputEventScreenTouch and event.pressed:
+	elif event is InputEventScreenTouch and not event.pressed and not event.canceled:
 		at = event.position
 	else:
 		return

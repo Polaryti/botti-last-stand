@@ -381,6 +381,39 @@ func _after_0212() -> void:
 	hud._process(0.4)
 	check(not can_drop or p.slots[1] == null, "holding it half a second does")
 	hud._touch_up(5)
+	# Menus, the minimap and the toggles act when the finger lifts on them, not when it lands (Mario,
+	# 14 Dec 2026); one that slides off looks around instead and opens nothing.
+	var asked := {"pause": 0, "map": 0}
+	hud.pause_requested.connect(func() -> void: asked["pause"] += 1)
+	hud.map_requested.connect(func() -> void: asked["map"] += 1)
+	var pause: Vector2 = hud._buttons["pause"]["pos"]
+	var view := [p.yaw, p.pitch, p._sway] # (the slide below looks around: put the view back after, LL-053)
+	hud._touch_down(6, pause)
+	check(asked["pause"] == 0, "touching Pause does nothing yet")
+	hud._touch_up(6, false, pause + Vector2(4, 3))
+	check(asked["pause"] == 1, "lifting the finger on it pauses")
+	hud._touch_down(6, pause)
+	var slide := InputEventScreenDrag.new()
+	slide.index = 6
+	slide.position = pause + Vector2(-220, 90)
+	slide.relative = Vector2(-220, 90)
+	hud._touch_drag(slide)
+	hud._touch_up(6, false, slide.position)
+	check(asked["pause"] == 1 and not hud._fingers.has(6) and p.yaw != view[0], "sliding off it and lifting there does not, and the finger looked around")
+	p.yaw = view[0]
+	p.pitch = view[1]
+	p._sway = view[2]
+	p.rotation.y = p.yaw
+	p.head.rotation.x = p.pitch
+	hud._touch_down(6, pause)
+	hud._touch_up(6, true, pause)
+	check(asked["pause"] == 1, "nor does a touch the phone cancels")
+	var mini := Rect2(hud.minimap.position, hud.minimap.size)
+	hud.minimap.visible = true
+	hud._touch_down(7, mini.get_center())
+	check(asked["map"] == 0, "touching the minimap does not open the map yet")
+	hud._touch_up(7, false, mini.get_center())
+	check(asked["map"] == 1, "lifting the finger on it does")
 	hud.queue_free()
 	for item: Pickup in w.pickups.duplicate(): w.remove_pickup(item)
 	# Each player's health and countdown, for the list in a game together.
@@ -455,6 +488,8 @@ func _ui_initialization() -> void:
 	for entry: Dictionary in StatusCatalog.TIMED:
 		for glyph: String in entry["icon"].split("+"):
 			check(Icons.exists(glyph), "status glyph exists: " + glyph)
+		if entry.get("chip", false):
+			continue # (shown under the clock instead: Hud.hiding_chip)
 		p.set(entry["field"], 2.5)
 		p.is_iced = true
 		var duration := -1.0 if entry.get("no_timer", false) else 2.5
@@ -3127,7 +3162,9 @@ func _selva_hunt(isle: World) -> void:
 	you.global_position = Vector3(thicket.x, isle.ground_at(Vector3(thicket.x, 0, thicket.y)), thicket.y)
 	hunt._tick_player(you, 0.1)
 	check(you.hidden_left > 0.0 and is_equal_approx(you.sight_factor(), seen_open * SelvaHunt.THICKET_SIGHT * (1.0 - SelvaHunt.DARK_HIDE * SelvaFlora.dark_at(thicket.x, thicket.y))) and
-		you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "tree+eye_closed"), "in a thicket enemies see you only from close by, and the status bar says you are hidden")
+		not you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "tree+eye_closed"), "in a thicket enemies see you only from close by")
+	var chip := Hud.hiding_chip(you)
+	check(chip.size() == 3 and str(chip[0]) == "Hidden in the bushes" and Icons.exists(str(chip[1])), "and the row under the clock says plainly that the bushes hide you (not a status icon)")
 	var watcher_at := you.global_position + Vector3(9.0, 0, 0)
 	isle.spawn_zombie("selva_beater", watcher_at)
 	var watcher: Zombie = isle.zombies.back()
@@ -3139,9 +3176,16 @@ func _selva_hunt(isle: World) -> void:
 	you.attack_count += 1
 	hunt._tick_player(you, 0.1)
 	check(you.hidden_left <= 0.0 and is_equal_approx(you.cover_broken_left, SelvaHunt.COVER_BREAK), "attacking gives you away for a moment")
+	check(not Hud.hiding_chip(you).is_empty() and str(Hud.hiding_chip(you)[0]) == "In the bushes, but seen", "and the row under the clock says so")
 	hunt._tick_player(you, SelvaHunt.COVER_BREAK + 0.1)
 	hunt._tick_player(you, 0.1)
 	check(you.hidden_left > 0.0, "and then you are hidden again")
+	var out_at := you.global_position
+	you.global_position = Vector3(open_ground.x, isle.ground_at(open_ground), open_ground.z)
+	hunt._tick_player(you, 0.1)
+	check(Hud.hiding_chip(you).is_empty(), "out of the bushes, nothing about them")
+	you.global_position = out_at
+	hunt._tick_player(you, 0.1)
 	you.burn_time = 2.0
 	hunt._tick_player(you, 0.1)
 	check(you.hidden_left <= 0.0, "burning, you are your own torch: no thicket hides you")
@@ -4188,12 +4232,20 @@ func _trophy_hall(isle: World) -> void:
 	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
 	check(hall.hung == 2 and you.trophies == 1, "only at the gate")
 	you.global_position = hall.hang_spot()
+	var lying := isle.spawn_pickup_at(at + Vector3(3, 0, 0), Pickup.Kind.TROPHY, "trophy")
 	for k in SelvaHall.PEGS - 2:
-		you.trophies = 1
+		you.trophies = 2 if k == SelvaHall.PEGS - 3 else 1 # (one more in hand than the gate needs)
 		hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
 		if k == 0:
 			check(not hall.open, "(%d of %d hung, still shut)" % [hall.hung, SelvaHall.PEGS])
 	check(hall.open and hall.hung == SelvaHall.PEGS and isle.grid.is_free(isle.grid.to_cell(gate)) and dir_banner(isle).contains("Trophy Hall"), "the last opens the gate, and the way in")
+	check(you.trophies == 0 and (not is_instance_valid(lying) or lying.is_queued_for_deletion()) and not you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "thrall_trophy"),
+		"open, it wants no more trophies: none stay in hand or lying about")
+	var late := isle.spawn_pickup_at(you.global_position, Pickup.Kind.TROPHY, "trophy")
+	you.trophies = 0
+	isle._scan_pickups_for(you)
+	check(you.trophies == 0, "and none can be taken up")
+	isle.remove_pickup(late)
 	for k in 40:
 		hall._physics_process(0.1)
 	var way := isle.grid.path(Vector3(4, 0, 96), Vector3(-28, 0, -108))
@@ -4213,6 +4265,14 @@ func _trophy_hall(isle: World) -> void:
 	thrall.take_damage(thrall.hp + 1.0, Vector3.ZERO, 0.0, thrall.centre())
 	await get_tree().create_timer(SelvaGear.TROPHY_RISE + 0.3).timeout
 	check(not isle.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(at) < 6.0), "once it is open, the Thralls leave no more trophies")
+	var fell_at := you.global_position
+	you.trophies = 1
+	you._kill()
+	check(you.trophies == 0 and not isle.pickups.any(func(k: Pickup) -> bool: return is_instance_valid(k) and not k.is_queued_for_deletion() and k.kind == Pickup.Kind.TROPHY and k.global_position.distance_to(fell_at) < 2.0), "nor does anyone who falls")
+	you.respawn(fell_at)
+	you.guard_left = 0.0
+	you.dead = false
+	you.hp = you.max_hp()
 	# Venadora's Recurve: found only there; its arrows mark the quarry.
 	var rd: Dictionary = WeaponDefs.ALL[WeaponDefs.RECURVE]
 	var picks := {}

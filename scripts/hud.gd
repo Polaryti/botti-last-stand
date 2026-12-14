@@ -51,6 +51,12 @@ var _capsule_soft := UiTheme.flat(BACKING, Color.TRANSPARENT, 15, 0.0)
 var _was_dead := false
 var minimap: MapPanel # the land round you, top right; a tap (or M) opens the whole map
 const MINI_SIDE := 168.0
+## Buttons that act when the finger lifts, still on them (Mario, 14 Dec 2026): the menus, the minimap and
+## the tap-to-toggle ones. A thumb that lands on one and slides away looks around instead, and nothing
+## opens. Fighting buttons (attack, jump, the arts) still act the moment they are touched.
+const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse"]
+const SLIDE_OFF := 1.35 # of a button's reach: a finger further than this has left it
+var _taps := {} # finger -> where it went down, for a button that acts on release
 var _drop_held := 0.0 # how long the drop button has been held, or -1 once it has dropped
 
 
@@ -143,7 +149,7 @@ func _input(event: InputEvent) -> void:
 	# A finger lifted always counts, whatever happened while it was down.
 	if event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed:
 		var touch := event as InputEventScreenTouch
-		_touch_up(touch.index, touch.canceled or get_tree().paused or menu_open or not visible)
+		_touch_up(touch.index, touch.canceled or get_tree().paused or menu_open or not visible, touch.position)
 		return
 	if player == null or get_tree().paused or menu_open or not visible:
 		return
@@ -156,14 +162,15 @@ func _input(event: InputEvent) -> void:
 			player.world.last_light.choose(player.world.last_light.offer[k])
 			return
 	if player.dead:
+		# Fallen: the menu buttons, or a tap anywhere else to watch the next player, when the finger lifts.
 		if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
 			var at: Vector2 = (event as InputEventScreenTouch).position
-			if at.distance_to(_buttons["pause"]["pos"]) < float(_buttons["pause"]["r"]) * 1.12:
-				pause_requested.emit()
-			elif at.distance_to(_buttons["tree"]["pos"]) < float(_buttons["tree"]["r"]) * 1.12:
-				tree_requested.emit()
-			elif Net.in_game:
-				Net.watch_next()
+			var id := "watch"
+			for b: String in ["pause", "tree"]:
+				if _on_button(b, at, 1.12):
+					id = b
+			_fingers[(event as InputEventScreenTouch).index] = "tap:" + id
+			_taps[(event as InputEventScreenTouch).index] = at
 		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
@@ -174,12 +181,13 @@ func _input(event: InputEvent) -> void:
 
 func _touch_down(index: int, at: Vector2) -> void:
 	if minimap.visible and Rect2(minimap.position, minimap.size).has_point(at):
-		_fingers[index] = "map"
-		map_requested.emit()
+		_fingers[index] = "tap:map"
+		_taps[index] = at
 		return
 	for i in _boon_cards.size():
 		if _boon_cards[i].has_point(at) and player.world.last_light and i < player.world.last_light.offer.size():
-			player.world.last_light.choose(player.world.last_light.offer[i])
+			_fingers[index] = "tap:boon%d" % i
+			_taps[index] = at
 			return
 	var best := ""
 	var best_d := INF
@@ -193,31 +201,20 @@ func _touch_down(index: int, at: Vector2) -> void:
 			best_d = d
 	if best != "":
 		_fingers[index] = best
+		if best in ON_RELEASE:
+			_fingers[index] = "tap:" + best
+			_taps[index] = at
+			return
 		match best:
 			"fire": player.input_fire = true
 			"jump": player.input_jump = true
-			"switch": player.switch_weapon()
 			"drop": _drop_held = 0.0
 			"bayonet": player.use_bayonet()
-			"zoom": player.toggle_zoom()
-			"take": player.take_nearby_weapon()
-			"pause": pause_requested.emit()
-			"tree": tree_requested.emit()
-			"sandbox": sandbox_requested.emit()
 			"burst": player.use_burst()
 			"path_art": player.use_path_art()
 			"art":
 				if player.press_art_button():
 					_fingers[index] = "aim_art"
-			"horse":
-				if player.ride_behind != 0:
-					player.leave_horse()
-				elif player.is_riding():
-					player.dismount()
-				elif player.horse_ready():
-					player.mount()
-				else:
-					player.board()
 		return
 	if at.x < size.x * 0.42 and _joy_finger < 0:
 		_joy_finger = index
@@ -229,9 +226,16 @@ func _touch_down(index: int, at: Vector2) -> void:
 		_fingers[index] = "look"
 
 
-func _touch_up(index: int, canceled := false) -> void:
+func _touch_up(index: int, canceled := false, at := Vector2.INF) -> void:
 	var role: String = _fingers.get(index, "")
 	_fingers.erase(index)
+	var down: Variant = _taps.get(index)
+	_taps.erase(index)
+	if role.begins_with("tap:"):
+		var id := role.trim_prefix("tap:")
+		if not canceled and down != null and _still_on(id, at if at != Vector2.INF else down):
+			_tap(id)
+		return
 	if role == "joy":
 		_joy_finger = -1
 		player.input_move = Vector2.ZERO
@@ -246,6 +250,11 @@ func _touch_up(index: int, canceled := false) -> void:
 
 func _touch_drag(e: InputEventScreenDrag) -> void:
 	var role: String = _fingers.get(e.index, "")
+	if role.begins_with("tap:") and not _still_on(role.trim_prefix("tap:"), e.position):
+		# Slid off the button it landed on: it will not act, and the thumb looks around instead.
+		_fingers[e.index] = "look"
+		_taps.erase(e.index)
+		role = "look"
 	match role:
 		"joy":
 			var off := e.position - _joy_origin
@@ -260,7 +269,58 @@ func _touch_drag(e: InputEventScreenDrag) -> void:
 			player.apply_look(e.relative.x, e.relative.y)
 
 
+## Whether a finger at `at` is still on what it went down on (ON_RELEASE).
+func _still_on(id: String, at: Vector2) -> bool:
+	if at == Vector2.INF:
+		return false
+	if id == "map":
+		return Rect2(minimap.position, minimap.size).grow(12.0).has_point(at)
+	if id.begins_with("boon"):
+		var i := int(id.trim_prefix("boon"))
+		return i < _boon_cards.size() and _boon_cards[i].grow(12.0).has_point(at)
+	if id == "watch":
+		return true
+	return _on_button(id, at, SLIDE_OFF)
+
+
+func _on_button(id: String, at: Vector2, reach: float) -> bool:
+	return _buttons.has(id) and at.distance_to(_buttons[id]["pos"]) < float(_buttons[id]["r"]) * reach
+
+
+## A button that acts on release, released on it.
+func _tap(id: String) -> void:
+	if player == null:
+		return
+	match id:
+		"map": map_requested.emit()
+		"pause": pause_requested.emit()
+		"tree": tree_requested.emit()
+		"sandbox": sandbox_requested.emit()
+		"watch":
+			if Net.in_game and player.dead:
+				Net.watch_next()
+		"switch": player.switch_weapon()
+		"zoom": player.toggle_zoom()
+		"take": player.take_nearby_weapon()
+		"horse":
+			if player.ride_behind != 0:
+				player.leave_horse()
+			elif player.is_riding():
+				player.dismount()
+			elif player.horse_ready():
+				player.mount()
+			else:
+				player.board()
+		_:
+			if id.begins_with("boon"):
+				var i := int(id.trim_prefix("boon"))
+				var ll := player.world.last_light
+				if ll and i < ll.offer.size():
+					ll.choose(ll.offer[i])
+
+
 func release_all() -> void:
+	_taps.clear()
 	_fingers.clear()
 	_joy_finger = -1
 	if player:
@@ -808,14 +868,36 @@ func _chip(t: String, icon: String, col: Color, at: Vector2, centred := false) -
 	return w
 
 
+## Selvaria: whether the undergrowth hides you, said plainly in the row under the clock rather than as
+## a status icon (Mario, 14 Dec 2026): hidden in the bushes, in the clamp's smoke or by the Mantle of
+## Leaves; or in the bushes but seen (lit, burning or just attacked). [] when none of these.
+static func hiding_chip(p: Player) -> Array:
+	var hunt := p.world.selva_hunt if p.world else null
+	if hunt == null or p.dead:
+		return []
+	var at := p.global_position
+	var smoke := p.world.smoke_cover.any(func(c: Vector3) -> bool: return Vector2(at.x - c.x, at.z - c.y).length() < c.z)
+	var inside := hunt.in_thicket(at)
+	if p.hidden_left > 0.0:
+		return ["Hidden in the smoke" if smoke else "Hidden in the bushes" if inside else "Hidden by the Mantle of Leaves", "tree", UiTheme.MOSS.lightened(0.25)]
+	if inside:
+		return ["In the smoke, but seen" if smoke else "In the bushes, but seen", "eye", UiTheme.BLOOD.lightened(0.3)]
+	return []
+
+
 ## Under the clock, in one row: whether anything is hunting you, whether you stand in the light, what
 ## your way of fighting is doing, and the Mist Storm you are in. Each with its own icon.
 func _draw_chips(s: Vector2) -> void:
 	var chips: Array[Array] = [] # [words, icon, colour]
 	if Game.is_night() and director:
 		var hunting := player.world.count_hunting()
+		var hiding := hiding_chip(player)
 		if player.invis_left > 0.0:
 			chips.append(["Invisible", "invisible", UiTheme.MIST])
+		elif not hiding.is_empty():
+			chips.append(hiding)
+			if hunting > 0 and player.hidden_left > 0.0:
+				chips.append(["Hunted", "eye", UiTheme.BLOOD.lightened(0.3)])
 		elif hunting > 0:
 			chips.append(["Hunted", "eye", UiTheme.BLOOD.lightened(0.3)])
 		else:
@@ -1258,7 +1340,7 @@ func _draw_controls() -> void:
 		var b: Dictionary = _buttons[id]
 		var pos: Vector2 = b["pos"]
 		var r: float = b["r"]
-		var held := _fingers.values().has(id) or (id == "art" and player.aiming_art)
+		var held := _fingers.values().has(id) or _fingers.values().has("tap:" + id) or (id == "art" and player.aiming_art)
 		var rect := Rect2(pos - Vector2.ONE * r, Vector2.ONE * r * 2.0)
 		var tint := Color(1, 1, 1, 1)
 		match id:

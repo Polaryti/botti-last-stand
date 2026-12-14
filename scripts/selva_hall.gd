@@ -285,6 +285,14 @@ func _open() -> void:
 	if _body:
 		_body.queue_free()
 		_body = null
+	# Open, it wants no more trophies (Mario, 14 Dec 2026): none carried, none left lying, none to come
+	# (SelvaWildMind._leave_trophy, leave_trophy, Player's fall and World's pickups all ask `open`).
+	for p: Player in world.local_players():
+		p.trophies = 0
+	if _deciding():
+		for item: Pickup in world.pickups.duplicate():
+			if item.kind == Pickup.Kind.TROPHY:
+				world.remove_pickup(item)
 	if world.director:
 		world.director.local_banner("The Trophy Hall's gate swings open. Venadora's own bow and a mantle of leaves lie on its dais.", 5.0)
 	if _deciding() and not _rewarded:

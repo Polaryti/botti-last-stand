@@ -586,7 +586,7 @@ func status_effects() -> Array[Dictionary]:
 	for entry: Dictionary in StatusCatalog.TIMED:
 		var field: String = entry["field"]
 		var remaining := float(get(field))
-		if remaining <= 0.0 or remaining >= 900.0:
+		if remaining <= 0.0 or remaining >= 900.0 or entry.get("chip", false):
 			continue
 		var state := StatusCatalog.STUNNED if field == "frozen_left" and not is_iced else entry
 		if field == "riding_left" and ride_behind != 0:
@@ -1928,9 +1928,11 @@ func _kill() -> void:
 		if bot_peer == 0 and world.director:
 			world.director.local_banner("The Oracle's Eye goes dark. Its sight is lost", 3.0)
 	if trophies > 0:
-		# What you carried for the Trophy Hall lies where you fell, for someone else to carry on.
-		for k in trophies:
-			world.spawn_pickup_at(global_position + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.7, Pickup.Kind.TROPHY, "trophy")
+		# What you carried for the Trophy Hall lies where you fell, for someone else to carry on (while
+		# the Hall still wants trophies).
+		if world.selva_hall and not world.selva_hall.open:
+			for k in trophies:
+				world.spawn_pickup_at(global_position + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.7, Pickup.Kind.TROPHY, "trophy")
 		trophies = 0
 	if has_power(PowerDefs.MANTLE):
 		powers.erase(PowerDefs.MANTLE)
