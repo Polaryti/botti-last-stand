@@ -714,7 +714,8 @@ static func _carpet_patch(b: MapBuilder, mm: MultiMesh, centre: Vector3) -> void
 
 
 ## dryness, if given, says how dry the grass is at (x, z), 0 to 1: another island's own palette.
-static func carpet(b: MapBuilder, radius: float, dryness := Callable()) -> void:
+## `sparse`, if given, says how much of the grass grows at a spot (1 all of it).
+static func carpet(b: MapBuilder, radius: float, dryness := Callable(), sparse := Callable()) -> void:
 	var t := b.terrain
 	var r := RandomNumberGenerator.new()
 	r.seed = 828282
@@ -761,6 +762,8 @@ static func carpet(b: MapBuilder, radius: float, dryness := Callable()) -> void:
 				var tall := r.randf_range(0.7, 1.3)
 				# Thicker in some places than others, never bald.
 				if roll > 0.45 + 0.55 * (0.5 + 0.5 * thick.get_noise_2d(x, z)):
+					continue
+				if sparse.is_valid() and r.randf() > float(sparse.call(x, z)):
 					continue
 				if not _plantable(t, x, z, 0.75):
 					continue

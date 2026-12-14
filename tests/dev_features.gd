@@ -3013,7 +3013,7 @@ func _selvaria() -> void:
 	for p: Node in scene.find_children("*", "Node3D", true, false):
 		if p is MapSelva:
 			own_stacks += int((p as MapSelva).kind == "sea_stack")
-			caves += int((p as MapSelva).kind == "cave_mouth")
+			caves += int((p as MapSelva).kind == "hermit_cave")
 		elif p is MapFonta:
 			old_stacks += int((p as MapFonta).kind == "sea_stack")
 	# The Trophy Hall's walls stand higher over the ground either side than anyone jumps, even riding,
@@ -3041,7 +3041,7 @@ func _selvaria() -> void:
 	var leap := Player.JUMP_SPEED * 1.2
 	check(walls >= 14 and lowest > leap * leap / (2.0 * Player.GRAVITY) + 0.3, "the Trophy Hall's walls stand at least %.1f m over the ground either side: more than a jump" % lowest)
 	check(SelvaHall.OPENING_TOP > SelvaHall.LINTEL_Y + 1.5, "and its gate fills the opening in the wall to the stone while it is shut")
-	check(own_stacks == 4 and old_stacks == 0 and caves == 1, "Selvaria's sea stacks are of its own dark rock, and the Hermit has a cave in his crag")
+	check(own_stacks == 4 and old_stacks == 0 and caves == 1, "Selvaria's sea stacks are of its own dark rock, and the Hermit has a cave against his crag")
 	scene.free()
 	var landing := Vector3(4, 0, 96)
 	var goals: Array = []
@@ -3117,7 +3117,7 @@ func _selva_hunt(isle: World) -> void:
 	var seen_open := you.sight_factor()
 	you.global_position = Vector3(thicket.x, isle.ground_at(Vector3(thicket.x, 0, thicket.y)), thicket.y)
 	hunt._tick_player(you, 0.1)
-	check(you.hidden_left > 0.0 and is_equal_approx(you.sight_factor(), seen_open * SelvaHunt.THICKET_SIGHT) and
+	check(you.hidden_left > 0.0 and is_equal_approx(you.sight_factor(), seen_open * SelvaHunt.THICKET_SIGHT * (1.0 - SelvaHunt.DARK_HIDE * SelvaFlora.dark_at(thicket.x, thicket.y))) and
 		you.status_effects().any(func(e: Dictionary) -> bool: return e["icon"] == "tree+eye_closed"), "in a thicket enemies see you only from close by, and the status bar says you are hidden")
 	var watcher_at := you.global_position + Vector3(9.0, 0, 0)
 	isle.spawn_zombie("selva_beater", watcher_at)
@@ -3142,6 +3142,14 @@ func _selva_hunt(isle: World) -> void:
 	you.global_position = Vector3(lit["at"].x, isle.ground_at(lit["at"]), lit["at"].z)
 	you.hp = you.max_hp() * 0.5
 	var before := you.hp
+	hunt.kindle = 0.0
+	hunt._tick_player(you, 1.0)
+	check(you.sanctuary_left <= 0.0 and you.hp == before, "until its fire has caught, the lit lodge does not mend you")
+	var cached := isle.pickups.size()
+	hunt._kindle_tick(SelvaHunt.KINDLE * 0.5)
+	check(not hunt.kindled() and is_equal_approx(hunt.kindle, 0.5), "standing at its hearth, you kindle it")
+	hunt._kindle_tick(SelvaHunt.KINDLE * 0.5 + 0.1)
+	check(hunt.kindled() and isle.pickups.size() == cached + 2, "it catches, and leaves a cache of food and arrows")
 	hunt._tick_player(you, 1.0)
 	check(you.sanctuary_left > 0.0 and is_equal_approx(you.hp - before, SelvaHunt.LODGE_MEND), "the lit lodge mends you, %s health a second" % SelvaHunt.LODGE_MEND)
 	var rose_near := false
@@ -3188,6 +3196,7 @@ func _selva_hunt(isle: World) -> void:
 	await _bloodtick(isle)
 	await _white_hart(isle)
 	await _hounds_and_owls(isle)
+	await _selva_rebuild(isle)
 	await _trophy_hall(isle)
 	await _selva_weapons(isle)
 	await _selva_bots(isle)
@@ -3452,12 +3461,15 @@ func _selva_bots(isle: World) -> void:
 	check(not lodge.is_empty(), "(a lodge is lit)")
 	if not lodge.is_empty():
 		var hearth: Vector3 = lodge["at"]
+		isle.selva_hunt.kindle = 0.0 # (its fire not yet caught)
 		stand.call(at)
 		bot._decide()
 		check(bot._errand == "lodge" and bot._has_goal and bot._goal.distance_to(hearth) < 0.1, "a bot with nobody to follow goes to the lit lodge")
 		stand.call(hearth + Vector3(1.5, 0, 0))
 		bot._decide()
 		check(bot._errand == "lodge" and not bot._has_goal, "and waits there")
+		check(not isle.selva_hunt.kindled() and bot._goal.distance_to(hearth) < 0.1, "(its fire not yet caught: the bot waits at the hearth, near enough to kindle it)")
+		isle.selva_hunt.kindle = 1.0
 		me.hp = me.max_hp() * 0.5
 		isle.selva_hunt._physics_process(1.0)
 		check(me.hp > me.max_hp() * 0.5 and me.sanctuary_left > 0.0, "mending, as a person does (the hunt ticks the host's bots, LL-042)")
@@ -4056,6 +4068,7 @@ func _bloodtick(isle: World) -> void:
 		m3._latch(t3, you)
 		check(you.tick_on == t3.net_id, "another climbs on")
 		you.global_position = lodge["at"] + Vector3(1.0, 0, 0)
+		isle.selva_hunt.kindle = 1.0 # (once its fire has caught)
 		m3.tick(t3, you, Vector3.ZERO, 0.0, 0.05)
 		you._tick_drinks(0.05)
 		check(not t3.is_alive() and you.tick_on == 0, "the lit lodge's fire burns it off")
@@ -4375,6 +4388,142 @@ func dir_banner(isle: World) -> String:
 
 ## The White Hart (DEC-024): one a night; it grazes, startles and bolts, never harming anyone; killed, it
 ## leaves its heart (a relic) and its killer is made the quarry and marked by the hunt.
+func _selva_rebuild(isle: World) -> void:
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var hunt := isle.selva_hunt
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	you.cover_broken_left = 0.0
+	# The forest's parts: each its own trees and cover.
+	var counts := {}
+	for t: Vector3 in isle.thickets:
+		var n: String = SelvaFlora.zone_at(t.x, t.y)["name"]
+		counts[n] = int(counts.get(n, 0)) + 1
+	check(int(counts.get("yewdark", 0)) > int(counts.get("beechwood", 0)) * 2, "the Yew Dark is thick with cover, the Beech Height open (%s)" % str(counts))
+	check(SelvaFlora.zone_at(54, -84)["name"] == "beechwood" and SelvaFlora.zone_at(-30, -92)["name"] == "yewdark" and SelvaFlora.zone_at(-60, -52)["name"] == "marsh", "the parts lie where meant")
+	check(isle.tree_girth.filter(func(g: float) -> bool: return g > 1.0).size() >= SelvaFlora.GIANTS.size(), "the giants stand in the old oak wood")
+	# The night: darker under the yews than in the marsh, and darker under trees than in the open.
+	var night := isle.selva_night
+	check(night != null and night.dark_here(Vector3(-104, 0, -6)) > night.dark_here(Vector3(-60, 0, -52)) * 2.0, "the Yew Dark is the darkest place, the marsh among the lightest")
+	check(night.open_at(0, 4) > 0.8 and night.open_at(-104, -6) < 0.5, "the Heart Oak's glade is open to the sky, the yews close over")
+	# The lodges as set pieces.
+	var spots := {}
+	for sp: Dictionary in isle.sanctuary_spots:
+		spots[sp["lodge"]] = sp["at"]
+	check(spots.size() == 5, "five lodges")
+	var space := isle.get_world_3d().direct_space_state
+	await get_tree().physics_frame
+	var deck: Vector3 = spots[0]
+	var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(deck + Vector3.UP * 3.0, deck + Vector3.DOWN * 3.0))
+	check(not down.is_empty() and absf(down["position"].y - deck.y) < 0.15 and isle.terrain.water_top(deck.x, deck.z - 6.0) > isle.terrain.height(deck.x, deck.z - 6.0), "the boathouse's hearth is on its deck, out over the lake")
+	var cave: Vector3 = spots[4]
+	var mouth := space.intersect_ray(PhysicsRayQueryParameters3D.create(cave + Vector3(-0.707 * 9.0, 1.4, -0.707 * 9.0), cave + Vector3.UP * 1.4))
+	check(mouth.is_empty(), "the hermit's hearth is in his cave, and its mouth is open")
+	var tower := Vector3(54, 0, -92)
+	tower.y = isle.ground_at(tower)
+	var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(tower + Vector3(0, 40, 0), tower))
+	check(not top.is_empty() and top["position"].y - tower.y > 15.0, "the Ruined Tower's top stands over the beech canopy (%.0f m)" % (top.get("position", tower).y - tower.y))
+	var last := PI * 0.5 + deg_to_rad(MapSelva.STAIR_TURN - 10.0) # (its last flight, above where it starts)
+	var stair := tower + Vector3(cos(last) * 4.6, 50, sin(last) * 4.6)
+	var landing := space.intersect_ray(PhysicsRayQueryParameters3D.create(stair, stair + Vector3.DOWN * 60.0))
+	check(not landing.is_empty() and top.get("position", tower).y - landing["position"].y < 1.0, "and its stair climbs all the way up")
+	check(not isle.smoke_cover.is_empty() and hunt.in_thicket(Vector3(isle.smoke_cover[0].x, 0, isle.smoke_cover[0].y)), "the charcoal clamp's smoke hides you")
+	# Losing the hunt: hidden in a thicket and out of sight, a hunter loses you, and beats the thickets.
+	var g: Vector3 = Vector3.INF
+	for t: Vector3 in isle.thickets:
+		var at := Vector3(t.x, 0, t.y)
+		if isle.grid.is_free(isle.grid.to_cell(at)) and Vector2(t.x, t.y).length() > 40.0 and isle.thickets.filter(func(o: Vector3) -> bool: return Vector2(o.x - t.x, o.y - t.y).length() < SelvaStealth.SEARCH_REACH + o.z).size() >= 2:
+			g = t
+			break
+	check(g != Vector3.INF, "(a thicket with others near it)")
+	var inside := Vector3(g.x, 0, g.y)
+	inside.y = isle.ground_at(inside)
+	you.global_position = inside
+	hunt._tick_player(you, 0.05)
+	check(you.hidden_left > 0.0 and SelvaStealth.hidden(isle, you), "in a thicket you are hidden")
+	isle.spawn_zombie("trophy_thrall", inside + Vector3(16, 0, 0))
+	var thrall: Zombie = isle.zombies.back()
+	check(SelvaStealth.loses(thrall, you, SelvaStealth.LOSE_TIME + 0.1) and not SelvaStealth.loses(thrall, you, SelvaStealth.LOSE_TIME - 0.5), "a hunter loses you once you have been hidden out of its sight a while")
+	isle.spawn_zombie("venadora_hound", inside + Vector3(-16, 0, 0))
+	var hound: Zombie = isle.zombies.back()
+	check(not SelvaStealth.loses(hound, you, 30.0), "a hound never loses your scent")
+	hound.release()
+	# It saw you out in the open, and you slipped into a thicket out of its sight.
+	var seen := inside + Vector3(16, 0, 0)
+	seen.y = isle.ground_at(seen)
+	thrall.position = inside + Vector3(30, 0, 0)
+	thrall.position.y = isle.ground_at(thrall.position)
+	thrall._start_chase(seen)
+	thrall._seen_at = seen
+	thrall.rotation.y = PI * 0.5 # (looking away)
+	# (Real frames: a walker's paths are rationed each frame by the world.)
+	var searched := false
+	var started := isle.now
+	while isle.now - started < 8.0:
+		hunt._tick_player(you, get_physics_process_delta_time())
+		await get_tree().physics_frame
+		if thrall.state == Zombie.State.SEARCH and thrall._beat_from != Vector3.INF:
+			searched = true
+			break
+	check(searched and thrall._beaten.size() == 1, "out of its sight, it goes to beat through the thickets where it saw you")
+	var moved_from := thrall.position
+	started = isle.now
+	while isle.now - started < 3.0 and thrall.state == Zombie.State.SEARCH:
+		hunt._tick_player(you, get_physics_process_delta_time())
+		await get_tree().physics_frame
+	check(thrall.position.distance_to(moved_from) > 2.0, "and it goes")
+	while SelvaStealth.next_beat(thrall) != Vector3.INF:
+		pass
+	check(thrall._beaten.size() >= 1 and thrall._beaten.size() <= SelvaStealth.BEAT_MOST, "a few of them, nearest first (%d)" % thrall._beaten.size())
+	check(SelvaStealth.mark_for(Zombie.State.SEARCH) == "?" and SelvaStealth.mark_for(Zombie.State.CHASE) == "!" and SelvaStealth.mark_for(Zombie.State.ROAM) == "", "over it, a ? while it searches and a ! while it hunts")
+	# The ambush.
+	thrall.state = Zombie.State.ROAM
+	thrall._stun = 0.0
+	var hidden_blow := you.modify_damage(thrall, 10.0)
+	check(is_equal_approx(hidden_blow, 10.0 * (1.0 + SelvaStealth.AMBUSH)) and thrall._stun > 0.0, "a blow from hiding on an unaware enemy is an ambush: more damage, and it staggers")
+	you.global_position = inside + Vector3(30, 0, 0)
+	you.global_position.y = isle.ground_at(you.global_position)
+	hunt._tick_player(you, 0.05)
+	hunt._tick_player(you, 0.05)
+	thrall._stun = 0.0
+	check(you.hidden_left <= 0.0 and is_equal_approx(you.modify_damage(thrall, 10.0), 10.0), "a shot from the open at a roaming one is only a shot")
+	thrall.state = Zombie.State.SEARCH
+	check(is_equal_approx(you.modify_damage(thrall, 10.0), 10.0 * (1.0 + SelvaStealth.AMBUSH)) and thrall._stun == 0.0, "but one searching for you is ambushed from anywhere, without the stagger")
+	thrall.state = Zombie.State.CHASE
+	check(is_equal_approx(you.modify_damage(thrall, 10.0), 10.0), "and one hunting you is not")
+	thrall.release()
+	# The night in acts: the second horn looses Venadora's pack on the quarry, out of their sight.
+	hunt._pick_quarry()
+	var before_hounds := isle.count_type("venadora_hound")
+	isle.director.loose_hounds()
+	var pack := isle.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "venadora_hound" and z.is_alive())
+	check(pack.size() == before_hounds + SelvaWildMind.PACK and pack.all(func(z: Zombie) -> bool: return z.state == Zombie.State.CHASE and z.position.distance_to(you.global_position) > Director.LOOSE_FROM - 3.0),
+		"the pack is loosed on the quarry from out in the forest, on their trail at once")
+	# A kindled lodge's fire keeps the hounds off.
+	var lodge := hunt.lit_lodge()
+	var hearth: Vector3 = lodge["at"]
+	you.global_position = hearth
+	hunt.kindle = 1.0
+	var lead: Zombie = pack[0]
+	lead.position = hearth + Vector3(SelvaHunt.LODGE_REACH + 1.0, 0, 0)
+	lead.position.y = isle.ground_at(lead.position)
+	lead._sees = true
+	var lm := lead.mesenlla_mind as SelvaWildMind
+	lm.phase = ""
+	lm.cooldown = 0.0
+	lm._bayed_at = isle.now
+	for k in 40:
+		lm.tick(lead, you, Vector3.ZERO, lead.position.distance_to(you.global_position), 0.05)
+	check(lm.phase != "crouch" and lm.phase != "leap" and Vector2(lead.position.x - hearth.x, lead.position.z - hearth.z).length() > SelvaHunt.LODGE_REACH, "a hound will not come into a kindled lodge's light after you")
+	for z: Zombie in pack:
+		z.release()
+	check(SelvaHunt.HOUNDS_HORN == 1 and Director.MASTER_HORN == 2, "the pack comes with the first horn, the Master with the second")
+
+
 func _hounds_and_owls(isle: World) -> void:
 	for id: String in ["venadora_hound", "night_owl"]:
 		var def: Dictionary = ZombieDefs.ALL[id]
@@ -5032,6 +5181,7 @@ func _selva_beaters(isle: World) -> void:
 	you.global_position = Vector3(stand.x, isle.ground_at(stand), stand.z)
 	isle.selva_hunt.quarry = isle.peer_of(you)
 	isle.director.elapsed = 1.0
+	isle.selva_hunt.kindle = 1.0 # (a kindled lodge, so that keeping away from it means something)
 	var d := isle.director.raise_drive()
 	check(d != null and d.places.size() == Director.LINE + (1 if Game.difficulty >= 2 else 0), "a line of Beaters is raised round the quarry")
 	if d == null:

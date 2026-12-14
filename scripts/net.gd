@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 90
+const PROTOCOL := 91
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -2446,15 +2446,20 @@ func _selva_torn(thicket: int, seconds: float) -> void:
 		world.selva_hunt.tear(thicket, seconds)
 
 
-func selva_hunt(quarry: int, master_alive: bool) -> void:
-	_selva_hunt.rpc(quarry, master_alive)
+func selva_hunt(quarry: int, master_alive: bool, kindle: float) -> void:
+	_selva_hunt.rpc(quarry, master_alive, kindle)
 
 
 @rpc("authority", "reliable")
-func _selva_hunt(quarry: int, master_alive: bool) -> void:
+func _selva_hunt(quarry: int, master_alive: bool, kindle: float) -> void:
 	if world and is_instance_valid(world) and world.selva_hunt:
-		world.selva_hunt.follow(maxi(quarry, 0))
-		world.selva_hunt.master_alive = master_alive
+		var hunt := world.selva_hunt
+		hunt.follow(maxi(quarry, 0))
+		hunt.master_alive = master_alive
+		var was := hunt.kindled()
+		hunt.kindle = clampf(kindle, 0.0, 1.0)
+		if hunt.kindled() and not was:
+			hunt.tell_caught()
 
 
 ## Selvaria's Trophy Hall (SelvaHall): how many trophies hang on its gate, and whether it is open.

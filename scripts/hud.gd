@@ -800,6 +800,10 @@ func _draw_chips(s: Vector2) -> void:
 			chips.append(["Unseen", "eye_closed", UiTheme.MOSS])
 		if player.is_lit():
 			chips.append(["In the light", "sun", UiTheme.EMBER])
+		var hunt := player.world.selva_hunt
+		if hunt:
+			if not hunt.kindled() and not hunt.lit_lodge().is_empty() and director.running:
+				chips.append(["Kindle the fire: %d%%" % floori(hunt.kindle * 100.0), "lantern", UiTheme.EMBER])
 	if player.spirit_left > 0.0:
 		chips.append(["Your spirit walks: %d s" % ceili(player.spirit_left), "ghost", Color(0.7, 0.95, 1.0)])
 		draw_rect(Rect2(Vector2.ZERO, s), Color(0.5, 0.9, 1.0, 0.12))

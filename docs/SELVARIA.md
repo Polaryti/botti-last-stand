@@ -355,7 +355,7 @@ Mario: "The map and gameplay could be improved greatly. Be ambitious." He chose 
 
 **2. A dark night**: dark under the canopy, moonlit in the glades, so hiding means something.
 - The dark follows where you stand: each zone has its own darkness (ambient light, fog thickness and colour) and the night's light eases to the zone you are in. Yew Dark is the darkest, the glades and marsh the brightest.
-- Moonlight shafts in the glades, mist lying in hollows and over the marsh, fireflies in the marsh and glades; the lit lodge's fire glows through the trees and its sparks rise over the canopy.
+- Mist lying over the marsh, the gorge and the Yew Dark, fireflies in the marsh and glades; the lit lodge's fire glows through the trees. (Shafts of moonlight were tried and dropped: from a player's eye they read as slabs of light against the sky.)
 - Your own light (`Player._light`) and enemies' glowing eyes keep the fight readable. Measured against step 9b for phone cost.
 
 **3. The lodges as set pieces**, each its own place, with its hearth (`MapSelva` "sanctuary") inside:
@@ -368,14 +368,24 @@ Mario: "The map and gameplay could be improved greatly. Be ambitious." He chose 
 **4. The stealth hunting loop**: turn the hunt back on the hunters.
 - Enemies show what they know: a small mark over each, none while unaware, "?" while suspicious or searching, "!" while hunting you.
 - **Losing them**: hidden in a thicket (or smoke) and out of a hunter's sight for LOSE_TIME (*start* 3 s), it loses you and searches where it last saw you, beating through the thickets near it for SEARCH_TIME (*start* 12 s), then goes back to roaming. Hounds still find you by scent.
-- **Ambush**: on Selvaria any blow on an unaware enemy deals AMBUSH more (*start* +100%), with its own notice and sound; from a thicket, the first blow also staggers it. Backstab gifts add to it.
+- **Ambush**: a blow struck from hiding on an enemy that is not hunting anyone, or on one searching for you, deals AMBUSH more (*start* +100%), with its own notice; struck from hiding it also staggers it. Not on any roaming enemy from the open, so a sniper gains nothing; not on bosses. Backstab gifts add to it.
 
 **5. The night in acts**: each horn opens an act with a goal for the party, shown as a banner and a goal line, the same on every phone.
 - **Kindle the lodge** (every act): a newly lit lodge's fire has to catch: someone stands at its hearth for KINDLE (*start* 20 s) while the hunt closes in. Until it catches, it does not mend or calm. Kindled, it drops a supply cache.
 - **Act I, The Hunt Gathers** (the start): reach and kindle the first lodge.
-- **Act II, The Master of the Horn** (the first horn): he comes; silence him (as now: lodges stay lit longer).
-- **Act III, The Hounds Loosed** (the second horn): Venadora's pack is loosed on the quarry; reach the lit lodge (hounds will not cross its kindled fire) or bring down the pack's leader.
+- **Act II, The Hounds Loosed** (the first horn): Venadora's pack is loosed on the quarry from out of their sight; reach the new lodge and kindle it (a hound will not come into a kindled lodge's light).
+- **Act III, The Master of the Horn** (the second horn, as before): he comes; silence him (lodges stay lit longer).
 - **Act IV, Venadora** (her arrival): the hunt is hers.
+
+**The rebuild, built (13 Dec 2026; one push, DEC-027).**
+- **Zones** (`SelvaFlora.ZONES`): eleven entries, borders wandering (`ZONE_STEP` grid, noise), each its trees, floor colour (`Terrain._tint`), grass (`FontaFlora.carpet` "sparse"), herbs, fallen things and darkness. New trees: giant oak (eight placed by hand, `GIANTS`, solid trunk 1.35 m), yew, Scots pine, alder, dead snag; new floor plants: reeds, heather, gorse, fungi, leaf litter, needles; fallen logs, root plates and boulders (`_fallen_things`, solid). Thick parts plant a second tree in a square (`"dense"`): 934 trees, was 661. Thickets follow the parts (`tools/make_selvaria_map.py` OPEN/DENSE): 59, was 53, few on the Beech Height. The map screen names the parts.
+- **Night** (`SelvaNight`, drawn only): the shade eases to `dark_here` (zone darkness, less where the canopy opens, `open_at` from the trees), darkening ambient, moon and fog (`World.shade_*`, `apply_shade`); your own light grows in the shade (`Player.night_eyes`); mist over the marsh, gorge and Yew Dark; fireflies. Selvaria's base night is darker too. The dark also counts in the rules: hidden in a thicket, enemies see you less far under darker trees (`SelvaHunt.DARK_HIDE`).
+- **Lodges** (`MapSelva` "boathouse", "tower_stair", "lookout", "charcoal_clamp", "hermit_cave"): the boathouse's deck and jetty over the lake (its hearth on the deck), the tower raised to 24 m with a stair of slabs round it to a lookout over the canopy, the gorge lookout over the falls, the clamp smoking (its smoke hides you: `World.smoke_cover`), the Hermit's chamber with its hearth, bed, table and candles.
+- **Stealth** (`SelvaStealth`): losing the hunt and beating the thickets (`LOSE_TIME`, `SEARCH_TIME`, `BEAT_MOST`, `BEAT_NEAR`), the Ambush (narrowed from the design: from hiding, or on a searcher; a shot from the open at a roaming enemy is only a shot), the marks.
+- **Acts** (`SelvaHunt` kindling, `Director.loose_hounds`): every lodge's fire must be kindled (`KINDLE`, at most `KINDLE_MOST` speeding it), then mends, calms and drops a cache; the first horn looses a pack on the quarry; hounds wait at `FIRE_KEEP` from a kindled hearth; bots stand at the hearth to kindle it (`SelvaBot.KINDLE_WAIT`). `Net.selva_hunt` carries the kindling, `Net.PROTOCOL` 91.
+- **Measured** from a player's eye (20 views, medium quality, software): 341k triangles on average (was 354k), 618k at worst (was 532k: the Landing looking inland, two giants near it), 278 draw calls on average (was 266). A second world builds in 1.3 s (was 1.4 s), after LL-048.
+- A sim night after it (skill "good"): ranger 368 s (the Master), infantry 674 s (Venadora); before it 354 to 544 s. The sim does not hide, so it judges none of the stealth; no number was tuned on it.
+- Not yet judged by anyone but renders: all of it on a phone, and whether the night is too dark to play there.
 
 ## Build order on `dev`
 

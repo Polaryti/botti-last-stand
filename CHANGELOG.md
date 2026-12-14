@@ -24,6 +24,12 @@
 - Trophy Thralls call less often, with a low grunt.
 - Venadora circles and presses you instead of backing away, stamps anyone close, leaps over what blocks her, and attacks more often. Her fall is new.
 - New on Selvaria: packs of Venadora's hounds, which smell you through thickets, and Night Owls, which reveal you to the hunt.
+- Selvaria's forest has seven parts, each with its own trees and ground: giant oaks, beeches, yews, pines and a birch marsh, with fallen logs and boulders.
+- Selvaria's night is dark under the trees and moonlit in the open, with mist and fireflies.
+- Selvaria's lodges are new: a boathouse on the lake, a tower to climb, a lookout over the falls, a smoking charcoal clamp and a cave.
+- On Selvaria, stay hidden and enemies lose you and search the thickets. Strike from hiding for an Ambush. Marks show what each enemy knows.
+- A lodge shelters you only once you kindle its fire. At the first horn Venadora's pack is loosed on the quarry.
+- Maps build faster.
 
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 

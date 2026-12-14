@@ -2,7 +2,7 @@ class_name SelvaHunt
 extends Node
 ## The hunted night on Selvaria (docs/SELVARIA.md, DEC-022): the party is Venadora's quarry.
 ##   Thickets (World.thickets): standing in one, enemies see you only from THICKET_SIGHT of their usual
-##     reach (Player.sight_factor). Firelight or burning shows you all the same, and so does attacking
+##     reach (Player.sight_factor), less again under the darker trees (DARK_HIDE of it in the darkest). Firelight or burning shows you all the same, and so does attacking
 ##     (COVER_BREAK seconds).
 ##   The sanctuaries (World.sanctuary_spots): one hunting lodge at a time is lit. Within LODGE_REACH of
 ##     its hearth you mend LODGE_MEND health a second, and nothing rises within LODGE_CALM of it. Every
@@ -12,9 +12,15 @@ extends Node
 ##     QUARRY_PULL of its distance away (World.nearest_player) and see it from QUARRY_SIGHT of their reach.
 ##     The host (or a phone alone) picks, and tells every phone (Net.selva_hunt) as soon as it changes. The quarry is told in
 ##     its own words and the others in theirs, a moment after the horn's own notice (LL-027).
+##   Kindling (the night in acts, DEC-027): a newly lit lodge's fire has to catch. Someone (or two, twice
+##     as fast) stands within KINDLE_REACH of its hearth for KINDLE seconds; until it has caught, the lodge
+##     neither mends nor calms. Caught, it drops a supply cache (CACHE_AWAY towards the island's middle).
+##     Each horn opens an act: the first, Venadora's pack loosed on the quarry (Director.loose_hounds); the
+##     second, the Master of the Horn; then the Huntress. The deciding phone kindles and tells the others.
 ## Every phone hides and mends its own players; the deciding phone also its bots.
 
 const THICKET_SIGHT := 0.35
+const DARK_HIDE := 0.45 # of that again, gone in the darkest part of the forest
 const THICKET_DEPTH := 0.85 # of a thicket's radius: its thin edge hides nobody
 const COVER_BREAK := 3.0
 const LODGE_REACH := 7.0
@@ -30,6 +36,11 @@ const SEND_EVERY := 2.0 # and at once whenever the quarry changes
 const LODGE_COLOUR := Color(0.78, 0.95, 0.55)
 ## While the Master of the Horn lives, each lodge goes dark this long after its horn, until the next.
 const MASTER_LIT := 90.0
+const KINDLE := 20.0
+const KINDLE_REACH := 3.0
+const KINDLE_MOST := 2 # players at the hearth that speed it, at most
+const CACHE_AWAY := 5.0
+const HOUNDS_HORN := 1 # the horn that looses Venadora's pack
 
 var world: World
 var quarry := 0 # the quarry's peer (World.peer_of), or 0
@@ -57,6 +68,8 @@ var torn := {} # thicket index (World.thickets) -> seconds until it has grown ba
 var _torn_for := {} # how long each was torn for
 var _torn_earth := {} # thicket index -> the dug earth and broken fronds left on the ground
 var _flattening := false # plants are being drawn flattened (until the last torn one has grown back)
+var kindle := 0.0 # how far the lit lodge's fire has caught, 0 to 1 (the deciding phone's, told to the others)
+var _sent_kindle := -1.0
 
 
 func _init(owner_world: World) -> void:
@@ -115,18 +128,26 @@ func dark_early(elapsed: float) -> bool:
 ## Whether something rising here would rise too near the lit lodge.
 func calm_at(at: Vector3) -> bool:
 	var s := lit_lodge()
-	return not s.is_empty() and Vector2(at.x - s["at"].x, at.z - s["at"].z).length() < LODGE_CALM
+	return kindled() and not s.is_empty() and Vector2(at.x - s["at"].x, at.z - s["at"].z).length() < LODGE_CALM
 
 
 func in_lodge(at: Vector3) -> bool:
 	var s := lit_lodge()
-	return not s.is_empty() and Vector2(at.x - s["at"].x, at.z - s["at"].z).length() < LODGE_REACH
+	return kindled() and not s.is_empty() and Vector2(at.x - s["at"].x, at.z - s["at"].z).length() < LODGE_REACH
+
+
+## Whether the lit lodge's fire has caught.
+func kindled() -> bool:
+	return kindle >= 1.0
 
 
 func in_thicket(at: Vector3) -> bool:
 	for i in world.thickets.size():
 		var t: Vector3 = world.thickets[i]
 		if Vector2(at.x - t.x, at.z - t.y).length() < t.z * THICKET_DEPTH and not torn.has(i):
+			return true
+	for c: Vector3 in world.smoke_cover: # (the charcoal clamp's smoke, DEC-027)
+		if Vector2(at.x - c.x, at.z - c.y).length() < c.z:
 			return true
 	return false
 
@@ -230,7 +251,9 @@ func _grow_back(delta: float) -> void:
 func sight_for(p: Player) -> float:
 	var f := 1.0
 	if p.hidden_left > 0.0:
-		f *= THICKET_SIGHT
+		# Deeper in the dark under the trees, deeper hidden (SelvaFlora "dark", DEC-027): the same on every
+		# phone, since the island's parts are.
+		f *= THICKET_SIGHT * (1.0 - DARK_HIDE * SelvaFlora.dark_at(p.global_position.x, p.global_position.z))
 	if quarry != 0 and world.peer_of(p) == quarry:
 		f *= QUARRY_SIGHT
 	return f
@@ -253,9 +276,13 @@ func _physics_process(delta: float) -> void:
 	if horn != _horn:
 		var first := _horn < 0
 		_horn = horn
+		if _deciding():
+			kindle = 0.0 # (the new lodge's fire has to catch)
 		_sound_horn(first)
 		if _deciding():
 			_pick_quarry()
+			if horn == HOUNDS_HORN and world.director:
+				world.director.loose_hounds()
 	if _master_was and not master_alive:
 		_fallen_tell = FALLEN_TELL
 	_master_was = master_alive
@@ -281,12 +308,14 @@ func _physics_process(delta: float) -> void:
 		if not _told and now >= _picked_at + QUARRY_NOTICE:
 			_told = true
 			_tell_quarry()
+		_kindle_tick(delta)
 		_send -= delta
-		if Net.active() and (_send <= 0.0 or quarry != _sent or master_alive != _sent_master):
+		if Net.active() and (_send <= 0.0 or quarry != _sent or master_alive != _sent_master or (kindled() and _sent_kindle < 1.0)):
 			_send = SEND_EVERY
 			_sent = quarry
 			_sent_master = master_alive
-			Net.selva_hunt(quarry, master_alive)
+			_sent_kindle = kindle
+			Net.selva_hunt(quarry, master_alive, kindle)
 	for p: Player in world.local_players(): # (its bots' bodies are not in world.players, LL-042)
 		if _mine(p):
 			_tick_player(p, delta)
@@ -326,13 +355,16 @@ func _sound_horn(first: bool) -> void:
 	if s.is_empty():
 		return
 	if first:
-		world.director.local_banner("Venadora hunts tonight\nRest at the lit lodge: %s" % s["name"], 5.0)
+		world.director.local_banner("Venadora hunts tonight\nKindle the fire at %s" % s["name"], 5.0)
 		return
 	Sfx.play("trapper_horn", 2.0, 0.8)
 	if _deciding() and master_alive and world.director:
 		world.director.raise_stampede() # (his hunt brings the herd with every horn)
+	if _horn == HOUNDS_HORN:
+		world.director.local_banner("Venadora's pack is loosed\nKindle the fire at %s" % s["name"], 4.5)
+		return
 	var dark := lodge(LODGE_ORDER[(_horn - 1) % LODGE_ORDER.size()])
-	world.director.local_banner("The %s went dark\nThe lit lodge is now %s" % [dark.get("name", "lodge"), s["name"]], 4.0)
+	world.director.local_banner("The %s went dark\nKindle the fire at %s" % [dark.get("name", "lodge"), s["name"]], 4.0)
 
 
 # --- The quarry ----------------------------------------------------------------------------------
@@ -377,6 +409,42 @@ func _tell_quarry() -> void:
 
 
 ## A phone following the host: who the quarry is.
+## The deciding phone: whoever stands at the lit lodge's hearth kindles its fire; caught, it drops its cache.
+func _kindle_tick(delta: float) -> void:
+	var s := lit_lodge()
+	if s.is_empty() or kindled():
+		return
+	var hearth: Vector3 = s["at"]
+	var at_fire := 0
+	var seen := {}
+	for p: Target in world.players + world.local_players():
+		if seen.has(p) or p.dead:
+			continue
+		seen[p] = true
+		if Vector2(p.global_position.x - hearth.x, p.global_position.z - hearth.z).length() < KINDLE_REACH:
+			at_fire += 1
+	if at_fire == 0:
+		return
+	kindle = minf(1.0, kindle + delta / KINDLE * mini(at_fire, KINDLE_MOST))
+	if kindled():
+		_caught(hearth)
+
+
+## The fire has caught: its cache, and the word to everyone.
+func _caught(hearth: Vector3) -> void:
+	var toward := Vector3(-hearth.x, 0, -hearth.z).normalized() * CACHE_AWAY
+	var at := hearth + toward
+	world.spawn_pickup_at(at, Pickup.Kind.FOOD, PowerDefs.pick_weighted(PowerDefs.FOODS))
+	world.spawn_pickup_at(at + toward.rotated(Vector3.UP, PI * 0.5).normalized() * 1.2, Pickup.Kind.ARROWS, "arrows")
+	tell_caught()
+
+
+## Every phone: the lodge's fire has caught.
+func tell_caught() -> void:
+	Sfx.play("burn", 0.0, 0.7) # (the flames taking hold)
+	world.director.local_banner("The fire has caught\nThe lodge mends and shelters you", 3.5)
+
+
 func follow(new_quarry: int) -> void:
 	quarry = new_quarry
 
@@ -441,5 +509,7 @@ func _show_lodge() -> void:
 	if s.is_empty():
 		return
 	var at: Vector3 = s["at"]
-	_fx.global_position = Vector3(at.x, world.ground_at(at), at.z)
+	_fx.global_position = at # (the hearth's own height: on the boathouse's deck, not the lake bed under it)
+	var flame := _fx.get_node("AnimatedFlame") as Node3D
+	flame.scale = Vector3.ONE * lerpf(0.25, 0.85, kindle) # (a few flames until it catches)
 	_glow.albedo_color = Color(LODGE_COLOUR.r, LODGE_COLOUR.g, LODGE_COLOUR.b, 0.22 + 0.06 * sin(world.now * 2.0))

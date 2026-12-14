@@ -374,7 +374,7 @@ func _selva_errand() -> bool:
 		return false
 	_goal = lodge
 	_errand = "lodge"
-	_has_goal = Vector2(lodge.x - here.x, lodge.z - here.z).length() > SelvaBot.LODGE_WAIT
+	_has_goal = Vector2(lodge.x - here.x, lodge.z - here.z).length() > (SelvaBot.LODGE_WAIT if world.selva_hunt.kindled() else SelvaBot.KINDLE_WAIT)
 	return true
 
 

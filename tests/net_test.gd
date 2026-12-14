@@ -2266,7 +2266,7 @@ func _selvaria() -> void:
 	# The guest is the quarry: it hears so in its own words, the host hears the guest's name.
 	if host:
 		hunt.quarry = them
-		Net.selva_hunt(them, false)
+		Net.selva_hunt(them, false, hunt.kindle)
 		hunt._tell_quarry()
 	await wait(1.2)
 	await sync(902)
@@ -2279,7 +2279,7 @@ func _selvaria() -> void:
 	# And the other way round.
 	if host:
 		hunt.quarry = me
-		Net.selva_hunt(me, false)
+		Net.selva_hunt(me, false, hunt.kindle)
 		hunt._tell_quarry()
 	await wait(1.2)
 	await sync(904)
@@ -2288,6 +2288,23 @@ func _selvaria() -> void:
 	else:
 		ok(hunt.quarry == Net.roster.keys().filter(func(p: int) -> bool: return p != me)[0] and pl.quarry_left <= 0.0, "the guest is no longer the quarry")
 		ok(w.director.banner == "%s is the quarry" % Net.roster[hunt.quarry]["name"], "the guest is told the host's name: %s" % w.director.banner)
+	# Kindling (DEC-027): the host's phone kindles the lit lodge's fire; the guest's knows when it catches.
+	await sync(905)
+	if host:
+		hunt.kindle = 0.0
+		Net.selva_hunt(hunt.quarry, false, 0.0)
+	await wait(0.6)
+	await sync(906)
+	if not host:
+		ok(not hunt.kindled() and not hunt.in_lodge(hunt.lit_lodge()["at"]), "on the guest's phone too, an unkindled lodge shelters nobody")
+	await sync(907)
+	if host:
+		hunt.kindle = 1.0
+		Net.selva_hunt(hunt.quarry, false, 1.0)
+	await wait(0.8)
+	await sync(908)
+	if not host:
+		ok(hunt.kindled() and hunt.in_lodge(hunt.lit_lodge()["at"]) and w.director.banner.begins_with("The fire has caught"), "the guest is told the fire has caught, and the lodge shelters it")
 	await sync(905)
 	# The guest steps into a thicket: hidden on its own phone, and so on the host, where enemies are run.
 	var thicket: Vector3 = w.thickets[0]

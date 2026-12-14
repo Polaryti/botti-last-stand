@@ -130,6 +130,7 @@ var tide: MistTide # Port Vael's Mist Tide, or null
 var isle_sea: IsleSea # the sea round an island of the archipelago, or null
 var fonta_rites: FontaRites # Fontanova's braziers, altars, tides and blooms, or null
 var selva_hunt: SelvaHunt # Selvaria's lodges, horn, quarry and thickets, or null
+var selva_stealth: SelvaStealth # Selvaria's stealth rules' marks over the enemies (DEC-027), or null
 var fonta_trails: FontaTrails # the trails Fontanova's snails leave, made when the first one crawls
 var _tide_fog := 1.0 # how much thicker the tide makes the fog
 var shrines: Array[Dictionary] = [] # {at, blessing, glow: Array[Node3D]}: see MesenllaBuilder.shrine
@@ -152,6 +153,7 @@ var grotto_rites := {} # Fontanova: the Oracle's Grotto's braziers, sealed door 
 var altar_spots: Array[Dictionary] = [] # Fontanova: the lesser gods' altars, {god, at} (FontaRites)
 var spider_trunks: Array[Dictionary] = [] # Fontanova: tree trunks a spider can cling to, {at, girth, high}
 var thickets: Array[Vector3] = [] # Selvaria: undergrowth deep enough to hide in, (x, z, radius) (MapSelva)
+var smoke_cover: Array[Vector3] = [] # Selvaria: the charcoal clamp's smoke, which hides as a thicket does (x, z, radius)
 var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lodge, name, at} (MapSelva)
 var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs are set, facing the trail (MapSelva)
 var heart_oak_at := Vector3.INF # Selvaria: the Heart Oak's foot, where Venadora flees to (MapSelva, VenaMind)
@@ -246,6 +248,15 @@ var _moon_now := 0.5
 var _moon_colour := Color(0.6, 0.7, 1.0)
 var _fog_now := 0.03
 var _fog_thick := 1.0
+## The dark under the trees where whoever is looking stands (SelvaNight, DEC-027): how much of the
+## night's ambient light, moonlight and fog clarity is left, and the colour the fog darkens to. 1, 1, 1
+## and no darkening everywhere else.
+var shade_ambient := 1.0
+var shade_moon := 1.0
+var shade_fog := 1.0
+var shade_fog_colour := Color(0, 0, 0, 0) # (its alpha: how far the fog's colour goes to it)
+var _fog_colour_now := Color.BLACK
+var selva_night: SelvaNight
 var view_at := Vector3.ZERO
 var view_forward := Vector3.ZERO
 var surveys := {} # Cartographer's peer -> SurveyNet
@@ -317,22 +328,21 @@ func setup(game_mode: int) -> void:
 		map.plan_land(t)
 		_lands[file] = t
 	terrain = _lands[file]
+	# The map's solid things go onto these while they are out of the scene, and the bodies go in once it
+	# is built: a body in the scene takes each new shape more slowly the more it has (a forest of trunks
+	# took longer to give its colliders than to plant), out of it all at once costs next to nothing.
 	_body = StaticBody3D.new()
 	_body.collision_layer = 1
 	_body.collision_mask = 0
-	add_child(_body)
 	_barriers = StaticBody3D.new()
 	_barriers.collision_layer = Terrain.BARRIER
 	_barriers.collision_mask = 0
-	add_child(_barriers)
 	_windows = StaticBody3D.new()
 	_windows.collision_layer = Terrain.BARRIER | Terrain.WINDOW
 	_windows.collision_mask = 0
-	add_child(_windows)
 	_enemy_blocks = StaticBody3D.new()
 	_enemy_blocks.collision_layer = Terrain.ENEMY_ONLY
 	_enemy_blocks.collision_mask = 0
-	add_child(_enemy_blocks)
 	var ground := StaticBody3D.new()
 	ground.collision_layer = Terrain.LAYER
 	ground.collision_mask = 0
@@ -352,6 +362,8 @@ func setup(game_mode: int) -> void:
 	if mode == Game.Mode.MENU:
 		builder.grass_tufts *= 2 # and seen from up there, thin grass looks like none
 	builder.build(map)
+	for solid: StaticBody3D in [_body, _barriers, _windows, _enemy_blocks]:
+		add_child(solid)
 	flush_glows()
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
@@ -400,6 +412,8 @@ func setup(game_mode: int) -> void:
 	if map_id == "selvaria" and mode != Game.Mode.MENU:
 		selva_hunt = SelvaHunt.new(self)
 		add_child(selva_hunt)
+		selva_stealth = SelvaStealth.new(self)
+		add_child(selva_stealth)
 		if trophy_hall_gate is Transform3D:
 			selva_hall = SelvaHall.build(self, trophy_hall_gate)
 	if map_id in SpawnRules.MESENLLA:
@@ -646,21 +660,30 @@ func storm_air() -> void:
 func set_fog_thickness(amount: float) -> void:
 	if not is_equal_approx(amount, _fog_thick):
 		_fog_thick = amount
-		_env.fog_density = _fog_now * _fog_thick * _tide_fog
+		_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
 
 
 ## The Mist Tide rolling in thickens the fog over all of Port Vael.
 func set_tide_fog(amount: float) -> void:
 	if not is_equal_approx(amount, _tide_fog):
 		_tide_fog = amount
-		_env.fog_density = _fog_now * _fog_thick * _tide_fog
+		_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
+
+
+## The night's light and fog as the sky has them, darkened by the shade where whoever is looking stands.
+func apply_shade() -> void:
+	_env.ambient_light_energy = _ambient_now * shade_ambient
+	_moon.light_energy = _moon_now * shade_moon
+	_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
+	if not _storm_inside:
+		_env.fog_light_color = _fog_colour_now.lerp(Color(shade_fog_colour, 1.0), shade_fog_colour.a)
 
 
 ## Lightning lights up the whole world for a moment.
 func show_lightning(amount: float) -> void:
 	_sky_material.set_shader_parameter("flash", amount)
-	_env.ambient_light_energy = _ambient_now + amount * 1.5
-	_moon.light_energy = _moon_now + amount * 1.6
+	_env.ambient_light_energy = _ambient_now * shade_ambient + amount * 1.5
+	_moon.light_energy = _moon_now * shade_moon + amount * 1.6
 	if amount > 0.0:
 		_moon.light_color = Color(0.8, 0.88, 1.0)
 	else:
@@ -1307,12 +1330,15 @@ func _archipelago_look() -> void:
 		night_moon = 1.0
 	if map_id == "selvaria":
 		# Old forest under a pale moon: blue-green haze between the trunks, silver light on the leaves.
-		night_bg = Color(0.02, 0.04, 0.06)
-		night_fog_colour = Color(0.12, 0.17, 0.18)
+		# Darker since the rebuild (DEC-027), and darker still under the trees (SelvaNight).
+		night_bg = Color(0.015, 0.03, 0.045)
+		night_fog_colour = Color(0.09, 0.13, 0.14)
 		night_fog = 0.0105 if Game.quality > 0 else 0.014
-		night_ambient = Color(0.42, 0.5, 0.54)
-		night_moon_colour = Color(0.82, 0.9, 1.0)
-		night_moon = 0.85
+		night_ambient = Color(0.36, 0.44, 0.5)
+		night_moon_colour = Color(0.8, 0.88, 1.0)
+		night_moon = 0.78
+		selva_night = SelvaNight.new(self)
+		add_child(selva_night)
 	if map_id == "fontanova":
 		var atmosphere := MistAtmosphere.new()
 		atmosphere.name = "FontaAura"
@@ -1422,15 +1448,13 @@ func _apply_sky(dawn: float) -> void:
 	_env.background_color = night_bg.lerp(DAWN_BG, bright)
 	_env.ambient_light_color = night_ambient.lerp(DAWN_AMBIENT, warm)
 	_ambient_now = lerpf(0.5, 0.8, bright) * (0.9 if wet else 1.0)
-	_env.ambient_light_energy = _ambient_now
-	_env.fog_light_color = night_fog_colour.lerp(DAWN_FOG, warm)
+	_fog_colour_now = night_fog_colour.lerp(DAWN_FOG, warm)
 	_fog_now = lerpf(night_fog, day_fog, bright) * (1.35 if wet else 1.0)
-	_env.fog_density = _fog_now * _fog_thick * _tide_fog
 	_moon.rotation_degrees = Vector3(lerpf(-48.0, -13.0, bright), lerpf(-32.0, -150.0, bright), 0.0)
 	_moon_colour = night_moon_colour.lerp(Color(1.0, 0.68, 0.42), warm)
 	_moon.light_color = _moon_colour
 	_moon_now = lerpf(night_moon, 1.35, bright) * (0.55 if wet else 1.0)
-	_moon.light_energy = _moon_now
+	apply_shade()
 	for l in _lanterns:
 		l.light_energy = lerpf(2.0, 0.25, bright)
 	if player:

@@ -131,6 +131,9 @@ var _blocked_from := Vector3.ZERO
 var _last_seen := Vector3.ZERO
 var _lost := 0.0
 var _search_left := 0.0
+var _seen_at := Vector3.ZERO # where it last saw whoever it hunts
+var _beat_from := Vector3.INF # (on Selvaria) where a search for someone hidden began (SelvaStealth)
+var _beaten: Array[int] = [] # and the thickets it has beaten through since
 var _wait := 0.0
 var _sees := false
 var _hold := false
@@ -2413,6 +2416,8 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		return
 	if _sees:
 		_start_chase(target.global_position)
+		_seen_at = target.global_position
+		_beat_from = Vector3.INF
 		if world.now - _alerted_at > 4.0:
 			_alerted_at = world.now
 			world.call_horde(self, target.global_position, 15.0)
@@ -2426,6 +2431,11 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		State.CHASE:
 			if not _sees:
 				_lost += dt
+				# On Selvaria, someone hidden in cover and out of its sight long enough is lost: it beats
+				# through the thickets where it last saw them (SelvaStealth).
+				if world.selva_hunt and SelvaStealth.loses(self, target, _lost):
+					SelvaStealth.begin_search(self, _seen_at)
+					return
 				# Lost from view: head for where you were going, not where you were.
 				if not _predicted and _lost > 0.5:
 					_predicted = true
@@ -2449,9 +2459,11 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 			_search_left -= dt
 			if _search_left <= 0.0:
 				state = State.ROAM
+				_beat_from = Vector3.INF
 				_clear_goal()
-			elif _arrived():
-				_set_goal(_random_spot(9.0))
+			elif _arrived() or (_beat_from != Vector3.INF and Vector2(position.x - _goal.x, position.z - _goal.z).length() < SelvaStealth.BEAT_NEAR):
+				var beat := SelvaStealth.next_beat(self) if _beat_from != Vector3.INF else Vector3.INF
+				_set_goal(beat if beat != Vector3.INF else _random_spot(9.0))
 		State.ROAM:
 			_roam(dt)
 	_hold = false

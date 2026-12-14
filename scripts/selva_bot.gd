@@ -20,6 +20,7 @@ const RESCUE_REACH := 30.0
 const LODGE_GO := 60.0 # how far it goes for the lit lodge's mending
 const HURT := 0.5 # of its health: below this, with nothing at its throat, it goes to mend
 const LODGE_WAIT := SelvaHunt.LODGE_REACH * 0.6
+const KINDLE_WAIT := SelvaHunt.KINDLE_REACH * 0.7 # (near enough the hearth to kindle its fire)
 const BRACE_AFTER := 0.8
 
 
@@ -88,13 +89,15 @@ static func wants_trophy(w: World, me: Player) -> bool:
 	return w.selva_hall != null and not w.selva_hall.open and me.trophies < SelvaHall.TROPHY_MAX
 
 
-## The lit lodge's hearth, if it goes there now: hurt (below HURT), or a tick on its back, and the
-## lodge within LODGE_GO; or `idle` with nobody to follow. Else INF.
+## The lit lodge's hearth, if it goes there now: its fire not yet caught, or hurt (below HURT), or a tick
+## on its back, and the lodge within LODGE_GO; or `idle` with nobody to follow. Else INF.
 static func lodge_goal(w: World, me: Player, idle: bool) -> Vector3:
 	var s := w.selva_hunt.lit_lodge()
 	if s.is_empty():
 		return Vector3.INF
 	var hearth: Vector3 = s["at"]
+	if not w.selva_hunt.kindled() and hearth.distance_to(me.global_position) < LODGE_GO:
+		return hearth # (its fire has to catch: someone has to stand at it)
 	var needs := me.hp < me.max_hp() * HURT or me.tick_on != 0
 	if not idle and not (needs and hearth.distance_to(me.global_position) < LODGE_GO):
 		return Vector3.INF

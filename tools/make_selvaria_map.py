@@ -67,6 +67,7 @@ def num(v):
     return ("%.5f" % v).rstrip("0").rstrip(".") if abs(v) > 1e-9 else "0"
 
 
+# A piece's local +Z points to (-sin(yaw), cos(yaw)) on the map: the numbers below are the basis by rows.
 def xf(x, y, z, yaw_deg=0.0):
     a = math.radians(yaw_deg)
     c, s = math.cos(a), math.sin(a)
@@ -193,15 +194,23 @@ selva("HeartGladeOpen", heart, "glade", (0, 0, 2), size=44.0)
 
 # --- The hunting lodges: the sanctuaries, weathered timber under moss-grown roofs, antlers over the doors
 lodges = group("Lodges")
-# 0 The Lakeside Boathouse, on the lake's south shore.
-node("Boathouse", lodges, "house", (-60, 0, -36, 0), width=9.0, depth=7.0, height=3.2, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.22, 0.27, 0.18, 1)", south="door:0", north="door:0:2.4:2.4", east="window:0")
-selva("BoathouseHearth", lodges, "sanctuary", (-60, 0, -28), lodge=0, title="Lakeside Boathouse")
+# 0 The Lakeside Boathouse, on the lake's south shore: a deck from the bank out over the water, a jetty
+# beyond, and the lodge on the deck (DEC-027). The deck is flush with the bank where you come onto it.
+DECK_Y = 8.2
+selva("BoathouseDeck", lodges, "boathouse", (-60, DECK_Y, -40, 0), size=12.0, wide=12.0, opening="Vector2(9, 2.2)", on_ground=False)
+node("Boathouse", lodges, "house", (-63.5, DECK_Y, -45, 0), width=5.0, depth=6.0, height=3.0, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.22, 0.27, 0.18, 1)", south="door:0", north="door:0:2.4:2.4", east="window:0", on_ground=False, level_ground=False)
+selva("BoathouseHearth", lodges, "sanctuary", (-56.5, DECK_Y, -44), lodge=0, title="Lakeside Boathouse", on_ground=False)
 # 1 The Ruined Tower on the beech height.
-selva("RuinedTower", lodges, "ruined_tower", (54, 0, -92), size=13.0, wide=3.8)
+selva("RuinedTower", lodges, "ruined_tower", (54, 0, -92), size=24.0, wide=3.8)
+# Its stair of fallen stone, climbing round it from the south to its broken top: a lookout (DEC-027).
+selva("TowerStair", lodges, "tower_stair", (54, 0, -92, 0), size=24.0, wide=3.8)
 for (x, z, yaw, length, openings) in [(46, -86, 0, 10.0, "door:0.5:2.6:2.4"), (62, -86, 0, 6.0, ""), (44, -94, 90, 8.0, "")]:
     node("TowerWall", lodges, "wall", (x, 0, z, yaw), length=length, height=2.6, merlons=False, openings=openings)
 selva("TowerHearth", lodges, "sanctuary", (54, 0, -80), lodge=1, title="Ruined Tower")
 # 2 The Gorge Lodge on the south bank, over the falls; a fallen tree across the gorge.
+# Its lookout: a deck from the ridge out over the gorge's drop, above the falls (DEC-027).
+node("LookoutLanding", lodges, "level", (79.0, 11.6, -2.5, 0), size="Vector2(3, 3)", blend=3.0, on_ground=False)
+selva("GorgeLookout", lodges, "lookout", (80.5, 11.6, -2.5, 90), size=6.0, wide=4.0, on_ground=False)
 node("GorgeLodge", lodges, "house", (70, 0, 4, 20), width=10.0, depth=7.0, height=3.2, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.22, 0.27, 0.18, 1)", west="door:0", north="window:-2, window:2")
 selva("GorgeHearth", lodges, "sanctuary", (78, 0, 0), lodge=2, title="Gorge Lodge")
 # The falls, where the stream drops into the gorge (the fourth and third points from the stream's end).
@@ -216,17 +225,20 @@ for (x, z) in [(87.6, 6.2), (98.5, -8.4)]:
 # 3 The Charcoal Burners' Clearing: log piles, stumps and the burners' hut round their clamp.
 node("BurnersHut", lodges, "house", (-98, 0, 50, 30), width=6.0, depth=5.0, height=2.8, walls="Color(0.33, 0.24, 0.16, 1)", roof="Color(0.4, 0.36, 0.24, 1)", east="door:0")
 selva("CharcoalHearth", lodges, "sanctuary", (-86, 0, 60), lodge=3, title="Charcoal Burners' Clearing")
+# The clamp, smouldering; its smoke drifts east and hides you as a thicket does (DEC-027).
+selva("CharcoalClamp", lodges, "charcoal_clamp", (-90, 0, 46, 0), size=7.0)
 for (x, z, yaw) in [(-80, 52, 20), (-94, 64, 80), (-82, 68, 140)]:
     node("LogPile", lodges, "thing", (x, 0, z, yaw), kind="log_pile")
 for (x, z) in [(-76, 60), (-90, 72), (-100, 62), (-78, 44), (-96, 42), (-72, 66)]:
     node("Stump", lodges, "thing", (x, 0, z, x * 11 % 360), kind="stump")
 # 4 The Hermit's Cave in the crag.
-node("Hermitage", lodges, "house", (56, 0, 72, 60), width=6.0, depth=5.0, height=2.8, walls="Color(0.4, 0.4, 0.42, 1)", roof="Color(0.27, 0.2, 0.2, 1)", south="door:0")
-selva("HermitHearth", lodges, "sanctuary", (50, 0, 64), lodge=4, title="Hermit's Cave")
-selva("HermitsCave", lodges, "cave_mouth", (74, 0, 66.2, 180), size=2.6, wide=2.4)
+# A chamber of boulders against the crag's foot, its mouth to the south-west, the hearth inside (DEC-027).
+selva("HermitsCave", lodges, "hermit_cave", (59, 0, 73, 135), size=8.0)
+selva("HermitHearth", lodges, "sanctuary", (59, 0, 73), lodge=4, title="Hermit's Cave")
 # Antlers over the lodges' doors, facing out (each worked out from its house's size and turn).
-for (x, z, yaw) in [(-60, -32.45, 0), (65.25, 5.73, -70), (-95.36, 48.47, 120), (58.21, 73.28, 60)]:
+for (x, z, yaw) in [(65.25, 5.73, -70), (-95.36, 48.47, 120), (55.3, 69.3, 135)]:
     selva("LodgeAntlers", lodges, "lodge_antlers", (x, 0, z, yaw))
+selva("LodgeAntlers", lodges, "lodge_antlers", (-63.5, DECK_Y, -41.95, 0), on_ground=False)
 
 # --- The Trophy Hall: a sunken hunting palace in the northern hills ---------------------------------
 hall = group("TrophyHall")
@@ -256,7 +268,7 @@ selva("HallWayOpen", hall, "clearing", (-26, 0, -90), size=8.0)
 selva("HallGate", hall, "trophy_hall", (-26, HALL_FLOOR_Y, -97.5, 0))
 
 # The lodges (MapSelva sanctuaries), which snares and thickets keep away from.
-SANCT = [(-60, -28), (54, -80), (78, 0), (-86, 60), (50, 64)]
+SANCT = [(-56.5, -44), (54, -80), (78, 0), (-86, 60), (59, 73)]
 
 # --- Springboughs: snares set beside the trails, each noose laid across its path ----------------------
 # Each stands SNARE_OFF metres to one side of a trail, facing it (+Z), so that its noose (SelvaMind.LOOP_AHEAD
@@ -303,6 +315,17 @@ def thicket_ok(x, z, size):
     return all(math.hypot(x - px, z - pz) > (size + ps) * 0.5 + 4 for (px, pz, ps) in placed)
 
 
+# The parts of the forest (SelvaFlora.ZONES, DEC-027) differ in cover: the Beech Height is open under its
+# high canopy, with few thickets; the Yew Dark and the Old Oak Wood are thick with them. (Centres and
+# reaches as in SelvaFlora.ZONES; tests/dev_features.gd checks the thickets fall where meant.)
+OPEN = [((52, -78), 44)]
+DENSE = [((-30, -98), 40), ((-104, -6), 32), ((-4, 30), 56)]
+
+
+def in_parts(x, z, parts):
+    return any(math.hypot(x - cx, z - cz) < r for ((cx, cz), r) in parts)
+
+
 # Beside the trails, alternating sides every 20 m or so, a few metres off.
 k = 0
 for line in list(roads_2d):
@@ -318,6 +341,8 @@ for line in list(roads_2d):
             nx, nz = -(bz - az) / length * side, (bx - ax) / length * side
             off = size * 0.5 + 3.0
             x, z = ax + (bx - ax) * t + nx * off, az + (bz - az) * t + nz * off
+            if in_parts(x, z, OPEN) and k % 3 != 0:
+                continue
             if thicket_ok(x, z, size):
                 placed.append((x, z, size))
 # Through the woods, off the trails: a loose grid with a little wander.
@@ -326,7 +351,17 @@ for gz in range(-120, 121, 26):
         x = gx + ((gx * 7 + gz * 13) % 11) - 5
         z = gz + ((gx * 3 + gz * 5) % 9) - 4
         size = 8.0 + ((gx + gz) // 26 % 3) * 1.5
+        if in_parts(x, z, OPEN):
+            continue
         if thicket_ok(x, z, size):
+            placed.append((x, z, size))
+# The dense parts again, between the first grid's squares.
+for gz in range(-107, 121, 26):
+    for gx in range(-107, 121, 26):
+        x = gx + ((gx * 5 + gz * 11) % 9) - 4
+        z = gz + ((gx * 13 + gz * 3) % 7) - 3
+        size = 7.5 + ((gx * 3 + gz) // 26 % 3) * 1.5
+        if in_parts(x, z, DENSE) and thicket_ok(x, z, size):
             placed.append((x, z, size))
 for (x, z, size) in placed:
     selva("Thicket", thickets, "thicket", (round(x, 1), 0, round(z, 1)), size=size)
@@ -350,9 +385,12 @@ for (x, z) in [(0, 40), (-50, 0), (50, -40), (-40, -70), (40, 70), (-70, 20), (9
 places = group("Places")
 for (x, z, text) in [(8, 104, "The Landing"), (0, 10, "The Heart Oak"), (-64, -56, "The Lake"), (-28, -106, "Trophy Hall"),
                      (40, -30, "The Stream"), (92, -6, "The Falls"),
+                     # The parts of the forest (DEC-027).
+                     (-20, 46, "Old Oak Wood"), (70, -60, "Beech Height"), (-50, -100, "Yew Dark"), (-108, -10, "Yew Dark"),
+                     (-44, -44, "Birch Marsh"), (80, 92, "Crag Heath"),
                      # The lodges, so that a horn's "run for the ..." can be found on the map.
-                     (-60, -32, "Lakeside Boathouse"), (54, -86, "Ruined Tower"), (72, 2, "Gorge Lodge"),
-                     (-90, 56, "Charcoal Burners' Clearing"), (54, 70, "Hermit's Cave")]:
+                     (-60, -46, "Lakeside Boathouse"), (54, -86, "Ruined Tower"), (72, 2, "Gorge Lodge"),
+                     (-90, 56, "Charcoal Burners' Clearing"), (59, 73, "Hermit's Cave")]:
     spot(places, "place", (x, 0, z), text=text)
 
 # --- Everything that grows: planted last, round all of the above ---------------------------------

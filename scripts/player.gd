@@ -1161,14 +1161,19 @@ func _equip() -> void:
 	_refresh_light()
 
 
+## Under Selvaria's darkest trees your own glow reaches further, as eyes get used to the dark (SelvaNight,
+## 0 to 1). Only drawn: it changes nothing about who sees you.
+var night_eyes := 0.0
+
+
 ## The glow you carry: a burning weapon or a Wayfinder's Lantern throws it further.
 func _refresh_light() -> void:
 	if _light == null:
 		return
 	var burning: bool = weapon_def().get("burns", false)
 	var lantern := has_power("lantern")
-	_light.light_energy = lerpf(1.7 if burning else 1.5 if lantern else 0.9, 0.15, _dawn_bright)
-	_light.omni_range = 16.0 if burning else 18.0 if lantern else 11.0
+	_light.light_energy = lerpf(1.7 if burning else 1.5 if lantern else 0.9, 0.15, _dawn_bright) * (1.0 + SelvaNight.EYES_LIGHT * night_eyes)
+	_light.omni_range = (16.0 if burning else 18.0 if lantern else 11.0) * (1.0 + SelvaNight.EYES_REACH * night_eyes)
 
 
 func toggle_zoom() -> void:
@@ -2436,6 +2441,8 @@ func modify_damage(z: Zombie, base: float) -> float:
 		dmg *= 1.0 + m("backstab")
 		fire("backstab", {"z": z})
 		say("✦ Backstab")
+	if world.selva_hunt:
+		dmg = SelvaStealth.ambush(self, z, dmg) # (DEC-027: any blow on an unaware enemy)
 	if has_flag("pack_tactics") and world.ally_near(z.position, AbilityNumbers.PACK_REACH):
 		dmg *= AbilityNumbers.PACK_TACTICS
 	if class_id == "harpooner":

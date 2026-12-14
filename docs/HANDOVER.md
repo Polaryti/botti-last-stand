@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 8 Dec 2026 (Mario's first play of Selvaria: fixes, then the hounds and owls; LL-044 to LL-047, DEC-026).
+**Updated:** 14 Dec 2026 (Selvaria rebuilt as one push, DEC-027; LL-048 to LL-052).
 
 ## Last completed work
 
@@ -9,6 +9,7 @@
 - Gunner's Breach Round replaces Grapeshot under the same ownership key. Every fourth shot deals 50% more damage and pierces two extra enemies at normal reach. Both normal and charged musket balls take Fire and Bouncing Arrows effects.
 - Stable stays at [0.23.3](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.3), main commit `c212101`. Mario reported on 4 Dec that its open phone checks passed (Pelagros interruption as guest and host, late four-player Mist Bastion, Armory emblems, Rat King Fetch).
 - Mario deleted the stale v0.24.0 GitHub release. Its Git tag (`ab38376`) remains; the updater reads releases, not tags.
+- Selvaria rebuilt (DEC-027, Mario 13 Dec: "be ambitious"; he chose zones, a dark night, set-piece lodges, a stealth loop and a night in acts, as one big push). Forest zones with new trees (giant oak, yew, pine, alder, snag), floors and fallen things (`SelvaFlora`); a dark night that follows where you stand (`SelvaNight`, `World.shade_*`); five set-piece lodges (`MapSelva` boathouse, tower_stair, lookout, charcoal_clamp, hermit_cave); losing the hunt, searching, the Ambush and marks (`SelvaStealth`); kindling each lodge, its cache, the hounds loosed at the first horn (`SelvaHunt`, `Director.loose_hounds`, `Net.PROTOCOL` 91). Every map builds faster (LL-048). Details and measurements: `docs/SELVARIA.md` "The rebuild, built".
 - Selvaria's variety (DEC-026, Mario's choice): packs of Hounds of Venadora (bay, track by scent through thickets, circle and lunge in turns with a marked leap) and Night Owls (hoot to reveal you to the hunt, then stoop). `WildModels`, `SelvaWildMind._hound`/`_night_owl`, `Director._hound_pack`, `MistSeal.Style.LUNGE`, sounds `vhound_*`/`nightowl_*` (LL-047: the first names overwrote Port Vael's and Mesenlla's sounds, restored). Thralls rarer. Details: `docs/SELVARIA.md` step 10.
 - Mario's first play of Selvaria, fixed: the lobby's places wrap (`Main._setting_row` is an HFlowContainer); banners wrap to a headline and a smaller line (`Hud.lay_banner`) and Selvaria's messages are rewritten short; the Trophy Hall's walls are coursed stone (`MapSelva` "hall_wall") standing over the hills (LL-044); Selvaria's water has its own shader and you wade in it (LL-045, `Terrain.water_top`, wading splashes); Thralls' voice limited and remade (LL-046); Venadora stalks and circles instead of kiting, Hoof Stamp close in, bounds clear when stuck, shorter cooldowns, a new fall.
 - Selvaria step 9c, a tuning screen (`tests/sim.gd` now takes `map=`): fixed the opening crowd (it counted spawn calls, so Thrall bands made it about 14 instead of 6, LL-043) and made Bloodticks fixtures. After that a sim player lasts about as long on Selvaria as on Fontanova; no numbers were changed.
@@ -38,7 +39,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next: Mario plays Selvaria again on the Dev app: whether the fixes from his first play hold, and whether the hounds and owls make the night harder and less samey (their numbers are untuned for a player who hides; `docs/SELVARIA.md` step 10). Then his phone checks under Warnings. Selvaria's build order is complete; what follows is Mario's call (release, more tuning, or the next island).
+Next: Mario plays the rebuilt Selvaria on the Dev app (the hounds and owls of 8 Dec are in it too). Above all: is the night too dark on his phone, and does the frame rate hold under the denser forest; then whether hiding, the Ambush and kindling make the night better. Numbers untuned for a player who hides (`docs/SELVARIA.md` "The rebuild, built"). Then his phone checks under Warnings. Selvaria's build order is complete; what follows is Mario's call (release, more tuning, or the next island).
 
 Selvaria is now offered on dev builds, so Mario can play it on the Dev app once CI builds it.
 
@@ -49,6 +50,8 @@ Selvaria is now offered on dev builds, so Mario can play it on the Dev app once 
 ## Warnings
 
 - Bots now take ring attacks on every map (LL-042) and step out of them; before, they were immune. Bots may fall more often in god fights (Mists, Mesenlla, Port Vael, Fontanova, Thalys): Mario to judge on phones whether that feels right or bots need more care.
+- The rebuild (DEC-027) is judged only in software renders and tests. On a phone: the darkness (the Yew Dark is near black beyond your own light; if too dark, `SelvaNight.SHADE_AMBIENT` and `EYES_LIGHT` are the numbers), the frame rate (worst view measured 618k triangles in software, was 532k: the Landing looking inland), the five lodges (the boathouse deck and jetty, the tower stair and lookout, the gorge lookout, the clamp's smoke, the cave), the ? and ! marks, kindling and its HUD chip, the pack loosed at the first horn.
+- The static bodies now join the scene after the map is built, on every map (LL-048): all suites and five LAN modes pass, but anything on a phone that looks for walls during the build would show up here first.
 - On phones, still to see: a hound pack baying and circling, its leap's mark and bite, its fall; an owl's hoot and the reveal it brings. Their sounds have not been heard by anyone (DEC-017).
 - Selvaria's numbers have only been screened by the sim (step 9c), and its frame rate and load time are measured only in software (step 9b): Mario to check on phones, at Auto quality.
 - Selvaria's music has not been heard by anyone yet (DEC-017): Mario to listen to the three stems on a phone, night, hunted (the horn and the gallop) and dawn.

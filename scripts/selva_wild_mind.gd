@@ -53,6 +53,7 @@ const LEAP_TIME := 0.35
 const LEAP_REACH := 7.0
 const LEAP_RADIUS := 1.3
 const LEAP_SLOW := 1.0 # seconds a bite slows you
+const FIRE_KEEP := SelvaHunt.LODGE_REACH + 3.0 # how near a kindled lodge's hearth a hound comes
 const HOOT_TELL := 0.9
 const HOOT_EVERY := 14.0
 const OWL_REVEAL := 6.0
@@ -245,6 +246,15 @@ func _hound(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 		z.velocity = Vector3.ZERO
 		_show(z, "m_howl")
 		z.world.sfx_at("vhound_bay", z.position, 6.0)
+		return true
+	# A kindled lodge's fire: it will not come in, but waits at the edge of its light (DEC-027).
+	var hunt := z.world.selva_hunt
+	if hunt and hunt.in_lodge(target.global_position):
+		var hearth: Vector3 = hunt.lit_lodge()["at"]
+		var off := Vector3(z.position.x - hearth.x, 0, z.position.z - hearth.z)
+		var edge := hearth + (off.normalized() if off.length() > 0.1 else Vector3.FORWARD) * FIRE_KEEP
+		_walk(z, edge, z._speed * 0.6, delta, 0.8)
+		_face(z, target.global_position, delta, 6.0)
 		return true
 	if dist > CIRCLE_NEAR:
 		return false # (it runs in as any of the dead do)

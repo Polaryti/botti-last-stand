@@ -792,8 +792,11 @@ func _tint(x: float, z: float, h: float, steep: float, river_dist: float) -> Col
 	if isle.get("forest", false):
 		# Selvaria's old forest: moss and shade-grass in deep greens, brown leaf litter in drifts, and
 		# dark, mossy rock where it is steep.
-		var floor := Color(0.2, 0.31, 0.15).lerp(Color(0.27, 0.38, 0.17), n * 0.8).lerp(Color(0.17, 0.24, 0.13), far * 0.5)
-		floor = floor.lerp(Color(0.31, 0.24, 0.15), clampf(_noise.get_noise_2d(x * 3.1 + 77.0, z * 3.1) * 1.6 - 0.35, 0.0, 0.45))
+		# Each part of it its own floor (SelvaFlora.ZONES, DEC-027): copper beech litter, black yew needles,
+		# wet marsh, heather on the crags.
+		var base := SelvaFlora.floor_at(x, z)
+		var floor := base.lerp(base.lightened(0.18), n * 0.8).lerp(base.darkened(0.2), far * 0.5)
+		floor = floor.lerp(Color(0.31, 0.24, 0.15), clampf(_noise.get_noise_2d(x * 3.1 + 77.0, z * 3.1) * 1.6 - 0.35, 0.0, 0.45) * (0.3 + SelvaFlora.litter_at(x, z)))
 		return floor.lerp(Color(0.3, 0.32, 0.27), smoothstep(0.45, 0.8, steep))
 	if not isle.is_empty():
 		# An island of the Mediterranean in high summer: grass burnt gold, patches of green where the

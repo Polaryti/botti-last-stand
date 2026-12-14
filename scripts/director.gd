@@ -1214,6 +1214,39 @@ func _thrall_band(lead: Zombie) -> void:
 				break
 
 
+## Venadora's pack loosed on the quarry (SelvaHunt's second act, DEC-027): a pack of hounds out of sight
+## LOOSE_FROM to LOOSE_UNTIL metres from them, on their trail at once.
+const LOOSE_FROM := 28.0
+const LOOSE_UNTIL := 38.0
+
+func loose_hounds() -> void:
+	var hunt := world.selva_hunt
+	var prey: Target = null
+	for p: Target in world.players + world.local_players():
+		if not p.dead and (prey == null or world.peer_of(p) == hunt.quarry):
+			prey = p
+	if prey == null:
+		return
+	for attempt in 16:
+		var a := randf() * TAU
+		var at := prey.global_position + Vector3(sin(a), 0, cos(a)) * randf_range(LOOSE_FROM, LOOSE_UNTIL)
+		at.y = world.ground_at(at)
+		if world.terrain and world.terrain.isle_depth(at.x, at.z) > 0.0:
+			continue
+		if not world.grid.is_free(world.grid.to_cell(at)) or hunt.calm_at(at):
+			continue
+		if world.has_line_of_sight(at + Vector3.UP * 1.0, prey.eye_position()) and attempt < 12:
+			continue # (out of their sight, if it can)
+		if not world.spawn_zombie("venadora_hound", at):
+			return
+		var lead: Zombie = world.zombies.back()
+		_hound_pack(lead)
+		for z: Zombie in world.zombies:
+			if z.type_id == "venadora_hound" and z.is_alive() and (z == lead or (z.mesenlla_mind is SelvaWildMind and (z.mesenlla_mind as SelvaWildMind).leader == lead)):
+				z._start_chase(prey.global_position)
+		return
+
+
 ## A Hound of Venadora comes with its pack, the first their leader (SelvaWildMind).
 func _hound_pack(lead: Zombie) -> void:
 	for k in SelvaWildMind.PACK - 1:
