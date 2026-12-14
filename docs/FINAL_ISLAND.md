@@ -1,0 +1,195 @@
+# The final island: design proposal
+
+**Status:** Claude's proposal (14 Dec 2026) for Mario's brief: the last map of the Archipelago expansion. It is an island where traditional craft meets steampunk, full of bells and bell towers, with a 10-minute Survive the Night and no final boss. Through the night, the tribes of the islands already seen fight a steampunk Armada that is on the players' side. Its airships fly round firing, as in Guild Wars 2, and players can board one in flight. The music is battle music dominated by bells. Mario said "be ambitious". **Nothing is approved yet:** the open questions are at the end, and Mario's answers will be recorded there and in a DEC entry. Numbers marked *start* are starting values for tuning, not commitments. The working name is **Campanara**, and this file is renamed once Mario names the island.
+
+## The pitch
+
+The merchant ship sails on from Selvaria into gunfire. Campanara is the island of the bell-founders. Their bells were cast to ring the old gods into silence, and every forgotten god of the Archipelago was forgotten under them. Now all those gods' followers have landed at once: the drowned of Port Vael, Fontanova's cult and mutants, the feast-folk of Thalys and Selvaria's hunt. They have come to silence the last bells and wake their gods. Against them come the bell-founders' own airships, the **Brass Armada**. Their hulls are built of oak and their engines are cast of bell-metal. The players arrive in the middle of a pitched battle that is already lost on one side of the island and still holding on the other. No god comes. The enemy is everything the expansion has thrown at the party, all at once, for ten minutes. At dawn every bell on the island rings together.
+
+- **Place:** the large north-east spot on the sea chart, kept for "a later island" (DEC-022; `WorldAtlas.UNCHARTED[0]` 0.78, 0.3). `LINKS` gains `["selvaria", "campanara", false]`. With it the chart has no uncharted islands left, except the small one at (0.62, 0.14) **(Mario: keep it or remove it)**.
+- **Modes:** Survive the Night and Co-op only, like Selvaria (`Game.ARCHIPELAGO_MAPS`; never `VERSUS_MAPS`).
+- **Night:** 10 minutes (`Game.night_length` 600). **No final boss:** `Director.requires_regent` must not hold here, so dawn comes on the clock.
+- **Theme:** traditional and steampunk blended, never one on its own. Whitewashed walls and terracotta roofs carry brass pipes. Stone campaniles hold clockwork. Halberds are carried beside steam rifles.
+
+## The island
+
+About 320 m across (Selvaria is 280 m), so the airship routes have room. Real elevation (DEC-012): the land climbs from both coasts to the Carillon's hill in the middle. North is -Z. The front runs from the Armada in the west to the tribes' beaches in the east.
+
+- **The Mooring Fields (west):** the Armada's camp. Three mooring masts stand on old stone bases, with lattice steel and brass winches above them. There are tents, field kitchens, powder crates and coal heaps. A barricade line of carts and boiler plates marks the Armada's last ground. The ferry moors here.
+- **The Old Town (centre-west), the first front:** whitewashed houses, terracotta roofs, stepped lanes, laundry lines, a market square with a fountain and street barricades. In it stands the **Old Campanile**, the oldest tower, open-arched, with one great bronze bell.
+- **The Carillon (centre, on the hill), the landmark:** a cathedral with a clock tower about 45 m tall, seen from everywhere, like the Heart Oak.
+  - Its four **clock faces show the night's real time**: the hands are the HUD clock, so the tower is the clock.
+  - Two bronze **jacquemarts** (clockwork bell-strikers, a real medieval tradition) step out and strike the minute bell **every minute**. That toll is the island's heartbeat.
+  - Its open belfry holds a **carillon of many bells**, plus the Great Bell.
+- **The Foundry (north):** the steampunk heart of the island. It has glowing casting pits, furnaces with sparking chimneys, gantry cranes, steam hammers, pipes and vents, and a half-cast giant bell in its mould. It also has its own tower, the **Foundry Belfry**. *Compline* falls here at 6:00 (below).
+- **The Bell Ridge (north-east):** a ridge of old windmills hung with wind-bells, and the **Ridge Belfry**. From the ridge the whole battle can be seen.
+- **The Harbour of the Tribes (east):** the beaches where the tribes landed. Their ships burn in the shallows: a drowned galleon of Port Vael, Fontanova's purple-sailed cult barges, a Thalys merchant cog and Selvaria's longboats. Each tribe has a war camp under its god's standard. The **Harbour Belfry** is a lighthouse with a bell. At the start the tribes hold it.
+- **The Terraces (south):** vineyards on terraces down to sea cliffs, and the **Hermitage**, a clifftop chapel with a small bell.
+- **The hidden place** (DEC-012 asks for one): the **Clock Room**, inside the Carillon behind its clock faces, among the turning gears of the great clock. It is locked by the island's own mechanic: it opens only while all five towers ring at once. Inside are a rare weapon and a relic for the match (below).
+
+## How it plays: the battle for the bells
+
+### 1. The front
+
+The island is cut into **six sectors** from west to east. Each one is held by the Armada, held by the tribes, or **contested**. The host keeps that score (`CampanaFront`, new): each sector has a hold value from -1 to +1, moved by:
+
+- the Armada's soldiers and the tribes' warbands fighting in it;
+- the players' kills there;
+- towers rung or silenced;
+- gunship broadsides.
+
+The front decides where the tribes come from and where the Armada musters. Enemies come at the contested sectors, not all round the players. Contested sectors are where the real bodies fight, near the players.
+
+Phones cannot run hundreds of bodies (`Game.max_live_zombies` is 14 to 19). The pitched battle is therefore drawn in two layers:
+
+- **The near battle:** real pooled `Zombie` and `Ally` bodies within about 40 m of the players, fighting each other and the players.
+- **The far battle** (`FarBattle`, new): everything along the front beyond that. It is drawn cheaply:
+  - two crowds of shapes in `MultiMesh`, marching, clashing and falling (brass lanterns and blue coats for the Armada; torches and the gods' coloured glows for the tribes);
+  - musket flashes, cannon smoke, shell bursts and arcs of burning arrows;
+  - a distant battle sound placed where the front actually is.
+  
+  It follows the hold values, so a sector that is falling *looks* like it is falling, from any hill.
+
+### 2. The bell towers
+
+There are **five towers** (Old Campanile, Foundry, Ridge, Harbour, Hermitage) and the Carillon. A tower is either **ringing** or **silent**.
+
+- **Ringing a tower:** stand at its bell rope, with no enemy within *start* 6 m, for *start* 8 s. Each player speeds it, up to two, like kindling a lodge (`SelvaHunt.KINDLE_MOST`). It is not a button, so it works the same for bots.
+- **A ringing tower:**
+  - its peal **staggers enemies** within *start* 12 m, and again with every peal (every *start* 20 s);
+  - it **rallies the Armada** in its sector (they hit harder);
+  - it **draws the gunships**, which favour its sector;
+  - it pushes its sector's hold towards the Armada.
+- **Silencing a tower:** the tribes send **Bell-Silencers** (new enemy, below) to climb towers and muffle the bells. A tower they reach goes silent. Its sector starts to fall, and the far battle shows it falling.
+- **The night's state** is the number of towers ringing. More ringing means fewer enemies come and the Armada pushes east. Fewer means the tribes press. **No tower is a loss condition** (Survive the Night stays Survive the Night) **(Mario to confirm)**.
+- **The minimap and map** show the six bells: gold for ringing, grey for silent, blinking while a Silencer climbs.
+
+### 3. The airships of the Brass Armada
+
+The Armada's airships are oak hulls under long gas envelopes, with side propellers and rudder fins, like Guild Wars 2's. They are named after the hours rung by bells:
+
+- ***Vespers*, the ferry:** the airship players board.
+- ***Matins* and *Compline*, the gunships.**
+- ***Lauds*, the flagship:** it comes at dawn, as Lauds is the dawn prayer.
+
+**Every route runs on the night's clock**, like Fontanova's tides (`FontaRites`). Every phone computes the same ship in the same place without a single network message. Only the gunships' targets and the moment *Compline* falls are sent by the host.
+
+**The gunships** circle over the front.
+- Every *start* 18 s a gunship picks the thickest knot of the tribes near the front.
+- **Tell:** its gun ports open along its side, then smoke puffs from them. Brass-orange circles are marked on the ground (`MistSeal`, new style `BROADSIDE`).
+- About 2 s later the shells land on the circles.
+- The shells hurt only the tribes. A player under one is pushed but takes no harm **(Mario to confirm)**.
+- At night each gunship sweeps a **searchlight** (an emissive cone and one real light) over the battle.
+
+***Vespers*, the ferry, runs a loop:**
+- *start* 20 s moored at the west mast (a gangway down);
+- 40 s east over the Old Town and **past the Carillon's belfry at bell height**;
+- 15 s hovering low behind the tribes' lines at the Harbour, with its rope ladder down;
+- 45 s back by the south, over the Terraces;
+- 120 s for the whole loop, five loops in a night.
+
+**Riding *Vespers*:**
+- **Boarding in flight:** the rope ladder trails under the ship. On its low passes it drags just over marked meadows and roofs. Touch it and you grab it and climb to the deck (*start* 2.5 s, open to attack).
+- **On deck** you walk in the ship's own frame, so a moving deck feels steady. You can fight, and you can man its **two swivel guns** (aim with the camera, explosive shells, they overheat).
+- Flyers of the tribes attack the ship, and **Kite-Raiders** (below) land on the deck.
+- **Leaving:** ride to either end, or jump off anywhere. An Armada **drop-canopy** opens and you float down, steering. You take no fall damage. This lets a party drop onto a tower behind the tribes' lines **(Mario to confirm the canopy)**.
+
+### 4. The night in acts: a toll every minute
+
+The jacquemarts strike every minute, and every toll moves the battle on. The tribes arrive one warband at a time, each from its own beach under its own banner, with its own music layer and sounds. The tribes join; they do not replace each other. Every minute is different, and the last minutes have everyone.
+
+| Toll | What happens |
+|---|---|
+| 0:00 | **The Descent.** The players start on *Vespers*' deck, coming down through the clouds. The island appears below, with the battle already raging and the bells ringing. They can shoot from the deck or drop with a canopy. *Vespers* moors in the west at 0:40. **(Mario: this opening, or another; see questions)** |
+| 1:00 | **The Line.** Three towers ring (Campanile, Foundry, Hermitage); the Ridge and Harbour are the tribes'. The Old Town is contested. **Port Vael's drowned and the Press Gang** come up from the harbour. |
+| 2:00 | **Selvaria's Hunt** comes down from the Ridge's woods: Thralls, Beaters, Archers of the Hunt and the hounds. |
+| 3:00 | **The feast-folk of Thalys**: Pipbursts, Ovenbacks, and Pepperwings in the air, going for the airships. |
+| 4:00 | **Fontanova's procession** climbs from the south cliffs towards the Carillon: the cult and the mutant swarms. |
+| 5:00 | **The Kite-Raiders** take to the sky. *Compline* is hit, and it trails smoke and lists. |
+| 6:00 | **The Fall of *Compline*.** It comes down in flames into the Foundry yard: a crash the whole island sees and hears. Its wreck becomes a burning strongpoint. Its deck cannon still works, and players can man it. |
+| 7:00 | **The Breach.** The tribes' **Godsbreaker Ram** (below) rolls on the Armada's barricades and then the Carillon's gate. |
+| 8:00 | **Every tribe at once.** The Armada falls back on the Carillon hill. |
+| 9:00 | **The Last Peal.** *Lauds*, the flagship, comes out of the west, all searchlights, and its first broadside clears the cathedral square. For this last minute, every tower that rings makes the Carillon's peal stronger. |
+| 10:00 | **Dawn.** Every bell on the island rings at once, and the jacquemarts strike. The sun comes up out of the sea behind the tribes' burning ships, and the tribes break and run for them. The airships fire a salute. |
+
+Champions **(Mario to choose)**: each warband could bring its old island's miniboss as its champion (the Harbourmaster, the Master of the Horn, the Polemarch …). They are not gods, so there is still no final boss.
+
+## The Brass Armada (allies)
+
+New `Ally` kinds, appended to the end of `Ally.KINDS` (their index travels between phones). Each one musters and fights like Mist Bastion's garrison (`Garrison`), but along the front: it holds its sector's line, fights what comes within reach and falls back as the sector falls. Like the Mist Soldiers, they belong to nobody and nobody is credited with their kills. Each needs its own model, poses, death and sounds (DEC-012).
+
+- **Armada Musketeer:** long steam-rifle, goggles and a brass cuirass over a blue coat. They kneel in a rank and fire volleys.
+- **Armada Halberdier:** the traditional arm: halberd, morion helmet and quilted coat. They hold the line in front of the musketeers.
+- **Steam Grenadier:** the heavy. Boiler-backed armour, a piston hammer, and small bronze bell-grenades lobbed in an arc that stagger what they hit.
+- **Armada Bellringer:** an unarmed engineer who runs to a silent tower to ring it. Escorting one is the quickest way to take a tower back.
+
+## The tribes (enemies)
+
+The tribes are mostly enemies that already exist, each brought in its old island's band (`Game.*_POOLS`, a new `CAMPANA_POOLS`). New battle-specific enemies **(Mario to choose how many)** follow DEC-024's lesson: the island needs creatures of its own.
+
+- **Bell-Silencer:** a tribal sapper with a bundle of tar-soaked wool. He goes for a ringing tower, climbs its ladder and muffles the bell.
+  - **Tell:** a black smoke trail and the dull thuds of his mallet.
+  - Shot off the ladder, he falls. This needs the first enemy that climbs.
+- **Kite-Raider:** a tribesman under a war kite of bone and sailcloth. He launches from the Bell Ridge, glides onto the roofs, the towers or *Vespers*' deck, and fights there.
+  - Knocked off the deck, he falls.
+- **Godsbreaker Ram:** a siege log under a hide roof, carved with every god's face, pushed by eight warriors from all the tribes. It is a moving objective, not a boss: kill the pushers to stop it, or bring a broadside down on it (the Signal Rocket below).
+
+## Map weapons and the Clock Room
+
+These follow Fontanova's and Selvaria's (map weapons found on the island). The names avoid the Bell Hammer (Mists) and the Flare Pistol (Port Vael).
+
+- **Bellmouth Blunderbuss:** its muzzle flares like a bell. A cone of shot that staggers what it hits, with a ringing report.
+- **Armada Signal Rocket:** fired into the sky, it bursts where it lands, and the nearest gunship answers with a broadside there. Cooldown *start* 45 s.
+- **In the Clock Room** (open only while all five towers ring):
+  - **the Founder's Halberd**, a rare weapon whose blows resonate, so a second hit on the same enemy within *start* 2 s rings for extra damage;
+  - **the Founder's Handbell**, a relic: when you fall, it rings and throws back everything around you. It is lost on death, like the Heart of the White Hart.
+
+## The bells and the music
+
+The brief is battle music dominated by bells.
+
+**The bells:**
+- Every bell in the world (towers, Carillon, jacquemarts, wind-bells) is **tuned to the night music's key**.
+- Bells strike **on the music's beat**: `Sfx` knows the stems' playback position, and the stems play together (`Sfx.use_music`). The tolls on the island and the bells in the score are one instrument.
+- **The bell sound:** VSCO 2 CE has only four tubular bells (`make_boss_bells.py` `TUBULAR`), too few and too small for tower bells. The tower bells are therefore **synthesized as real church bells**, from the partials of a cast bell (hum, prime, minor tierce, quint, nominal and above, each with its own decay). The tubular samples supply the strike, and the gong and bell tree supply the shimmer.
+- **Change ringing:** the island's motif is the English bell-ringers' craft. Eight bells ring rounds, then a **Plain Bob** method, its order changing every pull. It is a real, mathematically exact pattern, used in the score as an ostinato and in the towers.
+
+**The stems** (new set `campanara` in `Sfx.MUSIC_SETS`, *start* C minor, about 112 bpm, all the same length):
+- **night:** the battle. Snare and timpani march, staccato brass, spiccato strings, and the change-ringing over everything.
+- **hunted:** the same bars, heavier. Full brass, timpani rolls and the tenor bells clashing.
+- **dawn:** **the Great Peal** in E-flat major. Every bell in rounds, then a brass chorale over them.
+
+Two new cues need a small `Sfx` addition for one-shot music:
+- **the Descent** (wind, low strings, the island's bells coming up through the clouds, a brass fanfare as it appears);
+- **the Fall of *Compline*.**
+
+## Technical notes and risks
+
+- **Airship routes on the clock:** `Airship` (new) computes a transform from the night's time with no sync. Only the gunships' targets and *Compline*'s fall travel over the network (small reliable messages), raising `Net.PROTOCOL`. Lesson LL-040 applies: a guest's copy has no mind.
+- **Riding a moving deck** is the biggest risk, so it is built first:
+  - **The player:** aboard, the player moves in deck space (a walkable deck shape, rails, a few raised parts), and the world position is taken from the ship each frame. This is a ship version of `_tick_seat`, not physics on a moving body (Jolt on a fast-moving floor jitters, and guests would disagree).
+  - **The network:** the pose gains a flag (`Net.pose_bytes`) saying "aboard ship *k*", with deck-space coordinates, so a friend aboard looks steady on every phone.
+  - **Flyers and Kite-Raiders aboard** use the same deck space.
+- **The drop-canopy** is a new player state: slow fall, steerable, no fall damage. The **ladder grab** is a touch zone that follows the ladder's lowest rung.
+- **The first climbing enemy:** the Bell-Silencer's ladder climb is new movement for a `Zombie`. LL-033 applies: a creature with somewhere to be steers itself.
+- **Frame rate:** the far battle, three airships, a 45 m tower and burning wrecks on Compatibility (`opengl3`). Budget it with the same eye-height measurements as Selvaria's step 9b (worst view 618k triangles in software). Big ships get LODs; the far crowds are flat shapes in one `MultiMesh` each.
+- **Light:** searchlights are emissive cones with at most one real light per ship.
+- **Bots** (DEC-009): they ring towers, escort Bellringers and stay on the ground. A bot follows its leader aboard only when that leader is a human who boards. **(Claude design, open to change)**
+- **Texts:** every number in the tips and the Codex is tied in `tests/text_audit.gd` (DEC-011). Every new creature gets its Codex entry, icon and death (DEC-012).
+
+## Build order on `dev` (proposed)
+
+1. Blockout of the island (`tools/make_campanara_map.py`), the 10-minute night with no regent, the towers and the front's score. Not offered to players.
+2. **The airships:** clock routes, stand-in hulls, gunship broadsides, riding *Vespers* (alone and on LAN), the ladder and the canopy.
+3. The Brass Armada's four soldiers, and the front on the ground.
+4. The tribes' warbands on the minute schedule, then the new enemies (Silencer, Kite-Raider, Ram).
+5. The bells: ringing, silencing, the Carillon's clock and jacquemarts, and bells on the beat.
+6. The set pieces: the Descent, *Compline*'s fall, the Breach, *Lauds* and the Great Peal.
+7. The far battle.
+8. Art pass, map weapons and the Clock Room.
+9. Music.
+10. Offered on dev, then bots, frame rate and the tuning screen (`tests/sim.gd map=`).
+
+## Open questions for Mario
+
+(Answers recorded here, then in a DEC entry.)
