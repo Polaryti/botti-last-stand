@@ -3,12 +3,13 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-Selvaria, the next Archipelago island (DEC-022, brief in `docs/SELVARIA.md`): the hunted night, the goddess Venadora, four new enemies and a miniboss, and the Adorer of Venadora. It ships as the next patch number. On `dev`, also verify pickup text, class-aware loot and Breach Round on phones.
+Mario plays **0.23.4** (released 14 Dec: Selvaria, the minimap, taps on release) on phones and reports. Then his call: tune Selvaria, fix what he finds, or start the next island **(needs Mario)**. Still unchecked on phones from `dev` before Selvaria: pickup text, class-aware loot and Breach Round.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.
 
 ## Pending features (no date)
+- Selvaria tuning after Mario plays it: darkness, frame rate, numbers (`docs/SELVARIA.md`).
 - More Archipelago islands and gods (the uncharted islands on the sea chart), each with an Ascendant profession earned by slaying its god.
 - More maps; skins in the Store (cosmetics section exists: White Stag).
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.
@@ -18,4 +19,4 @@ Selvaria, the next Archipelago island (DEC-022, brief in `docs/SELVARIA.md`): th
 - Pixel 8 Wi-Fi binding (old, may no longer matter).
 
 ## Done milestones
-0.20 hops in the Mists · 0.21.x names, leaderboard, prizes, Fort fixes · 0.22.0 Beyond the Mists (Bandit, Cartographer, Mesenlla, Bastion, atlas) · 0.22.1 The Sunken Crown (Port Vael, Tidecaller, Kraken) · 0.23.0 Archipelagos of the Forgotten Gods (Fontanova, cult, Al'quimelea, Ascendant, Random place) · 0.23.1 Thalys (Pelagros, Adorer of Pelagros) · 0.23.2 level-10 profession finales, one level curve, co-op credit, combat pacing. Details: `CHANGELOG.md`.
+0.20 hops in the Mists · 0.21.x names, leaderboard, prizes, Fort fixes · 0.22.0 Beyond the Mists (Bandit, Cartographer, Mesenlla, Bastion, atlas) · 0.22.1 The Sunken Crown (Port Vael, Tidecaller, Kraken) · 0.23.0 Archipelagos of the Forgotten Gods (Fontanova, cult, Al'quimelea, Ascendant, Random place) · 0.23.1 Thalys (Pelagros, Adorer of Pelagros) · 0.23.2 level-10 profession finales, one level curve, co-op credit, combat pacing · 0.23.3 combat controls, co-op and performance fixes · 0.23.4 Selvaria (Venadora, the Adorer of Venadora), minimap on every map. Details: `CHANGELOG.md`.

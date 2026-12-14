@@ -30,6 +30,8 @@ The repository is the source of truth. Never assume code from a conversation was
 - **Probes:** temporary scenes in `tests/zz_*.gd/.tscn`, deleted afterwards. Run with `timeout`, `--fixed-fps 240`, `XDG_DATA_HOME=<tmp>`. A parse error makes Godot hang, so read the output to a file. New `class_name` scripts or icons need `godot --headless --path . --import`.
 - **Renders:** `xvfb-run` + `--rendering-driver opengl3` + `LIBGL_ALWAYS_SOFTWARE=1`. Look at every image, from the player's camera, before showing it.
 - **CI:** read `gh api repos/Polaryti/botti-last-stand/actions/runs?branch=dev`. The Android release waits for Validate. Rerun a known flake with `POST .../runs/<id>/rerun-failed-jobs` only after reading its log (`docs/LESSONS_LEARNED.md` LL-015, LL-016).
+- **Release** (only on Mario's word): on `dev`, a "Version X" commit raising `project.godot` `config/version`, `export_presets.cfg` (Android `version/name` and `version/code`, iOS `short_version` and `version`, code +1), the README headline and the CHANGELOG `## Development` section turned into `## X — <series name> (<date>)` (DEC-016). Wait for Validate on `dev`, then `git merge --no-ff dev` into `main` as "Release X" and push. Confirm Android release, iOS build, Validate and Leaderboard, and that the Release has the APK, `.sha256` and `.ipa`; then record `main`'s SHA in `docs/PROJECT_STATE.md`.
+- Trust `gh api repos/Polaryti/botti-last-stand/branches/<b>` over local `origin/*` refs (LL-056).
 - Read `docs/LESSONS_LEARNED.md` before touching a system it lists.
 
 ## Session closure (mandatory)
