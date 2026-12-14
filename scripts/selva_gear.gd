@@ -17,6 +17,10 @@ extends RefCounted
 ##                 antlers spreading, two glints deep in the sockets; old hunting leathers gone green, a
 ##                 baldric, three broken arrows still in its back; moss-wrapped arms; a skinning knife with
 ##                 an antler grip in its right hand.
+##   selva_archer  an Archer of the Hunt (on "normal_b"): a deep cowl shingled with leaves, its face a dark
+##                 hollow with two green glints in it; a cloak of leaves over the shoulders and down the back;
+##                 a quiver on its back, fletchings standing out of it; a bracer on the bow arm; a yew
+##                 longbow in its left hand.
 ## When one falls, the glints go out and what it held drops from its hands and bounces (drop_on_death).
 ## A Thrall's trophy falls from its head too, and there is nothing under the moss.
 ## A Beater's mask stays on: nobody sees what is under it.
@@ -60,9 +64,17 @@ const TROPHY_LIES := 10.0 # how long a fallen Thrall's trophy lies on the ground
 const TROPHY_STAYS := 0.95
 const TROPHY_RISE := 1.3
 
-const GEARED := ["selva_beater", "selva_master", "trophy_thrall"]
-## Pieces that come off when it falls (drop_on_death): what it held drops from its hands.
+const GEARED := ["selva_beater", "selva_master", "trophy_thrall", "selva_archer"]
+## Pieces that come off when it falls (drop_on_death): what it held drops from its hands (an Archer's
+## bow, in its left, falls as a Beater's clapper does).
 const DROPS := {"handslot.r": "rattle", "handslot.l": "clapper", "head:skull": "skull"}
+
+const LEAF := Color(0.25, 0.34, 0.16)
+const LEAF_DARK := Color(0.13, 0.19, 0.09)
+const LEAF_DRY := Color(0.42, 0.33, 0.17)
+const YEW := Color(0.5, 0.3, 0.17)
+const YEW_PALE := Color(0.78, 0.62, 0.4) # the sapwood, on the bow's back
+const FLETCH := Color(0.7, 0.68, 0.6)
 
 static var _meshes := {}
 
@@ -80,6 +92,7 @@ static func gear_for(model: String) -> Dictionary:
 		"selva_beater": return beater()
 		"selva_master": return master()
 		"trophy_thrall": return thrall()
+		"selva_archer": return archer()
 	return {}
 
 
@@ -423,6 +436,103 @@ static func thrall() -> Dictionary:
 			l.turned_box(Vector3(0, 0.24, 0.015), Vector3(0.012, 0.22, 0.075), IRON.lightened(0.2), Basis.IDENTITY)
 			l.turned_box(Vector3(0, 0.38, 0.03), Vector3(0.012, 0.1, 0.05), IRON.lightened(0.2), Basis(Vector3.RIGHT, 0.35))),
 	}
+
+
+## Leaves laid like shingles over a round of the body: rows of small flat leaves, each tipped down and out,
+## from `y0` to `y1`, `r` wide and deep, on the arc of angles `a0` to `a1` (0 the front). Each is a little
+## off its place, turned and sized, so they read as a cloak of leaves rather than a pattern of tiles.
+static func _leaves(l: LowPoly, centre: Vector3, r: Vector2, y0: float, y1: float, a0: float, a1: float, rows: int, per_row: int, size := 0.13) -> void:
+	for k in rows:
+		var y := lerpf(y0, y1, float(k) / maxf(rows - 1, 1))
+		for i in per_row:
+			var h := float((i * 37 + k * 61) % 100) / 100.0 # a fixed scatter, the same each build
+			var a := lerpf(a0, a1, (i + 0.5 * (k % 2) + (h - 0.5) * 0.5) / per_row)
+			var at := centre + Vector3(sin(a) * r.x, y + (h - 0.5) * size * 0.4, cos(a) * r.y)
+			var col := LEAF.lerp(LEAF_DARK, 0.15 + 0.5 * h)
+			if (i * 7 + k * 3) % 9 == 0:
+				col = LEAF_DRY.darkened(0.15) # here and there a leaf gone brown
+			var lay := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.32 + 0.2 * h) * Basis(Vector3.BACK, (h - 0.5) * 0.9)
+			l.ovoid(at, Vector3(size * (0.42 + 0.12 * h), size * (0.62 + 0.1 * h), 0.012), col, col.darkened(0.25), 2, 6, lay)
+
+
+static func archer() -> Dictionary:
+	return {
+		"head": _mesh("archer_cowl", func(l: LowPoly) -> void:
+			# A deep cowl, its peak drawn back, shingled with leaves; the face a dark hollow well inside it.
+			l.ovoid(Vector3(0, 0.5, -0.06), Vector3(0.58, 0.68, 0.6), LEAF_DARK, LEAF_DARK.darkened(0.3), 6, 14)
+			# Its peak, drooping back over the neck.
+			l.prism(Vector3(0, 0.95, -0.18), Vector3(0, 1.2, -0.55), 0.3, 0.1, 7, LEAF_DARK)
+			l.prism(Vector3(0, 1.2, -0.55), Vector3(0, 1.02, -0.88), 0.1, 0.015, 6, LEAF_DARK)
+			l.ovoid(Vector3(0, 0.36, 0.3), Vector3(0.36, 0.38, 0.26), Color(0.025, 0.03, 0.02), Color(0.015, 0.02, 0.015), 4, 12)
+			_leaves(l, Vector3(0, 0.12, -0.05), Vector2(0.6, 0.62), 0.0, 0.7, 0.9, TAU - 0.9, 4, 9, 0.2)
+			# Its rim, a thick roll of leaves round the face.
+			for k in 9:
+				var a := -1.0 + k * 0.25
+				l.ovoid(Vector3(sin(a) * 0.4, 0.38 + cos(a * 1.4) * 0.36, 0.38), Vector3(0.09, 0.09, 0.06), LEAF if k % 2 else LEAF_DRY, LEAF_DARK, 2, 6)),
+		"head:glow": _mesh("archer_eyes", func(l: LowPoly) -> void:
+			for sx: float in [-1.0, 1.0]:
+				l.ovoid(Vector3(sx * 0.12, 0.38, 0.5), Vector3(0.035, 0.022, 0.015), GLOW_EYE, GLOW_EYE, 2, 6)),
+		"chest": _mesh("archer_chest", func(l: LowPoly) -> void:
+			# A jerkin of dark leather, a strap across it to the quiver, and a cloak of leaves from the
+			# shoulders down the back.
+			CultGear._band(l, 0.27, -0.52, Vector2(0.37, 0.32), Vector2(0.42, 0.36), LEATHER, LEATHER_DARK)
+			l.turned_box(Vector3(0, -0.12, 0.02), Vector3(0.08, 1.0, 0.76), LEATHER_DARK, Basis(Vector3.FORWARD, -0.6))
+			_leaves(l, Vector3(0, 0, 0), Vector2(0.44, 0.4), -0.55, 0.28, PI * 0.42, PI * 1.58, 6, 10, 0.16)
+			for sx: float in [-1.0, 1.0]:
+				_leaves(l, Vector3(sx * 0.3, 0.2, 0.0), Vector2(0.16, 0.22), -0.02, 0.06, 0.0, TAU, 2, 7, 0.12)
+			# The quiver, slung across the back, and the arrows standing out of it over the right shoulder.
+			var foot := Vector3(0.16, -0.5, -0.4)
+			var mouth := Vector3(-0.2, 0.36, -0.46)
+			l.prism(foot, mouth, 0.085, 0.1, 8, LEATHER)
+			l.prism(mouth - (mouth - foot).normalized() * 0.04, mouth + (mouth - foot).normalized() * 0.02, 0.112, 0.112, 8, LEATHER_DARK)
+			var up := (mouth - foot).normalized()
+			for k in 5:
+				var off := Vector3((k - 2) * 0.032, 0, (k % 2) * 0.03)
+				var shaft := mouth + off
+				var tip := shaft + up * (0.22 + (k % 3) * 0.03)
+				l.prism(shaft, tip, 0.01, 0.01, 4, ASH)
+				for f in 3:
+					var a := TAU * f / 3.0 + k
+					var fin := Vector3(cos(a), 0, sin(a)) * 0.028
+					l.prism(tip - up * 0.12 + fin * 0.4, tip + fin, 0.004, 0.018, 3, FLETCH if k != 2 else OCHRE_RED)),
+		"upperarm.l": _mesh("archer_sleeve_up", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.25, 0.115, 0.12, LEATHER_DARK, LEAF_DARK)),
+		"upperarm.r": _mesh("archer_sleeve_up", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.25, 0.115, 0.12, LEATHER_DARK, LEAF_DARK)),
+		"lowerarm.l": _mesh("archer_bracer", func(l: LowPoly) -> void:
+			# The bow arm's bracer: stiff hide, laced.
+			CultGear._sleeve(l, 0.2, 0.108, 0.112, LEATHER_DARK)
+			l.prism(Vector3(0, 0.03, 0), Vector3(0, 0.19, 0), 0.125, 0.13, 8, HIDE)
+			for k in 3:
+				l.prism(Vector3(0, 0.06 + k * 0.05, 0), Vector3(0, 0.07 + k * 0.05, 0), 0.134, 0.134, 8, LEATHER_DARK)),
+		"lowerarm.r": _mesh("archer_wrap", func(l: LowPoly) -> void: CultGear._sleeve(l, 0.2, 0.105, 0.11, LEATHER, LEATHER_DARK)),
+		"hips": _mesh("archer_hips", func(l: LowPoly) -> void:
+			# A belt, and a skirt of leaves under it to the knee.
+			CultGear._band(l, 0.08, -0.14, Vector2(0.45, 0.39), Vector2(0.49, 0.42), LEATHER, LEATHER_DARK)
+			_leaves(l, Vector3(0, 0, 0), Vector2(0.5, 0.44), -0.36, -0.1, 0.0, TAU, 3, 12, 0.15)),
+		"upperleg.l": _mesh("archer_leg_l", func(l: LowPoly) -> void: CultGear._leg_panels(l, 1.0, LEATHER_DARK, LEAF_DARK, 0.24, 0.26)),
+		"upperleg.r": _mesh("archer_leg_r", func(l: LowPoly) -> void: CultGear._leg_panels(l, -1.0, LEATHER_DARK, LEAF_DARK, 0.24, 0.26)),
+		"lowerleg.l": _mesh("thrall_shin", func(l: LowPoly) -> void: _shin(l)),
+		"lowerleg.r": _mesh("thrall_shin", func(l: LowPoly) -> void: _shin(l)),
+		"handslot.l": _mesh("archer_bow", func(l: LowPoly) -> void: longbow(l)),
+	}
+
+
+## A yew longbow, upright along +Y as the hand holds it, its back (pale sapwood) away from the archer
+## (+Z) and the string on the near side: a leather grip, limbs tapering and curving back to horn nocks.
+static func longbow(l: LowPoly) -> void:
+	l.prism(Vector3(0, -0.09, 0), Vector3(0, 0.09, 0), 0.03, 0.03, 6, LEATHER_DARK)
+	var tips: Array[Vector3] = []
+	for sy: float in [-1.0, 1.0]:
+		var last := Vector3(0, sy * 0.09, 0)
+		for k in 5:
+			var f := (k + 1) / 5.0
+			var at := Vector3(0, sy * (0.09 + f * 0.72), 0.02 + f * f * 0.11)
+			l.prism(last, at, 0.026 - k * 0.0035, 0.024 - (k + 1) * 0.0035, 5, YEW if k % 2 else YEW.darkened(0.08))
+			l.prism(last + Vector3(0, 0, 0.012), at + Vector3(0, 0, 0.012), 0.012, 0.01, 4, YEW_PALE)
+			last = at
+		l.ovoid(last, Vector3(0.016, 0.03, 0.016), HORN, HORN_DARK, 2, 5)
+		tips.append(last)
+	# The string, from nock to nock, on the near side.
+	l.prism(tips[0] + Vector3(0, 0, -0.012), tips[1] + Vector3(0, 0, -0.012), 0.004, 0.004, 3, Color(0.82, 0.78, 0.66))
 
 
 ## A Thrall's trophy falls from its head: it tumbles off forward and comes to rest on the ground on its

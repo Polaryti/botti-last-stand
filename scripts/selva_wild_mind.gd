@@ -381,7 +381,7 @@ func _bugle(z: Zombie) -> void:
 	phase = ""
 	_bugled_at = z.world.now
 	z._current_anim = ""
-	z.world.sfx_at("thrall_bugle", z.position, 8.0)
+	z.world.sfx_at("thrall_bugle", z.position, 4.0)
 	for o: Zombie in z.world.zombies:
 		if o != z and o.type_id == "trophy_thrall" and o.is_alive() and o.position.distance_to(z.position) < BUGLE_REACH:
 			o._start_chase(_seen)
@@ -1016,12 +1016,17 @@ func _bolt(z: Zombie) -> void:
 	z.world.sfx_at("hart_flee", z.position, 4.0)
 
 
-## A Thrall's trophy, for the Trophy Hall's gate (SelvaHall): left where it fell, a moment after (as
+## A Thrall's trophy, for the Trophy Hall's gate (SelvaHall), from TROPHY_SHARE of them: left where it fell, a moment after (as
 ## the one that fell from its head goes, SelvaGear.drop_on_death), while the gate is still shut.
 func _leave_trophy(z: Zombie) -> void:
 	var w := z.world
 	if w.selva_hall == null or w.selva_hall.open:
 		return
+	# Not every one: a share of them, steadily, so a night's trophies come at an even pace.
+	w.selva_hall.trophy_tally += SelvaHall.TROPHY_SHARE
+	if w.selva_hall.trophy_tally < 1.0:
+		return
+	w.selva_hall.trophy_tally -= 1.0
 	var spot := z.position + Vector3(sin(z.rotation.y), 0, cos(z.rotation.y))
 	# (Bound to the Hall: if the world goes first, so does the call.)
 	w.get_tree().create_timer(SelvaGear.TROPHY_RISE).timeout.connect(w.selva_hall.leave_trophy.bind(spot))

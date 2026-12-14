@@ -817,6 +817,11 @@ func _tint(x: float, z: float, h: float, steep: float, river_dist: float) -> Col
 	return col
 
 
+## The ground's own colour here, as the land is drawn (MapPanel paints the map with it).
+func map_colour(x: float, z: float, h: float, steep: float) -> Color:
+	return _tint(x, z, h, steep, river_distance(x, z) if not river.is_empty() else INF)
+
+
 func _vertex_steep(i: int, j: int) -> float:
 	var l := visual[j * vertices_per_side + maxi(i - 1, 0)]
 	var r := visual[j * vertices_per_side + mini(i + 1, vertices_per_side - 1)]

@@ -3492,7 +3492,7 @@ func test_flow() -> void:
 	m = load("res://scripts/main.gd").new()
 	add_child(m)
 	await frames(3)
-	ok(m.world != null and m.world.mode == Game.Mode.MENU and m.world.map_id == "fontanova", "the title screen shows Fontanova")
+	ok(m.world != null and m.world.mode == Game.Mode.MENU and m.world.map_id == "selvaria", "the title screen shows Selvaria, the newest island")
 	ok((m.panel.find_child("UpdateTitle", true, false) as Label).text == "Archipelagos of the Forgotten Gods", "the main title names the Archipelagos of the Forgotten Gods")
 	ok(m.world.player == null and m.world.zombies.is_empty() and not m.world.director.running, "the title backdrop has no active match")
 	await m.start_game(Game.Mode.SANDBOX)

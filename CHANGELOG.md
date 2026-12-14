@@ -19,17 +19,22 @@
 - The game room's list of places wraps instead of running off the screen.
 - Banners wrap onto a second, smaller line instead of shrinking to one long line.
 - Selvaria's messages are shorter.
-- The Trophy Hall's walls are taller, so nobody gets stuck inside.
+- The Trophy Hall stands on a terrace above the forest, so nobody falls in and gets stuck.
+- The Trophy Hall needs seven trophies, and only some Trophy Thralls leave one.
 - Selvaria's lake and stream have new water, slow you down and splash as you wade.
-- Trophy Thralls call less often, with a low grunt.
+- Trophy Thralls call less often, with low grunts and bellows instead of a scream.
 - Venadora circles and presses you instead of backing away, stamps anyone close, leaps over what blocks her, and attacks more often. Her fall is new.
 - New on Selvaria: packs of Venadora's hounds, which smell you through thickets, and Night Owls, which reveal you to the hunt.
 - Selvaria's forest has seven parts, each with its own trees and ground: giant oaks, beeches, yews, pines and a birch marsh, with fallen logs and boulders.
 - Selvaria's night is dark under the trees and moonlit in the open, with mist and fireflies.
 - Selvaria's lodges are new: a boathouse on the lake, a tower to climb, a lookout over the falls, a smoking charcoal clamp and a cave.
-- On Selvaria, stay hidden and enemies lose you and search the thickets. Strike from hiding for an Ambush. Marks show what each enemy knows.
+- On Selvaria, stay hidden and enemies lose you and search the thickets. Strike from hiding for an Ambush.
 - A lodge shelters you only once you kindle its fire. At the first horn Venadora's pack is loosed on the quarry.
 - Maps build faster.
+- A minimap on every map. Tap it, or press M, to see the whole map.
+- The map is drawn from the land itself, with woods, water and shores. Names no longer overlap.
+- New on Selvaria: Archers of the Hunt, who shoot from among the trees.
+- The title screen flies over Selvaria.
 
 ## 0.23.3 — Archipelagos of the Forgotten Gods (3 December 2026)
 

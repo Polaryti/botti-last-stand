@@ -192,7 +192,7 @@ func _items() -> void:
 		_map_badge(food)
 	_row("arrow", Color("4d525c"), "Arrows", "Refills up to %d arrows." % Pickup.ARROW_BUNDLE)
 	_row("hammer", Color("5f4b39"), "Wood", "Adds %d wood for gate repairs." % Fort.WOOD_PER_PICKUP)
-	_row("thrall_trophy", Color("5f4b39"), "Thrall Trophy", "Selvaria. A fallen Trophy Thrall's trophy. Carry it to the Trophy Hall: when %d hang on its gate, the gate opens. You can carry %d, and drop them where you fall." % [SelvaHall.PEGS, SelvaHall.TROPHY_MAX])
+	_row("thrall_trophy", Color("5f4b39"), "Thrall Trophy", "Selvaria. Some Trophy Thralls leave their trophy where they fall. Carry it to the Trophy Hall: when %d hang on its gate, the gate opens. You can carry %d, and drop them where you fall." % [SelvaHall.PEGS, SelvaHall.TROPHY_MAX])
 
 
 func _weapons() -> void:

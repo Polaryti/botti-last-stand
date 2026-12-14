@@ -650,33 +650,26 @@ def skull_breath(total, lo=300, hi=1600, rising=True):
 
 
 def thrall_inhale():
-    """It throws its head back: a long rasping breath drawn in through the skull, the board creaking."""
-    total = 1.1
-    x = skull_breath(1.0, 250, 1500) * env(n(1.0), 0.7, 0.4)
-    x = at(x * 0.7, 0.0, total) + at(creak(0.5, 160, 120, rate=30.0, rough=0.5) * 0.25, 0.1, total)
-    return reverb(x, 0.5, 0.2)
+    """It throws its head back: the trophy board creaking on its chest, and a short low breath. (No rasp
+    through the skull: Mario found it, with the old whistle after it, a scream.)"""
+    total = 0.7
+    gm = n(0.4)
+    breath = lowp(band(noise(gm), 120, 700), 700) * env(gm, 0.15, 1.5)
+    x = at(breath * 0.35, 0.0, total) + at(creak(0.45, 140, 110, rate=26.0, rough=0.5) * 0.25, 0.05, total)
+    return reverb(x, 0.4, 0.15)
 
 
 def thrall_bugle():
-    """It bugles: a stag's call out of a dead throat, a growl rising into a long shrill whistle that
-    breaks and falls, then three hoarse grunts; it carries a long way through the trees."""
-    total = 3.4
-    m = n(2.0)
-    tt = t_(m)
-    f = np.interp(tt, [0.0, 0.25, 0.6, 1.4, 1.75, 2.0], [140, 420, 1350, 1500, 1050, 700])
-    f = f * (1.0 + 0.012 * np.sin(2 * np.pi * 6.5 * tt))
-    phase = np.cumsum(f) / SR
-    whistle = np.sin(2 * np.pi * phase) + 0.35 * np.sin(4 * np.pi * phase) + 0.12 * np.sin(6 * np.pi * phase)
-    whistle = whistle * env(m, 0.18, 0.6) * (0.75 + 0.25 * band(noise(m), 20, 80) * 6.0)
-    growl_m = n(0.6)
-    growl = voice(growl_m, curve(growl_m, (0, 95), (1, 140)), VOWEL_A, breath=0.5, rough=0.7) * env(growl_m, 0.05, 0.6)
-    air = band(noise(m), 1500, 5000) * env(m, 0.2, 1.0) * 0.18
-    x = at(lowp(growl, 2200) * 0.7, 0.0, total) + at(whistle * 0.55 + air, 0.2, total)
-    for k in range(3):
-        gm = n(0.22)
-        grunt = voice(gm, curve(gm, (0, 120), (1, 90)), VOWEL_U, breath=0.6, rough=0.8) * env(gm, 0.01, 2.0)
-        x += at(lowp(grunt, 1800) * 0.6, 2.35 + k * 0.3, total)
-    return reverb(x, 1.8, 0.4)
+    """It calls the others: a deep hollow bellow out of the dead chest, twice, and the board knocking. Low
+    and short, nothing shrill in it (it was a stag's whistle, which Mario heard as a scream)."""
+    total = 1.6
+    x = np.zeros(n(total))
+    for k, (start, f0, f1, length) in enumerate([(0.0, 88, 70, 0.62), (0.75, 80, 64, 0.5)]):
+        mm = n(length)
+        bellow = voice(mm, curve(mm, (0, f0), (0.3, f0 * 1.08), (1, f1)), VOWEL_O, breath=0.4, rough=0.7) * env(mm, 0.06, 1.2)
+        x += at(lowp(bellow, 700) * (0.75 if k == 0 else 0.55), start, total)
+    x += at(bone_knock(700) * 0.4, 0.55, total) + at(bone_knock(820) * 0.3, 1.3, total)
+    return reverb(x, 0.9, 0.25)
 
 
 def thrall_voice():
@@ -1332,6 +1325,64 @@ SOUNDS.update({name: (globals()[name], gain) for name, gain in (
 SOUNDS.update({name: (globals()[name], gain) for name, gain in (
     ("beater_rattle", 0.75), ("beater_clatter", 0.6), ("beater_drive", 0.8), ("beater_hurt", 0.65), ("beater_death", 0.75),
     ("springbough_creak", 0.6), ("springbough_snap", 0.85), ("springbough_lash", 0.75), ("springbough_hurt", 0.6), ("springbough_death", 0.8))})
+
+
+# --- The Archer of the Hunt: a yew longbow, a cloak of leaves, a dry whisper of a voice -------------------
+
+def sarcher_draw():
+    """An Archer draws: the yew bow creaking slowly under the pull, the string's fibres ticking, leaves
+    rustling on its cloak as the arm comes back. Mid and low: the tell to hear from behind a tree."""
+    total = 1.05
+    m = n(0.95)
+    pull = band(noise(m), 260, 1200) * (np.maximum(0.0, np.sin(2 * np.pi * np.cumsum(np.linspace(9, 26, m)) / SR)) ** 10) * env(m, 0.5, 0.5)
+    x = at(pull * 0.6 + creak(0.95, 120, 175, rate=22.0) * 0.5, 0.0, total)
+    x += at(leaf_rush(0.35, 700, 3200, 0.05, 2.0) * 0.18, 0.02, total)
+    return reverb(x, 0.4, 0.12)
+
+
+def sarcher_loose():
+    """Loosed: a dry twang of the long string and the bow's limbs, and the arrow hissing away."""
+    total = 0.6
+    m = n(total)
+    tt = t_(m)
+    twang = (np.sin(2 * np.pi * 150 * tt) + 0.4 * np.sin(2 * np.pi * 301 * tt + 0.3)) * np.exp(-tt * 18) * 0.5
+    slap = band(noise(m), 900, 3200) * np.exp(-tt * 90) * 0.45
+    hiss = band(noise(m), 2400, 6000) * env(m, 0.04, 2.4) * 0.08
+    return reverb(twang + slap + hiss, 0.3, 0.1)
+
+
+def sarcher_voice():
+    """It has seen you: a whispered word from deep in the hood, low and breathy, and the leaves of its
+    cloak shifting."""
+    total = 0.9
+    mm = n(0.5)
+    whisper = band(noise(mm), 500, 2600) * env(mm, 0.08, 1.5) * 0.35
+    murmur = lowp(voice(mm, curve(mm, (0, 118), (1, 96)), VOWEL_O, breath=0.8, rough=0.4), 800) * env(mm, 0.06, 1.6) * 0.35
+    return reverb(at(whisper + murmur, 0.0, total) + at(leaf_rush(0.3, 800, 3600, 0.05, 2.0) * 0.15, 0.35, total), 0.4, 0.15)
+
+
+def sarcher_hurt():
+    """Struck: a sharp breath out of the hood, and the bow knocking on its leathers."""
+    total = 0.6
+    gm = n(0.24)
+    gasp = lowp(voice(gm, curve(gm, (0, 160), (1, 118)), VOWEL_A, breath=0.75, rough=0.6), 1500) * env(gm, 0.01, 2.0)
+    return reverb(at(gasp * 0.55, 0.0, total) + at(bone_knock(620) * 0.4, 0.05, total), 0.35, 0.12)
+
+
+def sarcher_death():
+    """It falls: a long breath going out, the bow clattering on roots, the cloak of leaves settling."""
+    total = 1.8
+    mm = n(0.9)
+    breath = lowp(voice(mm, curve(mm, (0, 120), (1, 70)), VOWEL_O, breath=0.9, rough=0.5), 700) * env(mm, 0.05, 1.3) * 0.45
+    x = at(breath, 0.0, total)
+    x += at(bone_knock(560) * 0.6, 0.62, total) + at(bone_knock(720) * 0.35, 0.74, total)
+    x += thud(n(total), 0.7, 0.6, 85) * 0.4
+    x += at(leaf_rush(0.7, 700, 3600, 0.05, 2.0) * 0.3, 0.72, total)
+    return reverb(x, 0.55, 0.2)
+
+
+SOUNDS.update({name: (globals()[name], gain) for name, gain in (
+    ("sarcher_draw", 0.62), ("sarcher_loose", 0.7), ("sarcher_voice", 0.45), ("sarcher_hurt", 0.6), ("sarcher_death", 0.7))})
 
 if __name__ == "__main__":
     only = [s for s in os.environ.get("ONLY", "").split(",") if s]

@@ -1,14 +1,15 @@
 class_name SelvaHall
 extends Node3D
 ## Selvaria's Trophy Hall (docs/SELVARIA.md, DEC-025): a sunken hunting palace, shut by a timber gate.
-## Over the gate a crossbeam has three empty pegs, each painted with the hunt's ochre mark. Trophy Thralls
-## drop their trophies when they fall (SelvaWildMind, Pickup.Kind.TROPHY); whoever carries one to the
-## gate hangs it on a peg (within HANG_REACH, one every HANG_EVERY seconds). When all three hang, the
+## Over the gate a crossbeam has PEGS empty pegs, each painted with the hunt's ochre mark. Some Trophy
+## Thralls leave a trophy when they fall (TROPHY_SHARE of them, SelvaWildMind, Pickup.Kind.TROPHY); whoever
+## carries one to the gate hangs it on a peg (within HANG_REACH, one every HANG_EVERY seconds). When all hang, the
 ## gate swings open and the Hall's reward lies on its dais: Venadora's Recurve and the Mantle of Leaves.
 ## The host (or a phone alone) counts what hangs and opens the gate, and tells every phone
 ## (Net.selva_hall); a guest's phone hangs its own player's trophies by telling the host (Net.selva_hang).
 
-const PEGS := 3
+const PEGS := 7 # (three, until Mario found it too quick, 14 Dec 2026)
+const TROPHY_SHARE := 0.3 # of the Thralls that fall, how many leave a trophy (steadily: SelvaWildMind)
 const TROPHY_MAX := 3 # trophies one player carries at most
 const HANG_REACH := 4.5
 const HANG_EVERY := 0.6
@@ -20,7 +21,7 @@ const BEAM_Y := 3.85 # the pegs' crossbeam
 const LINTEL_Y := 4.75
 const OPENING_TOP := 6.8 # the top of the opening in the wall the gate stands in (make_selvaria_map.py)
 const TROPHY_SCALE := 0.5
-const PEG_X := [-1.6, 0.0, 1.6]
+const PEG_GAP := 0.72
 const DAIS_IN := 12.5 # how far in from the gate the dais stands
 const SEND_EVERY := 2.0
 const TIMBER := Color(0.3, 0.2, 0.13)
@@ -32,6 +33,7 @@ const STONE := Color(0.46, 0.44, 0.4)
 var world: World
 var gate_at := Transform3D() # on the ground in the gap, +Z out of the Hall
 var hung := 0
+var trophy_tally := 0.0 # (the deciding phone: TROPHY_SHARE more each Thrall that falls; at 1, one leaves a trophy)
 var open := false
 var _hang_wait := {} # player instance id -> seconds until its next trophy can hang
 var _hung_shown := 0
@@ -94,7 +96,8 @@ func _build_gate() -> void:
 		leaf.mesh = leaf_mesh(side)
 		hinge.add_child(leaf)
 		_leaves.append(hinge)
-	for x: float in PEG_X:
+	for k in PEGS:
+		var x := peg_x(k)
 		var t := MeshInstance3D.new()
 		t.mesh = SelvaGear.trophy_mesh()
 		# The board flat against the beam, the skull looking out and down the trench.
@@ -117,8 +120,13 @@ func _build_gate() -> void:
 	world.grid.block_turned(gate_at, Vector3(WIDE + 0.6, 2.0, 1.0))
 
 
+## Where along the crossbeam peg `k` is.
+static func peg_x(k: int) -> float:
+	return (k - (PEGS - 1) * 0.5) * PEG_GAP
+
+
 static var _frame: Mesh
-## The gate's frame: two great posts of dark timber, a crossbeam with three iron pegs (each with the
+## The gate's frame: two great posts of dark timber, a crossbeam with its iron pegs (each with the
 ## hunt's ochre mark painted round it, where a trophy is to hang), and over it a lintel crowned with
 ## a stag's antlers, bleached and bound with iron.
 static func frame_mesh() -> Mesh:
@@ -135,7 +143,8 @@ static func frame_mesh() -> Mesh:
 	l.box(Vector3(0, BEAM_Y, 0.22), Vector3(WIDE + 0.5, 0.26, 0.3), TIMBER)
 	l.box(Vector3(0, LINTEL_Y, 0.05), Vector3(WIDE + 1.3, 0.42, 0.55), TIMBER_DARK)
 	l.box(Vector3(0, LINTEL_Y - 0.24, 0.32), Vector3(WIDE + 1.1, 0.05, 0.03), TIMBER) # its carved edge
-	for x: float in PEG_X:
+	for k in PEGS:
+		var x := peg_x(k)
 		# The hunt's mark: an ochre slash on the beam either side of the peg, so an empty peg shows.
 		l.turned_box(Vector3(x - 0.24, BEAM_Y, 0.38), Vector3(0.3, 0.07, 0.02), OCHRE, Basis(Vector3.BACK, 0.6))
 		l.turned_box(Vector3(x + 0.24, BEAM_Y, 0.38), Vector3(0.3, 0.07, 0.02), OCHRE, Basis(Vector3.BACK, -0.6))

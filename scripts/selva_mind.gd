@@ -30,7 +30,14 @@ extends VaelMind
 ##     BOLAS_ROOT). Hard by him, he fights with the spear in hand like any of the dead. Director brings
 ##     him with the second horn; SelvaHunt and Director change the night while he lives.
 
-const HUNT := ["selva_beater", "springbough", "glowcap", "selva_master"] # (VaelMind has KINDS)
+##   Archer of the Hunt: keeps ARCHER_BAND from whoever it hunts, among the trees, and shoots from there.
+##     It draws (DRAW_TELL: its pose, the bow creaking, the glints in its hood flaring, every phone), aiming
+##     at where they will be DRAW_LEAD after, and looses one arrow at that spot (World.spawn_enemy_arrow,
+##     its own arrow, seen on every phone). A stun in the draw spoils the shot. After each shot it slips
+##     aside, SLIP_TIME, so it is never where it was; without a clear line it moves until it has one.
+##     Come within ARCHER_BAND.x and it backs away; hard by it, it strikes with its bow like any of the dead.
+
+const HUNT := ["selva_beater", "springbough", "glowcap", "selva_master", "selva_archer"] # (VaelMind has KINDS)
 const SPACING := 3.0
 const MARCH := 2.0 # how fast the line comes on, in metres a second
 const TURN := 0.35 # how fast it turns after its quarry, in radians a second
@@ -82,12 +89,19 @@ const HORN_HALF_ANGLE := 0.7
 const HORN_KNOCK := 13.0
 const HORN_POWER := 0.8
 const HORN_EVERY := 10.0
+const ARCHER_BAND := Vector2(10.0, 19.0)
+const ARCHER_REACH := 28.0 # it shoots no further than this
+const DRAW_TELL := 1.0
+const DRAW_LEAD := 0.3 # how far ahead it aims, in seconds of where its mark is running
+const LOOSE_EVERY := 3.4
+const SLIP_TIME := 1.1
 
 var drive: Drive
 var held: Target # the one its noose holds, or null
 var _creaked := false
 var _burst := false # (a Glowcap has let its spores go: its death sends no second cloud)
 var _horn_wait := 4.0 # the Master's horn, ready again in
+var _shift := Vector3.ZERO # an Archer slipping aside after a shot, this way
 
 
 static func handles(id: String) -> bool:
@@ -182,6 +196,8 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 		return _glowcap(z, target, delta)
 	if kind == "selva_master":
 		return _master(z, target, _to, _dist, delta)
+	if kind == "selva_archer":
+		return _archer(z, target, _to, delta)
 	if drive == null or drive.done:
 		if phase == "march":
 			phase = ""
@@ -413,6 +429,74 @@ func _horn(z: Zombie, target: Target) -> void:
 	MistSeal.cast(z, _ground(z, z.position), HORN_REACH, HORN_TELL, z._damage * HORN_POWER, 0.0, MistSeal.Style.HORN, atan2(at.x, at.z))
 
 
+# --- Archer of the Hunt ---------------------------------------------------------------------------
+
+func _archer(z: Zombie, target: Target, to: Vector3, delta: float) -> bool:
+	match phase:
+		"draw":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			# It follows its mark while the bow comes back, then holds still on where it will be.
+			if left > DRAW_TELL * 0.35 and target and not target.dead:
+				aim = target.global_position + target.velocity * DRAW_LEAD
+			_face(z, aim, delta, 10.0)
+			if left <= 0.0:
+				_loose(z)
+			return true
+		"after":
+			left -= delta
+			z.velocity = Vector3.ZERO
+			if left <= 0.0:
+				phase = "shift"
+				left = SLIP_TIME
+				z._current_anim = ""
+			return true
+		"shift":
+			# Slipping aside, round whatever is in the way, before it draws again.
+			left -= delta
+			var way := _back_way(z, _shift)
+			z.velocity = way * z._speed * 0.85
+			z.move_and_slide()
+			if left <= 0.0 or way == Vector3.ZERO:
+				phase = ""
+			return true
+	if target == null or target.dead or z._stun > 0.0:
+		return false
+	var flat := Vector2(to.x, to.z).length()
+	if flat < 2.4:
+		return false # (hard by it: it strikes with its bow, like any of the dead)
+	if cooldown <= 0.0 and flat < ARCHER_REACH and flat > ARCHER_BAND.x * 0.6 and _clear(z, target):
+		_draw(z, target)
+		return true
+	_keep(z, to, flat, ARCHER_BAND, delta, target)
+	return true
+
+
+func _draw(z: Zombie, target: Target) -> void:
+	phase = "draw"
+	left = DRAW_TELL
+	aim = target.global_position + target.velocity * DRAW_LEAD
+	z.mesenlla_warning = true
+	_pose(z, "BowDraw", 1.0)
+	z.world.sfx_at("sarcher_draw", z.position, 0.0)
+
+
+## The arrow goes at the spot it held its aim on, chest high; it flies as far as it reaches and stops on
+## what it meets (Projectile).
+func _loose(z: Zombie) -> void:
+	z.mesenlla_warning = false
+	cooldown = LOOSE_EVERY + randf() * 1.0
+	phase = "after"
+	left = 0.3
+	_pose(z, "BowLoose", 1.0)
+	var from := z.position + Vector3.UP * z.height * 0.78
+	var mark := aim + Vector3.UP * 1.15
+	z.world.spawn_enemy_arrow(from, mark, z._damage, ARCHER_REACH + 4.0, false, "selva_archer")
+	z.world.sfx_at("sarcher_loose", z.position, 2.0)
+	var across := (mark - from).cross(Vector3.UP).normalized()
+	_shift = across * (1.0 if randf() < 0.5 else -1.0)
+
+
 # --- Glowcap ------------------------------------------------------------------------------------
 
 func _glowcap(z: Zombie, target: Target, delta: float) -> bool:
@@ -472,6 +556,14 @@ func interrupt(z: Zombie) -> void:
 			phase = ""
 			z.mesenlla_warning = false
 			z._current_anim = ""
+		return
+	if kind == "selva_archer":
+		# Struck in its draw: the arrow is never loosed, and it must draw again.
+		if phase == "draw":
+			phase = ""
+			z.mesenlla_warning = false
+			z._current_anim = ""
+			cooldown = maxf(cooldown, 1.2)
 		return
 	if kind != "springbough":
 		super(z)

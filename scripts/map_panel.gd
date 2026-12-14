@@ -1,161 +1,357 @@
 class_name MapPanel
 extends Control
-## A moonlit map of the world, drawn once from the land itself. Only your own position and the
-## other players' are shown on it, because what is out there is for you to find.
-
-static var _images := {}
-var _t := 0.0
+## The map of the land you are on, for the map screen and the minimap.
+##
+## The land is painted once (Bake), from the land itself: each map's own ground colours
+## (Terrain.map_colour), lit from the north-west so hills and hollows stand out, with its woods (from
+## where its trees stand), Selvaria's thickets, its water and a pale line along every shore. Over that,
+## drawn fresh and crisp at any size: roads, buildings, landmarks, the night's goals, names and players.
+## Names are placed so that none covers another (_place_label): the most useful first, and a name with no
+## room is left out rather than drawn over another.
+##
+## Full (the map screen) shows all the land. With `follow` (the minimap, Hud) it shows `span` metres
+## round you and keeps your arrow in the middle; north is always up, as on the map screen.
 
 signal selected(at: Vector3)
 var targeting := false
 var selected_spot := Vector3.ZERO
 var target_radius := CommanderKit.BARRAGE_RADIUS
-
 var world: World
+var follow := false
+var span := 90.0 # with follow: metres from one side to the other
+var legend := false # a key to the marks, in a corner (the map screen)
+
+var _t := 0.0
+var _redraw := 0.0
+var _view := Rect2() # the part of the land shown, in metres (x, z)
+var _ppm := 1.0 # pixels a metre
+var _taken: Array[Rect2] = [] # this frame: where marks and names already are
+var _sizes := {} # (text, font size) -> its drawn width
+var _bake: Bake # the painting this panel asked for, waited on as it goes (_exit_tree)
+
+const PALETTE_NIGHT := {"tint": Color(0.62, 0.68, 0.78), "lift": 1.32, "water": Color(0.16, 0.3, 0.44), "deep": Color(0.07, 0.14, 0.26), "foam": Color(0.68, 0.8, 0.84), "road": Color(0.78, 0.68, 0.5), "void": Color(0.06, 0.04, 0.12)}
+## The lands beyond the Mists are drawn in their twilight.
+const PALETTE_TWILIGHT := {"tint": Color(0.72, 0.6, 0.82), "lift": 1.3, "water": Color(0.32, 0.42, 0.66), "deep": Color(0.16, 0.2, 0.4), "foam": Color(0.8, 0.76, 0.92), "road": Color(0.9, 0.66, 0.44), "void": Color(0.06, 0.04, 0.12)}
+const LIGHT := Vector3(-0.55, 0.8, -0.55) # from the north-west and above, as maps are lit
+const TREE_CROWN := 3.2 # metres: how far round each tree its crown darkens the map
+const PAPER := Color(0.06, 0.07, 0.09)
+const INK := Color(0.9, 0.87, 0.78) # names
+const REGION_INK := Color(0.82, 0.88, 0.72, 0.62) # the names of the parts of the land
+const LODGE := Color(0.78, 0.66, 0.5)
+const MINI_FPS := 30.0
+const MINI_CORNER := 14 # the minimap is drawn again this often
+
+static var _bakes := {}
+
+
+## The painted land of one map, worked out on a worker thread (_paint) so that it never stalls a frame.
+class Bake extends RefCounted:
+	var terrain: Terrain # (held only while it is painted)
+	var task := -1
+	var side := 256
+	var mpp := 1.0 # metres a pixel
+	var half := 0.0
+	var img: Image
+	var tex: ImageTexture
+	var row := 0
+	var done := false # (painted; its picture is made from the main thread, ready_now)
+	var lowest := 0.0
+	var span := 1.0
+	var contour := 2.0
+	var palette: Dictionary
+	var canopy := PackedFloat32Array() # 0 to 1 a pixel: how much tree crown covers it
+	var cover := PackedFloat32Array() # Selvaria: how deep in a thicket
+	var wet := PackedByteArray() # 1 water, 2 nothing (the Mists' void), 0 land
+
+
+static func bake_of(w: World) -> Bake:
+	var key := "%s %d %d %d" % [w.map_id, w.mode, int(w.terrain.half_extent), w.tree_spots.size()]
+	if _bakes.has(key):
+		return _bakes[key]
+	var b := Bake.new()
+	_bakes[key] = b
+	var t := w.terrain
+	b.half = float(t.half_extent)
+	b.side = clampi(int(b.half * 2.0 / 1.1), 192, 320)
+	b.mpp = b.half * 2.0 / b.side
+	b.palette = PALETTE_TWILIGHT if w.map_id in SpawnRules.MESENLLA else PALETTE_NIGHT
+	b.img = Image.create(b.side, b.side, false, Image.FORMAT_RGBA8)
+	# How high the land runs (above any sea), for its relief and its contour lines.
+	var lo := INF
+	var hi := -INF
+	var sea := 0.0 if t.has_islands() else Terrain.ISLE_SEA_Y if not t.isle.is_empty() else -INF
+	for k in range(0, t.visual.size(), 7):
+		var h := t.visual[k]
+		if h > sea:
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+	b.lowest = lo if lo < INF else 0.0
+	b.span = maxf(1.0, hi - b.lowest)
+	for step: float in [1.0, 2.0, 4.0, 5.0, 10.0, 20.0]:
+		b.contour = step
+		if b.span / step <= 14.0:
+			break
+	b.canopy.resize(b.side * b.side)
+	b.cover.resize(b.side * b.side)
+	b.wet.resize(b.side * b.side)
+	for at: Vector3 in w.tree_spots:
+		_splat(b, b.canopy, at.x, at.z, TREE_CROWN)
+	for th: Vector3 in w.thickets:
+		_splat(b, b.cover, th.x, th.y, th.z)
+	b.terrain = t
+	b.task = WorkerThreadPool.add_task(_paint.bind(b), false, "map")
+	return b
+
+
+## On the worker thread: the whole land. (The land does not change once built, and the bake holds it.)
+static func _paint(b: Bake) -> void:
+	step(b, b.terrain)
+
+
+## Whether the land is painted, its picture made the first time it is found so (on the main thread).
+static func ready_now(b: Bake, wait := false) -> bool:
+	if b.tex:
+		return true
+	if b.task < 0 or not (wait or WorkerThreadPool.is_task_completed(b.task)):
+		return false
+	WorkerThreadPool.wait_for_task_completion(b.task)
+	b.task = -1
+	b.terrain = null
+	b.tex = ImageTexture.create_from_image(b.img)
+	return true
+
+
+## A soft round mark into a layer: full in the middle, fading at the edge.
+static func _splat(b: Bake, layer: PackedFloat32Array, x: float, z: float, radius: float) -> void:
+	var cx := (x + b.half) / b.mpp
+	var cz := (z + b.half) / b.mpp
+	var r := maxf(radius / b.mpp, 1.0)
+	for py in range(maxi(0, int(cz - r)), mini(b.side, int(cz + r) + 1)):
+		for px in range(maxi(0, int(cx - r)), mini(b.side, int(cx + r) + 1)):
+			var d := Vector2(px + 0.5 - cx, py + 0.5 - cz).length() / r
+			if d < 1.0:
+				var k := py * b.side + px
+				layer[k] = maxf(layer[k], clampf((1.0 - d) * 2.2, 0.0, 1.0))
+
+
+## Paints the land, row by row.
+static func step(b: Bake, t: Terrain) -> void:
+	var pal := b.palette
+	var light := LIGHT.normalized()
+	while b.row < b.side:
+		var py := b.row
+		var wz := (py + 0.5) * b.mpp - b.half
+		for px in b.side:
+			var wx := (px + 0.5) * b.mpp - b.half
+			var k := py * b.side + px
+			var h := t.ground_height(wx, wz)
+			var hx := t.ground_height(wx + b.mpp, wz)
+			var hz := t.ground_height(wx, wz + b.mpp)
+			var col := Color(0, 0, 0, 0) # (clear until something colours it)
+			if t.has_islands() and h < 0.0:
+				b.wet[k] = 2
+				b.img.set_pixel(px, py, pal["void"])
+				continue
+			var water := false
+			var depth := 0.0
+			var top := t.water_top(wx, wz)
+			if top > h + 0.05:
+				water = true
+				depth = top - h
+			elif not t.river.is_empty() and h < Terrain.WATER_Y and t.by_river(wx, wz):
+				water = true
+				depth = Terrain.WATER_Y - h
+			elif not t.coast.is_empty() and h < MistTide.HIGH_Y:
+				if t.open_sea(wx, wz):
+					water = true
+					depth = MistTide.HIGH_Y - h
+				else:
+					# The flats the Mist Tide covers and uncovers, in sand.
+					col = Color(0.48, 0.46, 0.38).lerp(Color(0.3, 0.36, 0.35), clampf((MistTide.HIGH_Y - h) / 2.0, 0.0, 1.0))
+			elif not t.isle.is_empty() and h < Terrain.ISLE_SEA_Y:
+				water = true
+				depth = Terrain.ISLE_SEA_Y - h
+			if water:
+				b.wet[k] = 1
+				col = (pal["water"] as Color).lerp(pal["deep"], clampf(depth / 4.0, 0.0, 1.0))
+				b.img.set_pixel(px, py, col)
+				continue
+			var gx := (hx - h) / b.mpp
+			var gz := (hz - h) / b.mpp
+			if col == Color(0, 0, 0, 0):
+				col = t.map_colour(wx, wz, h, Vector2(gx, gz).length())
+				if not t.isle.is_empty() and h < Terrain.ISLE_SEA_Y + 0.9:
+					col = Color(0.5, 0.45, 0.33) # the beach
+			# Moonlit, so brighter than the ground looks at night, and a little cooler; higher ground paler.
+			col = Color(col.r * pal["lift"], col.g * pal["lift"], col.b * pal["lift"]).lerp(pal["tint"], 0.1)
+			col = col.lightened(clampf((h - b.lowest) / b.span, 0.0, 1.0) * 0.12)
+			# The woods: crowns darken and green the ground under them.
+			var crown := b.canopy[k]
+			if crown > 0.0:
+				col = col.lerp(col.darkened(0.42).lerp(Color(0.07, 0.17, 0.09), 0.3), crown * 0.7)
+			var deep := b.cover[k]
+			if deep > 0.0:
+				col = col.lerp(Color(0.04, 0.1, 0.05), deep * 0.55)
+				if deep > 0.35 and (px + py * 2) % 4 == 0:
+					col = col.darkened(0.3)
+			# Relief: lit from the north-west.
+			var n := Vector3(-gx, 1.0, -gz).normalized()
+			col = col * clampf(0.35 + 0.8 * n.dot(light) / light.y, 0.45, 1.4)
+			col.a = 1.0
+			# Contour lines.
+			var level := floorf((h - b.lowest) / b.contour)
+			if level != floorf((hx - b.lowest) / b.contour) or level != floorf((hz - b.lowest) / b.contour):
+				col = col.darkened(0.16)
+			b.img.set_pixel(px, py, col)
+		b.row += 1
+	_shores(b)
+	b.done = true
+
+
+## A pale line of foam along every shore, and the land's edge darkened beside it.
+static func _shores(b: Bake) -> void:
+	var foam: Color = b.palette["foam"]
+	for py in range(1, b.side - 1):
+		for px in range(1, b.side - 1):
+			var k := py * b.side + px
+			var me := b.wet[k]
+			var near_land := false
+			var near_water := false
+			for o: int in [k - 1, k + 1, k - b.side, k + b.side]:
+				near_land = near_land or b.wet[o] == 0
+				near_water = near_water or b.wet[o] == 1
+			if me == 1 and near_land:
+				b.img.set_pixel(px, py, b.img.get_pixel(px, py).lerp(foam, 0.6))
+			elif me == 0 and near_water:
+				b.img.set_pixel(px, py, b.img.get_pixel(px, py).darkened(0.25))
+
+
+## The painted land, finished now if it is not yet (the map screen cannot wait for it).
+static func texture_of(w: World) -> ImageTexture:
+	var b := bake_of(w)
+	ready_now(b, true)
+	return b.tex
 
 
 func _ready() -> void:
-	set_process(true)
 	clip_contents = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if follow:
+		var cut := ShaderMaterial.new()
+		cut.shader = preload("res://assets/shaders/minimap.gdshader")
+		cut.set_shader_parameter("radius", float(MINI_CORNER))
+		material = cut
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process(true)
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	queue_redraw()
+	if world == null or not is_instance_valid(world):
+		return
+	_bake = bake_of(world)
+	if not ready_now(_bake):
+		return
+	_redraw -= delta
+	if not follow or _redraw <= 0.0:
+		_redraw = 1.0 / MINI_FPS
+		queue_redraw()
 
 
-## How each land is drawn: low and high ground, contour lines, water and roads. The lands beyond the
-## Mists are drawn in their twilight.
-const PALETTES := {
-	"default": {"low": Color(0.11, 0.17, 0.17), "high": Color(0.22, 0.28, 0.26), "water": Color(0.2, 0.36, 0.5), "road": Color(0.6, 0.52, 0.38), "void": Color(0.06, 0.04, 0.12)},
-	"twilight": {"low": Color(0.15, 0.13, 0.22), "high": Color(0.46, 0.36, 0.48), "water": Color(0.32, 0.42, 0.66), "road": Color(0.86, 0.62, 0.4), "void": Color(0.06, 0.04, 0.12)},
-}
-const SIDE := 240
-
-
-static func _bake(w: World) -> ImageTexture:
-	var key := "%s %d %s" % [w.map_id, w.mode, w.terrain.half_extent]
-	if _images.has(key):
-		return _images[key]
-	var img := Image.create(SIDE, SIDE, false, Image.FORMAT_RGBA8)
-	var t := w.terrain
-	var half := float(t.half_extent)
-	var twilight := w.map_id in SpawnRules.MESENLLA
-	var pal: Dictionary = PALETTES["twilight" if twilight else "default"]
-	# The Village and the Fort are low; the mountains beyond the Mists are drawn over their own range.
-	var lowest := -1.0
-	var span := 11.0 if not t.has_islands() else 48.0
-	if twilight:
-		lowest = INF
-		var highest := -INF
-		for y in range(0, SIDE, 4):
-			for x in range(0, SIDE, 4):
-				var hh := t.ground_height((x + 0.5) / SIDE * half * 2.0 - half, (y + 0.5) / SIDE * half * 2.0 - half)
-				lowest = minf(lowest, hh)
-				highest = maxf(highest, hh)
-		span = maxf(1.0, highest - lowest)
-	var contour := 4.0 if twilight else 2.0
-	for y in SIDE:
-		for x in SIDE:
-			var wx := (x + 0.5) / SIDE * half * 2.0 - half
-			var wz := (y + 0.5) / SIDE * half * 2.0 - half
-			var h := t.ground_height(wx, wz)
-			var col: Color = (pal["low"] as Color).lerp(pal["high"], clampf((h - lowest) / span, 0.0, 1.0))
-			if fmod(h + 40.0, contour) < 0.14 * contour * 0.5:
-				col = col.lightened(0.09)
-			if t.has_islands() and h < 0.0:
-				col = pal["void"]
-			elif h < Terrain.WATER_Y and _by_river(t, wx, wz):
-				col = pal["water"]
-			elif not t.coast.is_empty() and h < MistTide.HIGH_Y:
-				# The coast: the open sea, and the flats the Mist Tide covers and uncovers, in sand.
-				col = pal["water"] if t.open_sea(wx, wz) else Color(0.42, 0.4, 0.33).lerp(Color(0.26, 0.31, 0.3), clampf((MistTide.HIGH_Y - h) / 2.0, 0.0, 1.0))
-			elif not t.isle.is_empty() and h < Terrain.ISLE_SEA_Y:
-				# The sea round the island, darker as it deepens; the beach in sand.
-				col = (pal["water"] as Color).darkened(clampf((Terrain.ISLE_SEA_Y - h) / 8.0, 0.0, 0.5))
-			elif not t.isle.is_empty() and h < Terrain.ISLE_SEA_Y + 0.9:
-				col = Color(0.62, 0.56, 0.42)
-			elif t.slope(wx, wz) > Terrain.STEEP or not t.is_walkable(wx, wz):
-				col = col.darkened(0.3)
-			img.set_pixel(x, y, col)
-	for road: Array in w.map_roads:
-		for i in road.size() - 1:
-			var a: Vector2 = road[i]
-			var b: Vector2 = road[i + 1]
-			var steps := int(a.distance_to(b))
-			for s in steps + 1:
-				var p := a.lerp(b, float(s) / maxf(steps, 1.0))
-				var px := int((p.x + half) / (half * 2.0) * SIDE)
-				var py := int((p.y + half) / (half * 2.0) * SIDE)
-				if px >= 0 and py >= 0 and px < SIDE and py < SIDE:
-					img.set_pixel(px, py, pal["road"])
-	for r in w.indoors:
-		var p0 := Vector2i(int((r.position.x + half) / (half * 2.0) * SIDE), int((r.position.y + half) / (half * 2.0) * SIDE))
-		var size := Vector2i(maxi(2, int(r.size.x / (half * 2.0) * SIDE)), maxi(2, int(r.size.y / (half * 2.0) * SIDE)))
-		img.fill_rect(Rect2i(p0, size), UiTheme.BONE.darkened(0.15))
-	if w.fort and w.fort.region.is_empty():
-		var wall := UiTheme.ASH
-		var a := int((half - Fort.HALF) / (half * 2.0) * SIDE)
-		var b := SIDE - a
-		img.fill_rect(Rect2i(a, a, b - a, 3), wall)
-		img.fill_rect(Rect2i(a, b - 3, b - a, 3), wall)
-		img.fill_rect(Rect2i(a, a, 3, b - a), wall)
-		img.fill_rect(Rect2i(b - 3, a, 3, b - a), wall)
-	elif w.fort:
-		# A stronghold of its own shape: its outline, drawn a pixel at a time along each wall.
-		var outline := w.fort.region
-		for i in outline.size():
-			_line(img, half, outline[i], outline[(i + 1) % outline.size()], UiTheme.ASH, 1)
-	for f: Dictionary in w.map_features:
-		if f["kind"] == "spine":
-			var along: Vector2 = f["dir"] * float(f["size"]) * 0.5
-			_line(img, half, f["at"] - along, f["at"] + along, Color(0.09, 0.08, 0.12), 1)
-	_images[key] = ImageTexture.create_from_image(img)
-	return _images[key]
-
-
-## Water is only drawn where the river's water lies: low ground elsewhere is just a hollow.
-static func _by_river(t: Terrain, x: float, z: float) -> bool:
-	return t.by_river(x, z)
-
-
-## A line of square dots on the baked map, thick pixels to each side.
-static func _line(img: Image, half: float, from: Vector2, to: Vector2, col: Color, thick: int) -> void:
-	var steps := maxi(1, int(from.distance_to(to)))
-	for k in steps + 1:
-		var p := from.lerp(to, float(k) / steps)
-		var px := int((p.x + half) / (half * 2.0) * SIDE)
-		var py := int((p.y + half) / (half * 2.0) * SIDE)
-		img.fill_rect(Rect2i(px - thick, py - thick, thick * 2 + 1, thick * 2 + 1).intersection(Rect2i(0, 0, SIDE, SIDE)), col)
+## A painting still under way is waited for as the panel goes (leaving a match, quitting): a worker
+## thread must not be left painting a land that is being freed.
+func _exit_tree() -> void:
+	if _bake and _bake.task >= 0:
+		ready_now(_bake, true)
 
 
 func _to_map(x: float, z: float) -> Vector2:
-	return Vector2((x + world.terrain.half_extent) / (world.terrain.half_extent * 2.0), (z + world.terrain.half_extent) / (world.terrain.half_extent * 2.0)) * size
+	return (Vector2(x, z) - _view.position) * _ppm
+
+
+func _from_map(at: Vector2) -> Vector3:
+	var p := at / _ppm + _view.position
+	return Vector3(p.x, 0.0, p.y)
+
+
+func _place_view() -> void:
+	var half := float(world.terrain.half_extent)
+	if follow and world.player:
+		var me := world.player.global_position
+		_view = Rect2(Vector2(me.x, me.z) - Vector2.ONE * span * 0.5, Vector2.ONE * span)
+	else:
+		_view = Rect2(-half, -half, half * 2.0, half * 2.0)
+	_ppm = size.x / _view.size.x
 
 
 func _draw() -> void:
-	if world == null or not is_instance_valid(world):
+	if world == null or not is_instance_valid(world) or size.x < 8.0:
 		return
-	draw_texture_rect(_bake(world), Rect2(Vector2.ZERO, size), false)
-	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.STEEL, false, 2.0)
-	if targeting:
-		var point := _to_map(selected_spot.x, selected_spot.z)
-		var radius := target_radius / (world.terrain.half_extent * 2.0) * size.x
-		draw_circle(point, radius, Color(1.0, 0.5, 0.15, 0.2))
-		draw_arc(point, radius, 0.0, TAU, 48, UiTheme.EMBER, 3.0, true)
+	var b := bake_of(world)
+	if not ready_now(b, not follow):
+		return
+	_place_view()
+	_taken.clear()
+	if material:
+		(material as ShaderMaterial).set_shader_parameter("box", size)
+	var whole := Rect2(Vector2.ZERO, size)
+	draw_rect(whole, b.palette["deep"] if not world.terrain.isle.is_empty() else PAPER)
+	# The land: the part of the painting under the view.
+	var land := Rect2(-b.half, -b.half, b.half * 2.0, b.half * 2.0).intersection(_view)
+	if land.has_area():
+		var src := Rect2((land.position + Vector2.ONE * b.half) / b.mpp, land.size / b.mpp)
+		draw_texture_rect_region(b.tex, Rect2(_to_map(land.position.x, land.position.y), land.size * _ppm), src)
+	_draw_roads(b)
+	_draw_buildings()
 	_draw_features()
 	_draw_stronghold()
+	if targeting:
+		var point := _to_map(selected_spot.x, selected_spot.z)
+		var radius := target_radius * _ppm
+		draw_circle(point, radius, Color(1.0, 0.5, 0.15, 0.2))
+		draw_arc(point, radius, 0.0, TAU, 48, UiTheme.EMBER, 3.0, true)
+	_draw_storms()
+	_draw_selvaria()
+	_draw_players()
+	_draw_names()
+	if follow:
+		_draw_mini_frame()
+	else:
+		_draw_compass(Vector2(size.x - 30.0, 34.0))
+		draw_rect(whole, UiTheme.STEEL, false, 2.0)
+		if legend:
+			_draw_legend()
+
+
+## Roads and paths: a dark edge, then the pale track, as wide as they are (never thinner than a line).
+func _draw_roads(b: Bake) -> void:
+	var width := clampf(2.6 * _ppm, 1.6, 5.0)
+	var shown := _view.grow(10.0)
+	for road: Array in world.map_roads:
+		var pts := PackedVector2Array()
+		var near := false
+		for p: Vector2 in road:
+			pts.append(_to_map(p.x, p.y))
+			near = near or shown.has_point(p)
+		if pts.size() < 2 or not near and follow:
+			continue
+		draw_polyline(pts, Color(0.05, 0.05, 0.06, 0.55), width + 2.0, true)
+		draw_polyline(pts, b.palette["road"], width, true)
+
+
+## Houses, halls and lodges: their roofs, seen from above.
+func _draw_buildings() -> void:
+	for r: Rect2 in world.indoors:
+		if follow and not _view.grow(4.0).intersects(r):
+			continue
+		var at := _to_map(r.position.x, r.position.y)
+		var box := Rect2(at, (r.size * _ppm).max(Vector2(3, 3)))
+		draw_rect(box, Color(0.62, 0.55, 0.45))
+		draw_rect(box, Color(0.12, 0.1, 0.09), false, 1.0)
+
+
+func _draw_storms() -> void:
 	var font := UiTheme.bold_font()
-	for mark: Dictionary in world.map_marks:
-		if mark["name"] == "boss":
-			continue # where a boss rises is for the director to know, not the players
-		var at: Vector2 = mark["at"]
-		var p := _to_map(at.x, at.y)
-		var text: String = mark["name"]
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		var label_at := Vector2(clampf(p.x - w * 0.5, 4.0, maxf(4.0, size.x - w - 4.0)), clampf(p.y + float(mark.get("label_offset", 0.0)), 20.0, size.y - 4.0))
-		draw_string_outline(font, label_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, 4, Color(UiTheme.NIGHT, 0.8))
-		draw_string(font, label_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, UiTheme.BONE)
 	for storm: MistStorm in world.mist_storms:
 		var rounds: Array[Vector3] = [] # x, z and reach of each round of land the storm covers
 		if storm.zone_radius > 0.0:
@@ -167,14 +363,12 @@ func _draw() -> void:
 			rounds.append(Vector3(MapIslands.ISLANDS[storm.island].x, MapIslands.ISLANDS[storm.island].y, MapIslands.ISLANDS[storm.island].z))
 		for land in rounds:
 			var centre := _to_map(land.x, land.y)
-			var radius := land.z / (world.terrain.half_extent * 2.0) * size.x
+			var radius := land.z * _ppm
 			draw_circle(centre, radius, Color(0.65, 0.3, 0.9, 0.3))
 			draw_arc(centre, radius, 0, TAU, 48, Color(0.85, 0.55, 1), 3)
-			if not storm.finale:
-				var text_width := font.get_string_size("MIST STORM", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-				var label_at := Vector2(clampf(centre.x - text_width * 0.5, 4, maxf(4, size.x - text_width - 4)), clampf(centre.y + 24, 20, size.y - 4))
-				draw_string(font, label_at, "MIST STORM", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.95, 0.7, 1))
-		if storm.finale:
+			if not storm.finale and not follow:
+				_place_label("MIST STORM", centre + Vector2(0, 24), 14, Color(0.95, 0.7, 1), true)
+		if storm.finale and not follow:
 			draw_string(font, Vector2(12, 24), "MIST STORMS: ALL OUTER ISLANDS", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.7, 1))
 	if world.portals:
 		for link: Dictionary in world.portals.links:
@@ -185,26 +379,267 @@ func _draw() -> void:
 				draw_circle(pa, 4.0, Color(0.66, 0.42, 1.0))
 				draw_circle(pb, 4.0, Color(0.66, 0.42, 1.0))
 	if world.fog:
-		var c := _to_map(world.fog.centre.x, world.fog.centre.y)
-		var r := world.fog.radius / (world.terrain.half_extent * 2.0) * size.x
-		draw_arc(c, r, 0.0, TAU, 72, Color(UiTheme.MIST, 0.9), 3.0, true)
+		draw_arc(_to_map(world.fog.centre.x, world.fog.centre.y), world.fog.radius * _ppm, 0.0, TAU, 72, Color(UiTheme.MIST, 0.9), 3.0, true)
+
+
+## Selvaria: the Heart Oak, the Trophy Hall's gate and the five lodges, the lit one burning.
+func _draw_selvaria() -> void:
+	var r := _icon_r()
+	if world.heart_oak_at != Vector3.INF:
+		var p := _to_map(world.heart_oak_at.x, world.heart_oak_at.z)
+		_oak_icon(p, r * 1.25)
+		_reserve(p, r * 1.25)
+	if world.selva_hall:
+		var p := _to_map(world.selva_hall.gate_at.origin.x, world.selva_hall.gate_at.origin.z)
+		_gate_icon(p, r, world.selva_hall.open)
+		_reserve(p, r)
+	var hunt := world.selva_hunt
+	var lit := hunt.lit_lodge() if hunt else {}
+	for s: Dictionary in world.sanctuary_spots:
+		var at: Vector3 = s["at"]
+		var p := _to_map(at.x, at.z)
+		var burning := not lit.is_empty() and int(lit["lodge"]) == int(s["lodge"])
+		if burning:
+			var pulse := 0.5 + 0.5 * sin(_t * 3.0)
+			var glow := SelvaHunt.LODGE_COLOUR if hunt.kindled() else UiTheme.EMBER
+			draw_circle(p, r * (2.0 + pulse * 0.6), Color(glow, 0.16 + 0.1 * pulse))
+			draw_arc(p, r * (2.0 + pulse * 0.6), 0.0, TAU, 32, Color(glow, 0.7), 2.0, true)
+		_lodge_icon(p, r, burning, hunt != null and hunt.kindled())
+		_reserve(p, r)
+		if follow and burning and not _view.has_point(Vector2(at.x, at.z)):
+			_edge_arrow(Vector2(at.x, at.z), SelvaHunt.LODGE_COLOUR if hunt.kindled() else UiTheme.EMBER)
+
+
+func _icon_r() -> float:
+	return 7.0 if follow else clampf(size.x / 70.0, 7.0, 11.0)
+
+
+## A lodge from above: a pitched roof, and a flame on it when its fire is the one to run for.
+func _lodge_icon(p: Vector2, r: float, burning: bool, kindled: bool) -> void:
+	var roof := PackedVector2Array([p + Vector2(-r, r * 0.7), p + Vector2(-r, -r * 0.15), p + Vector2(0, -r), p + Vector2(r, -r * 0.15), p + Vector2(r, r * 0.7)])
+	draw_colored_polygon(roof, LODGE.lightened(0.2) if burning else LODGE.darkened(0.15))
+	draw_polyline(roof + PackedVector2Array([roof[0]]), Color(0.08, 0.06, 0.05), 1.5, true)
+	if burning:
+		var f := p + Vector2(0, r * 0.05)
+		var c := SelvaHunt.LODGE_COLOUR if kindled else UiTheme.EMBER
+		draw_colored_polygon(PackedVector2Array([f + Vector2(0, -r * 0.75), f + Vector2(r * 0.42, r * 0.3), f + Vector2(-r * 0.42, r * 0.3)]), c)
+
+
+## The Heart Oak: a broad round crown.
+func _oak_icon(p: Vector2, r: float) -> void:
+	draw_circle(p, r, Color(0.1, 0.2, 0.1))
+	draw_circle(p + Vector2(-r * 0.12, -r * 0.12), r * 0.78, Color(0.44, 0.7, 0.34))
+	draw_circle(p + Vector2(-r * 0.28, -r * 0.3), r * 0.3, Color(0.7, 0.88, 0.5))
+
+
+## The Trophy Hall's gate: an arch, its leaves shut or open.
+func _gate_icon(p: Vector2, r: float, open: bool) -> void:
+	draw_rect(Rect2(p - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), Color(0.08, 0.07, 0.07))
+	draw_rect(Rect2(p - Vector2(r * 0.8, r * 0.8), Vector2(r * 1.6, r * 1.6)), SelvaHall.STONE.lightened(0.25))
+	var door := Color(0.85, 0.66, 0.28) if open else SelvaHall.OCHRE
+	if open:
+		draw_rect(Rect2(p - Vector2(r * 0.4, r * 0.5), Vector2(r * 0.8, r * 1.3)), Color(0.05, 0.04, 0.04))
+	draw_arc(p + Vector2(0, -r * 0.1), r * 0.42, PI, TAU, 10, door, 2.5, true)
+	draw_line(p + Vector2(-r * 0.42, -r * 0.1), p + Vector2(-r * 0.42, r * 0.8), door, 2.5)
+	draw_line(p + Vector2(r * 0.42, -r * 0.1), p + Vector2(r * 0.42, r * 0.8), door, 2.5)
+
+
+## On the minimap, at its edge, the way to something beyond it.
+func _edge_arrow(to: Vector2, col: Color) -> void:
+	var c := size * 0.5
+	var dir := (_to_map(to.x, to.y) - c).normalized()
+	var tip := c + dir * (minf(size.x, size.y) * 0.5 - 6.0)
+	var side := dir.orthogonal()
+	draw_colored_polygon(PackedVector2Array([tip, tip - dir * 11.0 + side * 6.0, tip - dir * 11.0 - side * 6.0]), col)
+
+
+func _draw_players() -> void:
+	var hunt := world.selva_hunt
 	for t in world.players:
 		if t is Avatar and not t.dead and not Net.is_foe((t as Avatar).peer):
 			var p := _to_map(t.global_position.x, t.global_position.z)
-			draw_circle(p, 6.0, Net.team_colour((t as Avatar).team))
-			draw_arc(p, 6.0, 0.0, TAU, 12, UiTheme.BONE, 1.5)
+			var r := 4.5 if follow else 6.0
+			if hunt and hunt.quarry != 0 and world.peer_of(t) == hunt.quarry:
+				draw_arc(p, r + 4.0 + sin(_t * 5.0), 0.0, TAU, 16, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
+			draw_circle(p, r, Net.team_colour((t as Avatar).team))
+			draw_arc(p, r, 0.0, TAU, 12, UiTheme.BONE, 1.5)
+			_reserve(p, r)
 	var me := world.player
-	if me:
-		var p := _to_map(me.global_position.x, me.global_position.z)
-		var d := Vector2(-sin(me.yaw), -cos(me.yaw))
-		var side := d.orthogonal()
-		draw_colored_polygon(PackedVector2Array([p + d * 12.0, p - d * 6.0 + side * 7.0, p - d * 6.0 - side * 7.0]), UiTheme.EMBER)
+	if me == null:
+		return
+	var p := _to_map(me.global_position.x, me.global_position.z)
+	var d := Vector2(-sin(me.yaw), -cos(me.yaw))
+	var side := d.orthogonal()
+	var k := 0.8 if follow else 1.0
+	if hunt and hunt.quarry != 0 and world.peer_of(me) == hunt.quarry:
+		draw_arc(p, 14.0 * k + sin(_t * 5.0), 0.0, TAU, 20, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
+	var arrow := PackedVector2Array([p + d * 12.0 * k, p - d * 6.0 * k + side * 7.0 * k, p - d * 3.0 * k, p - d * 6.0 * k - side * 7.0 * k])
+	draw_colored_polygon(arrow, UiTheme.EMBER)
+	draw_polyline(arrow + PackedVector2Array([arrow[0]]), Color(0.1, 0.05, 0.02), 1.5, true)
+	_reserve(p, 12.0 * k)
+
+
+## The names: places (a dot and its name) before the parts of the land, each where it covers nothing
+## already drawn; a lodge, the Hall and the Heart Oak are named beside their own marks.
+func _draw_names() -> void:
+	var fs := 12 if follow else clampi(int(size.x / 42.0), 13, 18)
+	var lodges := {}
+	for s: Dictionary in world.sanctuary_spots:
+		lodges[str(s["name"])] = s["at"]
+	var lit := world.selva_hunt.lit_lodge() if world.selva_hunt else {}
+	var lit_name := str(lit.get("name", ""))
+	# The lodge to run for first, so that its name is always shown.
+	if lit_name != "" and lodges.has(lit_name):
+		var at: Vector3 = lodges[lit_name]
+		_place_label(lit_name, _to_map(at.x, at.z), fs, SelvaHunt.LODGE_COLOUR, false, _icon_r() + 3.0)
+	var regions: Array[Dictionary] = []
+	for mark: Dictionary in world.map_marks:
+		var text := str(mark["name"])
+		if text == "boss" or text == lit_name:
+			continue # where a boss rises is for the director to know, not the players
+		if mark.get("region", false):
+			regions.append(mark)
+			continue
+		var at: Vector2 = mark["at"]
+		var own := false
+		if lodges.has(text):
+			at = Vector2((lodges[text] as Vector3).x, (lodges[text] as Vector3).z)
+			own = true
+		elif world.heart_oak_at != Vector3.INF and at.distance_to(Vector2(world.heart_oak_at.x, world.heart_oak_at.z)) < 14.0:
+			at = Vector2(world.heart_oak_at.x, world.heart_oak_at.z)
+			own = true
+		elif world.selva_hall and at.distance_to(Vector2(world.selva_hall.gate_at.origin.x, world.selva_hall.gate_at.origin.z)) < 16.0:
+			at = Vector2(world.selva_hall.gate_at.origin.x, world.selva_hall.gate_at.origin.z)
+			own = true
+		var p := _to_map(at.x, at.y) + Vector2(0, float(mark.get("label_offset", 0.0)))
+		if follow and not Rect2(Vector2.ZERO, size).grow(-4.0).has_point(p):
+			continue
+		if not own:
+			draw_circle(p, 3.0, Color(0.06, 0.05, 0.05))
+			draw_circle(p, 2.0, INK)
+			_reserve(p, 3.0)
+		_place_label(text, p, fs, INK, false, (_icon_r() if own else 3.0) + 3.0)
+	for mark: Dictionary in regions:
+		var at: Vector2 = mark["at"]
+		_place_label(str(mark["name"]).to_upper(), _to_map(at.x, at.y), fs - 2, REGION_INK, true)
+
+
+## A name near a point: under it, over it, to its right or to its left (across it, for a region),
+## wherever it covers nothing already drawn; left out if it fits nowhere.
+func _place_label(text: String, p: Vector2, fs: int, col: Color, across: bool, gap := 3.0) -> void:
+	var font := UiTheme.bold_font()
+	var key := "%s|%d" % [text, fs]
+	if not _sizes.has(key):
+		_sizes[key] = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w: float = _sizes[key]
+	var h := float(fs)
+	var spots: Array[Vector2] # each the top-left of the name
+	if across:
+		spots = [p + Vector2(-w * 0.5, -h * 0.5), p + Vector2(-w * 0.5, -h * 1.6), p + Vector2(-w * 0.5, h * 0.6)]
+	else:
+		spots = [p + Vector2(-w * 0.5, gap), p + Vector2(-w * 0.5, -gap - h), p + Vector2(gap + 2.0, -h * 0.5), p + Vector2(-gap - 2.0 - w, -h * 0.5)]
+	var inside := Rect2(Vector2.ZERO, size).grow(-3.0)
+	for at: Vector2 in spots:
+		var box := Rect2(at, Vector2(w, h)).grow(2.0)
+		if not inside.encloses(box):
+			continue
+		var free := true
+		for r: Rect2 in _taken:
+			if r.intersects(box):
+				free = false
+				break
+		if not free:
+			continue
+		_taken.append(box)
+		var base := at + Vector2(0, h * 0.82)
+		draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 4 if not across else 3, Color(0.03, 0.03, 0.04, 0.85 * col.a))
+		draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
+		return
+
+
+func _reserve(p: Vector2, r: float) -> void:
+	_taken.append(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0))
+
+
+## The minimap's frame, and N at the top.
+func _draw_mini_frame() -> void:
+	var font := UiTheme.bold_font()
+	var frame := StyleBoxFlat.new()
+	frame.draw_center = false
+	frame.set_corner_radius_all(MINI_CORNER)
+	frame.set_border_width_all(2)
+	frame.border_color = Color(UiTheme.BONE, 0.75)
+	draw_style_box(frame, Rect2(Vector2.ZERO, size))
+	var n := Vector2(size.x * 0.5, 2.0)
+	draw_circle(n + Vector2(0, 9), 9.0, Color(0.04, 0.05, 0.07, 0.9))
+	draw_string(font, n + Vector2(-5, 14), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, UiTheme.BONE)
+
+
+func _draw_compass(c: Vector2) -> void:
+	var font := UiTheme.bold_font()
+	draw_circle(c, 18.0, Color(0.04, 0.05, 0.07, 0.75))
+	draw_arc(c, 18.0, 0.0, TAU, 24, Color(UiTheme.BONE, 0.6), 1.5, true)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -15), c + Vector2(5, 0), c + Vector2(-5, 0)]), UiTheme.EMBER)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, 15), c + Vector2(5, 0), c + Vector2(-5, 0)]), Color(UiTheme.BONE, 0.7))
+	draw_string(font, c + Vector2(-5, -21), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, UiTheme.BONE)
+	_taken.append(Rect2(c - Vector2(20, 38), Vector2(40, 58)))
+
+
+## A key to the marks this map has, in the bottom-left corner.
+func _draw_legend() -> void:
+	var font := UiTheme.bold_font()
+	var rows: Array[String] = ["you"]
+	if Net.active():
+		rows.append("ally")
+	if not world.sanctuary_spots.is_empty():
+		rows.append_array(["lodge", "lit"])
+	if world.selva_hall:
+		rows.append("hall")
+	if not world.thickets.is_empty():
+		rows.append("thicket")
+	if world.selva_hunt:
+		rows.append("hunted")
+	const FS := 14
+	const ROW := 22.0
+	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, 150.0, rows.size() * ROW + 6.0)
+	draw_rect(box, Color(0.03, 0.04, 0.05, 0.72))
+	_taken.append(box)
+	var y := box.position.y + ROW * 0.5 + 3.0
+	for row in rows:
+		var p := Vector2(box.position.x + 16.0, y)
+		var text := ""
+		match row:
+			"you":
+				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -8), p + Vector2(6, 6), p + Vector2(0, 3), p + Vector2(-6, 6)]), UiTheme.EMBER)
+				text = "You"
+			"ally":
+				draw_circle(p, 5.0, Net.team_colour(0))
+				text = "Ally"
+			"lodge":
+				_lodge_icon(p, 7.0, false, false)
+				text = "Lodge"
+			"lit":
+				_lodge_icon(p, 7.0, true, false)
+				text = "Lodge to run for"
+			"hall":
+				_gate_icon(p, 7.0, false)
+				text = "Trophy Hall"
+			"thicket":
+				draw_rect(Rect2(p - Vector2(7, 6), Vector2(14, 12)), Color(0.05, 0.13, 0.07))
+				for i in 3:
+					draw_line(p + Vector2(-6 + i * 5, 5), p + Vector2(-3 + i * 5, -5), Color(0.02, 0.05, 0.03), 1.5)
+				text = "Thicket: hide"
+			"hunted":
+				draw_arc(p, 7.0, 0.0, TAU, 16, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
+				text = "Hunted"
+		draw_string(font, p + Vector2(16, 5), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FS, UiTheme.BONE)
+		y += ROW
 
 
 ## Landmarks beyond the land: islands hanging overhead (their shadow and a dashed edge), glowing
 ## rifts, rings of standing stones, portals, waystones, waterfalls, arches of rock, ruins and mines.
 func _draw_features() -> void:
-	var scale := size.x / (world.terrain.half_extent * 2.0)
+	var scale := _ppm
 	var pulse := 0.75 + 0.25 * sin(_t * 2.2)
 	for f: Dictionary in world.map_features:
 		var at: Vector2 = f["at"]
@@ -310,7 +745,7 @@ func _gui_input(event: InputEvent) -> void:
 		at = event.position
 	else:
 		return
-	selected_spot = Vector3((at.x / size.x * 2.0 - 1.0) * world.terrain.half_extent, 0, (at.y / size.y * 2.0 - 1.0) * world.terrain.half_extent)
+	selected_spot = _from_map(at)
 	selected_spot.y = world.ground_at(selected_spot)
 	selected.emit(selected_spot)
 	accept_event()

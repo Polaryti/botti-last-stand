@@ -98,7 +98,7 @@ point_count = 3
 
 [sub_resource type="Curve3D" id="Curve_13"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -26, 12.6, -84, 0, 0, 0, 0, 0, 0, -26, 7, -99),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -26, 12.6, -82, 0, 0, 0, 0, 0, 0, -26, 15.5, -95),
 "tilts": PackedFloat32Array(0, 0)
 }
 point_count = 2
@@ -588,54 +588,54 @@ on_ground = false
 [node name="TrophyHall" type="Node3D" parent="."]
 
 [node name="HallFloor" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 7, -106)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 15.5, -106)
 script = ExtResource("level")
-size = Vector2(22, 16)
-blend = 2.5
+size = Vector2(32, 26)
+blend = 6
 on_ground = false
 
 [node name="HallWall" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.625, 7, -114.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.625, 15.5, -114.5)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.35
-wide = 7
+wide = 7.5
 on_ground = false
 
 [node name="HallWall2" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.875, 7, -114.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.875, 15.5, -114.5)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.35
-wide = 8
+wide = 7.5
 on_ground = false
 
 [node name="HallWall3" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.125, 7, -114.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.125, 15.5, -114.5)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.35
-wide = 8.5
+wide = 7.5
 on_ground = false
 
 [node name="HallWall4" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.375, 7, -114.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.375, 15.5, -114.5)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.35
-wide = 9
+wide = 7.5
 on_ground = false
 
 [node name="HallWall5" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39.5, 7, -111.665)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39.5, 15.5, -111.665)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.27
-wide = 6.5
+wide = 7.5
 on_ground = false
 
 [node name="HallWall6" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39.5, 7, -106)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39.5, 15.5, -106)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.26
@@ -643,7 +643,7 @@ wide = 7.5
 on_ground = false
 
 [node name="HallWall7" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39.5, 7, -100.335)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39.5, 15.5, -100.335)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.27
@@ -651,55 +651,55 @@ wide = 7.5
 on_ground = false
 
 [node name="HallWall8" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.5, 7, -111.665)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.5, 15.5, -111.665)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.27
-wide = 11
+wide = 7.5
 on_ground = false
 
 [node name="HallWall9" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.5, 7, -106)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.5, 15.5, -106)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.26
-wide = 11
+wide = 7.5
 on_ground = false
 
 [node name="HallWall10" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.5, 7, -100.335)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -16.5, 15.5, -100.335)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.27
-wide = 11
+wide = 7.5
 on_ground = false
 
 [node name="HallWall11" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.75, 7, -97.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.75, 15.5, -97.5)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.1
-wide = 9
+wide = 7.5
 on_ground = false
 
 [node name="HallWall12" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.25, 7, -97.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.25, 15.5, -97.5)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 6.1
-wide = 9.5
+wide = 7.5
 on_ground = false
 
 [node name="HallWall13" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 7, -97.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 15.5, -97.5)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 7.6
-wide = 10.5
+wide = 7.5
 on_ground = false
 
 [node name="HallWall14" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 7, -97.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 15.5, -97.5)
 script = ExtResource("selva")
 kind = "hall_wall"
 size = 5.6
@@ -713,7 +713,7 @@ curve = SubResource("Curve_13")
 width = 4
 cut = true
 draw = false
-cut_blend = 2
+cut_blend = 3
 
 [node name="HallOpen" type="Node3D" parent="TrophyHall"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -106)
@@ -728,7 +728,7 @@ kind = "clearing"
 size = 8
 
 [node name="HallGate" type="Node3D" parent="TrophyHall"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 7, -97.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 15.5, -97.5)
 script = ExtResource("selva")
 kind = "trophy_hall"
 
@@ -1356,100 +1356,82 @@ kind = "place"
 text = "The Landing"
 
 [node name="Place2" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
 script = ExtResource("spot")
 kind = "place"
 text = "The Heart Oak"
 
 [node name="Place3" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64, 0, -56)
-script = ExtResource("spot")
-kind = "place"
-text = "The Lake"
-
-[node name="Place4" type="Node3D" parent="Places"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -106)
 script = ExtResource("spot")
 kind = "place"
 text = "Trophy Hall"
 
-[node name="Place5" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -30)
-script = ExtResource("spot")
-kind = "place"
-text = "The Stream"
-
-[node name="Place6" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 0, -6)
-script = ExtResource("spot")
-kind = "place"
-text = "The Falls"
-
-[node name="Place7" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 46)
-script = ExtResource("spot")
-kind = "place"
-text = "Old Oak Wood"
-
-[node name="Place8" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0, -60)
-script = ExtResource("spot")
-kind = "place"
-text = "Beech Height"
-
-[node name="Place9" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, -100)
-script = ExtResource("spot")
-kind = "place"
-text = "Yew Dark"
-
-[node name="Place10" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -108, 0, -10)
-script = ExtResource("spot")
-kind = "place"
-text = "Yew Dark"
-
-[node name="Place11" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, -44)
-script = ExtResource("spot")
-kind = "place"
-text = "Birch Marsh"
-
-[node name="Place12" type="Node3D" parent="Places"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, 92)
-script = ExtResource("spot")
-kind = "place"
-text = "Crag Heath"
-
-[node name="Place13" type="Node3D" parent="Places"]
+[node name="Place4" type="Node3D" parent="Places"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, -46)
 script = ExtResource("spot")
 kind = "place"
 text = "Lakeside Boathouse"
 
-[node name="Place14" type="Node3D" parent="Places"]
+[node name="Place5" type="Node3D" parent="Places"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54, 0, -86)
 script = ExtResource("spot")
 kind = "place"
 text = "Ruined Tower"
 
-[node name="Place15" type="Node3D" parent="Places"]
+[node name="Place6" type="Node3D" parent="Places"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 0, 2)
 script = ExtResource("spot")
 kind = "place"
 text = "Gorge Lodge"
 
-[node name="Place16" type="Node3D" parent="Places"]
+[node name="Place7" type="Node3D" parent="Places"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 56)
 script = ExtResource("spot")
 kind = "place"
 text = "Charcoal Burners' Clearing"
 
-[node name="Place17" type="Node3D" parent="Places"]
+[node name="Place8" type="Node3D" parent="Places"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59, 0, 73)
 script = ExtResource("spot")
 kind = "place"
 text = "Hermit's Cave"
+
+[node name="Region" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, 42)
+script = ExtResource("spot")
+kind = "region"
+text = "Old Oak Wood"
+
+[node name="Region2" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 0, -50)
+script = ExtResource("spot")
+kind = "region"
+text = "Beech Height"
+
+[node name="Region3" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58, 0, -112)
+script = ExtResource("spot")
+kind = "region"
+text = "Yew Dark"
+
+[node name="Region4" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -86, 0, -34)
+script = ExtResource("spot")
+kind = "region"
+text = "Birch Marsh"
+
+[node name="Region5" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88, 0, 56)
+script = ExtResource("spot")
+kind = "region"
+text = "Crag Heath"
+
+[node name="Region6" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 104, 0, -24)
+script = ExtResource("spot")
+kind = "region"
+text = "The Gorge"
 
 [node name="Flora" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)

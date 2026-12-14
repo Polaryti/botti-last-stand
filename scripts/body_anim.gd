@@ -14,7 +14,8 @@ const BUGLE_BACK := {"r": [Vector3(-0.75, -0.35, -0.55), Vector3(-0.6, -0.45, -0
 const BUGLE_CALL := {"r": [Vector3(-0.85, -0.15, -0.5), Vector3(-0.75, -0.2, -0.65)], "l": [Vector3(0.85, -0.15, -0.5), Vector3(0.75, -0.2, -0.65)], "chest": Vector3(-0.9, 0.0, 0.0), "drop": 0.14}
 
 ## name -> [length, [time, pose], ...]. A pose has "r" and "l" for the arms (upper, fore), "leg_r",
-## "chest" (pitch, yaw, roll), "wrist" (the right hand's turn) and "drop" (how far the hips sink).
+## "chest" (pitch, yaw, roll), "wrist" (the right hand's turn), "wrist_l" (the left's, for a pose that
+## sets it: only those animations hold the left wrist) and "drop" (how far the hips sink).
 const POSES := {
 	"Thrust": [0.62,
 		[0.0, {}],
@@ -106,6 +107,17 @@ const POSES := {
 		[0.3, BUGLE_BACK],
 		[0.95, BUGLE_CALL],
 		[1.1, BUGLE_CALL]],
+	# An Archer of the Hunt drawing its longbow, held drawn at the end (the tell), then loosing.
+	"BowDraw": [1.0,
+		[0.0, {}],
+		[0.3, BOW_RAISED],
+		[0.8, BOW_DRAWN],
+		[1.0, BOW_DRAWN]],
+	"BowLoose": [0.5,
+		[0.0, BOW_DRAWN],
+		[0.07, BOW_LOOSED],
+		[0.25, BOW_LOOSED],
+		[0.5, {}]],
 	# Both arms raised high, calling something up out of the ground.
 	"Raise": [1.2,
 		[0.0, {}],
@@ -153,6 +165,12 @@ const CROSS_KICK := {"r": [Vector3(-0.2, -0.22, 0.95), Vector3(-0.04, -0.12, 0.9
 const CROSSBOW_KICK := 0.07
 const HORN_UP := {"l": [Vector3(0.35, -0.1, 0.92), Vector3(-0.5, 0.8, 0.3)], "r": [Vector3(-0.7, -0.45, 0.4), Vector3(-0.6, -0.5, 0.6)], "chest": Vector3(-0.1, 0.0, 0.0)}
 const HORN_BLOWN := {"l": [Vector3(0.35, -0.05, 0.93), Vector3(-0.5, 0.82, 0.28)], "r": [Vector3(-0.8, -0.35, 0.35), Vector3(-0.7, -0.4, 0.55)], "chest": Vector3(-0.28, 0.0, 0.0)}
+## An Archer of the Hunt (SelvaGear "selva_archer"): the bow in the left hand raised and held out at
+## the mark, the right hand at the string; drawn back to the jaw; loosed, the right hand flying back.
+const BOW_ROLL := Vector3(0.0, -0.75, 0.0) # the bow hand turned so the bow stands upright
+const BOW_RAISED := {"l": [Vector3(0.3, 0.05, 0.95), Vector3(0.05, 0.08, 1.0)], "r": [Vector3(-0.55, -0.1, 0.8), Vector3(0.45, 0.1, 0.9)], "wrist_l": BOW_ROLL, "chest": Vector3(0.0, 0.35, 0.0)}
+const BOW_DRAWN := {"l": [Vector3(0.2, 0.08, 1.0), Vector3(0.0, 0.08, 1.0)], "r": [Vector3(-0.92, 0.25, 0.1), Vector3(0.85, 0.15, 0.25)], "wrist_l": BOW_ROLL, "chest": Vector3(-0.05, 0.6, 0.0), "drop": 0.04}
+const BOW_LOOSED := {"l": [Vector3(0.2, 0.1, 1.0), Vector3(0.0, 0.12, 1.0)], "r": [Vector3(-0.9, 0.3, -0.25), Vector3(-0.2, 0.25, -0.9)], "wrist_l": BOW_ROLL, "chest": Vector3(-0.08, 0.62, 0.0), "drop": 0.04}
 const HANG_A := {"r": [Vector3(-0.3, 0.92, 0.2), Vector3(-0.15, 0.95, 0.25)], "l": [Vector3(0.3, 0.92, 0.15), Vector3(0.2, 0.96, 0.1)],
 	"leg_r": [Vector3(-0.05, -1.0, 0.0), Vector3(0.0, -1.0, 0.0)], "leg_l": [Vector3(0.25, -0.55, 0.8), Vector3(0.15, -0.95, -0.25)], "chest": Vector3(0.12, 0.0, 0.0)}
 const HANG_B := {"r": [Vector3(-0.4, 0.85, 0.3), Vector3(-0.3, 0.9, 0.3)], "l": [Vector3(0.25, 0.95, 0.2), Vector3(0.1, 0.97, 0.2)],
@@ -177,7 +195,11 @@ static func _build(data: Array, skeleton: Skeleton3D) -> Animation:
 	var anim := Animation.new()
 	anim.length = data[0]
 	var tracks := {}
-	for bone: String in ["hips", "spine", "chest", "upperarm.r", "lowerarm.r", "wrist.r", "upperarm.l", "lowerarm.l", "upperleg.r", "lowerleg.r", "upperleg.l", "lowerleg.l"]:
+	var bones: Array[String] = ["hips", "spine", "chest", "upperarm.r", "lowerarm.r", "wrist.r", "upperarm.l", "lowerarm.l", "upperleg.r", "lowerleg.r", "upperleg.l", "lowerleg.l"]
+	var left_wrist := data.slice(1).any(func(key: Array) -> bool: return (key[1] as Dictionary).has("wrist_l"))
+	if left_wrist and skeleton.find_bone("wrist.l") >= 0:
+		bones.append("wrist.l")
+	for bone: String in bones:
 		var track := anim.add_track(Animation.TYPE_ROTATION_3D)
 		anim.track_set_path(track, RIG + bone)
 		tracks[bone] = track
@@ -188,6 +210,8 @@ static func _build(data: Array, skeleton: Skeleton3D) -> Animation:
 		var when: float = data[i][0]
 		var pose: Dictionary = data[i][1]
 		var turns := _solve(pose, skeleton)
+		if tracks.has("wrist.l") and not turns.has("wrist.l"):
+			turns["wrist.l"] = skeleton.get_bone_rest(skeleton.find_bone("wrist.l")).basis.get_rotation_quaternion()
 		for bone: String in turns:
 			anim.rotation_track_insert_key(tracks[bone], when, turns[bone])
 		anim.position_track_insert_key(hips_at, when, hips_rest - Vector3.UP * float(pose.get("drop", 0.0)))
@@ -213,6 +237,8 @@ static func _solve(pose: Dictionary, skeleton: Skeleton3D) -> Dictionary:
 	var rest_wrist := skeleton.get_bone_rest(skeleton.find_bone("wrist.r")).basis
 	var wrist_e: Vector3 = pose.get("wrist", Vector3.ZERO)
 	out["wrist.r"] = (rest_wrist * Basis.from_euler(wrist_e)).get_rotation_quaternion()
+	if pose.has("wrist_l") and skeleton.find_bone("wrist.l") >= 0:
+		out["wrist.l"] = (skeleton.get_bone_rest(skeleton.find_bone("wrist.l")).basis * Basis.from_euler(pose["wrist_l"])).get_rotation_quaternion()
 	return out
 
 

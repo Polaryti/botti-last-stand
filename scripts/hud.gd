@@ -7,6 +7,7 @@ signal pause_requested
 signal tree_requested
 signal sandbox_requested
 signal command_map_requested
+signal map_requested
 
 const UNLINKED := Color(1.0, 0.5, 0.34) # the beacon button, when a beacon planted now would link to nothing
 const JOY_R := 88.0
@@ -48,6 +49,8 @@ var _fill := UiTheme.flat(Color.WHITE, Color.TRANSPARENT, 5, 0.0)
 var _capsule := UiTheme.flat(Color(UiTheme.NIGHT, 0.6), Color.TRANSPARENT, 10, 0.0)
 var _capsule_soft := UiTheme.flat(BACKING, Color.TRANSPARENT, 15, 0.0)
 var _was_dead := false
+var minimap: MapPanel # the land round you, top right; a tap (or M) opens the whole map
+const MINI_SIDE := 168.0
 var _drop_held := 0.0 # how long the drop button has been held, or -1 once it has dropped
 
 
@@ -62,6 +65,10 @@ func _ready() -> void:
 	_crosshair = load("res://assets/sprites/crosshair.png")
 	_glass = load("res://assets/ui/glass.png")
 	_ring = load("res://assets/ui/ring.png")
+	minimap = MapPanel.new()
+	minimap.name = "Minimap"
+	minimap.follow = true
+	add_child(minimap)
 	resized.connect(_layout)
 	_layout()
 
@@ -98,6 +105,11 @@ func _layout() -> void:
 		# A path's own ability beside the class's (the Bandit's Steal, Nightfall or Dagger Fan).
 		"path_art": {"pos": Vector2(right - 470, bottom - 190), "r": 52.0},
 	}
+	# Under the menu buttons and the skill tree's label, clear of the jump and zoom buttons below it.
+	const MINI_TOP := 132.0
+	var side := minf(MINI_SIDE, (bottom - 328.0) - MINI_TOP - 8.0)
+	minimap.position = Vector2(right + 4.0 - side, MINI_TOP)
+	minimap.size = Vector2(side, side)
 
 
 func _button_visible(id: String) -> bool:
@@ -135,6 +147,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if player == null or get_tree().paused or menu_open or not visible:
 		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_M:
+		map_requested.emit()
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed and player.world.last_light and not player.world.last_light.offer.is_empty():
 		var k := (event as InputEventKey).keycode - KEY_1
 		if k >= 0 and k < player.world.last_light.offer.size():
@@ -158,6 +173,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch_down(index: int, at: Vector2) -> void:
+	if minimap.visible and Rect2(minimap.position, minimap.size).has_point(at):
+		_fingers[index] = "map"
+		map_requested.emit()
+		return
 	for i in _boon_cards.size():
 		if _boon_cards[i].has_point(at) and player.world.last_light and i < player.world.last_light.offer.size():
 			player.world.last_light.choose(player.world.last_light.offer[i])
@@ -254,6 +273,9 @@ func _process(delta: float) -> void:
 	if player and player.dead != _was_dead:
 		_was_dead = player.dead
 		release_all()
+	if minimap:
+		minimap.world = player.world if player else null
+		minimap.visible = player != null and not player.dead and minimap.size.x > 60.0
 	if player and _fingers.values().has("drop") and _drop_held >= 0.0:
 		_drop_held += delta
 		if _drop_held >= DROP_HOLD:

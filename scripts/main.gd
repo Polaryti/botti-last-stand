@@ -1888,6 +1888,7 @@ func start_game(mode: int) -> void:
 	_fill(hud)
 	hud.pause_requested.connect(show_pause)
 	hud.tree_requested.connect(toggle_tree)
+	hud.map_requested.connect(open_map)
 	hud.sandbox_requested.connect(show_sandbox_menu)
 	# Nothing moves until the shaders are ready and the screen is showing the game.
 	world.process_mode = Node.PROCESS_MODE_DISABLED
@@ -2104,7 +2105,24 @@ func show_map() -> void:
 	_back = func() -> void:
 		root.queue_free()
 		_back = _resume
-	_square_map(root.get_meta("box")).world = world
+	var map := _square_map(root.get_meta("box"))
+	map.legend = true
+	map.world = world
+
+
+## The whole map, from the minimap (or M): as from the pause menu, and closing it goes straight back
+## to the game.
+func open_map() -> void:
+	if world == null or hud == null or hud.menu_open or tree_panel:
+		return
+	show_pause()
+	if _pause_root == null:
+		return
+	show_map()
+	var close := _back
+	_back = func() -> void:
+		close.call()
+		_resume()
 
 
 ## A map as big as the screen allows under its bar, and square.

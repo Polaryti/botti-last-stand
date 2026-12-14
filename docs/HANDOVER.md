@@ -1,8 +1,10 @@
 # Handover
 
-**Updated:** 14 Dec 2026 (Selvaria rebuilt as one push, DEC-027; LL-048 to LL-052).
+**Updated:** 14 Dec 2026 (Mario's second Selvaria note and the minimap, DEC-028; LL-053 to LL-055).
 
 ## Last completed work
+
+- Mario's second note on Selvaria (DEC-028, 14 Dec, "be ambitious"): the Thrall's scream is gone (`thrall_bugle` remade low); no ? or ! marks anywhere (`SelvaStealth` is rules only); seven pegs and about one trophy in three Thralls (`SelvaHall.PEGS`, `TROPHY_SHARE`, `trophy_tally`); the Trophy Hall on a terrace with a ramp up (`tools/make_selvaria_map.py` `HALL_FLOOR_Y` 15.5); the Archer of the Hunt, Selvaria's ranged enemy (`selva_archer`: `SelvaGear.archer`, `SelvaMind._archer`, poses "BowDraw"/"BowLoose", `sarcher_*`, `Net.PROTOCOL` 92); the map redrawn from the land for every map, names never overlapping (`MapPanel`, `MapSpot` "region"); a minimap on the HUD that opens the whole map on a tap or M (`Hud.minimap`, `Main.open_map`); the title screen over Selvaria (`World.MENU_TOUR_SELVARIA`). Details: `docs/SELVARIA.md` "Mario's second note".
 
 - Nearby pickups, pickup notices and Codex entries share exact effects and the combat palette. This includes Honey and Royal Jelly, arrow potions, familiars and the actual Mysterious Flask result.
 - Ranger, Bandit and Plague Doctor each add two bundles to the opening arrow stock and restock target. Weapon permissions determine who can take arrow ammo and arrow potions. The Thief Imp checks usefulness before fetch and on arrival.
@@ -39,7 +41,7 @@
 
 On phones, check the nearest pickup text in the field and the notice after collection. Honey should show 25 healing and 30% faster movement for 6 s. The Flask notice should name the actual buff or poison. In LAN co-op, have a Bo Master walk over an arrow potion, then a Gunner take it and fire at a row of undead. Check the fourth-shot indicator, piercing and potion effects. With a full-health melee player, verify the Thief Imp passes over Bread and unusable ammo or potion to bring Speed.
 
-Next: Mario plays the rebuilt Selvaria on the Dev app (the hounds and owls of 8 Dec are in it too). Above all: is the night too dark on his phone, and does the frame rate hold under the denser forest; then whether hiding, the Ambush and kindling make the night better. Numbers untuned for a player who hides (`docs/SELVARIA.md` "The rebuild, built"). Then his phone checks under Warnings. Selvaria's build order is complete; what follows is Mario's call (release, more tuning, or the next island).
+Next: Mario plays the rebuilt Selvaria on the Dev app, with the 14 Dec changes: the minimap on every map (is it the right size and place on his phone, and does a tap open the map), the map screen, the Archer of the Hunt (can he see its draw coming and dodge), seven trophies (too many or too few), the Hall on its terrace, the title screen. Then, as before, the Dev app (the hounds and owls of 8 Dec are in it too). Above all: is the night too dark on his phone, and does the frame rate hold under the denser forest; then whether hiding, the Ambush and kindling make the night better. Numbers untuned for a player who hides (`docs/SELVARIA.md` "The rebuild, built"). Then his phone checks under Warnings. Selvaria's build order is complete; what follows is Mario's call (release, more tuning, or the next island).
 
 Selvaria is now offered on dev builds, so Mario can play it on the Dev app once CI builds it.
 
@@ -50,7 +52,9 @@ Selvaria is now offered on dev builds, so Mario can play it on the Dev app once 
 ## Warnings
 
 - Bots now take ring attacks on every map (LL-042) and step out of them; before, they were immune. Bots may fall more often in god fights (Mists, Mesenlla, Port Vael, Fontanova, Thalys): Mario to judge on phones whether that feels right or bots need more care.
-- The rebuild (DEC-027) is judged only in software renders and tests. On a phone: the darkness (the Yew Dark is near black beyond your own light; if too dark, `SelvaNight.SHADE_AMBIENT` and `EYES_LIGHT` are the numbers), the frame rate (worst view measured 618k triangles in software, was 532k: the Landing looking inland), the five lodges (the boathouse deck and jetty, the tower stair and lookout, the gorge lookout, the clamp's smoke, the cave), the ? and ! marks, kindling and its HUD chip, the pack loosed at the first horn.
+- The rebuild (DEC-027) is judged only in software renders and tests. On a phone: the darkness (the Yew Dark is near black beyond your own light; if too dark, `SelvaNight.SHADE_AMBIENT` and `EYES_LIGHT` are the numbers), the frame rate (worst view measured 618k triangles in software, was 532k: the Landing looking inland), the five lodges (the boathouse deck and jetty, the tower stair and lookout, the gorge lookout, the clamp's smoke, the cave), kindling and its HUD chip, the pack loosed at the first horn.
+- The minimap paints its map on a worker thread (`MapPanel.Bake`, LL-055); on a slow phone it appears a moment after the match starts (0.2 to 0.7 s per map in software here). Its frame rate cost on a phone is unmeasured: it redraws 30 times a second (`MapPanel.MINI_FPS`).
+- The Archer of the Hunt is judged only in software renders: from far off at night it is the green glints that show its draw; the bow's draw itself reads only up close. Its numbers (13 damage, a shot about every 3.4 to 4.4 s, 4 at most) are untuned for a player.
 - The static bodies now join the scene after the map is built, on every map (LL-048): all suites and five LAN modes pass, but anything on a phone that looks for walls during the build would show up here first.
 - On phones, still to see: a hound pack baying and circling, its leap's mark and bite, its fall; an owl's hoot and the reveal it brings. Their sounds have not been heard by anyone (DEC-017).
 - Selvaria's numbers have only been screened by the sim (step 9c), and its frame rate and load time are measured only in software (step 9b): Mario to check on phones, at Auto quality.

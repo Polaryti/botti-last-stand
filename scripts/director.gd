@@ -480,6 +480,7 @@ func minute() -> int:
 
 
 const OWLS_MOST := 3 # Night Owls over Selvaria at once
+const ARCHERS_MOST := 4 # Archers of the Hunt out at once (Game.SELVA_POOLS keeps one body spare)
 
 func _pick_roamer() -> String:
 	if world.map_id == "thalys":
@@ -490,6 +491,8 @@ func _pick_roamer() -> String:
 	if kind == "white_hart" and (hart_slain or world.count_type("white_hart") > 0):
 		return "trophy_thrall" # (one a night, and only one at a time)
 	if kind == "night_owl" and world.count_type("night_owl") >= OWLS_MOST:
+		return "trophy_thrall"
+	if kind == "selva_archer" and world.count_type("selva_archer") >= ARCHERS_MOST:
 		return "trophy_thrall"
 	if kind == "venadora_hound" and world.count_type(kind) > SelvaWildMind.HOUND_MOST - SelvaWildMind.PACK:
 		return "trophy_thrall" # (enough packs out: another would make more than HOUND_MOST)

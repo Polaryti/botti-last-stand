@@ -130,7 +130,6 @@ var tide: MistTide # Port Vael's Mist Tide, or null
 var isle_sea: IsleSea # the sea round an island of the archipelago, or null
 var fonta_rites: FontaRites # Fontanova's braziers, altars, tides and blooms, or null
 var selva_hunt: SelvaHunt # Selvaria's lodges, horn, quarry and thickets, or null
-var selva_stealth: SelvaStealth # Selvaria's stealth rules' marks over the enemies (DEC-027), or null
 var fonta_trails: FontaTrails # the trails Fontanova's snails leave, made when the first one crawls
 var _tide_fog := 1.0 # how much thicker the tide makes the fog
 var shrines: Array[Dictionary] = [] # {at, blessing, glow: Array[Node3D]}: see MesenllaBuilder.shrine
@@ -412,8 +411,6 @@ func setup(game_mode: int) -> void:
 	if map_id == "selvaria" and mode != Game.Mode.MENU:
 		selva_hunt = SelvaHunt.new(self)
 		add_child(selva_hunt)
-		selva_stealth = SelvaStealth.new(self)
-		add_child(selva_stealth)
 		if trophy_hall_gate is Transform3D:
 			selva_hall = SelvaHall.build(self, trophy_hall_gate)
 	if map_id in SpawnRules.MESENLLA:
@@ -729,6 +726,20 @@ const MENU_TOUR_FONTANOVA := [
 	[Vector3(92, 28, -40), Vector3(150, 14, 200)],
 	[Vector3(70, 18, 70), Vector3(10, 6, 80)],
 ]
+## Selvaria by night: in from the sea over the Landing, along Crag Heath to the Hermit's Cave, up the
+## Gorge to its falls, over the Beech Height to the Ruined Tower, round the Trophy Hall on its terrace,
+## down over the lake and the Boathouse, across the Yew Dark and back to the Heart Oak over the old oaks.
+## High over the forest, whose crowns stand twenty metres and more.
+const MENU_TOUR_SELVARIA := [
+	[Vector3(10, 16, 156), Vector3(2, 14, 20)],
+	[Vector3(78, 46, 126), Vector3(54, 8, 70)],
+	[Vector3(118, 32, 34), Vector3(82, 8, -6)],
+	[Vector3(96, 44, -58), Vector3(46, 12, -92)],
+	[Vector3(14, 40, -148), Vector3(-28, 18, -104)],
+	[Vector3(-96, 36, -104), Vector3(-62, 4, -54)],
+	[Vector3(-100, 44, 40), Vector3(-40, 14, 18)],
+	[Vector3(-36, 36, 50), Vector3(0, 24, -2)],
+]
 const MENU_LEG := 22.0 # seconds from one point of the tour to the next
 
 
@@ -754,6 +765,7 @@ func _menu_tour() -> Array:
 		"mesenlla": return MENU_TOUR
 		"vael": return MENU_TOUR_VAEL
 		"fontanova": return MENU_TOUR_FONTANOVA
+		"selvaria": return MENU_TOUR_SELVARIA
 	return []
 
 
@@ -773,7 +785,7 @@ func _map_file() -> String:
 	if Game.test_map != "":
 		return Game.test_map
 	match mode:
-		Game.Mode.MENU: return "res://maps/fontanova.tscn" # the title screen of the Archipelagos of the Forgotten Gods
+		Game.Mode.MENU: return "res://maps/selvaria.tscn" # the title screen: Selvaria, the newest land (Mario, 14 Dec 2026)
 		Game.Mode.FORT:
 			var stronghold := Net.fort_map if Net.active() else Game.fort_map
 			return "res://maps/%s.tscn" % (stronghold if Game.FORT_MAPS.has(stronghold) else "fort")
@@ -2525,7 +2537,8 @@ func spawn_enemy_arrow(at: Vector3, target: Vector3, damage: float, max_range: f
 	if Net.is_host():
 		Net.enemy_shot(false, at, target, damage, max_range, burning, source)
 	var stinger := source == "mutant_wasp"
-	var shot := _launch(Projectile.Kind.ENEMY_ARROW, _stinger_mesh() if stinger else _arrow_mesh, at, (target - at).normalized() * (22.0 if stinger else 26.0), 0.0, max_range + 4.0, damage, 0.0, burning)
+	var hunt := source == "selva_archer"
+	var shot := _launch(Projectile.Kind.ENEMY_ARROW, _stinger_mesh() if stinger else _hunt_arrow_mesh() if hunt else _arrow_mesh, at, (target - at).normalized() * (22.0 if stinger else 26.0), 0.0, max_range + 4.0, damage, 0.0, burning)
 	if shot:
 		shot.source = source
 		if stinger:
@@ -2533,8 +2546,25 @@ func spawn_enemy_arrow(at: Vector3, target: Vector3, damage: float, max_range: f
 			shot.spins = true
 			shot.spin_axis = Vector3.BACK
 			shot.poison_trail = true
-	if not stinger:
-		sfx_at("bow", at, -6.0)
+	if not stinger and not hunt:
+		sfx_at("bow", at, -6.0) # (an Archer of the Hunt's has its own, SelvaMind)
+
+
+## An Archer of the Hunt's arrow (SelvaGear): a long dark shaft of yew, grey goose fletchings and one
+## red, and a broad leaf-shaped head of dark iron, its edges bright.
+static var _hunt_arrow: Mesh
+func _hunt_arrow_mesh() -> Mesh:
+	if _hunt_arrow == null:
+		var l := LowPoly.new()
+		l.prism(Vector3(0, 0, 0.42), Vector3(0, 0, -0.42), 0.014, 0.014, 5, SelvaGear.YEW.darkened(0.3))
+		l.ovoid(Vector3(0, 0, -0.5), Vector3(0.045, 0.012, 0.1), SelvaGear.IRON.lightened(0.35), SelvaGear.IRON.darkened(0.3), 2, 6)
+		l.prism(Vector3(0, 0, -0.58), Vector3(0, 0, -0.64), 0.02, 0.0, 4, SelvaGear.IRON.lightened(0.4))
+		for k in 3:
+			var a := TAU * k / 3.0
+			var fin := Vector3(cos(a), sin(a), 0) * 0.04
+			l.prism(Vector3(0, 0, 0.26) + fin * 0.3, Vector3(0, 0, 0.4) + fin, 0.006, 0.022, 3, SelvaGear.FLETCH if k else SelvaGear.OCHRE_RED)
+		_hunt_arrow = l.commit()
+	return _hunt_arrow
 
 
 ## A Mutant Wasp's shot stinger: a long black barbed dart, red and yellow bands at its root where it

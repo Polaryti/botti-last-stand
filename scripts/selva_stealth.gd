@@ -1,5 +1,5 @@
 class_name SelvaStealth
-extends Node3D
+extends RefCounted
 ## Selvaria's stealth hunting loop (DEC-027, docs/SELVARIA.md "The rebuild"): turn the hunt back on the
 ## hunters. Selvaria's rules only.
 ##   Losing them: a hunter chasing someone who is hidden (in a thicket or the clamp's smoke, and hidden by
@@ -10,8 +10,7 @@ extends Node3D
 ##   Ambush: a blow struck from hiding (Player.hidden_left) on an enemy not hunting anyone, or on one
 ##     searching for you, deals AMBUSH more; struck from hiding, it also staggers it for AMBUSH_STAGGER.
 ##     Not on bosses or minibosses. (Not on any roaming enemy: a shot from the open is a shot.)
-##   Marks: over each enemy close by, what it knows: nothing while unaware, "?" while it is suspicious or
-##     searching, "!" while it hunts. Every phone draws its own from the enemy's state (Net sends it).
+## (Marks over the enemies, "?" and "!", were tried and taken out at Mario's word, 14 Dec 2026.)
 
 const LOSE_TIME := 3.0
 const SEARCH_TIME := 12.0
@@ -21,20 +20,7 @@ const BEAT_NEAR := 2.5 # into a thicket this far, it has beaten it (its middle m
 const AMBUSH := 1.0 # times more damage
 const AMBUSH_STAGGER := 0.8
 const HIDDEN_SIGHT := 0.6 # below this of their usual sight, someone in a thicket is hidden by it
-const MARK_REACH := 40.0
-const MARK_ABOVE := 0.55 # over the enemy's head
-const MARK_MOST := 24
-const SEARCH_COLOUR := Color(1.0, 0.78, 0.3)
-const HUNT_COLOUR := Color(1.0, 0.3, 0.22)
 
-var world: World
-var _marks: Array[Label3D] = []
-var _look := 0.0
-
-
-func _init(w: World) -> void:
-	world = w
-	name = "SelvaStealth"
 
 
 static func on(w: World) -> bool:
@@ -103,67 +89,3 @@ static func ambush(p: Player, z: Zombie, dmg: float) -> float:
 	if p.bot_peer == 0 and p.world.player == p:
 		p.say("✦ Ambush")
 	return dmg * (1.0 + AMBUSH)
-
-
-## The mark over an enemy for its state: "" while it knows nothing.
-static func mark_for(state: int) -> String:
-	match state:
-		Zombie.State.CHASE: return "!"
-		Zombie.State.SEARCH, Zombie.State.INVESTIGATE: return "?"
-	return ""
-
-
-func _ready() -> void:
-	for k in MARK_MOST:
-		var m := Label3D.new()
-		m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		m.font_size = 72
-		m.pixel_size = 0.011
-		m.outline_size = 18
-		m.outline_modulate = Color(0, 0, 0, 0.85)
-		m.modulate = SEARCH_COLOUR
-		m.fixed_size = false
-		m.visible = false
-		add_child(m)
-		_marks.append(m)
-
-
-func _process(delta: float) -> void:
-	_look -= delta
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
-		return
-	if _look <= 0.0:
-		_look = 0.2
-		_place(cam.global_position)
-	for m in _marks:
-		if m.visible and m.has_meta("z"):
-			var z: Zombie = m.get_meta("z")
-			if is_instance_valid(z) and z.active and z.is_alive():
-				m.global_position = z.position + Vector3.UP * (z.height + MARK_ABOVE)
-			else:
-				m.visible = false
-
-
-## Gives the nearest enemies that know something a mark, the nearest first.
-func _place(eye: Vector3) -> void:
-	var wanted: Array = []
-	for z: Zombie in world.zombies:
-		if not z.active or not z.is_alive() or z.hero:
-			continue
-		var text := mark_for(z.state)
-		var d := z.position.distance_to(eye)
-		if text != "" and d < MARK_REACH:
-			wanted.append([d, z, text])
-	wanted.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for k in _marks.size():
-		var m := _marks[k]
-		if k >= wanted.size():
-			m.visible = false
-			continue
-		var z: Zombie = wanted[k][1]
-		m.text = wanted[k][2]
-		m.modulate = HUNT_COLOUR if m.text == "!" else SEARCH_COLOUR
-		m.set_meta("z", z)
-		m.global_position = z.position + Vector3.UP * (z.height + MARK_ABOVE)
-		m.visible = true

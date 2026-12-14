@@ -1130,6 +1130,21 @@ def trophy_thrall():
     return board + nails + moss + antlers + skull + sockets + glints + mark + nose
 PLAIN.append(trophy_thrall)
 
+def selva_archer():
+    # An Archer of the Hunt: a deep cowl shingled with leaves, its face a dark hollow with two green glints;
+    # a yew longbow held up across the front, drawn, an arrow on the string pointing at you, fletched red.
+    leaves = ""
+    for k, (x, y, r) in enumerate(((30, 50, -40), (36, 34, -25), (50, 26, 0), (64, 34, 25), (70, 50, 40), (28, 66, -50), (72, 66, 50), (40, 22, -15), (60, 22, 15))):
+        leaves += ell(("#7aa84a", "#2e4a1a") if k % 2 else ("#a49a52", "#4a4220"), x, y, 7, 10, r, 1.6)
+    cowl = path(("#4e6e2e", "#1e2e12"), "M20 86 C16 56 26 22 50 16 C74 22 84 56 80 86 Z")
+    face = ell("#0c0e0a", 50, 54, 15, 17, 0, 0)
+    glints = ell("#dcff9a", 44, 52, 2.4, 1.5, 0, 0) + ell("#dcff9a", 56, 52, 2.4, 1.5, 0, 0)
+    bow = curve("#8a5a2e", 4.6, "M14 30 C26 50 26 70 14 92", ink=True) + curve("#e0c490", 1.6, "M15 31 C26 50 26 70 15 91", ink=False)
+    string = line("#ece2c4", 1.4, (14, 30), (46, 61), (14, 92), ink=False)
+    arrow = line("#6a4424", 2.4, (46, 61), (88, 61)) + poly("#c8ccd0", (86, 56), (96, 61), (86, 66), w=1.6) + poly("#b03a24", (46, 61), (40, 55), (44, 61), (40, 67), w=1.0)
+    return cowl + leaves + face + glints + bow + string + arrow
+PLAIN.append(selva_archer)
+
 def bristle_sow():
     # A Bristle Sow in profile, facing left, her bristles up: the long wedge of a snout ending in a pale
     # disc, a short tusk curving up, a floppy ear, an amber eye, a crest of dark bristles standing along

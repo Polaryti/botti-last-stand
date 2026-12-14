@@ -3020,6 +3020,8 @@ func _selvaria() -> void:
 	# so nobody gets in over them, or is left inside with the gate shut.
 	var lowest := INF
 	var walls := 0
+	var hall_floor := isle.ground_at(Vector3(-28, 0, -106))
+	var rise := -INF # the ground outside the Hall over its floor, at its highest
 	for p: Node in scene.find_children("*", "Node3D", true, false):
 		if not (p is MapSelva and (p as MapSelva).kind == "hall_wall"):
 			continue
@@ -3038,8 +3040,15 @@ func _selvaria() -> void:
 				for side: float in [-1.0, 1.0]:
 					var at := xf * Vector3(along, 0, side * d)
 					lowest = minf(lowest, xf.origin.y + piece.wide - isle.ground_at(at))
+				var out := xf * Vector3(along, 0, 4.0)
+				if Vector2(out.x + 28.0, out.z + 106.0).length() < Vector2(xf.origin.x + 28.0, xf.origin.z + 106.0).length():
+					out = xf * Vector3(along, 0, -4.0)
+				rise = maxf(rise, isle.ground_at(out) - hall_floor)
 	var leap := Player.JUMP_SPEED * 1.2
 	check(walls >= 14 and lowest > leap * leap / (2.0 * Player.GRAVITY) + 0.3, "the Trophy Hall's walls stand at least %.1f m over the ground either side: more than a jump" % lowest)
+	# And it stands up on its terrace, not down in a pit: no ground beside it outside is above its floor,
+	# so nobody can fall in over a wall from higher ground (Mario, 14 Dec 2026).
+	check(rise < 0.3, "the Trophy Hall stands on a terrace: the ground outside its walls is no higher than its floor (%.1f m)" % rise)
 	check(SelvaHall.OPENING_TOP > SelvaHall.LINTEL_Y + 1.5, "and its gate fills the opening in the wall to the stone while it is shut")
 	check(own_stacks == 4 and old_stacks == 0 and caves == 1, "Selvaria's sea stacks are of its own dark rock, and the Hermit has a cave against his crag")
 	scene.free()
@@ -3196,6 +3205,7 @@ func _selva_hunt(isle: World) -> void:
 	await _bloodtick(isle)
 	await _white_hart(isle)
 	await _hounds_and_owls(isle)
+	await _selva_archer(isle)
 	await _selva_rebuild(isle)
 	await _trophy_hall(isle)
 	await _selva_weapons(isle)
@@ -4124,6 +4134,17 @@ func _trophy_hall(isle: World) -> void:
 	# A fallen Thrall leaves a trophy to take up.
 	var at := Vector3(-26, 0, -80)
 	at.y = isle.ground_at(at)
+	hall.trophy_tally = 0.0
+	var none := 0
+	for k in 2: # (a share of them, steadily)
+		isle.spawn_zombie("trophy_thrall", at)
+		var t0: Zombie = isle.zombies.back()
+		t0.set_physics_process(false)
+		t0.take_damage(t0.hp + 1.0, Vector3.ZERO, 0.0, t0.centre())
+	await get_tree().create_timer(SelvaGear.TROPHY_RISE + 0.3).timeout
+	none = isle.pickups.filter(func(k: Pickup) -> bool: return is_instance_valid(k) and k.kind == Pickup.Kind.TROPHY).size()
+	check(none == 0 and SelvaHall.TROPHY_SHARE < 0.5 and SelvaHall.PEGS > SelvaHall.TROPHY_MAX * 2, "not every Thrall leaves a trophy, and the Hall wants many")
+	hall.trophy_tally = 0.95
 	isle.spawn_zombie("trophy_thrall", at)
 	var thrall: Zombie = isle.zombies.back()
 	thrall.set_physics_process(false)
@@ -4167,8 +4188,12 @@ func _trophy_hall(isle: World) -> void:
 	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
 	check(hall.hung == 2 and you.trophies == 1, "only at the gate")
 	you.global_position = hall.hang_spot()
-	hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
-	check(hall.open and hall.hung == SelvaHall.PEGS and isle.grid.is_free(isle.grid.to_cell(gate)) and dir_banner(isle).contains("Trophy Hall"), "the third opens the gate, and the way in")
+	for k in SelvaHall.PEGS - 2:
+		you.trophies = 1
+		hall._physics_process(SelvaHall.HANG_EVERY + 0.05)
+		if k == 0:
+			check(not hall.open, "(%d of %d hung, still shut)" % [hall.hung, SelvaHall.PEGS])
+	check(hall.open and hall.hung == SelvaHall.PEGS and isle.grid.is_free(isle.grid.to_cell(gate)) and dir_banner(isle).contains("Trophy Hall"), "the last opens the gate, and the way in")
 	for k in 40:
 		hall._physics_process(0.1)
 	var way := isle.grid.path(Vector3(4, 0, 96), Vector3(-28, 0, -108))
@@ -4479,7 +4504,6 @@ func _selva_rebuild(isle: World) -> void:
 	while SelvaStealth.next_beat(thrall) != Vector3.INF:
 		pass
 	check(thrall._beaten.size() >= 1 and thrall._beaten.size() <= SelvaStealth.BEAT_MOST, "a few of them, nearest first (%d)" % thrall._beaten.size())
-	check(SelvaStealth.mark_for(Zombie.State.SEARCH) == "?" and SelvaStealth.mark_for(Zombie.State.CHASE) == "!" and SelvaStealth.mark_for(Zombie.State.ROAM) == "", "over it, a ? while it searches and a ! while it hunts")
 	# The ambush.
 	thrall.state = Zombie.State.ROAM
 	thrall._stun = 0.0
@@ -4524,6 +4548,101 @@ func _selva_rebuild(isle: World) -> void:
 	check(SelvaHunt.HOUNDS_HORN == 1 and Director.MASTER_HORN == 2, "the pack comes with the first horn, the Master with the second")
 
 
+## The Archer of the Hunt, Selvaria's one enemy that fights from afar (Mario, 14 Dec 2026): it keeps its
+## distance, draws with a tell every phone sees, looses its own arrow, and a stun in the draw spoils it.
+func _selva_archer(isle: World) -> void:
+	var def: Dictionary = ZombieDefs.ALL["selva_archer"]
+	check(Icons.exists(def["icon"]) and def["maps"] == ["selvaria"] and Game.zombie_pool_plan().get("selva_archer", 0) > Director.ARCHERS_MOST
+		and SelvaMind.handles("selva_archer") and SelvaGear.GEARED.has("selva_archer") and Zombie.BODY_FILES.has("selva_archer"), "the Archer of the Hunt is Selvaria's, with its icon, its clothes, its body and its mind")
+	check(Net.ANIMS.has("BowDraw") and Net.ANIMS.has("BowLoose") and BodyAnim.POSES.has("BowDraw") and BodyAnim.POSES.has("BowLoose") and Net.ANIMS.size() <= 63, "its draw and its loose are seen on every phone")
+	var sounds := ["sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death"]
+	check(sounds.all(func(n: String) -> bool: return Sfx.NAMES.has(n) and Net.SOUNDS.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
+		and Net.SOUNDS.find("sarcher_draw") == Net.SOUNDS.find("nightowl_death") + 1, "its bow and its voice are heard, the sounds added after the older ones")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await get_tree().process_frame
+	var you := isle.player
+	you.dead = false
+	you.hp = you.max_hp()
+	you.hunted_left = 0.0
+	you.hidden_left = 0.0
+	var here := Vector3(14, 0, 22)
+	here.y = isle.ground_at(here)
+	you.global_position = here
+	you.velocity = Vector3.ZERO
+	var at := Vector3(14, 0, 7)
+	at.y = isle.ground_at(at)
+	isle.spawn_zombie("selva_archer", at)
+	var z: Zombie = isle.zombies.back()
+	var mind := z.mesenlla_mind as SelvaMind
+	check(mind != null and z.type_id == "selva_archer", "it rises with its own mind")
+	if mind == null:
+		return
+	var drew := false
+	var told := false
+	var loosed := false
+	var arrow := false
+	for k in 480:
+		you.global_position = here
+		await frames(1)
+		if mind.phase == "draw":
+			drew = true
+			told = told or z.is_warning()
+		elif drew and mind.phase == "after":
+			loosed = true
+			arrow = isle._projectiles.any(func(p: Projectile) -> bool: return is_instance_valid(p) and p.source == "selva_archer")
+			break
+	check(drew and told, "it draws on you from afar, and the draw is a tell")
+	check(loosed and arrow, "then looses its own arrow at you")
+	var hit := false
+	for k in 60:
+		you.global_position = here
+		await frames(1)
+		hit = hit or you.hp < you.max_hp()
+	check(hit, "which flies true at someone standing still (%.0f of %.0f)" % [you.hp, you.max_hp()])
+	# Struck in its draw, the shot is spoilt.
+	mind.phase = ""
+	mind.cooldown = 0.0
+	var spoilt := false
+	for k in 240:
+		you.global_position = here
+		await frames(1)
+		if mind.phase == "draw":
+			z.flinch(0.5)
+			spoilt = mind.phase != "draw" and not z.is_warning()
+			break
+	check(spoilt, "a stun in its draw spoils the shot")
+	for k in 45:
+		you.global_position = here
+		await frames(1) # (until the flinch has passed)
+	# Come close, and it backs away.
+	mind.phase = ""
+	mind.cooldown = 99.0
+	var near := z.position + (here - z.position).normalized() * 5.0
+	near.y = isle.ground_at(near)
+	var start := Vector2(near.x - z.position.x, near.z - z.position.z).length()
+	for k in 90:
+		you.global_position = near
+		await frames(1)
+	var now := Vector2(near.x - z.position.x, near.z - z.position.z).length()
+	check(now > start + 1.5, "come within its reach and it backs away to shoot again (%.1f to %.1f m)" % [start, now])
+	# Only so many out at once.
+	var dir := isle.director
+	for k in Director.ARCHERS_MOST:
+		isle.spawn_zombie("selva_archer", at + Vector3(k * 1.5, 0, -4))
+	var picks := {}
+	var was := dir.elapsed
+	dir.elapsed = 600.0
+	for k in 400:
+		picks[dir._pick_roamer()] = true
+	dir.elapsed = was # (the hunt's clock: which lodge is lit, for the tests after this one)
+	check(not picks.has("selva_archer"), "no more than %d Archers out at once" % Director.ARCHERS_MOST)
+	for other: Zombie in isle.zombies.duplicate():
+		other.release()
+	you.hp = you.max_hp()
+	await get_tree().process_frame
+
+
 func _hounds_and_owls(isle: World) -> void:
 	for id: String in ["venadora_hound", "night_owl"]:
 		var def: Dictionary = ZombieDefs.ALL[id]
@@ -4532,7 +4651,7 @@ func _hounds_and_owls(isle: World) -> void:
 	check(ZombieDefs.ALL["night_owl"].get("flies", false) and MesenllaModels.FLYERS.has("night_owl"), "the owl flies, on a bird's rig")
 	var sounds := ["vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death"]
 	check(sounds.all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
-		and Net.SOUNDS.find("vhound_bay") == Net.SOUNDS.find("dawn_selvaria") + 1 and Net.SOUNDS.back() == "nightowl_death", "their sounds are heard, added after the older ones")
+		and Net.SOUNDS.find("vhound_bay") == Net.SOUNDS.find("dawn_selvaria") + 1 and Net.SOUNDS.find("sarcher_draw") == Net.SOUNDS.find("nightowl_death") + 1, "their sounds are heard, added after the older ones")
 	check(MistSeal.Style.LUNGE == MistSeal.Style.size() - 1 and MistSeal.STRIKE_SOUNDS[MistSeal.Style.LUNGE] == "vhound_bite", "the hound's leap is the newest mark, and lands with a bite")
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()

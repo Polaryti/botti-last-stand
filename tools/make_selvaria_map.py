@@ -41,7 +41,7 @@ SHORE = [134, 128, 140, 146, 140, 128, 116, 128, 140, 144, 138, 142,
 GLADE_Y = 8.0
 LAKE_FLOOR_Y = 7.0
 LAKE_DEPTH = 0.35
-HALL_FLOOR_Y = 7.0
+HALL_FLOOR_Y = 15.5 # (on a terrace above the hill round it; it was sunk to 7, and you could drop in and be trapped)
 CRAG_TOP_Y = 17.0
 BRIDGE_Y = 11.0
 
@@ -240,17 +240,19 @@ for (x, z, yaw) in [(65.25, 5.73, -70), (-95.36, 48.47, 120), (55.3, 69.3, 135)]
     selva("LodgeAntlers", lodges, "lodge_antlers", (x, 0, z, yaw))
 selva("LodgeAntlers", lodges, "lodge_antlers", (-63.5, DECK_Y, -41.95, 0), on_ground=False)
 
-# --- The Trophy Hall: a sunken hunting palace in the northern hills ---------------------------------
+# --- The Trophy Hall: a hunting palace on a terrace in the northern hills -------------------------------
 hall = group("TrophyHall")
-node("HallFloor", hall, "level", (-28, HALL_FLOOR_Y, -106), size="Vector2(22, 16)", blend=2.5, on_ground=False)
-# Its walls hold back the hills round it, so each stretch stands at least 2 m (more than a jump) above
-# the ground outside it: a player outside cannot step or jump in over them (measured from the terrain,
-# tests/dev_features.gd "_selvaria" checks it). (x0, x1) or (z0, z1) along each side, and the height.
+# The terrace: its floor and an apron round its walls, level, above all the hill near it (Mario, 14 Dec
+# 2026: it was sunk into the hill, and you could drop in over a wall and be trapped).
+node("HallFloor", hall, "level", (-28, HALL_FLOOR_Y, -106), size="Vector2(32, 26)", blend=6.0, on_ground=False)
+# Its walls stand on the terrace, far more than a jump: nobody gets in but by the gate (tests/dev_features.gd
+# "_selvaria" measures them against the ground outside). (x0, x1) or (z0, z1) along each side, and the height.
+HALL_HIGH = 7.5
 HALL_WALLS = [
-    ("N", -114.5, [(-39.5, -33.75, 7.0), (-33.75, -28.0, 8.0), (-28.0, -22.25, 8.5), (-22.25, -16.5, 9.0)]),
-    ("W", -39.5, [(-114.5, -108.83, 6.5), (-108.83, -103.17, 7.5), (-103.17, -97.5, 7.5)]),
-    ("E", -16.5, [(-114.5, -108.83, 11.0), (-108.83, -103.17, 11.0), (-103.17, -97.5, 11.0)]),
-    ("S", -97.5, [(-39.5, -34.0, 9.0), (-34.0, -28.5, 9.5), (-23.5, -16.5, 10.5)]),
+    ("N", -114.5, [(-39.5, -33.75, HALL_HIGH), (-33.75, -28.0, HALL_HIGH), (-28.0, -22.25, HALL_HIGH), (-22.25, -16.5, HALL_HIGH)]),
+    ("W", -39.5, [(-114.5, -108.83, HALL_HIGH), (-108.83, -103.17, HALL_HIGH), (-103.17, -97.5, HALL_HIGH)]),
+    ("E", -16.5, [(-114.5, -108.83, HALL_HIGH), (-108.83, -103.17, HALL_HIGH), (-103.17, -97.5, HALL_HIGH)]),
+    ("S", -97.5, [(-39.5, -34.0, HALL_HIGH), (-34.0, -28.5, HALL_HIGH), (-23.5, -16.5, HALL_HIGH)]),
 ]
 for (side, line, stretches) in HALL_WALLS:
     for (a, b, h) in stretches:
@@ -259,12 +261,12 @@ for (side, line, stretches) in HALL_WALLS:
         selva("HallWall", hall, "hall_wall", at, size=length, wide=h, on_ground=False)
 # Over the gate, the wall goes on above an opening just taller than the gate's crown of antlers.
 selva("HallWall", hall, "hall_wall", (-26, HALL_FLOOR_Y, -97.5, 0), size=5.6, wide=9.5, opening="Vector2(5, 6.8)", on_ground=False)
-# The way down: a sunken ramp of earth through the gap in the south wall.
-road("HallWay", hall, [(-26, 12.6, -84), (-26, HALL_FLOOR_Y, -99)], 4.0, cut=True, draw=False, blend=2.0)
+# The way up: a ramp of earth from the trail to the gap in the south wall.
+road("HallWay", hall, [(-26, 12.6, -82), (-26, HALL_FLOOR_Y, -95)], 4.0, cut=True, draw=False, blend=3.0)
 roads_2d.append([(-26, -84), (-26, -99)])
 selva("HallOpen", hall, "clearing", (-28, 0, -106), size=28.0)
 selva("HallWayOpen", hall, "clearing", (-26, 0, -90), size=8.0)
-# Its gate, in the gap (SelvaHall): three Thrall trophies hung on it open it (DEC-025).
+# Its gate, in the gap (SelvaHall): a Thrall trophy on each of its pegs opens it (DEC-025).
 selva("HallGate", hall, "trophy_hall", (-26, HALL_FLOOR_Y, -97.5, 0))
 
 # The lodges (MapSelva sanctuaries), which snares and thickets keep away from.
@@ -382,16 +384,18 @@ for (x, z) in [(0, 40), (-50, 0), (50, -40), (-40, -70), (40, 70), (-70, 20), (9
     spot(loot, "poi", (x, 0, z))
 
 # --- Names on the map screen ---------------------------------------------------------------------
+# Places, each a point with its name (MapPanel puts the names where they do not cover one another), and
+# the parts of the forest (DEC-027), named once each across their middle in a fainter hand. The lodges
+# are named too, so that a horn's "run for the ..." can be found on the map (MapPanel draws them as
+# lodges, at the lodges themselves). The lake and the stream need no name: they are drawn.
 places = group("Places")
-for (x, z, text) in [(8, 104, "The Landing"), (0, 10, "The Heart Oak"), (-64, -56, "The Lake"), (-28, -106, "Trophy Hall"),
-                     (40, -30, "The Stream"), (92, -6, "The Falls"),
-                     # The parts of the forest (DEC-027).
-                     (-20, 46, "Old Oak Wood"), (70, -60, "Beech Height"), (-50, -100, "Yew Dark"), (-108, -10, "Yew Dark"),
-                     (-44, -44, "Birch Marsh"), (80, 92, "Crag Heath"),
-                     # The lodges, so that a horn's "run for the ..." can be found on the map.
+for (x, z, text) in [(8, 104, "The Landing"), (0, 4, "The Heart Oak"), (-28, -106, "Trophy Hall"),
                      (-60, -46, "Lakeside Boathouse"), (54, -86, "Ruined Tower"), (72, 2, "Gorge Lodge"),
                      (-90, 56, "Charcoal Burners' Clearing"), (59, 73, "Hermit's Cave")]:
     spot(places, "place", (x, 0, z), text=text)
+for (x, z, text) in [(-36, 42, "Old Oak Wood"), (76, -50, "Beech Height"), (-58, -112, "Yew Dark"),
+                     (-86, -34, "Birch Marsh"), (88, 56, "Crag Heath"), (104, -24, "The Gorge")]:
+    spot(places, "region", (x, 0, z), text=text)
 
 # --- Everything that grows: planted last, round all of the above ---------------------------------
 selva("Flora", ".", "flora", (0, 0, 0), size=150.0, on_ground=False)
