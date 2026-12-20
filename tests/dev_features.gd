@@ -3366,14 +3366,20 @@ func _campanara() -> void:
 	war._tick_muster(0.1)
 	check(war.armada_alive() >= 1 and isle.allies.any(func(a: Ally) -> bool: return a.kind in Ally.ARMADA and not a.dead), "a soldier of the Brass Armada musters near the players")
 	# A gunship's broadside: marked, then landing on the tribes, and nobody's kill.
-	var ship := war.ships[0]
-	var under := Vector3(ship.global_position.x, 0, ship.global_position.z)
-	var below := isle.spawn_point_near(under, 0.0, 20.0)
+	# On land near the player (a ship's orbit can be over the sea), and the
+	# target is pinned so it cannot walk out of the shells' blast while they fall.
+	var below := Vector3.INF
+	for tries in 6:
+		below = isle.spawn_point_near(Vector3(-48, 0, 6), 0.0, 8.0)
+		if below != Vector3.INF:
+			break
+	check(below != Vector3.INF, "there is ground for the broadside test")
 	var hurt_ok := false
 	if below != Vector3.INF:
 		for k in 3:
 			isle.spawn_zombie("cult_worshipper", below + Vector3(k * 0.8, 0, 0))
 		var target: Zombie = isle.zombies.back()
+		target.root(CampanaWar.BROADSIDE_WARN + 2.0, true)
 		var hp := target.hp
 		var shells := PackedVector3Array([target.position, target.position, target.position])
 		war.show_broadside(0, shells)
