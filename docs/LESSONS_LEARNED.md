@@ -117,3 +117,10 @@ Each entry: system · problem · root cause · failed approach · solution · **
 **LL-057 · CI · Maven Central rate limits break the Android build.** The dev Android build failed in Gradle with HTTP 429 from `repo.maven.apache.org` (an outside limit, not the code). Rerunning the failed job passed. **Rule:** read the log; a 429 or download failure in Gradle is a flake to rerun once (LL-016), anything else is a real failure.
 
 **LL-052 · Pools · a fixture's pool needs a spare.** Springboughs grow back while the fallen one is still dying, so twelve bodies for twelve snare sites left none to grow back with; it had worked only because a site near the old Hermit's lodge was left out. **Rule:** a creature that is replaced on the spot gets a pool of its sites plus one; moving a lodge can change how many sites a map has.
+
+**LL-058 · Campanara · a clock jump is not a speed.** Ships are placed by the night's clock, so a test that sets `director.elapsed` moves a ship hundreds of metres in one frame. The speed worked out from that frame (6 km/s) was given to a player leaving its deck and threw them off the island. Rule: a speed computed from a frame's movement is capped (`Airship.MAX_SPEED`); anything above it counts as a jump and gives no speed.
+
+**LL-059 · Minds · a stun clears a special move's phase.** `MesenllaMind.interrupt` sets `phase = ""` on any stun. Campanara's tower peals stun everything round a tower, which wiped a Bell-Silencer's errand and made it walk off like an ordinary enemy. Rule: a mind whose phase is an errand rather than a move (go to a tower, glide, roll a road) overrides `interrupt` and keeps it.
+
+**LL-060 · Zombies · no target means no tick.** `Zombie._physics_process` returns early when `World.nearest_target` finds no living player, so a mind with somewhere to go stops while nobody is alive or near. Rule: probes keep the player alive (`guard_left`) before judging movement, and errand minds fall back to `nearest_player` (Zombie, Campanara).
+

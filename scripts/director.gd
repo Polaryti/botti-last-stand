@@ -23,7 +23,7 @@ const FIRST_AMBUSH := 90.0
 const AMBUSH_EVERY := 35.0
 const DAWN_GLOW := 120.0 # seconds before dawn when the sky starts to change
 ## What each land sounds like when the dead sense the dawn. The Village and the Fort keep the wolf.
-const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria"}
+const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara"}
 const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you
 const LAST_STAND_CALL := 18.0
 const FAR_AWAY := 92.0
@@ -1033,6 +1033,54 @@ func bring_master() -> Zombie:
 	return world.zombies.back()
 
 
+## Campanara (DEC-030): the warbands and their champions (CampanaWar.direct), and the Bell-Silencers sent
+## for the ringing towers: the first at SILENCER_FROM, then one every SILENCER_EVERY, SILENCERS_MOST at once.
+const SILENCER_FROM := 40.0
+const SILENCER_EVERY := 45.0
+const SILENCERS_MOST := 2
+var _next_silencer := SILENCER_FROM
+## The Kite-Raiders take to the sky from KITES_FROM (5:00), one every KITE_EVERY, KITES_MOST at once,
+## launched high (KITE_HIGH) over the ridge, or near Vespers if someone rides it. The Godsbreaker Ram
+## lands at RAM_AT (7:00) and rolls for the Carillon.
+const KITES_FROM := 300.0
+const KITE_EVERY := 22.0
+const KITES_MOST := 3
+const KITE_HIGH := 26.0
+const RAM_AT := 420.0
+const RAM_FROM := Vector3(112, 0, 16)
+var _next_kite := KITES_FROM
+var _ram_sent := false
+func _tick_campanara() -> void:
+	var war := world.campana_war
+	war.direct(elapsed)
+	if elapsed >= _next_kite:
+		_next_kite = elapsed + KITE_EVERY
+		if world.count_type("kite_raider") < KITES_MOST:
+			var rider := CampanaMind._rider(world)
+			var at := Vector3.INF
+			if rider:
+				at = rider.global_position + Vector3(randf_range(30.0, 45.0), 10.0, randf_range(-20.0, 20.0))
+			else:
+				at = war.spawn_point("kite_raider")
+				if at != Vector3.INF:
+					at += Vector3(10.0, KITE_HIGH, 0)
+			if at != Vector3.INF and world.spawn_zombie("kite_raider", Vector3(at.x, world.ground_at(at), at.z)):
+				world.zombies.back().position = at
+				if elapsed < KITES_FROM + 1.0:
+					show_banner("Kite-Raiders take to the sky from the Bell Ridge!", 3.5)
+	if elapsed >= RAM_AT and not _ram_sent:
+		_ram_sent = true
+		var from := world.spawn_point_near(RAM_FROM, 0.0, 10.0)
+		if from != Vector3.INF and world.spawn_zombie("godsbreaker_ram", from):
+			show_banner("The Godsbreaker Ram rolls from the Harbour for the Carillon!", 5.0)
+	if elapsed >= _next_silencer:
+		_next_silencer = elapsed + SILENCER_EVERY * (0.8 if elapsed > 360.0 else 1.0)
+		if world.count_type("bell_silencer") < SILENCERS_MOST and war.ringing_count() > 0:
+			var at := war.spawn_point("bell_silencer")
+			if at != Vector3.INF and world.spawn_zombie("bell_silencer", at):
+				show_banner("A Bell-Silencer makes for the towers!", 3.5)
+
+
 func _tick_selvaria() -> void:
 	if _follows_host:
 		return
@@ -1111,6 +1159,8 @@ func _tick_specials() -> void:
 		return
 	if world.map_id == "selvaria":
 		_tick_selvaria()
+	if world.campana_war:
+		_tick_campanara()
 		return
 	if elapsed >= _next_rider and SpawnRules.allows(ZombieDefs.ALL["rider"], world.spawn_map()):
 		_next_rider = elapsed + RIDER_EVERY
@@ -1168,6 +1218,12 @@ func _restock() -> void:
 
 
 func _spawn_roamer() -> void:
+	if world.campana_war:
+		var kind := world.campana_war.pick_roamer()
+		var at := world.campana_war.spawn_point(kind)
+		if at != Vector3.INF:
+			world.spawn_zombie(kind, at)
+		return
 	if world.vael_sites and not Net.fog_rules():
 		world.vael_sites.maintain_pressure(_pick_roamer(), target_population(), 0.0)
 		return
@@ -1279,4 +1335,5 @@ func _sow_family(sow: Zombie) -> void:
 
 ## The Mists end only when the Veil Regent falls, and Mesenlla only when the Great Revenant Elemental does.
 func requires_regent() -> bool:
-	return (world.terrain.has_islands() or world.map_id in SpawnRules.MESENLLA or world.map_id == "vael" or world.map_id in SpawnRules.ARCHIPELAGO) and not sandbox and not Net.fog_rules()
+	# Campanara has no god: its dawn comes on the clock (DEC-030).
+	return (world.terrain.has_islands() or world.map_id in SpawnRules.MESENLLA or world.map_id == "vael" or (world.map_id in SpawnRules.ARCHIPELAGO and world.map_id != "campanara")) and not sandbox and not Net.fog_rules()

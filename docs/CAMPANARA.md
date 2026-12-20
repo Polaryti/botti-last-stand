@@ -1,6 +1,6 @@
 # Campanara: design brief
 
-**Status:** concept (DEC-030, 14 Dec 2026), not implemented. Mario's brief: the last map of the Archipelago expansion. It is an island where traditional craft meets steampunk, full of bells and bell towers, with a 10-minute Survive the Night and no final boss. Through the night, the tribes of the islands already seen fight a steampunk Armada that is on the players' side. Its airships fly round firing, as in Guild Wars 2, and players can board one in flight. The music is battle music dominated by bells. Mario said "be ambitious". Claude proposed the concept and Mario answered its questions the same day (end of this file). Points marked **(Claude default)** are Claude's, open to change. Building starts only on Mario's go. Numbers marked *start* are starting values for tuning, not commitments.
+**Status:** playable on `dev` (DEC-030; built 14–20 Dec 2026 on Mario's go, "do all the steps"). What is built and what is not is in "Build state" at the end.  Mario's brief: the last map of the Archipelago expansion. It is an island where traditional craft meets steampunk, full of bells and bell towers, with a 10-minute Survive the Night and no final boss. Through the night, the tribes of the islands already seen fight a steampunk Armada that is on the players' side. Its airships fly round firing, as in Guild Wars 2, and players can board one in flight. The music is battle music dominated by bells. Mario said "be ambitious". Claude proposed the concept and Mario answered its questions the same day (end of this file). Points marked **(Claude default)** are Claude's, open to change. Building starts only on Mario's go. Numbers marked *start* are starting values for tuning, not commitments.
 
 ## The pitch
 
@@ -203,3 +203,20 @@ Two new cues need a small `Sfx` addition for one-shot music:
 - **Reward:** nothing permanent for winning (not the Aeronaut class, a cosmetic or a profession).
 
 Still open, Claude defaults until Mario says otherwise: no tower is a loss condition; broadsides push players but never hurt them; the drop-canopy; the Brass Armada is the island's own bell-founders' fleet; the small uncharted island stays on the chart.
+
+## Build state (20 Dec 2026)
+
+**Built and tested** (features `_campanara`, network `campanara`):
+- The island (`tools/make_campanara_map.py` → `maps/campanara.tscn`; pieces `MapCampana`/`CampanaBuilder`): Founders' Cove, Mooring Fields with masts, tents, barricades, guns and the Boarding Stage, the Old Town with its fountain of bells, the Carillon (clock tower, nave, inner stair to the Clock Room floor), the Foundry, the Bell Ridge's windmills, the Harbour with the tribes' burning ships and war camps, the Terraces and the Hermitage. A carved climb (`CarillonClimb`) and the Ram's `ProcessionalWay`. Flora by `FontaFlora.CAMPANA_ZONES`.
+- Wiring: offered for Survive the Night and Co-op, 600 s, no regent, sea chart spot and link, place, painting, map icon, music set, dawn sound, Codex group 10, boards (game and server).
+- `CampanaWar`: the five towers (ring at the rope, peal stagger, rally, gunships' favour), the front, warbands by the minute and their champions, the Armada mustering (`Ally.ARMADA`, `CampanaWar.tick_armada`), gunship broadsides, the Carillon's hands and jacquemarts, the Arrival on the merchant ship, riding decks (`Player.aboard`, pose bits in `b[41]`, `Avatar.deck_ship`), Vespers' route, ladder and canopy, Compline's smoke, fall and wreck, Lauds and its broadsides, the Great Peal at dawn, kites shown on gliding raiders. `FarBattle` draws the front far from the players with its din.
+- Enemies: Bell-Silencer, Kite-Raider (`CampanaMind`, `CampanaGear`), Godsbreaker Ram (`CampanaModels`, its road round the cathedral, the breach).
+- Sounds `tools/make_campanara_audio.py`; music `campana_night/hunted/dawn` (`tools/make_music.py`, cast bells ringing Plain Bob Major).
+
+**Not built yet** (next, in this order):
+1. The Bellmouth Blunderbuss and the Armada Signal Rocket (map weapons; Compline's wreck already drops the Blunderbuss once it exists).
+2. Vespers' swivel guns.
+3. The Clock Room's grille (opens while all five towers ring) and its rewards: the Founder's Halberd and the Founder's Handbell.
+4. Bots: ringing towers and escorting Bellringers (today they fight as anywhere else and never board).
+5. Tuning on phones: frame rate with the far battle and ships (not measured on a device), enemy counts, the front's drift, the music's balance (not listened to).
+

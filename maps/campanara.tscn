@@ -1,0 +1,1420 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_root.gd" id="root"]
+[ext_resource type="Script" path="res://scripts/map/map_level.gd" id="level"]
+[ext_resource type="Script" path="res://scripts/map/map_hill.gd" id="hill"]
+[ext_resource type="Script" path="res://scripts/map/map_road.gd" id="road"]
+[ext_resource type="Script" path="res://scripts/map/map_fonta.gd" id="fonta"]
+[ext_resource type="Script" path="res://scripts/map/map_campana.gd" id="campana"]
+[ext_resource type="Script" path="res://scripts/map/map_vael.gd" id="vael"]
+[ext_resource type="Script" path="res://scripts/map/map_spot.gd" id="spot"]
+[ext_resource type="Script" path="res://scripts/map/map_house.gd" id="house"]
+[ext_resource type="Script" path="res://scripts/map/map_thing.gd" id="thing"]
+[ext_resource type="Script" path="res://scripts/map/map_field.gd" id="field"]
+
+[sub_resource type="Curve3D" id="Curve_1"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -140, 0, 2, 0, 0, 0, 0, 0, 0, -118, 0, 2, 0, 0, 0, 0, 0, 0, -92, 0, 4, 0, 0, 0, 0, 0, 0, -70, 0, 6, 0, 0, 0, 0, 0, 0, -52, 0, 6, 0, 0, 0, 0, 0, 0, -38, 0, 5),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="Curve_2"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -40, 11.6, 5, 0, 0, 0, 0, 0, 0, -30, 12.6, 4.5, 0, 0, 0, 0, 0, 0, -21, 15.2, 4, 0, 0, 0, 0, 0, 0, -14, 17.8, 4),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve_3"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 18, 0, 4, 0, 0, 0, 0, 0, 0, 40, 0, 2, 0, 0, 0, 0, 0, 0, 66, 0, 6, 0, 0, 0, 0, 0, 0, 92, 0, 12, 0, 0, 0, 0, 0, 0, 120, 0, 14),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve_4"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -26, 0, -6, 0, 0, 0, 0, 0, 0, -18, 0, -36, 0, 0, 0, 0, 0, 0, -6, 0, -62, 0, 0, 0, 0, 0, 0, 4, 0, -76),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve_5"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 36, 0, -8, 0, 0, 0, 0, 0, 0, 52, 0, -30, 0, 0, 0, 0, 0, 0, 70, 0, -52, 0, 0, 0, 0, 0, 0, 80, 0, -60),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve_6"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -6, 0, 22, 0, 0, 0, 0, 0, 0, -2, 0, 48, 0, 0, 0, 0, 0, 0, 6, 0, 72, 0, 0, 0, 0, 0, 0, -10, 0, 98, 0, 0, 0, 0, 0, 0, -30, 0, 112),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve_7"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -112, 0, 20, 0, 0, 0, 0, 0, 0, -122, 0, 42, 0, 0, 0, 0, 0, 0, -136, 0, 60),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_8"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -52, 0, 18, 0, 0, 0, 0, 0, 0, -62, 0, 34, 0, 0, 0, 0, 0, 0, -74, 0, 44),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_9"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -64, 0, -4, 0, 0, 0, 0, 0, 0, -74, 0, -22, 0, 0, 0, 0, 0, 0, -82, 0, -40),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_10"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 110, 0, 14, 0, 0, 0, 0, 0, 0, 118, 0, 36, 0, 0, 0, 0, 0, 0, 126, 0, 58),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve_11"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 112, 0, 16, 0, 0, 0, 0, 0, 0, 84, 0, 14, 0, 0, 0, 0, 0, 0, 56, 0, 22, 0, 0, 0, 0, 0, 0, 32, 0, 25, 0, 0, 0, 0, 0, 0, 8, 0, 25, 0, 0, 0, 0, 0, 0, -18, 0, 19, 0, 0, 0, 0, 0, 0, -19, 0, 5, 0, 0, 0, 0, 0, 0, -14, 0, 4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[node name="Campanara" type="Node3D"]
+script = ExtResource("root")
+play_half = 196.0
+land_half = 204
+forest_wall = false
+grass = 1.0
+roughness = 2.6
+calm_radius = 36.0
+look = "campanara"
+
+[node name="Land" type="Node3D" parent="."]
+
+[node name="Isle" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("fonta")
+kind = "isle"
+size = 165
+wide = 0.035
+shore = PackedFloat32Array(172.0, 168.0, 160.0, 152.0, 146.0, 142.0, 140.0, 146.0, 150.0, 156.0, 164.0, 168.0, 172.0, 168.0, 162.0, 158.0, 152.0, 148.0, 146.0, 148.0, 152.0, 158.0, 164.0, 170.0)
+on_ground = false
+
+[node name="Rise" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 2)
+script = ExtResource("hill")
+height = 13
+radius = 58
+
+[node name="Rise2" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58, 0, 6)
+script = ExtResource("hill")
+height = 6
+radius = 36
+
+[node name="Rise3" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -118, 0, 2)
+script = ExtResource("hill")
+height = 3
+radius = 44
+
+[node name="Rise4" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -92)
+script = ExtResource("hill")
+height = 6.5
+radius = 32
+
+[node name="Rise5" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0, -70)
+script = ExtResource("hill")
+height = 15
+radius = 30
+
+[node name="Rise6" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112, 0, -42)
+script = ExtResource("hill")
+height = 9
+radius = 22
+
+[node name="Rise7" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, -30)
+script = ExtResource("hill")
+height = 8
+radius = 30
+
+[node name="Rise8" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 78)
+script = ExtResource("hill")
+height = 9
+radius = 42
+
+[node name="Rise9" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 116)
+script = ExtResource("hill")
+height = 10
+radius = 18
+
+[node name="Rise10" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 60)
+script = ExtResource("hill")
+height = 5
+radius = 26
+
+[node name="Rise11" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0, 50)
+script = ExtResource("hill")
+height = 7
+radius = 30
+
+[node name="Rise12" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 30)
+script = ExtResource("hill")
+height = 4
+radius = 26
+
+[node name="Rise13" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 0, -60)
+script = ExtResource("hill")
+height = 5
+radius = 28
+
+[node name="Rise14" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -110)
+script = ExtResource("hill")
+height = 4
+radius = 22
+
+[node name="TownSquare" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 9.3, 6)
+script = ExtResource("level")
+size = Vector2(26, 22)
+blend = 8
+
+[node name="Camp" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -118, 3, 0)
+script = ExtResource("level")
+size = Vector2(40, 70)
+blend = 12
+
+[node name="FoundryYard" type="Node3D" parent="Land"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6.5, -86)
+script = ExtResource("level")
+size = Vector2(44, 30)
+blend = 10
+
+[node name="Roads" type="Node3D" parent="."]
+
+[node name="KingsRoad" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_1")
+width = 4.2
+
+[node name="CarillonClimb" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_2")
+width = 5
+cut = true
+cut_blend = 7
+
+[node name="CarillonWay" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_3")
+width = 3.6
+
+[node name="FoundryRoad" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_4")
+width = 3.2
+
+[node name="RidgeRoad" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_5")
+width = 3.2
+
+[node name="SouthRoad" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_6")
+width = 3.2
+
+[node name="CoveRoad" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_7")
+width = 3.2
+
+[node name="TownLane" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_8")
+width = 2.6
+
+[node name="TownLane2" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_9")
+width = 2.6
+
+[node name="HarbourLane" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_10")
+width = 2.6
+
+[node name="ProcessionalWay" type="Path3D" parent="Roads"]
+script = ExtResource("road")
+curve = SubResource("Curve_11")
+width = 4.6
+
+[node name="FoundersCove" type="Node3D" parent="."]
+
+[node name="ShoreCrates" type="Node3D" parent="FoundersCove"]
+transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, -138, 0, 62)
+script = ExtResource("fonta")
+kind = "shore_crates"
+
+[node name="Start" type="Node3D" parent="FoundersCove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -136, 0, 56)
+script = ExtResource("spot")
+kind = "start"
+
+[node name="Start2" type="Node3D" parent="FoundersCove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -132, 0, 60)
+script = ExtResource("spot")
+kind = "start"
+
+[node name="Start3" type="Node3D" parent="FoundersCove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -140, 0, 52)
+script = ExtResource("spot")
+kind = "start"
+
+[node name="Start4" type="Node3D" parent="FoundersCove"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -130, 0, 54)
+script = ExtResource("spot")
+kind = "start"
+
+[node name="MooringFields" type="Node3D" parent="."]
+
+[node name="MooringMast" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128, 0, -34)
+script = ExtResource("campana")
+kind = "mooring_mast"
+size = 15
+
+[node name="MooringMast2" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -138, 0, 18)
+script = ExtResource("campana")
+kind = "mooring_mast"
+size = 16
+
+[node name="MooringMast3" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -112, 0, 44)
+script = ExtResource("campana")
+kind = "mooring_mast"
+size = 14
+
+[node name="BoardingStage" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -104, 0, -18)
+script = ExtResource("campana")
+kind = "boarding_stage"
+
+[node name="Tent" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -130, 0, -8)
+script = ExtResource("campana")
+kind = "tent"
+size = 6
+
+[node name="Tent2" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -124, 0, -16)
+script = ExtResource("campana")
+kind = "tent"
+size = 6
+
+[node name="Tent3" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -132, 0, 30)
+script = ExtResource("campana")
+kind = "tent"
+size = 7
+
+[node name="Tent4" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 30)
+script = ExtResource("campana")
+kind = "tent"
+size = 6
+
+[node name="Tent5" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -108, 0, 32)
+script = ExtResource("campana")
+kind = "tent"
+size = 6
+
+[node name="Tent6" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -142, 0, -20)
+script = ExtResource("campana")
+kind = "tent"
+size = 6.5
+
+[node name="Tent7" type="Node3D" parent="MooringFields"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -118, 0, -40)
+script = ExtResource("campana")
+kind = "tent"
+size = 6
+
+[node name="Tent8" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -104, 0, 52)
+script = ExtResource("campana")
+kind = "tent"
+size = 5.5
+
+[node name="Barricade" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -92, 0, -24)
+script = ExtResource("campana")
+kind = "barricade"
+size = 22
+
+[node name="Barricade2" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -92, 0, 30)
+script = ExtResource("campana")
+kind = "barricade"
+size = 22
+
+[node name="Barricade3" type="Node3D" parent="MooringFields"]
+transform = Transform3D(-0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, -0.5, -96, 0, 52)
+script = ExtResource("campana")
+kind = "barricade"
+size = 12
+
+[node name="Barricade4" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, -96, 0, -46)
+script = ExtResource("campana")
+kind = "barricade"
+size = 12
+
+[node name="FieldGun" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -100, 0, -12)
+script = ExtResource("campana")
+kind = "field_gun"
+
+[node name="FieldGun2" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -100, 0, 18)
+script = ExtResource("campana")
+kind = "field_gun"
+
+[node name="FieldGun3" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -104, 0, 40)
+script = ExtResource("campana")
+kind = "field_gun"
+
+[node name="GasLamp" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -122, 0, 4)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp2" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, -6)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp3" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, 12)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp4" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -134, 0, 0)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp5" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -118, 0, 22)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="Campfire" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -126, 0, 6)
+script = ExtResource("thing")
+kind = "bonfire"
+
+[node name="Cargo" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, -136, 0, -4)
+script = ExtResource("vael")
+kind = "cargo"
+
+[node name="Cargo2" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, 0.34202, -116, 0, -26)
+script = ExtResource("vael")
+kind = "cargo"
+
+[node name="SupplyRack" type="Node3D" parent="MooringFields"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128, 0, 38)
+script = ExtResource("vael")
+kind = "supply_rack"
+
+[node name="Banner" type="Node3D" parent="MooringFields"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -120, 0, -2)
+script = ExtResource("vael")
+kind = "banner"
+size = 5
+
+[node name="OldTown" type="Node3D" parent="."]
+
+[node name="OldCampanile" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, -8)
+script = ExtResource("campana")
+kind = "bell_tower"
+size = 16
+index = 0
+title = "Old Campanile"
+
+[node name="BellFountain" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 10)
+script = ExtResource("campana")
+kind = "bell_fountain"
+
+[node name="House" type="Node3D" parent="OldTown"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -68, 0, -2)
+script = ExtResource("house")
+width = 7.5
+depth = 6
+height = 5
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.86, 0.84, 0.78, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House2" type="Node3D" parent="OldTown"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -68, 0, 12)
+script = ExtResource("house")
+width = 6.5
+depth = 6
+height = 4.4
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.84, 0.72, 0.52, 1)
+roof = Color(0.58, 0.28, 0.17, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House3" type="Node3D" parent="OldTown"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -36, 0, -2)
+script = ExtResource("house")
+width = 7
+depth = 6
+height = 4.8
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.82, 0.79, 0.72, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House4" type="Node3D" parent="OldTown"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -36, 0, 12)
+script = ExtResource("house")
+width = 7.5
+depth = 6.5
+height = 5.2
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.86, 0.84, 0.78, 1)
+roof = Color(0.58, 0.28, 0.17, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House5" type="Node3D" parent="OldTown"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -60, 0, 24)
+script = ExtResource("house")
+width = 7
+depth = 5.5
+height = 4.2
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.86, 0.84, 0.78, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House6" type="Node3D" parent="OldTown"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -44, 0, 24)
+script = ExtResource("house")
+width = 6.5
+depth = 6
+height = 4.6
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.84, 0.72, 0.52, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House7" type="Node3D" parent="OldTown"]
+transform = Transform3D(-0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, -0.86603, -78, 0, 34)
+script = ExtResource("house")
+width = 6
+depth = 5
+height = 4
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.82, 0.79, 0.72, 1)
+roof = Color(0.58, 0.28, 0.17, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House8" type="Node3D" parent="OldTown"]
+transform = Transform3D(-0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, -0.93969, -70, 0, 48)
+script = ExtResource("house")
+width = 6.5
+depth = 5.5
+height = 4.2
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.86, 0.84, 0.78, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House9" type="Node3D" parent="OldTown"]
+transform = Transform3D(-0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, -0.5, -86, 0, 50)
+script = ExtResource("house")
+width = 5.5
+depth = 5
+height = 3.8
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.84, 0.72, 0.52, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House10" type="Node3D" parent="OldTown"]
+transform = Transform3D(-0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, -0.93969, -56, 0, 40)
+script = ExtResource("house")
+width = 6
+depth = 5
+height = 4
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.86, 0.84, 0.78, 1)
+roof = Color(0.58, 0.28, 0.17, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House11" type="Node3D" parent="OldTown"]
+transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, -80, 0, -16)
+script = ExtResource("house")
+width = 6.5
+depth = 5.5
+height = 4.4
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.86, 0.84, 0.78, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House12" type="Node3D" parent="OldTown"]
+transform = Transform3D(0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, 0.34202, -86, 0, -32)
+script = ExtResource("house")
+width = 6
+depth = 5
+height = 4
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.82, 0.79, 0.72, 1)
+roof = Color(0.58, 0.28, 0.17, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House13" type="Node3D" parent="OldTown"]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, -66, 0, -26)
+script = ExtResource("house")
+width = 7
+depth = 6
+height = 4.6
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.84, 0.72, 0.52, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House14" type="Node3D" parent="OldTown"]
+transform = Transform3D(0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.93969, -40, 0, -20)
+script = ExtResource("house")
+width = 6.5
+depth = 5.5
+height = 4.2
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.86, 0.84, 0.78, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House15" type="Node3D" parent="OldTown"]
+transform = Transform3D(-0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, -0.5, -28, 0, 26)
+script = ExtResource("house")
+width = 6
+depth = 5
+height = 4
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.82, 0.79, 0.72, 1)
+roof = Color(0.66, 0.33, 0.2, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="House16" type="Node3D" parent="OldTown"]
+transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, -24, 0, -14)
+script = ExtResource("house")
+width = 6
+depth = 5.5
+height = 4.2
+ridge = "x"
+roof_rise = 1.6
+walls = Color(0.86, 0.84, 0.78, 1)
+roof = Color(0.58, 0.28, 0.17, 1)
+beams = false
+north = "window:0"
+south = "door:0, window:-2.2, window:2.2"
+east = "window:0"
+west = "window:0"
+
+[node name="GasLamp6" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, 0)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp7" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42, 0, 0)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp8" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, 18)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp9" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -42, 0, 18)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp10" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -66, 0, 30)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp11" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, -12)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp12" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 6)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp13" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -78, 0, 42)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="Laundry" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58, 0, -14)
+script = ExtResource("vael")
+kind = "laundry"
+size = 6
+
+[node name="Laundry2" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 0, 20)
+script = ExtResource("vael")
+kind = "laundry"
+size = 6
+
+[node name="Laundry3" type="Node3D" parent="OldTown"]
+transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, -72, 0, 40)
+script = ExtResource("vael")
+kind = "laundry"
+size = 6
+
+[node name="Bunting" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 2)
+script = ExtResource("vael")
+kind = "bunting"
+size = 20
+
+[node name="Cart" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 16)
+script = ExtResource("thing")
+kind = "cart"
+
+[node name="Stall" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 14)
+script = ExtResource("thing")
+kind = "stall_red"
+
+[node name="Stall2" type="Node3D" parent="OldTown"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, 2)
+script = ExtResource("thing")
+kind = "stall_blue"
+
+[node name="Barricade5" type="Node3D" parent="OldTown"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -30, 0, -6)
+script = ExtResource("campana")
+kind = "barricade"
+size = 8
+
+[node name="Barricade6" type="Node3D" parent="OldTown"]
+transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, -34, 0, 30)
+script = ExtResource("campana")
+kind = "barricade"
+size = 8
+
+[node name="Carillon" type="Node3D" parent="."]
+
+[node name="TheCarillon" type="Node3D" parent="Carillon"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4, 0, 4)
+script = ExtResource("campana")
+kind = "carillon"
+
+[node name="Cypress" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -10)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 10
+
+[node name="Cypress2" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -14)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 10
+
+[node name="Cypress3" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, -14)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 10
+
+[node name="Cypress4" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -12)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 10
+
+[node name="Cypress5" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 34)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 10
+
+[node name="Cypress6" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 34)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 10
+
+[node name="Cypress7" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 34)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 10
+
+[node name="GasLamp14" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -2)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp15" type="Node3D" parent="Carillon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 10)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="Foundry" type="Node3D" parent="."]
+
+[node name="CastingHall" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -98)
+script = ExtResource("campana")
+kind = "foundry_hall"
+size = 26
+wide = 13
+
+[node name="Chimney" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -108)
+script = ExtResource("campana")
+kind = "chimney"
+size = 20
+
+[node name="Chimney2" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, -108)
+script = ExtResource("campana")
+kind = "chimney"
+size = 22
+
+[node name="Chimney3" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, -92)
+script = ExtResource("campana")
+kind = "chimney"
+size = 16
+
+[node name="Furnace" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -88)
+script = ExtResource("campana")
+kind = "furnace"
+
+[node name="Furnace2" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, -88)
+script = ExtResource("campana")
+kind = "furnace"
+
+[node name="CastingPit" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -74)
+script = ExtResource("campana")
+kind = "casting_pit"
+size = 3
+
+[node name="SteamPipes" type="Node3D" parent="Foundry"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -4, 0, -80)
+script = ExtResource("campana")
+kind = "steam_pipes"
+size = 16
+
+[node name="FoundryBelfry" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -96)
+script = ExtResource("campana")
+kind = "bell_tower"
+size = 18
+index = 1
+title = "Foundry Belfry"
+
+[node name="Crane" type="Node3D" parent="Foundry"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 34, 0, -76)
+script = ExtResource("vael")
+kind = "crane"
+size = 9
+
+[node name="Cargo3" type="Node3D" parent="Foundry"]
+transform = Transform3D(0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, 0.98481, -10, 0, -70)
+script = ExtResource("vael")
+kind = "cargo"
+
+[node name="GasLamp16" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -86)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp17" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -84)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="GasLamp18" type="Node3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -64)
+script = ExtResource("campana")
+kind = "gas_lamp"
+
+[node name="BellRidge" type="Node3D" parent="."]
+
+[node name="RidgeBelfry" type="Node3D" parent="BellRidge"]
+transform = Transform3D(0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, 0.70711, 82, 0, -62)
+script = ExtResource("campana")
+kind = "bell_tower"
+size = 15
+index = 2
+title = "Ridge Belfry"
+
+[node name="WindBells" type="Node3D" parent="BellRidge"]
+transform = Transform3D(-0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, -0.93969, 68, 0, -92)
+script = ExtResource("campana")
+kind = "wind_bells"
+
+[node name="WindBells2" type="Node3D" parent="BellRidge"]
+transform = Transform3D(-0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, -0.76604, 102, 0, -60)
+script = ExtResource("campana")
+kind = "wind_bells"
+
+[node name="WindBells3" type="Node3D" parent="BellRidge"]
+transform = Transform3D(-0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, -0.34202, 112, 0, -30)
+script = ExtResource("campana")
+kind = "wind_bells"
+
+[node name="Harbour" type="Node3D" parent="."]
+
+[node name="HarbourBelfry" type="Node3D" parent="Harbour"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 126, 0, 6)
+script = ExtResource("campana")
+kind = "bell_tower"
+size = 17
+index = 3
+title = "Harbour Belfry"
+
+[node name="WarShip" type="Node3D" parent="Harbour"]
+transform = Transform3D(0.17365, 0, -0.98481, 0, 1, 0, 0.98481, 0, 0.17365, 156, 0, 30)
+script = ExtResource("campana")
+kind = "war_ship"
+size = 26
+tribe = "vael"
+
+[node name="WarShip2" type="Node3D" parent="Harbour"]
+transform = Transform3D(0.76604, 0, -0.64279, 0, 1, 0, 0.64279, 0, 0.76604, 140, 0, 84)
+script = ExtResource("campana")
+kind = "war_ship"
+size = 20
+tribe = "fonta"
+
+[node name="WarShip3" type="Node3D" parent="Harbour"]
+transform = Transform3D(-0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, -0.86603, 116, 0, -122)
+script = ExtResource("campana")
+kind = "war_ship"
+size = 22
+tribe = "thalys"
+
+[node name="WarShip4" type="Node3D" parent="Harbour"]
+transform = Transform3D(-0.17365, 0, -0.98481, 0, 1, 0, 0.98481, 0, -0.17365, 156, 0, -34)
+script = ExtResource("campana")
+kind = "war_ship"
+size = 14
+tribe = "selva"
+
+[node name="WarShip5" type="Node3D" parent="Harbour"]
+transform = Transform3D(-0.08716, 0, -0.99619, 0, 1, 0, 0.99619, 0, -0.08716, 160, 0, -14)
+script = ExtResource("campana")
+kind = "war_ship"
+size = 12
+tribe = "selva"
+
+[node name="WarCamp" type="Node3D" parent="Harbour"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 132, 0, 34)
+script = ExtResource("campana")
+kind = "war_camp"
+tribe = "vael"
+
+[node name="WarCamp2" type="Node3D" parent="Harbour"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106, 0, 80)
+script = ExtResource("campana")
+kind = "war_camp"
+tribe = "fonta"
+
+[node name="WarCamp3" type="Node3D" parent="Harbour"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -110)
+script = ExtResource("campana")
+kind = "war_camp"
+tribe = "thalys"
+
+[node name="WarCamp4" type="Node3D" parent="Harbour"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, 0, -50)
+script = ExtResource("campana")
+kind = "war_camp"
+tribe = "selva"
+
+[node name="Wreck" type="Node3D" parent="Harbour"]
+transform = Transform3D(0.20791, 0, -0.97815, 0, 1, 0, 0.97815, 0, 0.20791, 146, 0, 46)
+script = ExtResource("vael")
+kind = "wreck"
+size = 9
+
+[node name="Wreck2" type="Node3D" parent="Harbour"]
+transform = Transform3D(0.58779, 0, -0.80902, 0, 1, 0, 0.80902, 0, 0.58779, 138, 0, 66)
+script = ExtResource("vael")
+kind = "wreck"
+size = 9
+
+[node name="Wreck3" type="Node3D" parent="Harbour"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 150, 0, 0)
+script = ExtResource("vael")
+kind = "wreck"
+size = 9
+
+[node name="Terraces" type="Node3D" parent="."]
+
+[node name="VineTerraces" type="Node3D" parent="Terraces"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 78)
+script = ExtResource("fonta")
+kind = "terraces"
+size = 40
+wide = 2.2
+on_ground = false
+
+[node name="Vines" type="Node3D" parent="Terraces"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 64)
+script = ExtResource("field")
+size = Vector2(18, 12)
+crop = "vines"
+
+[node name="Vines2" type="Node3D" parent="Terraces"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 70)
+script = ExtResource("field")
+size = Vector2(16, 12)
+crop = "vines"
+
+[node name="Vines3" type="Node3D" parent="Terraces"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 92)
+script = ExtResource("field")
+size = Vector2(16, 10)
+crop = "vines"
+
+[node name="HermitageChapel" type="Node3D" parent="Terraces"]
+transform = Transform3D(-0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, -0.93969, -22, 0, 124)
+script = ExtResource("campana")
+kind = "chapel"
+
+[node name="HermitageBell" type="Node3D" parent="Terraces"]
+transform = Transform3D(-0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, -0.93969, -36, 0, 118)
+script = ExtResource("campana")
+kind = "bell_tower"
+size = 13
+index = 4
+title = "Hermitage"
+
+[node name="Cypress8" type="Node3D" parent="Terraces"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 112)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 9
+
+[node name="Cypress9" type="Node3D" parent="Terraces"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 130)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 9
+
+[node name="Cypress10" type="Node3D" parent="Terraces"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, 104)
+script = ExtResource("fonta")
+kind = "cypress"
+size = 9
+
+[node name="Archipelago" type="Node3D" parent="."]
+
+[node name="HorizonIsle" type="Node3D" parent="Archipelago"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -270, 0, 120)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 70
+on_ground = false
+
+[node name="HorizonIsle2" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.17365, 0, 0.98481, 0, 1, 0, -0.98481, 0, -0.17365, 260, 0, -150)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 80
+on_ground = false
+
+[node name="HorizonIsle3" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, -0.98481, 190, 0, 240)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 55
+on_ground = false
+
+[node name="HorizonIsle4" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.64279, 0, -0.76604, 0, 1, 0, 0.76604, 0, -0.64279, -230, 0, -200)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 60
+on_ground = false
+
+[node name="HorizonIsle5" type="Node3D" parent="Archipelago"]
+transform = Transform3D(0.76604, 0, -0.64279, 0, 1, 0, 0.64279, 0, 0.76604, 40, 0, -290)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 90
+on_ground = false
+
+[node name="HorizonIsle6" type="Node3D" parent="Archipelago"]
+transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, -60, 0, 280)
+script = ExtResource("fonta")
+kind = "horizon_isle"
+size = 75
+on_ground = false
+
+[node name="SeaStack" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.88295, 0, -0.46947, 0, 1, 0, 0.46947, 0, -0.88295, 176, 0, 60)
+script = ExtResource("fonta")
+kind = "sea_stack"
+size = 11
+on_ground = false
+
+[node name="SeaStack2" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.88295, 0, 0.46947, 0, 1, 0, -0.46947, 0, -0.88295, -176, 0, -70)
+script = ExtResource("fonta")
+kind = "sea_stack"
+size = 10
+on_ground = false
+
+[node name="SeaStack3" type="Node3D" parent="Archipelago"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 90, 0, -160)
+script = ExtResource("fonta")
+kind = "sea_stack"
+size = 9
+on_ground = false
+
+[node name="SeaStack4" type="Node3D" parent="Archipelago"]
+transform = Transform3D(-0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, -0.5, -120, 0, 150)
+script = ExtResource("fonta")
+kind = "sea_stack"
+size = 12
+on_ground = false
+
+[node name="Loot" type="Node3D" parent="."]
+
+[node name="Loot2" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -124, 0, -6)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot3" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -112, 0, 26)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot4" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, 4)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot5" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 0, 14)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot6" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, 40)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot7" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 0, -24)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot8" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 16)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot9" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 0)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot10" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -80)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot11" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -96)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot12" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78, 0, -48)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot13" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, -74)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot14" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0, 24)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot15" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 0, -10)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot16" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 60)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot17" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 84)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot18" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 110)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot19" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -130, 0, 50)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot20" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, -20)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Loot21" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 30)
+script = ExtResource("spot")
+kind = "loot"
+
+[node name="Poi" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -100, 0, 0)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi2" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56, 0, 30)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi3" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 30)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi4" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -60)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi5" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 0)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi6" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 80)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi7" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0, 70)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Poi8" type="Node3D" parent="Loot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, -50)
+script = ExtResource("spot")
+kind = "poi"
+
+[node name="Places" type="Node3D" parent="."]
+
+[node name="Place" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -142, 0, 64)
+script = ExtResource("spot")
+kind = "place"
+text = "Founders' Cove"
+
+[node name="Place2" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -52, 0, 12)
+script = ExtResource("spot")
+kind = "place"
+text = "Old Town"
+
+[node name="Place3" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 4)
+script = ExtResource("spot")
+kind = "place"
+text = "The Carillon"
+
+[node name="Place4" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -88)
+script = ExtResource("spot")
+kind = "place"
+text = "The Foundry"
+
+[node name="Place5" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130, 0, 20)
+script = ExtResource("spot")
+kind = "place"
+text = "Harbour of the Tribes"
+
+[node name="Place6" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -104, 0, -18)
+script = ExtResource("spot")
+kind = "place"
+text = "Boarding Stage"
+
+[node name="Region" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, -4)
+script = ExtResource("spot")
+kind = "region"
+text = "Mooring Fields"
+
+[node name="Region2" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -80)
+script = ExtResource("spot")
+kind = "region"
+text = "Bell Ridge"
+
+[node name="Region3" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 84)
+script = ExtResource("spot")
+kind = "region"
+text = "The Terraces"
+
+[node name="Region4" type="Node3D" parent="Places"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 120)
+script = ExtResource("spot")
+kind = "region"
+text = "Hermitage Cliffs"
+
+[node name="Flora" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("fonta")
+kind = "flora"
+size = 158
+on_ground = false

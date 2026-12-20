@@ -43,6 +43,7 @@ func _ready() -> void:
 	await _port_vael()
 	await _fontanova()
 	await _selvaria()
+	await _campanara()
 	await _selva_kept()
 	await _drowned_court()
 	await _coastal_campaign()
@@ -3260,6 +3261,160 @@ func _selva_hunt(isle: World) -> void:
 ## Selvaria's planting is kept between worlds, as Fontanova's is (step 9b): a second world places the
 ## first's floor and faces again, and thickets left for a kept planting that turns out not to fit (the
 ## land changed) are planted after all. Its trees have a far version, drawn past SelvaFlora.TREE_NEAR.
+
+## Campanara (DEC-030, docs/CAMPANARA.md): offered, its place, its night of ten minutes with no god, its
+## towers, the Arrival on the merchant ship, ringing and silencing, the Armada, the gunships and Vespers.
+func _campanara() -> void:
+	check("campanara" in SpawnRules.ARCHIPELAGO and Game.MAPS.has("campanara") and "campanara" in Game.ARCHIPELAGO_MAPS and not "campanara" in Game.VERSUS_MAPS,
+		"Campanara is an island of the Archipelago, for the night and co-op, never versus")
+	var place: Dictionary = Places.ALL.get("campanara", {})
+	check("campanara" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 80,
+		"Campanara has its place: icon, lore and three tips")
+	check(PlaceVista.LOOKS.has("campanara") and WorldAtlas.SEA_SPOTS.has("campanara") and WorldAtlas.LINKS.has(["selvaria", "campanara", false]) and not WorldAtlas.UNCHARTED.any(func(u: Vector3) -> bool: return Vector2(u.x, u.y).distance_to(WorldAtlas.SEA_SPOTS["campanara"]) < 0.01),
+		"its painted view and its spot on the sea chart, where the large uncharted island was, sailed to from Selvaria")
+	check(Director.DAWN_SOUNDS.get("campanara", "") == "dawn_campanara" and Sfx.NAMES.has("dawn_campanara") and Net.SOUNDS.has("dawn_campanara"), "the dawn sensed on Campanara has its own bells")
+	check(CodexPanel.enemy_group("bell_silencer") == 10 and Icons.exists("bell_silencer"), "the Bell-Silencer is in the Codex with the war for Campanara, with its icon")
+	var was_map := Game.night_map
+	var was_mode := Game.mode
+	Game.night_map = "campanara"
+	Game.mode = Game.Mode.NIGHT
+	check(Game.night_length() == 600.0, "the night on Campanara is ten minutes")
+	var space := SubViewport.new()
+	space.own_world_3d = true
+	add_child(space)
+	var isle := World.new()
+	space.add_child(isle)
+	isle.setup(Game.Mode.NIGHT)
+	var war := isle.campana_war
+	isle.player.guard_left = 99999.0 # (the parts below are tried without the player being hurt)
+	check(Sfx.music_set == "campanara" and (Sfx.MUSIC_SETS["campanara"] as Array).all(func(n: String) -> bool: return n.begins_with("campana_") and ResourceLoader.exists("res://assets/music/%s.ogg" % n)),
+		"Campanara plays music of its own: battle and bells")
+	check(war != null and not isle.director.requires_regent(), "the battle for the bells runs, and dawn waits for no god")
+	if war == null:
+		space.queue_free()
+		Game.night_map = was_map
+		Game.mode = was_mode
+		return
+	var names := {}
+	for t: Dictionary in isle.campana_towers:
+		names[int(t["index"])] = str(t["title"])
+	check(names.size() == CampanaWar.TOWERS and range(CampanaWar.TOWERS).all(func(i: int) -> bool: return names.get(i, "") == CampanaWar.TOWER_NAMES[i]), "five bell towers, each named: %s" % ", ".join(names.values()))
+	check(not isle.carillon.is_empty() and (isle.carillon["faces"] as Array).size() == 4 and (isle.carillon["jacks"] as Array).size() == 2, "the Carillon: four clock faces and two jacquemarts")
+	check(war.ships.size() == 5 and war.vespers != null and war.merchant != null and war.lauds != null and isle.campana_chimneys.size() >= 3, "the gunships, Vespers, Lauds and the merchant ship are there, and the Foundry's chimneys")
+	# The Arrival: aboard the merchant ship, out at sea; no tribe rises until it grounds.
+	isle.director.elapsed = 1.0
+	await frames(4)
+	check(isle.player.aboard == war.merchant.index and isle.player.global_position.x < -200.0, "the night starts on the merchant ship's deck, out at sea (%s)" % isle.player.global_position)
+	check(war.spawn_point("drowned_sailor") == Vector3.INF, "no tribe rises before the ship runs aground")
+	isle.director.elapsed = CampanaWar.ARRIVAL_ASHORE + 0.5
+	await frames(4)
+	check(isle.player.aboard < 0 and isle.player.global_position.distance_to(CampanaWar.MERCHANT_AGROUND) < 12.0, "anyone still aboard after it grounds is set down in the shallows of the cove")
+	isle.director.set_process(false)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	# (The Armada and the gunships stand down while each part is tried alone.)
+	war._muster = INF
+	war._next_broadside[0] = INF
+	war._next_broadside[1] = INF
+	for a: Ally in isle.allies.duplicate():
+		a.deactivate()
+		isle.allies.erase(a)
+	# Ringing a silent tower: stand at its rope with no enemy near.
+	var ridge := war.tower(2)
+	check(not war.ringing[2], "the Ridge Belfry is the tribes' at first, silent")
+	isle.player.global_position = ridge["rope_at"] + Vector3(0, 0.05, 0)
+	isle.player.velocity = Vector3.ZERO
+	var steps := int(ceil((CampanaWar.RING_TIME + 0.5) * Engine.physics_ticks_per_second))
+	for i in steps:
+		await get_tree().physics_frame
+		isle.player.global_position = ridge["rope_at"] + Vector3(0, 0.05, 0)
+		if war.ringing[2]:
+			break
+	check(war.ringing[2], "standing at its rope rings it again (%.2f of the way)" % war.progress[2])
+	# A peal staggers the tribes round its foot.
+	isle.spawn_zombie("drowned_sailor", ridge["at"] + Vector3(3, 0, 3))
+	var near: Zombie = isle.zombies.back()
+	war._peal(2)
+	check(near._stun > 0.0, "a peal staggers the tribes at its tower's foot")
+	near.release()
+	# A Bell-Silencer climbs a ringing tower and muffles it; while it lives up there it cannot be rung.
+	var foundry := war.tower(1)
+	isle.spawn_zombie("bell_silencer", foundry["ladder_foot"] + Vector3(4, 0, 0))
+	var silencer: Zombie = isle.zombies.back()
+	var watch: Vector3 = foundry["at"] + Vector3(-6, 0, 22)
+	isle.player.global_position = Vector3(watch.x, isle.ground_at(watch) + 0.05, watch.z)
+	var climbed := false
+	for i in int(90.0 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		if CampanaMind.climbing(silencer) == 1:
+			climbed = true
+		if not war.ringing[1]:
+			break
+	check(climbed and not war.ringing[1], "a Bell-Silencer climbs the Foundry Belfry's ladder and muffles its bell (%s, alive %s, hp %.0f, player dead %s, at %s)" % [(silencer.mesenlla_mind as CampanaMind).phase, silencer.is_alive(), silencer.hp, isle.player.dead, silencer.position])
+	check(CampanaMind.muffled_by_living(isle, 1), "while it lives up there, the tower cannot be rung")
+	var high := silencer.position.y
+	silencer.take_damage(9999.0, Vector3.FORWARD, 0.0, silencer.centre())
+	await frames(int(1.5 * Engine.physics_ticks_per_second))
+	check(not CampanaMind.muffled_by_living(isle, 1) and silencer.position.y < high - 3.0, "shot down, it falls from the tower and the bell can be rung again")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	# The Brass Armada musters near the players, behind the front.
+	isle.player.global_position = Vector3(-60, isle.ground_at(Vector3(-60, 0, 6)), 6)
+	war._muster = 0.0
+	war._tick_muster(0.1)
+	war._muster = 0.0
+	war._tick_muster(0.1)
+	check(war.armada_alive() >= 1 and isle.allies.any(func(a: Ally) -> bool: return a.kind in Ally.ARMADA and not a.dead), "a soldier of the Brass Armada musters near the players")
+	# A gunship's broadside: marked, then landing on the tribes, and nobody's kill.
+	var ship := war.ships[0]
+	var under := Vector3(ship.global_position.x, 0, ship.global_position.z)
+	var below := isle.spawn_point_near(under, 0.0, 20.0)
+	var hurt_ok := false
+	if below != Vector3.INF:
+		for k in 3:
+			isle.spawn_zombie("cult_worshipper", below + Vector3(k * 0.8, 0, 0))
+		var target: Zombie = isle.zombies.back()
+		var hp := target.hp
+		var shells := PackedVector3Array([target.position, target.position, target.position])
+		war.show_broadside(0, shells)
+		check(not war._marks.is_empty(), "a broadside's shells are marked on the ground before they land")
+		await frames(int((CampanaWar.BROADSIDE_WARN + 0.3) * Engine.physics_ticks_per_second))
+		hurt_ok = not target.is_alive() or target.hp < hp
+	check(hurt_ok, "the shells land on the tribes")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	# Vespers: aboard at its berth, carried over the island, over the side under a canopy.
+	isle.director.elapsed = CampanaWar.FERRY_LOOP * 2.0 + 6.0
+	await frames(2)
+	isle.player.global_position = war.vespers.deck_transform() * Vector3(0, 0.3, 0)
+	await frames(3)
+	check(isle.player.aboard == war.vespers.index, "stepping onto Vespers' deck at the stage puts you aboard (dead %s, at %s, ship %s)" % [isle.player.dead, isle.player.global_position, war.vespers.global_position])
+	isle.director.elapsed = CampanaWar.FERRY_LOOP * 2.0 + 46.0
+	await frames(3)
+	var ground := isle.ground_at(isle.player.global_position)
+	check(isle.player.aboard == war.vespers.index and isle.player.global_position.y > ground + 15.0, "it carries you high over the island (%.0f m up)" % (isle.player.global_position.y - ground))
+	isle.player.input_jump = true
+	await frames(2)
+	check(isle.player.aboard < 0 and isle.player.canopy, "a jump takes you over the side, and your canopy opens")
+	var fell := false
+	for i in int(25.0 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		if isle.player.is_on_floor():
+			fell = true
+			break
+	check(fell and not isle.player.dead and not isle.player.canopy, "you float down and land unhurt")
+	# The ladder, let down over the Harbour.
+	isle.director.elapsed = CampanaWar.FERRY_LOOP * 3.0 + 66.0
+	await frames(2)
+	check(war.vespers.ladder_down, "Vespers lets its ladder down over the Harbour")
+	isle.player.global_position = war.vespers.deck_transform() * war.vespers.ladder_foot() + Vector3(0, 0.4, 0)
+	await frames(3)
+	check(isle.player.aboard == war.vespers.index and isle.player.deck_climb > 0.0, "grabbing the ladder starts the climb aboard")
+	space.queue_free()
+	await frames(2)
+	Game.night_map = was_map
+	Game.mode = was_mode
+
 func _selva_kept() -> void:
 	var was_map := Game.night_map
 	var was_mode := Game.mode

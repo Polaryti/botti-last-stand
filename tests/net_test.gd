@@ -148,10 +148,15 @@ func _as_host() -> void:
 		Net.map_random = false
 		Net._share_lobby()
 		ok(Net.night_map == "selvaria", "the host takes the party to Selvaria")
+	if rules == "campanara":
+		Net.night_map = "campanara"
+		Net.map_random = false
+		Net._share_lobby()
+		ok(Net.night_map == "campanara", "the host takes the party to Campanara")
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -284,7 +289,10 @@ func _play() -> void:
 			if puddle.visible: phantom = true
 		ok(not phantom, "loading-screen hazards do not escape into the live multiplayer world")
 		ok(_avatar()._attack_left <= 0.0, "the initial remote pose does not replay an attack")
-	ok(w.zombies.size() > 0, "zombies are out (%d)" % w.zombies.size())
+	if rules == "campanara":
+		ok(w.zombies.is_empty(), "on Campanara no tribe rises while the merchant ship comes in (%d)" % w.zombies.size())
+	else:
+		ok(w.zombies.size() > 0, "zombies are out (%d)" % w.zombies.size())
 	ok(w.pickups.size() > 3, "items are out (%d)" % w.pickups.size())
 	ok(w.director.running, "the clock is running")
 	await wait(0.8)
@@ -323,6 +331,8 @@ func _play() -> void:
 		await _fontanova()
 	elif rules == "selvaria":
 		await _selvaria()
+	elif rules == "campanara":
+		await _campanara()
 	elif rules == "lantern":
 		await _lantern()
 	elif rules == "coop":
@@ -2238,6 +2248,62 @@ func _thalys() -> void:
 
 ## Selvaria's hunt on two phones: the same lit lodge, the quarry told in its own words and the other
 ## player in theirs, both ways round (LL-027), and a guest hidden in a thicket hidden on the host too.
+## Campanara (DEC-030): the towers' bells, a broadside and a rider on Vespers' deck, the same on both phones.
+func _campanara() -> void:
+	var war := w.campana_war
+	ok(w.map_id == "campanara" and war != null and w.campana_towers.size() == CampanaWar.TOWERS, "both phones are on Campanara, with its five bell towers")
+	if war == null:
+		return
+	w.director.set_process(false)
+	pl.guard_left = 9999.0
+	await sync(950)
+	# The host silences the Old Campanile; the guest hears it fall silent, then ring again.
+	if host:
+		war.silence(0)
+	await wait(1.6)
+	await sync(951)
+	if not host:
+		ok(not war.ringing[0], "the guest's Old Campanile falls silent with the host's")
+	await sync(952)
+	if host:
+		war.ring(0)
+	await wait(1.6)
+	await sync(953)
+	if not host:
+		ok(war.ringing[0], "and rings again with it")
+	# A broadside: the guest sees the same shells marked.
+	await sync(954)
+	if host:
+		var at := w.ground_at(Vector3(-60, 0, 6))
+		var points := PackedVector3Array([Vector3(-60, at, 6), Vector3(-58, at, 8)])
+		war.show_broadside(0, points)
+		Net.campana_broadside(0, points)
+	await wait(0.6)
+	await sync(955)
+	if not host:
+		ok(not war._marks.is_empty() and (war._marks.back()["points"] as PackedVector3Array).size() == 2, "the guest sees the gunship's shells marked where the host's will land")
+	# The guest rides Vespers: on the host's phone it stands on the same ship's deck.
+	await sync(956)
+	if not host:
+		war.board(pl, war.vespers, Vector3(0.5, 0, 2.0))
+	await wait(1.2)
+	await sync(957)
+	if host:
+		var them: Avatar = Net._avatars.get(_other(), null)
+		var on_deck := them != null and them.deck_ship == war.vespers.index
+		var gap := them.global_position.distance_to(war.vespers.deck_transform() * Vector3(0.5, 0, 2.0)) if them else INF
+		ok(on_deck and gap < 2.5, "the host sees the guest standing on Vespers' deck (%.1f m off)" % gap)
+	await sync(958)
+	if not host:
+		war.leave(pl, true)
+	await wait(0.8)
+	await sync(959)
+	if host:
+		var them: Avatar = Net._avatars.get(_other(), null)
+		ok(them != null and them.deck_ship < 0, "and sees it go over the side")
+	await sync(960)
+
+
 func _selvaria() -> void:
 	var hunt := w.selva_hunt
 	ok(w.map_id == "selvaria" and hunt != null and w.sanctuary_spots.size() == 5, "both phones are on Selvaria, with its five lodges")

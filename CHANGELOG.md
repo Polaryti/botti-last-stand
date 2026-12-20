@@ -1,5 +1,17 @@
 # Changelog
 
+## Development
+
+### Campanara
+- New island for Survive the Night and Co-op: ten minutes in the middle of a battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn.
+- Start on the merchant ship from Selvaria, sailing into the cove under fire.
+- Five bell towers. Stand at a silent tower's rope to ring it: a ringing tower staggers enemies, rallies the Armada and draws the gunships. Bell-Silencers climb the towers to muffle them.
+- The Carillon's clock shows the night's time, and its jacquemarts strike every minute.
+- Airships: Matins and Compline fire broadsides at the tribes, and Lauds arrives at the end. Ride the ferry Vespers from the Boarding Stage, or grab its ladder as it passes low. Jump off and a canopy opens.
+- A tribe's warband lands every minute, followed by its champion. Compline falls at six minutes, and the Godsbreaker Ram rolls for the Carillon at seven.
+- New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram. Armada soldiers fight beside you.
+- New music: battle music and bells.
+
 ## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)
 
 A new island, Selvaria, Venadora's hunting forest, and a minimap on every map.

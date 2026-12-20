@@ -18,13 +18,13 @@ signal viewed(view: String)
 const SPOTS := {"village": Vector2(0.16, 0.7), "fort": Vector2(0.37, 0.82), "mists": Vector2(0.5, 0.42), "mesenlla": Vector2(0.85, 0.78), "bastion": Vector2(0.8, 0.36), "vael": Vector2(0.66, 0.81), "lantern_road": Vector2(0.51, 0.76)}
 ## And on the sea chart of the Archipelago: Port Vael on the coast in the north-west corner, Fontanova
 ## the first island out, its beach (where the crossing lands) on its south side.
-const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79)}
+const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79), "campanara": Vector2(0.78, 0.3)}
 const WORLD := "world"
 const ARCHIPELAGO := "archipelago"
 ## The gods' other islands, not yet charted: where they lie, and how big.
-const UNCHARTED := [Vector3(0.78, 0.3, 0.07), Vector3(0.62, 0.14, 0.035)]
+const UNCHARTED := [Vector3(0.62, 0.14, 0.035)] # (the large north-east island is Campanara now, DEC-030)
 ## Roads walk; portals open. Each link is [from, to, through a portal].
-const LINKS := [["village", "fort", false], ["fort", "mists", true], ["mists", "bastion", true], ["bastion", "mesenlla", false], ["mesenlla", "vael", false], ["vael", "fontanova", false], ["fontanova", "thalys", false], ["thalys", "selvaria", false]]
+const LINKS := [["village", "fort", false], ["fort", "mists", true], ["mists", "bastion", true], ["bastion", "mesenlla", false], ["mesenlla", "vael", false], ["vael", "fontanova", false], ["fontanova", "thalys", false], ["thalys", "selvaria", false], ["selvaria", "campanara", false]]
 const MEDAL := 92.0
 
 var allowed: Array = []
@@ -437,6 +437,40 @@ func _archipelago(w: float, h: float) -> void:
 	draw_polyline(shoreline + PackedVector2Array([shoreline[0]]), Color(0.7, 0.9, 0.86, 0.35), 2.0, true)
 	_glow(wood, sr * 0.6, Color(0.6, 0.95, 0.45), 0.2 + 0.1 * sin(_t * 1.2))
 	_glow(wood + Vector2(sr * 0.55, -sr * 0.3), 10.0, Color(1.0, 0.7, 0.35), 0.5 + 0.2 * sin(_t * 2.4))
+	# Campanara, the island of bells: a large island of whitewash and terracotta round a tall tower on
+	# its hill, the tribes' ships burning off its east, and the airships' lights over it.
+	var bells := spot("campanara")
+	var br := MEDAL * 0.82
+	var bell_coast := PackedVector2Array()
+	for i in 34:
+		var a := TAU * i / 34.0
+		bell_coast.append(bells + Vector2(cos(a) * br * 1.15, sin(a) * br * 0.78) * (1.0 + 0.08 * sin(a * 3.0 + 1.1) + 0.05 * cos(a * 6.0)))
+	draw_colored_polygon(bell_coast, Color("c9b48a"))
+	var inland := PackedVector2Array()
+	for p in bell_coast:
+		inland.append(bells.lerp(p, 0.88))
+	draw_colored_polygon(inland, Color("7c8a52"))
+	for k in 14:
+		var a := k * 2.39996
+		var d := sqrt((k + 0.5) / 14.0) * 0.55
+		var at := bells + Vector2(cos(a) * br * 0.9, sin(a) * br * 0.6) * d + Vector2(-br * 0.2, 0)
+		draw_rect(Rect2(at + Vector2(-4, -3), Vector2(8, 6)), Color(0.92, 0.9, 0.84))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -3), at + Vector2(0, -7), at + Vector2(5, -3)]), Color(0.7, 0.36, 0.22))
+	var spire := bells + Vector2(0, -br * 0.05)
+	draw_rect(Rect2(spire + Vector2(-5, -26), Vector2(10, 26)), Color(0.93, 0.9, 0.82))
+	draw_colored_polygon(PackedVector2Array([spire + Vector2(-6, -26), spire + Vector2(0, -40), spire + Vector2(6, -26)]), Color(0.38, 0.6, 0.5))
+	draw_circle(spire + Vector2(0, -18), 3.0, Color(1.0, 0.9, 0.6))
+	for k in 3:
+		var fire := bells + Vector2(br * (0.95 + 0.08 * k), -br * 0.25 + k * br * 0.28)
+		_glow(fire, 9.0, Color(1.0, 0.5, 0.2), 0.45 + 0.2 * sin(_t * 3.0 + k))
+	for k in 3:
+		var a := _t * 0.35 + k * TAU / 3.0
+		var ship := bells + Vector2(cos(a) * br * 0.7, sin(a) * br * 0.35 - br * 0.3)
+		draw_colored_polygon(PackedVector2Array([ship + Vector2(-9, 0), ship + Vector2(9, 0), ship + Vector2(6, 3), ship + Vector2(-6, 3)]), Color(0.4, 0.27, 0.16))
+		draw_colored_polygon(PackedVector2Array([ship + Vector2(-8, -3), ship + Vector2(-4, -7), ship + Vector2(4, -7), ship + Vector2(8, -3), ship + Vector2(4, -1), ship + Vector2(-4, -1)]), Color(0.75, 0.72, 0.62))
+		_glow(ship + Vector2(0, 4), 6.0, Color(1.0, 0.8, 0.45), 0.4)
+	draw_polyline(bell_coast + PackedVector2Array([bell_coast[0]]), Color(0.9, 0.85, 0.7, 0.4), 2.0, true)
+	_glow(spire + Vector2(0, -20), br * 0.4, Color(1.0, 0.72, 0.35), 0.18 + 0.08 * sin(_t * 2.0))
 	# The gods' other islands, uncharted: dark shapes in the mist, each with a faint light on it.
 	for u: Vector3 in UNCHARTED:
 		var at := Vector2(u.x * w, u.y * h)

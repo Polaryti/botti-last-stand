@@ -1,0 +1,1555 @@
+class_name CampanaWar
+extends Node
+## The battle for the bells on Campanara (docs/CAMPANARA.md, DEC-030): a ten-minute Survive the Night with
+## no god, fought across the whole island between the tribes of the Archipelago and the Brass Armada.
+##   The bell towers (World.campana_towers): each rings or is silent. Someone (or two, twice as fast)
+##     standing at a silent tower's rope (within RING_REACH) with no enemy within RING_CLEAR rings it in
+##     RING_TIME. A ringing tower peals every PEAL_EVERY: everything of the tribes within PEAL_REACH of
+##     its foot is staggered for PEAL_STUN, the Armada near it strikes RALLY harder, and the gunships
+##     favour it. Bell-Silencers (CampanaMind) climb a ringing tower and muffle its bell.
+##   The front (front_x): where the battle stands from west (the Armada) to east (the tribes). It drifts
+##     east while more than half the towers ring and west while fewer do, and with every act of the night.
+##     The tribes come at the front from the east; the Armada musters behind it (Ally ARMADA kinds).
+##   The night in acts: the Carillon's jacquemarts strike every minute, and each toll moves the battle on
+##     (ACTS). A tribe's warband lands at its minute (WARBANDS), its champion a minute after.
+##   The airships (Airship): the gunships Matins and Compline circle over the battle on the clock and
+##     fire broadsides at the thickest knot of the tribes near the front (marked first, BROADSIDE_WARN);
+##     a shell hurts only the tribes, and pushes a player standing under it without harm.
+## The host (or a phone alone) decides; the other phones are told (Net.campana_state, campana_broadside,
+## campana_peal). The clock, the ships' routes and the Carillon's hands are the same on every phone.
+
+const TOWERS := 5
+const TOWER_NAMES := ["Old Campanile", "Foundry Belfry", "Ridge Belfry", "Harbour Belfry", "Hermitage"]
+const RINGING_AT_START := [true, true, false, false, true] # the Ridge and the Harbour are the tribes' at first
+const RING_TIME := 8.0
+const RING_REACH := 3.0
+const RING_CLEAR := 6.0
+const RING_MOST := 2
+const RING_FADE := 0.08 # of the way, a second, that a half-rung tower loses with nobody at its rope
+const PEAL_EVERY := 20.0
+const PEAL_REACH := 12.0
+const PEAL_STUN := 1.5
+const RALLY := 1.3
+const RALLY_REACH := 30.0
+const SEND_EVERY := 1.0
+## The front: where it stands at the start, how far it may go, and how fast it drifts for each tower
+## ringing above or below half of them (metres a second).
+const FRONT_START := -18.0
+const FRONT_WEST := -80.0
+const FRONT_EAST := 105.0
+const FRONT_DRIFT := 0.35
+## Where on the front the tribes come at the players: this far beyond it, near someone.
+const TRIBE_NEAR := 22.0
+const TRIBE_FAR := 46.0
+## The tribes' warbands, by the minute they land; their champions come CHAMPION_AFTER later.
+const WARBANDS := [{"at": 60.0, "tribe": "vael", "champion": "harbourmaster"}, {"at": 120.0, "tribe": "selva", "champion": "selva_master"},
+	{"at": 180.0, "tribe": "thalys", "champion": "polemarch"}, {"at": 240.0, "tribe": "fonta", "champion": "hierophant"}]
+const CHAMPION_AFTER := 60.0
+const TRIBE_NAMES := {"vael": "The drowned of Port Vael", "selva": "Selvaria's Hunt", "thalys": "The feast-folk of Thalys", "fonta": "Fontanova's cult"}
+const TRIBE_SHORE := {"vael": Vector3(146, 0, 30), "selva": Vector3(128, 0, -54), "thalys": Vector3(96, 0, -116), "fonta": Vector3(112, 0, 84)}
+## Who each tribe sends, and how often (weights). The vanguard is there from the start.
+const TRIBE_KINDS := {
+	"vanguard": {"drowned_sailor": 3.0, "cult_worshipper": 3.0, "mutant_bee": 1.5},
+	"vael": {"drowned_sailor": 5.0, "press_gang": 1.5, "barnacle_brute": 1.0, "brine_hound": 2.0},
+	"selva": {"trophy_thrall": 4.0, "selva_archer": 1.5, "selva_beater": 1.5, "bloodtick": 0.0},
+	"thalys": {"pipburst": 3.5, "ovenback": 1.6, "pepperwing": 1.2},
+	"fonta": {"cult_worshipper": 3.0, "cult_guardian": 2.0, "cult_priest": 1.2, "mutant_wasp": 1.2, "battle_ostrich": 0.6},
+}
+## What the night says at each toll of the Carillon (the minute it strikes).
+const ACTS := {1: "The Carillon strikes one. The drowned of Port Vael come up from the harbour!",
+	2: "The Carillon strikes two. Selvaria's Hunt comes down from the ridge!",
+	3: "The Carillon strikes three. The feast-folk of Thalys land in the north!",
+	4: "The Carillon strikes four. Fontanova's cult climbs from the south cliffs!",
+	5: "The Carillon strikes five. Every tribe presses the line!",
+	6: "The Carillon strikes six. Hold the towers!",
+	7: "The Carillon strikes seven. The tribes mass for the breach!",
+	8: "The Carillon strikes eight. The Armada falls back to the Carillon's hill!",
+	9: "The Carillon strikes nine. The last peal: ring every tower until dawn!"}
+const FALL_BACK_AT := 480.0 # 8:00: the front is drawn back to the Carillon's hill
+const FALL_BACK_TO := 10.0
+## The Brass Armada's soldiers near the players: how many at once by difficulty, one more for each other
+## player, and how often one musters while there are fewer.
+const ARMADA_NEAR := [3, 4, 5]
+const ARMADA_MOST := 8
+const ARMADA_EVERY := 6.0
+const ARMADA_ORDER := ["armada_musketeer", "armada_halberdier", "armada_musketeer", "steam_grenadier", "armada_halberdier", "armada_bellringer"]
+const ARMADA_BEHIND := 5.0 # how far behind the front (west) they hold their line
+## The gunships: how often each fires, how long its target is marked first, its shells.
+const BROADSIDE_EVERY := 18.0
+const BROADSIDE_WARN := 2.0
+const BROADSIDE_REACH := 75.0 # how far from under it a gunship looks for a target
+const SHELLS := 5
+const SHELL_SPREAD := 5.0
+const SHELL_REACH := 4.0
+const SHELL_DAMAGE := 55.0
+const SHELL_PUSH := 7.0
+const BRASS := Color(0.95, 0.66, 0.25)
+## The Arrival (Mario: by merchant ship): every phone's player starts on the merchant ship's deck, out
+## at sea; it sails into Founders' Cove and runs aground at ARRIVAL_GROUND. Anyone still aboard at
+## ARRIVAL_ASHORE is set down in the shallows. No tribe rises before the ship grounds.
+const ARRIVAL_GROUND := 35.0
+const ARRIVAL_ASHORE := 41.0
+const MERCHANT_FROM := Vector3(-345, 2.0, 172)
+const MERCHANT_AGROUND := Vector3(-150, 1.6, 75)
+## Vespers, the ferry: its loop, kept by the clock (ferry_at): moored at the Boarding Stage, east past
+## the Carillon's belfry, low over the Harbour behind the tribes' lines with its ladder down, and back
+## by the south with a low pass over the Terraces (its ladder down again).
+const FERRY_LOOP := 120.0
+const FERRY_KEYS := [[0.0, "stage"], [20.0, "stage"], [28.0, "stage+"], [36.0, Vector3(-60, 30, -6)], [46.0, Vector3(-14, 46, -18)],
+	[54.0, Vector3(60, 36, -10)], [60.0, "harbour"], [75.0, "harbour"], [84.0, Vector3(110, 30, 62)], [94.0, "terraces"],
+	[101.0, "terraces2"], [109.0, Vector3(-60, 26, 50)], [116.0, "stage++"], [120.0, "stage"]]
+const LADDER_TIMES := [Vector2(60.0, 75.0), Vector2(91.0, 103.0)]
+const HARBOUR_HOVER := Vector3(116, 0, 22) # (its height: the ground's there and LOW_HOVER)
+const TERRACE_PASS := [Vector3(40, 0, 84), Vector3(-8, 0, 94)]
+const LOW_HOVER := 7.6 # how high its deck is over the ground when it comes low: the ladder's foot just over a head
+const CLIMB_TIME := 2.5
+## The Fall of Compline (6:00): it trails smoke from SMOKE_AT, and at FALL_AT comes down in flames into
+## the Foundry yard (CRASH_SITE) over FALL_TIME; its wreck lies burning there from then on, a place to
+## hold, the tribes near it shattered (CRASH_REACH, CRASH_DAMAGE). The same on every phone, by the clock.
+const SMOKE_AT := 330.0
+const FALL_AT := 360.0
+const FALL_TIME := 7.0
+const CRASH_SITE := Vector3(30, 0, -64)
+const CRASH_REACH := 14.0
+const CRASH_DAMAGE := 400.0
+## Lauds, the flagship, comes out of the west at LAUDS_AT (9:00) and holds over the Carillon; its
+## broadsides clear the cathedral's square (LAUDS_EVERY, LAUDS_SHELLS).
+const LAUDS_AT := 540.0
+const LAUDS_IN := 22.0
+const LAUDS_EVERY := 9.0
+const LAUDS_SHELLS := 7
+const CANOPY_HIGH := 4.0 # someone leaving a deck higher than this over the ground has a canopy open
+const CANOPY_FALL := 3.2 # how fast a canopy comes down
+const DECK_WALK := 4.0
+
+var world: World
+var ringing: Array[bool] = []
+var progress := PackedFloat32Array() # a silent tower's rope: how far it has been rung, 0 to 1
+var front_x := FRONT_START
+var ships: Array[Airship] = []
+var _send := 0.0
+var _sent := ""
+var _bells: Array[Node3D] = []
+var _swing: Array[float] = []
+var _peal_due := PackedFloat32Array()
+var _hands: Array[Dictionary] = [] # per clock face: {"hour": Node3D, "minute": Node3D}
+var _jacks: Array[Node3D] = []
+var _great_bell: Node3D
+var _minute_bell: Node3D
+var _jack_strike := 0.0
+var _toll := -1 # the last minute the Carillon struck
+var _arrived := {}
+var _champions := {}
+var _muster := 2.0
+var _muster_turn := 0
+var _next_broadside := PackedFloat32Array()
+var _marks: Array[Dictionary] = [] # broadsides on their way: {"points", "left", "ship"}
+var _mark_mesh: Mesh
+var _mark_material: StandardMaterial3D
+var _bursts: Array[Dictionary] = [] # shell bursts fading: {"node", "left"}
+var _burst_material: StandardMaterial3D
+var ringing_here := -1 # the tower this phone's player is ringing, or -1
+var vespers: Airship
+var merchant: Airship
+var _ferry_points: Array[Vector3] = []
+var _ferry_times := PackedFloat32Array()
+var lauds: Airship
+var _placed_aboard := false
+var _smoke: Array[MeshInstance3D] = []
+var _smoke_i := 0
+var _smoke_t := 0.0
+var _smoke_material: StandardMaterial3D
+var _crashed := false
+var _wreck: Node3D
+var _horn_blown := false
+var _pealed := false
+var _next_lauds := LAUDS_AT + 4.0
+var far: FarBattle
+var _set_ashore := false
+
+
+func _init(owner_world: World) -> void:
+	world = owner_world
+	name = "CampanaWar"
+	for i in TOWERS:
+		ringing.append(RINGING_AT_START[i])
+		_swing.append(0.0)
+	progress.resize(TOWERS)
+	_peal_due.resize(TOWERS)
+	for i in TOWERS:
+		_peal_due[i] = PEAL_EVERY * (0.4 + 0.15 * i)
+	_next_broadside.resize(2)
+	_next_broadside[0] = 9.0
+	_next_broadside[1] = 9.0 + BROADSIDE_EVERY * 0.5
+
+
+func _ready() -> void:
+	_build_bells()
+	_build_clock()
+	_build_ships()
+
+
+func _elapsed() -> float:
+	return world.director.elapsed if world.director else 0.0
+
+
+func _deciding() -> bool:
+	return not Net.active() or Net.is_host()
+
+
+func _running() -> bool:
+	return world.director != null and world.director.running
+
+
+## A tower by its number ({} if the map has none).
+func tower(i: int) -> Dictionary:
+	for t: Dictionary in world.campana_towers:
+		if int(t["index"]) == i:
+			return t
+	return {}
+
+
+func ringing_count() -> int:
+	var n := 0
+	for r in ringing:
+		if r:
+			n += 1
+	return n
+
+
+# --- The bells, the clock and the jacquemarts -------------------------------------------------------
+
+func _build_bells() -> void:
+	var mesh := CampanaBuilder.bell_mesh(1.3)
+	for i in TOWERS:
+		var t := tower(i)
+		var bell := MeshInstance3D.new()
+		bell.mesh = mesh
+		bell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bell.position = t.get("bell_at", Vector3(0, -100, 0))
+		bell.rotation.y = float(t.get("yaw", 0.0))
+		world.add_child(bell)
+		_bells.append(bell)
+	if world.carillon.is_empty():
+		return
+	_great_bell = MeshInstance3D.new()
+	(_great_bell as MeshInstance3D).mesh = CampanaBuilder.bell_mesh(2.6, CampanaBuilder.BRONZE.lightened(0.05))
+	_great_bell.position = world.carillon["great_bell"]
+	_great_bell.rotation.y = float(world.carillon["yaw"])
+	world.add_child(_great_bell)
+	_minute_bell = MeshInstance3D.new()
+	(_minute_bell as MeshInstance3D).mesh = CampanaBuilder.bell_mesh(0.7, CampanaBuilder.BRASS)
+	_minute_bell.position = world.carillon["minute_bell"]
+	_minute_bell.rotation.y = float(world.carillon["yaw"])
+	world.add_child(_minute_bell)
+
+
+## The four dials' hands and the two jacquemarts: bronze figures, one each side of the minute bell, a
+## hammer in their hands, that turn and strike it at every minute.
+func _build_clock() -> void:
+	if world.carillon.is_empty():
+		return
+	var hour := LowPoly.new()
+	hour.box(Vector3(0, 0.55, 0), Vector3(0.18, 1.1, 0.06), CampanaBuilder.IRON)
+	hour.prism(Vector3(0, 1.1, 0), Vector3(0, 1.35, 0), 0.14, 0.0, 4, CampanaBuilder.IRON)
+	var hour_mesh := hour.commit()
+	var minute := LowPoly.new()
+	minute.box(Vector3(0, 0.8, 0), Vector3(0.1, 1.6, 0.05), CampanaBuilder.IRON)
+	minute.prism(Vector3(0, 1.6, 0), Vector3(0, 1.85, 0), 0.1, 0.0, 4, CampanaBuilder.IRON)
+	minute.prism(Vector3(0, 0, -0.05), Vector3(0, 0, 0.08), 0.12, 0.12, 8, CampanaBuilder.BRASS)
+	var minute_mesh := minute.commit()
+	for face: Dictionary in world.carillon["faces"]:
+		var out: Vector3 = face["out"]
+		var frame := Node3D.new()
+		frame.position = face["at"]
+		frame.basis = Basis.looking_at(-out, Vector3.UP)
+		world.add_child(frame)
+		var h := MeshInstance3D.new()
+		h.mesh = hour_mesh
+		h.position.z = 0.02
+		frame.add_child(h)
+		var m := MeshInstance3D.new()
+		m.mesh = minute_mesh
+		m.position.z = 0.06
+		frame.add_child(m)
+		_hands.append({"hour": h, "minute": m})
+	var jack_mesh := _jack_mesh()
+	var jacks: Array = world.carillon["jacks"]
+	for k in jacks.size():
+		var j := MeshInstance3D.new()
+		j.mesh = jack_mesh
+		j.position = jacks[k]
+		j.rotation.y = float(world.carillon["yaw"]) + (0.35 if k == 0 else -0.35)
+		world.add_child(j)
+		_jacks.append(j)
+
+
+## A jacquemart: a bronze man-at-arms in a morion, a hammer raised in his hands.
+static func _jack_mesh() -> Mesh:
+	var l := LowPoly.new()
+	var bronze := CampanaBuilder.BRONZE.lightened(0.1)
+	l.prism(Vector3(0, 0, 0), Vector3(0, 0.9, 0), 0.22, 0.26, 8, bronze.darkened(0.1))
+	l.prism(Vector3(0, 0.9, 0), Vector3(0, 1.5, 0), 0.3, 0.24, 8, bronze)
+	l.ovoid(Vector3(0, 1.72, 0), Vector3(0.18, 0.2, 0.18), bronze, bronze.darkened(0.2), 4, 8)
+	l.prism(Vector3(0, 1.82, 0), Vector3(0, 1.9, 0), 0.3, 0.3, 10, CampanaBuilder.BRASS)
+	l.prism(Vector3(0, 1.9, 0), Vector3(0, 2.05, 0), 0.16, 0.04, 8, CampanaBuilder.BRASS)
+	l.prism(Vector3(0, 1.35, 0.1), Vector3(0, 1.75, 0.55), 0.05, 0.05, 4, CampanaBuilder.OAK_DARK)
+	l.box(Vector3(0, 1.8, 0.6), Vector3(0.28, 0.16, 0.16), CampanaBuilder.IRON)
+	return l.commit()
+
+
+func _tick_clock(delta: float) -> void:
+	var elapsed := _elapsed()
+	# The hands keep the night: the night is twelve hours on the dial, from midnight at the start to
+	# dawn at its end (the hour hand goes once round, the minute hand twelve times).
+	var length := maxf(1.0, world.director.match_length() if world.director else 600.0)
+	var f := clampf(elapsed / length, 0.0, 1.0)
+	for h: Dictionary in _hands:
+		(h["hour"] as Node3D).rotation.z = -f * TAU
+		(h["minute"] as Node3D).rotation.z = -f * TAU * 12.0
+	# The jacquemarts strike at every minute; between, they stand still.
+	var minute := int(elapsed / 60.0)
+	if _running() and minute != _toll and minute > 0:
+		_toll = minute
+		_jack_strike = 1.6
+		if _minute_bell:
+			if world.player:
+				Sfx.play_at("campana_toll", _minute_bell.global_position, world._player_camera_position(), 8.0)
+			_swing_bell(_minute_bell, 1.0)
+			if _great_bell:
+				_swing_bell(_great_bell, 0.7)
+		if _deciding() and ACTS.has(minute):
+			world.director.show_banner(ACTS[minute], 5.0)
+	if _jack_strike > 0.0:
+		_jack_strike -= delta
+		for k in _jacks.size():
+			var phase := clampf((1.6 - _jack_strike) / 1.6, 0.0, 1.0)
+			var swing := sin(phase * PI * 2.0) * 0.55 * (1.0 if k == 0 else -1.0)
+			_jacks[k].rotation.x = -absf(swing)
+
+
+func _swing_bell(bell: Node3D, strength: float) -> void:
+	bell.set_meta("swing", strength)
+	bell.set_meta("swing_t", 0.0)
+
+
+func _tick_bells(delta: float) -> void:
+	var all: Array[Node3D] = []
+	all.append_array(_bells)
+	if _great_bell: all.append(_great_bell)
+	if _minute_bell: all.append(_minute_bell)
+	for i in all.size():
+		var bell := all[i]
+		if i < _bells.size():
+			# A ringing tower's bell keeps swinging; a silent one hangs still, muffled.
+			if ringing[i] and not bell.has_meta("swing"):
+				_swing_bell(bell, 0.55)
+		if not bell.has_meta("swing"):
+			continue
+		var t: float = float(bell.get_meta("swing_t")) + delta
+		bell.set_meta("swing_t", t)
+		var strength: float = bell.get_meta("swing")
+		var decay := exp(-t * 0.35)
+		bell.rotation.x = sin(t * 2.4) * 0.9 * strength * decay
+		if decay < 0.08:
+			bell.remove_meta("swing")
+			bell.rotation.x = 0.0
+
+
+# --- Each frame -----------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	_tick_clock(delta)
+	_tick_bells(delta)
+	var elapsed := _elapsed()
+	if vespers:
+		vespers.ladder_down = ladder_down_at(elapsed)
+	for ship in ships:
+		ship.place_at(elapsed, delta)
+	_tick_arrival(elapsed)
+	_tick_own_canopy()
+	_tick_compline(elapsed, delta)
+	_tick_lauds(elapsed)
+	_tick_kites()
+	_tick_marks(delta)
+	_tick_bursts(delta)
+	if not _running():
+		return
+	ringing_here = _ringing_by(world.player) if world.player else -1
+	if _deciding():
+		_tick_ropes(delta)
+		_tick_peals(delta)
+		_tick_front(delta, elapsed)
+		_tick_broadsides(elapsed)
+		_tick_muster(delta)
+		_send -= delta
+		var state := _state_key()
+		if _send <= 0.0 or state != _sent:
+			_send = SEND_EVERY
+			_sent = state
+			if Net.is_host():
+				Net.campana_state(_ring_bits(), progress, front_x)
+
+
+func _state_key() -> String:
+	return "%d" % _ring_bits()
+
+
+func _ring_bits() -> int:
+	var bits := 0
+	for i in TOWERS:
+		if ringing[i]:
+			bits |= 1 << i
+	return bits
+
+
+## What the host says: which towers ring, how far each rope has been rung, and where the front is.
+func follow(bits: int, ropes: PackedFloat32Array, front: float) -> void:
+	for i in TOWERS:
+		var now := bits & (1 << i) != 0
+		if now != ringing[i]:
+			ringing[i] = now
+			if now:
+				_peal_fx(i)
+	if ropes.size() == TOWERS:
+		progress = ropes
+	front_x = front
+
+
+# --- Ringing and silencing --------------------------------------------------------------------------
+
+## The tower whose rope this player stands at, or -1.
+func _ringing_by(p: Target) -> int:
+	if p == null or (p is Player and (p as Player).dead):
+		return -1
+	for t: Dictionary in world.campana_towers:
+		var rope: Vector3 = t["rope_at"]
+		if Vector2(p.global_position.x - rope.x, p.global_position.z - rope.z).length() <= RING_REACH and absf(p.global_position.y - rope.y) < 3.0:
+			return int(t["index"])
+	return -1
+
+
+## Whether one of the tribes stands within RING_CLEAR of a tower's rope.
+func threatened(i: int) -> bool:
+	var t := tower(i)
+	if t.is_empty():
+		return true
+	var rope: Vector3 = t["rope_at"]
+	for z: Zombie in world.zombies:
+		if z.is_alive() and not z.flies and Vector2(z.position.x - rope.x, z.position.z - rope.z).length() < RING_CLEAR:
+			return true
+	return false
+
+
+func _tick_ropes(delta: float) -> void:
+	var ringers := PackedInt32Array()
+	ringers.resize(TOWERS)
+	for p: Target in world.players:
+		var i := _ringing_by(p)
+		if i >= 0 and not (p is Avatar and (p as Avatar).dead):
+			ringers[i] += 1
+	for a: Ally in world.allies:
+		if a.kind == "armada_bellringer" and not a.dead:
+			var i := _ringing_by(a)
+			if i >= 0:
+				ringers[i] += 1
+	for i in TOWERS:
+		if ringing[i]:
+			progress[i] = 0.0
+			continue
+		if ringers[i] > 0 and not threatened(i) and not CampanaMind.muffled_by_living(world, i):
+			progress[i] = minf(1.0, progress[i] + delta * mini(ringers[i], RING_MOST) / RING_TIME)
+			if progress[i] >= 1.0:
+				ring(i)
+		elif progress[i] > 0.0:
+			progress[i] = maxf(0.0, progress[i] - delta * RING_FADE)
+
+
+## A tower rings again: its first peal at once, and every phone told.
+func ring(i: int) -> void:
+	if ringing[i]:
+		return
+	ringing[i] = true
+	progress[i] = 0.0
+	_peal_due[i] = PEAL_EVERY
+	_peal(i)
+	world.director.show_banner("The %s rings again!" % TOWER_NAMES[i], 3.5)
+
+
+## A tower falls silent: its bell muffled by a Bell-Silencer.
+func silence(i: int) -> void:
+	if not ringing[i]:
+		return
+	ringing[i] = false
+	progress[i] = 0.0
+	if _bells.size() > i:
+		_bells[i].remove_meta("swing")
+		_bells[i].rotation.x = 0.0
+	var t := tower(i)
+	if not t.is_empty():
+		world.sfx_at("campana_muffled", t["bell_at"], 2.0)
+	world.director.show_banner("The %s has fallen silent!" % TOWER_NAMES[i], 3.5)
+
+
+func _tick_peals(delta: float) -> void:
+	for i in TOWERS:
+		if not ringing[i]:
+			continue
+		_peal_due[i] -= delta
+		if _peal_due[i] <= 0.0:
+			_peal_due[i] = PEAL_EVERY
+			_peal(i)
+
+
+## A peal: the tribes round the tower's foot staggered, the bell swung, its sound across the island.
+func _peal(i: int) -> void:
+	var t := tower(i)
+	if t.is_empty():
+		return
+	var foot: Vector3 = t["at"]
+	world.stun_around(foot + Vector3.UP * 0.5, PEAL_REACH, PEAL_STUN)
+	_peal_fx(i)
+	if Net.is_host():
+		Net.campana_peal(i)
+
+
+## What a peal looks and sounds like, on every phone.
+func _peal_fx(i: int) -> void:
+	var t := tower(i)
+	if t.is_empty():
+		return
+	if _bells.size() > i:
+		_swing_bell(_bells[i], 1.0)
+	if world.player:
+		Sfx.play_at("campana_peal", t["bell_at"], world._player_camera_position(), 6.0)
+
+
+## How much harder the Armada strikes here: RALLY within RALLY_REACH of a ringing tower.
+func rally_at(at: Vector3) -> float:
+	for t: Dictionary in world.campana_towers:
+		var i := int(t["index"])
+		var foot: Vector3 = t["at"]
+		if ringing[i] and Vector2(at.x - foot.x, at.z - foot.z).length() < RALLY_REACH:
+			return RALLY
+	return 1.0
+
+
+# --- The front ---------------------------------------------------------------------------------------
+
+func _tick_front(delta: float, elapsed: float) -> void:
+	var drift := FRONT_DRIFT * (ringing_count() - TOWERS * 0.5)
+	front_x = clampf(front_x + drift * delta, FRONT_WEST, FRONT_EAST)
+	if elapsed >= FALL_BACK_AT and elapsed < FALL_BACK_AT + 60.0:
+		front_x = lerpf(front_x, minf(front_x, FALL_BACK_TO), minf(1.0, delta * 0.2))
+
+
+## Who of the tribes comes next: from the warbands that have landed.
+func pick_roamer() -> String:
+	var elapsed := _elapsed()
+	var tribes: Array[String] = ["vanguard"]
+	for band: Dictionary in WARBANDS:
+		if elapsed >= float(band["at"]):
+			tribes.append(str(band["tribe"]))
+	# The newest warband comes most, while it is landing.
+	var newest := tribes[tribes.size() - 1]
+	var tribe := newest if randf() < 0.45 else tribes[randi() % tribes.size()]
+	var kinds: Dictionary = TRIBE_KINDS[tribe]
+	var total := 0.0
+	for k: String in kinds:
+		total += float(kinds[k])
+	var r := randf() * total
+	for k: String in kinds:
+		r -= float(kinds[k])
+		if r <= 0.0 and float(kinds[k]) > 0.0:
+			return k
+	return "drowned_sailor"
+
+
+## Where one of the tribes rises: near someone (TRIBE_NEAR to TRIBE_FAR off), on the side of the shore its
+## tribe landed on and of the front, so the tribes always come at the players from the battle's side.
+func spawn_point(kind: String) -> Vector3:
+	if not tribes_landed():
+		return Vector3.INF
+	var who := world.random_player_position()
+	var tribe := tribe_of(kind)
+	var shore: Vector3 = TRIBE_SHORE.get(tribe, Vector3(130, 0, 0))
+	var toward := Vector3(shore.x - who.x, 0, shore.z - who.z).normalized()
+	# Behind the Armada's line, the tribes come from the front's way rather than straight from their shore.
+	if who.x < front_x - 10.0:
+		toward = (toward + Vector3(1.5, 0, 0)).normalized()
+	for attempt in 12:
+		var a := atan2(toward.z, toward.x) + randf_range(-1.0, 1.0)
+		var at := who + Vector3(cos(a), 0, sin(a)) * randf_range(TRIBE_NEAR, TRIBE_FAR)
+		var found := world.spawn_point_near(at, 0.0, 5.0)
+		if found != Vector3.INF and world.terrain.height(found.x, found.z) > 0.6 and found.distance_to(who) > TRIBE_NEAR * 0.8:
+			return found
+	return Vector3.INF
+
+
+static func tribe_of(kind: String) -> String:
+	for tribe: String in TRIBE_KINDS:
+		if (TRIBE_KINDS[tribe] as Dictionary).has(kind) and tribe != "vanguard":
+			return tribe
+	return "vael"
+
+
+## The warbands landing and their champions coming, on the deciding phone (Director._tick_campanara).
+func direct(elapsed: float) -> void:
+	if not tribes_landed():
+		return
+	for band: Dictionary in WARBANDS:
+		var tribe := str(band["tribe"])
+		if elapsed >= float(band["at"]) and not _arrived.has(tribe):
+			_arrived[tribe] = true
+			# The warband lands together: a handful at once, beyond the front.
+			for k in 3 + world.players.size():
+				var kind := _band_kind(tribe)
+				var at := spawn_point(kind)
+				if at != Vector3.INF:
+					world.spawn_zombie(kind, at)
+		var champion := str(band["champion"])
+		if elapsed >= float(band["at"]) + CHAMPION_AFTER and not _champions.has(champion):
+			_champions[champion] = true
+			var at := spawn_point(champion)
+			if at != Vector3.INF:
+				world.spawn_zombie(champion, at)
+				world.director.show_banner("%s's champion comes for the bells!" % TRIBE_NAMES[tribe], 4.0)
+
+
+func _band_kind(tribe: String) -> String:
+	var kinds: Dictionary = TRIBE_KINDS[tribe]
+	var best := ""
+	var r := randf() * 3.0
+	for k: String in kinds:
+		if float(kinds[k]) <= 0.0:
+			continue
+		if best == "" or r < 1.0:
+			best = k
+		r -= 1.0
+	return best
+
+
+# --- The Brass Armada -----------------------------------------------------------------------------
+
+func _armada_wanted() -> int:
+	return mini(ARMADA_MOST, int(ARMADA_NEAR[clampi(Game.difficulty, 0, 2)]) + maxi(0, world.players.size() - 1))
+
+
+func armada_alive() -> int:
+	var n := 0
+	for a: Ally in world.allies:
+		if a.kind in Ally.ARMADA and not a.dead and a.remote_owner == 0:
+			n += 1
+	return n
+
+
+func _tick_muster(delta: float) -> void:
+	_muster -= delta
+	if _muster > 0.0:
+		return
+	_muster = ARMADA_EVERY
+	if armada_alive() >= _armada_wanted():
+		return
+	var kind: String = ARMADA_ORDER[_muster_turn % ARMADA_ORDER.size()]
+	_muster_turn += 1
+	if kind == "armada_bellringer" and ringing_count() == TOWERS:
+		kind = "armada_musketeer"
+	# They march in from the west, behind the line, near the players.
+	var who := world.random_player_position()
+	var x := minf(front_x - ARMADA_BEHIND - 14.0, who.x - 10.0)
+	var at := world.spawn_point_near(Vector3(x, 0, who.z), 0.0, 8.0, func(p: Vector3) -> bool: return world.terrain.height(p.x, p.z) > 0.6)
+	if at == Vector3.INF:
+		at = world.spawn_point_near(who, 10.0, 18.0, func(p: Vector3) -> bool: return world.terrain.height(p.x, p.z) > 0.6)
+	if at == Vector3.INF:
+		return
+	world.spawn_garrison(kind, -1, at, Vector3.INF)
+
+
+## Where a soldier of the Armada holds: on the line behind the front, abreast of the others near the
+## players; a Bellringer makes for the nearest silent tower's rope instead.
+func armada_home(a: Ally) -> Vector3:
+	if a.kind == "armada_bellringer":
+		var best := Vector3.INF
+		for t: Dictionary in world.campana_towers:
+			if not ringing[int(t["index"])]:
+				var rope: Vector3 = t["rope_at"]
+				if best == Vector3.INF or a.position.distance_to(rope) < a.position.distance_to(best):
+					best = rope
+		if best != Vector3.INF:
+			return best
+	var near: Target = world.nearest_player(a.position)
+	var z := near.global_position.z if near else 0.0
+	var back := ARMADA_BEHIND + (6.0 if a.kind == "armada_musketeer" else 0.0)
+	var x := minf(front_x - back, (near.global_position.x if near else front_x) + 4.0)
+	return Vector3(x, 0, z + (float(a.net_index % 5) - 2.0) * 2.2)
+
+
+# --- The gunships --------------------------------------------------------------------------------
+
+func _build_ships() -> void:
+	var matins := Airship.new(Airship.KIND_GUN, "Matins", 0)
+	matins.route = func(t: float) -> Transform3D: return orbit(t, Vector3(-36, 44, 6), 58.0, 44.0, 0.034, 0.0)
+	var compline := Airship.new(Airship.KIND_GUN, "Compline", 1)
+	compline.route = compline_at
+	for ship in [matins, compline]:
+		world.add_child(ship)
+		ships.append(ship)
+		ship.place_at(_elapsed(), 0.0)
+	_plan_ferry()
+	vespers = Airship.new(Airship.KIND_FERRY, "Vespers", ships.size())
+	vespers.route = ferry_at
+	world.add_child(vespers)
+	ships.append(vespers)
+	merchant = Airship.new(Airship.KIND_MERCHANT, "Merchant", ships.size())
+	merchant.route = merchant_at
+	world.add_child(merchant)
+	ships.append(merchant)
+	lauds = Airship.new(Airship.KIND_FLAG, "Lauds", ships.size())
+	lauds.route = lauds_at
+	lauds.hidden_until = LAUDS_AT
+	world.add_child(lauds)
+	ships.append(lauds)
+	for ship in [vespers, merchant, lauds]:
+		ship.place_at(_elapsed(), 0.0)
+	far = FarBattle.new(world, self)
+	world.add_child(far)
+
+
+## Compline: circling over the east of the battle, then, at FALL_AT, down into the Foundry yard: its
+## nose dropping, rolling over as it goes.
+func compline_at(t: float) -> Transform3D:
+	if t < FALL_AT:
+		return orbit(t, Vector3(54, 48, -14), 52.0, 46.0, 0.03, 2.4)
+	var from := orbit(FALL_AT, Vector3(54, 48, -14), 52.0, 46.0, 0.03, 2.4)
+	var crash := CRASH_SITE + Vector3(0, world.ground_at(CRASH_SITE) + 1.2, 0)
+	var f := clampf((t - FALL_AT) / FALL_TIME, 0.0, 1.0)
+	var at := from.origin.lerp(crash, f * f)
+	at.y = lerpf(from.origin.y, crash.y, f * f * f * 0.6 + f * 0.4) if f < 1.0 else crash.y
+	var heading := Vector3(crash.x - from.origin.x, 0, crash.z - from.origin.z).normalized()
+	var basis := Basis.looking_at(-heading, Vector3.UP) * Basis(Vector3(1, 0, 0), -0.45 * f) * Basis(Vector3(0, 0, 1), 0.7 * f)
+	return Transform3D(basis, at)
+
+
+## Lauds: far out at sea in the west until LAUDS_AT, then in over the island to hold over the Carillon,
+## turning slowly round it.
+func lauds_at(t: float) -> Transform3D:
+	var over := (world.carillon.get("at", Vector3(-4, 13, 4)) as Vector3) + Vector3(0, 0, 0)
+	var hold_y := over.y + 58.0
+	var start := Vector3(-430, hold_y + 10.0, over.z + 30.0)
+	if t < LAUDS_AT:
+		return Transform3D(Basis.looking_at(Vector3(-1, 0, 0), Vector3.UP), start)
+	var f := clampf((t - LAUDS_AT) / LAUDS_IN, 0.0, 1.0)
+	var ease := 1.0 - pow(1.0 - f, 2.0)
+	var circle := t - LAUDS_AT - LAUDS_IN
+	var ring := Vector3(over.x, hold_y, over.z) + Vector3(cos(circle * 0.05) * 26.0, 0, sin(circle * 0.05) * 26.0)
+	if f < 1.0:
+		var arrive := Vector3(over.x + 26.0, hold_y, over.z)
+		var at := start.lerp(arrive, ease)
+		return Transform3D(Basis.looking_at(-(arrive - start).normalized(), Vector3.UP), at)
+	var along := Vector3(-sin(circle * 0.05), 0, cos(circle * 0.05))
+	return Transform3D(Basis.looking_at(-along, Vector3.UP), ring)
+
+
+## Vespers' keys in the world: the stage's berth, the Harbour and the Terraces at their heights.
+func _plan_ferry() -> void:
+	var stage := world.campana_stage
+	var berth := stage.origin + Vector3(0, 0, 2.0 + Airship.BEAM[Airship.KIND_FERRY] * 0.5 + 0.15)
+	if stage.origin == Vector3.ZERO:
+		berth = Vector3(-104, 6, -13)
+	for key: Array in FERRY_KEYS:
+		var at: Variant = key[1]
+		var p := Vector3.ZERO
+		match str(at) if at is String else "":
+			"stage": p = berth
+			"stage+": p = berth + Vector3(14, 6, 2)
+			"stage++": p = berth + Vector3(-26, 7, 6)
+			"harbour": p = HARBOUR_HOVER + Vector3(0, world.ground_at(HARBOUR_HOVER) + LOW_HOVER, 0)
+			"terraces": p = TERRACE_PASS[0] + Vector3(0, world.ground_at(TERRACE_PASS[0]) + LOW_HOVER, 0)
+			"terraces2": p = TERRACE_PASS[1] + Vector3(0, world.ground_at(TERRACE_PASS[1]) + LOW_HOVER, 0)
+			_: p = at
+		_ferry_points.append(p)
+		_ferry_times.append(float(key[0]))
+
+
+## Where Vespers is at this time: a smooth curve through its keys, facing the way it goes (or, while it
+## waits, the way it will go).
+func ferry_at(t: float) -> Transform3D:
+	var at := _ferry_pos(fposmod(t, FERRY_LOOP))
+	var ahead := Vector3.ZERO
+	var look := 0.6
+	while look < 30.0:
+		ahead = _ferry_pos(fposmod(t + look, FERRY_LOOP)) - at
+		ahead.y = 0.0
+		if ahead.length() > 0.3:
+			break
+		look += 1.5
+	if ahead.length() < 0.3:
+		ahead = Vector3.RIGHT
+	return Transform3D(Basis.looking_at(-ahead.normalized(), Vector3.UP), at)
+
+
+func _ferry_pos(t: float) -> Vector3:
+	var n := _ferry_times.size()
+	var i := 0
+	while i < n - 2 and t >= _ferry_times[i + 1]:
+		i += 1
+	var t0 := _ferry_times[i]
+	var t1 := _ferry_times[i + 1]
+	var f := clampf((t - t0) / maxf(t1 - t0, 0.001), 0.0, 1.0)
+	var p1 := _ferry_points[i]
+	var p2 := _ferry_points[i + 1]
+	if p1.is_equal_approx(p2):
+		return p1
+	var p0 := _ferry_points[maxi(0, i - 1)]
+	var p3 := _ferry_points[mini(n - 1, i + 2)]
+	# Coming out of a wait or into one, it eases; between, a Catmull-Rom curve through the keys.
+	if p0.is_equal_approx(p1):
+		f = f * f
+		p0 = p1 - (p2 - p1)
+	if p3.is_equal_approx(p2):
+		f = 1.0 - (1.0 - f) * (1.0 - f)
+		p3 = p2 + (p2 - p1)
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * f + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f * f + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * f * f * f)
+
+
+## Whether Vespers' ladder is down at this time.
+static func ladder_down_at(t: float) -> bool:
+	var loop := fposmod(t, FERRY_LOOP)
+	for w: Vector2 in LADDER_TIMES:
+		if loop >= w.x and loop <= w.y:
+			return true
+	return false
+
+
+## The merchant ship from Selvaria: sailing in from the open sea, slowing, and run aground in the cove.
+func merchant_at(t: float) -> Transform3D:
+	var heading := Vector3(MERCHANT_AGROUND.x - MERCHANT_FROM.x, 0, MERCHANT_AGROUND.z - MERCHANT_FROM.z).normalized()
+	var basis := Basis.looking_at(-heading, Vector3.UP)
+	if t >= ARRIVAL_GROUND:
+		# Aground: listing a little, her bow up on the sand.
+		return Transform3D(basis * Basis(Vector3(1, 0, 0), -0.05) * Basis(Vector3(0, 0, 1), 0.07), MERCHANT_AGROUND)
+	var f := clampf(t / ARRIVAL_GROUND, 0.0, 1.0)
+	var eased := 1.0 - pow(1.0 - f, 1.6)
+	var at := MERCHANT_FROM.lerp(MERCHANT_AGROUND, eased)
+	var swell := Basis(Vector3(0, 0, 1), sin(t * 0.9) * 0.05) * Basis(Vector3(1, 0, 0), sin(t * 0.7 + 1.0) * 0.03)
+	return Transform3D(basis * swell, at + Vector3(0, sin(t * 0.8) * 0.25, 0))
+
+
+## An orbit round `centre` (its height the ship's), `rx` by `rz` across, `speed` turns a second, from `phase`:
+## the ship faces the way it goes.
+static func orbit(t: float, centre: Vector3, rx: float, rz: float, speed: float, phase: float) -> Transform3D:
+	var a := t * speed * TAU + phase
+	var at := centre + Vector3(cos(a) * rx, sin(t * 0.21 + phase) * 1.5, sin(a) * rz)
+	var along := Vector3(-sin(a) * rx, 0, cos(a) * rz).normalized()
+	return Transform3D(Basis.looking_at(-along, Vector3.UP), at)
+
+
+func _tick_broadsides(elapsed: float) -> void:
+	for s in 2:
+		if elapsed < _next_broadside[s]:
+			continue
+		_next_broadside[s] = elapsed + BROADSIDE_EVERY
+		var ship := ships[s]
+		if ship.fallen or not ship.visible:
+			continue
+		var target := _broadside_target(ship.global_position)
+		if target == Vector3.INF:
+			continue
+		var points := PackedVector3Array()
+		for k in SHELLS:
+			var a := randf() * TAU
+			var r := sqrt(randf()) * SHELL_SPREAD
+			var p := target + Vector3(cos(a) * r, 0, sin(a) * r)
+			p.y = world.ground_at(p)
+			points.append(p)
+		show_broadside(s, points)
+		if Net.is_host():
+			Net.campana_broadside(s, points)
+
+
+## The thickest knot of the tribes near the front within reach of a gunship, favouring a ringing tower's.
+func _broadside_target(over: Vector3) -> Vector3:
+	var best := Vector3.INF
+	var best_score := 1.5
+	for z: Zombie in world.zombies:
+		if not z.is_alive() or z.flies or z.is_boss():
+			continue
+		if Vector2(z.position.x - over.x, z.position.z - over.z).length() > BROADSIDE_REACH:
+			continue
+		var score := 0.0
+		for other: Zombie in world.zombies:
+			if other.is_alive() and not other.flies and other.position.distance_to(z.position) < SHELL_SPREAD + 1.0:
+				score += 1.0
+		score *= rally_at(z.position) # a ringing tower's ground is the gunships' first care
+		# Never right on top of a player.
+		var p: Target = world.nearest_player(z.position)
+		if p and p.global_position.distance_to(z.position) < SHELL_REACH + 1.5:
+			continue
+		if score > best_score:
+			best_score = score
+			best = z.position
+	return best
+
+
+## A broadside, on every phone: the guns flash down the ship's side, the target is marked, and the
+## shells land BROADSIDE_WARN later.
+func show_broadside(ship: int, points: PackedVector3Array) -> void:
+	if ship < 0 or ship >= ships.size() or points.is_empty():
+		return
+	var s := ships[ship]
+	s.fire_broadside(points[0])
+	if world.player:
+		Sfx.play_at("broadside_fire", s.global_position, world._player_camera_position(), 8.0)
+	var marks: Array[MeshInstance3D] = []
+	for p in points:
+		var m := MeshInstance3D.new()
+		m.mesh = _ring_mesh()
+		m.material_override = _ring_material()
+		m.position = p + Vector3.UP * 0.12
+		m.scale = Vector3.ONE * SHELL_REACH
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(m)
+		marks.append(m)
+	_marks.append({"points": points, "left": BROADSIDE_WARN, "marks": marks})
+
+
+func _tick_marks(delta: float) -> void:
+	for i in range(_marks.size() - 1, -1, -1):
+		var mark: Dictionary = _marks[i]
+		var left: float = float(mark["left"]) - delta
+		mark["left"] = left
+		for m: MeshInstance3D in mark["marks"]:
+			var f := clampf(1.0 - left / BROADSIDE_WARN, 0.0, 1.0)
+			m.scale = Vector3.ONE * SHELL_REACH * (1.15 - 0.15 * f)
+			(m.material_override as StandardMaterial3D).albedo_color = Color(BRASS, 0.35 + 0.5 * f)
+		if left <= 0.0:
+			for m: MeshInstance3D in mark["marks"]:
+				m.queue_free()
+			_land_shells(mark["points"])
+			_marks.remove_at(i)
+
+
+func _land_shells(points: PackedVector3Array) -> void:
+	for p in points:
+		_burst(p)
+		if world.player:
+			Sfx.play_at("campana_shell", p, world._player_camera_position(), 4.0)
+			# A shell pushes this phone's own player away from it, and does no harm.
+			var me := world.player
+			var away := me.global_position - p
+			if not me.dead and away.length() < SHELL_REACH + 1.0:
+				away.y = 0.0
+				me.velocity += (away.normalized() if away.length() > 0.1 else Vector3.RIGHT) * SHELL_PUSH + Vector3.UP * 3.0
+		if _deciding():
+			for z: Zombie in world.zombies:
+				if z.is_alive() and not z.flies and z.position.distance_to(p) < SHELL_REACH:
+					z.next_hitter = -1 # nobody's kill
+					var dir := (z.position - p)
+					dir.y = 0.0
+					z.take_damage(SHELL_DAMAGE, dir.normalized() if dir.length() > 0.1 else Vector3.FORWARD, 6.0, z.centre())
+
+
+func _ring_mesh() -> Mesh:
+	if _mark_mesh == null:
+		var l := LowPoly.new()
+		var n := 24
+		for k in n:
+			var a0 := TAU * k / n
+			var a1 := TAU * (k + 1) / n
+			l.gable(Vector3(cos(a0), 0, sin(a0)), Vector3(cos(a1), 0, sin(a1)), Vector3(cos(a0) * 0.82, 0, sin(a0) * 0.82), Color.WHITE)
+			l.gable(Vector3(cos(a1), 0, sin(a1)), Vector3(cos(a1) * 0.82, 0, sin(a1) * 0.82), Vector3(cos(a0) * 0.82, 0, sin(a0) * 0.82), Color.WHITE)
+		_mark_mesh = l.commit()
+	return _mark_mesh
+
+
+func _ring_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(BRASS, 0.4)
+	m.disable_fog = true
+	return m
+
+
+## A shell bursting: a flash of fire, a blast ring, and dust and smoke rising.
+func _burst(at: Vector3) -> void:
+	if _burst_material == null:
+		_burst_material = StandardMaterial3D.new()
+		_burst_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_burst_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_burst_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_burst_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_burst_material.billboard_keep_scale = true
+		_burst_material.albedo_texture = load("res://assets/sprites/glow.png")
+		_burst_material.disable_fog = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1, 1)
+	var flash := MeshInstance3D.new()
+	flash.mesh = q
+	flash.material_override = _burst_material.duplicate()
+	(flash.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.65, 0.25, 1.0)
+	flash.position = at + Vector3.UP * 1.2
+	flash.scale = Vector3.ONE * 6.0
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(flash)
+	_bursts.append({"node": flash, "left": 0.5, "life": 0.5, "grow": 2.0})
+	world.show_ring(at + Vector3.UP * 0.2, SHELL_REACH + 1.0, Color(1.0, 0.6, 0.25))
+	world.fx_impact(at + Vector3.UP * 0.5)
+
+
+func _tick_bursts(delta: float) -> void:
+	for i in range(_bursts.size() - 1, -1, -1):
+		var b: Dictionary = _bursts[i]
+		var left: float = float(b["left"]) - delta
+		b["left"] = left
+		var n: MeshInstance3D = b["node"]
+		var f := clampf(left / float(b["life"]), 0.0, 1.0)
+		n.scale = Vector3.ONE * (6.0 + (1.0 - f) * float(b["grow"]) * 4.0)
+		(n.material_override as StandardMaterial3D).albedo_color.a = f
+		if left <= 0.0:
+			n.queue_free()
+			_bursts.remove_at(i)
+
+
+# --- The set pieces: Compline's fall, Lauds, the Great Peal -------------------------------------------
+
+func _tick_compline(elapsed: float, delta: float) -> void:
+	var compline := ships[1]
+	if elapsed >= SMOKE_AT and not _crashed:
+		# Burning, trailing smoke and sparks.
+		_smoke_t -= delta
+		if _smoke_t <= 0.0:
+			_smoke_t = 0.12
+			_puff(compline.global_position + compline.global_basis * Vector3(randf_range(-2.0, 2.0), 7.0, randf_range(-6.0, 4.0)))
+		if elapsed - SMOKE_AT < delta * 2.0 + 0.05 and _deciding():
+			world.director.show_banner("Compline is hit! It trails smoke over the Foundry.", 4.0)
+	for s in _smoke:
+		if s.visible:
+			s.position += Vector3(0.6, 1.4, 0.2) * delta
+			s.scale *= 1.0 + delta * 0.6
+			var m := s.material_override as StandardMaterial3D
+			m.albedo_color.a = maxf(0.0, m.albedo_color.a - delta * 0.12)
+			if m.albedo_color.a <= 0.0:
+				s.visible = false
+	if not _crashed and elapsed >= FALL_AT + FALL_TIME:
+		_crashed = true
+		compline.fallen = true
+		compline.visible = false
+		_crash(elapsed - (FALL_AT + FALL_TIME) < 3.0)
+	elif not _crashed and elapsed >= FALL_AT and elapsed < FALL_AT + 0.2 and world.player:
+		Sfx.play_at("ship_crash", compline.global_position, world._player_camera_position(), 10.0)
+
+
+## A puff of black smoke (a small pool of billboards, reused).
+func _puff(at: Vector3) -> void:
+	if _smoke_material == null:
+		_smoke_material = StandardMaterial3D.new()
+		_smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_smoke_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_smoke_material.billboard_keep_scale = true
+		_smoke_material.albedo_texture = load("res://assets/sprites/glow.png")
+	if _smoke.size() < 36:
+		var q := QuadMesh.new()
+		q.size = Vector2(1, 1)
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = _smoke_material.duplicate()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(mi)
+		_smoke.append(mi)
+	var s := _smoke[_smoke_i % _smoke.size()]
+	_smoke_i += 1
+	s.position = at
+	s.scale = Vector3.ONE * randf_range(4.0, 6.0)
+	s.visible = true
+	var fire := randf() < 0.3
+	(s.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.5, 0.2, 0.8) if fire else Color(0.08, 0.07, 0.07, 0.75)
+
+
+## Compline in the Foundry yard: the blast (when it has just happened), and its burning wreck.
+func _crash(now: bool) -> void:
+	var site := CRASH_SITE + Vector3(0, world.ground_at(CRASH_SITE), 0)
+	if now:
+		for k in 5:
+			_burst(site + Vector3(randf_range(-8, 8), 0, randf_range(-8, 8)))
+		world.show_ring(site + Vector3.UP * 0.3, CRASH_REACH, Color(1.0, 0.55, 0.2))
+		if _deciding():
+			world.director.show_banner("Compline is down in the Foundry yard! Hold its wreck.", 4.5)
+			for z: Zombie in world.zombies:
+				if z.is_alive() and not z.is_boss() and z.position.distance_to(site) < CRASH_REACH:
+					z.next_hitter = -1
+					var away := z.position - site
+					away.y = 0.0
+					z.take_damage(CRASH_DAMAGE, away.normalized() if away.length() > 0.1 else Vector3.FORWARD, 9.0, z.centre())
+			if WeaponDefs.ALL.has("bellmouth_blunderbuss"):
+				world.spawn_pickup_at(site + Vector3(6, 0.6, 4), Pickup.Kind.WEAPON, "bellmouth_blunderbuss")
+	_wreck = Node3D.new()
+	_wreck.position = site
+	_wreck.rotation.y = 0.6
+	world.add_child(_wreck)
+	var hull := MeshInstance3D.new()
+	hull.mesh = wreck_mesh()
+	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wreck.add_child(hull)
+	# Its timbers are cover: solid where they lie.
+	for part: Array in [[Vector3(0, 1.2, 4), Vector3(6, 2.4, 11)], [Vector3(2, 1.0, -8), Vector3(6, 2.0, 9)]]:
+		world.add_solid_xf(_wreck.transform * Transform3D(Basis.IDENTITY, part[0]), part[1])
+	for k in 5:
+		var flame := MeshInstance3D.new()
+		flame.mesh = WorldLight.flame_mesh()
+		flame.position = Vector3(randf_range(-3, 3), 1.6 + randf_range(0, 1.5), randf_range(-10, 8))
+		flame.scale = Vector3.ONE * randf_range(1.0, 1.8)
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_wreck.add_child(flame)
+	world.add_glow(site + Vector3(0, 3, 0), Color(1.0, 0.5, 0.2), 9.0, 300.0, true)
+
+
+## Compline's wreck: its hull broken in two, its envelope fallen over the yard, its gas cells burnt to
+## the frames, a gun thrown clear.
+static func wreck_mesh() -> Mesh:
+	var l := LowPoly.new()
+	var oak := Airship.OAK.darkened(0.25)
+	var turn := Basis(Vector3(0, 0, 1), 0.45)
+	for k in 5:
+		l.turned_box(turn * Vector3(0, 0.9, 2.0 + k * 1.8), Vector3(5.6 - k * 0.5, 2.2, 1.9), oak if k % 2 == 0 else oak.darkened(0.15), turn)
+	var turn2 := Basis(Vector3(0, 0, 1), -0.3) * Basis(Vector3(0, 1, 0), 0.4)
+	for k in 4:
+		l.turned_box(turn2 * Vector3(1.5, 0.8, -4.0 - k * 1.8), Vector3(5.0 - k * 0.6, 2.0, 1.9), oak, turn2)
+	# The envelope's frames, bare and black, the last of its canvas hanging off them.
+	for k in 7:
+		var z := -10.0 + k * 3.2
+		var r := 3.5 + sin(k * 0.6) * 0.6
+		for i in 8:
+			var a0 := PI * i / 8.0
+			var a1 := PI * (i + 1) / 8.0
+			l.prism(Vector3(cos(a0) * r + 6.0, sin(a0) * r * 0.7, z), Vector3(cos(a1) * r + 6.0, sin(a1) * r * 0.7, z), 0.08, 0.08, 4, Color(0.12, 0.1, 0.09))
+		if k % 2 == 0:
+			l.gable(Vector3(6.0 - r, 0.0, z), Vector3(6.0, r * 0.7, z), Vector3(6.0 - r * 0.6, 0.2, z + 3.0), Airship.CANVAS_B.darkened(0.45))
+	l.prism(Vector3(6.0, 0.6, -11.0), Vector3(6.0, 0.6, 11.0), 0.12, 0.12, 6, Airship.BRASS_DARK)
+	# A gun thrown clear.
+	l.prism(Vector3(-4.0, 0.3, 6.0), Vector3(-5.5, 0.5, 7.5), 0.22, 0.16, 8, Airship.BRONZE)
+	return l.commit()
+
+
+func _tick_lauds(elapsed: float) -> void:
+	if lauds == null:
+		return
+	if elapsed >= LAUDS_AT and not _horn_blown:
+		_horn_blown = true
+		if world.player and elapsed - LAUDS_AT < 3.0:
+			Sfx.play("flagship_horn", 2.0)
+		if _deciding():
+			world.director.show_banner("Lauds, the flagship of the Brass Armada, comes out of the west!", 4.5)
+	if _deciding() and elapsed >= _next_lauds and lauds.visible:
+		_next_lauds = elapsed + LAUDS_EVERY
+		var square: Vector3 = world.carillon.get("rope_at", Vector3(-8, 13, 4))
+		var target := Vector3.INF
+		var best := INF
+		for z: Zombie in world.zombies:
+			if z.is_alive() and not z.flies and not z.is_boss():
+				var d := Vector2(z.position.x - square.x, z.position.z - square.z).length()
+				var p: Target = world.nearest_player(z.position)
+				if d < 60.0 and d < best and (p == null or p.global_position.distance_to(z.position) > SHELL_REACH + 1.5):
+					best = d
+					target = z.position
+		if target != Vector3.INF:
+			var points := PackedVector3Array()
+			for k in mini(LAUDS_SHELLS, SHELLS):
+				var a := randf() * TAU
+				var p := target + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * (SHELL_SPREAD + 2.0)
+				p.y = world.ground_at(p)
+				points.append(p)
+			show_broadside(lauds.index, points)
+			if Net.is_host():
+				Net.campana_broadside(lauds.index, points)
+
+
+## The Godsbreaker Ram at the Carillon's door (CampanaMind, host): the door broken, the square shaken,
+## the Armada's line thrown back; and the Ram breaks apart.
+const BREACH_REACH := 8.0
+const BREACH_DAMAGE := 30.0
+const BREACH_PUSH := 30.0 # metres the front falls back
+func breach(ram: Zombie) -> void:
+	var at := ram.position
+	world.director.show_banner("The Godsbreaker breaks the Carillon's door! The Armada falls back.", 5.0)
+	world.sfx_at("ram_crash", at, 6.0)
+	world.fx_ring(at + Vector3.UP * 0.4, BREACH_REACH, Color(1.0, 0.6, 0.3))
+	for p: Target in world.players:
+		if p is Player and p.global_position.distance_to(at) < BREACH_REACH:
+			(p as Player).hurt(BREACH_DAMAGE, at, ram)
+	front_x = maxf(FRONT_WEST, front_x - BREACH_PUSH)
+	ram.next_hitter = -1
+	ram.take_damage(99999.0, Vector3.UP, 0.0, ram.centre())
+
+
+## Dawn on Campanara (World.on_dawn): the Great Peal: every bell on the island rings at once, the airships
+## fire their salute.
+func dawn() -> void:
+	if _pealed:
+		return
+	_pealed = true
+	for bell in _bells:
+		_swing_bell(bell, 1.2)
+	if _great_bell:
+		_swing_bell(_great_bell, 1.4)
+	if _minute_bell:
+		_swing_bell(_minute_bell, 1.4)
+	Sfx.play("great_peal", 4.0)
+	for ship in ships:
+		if ship.visible and not ship.fallen and ship.kind != Airship.KIND_MERCHANT:
+			ship.fire_broadside(ship.global_position + ship.global_basis.x * 10.0)
+	world.director.local_banner("Dawn! Every bell on Campanara rings, and the tribes break for their ships.", 6.0)
+
+
+## The Kite-Raiders' kites: open over them while they glide (their pose "Hang", seen the same on every
+## phone), folded on their backs once they land.
+func _tick_kites() -> void:
+	for z: Zombie in world.zombies:
+		if z.type_id != "kite_raider":
+			continue
+		var kite: Node3D = z.get_meta("kite", null)
+		var gliding := z.is_alive() and z._current_anim == "Hang"
+		if kite == null:
+			if not gliding:
+				continue
+			var mi := MeshInstance3D.new()
+			mi.mesh = CampanaGear.open_kite_mesh()
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			z.add_child(mi)
+			z.set_meta("kite", mi)
+			kite = mi
+		kite.visible = gliding
+
+
+# --- Riding a deck: the Arrival and Vespers ----------------------------------------------------------
+
+## The Arrival: this phone's player is put on the merchant ship's deck at the start, and set down in the
+## shallows if still aboard after it grounds.
+func _tick_arrival(elapsed: float) -> void:
+	var me := world.player
+	if me == null or merchant == null:
+		return
+	if not _placed_aboard and elapsed < ARRIVAL_GROUND - 6.0 and not me.dead:
+		_placed_aboard = true
+		var spots := [Vector3(-0.9, 0, 7.4), Vector3(0.9, 0, 7.4), Vector3(-0.6, 0, 8.6), Vector3(0.6, 0, 8.6)]
+		var k := 0
+		if Net.active():
+			var peers := Net.roster.keys()
+			peers.sort()
+			k = maxi(0, peers.find(multiplayer.get_unique_id()))
+		board(me, merchant, spots[k % spots.size()])
+		# Facing the bow: the island ahead.
+		me.yaw = merchant.deck_transform().basis.get_euler().y + PI
+		me.rotation.y = me.yaw
+	elif not _placed_aboard and elapsed >= ARRIVAL_GROUND - 6.0:
+		_placed_aboard = true
+	if not _set_ashore and elapsed >= ARRIVAL_ASHORE:
+		_set_ashore = true
+		if me.aboard == merchant.index:
+			leave(me, true)
+			me.say("Over the side and into the shallows!")
+	if elapsed < 1.0 and _placed_aboard and me.aboard == merchant.index and not _told_arrival:
+		_told_arrival = true
+		world.director.local_banner("Campanara, under fire! Hold on until the ship runs aground.", 5.0)
+
+
+var _told_arrival := false
+var _my_canopy: MeshInstance3D
+
+
+## This phone's own player under a canopy: it shows over their head (look up to see it).
+func _tick_own_canopy() -> void:
+	var me := world.player
+	if me == null:
+		return
+	if me.canopy and _my_canopy == null:
+		_my_canopy = MeshInstance3D.new()
+		_my_canopy.mesh = canopy_mesh()
+		_my_canopy.position = Vector3.UP * 3.4
+		_my_canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		me.add_child(_my_canopy)
+	if _my_canopy:
+		_my_canopy.visible = me.canopy
+
+
+## Whether the tribes may rise yet: not while the merchant ship is still coming in.
+func tribes_landed() -> bool:
+	return _elapsed() >= ARRIVAL_GROUND
+
+
+## Puts someone on a deck, at a place in the deck's frame.
+func board(p: Player, ship: Airship, local: Vector3) -> void:
+	p.aboard = ship.index
+	p.deck = ship.deck_clamp(local)
+	p.deck_climb = 0.0
+	p.canopy = false
+	p._deck_yaw = INF
+	p.velocity = Vector3.ZERO
+	p.global_position = ship.deck_transform() * p.deck
+
+
+## Steps someone off a deck over its nearest rail. `jumped`: over the side on purpose (a canopy opens
+## if it is high); otherwise set down beside it.
+func leave(p: Player, jumped: bool) -> void:
+	if p.aboard < 0 or p.aboard >= ships.size():
+		p.aboard = -1
+		return
+	var ship := ships[p.aboard]
+	var xf := ship.deck_transform()
+	var side := 1.0 if p.deck.x >= 0.0 else -1.0
+	var half: float = Airship.BEAM[ship.kind] * 0.5
+	var out := xf.basis * Vector3(side, 0, 0)
+	out.y = 0.0
+	out = out.normalized()
+	p.aboard = -1
+	p.deck_climb = 0.0
+	p.global_position = xf * Vector3(side * (half + 1.0), 0.4, p.deck.z)
+	p.velocity = ship.velocity * 0.6 + out * 3.5 + Vector3.UP * (2.5 if jumped else 0.0)
+	var high := p.global_position.y - world.ground_at(p.global_position)
+	if high > CANOPY_HIGH:
+		p.canopy = true
+		p.sfx("canopy_open", 0.0)
+		p.say("Your canopy opens")
+
+
+## Each frame on the deck (Player._physics_step): climbing the ladder, walking the deck in its own frame,
+## turning as it turns, and over the side with a jump.
+static func tick_aboard(p: Player, delta: float) -> void:
+	var war := p.world.campana_war
+	if war == null or p.aboard < 0 or p.aboard >= war.ships.size() or p.dead:
+		p.aboard = -1
+		return
+	var ship := war.ships[p.aboard]
+	var xf := ship.deck_transform()
+	var ship_yaw := xf.basis.get_euler().y
+	if p._deck_yaw != INF:
+		var turn := wrapf(ship_yaw - p._deck_yaw, -PI, PI)
+		p.yaw += turn
+		p.rotation.y = p.yaw
+	p._deck_yaw = ship_yaw
+	if p.deck_climb > 0.0:
+		# Up the rope ladder, hand over hand, to the rail.
+		p.deck_climb = maxf(0.0, p.deck_climb - delta)
+		var f := 1.0 - p.deck_climb / CLIMB_TIME
+		p.global_position = xf * ship.ladder_foot().lerp(ship.ladder_top() + Vector3(0, 0.1, 0), f)
+		p.velocity = ship.velocity
+		p.input_jump = false
+		if p.deck_climb <= 0.0:
+			p.deck = ship.deck_clamp(ship.ladder_top() - Vector3(1.2, 0.2, 0))
+			p.say("Aboard Vespers!")
+		return
+	var dir := p.global_basis * Vector3(p.input_move.x, 0, p.input_move.y)
+	var local := xf.basis.inverse() * dir
+	local.y = 0.0
+	if local.length() > 1.0:
+		local = local.normalized()
+	var speed := Player.WALK_SPEED * p.m("speed") * DECK_WALK / 4.0
+	p.deck = ship.deck_clamp(p.deck + local * speed * delta)
+	var was := p.global_position
+	p.global_position = xf * p.deck
+	p.velocity = (p.global_position - was) / maxf(delta, 0.001)
+	if p.velocity.length() > Airship.MAX_SPEED:
+		p.velocity = ship.velocity
+	if p.input_jump:
+		p.input_jump = false
+		war.leave(p, true)
+		return
+	# Moored at the stage: walking off its side onto the stage steps ashore.
+	if ship == war.vespers and fposmod(war._elapsed(), FERRY_LOOP) < 20.0 and p.input_move.length() > 0.2:
+		var at_rail := absf(p.deck.x) >= ship.deck_clamp(Vector3(99, 0, p.deck.z)).x - 0.05
+		var wants_out := (local.x > 0.3 and p.deck.x > 0.0)
+		if at_rail and wants_out:
+			p.aboard = -1
+			p.global_position = xf * Vector3(Airship.BEAM[ship.kind] * 0.5 + 1.0, 0.3, p.deck.z)
+			p.velocity = Vector3.ZERO
+
+
+## This phone's player stepping aboard: onto Vespers' deck from the stage (or anywhere its deck is under
+## their feet), or grabbing its ladder while it hangs down.
+func try_board(p: Player) -> void:
+	if p.dead or p.aboard >= 0 or vespers == null or not _running():
+		return
+	var xf := vespers.deck_transform()
+	var local := xf.affine_inverse() * p.global_position
+	if vespers.on_deck(local):
+		board(p, vespers, local)
+		p.say("Aboard Vespers!")
+		return
+	if vespers.ladder_down:
+		var foot := vespers.ladder_foot()
+		var top := vespers.ladder_top()
+		if absf(local.z - foot.z) < 1.3 and absf(local.x - foot.x) < 1.5 and local.y > foot.y - 2.0 and local.y < top.y - 1.0:
+			p.aboard = vespers.index
+			p.deck = vespers.deck_clamp(top)
+			p.deck_climb = CLIMB_TIME
+			p.canopy = false
+			p._deck_yaw = INF
+			p.sfx("ladder_grab", 0.0)
+			p.say("You grab the ladder!")
+
+
+## A drop-canopy: a dome of Armada-blue silk in panels, its lines down to the harness.
+static func canopy_mesh() -> Mesh:
+	var l := LowPoly.new()
+	var panels := 10
+	for k in panels:
+		var a0 := TAU * k / panels
+		var a1 := TAU * (k + 1) / panels
+		var col := CampanaBuilder.ARMADA_BLUE if k % 2 == 0 else CampanaBuilder.CANVAS
+		var top := Vector3(0, 0.9, 0)
+		var r0 := Vector3(cos(a0) * 1.7, 0.2, sin(a0) * 1.7)
+		var r1 := Vector3(cos(a1) * 1.7, 0.2, sin(a1) * 1.7)
+		var m0 := Vector3(cos(a0) * 1.2, 0.72, sin(a0) * 1.2)
+		var m1 := Vector3(cos(a1) * 1.2, 0.72, sin(a1) * 1.2)
+		l.gable(top, m0, m1, col)
+		l.gable(m0, r0, r1, col.darkened(0.1))
+		l.gable(m0, r1, m1, col.darkened(0.1))
+		if k % 2 == 0:
+			l.prism(r0, Vector3(0, -1.6, 0), 0.01, 0.01, 3, CampanaBuilder.OAK_DARK)
+	return l.commit()
+
+
+## The place someone aboard is drawn at, from their deck position (Avatar, for the other phones).
+func deck_point(ship_index: int, local: Vector3) -> Vector3:
+	if ship_index < 0 or ship_index >= ships.size():
+		return local
+	return ships[ship_index].deck_transform() * local
+
+
+# --- What the HUD says ------------------------------------------------------------------------------
+
+## Under the clock: how many bells ring, and the rope this player is ringing.
+func hud_chips(p: Player) -> Array:
+	var out: Array = []
+	var i := _ringing_by(p)
+	if i >= 0 and not ringing[i]:
+		if threatened(i):
+			out.append(["Clear the %s's foot to ring it" % TOWER_NAMES[i], "bell", Color(1.0, 0.45, 0.35)])
+		elif CampanaMind.muffled_by_living(world, i):
+			out.append(["A Silencer holds the %s's bell" % TOWER_NAMES[i], "bell", Color(1.0, 0.45, 0.35)])
+		else:
+			out.append(["Ringing the %s: %d%%" % [TOWER_NAMES[i], floori(progress[i] * 100.0)], "bell", BRASS])
+	out.append(["Bells ringing: %d of %d" % [ringing_count(), TOWERS], "bell", BRASS if ringing_count() * 2 > TOWERS else Color(0.85, 0.6, 0.5)])
+	return out
+
+
+# --- The Armada's soldiers at work (Ally._tick_own) ---------------------------------------------------
+
+const ARMADA_SIGHT := 22.0
+const ARMADA_LEASH := 14.0 # how far from its place on the line it goes after something
+const ARMADA_SPEED := {"armada_musketeer": 5.0, "armada_halberdier": 5.2, "steam_grenadier": 4.2, "armada_bellringer": 5.6}
+const ARMADA_BLOW := {"armada_halberdier": 0.75, "steam_grenadier": 1.1, "armada_bellringer": 0.35, "armada_musketeer": 0.45}
+const MUSKET_SHOT := 0.8 # of a weapon blow
+const MUSKET_EVERY := 2.4
+const MUSKET_REACH := 30.0
+const GRENADE_EVERY := 7.0
+const GRENADE_REACH := 3.0
+const GRENADE_POWER := 1.2 # of a weapon blow
+const GRENADE_STUN := 1.0
+
+
+static func tick_armada(a: Ally, delta: float) -> void:
+	var w := a.world
+	var war := w.campana_war
+	if war == null:
+		return
+	if a._foe and not a._foe.is_alive():
+		a._foe = null
+	var home := war.armada_home(a)
+	if a._think <= 0.0:
+		a._think = 0.3
+		a._foe = w.nearest_zombie(a.global_position + Vector3.UP, ARMADA_SIGHT, true)
+		if a._foe and home != Vector3.INF and Vector2(a._foe.position.x - home.x, a._foe.position.z - home.z).length() > ARMADA_LEASH + ARMADA_SIGHT * 0.5:
+			a._foe = null
+		if a.kind == "armada_bellringer" and a._foe and a._foe.position.distance_to(a.position) > 4.0:
+			a._foe = null # a bellringer goes for its rope, and fights only what is on top of it
+	var rally := war.rally_at(a.position)
+	var dir := Vector3.ZERO
+	var speed: float = ARMADA_SPEED.get(a.kind, 5.0)
+	if a._foe:
+		var to := a._foe.position - a.position
+		to.y = 0.0
+		if a.kind == "armada_musketeer":
+			if a._cooldown <= 0.0 and to.length() < MUSKET_REACH:
+				a._cooldown = MUSKET_EVERY * randf_range(0.85, 1.15)
+				musket_shot(w, a.position + Vector3.UP * 1.45 + to.normalized() * 0.6, a._foe.centre(), WeaponDefs.DAMAGE * MUSKET_SHOT * rally)
+				a._attack_left = 0.4
+				a._current = ""
+				a._play("2H_Ranged_Shoot", 1.6)
+			if to.length() < 4.0:
+				dir = -to.normalized() # a musketeer keeps out of reach of blades
+		else:
+			var reach := Ally.ATTACK_RANGE + (0.6 if a.kind == "armada_halberdier" else 0.3 if a.kind == "steam_grenadier" else 0.0)
+			if to.length() > reach * 0.8:
+				dir = to.normalized()
+			if a.kind == "steam_grenadier" and a._strike_left <= 0.0 and to.length() > 4.0 and to.length() < 16.0:
+				a._strike_left = GRENADE_EVERY
+				_grenade(w, a, a._foe.position, rally)
+			if to.length() < reach and a._cooldown <= 0.0:
+				a._cooldown = Ally.ATTACK_EVERY * (1.4 if a.kind == "steam_grenadier" else 1.0)
+				a._attack_left = 0.5
+				a._current = ""
+				a._play("2H_Melee_Attack_Chop" if a.kind == "steam_grenadier" and a._anim and a._anim.has_animation("2H_Melee_Attack_Chop") else "1H_Melee_Attack_Chop", 1.5)
+				a._foe.next_hitter = -1 # nobody's kill
+				a._foe.take_damage(WeaponDefs.DAMAGE * float(ARMADA_BLOW.get(a.kind, 0.6)) * rally, to.normalized(), 4.0 if a.kind == "steam_grenadier" else 2.0, a._foe.centre())
+				w.sfx_at("clang", a.position, -9.0)
+		if to.length() > 0.01:
+			a.rotation.y = lerp_angle(a.rotation.y, atan2(to.x, to.z), minf(1.0, delta * 9.0))
+	elif home != Vector3.INF:
+		var to := home - a.position
+		to.y = 0.0
+		if to.length() > (0.8 if a.kind == "armada_bellringer" else 1.6):
+			var step := w.grid.route(a.position, home) if to.length() > 6.0 and fmod(w.now, 1.0) < delta else PackedVector3Array()
+			dir = to.normalized()
+			if step.size() > 0:
+				var next := step[0]
+				var d := Vector3(next.x - a.position.x, 0, next.z - a.position.z)
+				if d.length() > 0.3:
+					dir = d.normalized()
+			a.rotation.y = lerp_angle(a.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 7.0))
+		elif a.kind == "armada_bellringer":
+			a._current = ""
+			a._play("PickUp" if a._anim and a._anim.has_animation("PickUp") else "Idle", 0.8)
+	a._strike_left -= delta
+	if a._attack_left > 0.0:
+		dir = Vector3.ZERO
+	a.velocity = dir * speed
+	a.move_and_slide()
+	a.position.y = w.ground_at(a.position)
+	if a._attack_left <= 0.0 and (dir != Vector3.ZERO or a.kind != "armada_bellringer"):
+		a._play("Running_A" if dir != Vector3.ZERO else "Idle")
+
+
+## A musket ball from a soldier of the Armada: flat and fast, and nobody's kill.
+static func musket_shot(w: World, from: Vector3, target: Vector3, dmg: float) -> void:
+	var speed := 70.0
+	var vel := (target - from).normalized() * speed
+	var shot := w._launch(Projectile.Kind.ARROW, w._shot_mesh("musket_ball"), from, vel, 0.0, MUSKET_REACH + 4.0, dmg, 1.0)
+	if shot:
+		shot.garrison = true
+		if Net.active():
+			Net.shot(6, from, vel, 0.0, MUSKET_REACH + 4.0, false, Color.WHITE)
+	w.sfx_at("swivel_shot", from, -10.0)
+
+
+## A Steam Grenadier's bell-grenade: lobbed, it bursts where it lands, hurting and staggering the tribes.
+static func _grenade(w: World, a: Ally, at: Vector3, rally: float) -> void:
+	var land := at + Vector3(randf_range(-1.0, 1.0), 0, randf_range(-1.0, 1.0))
+	land.y = w.ground_at(land)
+	var t := a.create_tween()
+	t.tween_interval(0.7)
+	t.tween_callback(func() -> void:
+		if not is_instance_valid(w):
+			return
+		w.fx_ring(land + Vector3.UP * 0.2, GRENADE_REACH, Color(1.0, 0.7, 0.3))
+		w.sfx_at("grenade_burst", land, 0.0)
+		for z: Zombie in w.zombies:
+			if z.is_alive() and not z.flies and z.position.distance_to(land) < GRENADE_REACH:
+				z.next_hitter = -1
+				var away := z.position - land
+				away.y = 0.0
+				z.take_damage(WeaponDefs.DAMAGE * GRENADE_POWER * rally, away.normalized() if away.length() > 0.1 else Vector3.FORWARD, 5.0, z.centre())
+				z.stun(GRENADE_STUN))

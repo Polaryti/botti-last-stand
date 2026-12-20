@@ -427,6 +427,10 @@ func _process(delta: float) -> void:
 		if _flash <= 0.0:
 			_set_flash(false)
 	global_position = global_position.lerp(_target, minf(1.0, delta * 12.0))
+	if deck_ship >= 0 and is_instance_valid(world) and world.campana_war:
+		# On a ship's deck: drawn where they stand on this phone's ship, steady with it.
+		_target = world.campana_war.deck_point(deck_ship, deck_local)
+		global_position = _target
 	rotation.y = lerp_angle(rotation.y, _yaw, minf(1.0, delta * 14.0))
 	_attack_left -= delta
 	# A name over someone's head gives them away, so only friends have one.
@@ -471,6 +475,22 @@ func show_hoisted(on: bool) -> void:
 	if not on:
 		_visual.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _fit), Vector3.ZERO)
 		_show_seat()
+
+
+## Campanara (CampanaWar): on a ship's deck (its index, and where on the deck), and a drop-canopy open
+## over their head as they float down.
+var deck_ship := -1
+var deck_local := Vector3.ZERO
+var _canopy: MeshInstance3D
+func show_canopy(on: bool) -> void:
+	if on and _canopy == null:
+		_canopy = MeshInstance3D.new()
+		_canopy.mesh = CampanaWar.canopy_mesh()
+		_canopy.position = Vector3.UP * 2.1
+		_canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_canopy)
+	if _canopy:
+		_canopy.visible = on
 
 
 ## Glowing with a Glowcap's spores: the same green light about them that their own phone shows, and

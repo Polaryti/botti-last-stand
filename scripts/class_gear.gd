@@ -8,6 +8,7 @@ const DARK_STEEL := Color(0.3, 0.32, 0.38)
 const GOLD := Color(0.95, 0.72, 0.22)
 const BRASS := Color(0.8, 0.58, 0.24)
 const COPPER := Color(0.72, 0.4, 0.22)
+const ARMADA_BRONZE := Color(0.55, 0.38, 0.2)
 const LEATHER := Color(0.42, 0.26, 0.15)
 const DARK_LEATHER := Color(0.2, 0.13, 0.09)
 const WOOD := Color(0.5, 0.31, 0.15)
@@ -19,9 +20,10 @@ const RED := Color(0.75, 0.13, 0.12)
 ## Robe colours for the bodies that can be recoloured: how green cloth turns to theirs.
 const ROBES := {"commander": Vector3(0.52, 0.22, 0.72), "infantry": Vector3(1.05, 0.2, 0.16), "monk": Vector3(1.2, 0.62, 0.2), "adept": Vector3(0.3, 0.38, 0.95), "artificer": Vector3(0.68, 0.42, 0.22),
 	"bandit": Vector3(0.36, 0.16, 0.28), "cartographer": Vector3(0.26, 0.56, 1.0), "harpooner": Vector3(0.2, 0.36, 0.64), "tidecaller": Vector3(0.24, 0.8, 0.74), "ferryman": Vector3(0.86, 0.84, 0.76), "ascendant": Vector3(0.7, 0.72, 0.3),
-	"mist_infantry": Vector3(0.2, 0.74, 0.78), "mist_ranger": Vector3(0.16, 0.42, 0.6), "lodge_hunter": Vector3(0.36, 0.48, 0.22)}
+	"mist_infantry": Vector3(0.2, 0.74, 0.78), "mist_ranger": Vector3(0.16, 0.42, 0.6), "lodge_hunter": Vector3(0.36, 0.48, 0.22),
+	"armada_musketeer": Vector3(0.24, 0.32, 0.74), "armada_halberdier": Vector3(0.26, 0.34, 0.7), "armada_bellringer": Vector3(0.58, 0.4, 0.24)}
 ## How the bare steel of an armoured body is tinted.
-const PLATES := {"heavy": Vector3(0.62, 0.68, 0.82), "chivalry": Vector3(1.25, 0.98, 0.5), "mist_heavy": Vector3(0.66, 0.92, 0.98)}
+const PLATES := {"heavy": Vector3(0.62, 0.68, 0.82), "chivalry": Vector3(1.25, 0.98, 0.5), "mist_heavy": Vector3(0.66, 0.92, 0.98), "steam_grenadier": Vector3(1.15, 0.88, 0.5)}
 ## Mist-glass on the Mist Soldiers, which glows in the dark. Pieces named "bone:glow" are made of it.
 const MIST_GLASS := Color(0.45, 0.95, 0.92)
 const MIST_STEEL := Color(0.5, 0.6, 0.66)
@@ -111,6 +113,10 @@ static func _pieces(id: String) -> Dictionary:
 			"mist_ranger": built = _mist_ranger()
 			"mist_heavy": built = _mist_heavy()
 			"lodge_hunter": built = _lodge_hunter()
+			"armada_musketeer": built = _armada_musketeer()
+			"armada_halberdier": built = _armada_halberdier()
+			"steam_grenadier": built = _steam_grenadier()
+			"armada_bellringer": built = _armada_bellringer()
 		_made[id] = built
 	return _made[id]
 
@@ -586,6 +592,94 @@ static func _ferryman() -> Dictionary:
 	hips.prism(Vector3(-0.48, 0.08, 0.26), Vector3(-0.5, -0.16, 0.28), 0.1, 0.13, 7, LEATHER)
 	hips.prism(Vector3(-0.48, 0.08, 0.26), Vector3(-0.48, 0.13, 0.26), 0.06, 0.08, 7, LEATHER.darkened(0.2))
 	return {"head": head.commit(), "chest": chest.commit(), "chest:glow": light.commit(), "hips": hips.commit()}
+
+
+## The Brass Armada of Campanara (DEC-030): navy coats and brass, steam and the old arms together.
+const ARMADA_NAVY := Color(0.14, 0.2, 0.4)
+const ARMADA_GLASS := Color(1.0, 0.78, 0.4)
+
+## Armada Musketeer: a navy tricorne with a brass cockade, goggles on its brim; a brass breastplate over
+## the coat, a bandolier of cartridges across it, a powder horn at the hip.
+static func _armada_musketeer() -> Dictionary:
+	var head := LowPoly.new()
+	head.prism(Vector3(0, 0.98, 0), Vector3(0, 1.04, 0), 0.82, 0.82, 3, ARMADA_NAVY.darkened(0.2))
+	head.prism(Vector3(0, 1.0, 0), Vector3(0, 1.3, 0), 0.5, 0.44, 10, ARMADA_NAVY)
+	head.prism(Vector3(-0.3, 1.1, 0.42), Vector3(-0.3, 1.1, 0.48), 0.12, 0.12, 8, BRASS)
+	for sx: float in [-1.0, 1.0]:
+		head.prism(Vector3(sx * 0.18, 1.08, 0.5), Vector3(sx * 0.18, 1.08, 0.6), 0.12, 0.12, 8, BRASS)
+	head.box(Vector3(0, 1.08, 0.52), Vector3(0.2, 0.05, 0.05), BRASS)
+	var glass := LowPoly.new()
+	for sx: float in [-1.0, 1.0]:
+		glass.prism(Vector3(sx * 0.18, 1.08, 0.58), Vector3(sx * 0.18, 1.08, 0.61), 0.09, 0.09, 8, ARMADA_GLASS)
+	var chest := LowPoly.new()
+	chest.prism(Vector3(0, 0.34, 0.06), Vector3(0, -0.3, 0.12), 0.5, 0.42, 10, BRASS)
+	chest.box(Vector3(0, -0.02, 0.4), Vector3(0.1, 0.86, 0.05), DARK_LEATHER, Vector3(0, 0, -34))
+	for k in 5:
+		chest.box(Vector3(-0.22 + k * 0.11, 0.18 - k * 0.07, 0.44), Vector3(0.06, 0.1, 0.06), WHITE)
+	var hips := LowPoly.new()
+	hips.prism(Vector3(0.48, 0.1, 0.1), Vector3(0.5, -0.24, 0.22), 0.06, 0.12, 7, BONE)
+	hips.prism(Vector3(0.5, -0.24, 0.22), Vector3(0.5, -0.3, 0.24), 0.05, 0.05, 7, BRASS)
+	return {"head": head.commit(), "head:glow": glass.commit(), "chest": chest.commit(), "hips": hips.commit()}
+
+
+## Armada Halberdier: the island's old arms: a steel morion with its comb and brim, a quilted doublet
+## with a brass gorget, the Armada's sash.
+static func _armada_halberdier() -> Dictionary:
+	var head := LowPoly.new()
+	head.ovoid(Vector3(0, 1.0, 0), Vector3(0.62, 0.42, 0.62), STEEL, DARK_STEEL, 4, 12)
+	head.prism(Vector3(0, 0.82, 0), Vector3(0, 0.86, 0), 0.95, 0.95, 14, STEEL.darkened(0.1))
+	head.prism(Vector3(0, 0.84, -0.95), Vector3(0, 1.0, -0.6), 0.05, 0.05, 4, STEEL)
+	head.prism(Vector3(0, 0.84, 0.95), Vector3(0, 1.0, 0.6), 0.05, 0.05, 4, STEEL)
+	head.box(Vector3(0, 1.34, 0), Vector3(0.06, 0.28, 0.9), STEEL.lightened(0.1))
+	var chest := LowPoly.new()
+	chest.prism(Vector3(0, 0.44, 0), Vector3(0, 0.3, 0), 0.5, 0.58, 12, BRASS)
+	chest.box(Vector3(0, -0.02, 0.38), Vector3(0.14, 0.9, 0.05), ARMADA_NAVY, Vector3(0, 0, 32))
+	for k in 4:
+		chest.box(Vector3(0, 0.15 - k * 0.15, 0.36), Vector3(0.62, 0.03, 0.04), Color(0.7, 0.66, 0.56))
+	return {"head": head.commit(), "chest": chest.commit()}
+
+
+## Steam Grenadier: a brass helmet with round goggles lit amber, plates of brass, and on its back a
+## copper boiler with its gauge, a funnel puffing, pipes to the gauntlets; bell-grenades at its belt.
+static func _steam_grenadier() -> Dictionary:
+	var head := LowPoly.new()
+	head.ovoid(Vector3(0, 0.95, 0), Vector3(0.66, 0.58, 0.66), BRASS, COPPER, 5, 12)
+	head.box(Vector3(0, 0.9, 0.56), Vector3(0.7, 0.22, 0.14), DARK_STEEL)
+	var glass := LowPoly.new()
+	for sx: float in [-1.0, 1.0]:
+		glass.prism(Vector3(sx * 0.18, 0.92, 0.62), Vector3(sx * 0.18, 0.92, 0.66), 0.11, 0.11, 8, ARMADA_GLASS)
+	var chest := LowPoly.new()
+	chest.prism(Vector3(0, 0.42, -0.55), Vector3(0, -0.4, -0.55), 0.34, 0.34, 12, COPPER)
+	chest.prism(Vector3(0, 0.42, -0.55), Vector3(0, 0.5, -0.55), 0.3, 0.2, 12, BRASS)
+	chest.prism(Vector3(0.2, 0.5, -0.6), Vector3(0.24, 0.85, -0.62), 0.08, 0.1, 8, DARK_STEEL)
+	chest.prism(Vector3(-0.2, 0.1, -0.88), Vector3(-0.2, 0.1, -0.92), 0.12, 0.12, 10, BRASS)
+	for sx: float in [-1.0, 1.0]:
+		chest.prism(Vector3(sx * 0.3, 0.3, -0.4), Vector3(sx * 0.6, 0.0, 0.0), 0.04, 0.04, 6, COPPER)
+	chest.prism(Vector3(0, 0.3, 0.12), Vector3(0, -0.3, 0.18), 0.52, 0.46, 10, BRASS)
+	var fire := LowPoly.new()
+	fire.box(Vector3(0, -0.2, -0.9), Vector3(0.22, 0.14, 0.02), Color(1.0, 0.5, 0.15))
+	var hips := LowPoly.new()
+	for k in 3:
+		var a := -0.6 + k * 0.6
+		var at := Vector3(sin(a) * 0.5, -0.12, cos(a) * 0.45)
+		hips.prism(at + Vector3(0, 0.08, 0), at + Vector3(0, -0.14, 0), 0.06, 0.12, 8, ARMADA_BRONZE)
+	return {"head": head.commit(), "head:glow": glass.commit(), "chest": chest.commit(), "chest:glow": fire.commit(), "hips": hips.commit()}
+
+
+## Armada Bellringer: a leather cap with thick ear-muffs (bellringers go deaf), a leather apron, a coil of
+## bell rope over the shoulder and a handbell at the belt.
+static func _armada_bellringer() -> Dictionary:
+	var head := LowPoly.new()
+	head.ovoid(Vector3(0, 1.0, -0.02), Vector3(0.6, 0.38, 0.6), LEATHER, DARK_LEATHER, 4, 12)
+	for sx: float in [-1.0, 1.0]:
+		head.prism(Vector3(sx * 0.6, 0.78, 0), Vector3(sx * 0.74, 0.78, 0), 0.2, 0.2, 10, Color(0.55, 0.2, 0.15))
+	head.prism(Vector3(-0.6, 0.9, 0), Vector3(0.6, 0.9, 0), 0.04, 0.04, 5, BRASS)
+	var chest := LowPoly.new()
+	chest.prism(Vector3(0, 0.3, 0.2), Vector3(0, -0.5, 0.3), 0.46, 0.5, 10, LEATHER)
+	chest.prism(Vector3(-0.32, 0.2, 0.05), Vector3(-0.32, 0.36, 0.05), 0.26, 0.26, 10, Color(0.62, 0.52, 0.34))
+	var hips := LowPoly.new()
+	CampanaBuilder.bell(hips, Vector3(0.48, -0.02, 0.15), 0.22, BRASS)
+	return {"head": head.commit(), "chest": chest.commit(), "hips": hips.commit()}
 
 
 ## Mist Infantry: a rounded sallet with a crest of three mist-glass fins and a glowing eye-slit, a kite

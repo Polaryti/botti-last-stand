@@ -60,9 +60,10 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 	"mesenlla": {"name": "Valleys of Mesenlla", "desc": "Mountain slopes, rifts and islands in the twilight."},
 	"vael": {"name": "Port Vael", "desc": "A drowned harbour. Survive fifteen minutes of Mist Tide."},
 	"fontanova": {"name": "Fontanova", "desc": "An island of forgotten gods. Survive twelve minutes."},
-	"selvaria": {"name": "Selvaria", "desc": "Venadora's forest. Hide and survive twelve minutes."}}
+	"selvaria": {"name": "Selvaria", "desc": "Venadora's forest. Hide and survive twelve minutes."},
+	"campanara": {"name": "Campanara", "desc": "The island of bells at war. Hold out ten minutes."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
-const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria"]
+const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
 const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a keep, and the portal inside."},
 	"bastion": {"name": "Mist Bastion", "desc": "A Great Portal on a mountaintop, and three lanes up."},
@@ -181,6 +182,7 @@ func night_length() -> float:
 		"vael": return 900.0
 		"fontanova": return 720.0
 		"selvaria": return 720.0
+		"campanara": return 600.0 # ten minutes, and no god to wait for (DEC-030)
 		"thalys": return 600.0
 	return NIGHT_LENGTH
 
@@ -490,6 +492,12 @@ const BASTION_POOLS := {"woods_child": 26, "bear": 6, "mist_bear": 3, "eagle": 6
 
 ## Selvaria's own creatures, so far (DEC-022: its hunt is being built one creature at a time).
 const SELVA_POOLS := {"venadora_hound": 12, "night_owl": 4, "trophy_thrall": 18, "bristle_sow": 2, "tuskling": 8, "bloodtick": 14, "white_hart": 1, "selva_beater": 15, "selva_archer": 5, "springbough": 13, "glowcap": 8, "selva_master": 1, "venadora": 1} # (Springboughs: one for each of the map's snare sites, and one spare, for one to grow back while the fallen one is still dying)
+## Campanara: every tribe of the Archipelago at once (CampanaWar.TRIBE_KINDS), their champions, and the
+## Bell-Silencers (DEC-030).
+const CAMPANA_POOLS := {"drowned": 12, "press_gang": 4, "barnacle_brute": 2, "brine_hound": 4, "trophy_thrall": 8, "selva_archer": 4, "selva_beater": 4,
+	"pipburst": 6, "ovenback": 4, "pepperwing": 3, "cult_worshipper": 10, "cult_guardian": 6, "cult_priest": 3, "mutant_wasp": 4, "mutant_bee": 6,
+	"battle_ostrich": 2, "harbourmaster": 1, "selva_master": 1, "polemarch": 1, "hierophant": 1, "bell_silencer": 3,
+	"kite_raider": 4, "godsbreaker_ram": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -518,6 +526,8 @@ func zombie_pool_plan() -> Dictionary:
 		return VAEL_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() == "selvaria":
 		return SELVA_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "campanara":
+		return CAMPANA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() in SpawnRules.ARCHIPELAGO:
 		return FONTA_POOLS.duplicate()
 	var plan := _zombie_pools()
@@ -531,6 +541,8 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = mini(int(FONTA_POOLS[model]), 4)
 		for model: String in SELVA_POOLS:
 			plan[model] = mini(int(SELVA_POOLS[model]), 4)
+		for model: String in CAMPANA_POOLS:
+			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
 		plan["leviathan"] = 1
 		plan["pelagros"] = 1
 		for model: String in HarvestMind.KINDS:

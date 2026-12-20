@@ -3,7 +3,7 @@ class_name Places
 ## screen and the world atlas. Each has a name, an icon, a colour, its lore, what is played there and
 ## a few hints about it for the loading screen.
 
-const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria"]
+const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara"]
 
 const ALL := {
 	"village": {"name": "The Village", "icon": "map_village", "color": Color("efe8d8"), "plays": "Survive the Night, Co-op, All vs All and Teams",
@@ -51,6 +51,11 @@ const ALL := {
 		"tips": ["Hide in the thickets: enemies see you from much closer, and under the darkest trees closer still. Stay hidden and they lose you and search. Strike from hiding for an Ambush.",
 			"When Venadora's horn sounds, run for the lit lodge and stand at its hearth until the fire catches. Then it mends you, and nothing rises near it.",
 			"Some Thralls leave a trophy. Hang one on every peg of the Trophy Hall's gate to open it. A Boar Spear stops a charge from the front."]},
+	"campanara": {"name": "Campanara", "icon": "map_campanara", "color": Color("e0a24a"), "plays": "Survive the Night and Co-op",
+		"lore": "Past Selvaria the merchant ship sails into gunfire. Campanara is the island of the bell-founders, whose bells rang the old gods into silence. Every forgotten god's followers have landed to silence the last of them, and the founders' Brass Armada has come home to hold the island until dawn.",
+		"tips": ["Stand at a bell tower's rope with no enemy near to ring it. A ringing tower staggers the tribes, rallies the Armada and draws the gunships' fire.",
+			"Bell-Silencers climb the towers to muffle the bells. Knock them off the ladder before they reach the top.",
+			"Ride the ferry Vespers: board at the Boarding Stage, or grab its rope ladder as it passes low. Jump off anywhere and a canopy opens."]},
 	"lantern_road": {"name": "The Lantern Road", "icon": "map_lantern_road", "color": Color("ffd36e"), "plays": "Last Light, alone or in Co-op",
 		"lore": "Beyond Port Vael an old causeway runs out across the drowned Sound to the Isle of Lamps, where the ferrymen once rowed the dead. Its lanterns went out when the Mists rose. Only the Lantern Barge still carries a light along it, and the Mist Tide never goes out.",
 		"tips": ["Keep inside the barge's light. Outside it, the tide starts to drown you after a few seconds.",

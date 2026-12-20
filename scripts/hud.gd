@@ -133,7 +133,7 @@ func _button_visible(id: String) -> bool:
 		"drop":
 			return player.can_drop_weapon()
 		"horse":
-			return player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board()
+			return player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board() or player.aboard >= 0
 		"burst":
 			return player.has_burst()
 		"art":
@@ -303,7 +303,9 @@ func _tap(id: String) -> void:
 		"zoom": player.toggle_zoom()
 		"take": player.take_nearby_weapon()
 		"horse":
-			if player.ride_behind != 0:
+			if player.aboard >= 0 and player.world.campana_war:
+				player.world.campana_war.leave(player, true) # over the side (Campanara)
+			elif player.ride_behind != 0:
 				player.leave_horse()
 			elif player.is_riding():
 				player.dismount()
@@ -904,6 +906,9 @@ func _draw_chips(s: Vector2) -> void:
 			chips.append(["Unseen", "eye_closed", UiTheme.MOSS])
 		if player.is_lit():
 			chips.append(["In the light", "sun", UiTheme.EMBER])
+		var war := player.world.campana_war
+		if war and director.running:
+			chips.append_array(war.hud_chips(player))
 		var hunt := player.world.selva_hunt
 		if hunt:
 			if not hunt.kindled() and not hunt.lit_lodge().is_empty() and director.running:
@@ -1466,6 +1471,8 @@ func _button_glyph(id: String) -> String:
 		"tree": return "tree"
 		"sandbox": return "gear"
 		"horse":
+			if player.aboard >= 0:
+				return "let_go"
 			var chariot := player.ride_kind() == "chariot"
 			if player.is_riding() or player.ride_behind != 0:
 				return "chariot_off" if chariot else "horseshoe"

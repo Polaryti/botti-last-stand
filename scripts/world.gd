@@ -157,6 +157,11 @@ var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lod
 var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs are set, facing the trail (MapSelva)
 var heart_oak_at := Vector3.INF # Selvaria: the Heart Oak's foot, where Venadora flees to (MapSelva, VenaMind)
 var trophy_hall_gate: Variant = null # Selvaria: the Trophy Hall's gate, a Transform3D on the ground, +Z out (MapSelva)
+var campana_towers: Array[Dictionary] = [] # Campanara: the five bell towers (CampanaBuilder.bell_tower)
+var carillon := {} # Campanara: the Carillon's clock tower, its faces, bells and jacquemarts (CampanaBuilder.carillon)
+var campana_stage := Transform3D() # Campanara: the ferry's boarding stage, at its deck's height (CampanaBuilder.boarding_stage)
+var campana_chimneys: Array[Vector3] = [] # Campanara: the foundry chimneys' mouths, for their smoke
+var campana_war: CampanaWar # Campanara: the battle for the bells, or null
 var selva_hall: SelvaHall # Selvaria: the Trophy Hall's gate, its pegs and its reward, or null
 var stampedes: Array[SelvaStampede] = [] # Selvaria: the Hunted running now, or about to (each leaves it as it ends)
 var forest_wood_spots: Array[Vector3] = []
@@ -315,7 +320,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	Terrain.use_half(map.land_half)
@@ -408,6 +413,9 @@ func setup(game_mode: int) -> void:
 	if map_id == "fontanova" and mode != Game.Mode.MENU:
 		fonta_rites = FontaRites.new(self)
 		add_child(fonta_rites)
+	if map_id == "campanara" and mode != Game.Mode.MENU:
+		campana_war = CampanaWar.new(self)
+		add_child(campana_war)
 	if map_id == "selvaria" and mode != Game.Mode.MENU:
 		selva_hunt = SelvaHunt.new(self)
 		add_child(selva_hunt)
@@ -803,6 +811,8 @@ func _map_file() -> String:
 				return "res://maps/fontanova.tscn"
 			if Game.current_map() == "selvaria":
 				return "res://maps/selvaria.tscn"
+			if Game.current_map() == "campanara":
+				return "res://maps/campanara.tscn"
 	return "res://maps/village.tscn"
 
 
@@ -1351,6 +1361,15 @@ func _archipelago_look() -> void:
 		night_moon = 0.78
 		selva_night = SelvaNight.new(self)
 		add_child(selva_night)
+	if map_id == "campanara":
+		# A battle under a smoky moon: the haze lit amber by the fires and the foundry, the gunships' lights
+		# moving in it, the sea dark beyond (docs/CAMPANARA.md).
+		night_bg = Color(0.035, 0.04, 0.08)
+		night_fog_colour = Color(0.2, 0.15, 0.14)
+		night_fog = 0.0072 if Game.quality > 0 else 0.0105
+		night_ambient = Color(0.52, 0.47, 0.52)
+		night_moon_colour = Color(1.0, 0.82, 0.62)
+		night_moon = 0.8
 	if map_id == "fontanova":
 		var atmosphere := MistAtmosphere.new()
 		atmosphere.name = "FontaAura"
@@ -3493,6 +3512,8 @@ func on_dawn() -> void:
 		storm.end_now()
 	_dawn_done = true
 	_apply_sky(1.0)
+	if campana_war:
+		campana_war.dawn() # the Great Peal (Campanara)
 	for p: Player in local_players():
 		p.guard_left = 999.0
 		p.burn_time = 0.0

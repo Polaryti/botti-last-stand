@@ -487,7 +487,7 @@ static var _replay_herbs: Array[Mesh] = []
 
 ## What decides how the island is planted: its land, the quality, its roads and every place kept clear.
 static func memo_key(b: MapBuilder, radius: float) -> String:
-	var parts := PackedStringArray([str(b.terrain.get_instance_id()), str(b.quality), "%.1f" % radius])
+	var parts := PackedStringArray([b.look, str(b.terrain.get_instance_id()), str(b.quality), "%.1f" % radius])
 	for c: Vector3 in b._plant_clearings:
 		parts.append("c%.2f,%.2f,%.2f" % [c.x, c.y, c.z])
 	for c: Vector3 in b.tree_clearings:
@@ -503,6 +503,7 @@ static func memo_key(b: MapBuilder, radius: float) -> String:
 ## Fontanova planted (MapFonta "flora"): its cliff faces, then its field (FontaFlora.field), made
 ## once and then reused.
 static func plant_island(b: MapBuilder, radius: float) -> void:
+	_zones = CAMPANA_ZONES if b.look == "campanara" else FIELD_ZONES
 	var key := memo_key(b, radius)
 	if _memo.has(key):
 		var kept: Dictionary = _memo[key]
@@ -577,15 +578,30 @@ const FIELD_ZONES := [
 	{"name": "east", "c": Vector2(50, 40), "r": 40.0, "s": 1.0, "trees": {"olive": 5, "carob": 3, "almond": 2, "stone_pine": 2, "pomegranate": 1}, "grove": 0.45, "herbs": {"poppy": 3, "golden_grass": 3, "daisy": 2, "lavender": 2, "oleander": 1}, "lush": 0.9},
 	{"name": "crags", "c": Vector2(0, -100), "r": 90.0, "s": 1.0, "trees": {"stone_pine": 4, "cypress": 1}, "grove": 0.2, "herbs": {"golden_grass": 4, "thyme": 2, "rosemary": 2, "lentisk": 2}, "lush": 0.6},
 ]
+## Campanara's parts (docs/CAMPANARA.md): the Armada's trodden fields, the Old Town's gardens, the
+## Carillon's hill of cypresses, the Foundry's sooty ground, the windy Bell Ridge, the terraced vines
+## and olives of the south, and the tribes' beaches.
+const CAMPANA_ZONES := [
+	{"name": "fields", "c": Vector2(-120, 0), "r": 45.0, "s": 0.8, "trees": {"olive": 2, "cypress": 1}, "grove": 0.06, "herbs": {"golden_grass": 5, "green_grass": 3, "chamomile": 1}, "lush": 0.5},
+	{"name": "old_town", "c": Vector2(-55, 6), "r": 38.0, "s": 1.0, "trees": {"cypress": 3, "fig": 2, "pomegranate": 2, "olive": 2}, "grove": 0.18, "herbs": {"lavender": 3, "rosemary": 2, "green_grass": 3, "poppy": 1, "oleander": 2}, "lush": 0.8},
+	{"name": "carillon", "c": Vector2(8, 4), "r": 34.0, "s": 1.0, "trees": {"cypress": 6, "stone_pine": 1}, "grove": 0.22, "herbs": {"golden_grass": 3, "thyme": 2, "acanthus": 2, "asphodel": 1}, "lush": 0.7},
+	{"name": "foundry", "c": Vector2(5, -92), "r": 34.0, "s": 1.2, "trees": {"holm_oak": 1}, "grove": 0.04, "herbs": {"golden_grass": 3, "thyme": 1}, "lush": 0.3},
+	{"name": "ridge", "c": Vector2(88, -62), "r": 40.0, "s": 0.8, "trees": {"holm_oak": 5, "madrono": 3, "stone_pine": 1}, "grove": 0.5, "herbs": {"golden_grass": 4, "thyme": 3, "rosemary": 2, "lentisk": 2, "rockrose": 2}, "lush": 0.8},
+	{"name": "terraces", "c": Vector2(5, 78), "r": 48.0, "s": 1.3, "trees": {"olive": 10, "almond": 3, "carob": 2, "cypress": 1}, "grove": 0.55, "herbs": {"poppy": 4, "daisy": 3, "chamomile": 2, "green_grass": 3, "borage": 1, "gladiolus": 1}, "lush": 1.0},
+	{"name": "harbour", "c": Vector2(130, 20), "r": 40.0, "s": 0.8, "trees": {"fan_palm": 3, "olive": 1}, "grove": 0.08, "herbs": {"golden_grass": 4, "sea_lavender": 3, "asphodel": 2}, "lush": 0.6},
+	{"name": "hermitage", "c": Vector2(-30, 118), "r": 30.0, "s": 1.0, "trees": {"cypress": 4, "olive": 2}, "grove": 0.3, "herbs": {"thyme": 3, "rosemary": 2, "rockrose": 2, "lavender": 2}, "lush": 0.8},
+	{"name": "shore", "c": Vector2(0, 0), "r": 200.0, "s": 1.0, "trees": {"olive": 4, "holm_oak": 2, "cypress": 2, "carob": 1}, "grove": 0.2, "herbs": {"golden_grass": 4, "thyme": 2, "rosemary": 2, "lentisk": 2}, "lush": 0.7},
+]
+static var _zones: Array = FIELD_ZONES
 const HERB_CELL := 2.5
 const TREE_CELL := 6.0
 
 
 ## The part of the island a point is in: the nearest zone, measured in its own radii.
 static func zone_at(x: float, z: float) -> Dictionary:
-	var best: Dictionary = FIELD_ZONES[FIELD_ZONES.size() - 1]
+	var best: Dictionary = _zones[_zones.size() - 1]
 	var best_d := INF
-	for zone: Dictionary in FIELD_ZONES:
+	for zone: Dictionary in _zones:
 		var c: Vector2 = zone["c"]
 		var d := Vector2((x - c.x) / float(zone["s"]), z - c.y).length() / float(zone["r"])
 		if d < best_d:

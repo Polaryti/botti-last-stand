@@ -308,6 +308,13 @@ var _mist_trail := 0.0
 var fog_flash := 0.0
 var passenger := 0 # who is riding behind you
 var ride_behind := 0 # whose horse you are on
+## Campanara (CampanaWar): the ship whose deck you are on (its index in CampanaWar.ships), or -1; where on
+## it, in its own frame; how long is left of the climb up Vespers' ladder; a drop-canopy open over you.
+var aboard := -1
+var deck := Vector3.ZERO
+var deck_climb := 0.0
+var canopy := false
+var _deck_yaw := INF
 var wood := 0
 var trophies := 0 # Selvaria: Thrall trophies carried to the Trophy Hall's gate (SelvaHall)
 var hurt_from := Vector3.ZERO
@@ -4517,6 +4524,14 @@ func _physics_step(delta: float) -> void:
 			velocity.y = velocity.y - GRAVITY * delta if not is_on_floor() else 0.0
 			move_and_slide()
 			return
+	if aboard >= 0:
+		CampanaWar.tick_aboard(self, delta)
+		if aboard >= 0:
+			return
+	elif world.campana_war and self == world.player:
+		world.campana_war.try_board(self)
+		if aboard >= 0:
+			return
 	if hoisted_left > 0.0:
 		# Hanging from the noose: swaying a little, looking and fighting, going nowhere.
 		global_position = _hoist_at + Vector3(sin(world.now * 1.7) * 0.16, 0.0, cos(world.now * 1.3) * 0.1)
@@ -4598,9 +4613,13 @@ func _physics_step(delta: float) -> void:
 			sfx("jump_a", -6.0)
 	else:
 		velocity.y -= GRAVITY * delta
+		if canopy:
+			velocity.y = maxf(velocity.y, -CampanaWar.CANOPY_FALL) # under a drop-canopy (Campanara)
 	input_jump = false
 	floor_snap_length = _snap_reach()
 	move_and_slide()
+	if canopy and is_on_floor():
+		canopy = false # down (Campanara)
 	if world.portals:
 		_tick_islands(delta)
 	if wading and global_position.y < Terrain.WATER_Y + 0.6 and world.terrain.in_water(global_position.x, global_position.z):

@@ -9,9 +9,14 @@ extends Target
 const ATTACK_RANGE := 1.8
 const ATTACK_EVERY := 1.0
 const HEALTH := {"magician": 75.0, "artificer": 100.0, "infantry": 140.0, "rat": 40.0, "raven": 70.0, "snake": 90.0, "fox": 100.0, "ghost": 200.0, "wolf": 110.0, "decoy": 70.0, "body": 160.0, "mirror": 50.0, "skeleton": 70.0, "revenant": 110.0, "ranger": 90.0,
-	"mist_infantry": 117.0, "mist_ranger": 72.0, "mist_heavy": 221.0, "lodge_hunter": 90.0, "sea_serpent": TidecallerKit.SERPENT_HP}
+	"mist_infantry": 117.0, "mist_ranger": 72.0, "mist_heavy": 221.0, "lodge_hunter": 90.0, "sea_serpent": TidecallerKit.SERPENT_HP,
+	"armada_musketeer": 95.0, "armada_halberdier": 140.0, "steam_grenadier": 230.0, "armada_bellringer": 80.0}
 const KINDS := ["ghost", "wolf", "decoy", "mirror", "skeleton", "revenant", "raven", "snake", "fox", "rat", "body", "magician", "artificer", "infantry", "ranger",
-	"mist_infantry", "mist_ranger", "mist_heavy", "lodge_hunter", "sea_serpent"] # new kinds go at the end: their index travels between phones
+	"mist_infantry", "mist_ranger", "mist_heavy", "lodge_hunter", "sea_serpent",
+	"armada_musketeer", "armada_halberdier", "steam_grenadier", "armada_bellringer"] # new kinds go at the end: their index travels between phones (31 at most)
+## The Brass Armada on Campanara (CampanaWar): they hold the line behind the front near the players, fight
+## what comes within ARMADA_SIGHT, and nobody is credited with their kills. The Bellringer rings towers.
+const ARMADA := ["armada_musketeer", "armada_halberdier", "steam_grenadier", "armada_bellringer"]
 ## Mist Bastion's garrison: who they are, what they hit for (a weapon blow is 1) and how far from
 ## their post they will go after an enemy.
 ## The Lodge hunters of the Trappers' Guild (TrappersGuild) keep watch the same way, bow in hand.
@@ -136,7 +141,8 @@ func _init(owner_world: World, ally_kind: String) -> void:
 		_build_beast(_visual_root())
 		return
 	var model: String = {"ghost": "beast", "decoy": "magic", "mirror": "magic", "revenant": "clever", "body": "clever", "magician": "magic", "artificer": "clever", "infantry": "clever", "ranger": "clever",
-		"mist_infantry": "clever", "mist_ranger": "clever", "mist_heavy": "beast", "lodge_hunter": "clever"}.get(ally_kind, "skeleton")
+		"mist_infantry": "clever", "mist_ranger": "clever", "mist_heavy": "beast", "lodge_hunter": "clever",
+		"armada_musketeer": "clever", "armada_halberdier": "normal_a", "steam_grenadier": "beast", "armada_bellringer": "normal_b"}.get(ally_kind, "skeleton")
 	if not _scenes.has(model):
 		_scenes[model] = load("res://assets/characters/%s.glb" % model)
 	_visual = (_scenes[model] as PackedScene).instantiate()
@@ -153,12 +159,12 @@ func _init(owner_world: World, ally_kind: String) -> void:
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		p.extra_cull_margin = 1.0
 		top = maxf(top, p.get_aabb().end.y)
-		if ally_kind not in ["skeleton", "body", "magician", "artificer", "infantry", "ranger"] and ally_kind not in GARRISON:
+		if ally_kind not in ["skeleton", "body", "magician", "artificer", "infantry", "ranger"] and ally_kind not in GARRISON and ally_kind not in ARMADA:
 			p.material_override = _ghost()
 	_visual.scale = Vector3.ONE * height / float(Zombie.BODY_TOP.get(model, maxf(top, 0.5)))
 	if ally_kind == "body":
 		ClassDefs.dress(_visual, "monk")
-	elif ally_kind in ["magician", "artificer", "infantry", "ranger"] or ally_kind in GARRISON:
+	elif ally_kind in ["magician", "artificer", "infantry", "ranger"] or ally_kind in GARRISON or ally_kind in ARMADA:
 		ClassDefs.dress(_visual, ally_kind)
 		_equip_retinue()
 
@@ -498,6 +504,9 @@ func _tick_own(delta: float) -> void:
 	_think -= delta
 	if kind in GARRISON:
 		_tick_garrison(delta)
+		return
+	if kind in ARMADA:
+		CampanaWar.tick_armada(self, delta)
 		return
 	if _think <= 0.0:
 		_think = 0.25
@@ -926,7 +935,7 @@ func _equip_retinue() -> void:
 	var attachment := BoneAttachment3D.new()
 	attachment.bone_name = bone
 	skeleton.add_child(attachment)
-	var weapon := "staff" if kind == "magician" else "torch" if kind == "artificer" else "bow" if kind in ["ranger", "mist_ranger", "lodge_hunter"] else "battleaxe" if kind == "mist_heavy" else "sword"
+	var weapon := "musket" if kind == "armada_musketeer" else "spear" if kind == "armada_halberdier" else "mace" if kind == "steam_grenadier" else "bell_hammer" if kind == "armada_bellringer" else "staff" if kind == "magician" else "torch" if kind == "artificer" else "bow" if kind in ["ranger", "mist_ranger", "lodge_hunter"] else "battleaxe" if kind == "mist_heavy" else "sword"
 	var held: MeshInstance3D
 	if weapon == "bow":
 		# Bows (and a gate's Crossbow) at a player's size, one in the hand at a time.

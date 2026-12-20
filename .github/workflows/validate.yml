@@ -94,6 +94,8 @@ jobs:
           - suite: network
             mode: selvaria
           - suite: network
+            mode: campanara
+          - suite: network
             mode: coop
           - suite: network
             mode: ffa
