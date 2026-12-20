@@ -1040,14 +1040,14 @@ const SILENCER_EVERY := 45.0
 const SILENCERS_MOST := 2
 var _next_silencer := SILENCER_FROM
 ## The Kite-Raiders take to the sky from KITES_FROM (5:00), one every KITE_EVERY, KITES_MOST at once,
-## launched high (KITE_HIGH) over the ridge, or near Vespers if someone rides it. The Godsbreaker Ram
-## lands at RAM_AT (7:00) and rolls for the Carillon.
+## launched high (KITE_HIGH) over the city, or near Vespers if someone rides it. The Godsbreaker Ram is
+## hauled onto the Lower Ring's east at RAM_AT (6:15) and climbs the Processional Way for the Carillon.
 const KITES_FROM := 300.0
 const KITE_EVERY := 22.0
 const KITES_MOST := 3
 const KITE_HIGH := 26.0
-const RAM_AT := 420.0
-const RAM_FROM := Vector3(112, 0, 16)
+const RAM_AT := 375.0
+const RAM_FROM := Vector3(78, 0, -14.6)
 var _next_kite := KITES_FROM
 var _ram_sent := false
 func _tick_campanara() -> void:
@@ -1067,12 +1067,12 @@ func _tick_campanara() -> void:
 			if at != Vector3.INF and world.spawn_zombie("kite_raider", Vector3(at.x, world.ground_at(at), at.z)):
 				world.zombies.back().position = at
 				if elapsed < KITES_FROM + 1.0:
-					show_banner("Kite-Raiders take to the sky from the Bell Ridge!", 3.5)
+					show_banner("Kite-Raiders take to the sky over the city!", 3.5)
 	if elapsed >= RAM_AT and not _ram_sent:
 		_ram_sent = true
-		var from := world.spawn_point_near(RAM_FROM, 0.0, 10.0)
+		var from := world.spawn_point_near(RAM_FROM, 0.0, 6.0)
 		if from != Vector3.INF and world.spawn_zombie("godsbreaker_ram", from):
-			show_banner("The Godsbreaker Ram rolls from the Harbour for the Carillon!", 5.0)
+			show_banner("The Godsbreaker Ram climbs the Processional Way for the Carillon!", 5.0)
 	if elapsed >= _next_silencer:
 		_next_silencer = elapsed + SILENCER_EVERY * (0.8 if elapsed > 360.0 else 1.0)
 		if world.count_type("bell_silencer") < SILENCERS_MOST and war.ringing_count() > 0:

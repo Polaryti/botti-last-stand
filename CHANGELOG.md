@@ -3,12 +3,14 @@
 ## Development
 
 ### Campanara
-- New island for Survive the Night and Co-op: ten minutes in the middle of a battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn.
-- Start on the merchant ship from Selvaria, sailing into the cove under fire.
-- Five bell towers. Stand at a silent tower's rope to ring it: a ringing tower staggers enemies, rallies the Armada and draws the gunships. Bell-Silencers climb the towers to muffle them.
+- New island for Survive the Night and Co-op: the Bell-Mountain, a walled city climbing four tiers to the Carillon. Ten minutes in the battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn.
+- Start on the merchant ship from Selvaria, sailing into Founders' Cove under fire.
+- Five bell towers, each with a bell cast against one god. Stand at a silent tower's rope to ring it: a ringing tower staggers enemies, rallies the Armada and draws the gunships. Bell-Silencers climb the towers to muffle them.
+- The old gods stand carved and chained in the Great Face, over the Temple Court and the Temple Beneath.
+- Ramps, the Processional Way and steam bell-lifts climb the city. The Bell Bridge crosses to the Hermitage.
 - The Carillon's clock shows the night's time, and its jacquemarts strike every minute.
 - Airships: Matins and Compline fire broadsides at the tribes, and Lauds arrives at the end. Ride the ferry Vespers from the Boarding Stage, or grab its ladder as it passes low. Jump off and a canopy opens.
-- A tribe's warband lands every minute, followed by its champion. Compline falls at six minutes, and the Godsbreaker Ram rolls for the Carillon at seven.
+- A tribe's warband lands every minute, followed by its champion. Compline falls at six minutes, and the Godsbreaker Ram climbs the Processional Way soon after.
 - New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram. Armada soldiers fight beside you.
 - New music: battle music and bells.
 

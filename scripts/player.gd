@@ -311,6 +311,7 @@ var ride_behind := 0 # whose horse you are on
 ## Campanara (CampanaWar): the ship whose deck you are on (its index in CampanaWar.ships), or -1; where on
 ## it, in its own frame; how long is left of the climb up Vespers' ladder; a drop-canopy open over you.
 var aboard := -1
+var deck_walk := 0.0 # how fast this player walks the deck they are aboard (CampanaWar.tick_aboard)
 var deck := Vector3.ZERO
 var deck_climb := 0.0
 var canopy := false
@@ -5416,7 +5417,8 @@ func _animate_view(delta: float) -> void:
 		camera.rotation.z += sin(world.now * 1.7) * 0.06 # swinging on the cord
 	if d.is_empty():
 		return
-	var horiz := Vector2(velocity.x, velocity.z).length()
+	# Carried on a deck, only walking it sways the view: the ship's own way is not a stride.
+	var horiz := deck_walk if aboard >= 0 else Vector2(velocity.x, velocity.z).length()
 	_bob += delta * horiz * 1.7
 	_kick = lerpf(_kick, 0.0, min(1.0, delta * 11.0))
 	if _swing < 1.0:

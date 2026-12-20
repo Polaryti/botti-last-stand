@@ -366,32 +366,52 @@ func _campanara(w: float, h: float) -> void:
 		draw_colored_polygon(PackedVector2Array([ship + Vector2(-w * 0.045, -h * 0.005), ship + Vector2(w * 0.05, -h * 0.005), ship + Vector2(w * 0.035, h * 0.02), ship + Vector2(-w * 0.035, h * 0.02)]), Color(0.1, 0.07, 0.06))
 		for i in 4:
 			draw_circle(ship + Vector2(-w * 0.03 + i * w * 0.02, h * 0.008), 1.6, Color(1.0, 0.75, 0.4))
-	# The Carillon's tower: the shaft, the clock's face glowing, the open belfry, the spire.
+	# The Bell-Mountain: four walled tiers stepping up, each crowded with houses and lit windows, the
+	# Carillon on the Crown at the top.
 	var c := Vector2(w * 0.5, ground)
-	var tw := w * 0.045
-	_glow(c + Vector2(0, -h * 0.42), h * 0.12, _look("glow"), 0.25)
-	draw_rect(Rect2(c.x - tw, ground - h * 0.48, tw * 2.0, h * 0.48), near)
-	draw_rect(Rect2(c.x - tw * 0.8, ground - h * 0.6, tw * 1.6, h * 0.12), near)
+	var tiers := 4
+	var top := ground
+	for i in tiers:
+		var half_w := w * (0.44 - i * 0.095)
+		var foot := ground - h * (0.02 + i * 0.105)
+		var crest := foot - h * 0.085
+		var wall := Color(near.r + 0.02 * i, near.g + 0.015 * i, near.b + 0.01 * i)
+		draw_rect(Rect2(c.x - half_w, crest, half_w * 2.0, ground - crest), wall)
+		# Merlons along its rim, and windows lit in its wall.
+		var merlons := int(half_w * 2.0 / 7.0)
+		for k in merlons:
+			if k % 2 == 0:
+				draw_rect(Rect2(c.x - half_w + k * 7.0, crest - 3.0, 4.0, 3.0), wall)
+		for k in int(half_w / 11.0):
+			var wx := c.x - half_w + 6.0 + k * 22.0 + (i * 7) % 9
+			draw_rect(Rect2(wx, crest + h * 0.03 + (k % 2) * h * 0.02, 2.0, 3.0), Color(1.0, 0.78, 0.42, 0.85))
+		# Houses along its top, their roofs pitched, domed or flat.
+		var houses := int(half_w * 2.0 / (w * 0.05))
+		for k in houses:
+			var x := c.x - half_w + (k + 0.5) * half_w * 2.0 / houses
+			if i == tiers - 1 and absf(x - c.x) < w * 0.07:
+				continue
+			var tall := h * (0.03 + 0.015 * ((k * 7 + i) % 3))
+			draw_rect(Rect2(x - w * 0.018, crest - tall, w * 0.036, tall + 1.0), wall)
+			if (k + i) % 3 == 0:
+				draw_circle(Vector2(x, crest - tall), w * 0.016, wall)
+			elif (k + i) % 3 == 1:
+				draw_colored_polygon(PackedVector2Array([Vector2(x - w * 0.022, crest - tall), Vector2(x, crest - tall - h * 0.025), Vector2(x + w * 0.022, crest - tall)]), wall)
+			draw_rect(Rect2(x - 1.0, crest - tall * 0.6, 2.0, 2.5), Color(1.0, 0.78, 0.42, 0.8))
+		top = crest
+	# The Carillon's tower on the Crown: the shaft, the clock's face glowing, the belfry, the spire.
+	var tw := w * 0.03
+	var base_y := top
+	_glow(Vector2(c.x, base_y - h * 0.16), h * 0.09, _look("glow"), 0.25)
+	draw_rect(Rect2(c.x - tw, base_y - h * 0.2, tw * 2.0, h * 0.2 + 2.0), near)
+	draw_rect(Rect2(c.x - tw * 0.85, base_y - h * 0.27, tw * 1.7, h * 0.07), near)
 	for k in 3:
-		draw_rect(Rect2(c.x - tw * 0.62 + k * tw * 0.48, ground - h * 0.585, tw * 0.28, h * 0.08), Color(0.25, 0.14, 0.1))
-	draw_colored_polygon(PackedVector2Array([Vector2(c.x - tw, ground - h * 0.6), Vector2(c.x, ground - h * 0.74), Vector2(c.x + tw, ground - h * 0.6)]), near)
-	draw_circle(Vector2(c.x, ground - h * 0.42), tw * 0.7, Color(0.98, 0.88, 0.62))
-	draw_line(Vector2(c.x, ground - h * 0.42), Vector2(c.x + tw * 0.3, ground - h * 0.42 - tw * 0.45), near, 2.0, true)
-	draw_line(Vector2(c.x, ground - h * 0.42), Vector2(c.x - tw * 0.15, ground - h * 0.42 + tw * 0.55), near, 1.6, true)
-	# The town at its foot: roofs and two more bell towers, lit windows.
-	for k in 11:
-		var x := w * (0.06 + k * 0.088)
-		if absf(x - c.x) < tw * 2.0:
-			continue
-		var tall := h * (0.06 + 0.03 * ((k * 5) % 3))
-		draw_rect(Rect2(x - w * 0.035, ground - tall, w * 0.07, tall + 2.0), near)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - w * 0.04, ground - tall), Vector2(x, ground - tall - h * 0.035), Vector2(x + w * 0.04, ground - tall)]), near)
-		draw_rect(Rect2(x - w * 0.008, ground - tall * 0.6, w * 0.012, h * 0.018), Color(1.0, 0.78, 0.42, 0.8))
-	for tx: float in [0.2, 0.8]:
-		var x := w * tx
-		draw_rect(Rect2(x - w * 0.018, ground - h * 0.28, w * 0.036, h * 0.28), near)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - w * 0.022, ground - h * 0.28), Vector2(x, ground - h * 0.34), Vector2(x + w * 0.022, ground - h * 0.28)]), near)
-		_glow(Vector2(x, ground - h * 0.25), h * 0.03, _look("glow"), 0.3)
+		draw_rect(Rect2(c.x - tw * 0.62 + k * tw * 0.48, base_y - h * 0.26, tw * 0.28, h * 0.045), Color(0.25, 0.14, 0.1))
+	draw_colored_polygon(PackedVector2Array([Vector2(c.x - tw, base_y - h * 0.27), Vector2(c.x, base_y - h * 0.37), Vector2(c.x + tw, base_y - h * 0.27)]), near)
+	draw_circle(Vector2(c.x, base_y - h * 0.16), tw * 0.65, Color(0.98, 0.88, 0.62))
+	draw_line(Vector2(c.x, base_y - h * 0.16), Vector2(c.x + tw * 0.3, base_y - h * 0.16 - tw * 0.4), near, 2.0, true)
+	draw_line(Vector2(c.x, base_y - h * 0.16), Vector2(c.x - tw * 0.15, base_y - h * 0.16 + tw * 0.5), near, 1.6, true)
+	draw_rect(Rect2(c.x - tw * 3.2, base_y - h * 0.07, tw * 2.4, h * 0.07 + 1.0), near)
 	draw_rect(Rect2(0, ground, w, h - ground), near)
 
 

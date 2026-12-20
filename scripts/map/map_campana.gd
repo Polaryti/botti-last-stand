@@ -22,9 +22,20 @@ extends MapPiece
 ##   war_ship: a tribe's ship aground and burning, `size` long; `tribe` whose.
 ##   war_camp: a tribe's war camp under its god's standard; `tribe` whose.
 ##   chapel: the Hermitage's chapel, its door +Z.
+##   tier: one of the Bell-Mountain's walled tiers (Terrain.mesa): its top at this piece's height,
+##     `size` its radius, `wide` its walls' fall from rim to foot, `stretch` along X, `rag` how uneven.
+##   townhouse: a house of the mountain city, `size` wide (X), `wide` deep, `index` storeys, `variant`
+##     its roof (CampanaCity.townhouse). Its door faces +Z.
+##   bell_lift: a steam lift up a tier's wall, standing at the wall's foot, the wall ahead (+Z); its
+##     height is found from the land (CampanaCity.bell_lift). The cage is CampanaWar's.
+##   colossus: an old god carved into the mountain, `size` tall, `variant` which (FontaBuilder.GODS),
+##     chained and gagged in brass by the founders, a bell hung from its chains.
+##   temple_face: the Temple Beneath's front cut into a cliff (+Z out of the rock), `size` wide; its hall
+##     goes `wide` metres into the rock.
+##   bell_bridge: a chain bridge `size` long along Z, hung with bells (Terrain.bridge).
 
 @export_enum("bell_tower", "carillon", "mooring_mast", "boarding_stage", "tent", "barricade", "field_gun", "gas_lamp", "bell_fountain",
-	"foundry_hall", "chimney", "furnace", "casting_pit", "steam_pipes", "wind_bells", "war_ship", "war_camp", "chapel") var kind := "bell_tower":
+	"foundry_hall", "chimney", "furnace", "casting_pit", "steam_pipes", "wind_bells", "war_ship", "war_camp", "chapel", "tier", "townhouse", "bell_lift", "colossus", "temple_face", "bell_bridge") var kind := "bell_tower":
 	set(v):
 		kind = v
 		refresh()
@@ -38,6 +49,24 @@ extends MapPiece
 		refresh()
 @export var index := 0
 @export var title := ""
+@export var variant := 0:
+	set(v):
+		variant = v
+		refresh()
+@export var stretch := 1.0:
+	set(v):
+		stretch = v
+		refresh()
+@export var rag := 0.03:
+	set(v):
+		rag = v
+		refresh()
+## Which god a bell tower's bell was cast against (CampanaCity.GOD_BELLS): "founders", "thaleon",
+## "venadora", "pelagros", "alquimelea".
+@export var god := "founders":
+	set(v):
+		god = v
+		refresh()
 @export_enum("vael", "fonta", "thalys", "selva") var tribe := "vael":
 	set(v):
 		tribe = v
@@ -46,7 +75,7 @@ extends MapPiece
 
 func build(b: MapBuilder) -> void:
 	match kind:
-		"bell_tower": CampanaBuilder.bell_tower(b, size, index, title)
+		"bell_tower": CampanaBuilder.bell_tower(b, size, index, title, god)
 		"carillon": CampanaBuilder.carillon(b)
 		"mooring_mast": CampanaBuilder.mooring_mast(b, size)
 		"boarding_stage": CampanaBuilder.boarding_stage(b)
@@ -64,6 +93,12 @@ func build(b: MapBuilder) -> void:
 		"war_ship": CampanaBuilder.war_ship(b, size, tribe)
 		"war_camp": CampanaBuilder.war_camp(b, tribe)
 		"chapel": CampanaBuilder.chapel(b)
+		"tier": pass # land only; its walls are dressed with the rest (CampanaCity.ramparts)
+		"townhouse": CampanaCity.townhouse(b, size, wide, maxi(index, 2), variant)
+		"bell_lift": CampanaCity.bell_lift(b)
+		"colossus": CampanaCity.colossus(b, size, variant)
+		"temple_face": CampanaCity.temple_face(b, size, wide)
+		"bell_bridge": CampanaCity.bell_bridge(b)
 
 
 func land(t: Terrain, at: Transform3D) -> void:
@@ -75,7 +110,7 @@ func land(t: Terrain, at: Transform3D) -> void:
 		"carillon":
 			# The tower and the nave behind it, on one level.
 			var mid := at * Vector3(0, 0, -CampanaBuilder.NAVE_LENGTH * 0.5)
-			t.level_auto(Vector2(mid.x, mid.z), Vector2(CampanaBuilder.NAVE_HALF + 3.0, CampanaBuilder.NAVE_LENGTH * 0.5 + CampanaBuilder.CARILLON_HALF + 6.0), yaw, 6.0)
+			t.level_auto(Vector2(mid.x, mid.z), Vector2(CampanaBuilder.NAVE_HALF + 3.0, CampanaBuilder.NAVE_LENGTH * 0.5 + CampanaBuilder.CARILLON_HALF + 5.0), yaw, 2.5)
 		"mooring_mast":
 			t.level_auto(c, Vector2(3.0, 3.0), yaw, 2.0)
 		"boarding_stage":
@@ -88,7 +123,24 @@ func land(t: Terrain, at: Transform3D) -> void:
 			t.level_auto(c, Vector2(4.0, 5.5), yaw, 2.0)
 		"war_camp":
 			t.level_auto(c, Vector2(4.0, 4.0), yaw, 2.0)
+		"tier":
+			t.mesa(c.x, c.y, size, at.origin.y, maxf(wide, 1.0), rag, Vector2(stretch, 1.0), yaw)
+		"townhouse":
+			t.level_auto(c, Vector2(size * 0.5 + 0.8, wide * 0.5 + 0.8), yaw, 1.5)
+		"bell_lift":
+			t.level_auto(Vector2((at * Vector3(0, 0, -1.6)).x, (at * Vector3(0, 0, -1.6)).z), Vector2(2.6, 3.4), yaw, 1.5)
+		"temple_face":
+			# The hall: a level way into the rock, its walls, roof and the rock over it drawn (CampanaCity).
+			var into := at.basis.z.normalized()
+			into.y = 0.0
+			into = into.normalized()
+			t.cut([at.origin + into * 3.0, at.origin - into * wide] as Array[Vector3], size * 0.32, 1.2)
+		"bell_bridge":
+			var a := at * Vector3(0, 0, -size * 0.5)
+			var e := at * Vector3(0, 0, size * 0.5)
+			t.bridge(Vector2(a.x, a.z), Vector2(e.x, e.z), -minf(size * 0.03, 1.2), CampanaCity.BRIDGE_HALF)
 
 
 func shapes_land() -> bool:
-	return kind in ["bell_tower", "carillon", "mooring_mast", "boarding_stage", "foundry_hall", "casting_pit", "chapel", "war_camp"]
+	return kind in ["bell_tower", "carillon", "mooring_mast", "boarding_stage", "foundry_hall", "casting_pit", "chapel", "war_camp",
+		"tier", "townhouse", "bell_lift", "temple_face", "bell_bridge"]

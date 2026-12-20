@@ -1041,7 +1041,8 @@ static func sacred_stair(b: MapBuilder, size: float, wide: float) -> void:
 ## up its face from foot to rim in strata, set into it and turned to face out, so a cliff reads as
 ## broken rock and not a stretched sheet. Merged per 40 m square. `mossy`: Selvaria's northern rock
 ## instead, dark grey-green and lichened, its ledges thick with moss and moss trailing down its face.
-static func cliff_faces(b: MapBuilder, radius: float, mossy := false) -> void:
+## `skip(x, z, hi)` may keep a face bare of rock (Campanara's city walls are faced by CampanaCity).
+static func cliff_faces(b: MapBuilder, radius: float, mossy := false, skip := Callable()) -> void:
 	var t := b.terrain
 	var keep := b.xf
 	b.stand_at(Transform3D.IDENTITY)
@@ -1061,7 +1062,7 @@ static func cliff_faces(b: MapBuilder, radius: float, mossy := false) -> void:
 			var out := Vector3(-gx, 0, -gz).normalized()
 			var hi := maxf(t.ground_height(x - out.x * 2.5, z - out.z * 2.5), t.ground_height(x, z))
 			var lo := maxf(t.ground_height(x + out.x * 2.5, z + out.z * 2.5), Terrain.ISLE_SEA_Y - 1.2)
-			if hi - lo < 1.6:
+			if hi - lo < 1.6 or (skip.is_valid() and skip.call(x, z, hi)):
 				continue
 			var key := Vector2i(int(floor(x / 40.0)), int(floor(z / 40.0)))
 			if not chunks.has(key):

@@ -158,6 +158,7 @@ var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs ar
 var heart_oak_at := Vector3.INF # Selvaria: the Heart Oak's foot, where Venadora flees to (MapSelva, VenaMind)
 var trophy_hall_gate: Variant = null # Selvaria: the Trophy Hall's gate, a Transform3D on the ground, +Z out (MapSelva)
 var campana_towers: Array[Dictionary] = [] # Campanara: the five bell towers (CampanaBuilder.bell_tower)
+var campana_lifts: Array[Dictionary] = [] # Campanara's bell-lifts (CampanaCity.bell_lift): foot, rise, basis, landing
 var carillon := {} # Campanara: the Carillon's clock tower, its faces, bells and jacquemarts (CampanaBuilder.carillon)
 var campana_stage := Transform3D() # Campanara: the ferry's boarding stage, at its deck's height (CampanaBuilder.boarding_stage)
 var campana_chimneys: Array[Vector3] = [] # Campanara: the foundry chimneys' mouths, for their smoke

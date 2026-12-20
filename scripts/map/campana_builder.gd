@@ -137,7 +137,7 @@ static func arch(l: LowPoly, x: float, y0: float, y1: float, z: float, w: float,
 ## under whitewash, quoins at its corners, a door in front (+Z) with the bell rope coming down beside
 ## it, clockwork medallions on its faces, a copper steam pipe up one corner, an open belfry under a
 ## terracotta spire, and an iron ladder up its east face (the Silencers' way up). `index` is which tower.
-static func bell_tower(b: MapBuilder, high: float, index: int, title: String) -> void:
+static func bell_tower(b: MapBuilder, high: float, index: int, title: String, god := "founders") -> void:
 	var l := b.mesh()
 	var half := TOWER_HALF
 	var belfry := high - 4.4
@@ -150,12 +150,12 @@ static func bell_tower(b: MapBuilder, high: float, index: int, title: String) ->
 		var course := 0.9
 		var mid := y + course * 0.5
 		var worn := rng.randf() < 0.18
-		l.box(Vector3(0, mid, 0), Vector3(half * 2.0, course - 0.02, half * 2.0), STONE if worn else WHITEWASH.darkened(rng.randf_range(0.0, 0.06)))
+		l.box(Vector3(0, mid, 0), Vector3(half * 2.0, course - 0.02, half * 2.0), CampanaCity.ASHLAR_DARK if worn else (CampanaCity.ASHLAR if row % 2 == 0 else CampanaCity.ASHLAR_WARM).darkened(rng.randf_range(0.0, 0.06)))
 		for cx: float in [-1.0, 1.0]:
 			for cz: float in [-1.0, 1.0]:
 				var long := 0.8 if (row + int(cx) + int(cz)) % 2 == 0 else 0.5
-				l.box(Vector3(cx * (half - long * 0.5 + 0.05), mid, cz * (half + 0.04)), Vector3(long, course - 0.08, 0.12), STONE)
-				l.box(Vector3(cx * (half + 0.04), mid, cz * (half - (1.3 - long) * 0.5 + 0.05)), Vector3(0.12, course - 0.08, 1.3 - long), STONE)
+				l.box(Vector3(cx * (half - long * 0.5 + 0.05), mid, cz * (half + 0.04)), Vector3(long, course - 0.08, 0.12), CampanaCity.COPING)
+				l.box(Vector3(cx * (half + 0.04), mid, cz * (half - (1.3 - long) * 0.5 + 0.05)), Vector3(0.12, course - 0.08, 1.3 - long), CampanaCity.COPING)
 		y += course
 		row += 1
 	# The door, under a stone arch, and slit windows up the faces.
@@ -179,7 +179,7 @@ static func bell_tower(b: MapBuilder, high: float, index: int, title: String) ->
 	l.box(Vector3(0, belfry + 0.12, 0), Vector3(half * 2.0 + 0.35, 0.3, half * 2.0 + 0.35), STONE)
 	for cx: float in [-1.0, 1.0]:
 		for cz: float in [-1.0, 1.0]:
-			l.box(Vector3(cx * (half - 0.35), belfry + 1.85, cz * (half - 0.35)), Vector3(0.7, 3.2, 0.7), WHITEWASH)
+			l.box(Vector3(cx * (half - 0.35), belfry + 1.85, cz * (half - 0.35)), Vector3(0.7, 3.2, 0.7), CampanaCity.ASHLAR_WARM)
 	for side in 4:
 		var a := side * PI * 0.5
 		var out := Vector3(sin(a), 0, cos(a))
@@ -191,7 +191,12 @@ static func bell_tower(b: MapBuilder, high: float, index: int, title: String) ->
 	l.box(Vector3(0, belfry + 3.65, 0), Vector3(half * 2.0 + 0.25, 0.35, half * 2.0 + 0.25), STONE_DARK)
 	# The headstock beam the bell swings from.
 	l.box(Vector3(0, belfry + 3.2, 0), Vector3(half * 2.0 - 0.8, 0.22, 0.24), OAK_DARK)
-	tiled_spire(l, belfry + 3.8, half + 0.15, 4.2, TERRACOTTA)
+	var mark := CampanaCity.god_of(god)
+	tiled_spire(l, belfry + 3.8, half + 0.15, 5.2, mark["spire"])
+	CampanaCity.finial(l, god, Vector3(0, belfry + 3.8 + 5.2 + 1.0, 0))
+	# The god's sign on the front, in bronze, under the belfry: the god this bell was cast against.
+	l.box(Vector3(0, belfry - 3.3, half + 0.06), Vector3(1.5, 1.5, 0.08), CampanaCity.COPING)
+	CampanaCity.god_sign(l, str(mark["sign"]), Vector3(0, belfry - 3.3, half + 0.14), 1.1, mark["bronze"])
 	# The iron ladder up the east face, from the ground to the belfry's sill.
 	var lx := half + 0.22
 	for side: float in [-0.32, 0.32]:
@@ -232,6 +237,8 @@ static func bell_tower(b: MapBuilder, high: float, index: int, title: String) ->
 ## Bell). Inside the tower a stair climbs the walls to the Clock Room behind the faces.
 static func carillon(b: MapBuilder) -> void:
 	var l := b.mesh()
+	var lit := LowPoly.new()
+	lit.base = b.xf
 	var rng := b.seeded()
 	var half := CARILLON_HALF
 	# --- The nave behind the tower: whitewashed walls between stone buttresses, tall arched windows
@@ -241,15 +248,17 @@ static func carillon(b: MapBuilder) -> void:
 	var nmid := (nz0 + nz1) * 0.5
 	l.box(Vector3(0, 0.25, nmid), Vector3(NAVE_HALF * 2.0 + 1.0, 0.7, NAVE_LENGTH + 1.0), STONE_DARK)
 	for sx: float in [-1.0, 1.0]:
-		l.box(Vector3(sx * NAVE_HALF, NAVE_HIGH * 0.5, nmid), Vector3(0.6, NAVE_HIGH, NAVE_LENGTH), WHITEWASH)
+		l.box(Vector3(sx * NAVE_HALF, NAVE_HIGH * 0.5, nmid), Vector3(0.6, NAVE_HIGH, NAVE_LENGTH), CampanaCity.ASHLAR)
 		for k in 6:
 			var z := nz0 - 2.5 - k * 5.0
 			l.box(Vector3(sx * (NAVE_HALF + 0.6), NAVE_HIGH * 0.42, z), Vector3(1.0, NAVE_HIGH * 0.84, 1.1), STONE)
 			l.box(Vector3(sx * (NAVE_HALF + 0.9), NAVE_HIGH * 0.88, z), Vector3(0.6, 1.0, 0.9), STONE_DARK, Vector3(0, 0, sx * 35.0))
 			if k < 5:
 				var wz := z - 2.5
-				l.box(Vector3(sx * (NAVE_HALF + 0.05), 6.0, wz), Vector3(0.6, 5.6, 1.5), WINDOW_DARK)
-	l.box(Vector3(0, NAVE_HIGH * 0.5, nz1), Vector3(NAVE_HALF * 2.0, NAVE_HIGH, 0.6), WHITEWASH)
+				lit.box(Vector3(sx * (NAVE_HALF + 0.05), 6.0, wz), Vector3(0.6, 5.6, 1.5), CampanaCity.WINDOW_LIT)
+				l.box(Vector3(sx * (NAVE_HALF + 0.08), 6.0, wz), Vector3(0.6, 0.12, 1.6), IRON)
+				l.box(Vector3(sx * (NAVE_HALF + 0.08), 6.0, wz), Vector3(0.6, 5.6, 0.1), IRON)
+	l.box(Vector3(0, NAVE_HIGH * 0.5, nz1), Vector3(NAVE_HALF * 2.0, NAVE_HIGH, 0.6), CampanaCity.ASHLAR)
 	# The roof, its tiles in courses.
 	var ridge := NAVE_HIGH + 6.0
 	for sx: float in [-1.0, 1.0]:
@@ -257,13 +266,13 @@ static func carillon(b: MapBuilder) -> void:
 		var bb := Vector3(sx * (NAVE_HALF + 0.8), NAVE_HIGH, nz1 - 0.5)
 		var c := Vector3(0, ridge, nz1 - 0.5)
 		var d := Vector3(0, ridge, nz0)
-		l.gable(a, bb, c, TERRACOTTA if sx < 0 else TERRA_DARK)
-		l.gable(a, c, d, TERRACOTTA if sx < 0 else TERRA_DARK)
+		l.gable(a, bb, c, VERDIGRIS if sx < 0 else VERDIGRIS.darkened(0.12))
+		l.gable(a, c, d, VERDIGRIS if sx < 0 else VERDIGRIS.darkened(0.12))
 		for k in 5:
 			var t := (k + 1) / 6.0
-			l.prism(a.lerp(d, t), bb.lerp(c, t), 0.05, 0.05, 3, TERRA_DARK.darkened(0.2))
-	l.gable(Vector3(-NAVE_HALF, NAVE_HIGH, nz1), Vector3(NAVE_HALF, NAVE_HIGH, nz1), Vector3(0, ridge, nz1), WHITEWASH_SHADE)
-	l.prism(Vector3(0, ridge + 0.1, nz0), Vector3(0, ridge + 0.1, nz1), 0.18, 0.18, 4, TERRA_DARK)
+			l.prism(a.lerp(d, t), bb.lerp(c, t), 0.05, 0.05, 3, BRASS_DARK)
+	l.gable(Vector3(-NAVE_HALF, NAVE_HIGH, nz1), Vector3(NAVE_HALF, NAVE_HIGH, nz1), Vector3(0, ridge, nz1), CampanaCity.ASHLAR_DARK)
+	l.prism(Vector3(0, ridge + 0.1, nz0), Vector3(0, ridge + 0.1, nz1), 0.18, 0.18, 4, BRASS)
 	# A copper flèche over the crossing, gone green.
 	var fz := nmid
 	l.prism(Vector3(0, ridge, fz), Vector3(0, ridge + 2.5, fz), 1.1, 1.0, 8, VERDIGRIS)
@@ -277,7 +286,7 @@ static func carillon(b: MapBuilder) -> void:
 	while y < CLOCK_Y - 3.2:
 		var course := 1.1
 		var mid := y + course * 0.5
-		l.box(Vector3(0, mid, 0), Vector3(half * 2.0, course - 0.02, half * 2.0), WHITEWASH.darkened(rng.randf_range(0.0, 0.05)))
+		l.box(Vector3(0, mid, 0), Vector3(half * 2.0, course - 0.02, half * 2.0), (CampanaCity.ASHLAR if row % 2 == 0 else CampanaCity.ASHLAR_WARM).darkened(rng.randf_range(0.0, 0.05)))
 		for cx: float in [-1.0, 1.0]:
 			for cz: float in [-1.0, 1.0]:
 				var long := 1.1 if (row + int(cx) + int(cz)) % 2 == 0 else 0.7
@@ -296,10 +305,10 @@ static func carillon(b: MapBuilder) -> void:
 		var out := Vector3(sin(a), 0, cos(a))
 		for k in 3:
 			var wy := 8.0 + k * 5.5
-			l.box(out * (half + 0.04) + Vector3(0, wy, 0), Vector3(0.9 if side % 2 == 0 else 0.12, 2.6, 0.12 if side % 2 == 0 else 0.9), WINDOW_DARK)
+			lit.box(out * (half + 0.04) + Vector3(0, wy, 0), Vector3(0.9 if side % 2 == 0 else 0.12, 2.6, 0.12 if side % 2 == 0 else 0.9), CampanaCity.WINDOW_LIT)
 	# The clock stage: a wider band of stone carrying the four faces, brass gears worked round them.
 	l.box(Vector3(0, CLOCK_Y - 3.0, 0), Vector3(half * 2.0 + 0.6, 0.4, half * 2.0 + 0.6), STONE)
-	l.box(Vector3(0, CLOCK_Y, 0), Vector3(half * 2.0 + 0.4, 5.6, half * 2.0 + 0.4), WHITEWASH_SHADE)
+	l.box(Vector3(0, CLOCK_Y, 0), Vector3(half * 2.0 + 0.4, 5.6, half * 2.0 + 0.4), CampanaCity.ASHLAR_DARK)
 	l.box(Vector3(0, CLOCK_Y + 3.0, 0), Vector3(half * 2.0 + 0.6, 0.4, half * 2.0 + 0.6), STONE)
 	var face := LowPoly.new()
 	face.base = b.xf
@@ -320,6 +329,7 @@ static func carillon(b: MapBuilder) -> void:
 			var gt := turn * Vector3(cxs, CLOCK_Y - 2.0, half + 0.25)
 			l.prism(gt, gt + turn * Vector3(0, 0, 0.1), 0.6, 0.6, 10, COPPER)
 	b.shine(face)
+	b.shine(lit)
 	# The jacquemarts' ledge on the front, beside the dial, under a little canopy: the minute bell between them.
 	var ledge := Vector3(0, CLOCK_Y - 4.2, half + 1.0)
 	l.box(ledge, Vector3(4.6, 0.3, 1.6), STONE)
@@ -331,7 +341,7 @@ static func carillon(b: MapBuilder) -> void:
 	var bel0 := CLOCK_Y + 3.2
 	for cx: float in [-1.0, 1.0]:
 		for cz: float in [-1.0, 1.0]:
-			l.box(Vector3(cx * (half - 0.45), (bel0 + top) * 0.5, cz * (half - 0.45)), Vector3(0.9, top - bel0, 0.9), WHITEWASH)
+			l.box(Vector3(cx * (half - 0.45), (bel0 + top) * 0.5, cz * (half - 0.45)), Vector3(0.9, top - bel0, 0.9), CampanaCity.ASHLAR)
 	for side in 4:
 		var a := side * PI * 0.5
 		var out := Vector3(sin(a), 0, cos(a))
@@ -349,6 +359,13 @@ static func carillon(b: MapBuilder) -> void:
 			var bx := -half + 1.2 + k * (half * 2.0 - 2.4) / 5.0
 			bell(l, Vector3(bx, by + 0.2, -half + 1.2 if row_i == 0 else half - 1.2), 0.55 - k * 0.04, BRONZE.lerp(VERDIGRIS, 0.25))
 	l.box(Vector3(0, top + 0.2, 0), Vector3(half * 2.0 + 0.4, 0.5, half * 2.0 + 0.4), STONE_DARK)
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			var pin := Vector3(cx * (half + 0.1), top + 0.45, cz * (half + 0.1))
+			l.box(pin + Vector3(0, 1.0, 0), Vector3(0.8, 2.0, 0.8), CampanaCity.ASHLAR_WARM)
+			l.prism(pin + Vector3(0, 2.0, 0), pin + Vector3(0, 5.5, 0), 0.5, 0.04, 4, VERDIGRIS)
+			bell(l, pin + Vector3(0, 2.0, 0) + Vector3(cx, 0, cz) * 0.55, 0.35, BRASS)
+	lit.prism(Vector3(0, NAVE_HIGH - 2.0, -half - NAVE_LENGTH - 0.35), Vector3(0, NAVE_HIGH - 2.0, -half - NAVE_LENGTH - 0.45), 2.2, 2.2, 16, CampanaCity.WINDOW_LIT_COOL)
 	# The spire: an octagon of copper gone green, ribbed in brass, a gilded bell and vane at its tip.
 	l.prism(Vector3(0, top + 0.4, 0), Vector3(0, top + 2.4, 0), half * 1.05, half * 0.95, 8, VERDIGRIS)
 	l.prism(Vector3(0, top + 2.4, 0), Vector3(0, CARILLON_HIGH + 4.0, 0), half * 0.95, 0.06, 8, VERDIGRIS.darkened(0.08))

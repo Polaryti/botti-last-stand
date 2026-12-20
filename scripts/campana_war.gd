@@ -19,8 +19,8 @@ extends Node
 ## campana_peal). The clock, the ships' routes and the Carillon's hands are the same on every phone.
 
 const TOWERS := 5
-const TOWER_NAMES := ["Old Campanile", "Foundry Belfry", "Ridge Belfry", "Harbour Belfry", "Hermitage"]
-const RINGING_AT_START := [true, true, false, false, true] # the Ridge and the Harbour are the tribes' at first
+const TOWER_NAMES := ["Founders' Bell", "Bell of Thaleon", "Bell of Venadora", "Bell of Pelagros", "Bell of Al'quimelea"]
+const RINGING_AT_START := [true, false, false, true, true] # Thaleon's and Venadora's, nearest the tribes' beaches, are theirs at first
 const RING_TIME := 8.0
 const RING_REACH := 3.0
 const RING_CLEAR := 6.0
@@ -46,7 +46,7 @@ const WARBANDS := [{"at": 60.0, "tribe": "vael", "champion": "harbourmaster"}, {
 	{"at": 180.0, "tribe": "thalys", "champion": "polemarch"}, {"at": 240.0, "tribe": "fonta", "champion": "hierophant"}]
 const CHAMPION_AFTER := 60.0
 const TRIBE_NAMES := {"vael": "The drowned of Port Vael", "selva": "Selvaria's Hunt", "thalys": "The feast-folk of Thalys", "fonta": "Fontanova's cult"}
-const TRIBE_SHORE := {"vael": Vector3(146, 0, 30), "selva": Vector3(128, 0, -54), "thalys": Vector3(96, 0, -116), "fonta": Vector3(112, 0, 84)}
+const TRIBE_SHORE := {"vael": Vector3(150, 0, 24), "selva": Vector3(136, 0, -56), "thalys": Vector3(64, 0, -118), "fonta": Vector3(118, 0, 88)}
 ## Who each tribe sends, and how often (weights). The vanguard is there from the start.
 const TRIBE_KINDS := {
 	"vanguard": {"drowned_sailor": 3.0, "cult_worshipper": 3.0, "mutant_bee": 1.5},
@@ -57,16 +57,16 @@ const TRIBE_KINDS := {
 }
 ## What the night says at each toll of the Carillon (the minute it strikes).
 const ACTS := {1: "The Carillon strikes one. The drowned of Port Vael come up from the harbour!",
-	2: "The Carillon strikes two. Selvaria's Hunt comes down from the ridge!",
+	2: "The Carillon strikes two. Selvaria's Hunt lands on the north-east beaches!",
 	3: "The Carillon strikes three. The feast-folk of Thalys land in the north!",
-	4: "The Carillon strikes four. Fontanova's cult climbs from the south cliffs!",
+	4: "The Carillon strikes four. Fontanova's cult climbs from the southern beaches!",
 	5: "The Carillon strikes five. Every tribe presses the line!",
 	6: "The Carillon strikes six. Hold the towers!",
 	7: "The Carillon strikes seven. The tribes mass for the breach!",
-	8: "The Carillon strikes eight. The Armada falls back to the Carillon's hill!",
+	8: "The Carillon strikes eight. The Armada falls back to the Crown!",
 	9: "The Carillon strikes nine. The last peal: ring every tower until dawn!"}
-const FALL_BACK_AT := 480.0 # 8:00: the front is drawn back to the Carillon's hill
-const FALL_BACK_TO := 10.0
+const FALL_BACK_AT := 480.0 # 8:00: the front is drawn back to the Crown, before the Carillon's door (east)
+const FALL_BACK_TO := 44.0
 ## The Brass Armada's soldiers near the players: how many at once by difficulty, one more for each other
 ## player, and how often one musters while there are fewer.
 const ARMADA_NEAR := [3, 4, 5]
@@ -87,30 +87,35 @@ const BRASS := Color(0.95, 0.66, 0.25)
 ## The Arrival (Mario: by merchant ship): every phone's player starts on the merchant ship's deck, out
 ## at sea; it sails into Founders' Cove and runs aground at ARRIVAL_GROUND. Anyone still aboard at
 ## ARRIVAL_ASHORE is set down in the shallows. No tribe rises before the ship grounds.
-const ARRIVAL_GROUND := 35.0
-const ARRIVAL_ASHORE := 41.0
-const MERCHANT_FROM := Vector3(-345, 2.0, 172)
-const MERCHANT_AGROUND := Vector3(-150, 1.6, 75)
-## Vespers, the ferry: its loop, kept by the clock (ferry_at): moored at the Boarding Stage, east past
-## the Carillon's belfry, low over the Harbour behind the tribes' lines with its ladder down, and back
-## by the south with a low pass over the Terraces (its ladder down again).
+const ARRIVAL_GROUND := 20.0
+const ARRIVAL_ASHORE := 24.0
+const MERCHANT_FROM := Vector3(-224, 2.0, 252)
+const MERCHANT_TURN := Vector3(-132, 2.0, 214)
+const MERCHANT_AGROUND := Vector3(-110, 1.6, 112)
+## Vespers, the ferry: its loop, kept by the clock (ferry_at): moored at the Boarding Stage in the
+## Mooring Fields, up over the Lower Ring and round the north of the Crown past the Carillon's belfry,
+## down low over the Harbour behind the tribes' lines with its ladder down, round the south over the
+## Terraces (its ladder down again), and back past the gods of the Great Face.
 const FERRY_LOOP := 120.0
-const FERRY_KEYS := [[0.0, "stage"], [20.0, "stage"], [28.0, "stage+"], [36.0, Vector3(-60, 30, -6)], [46.0, Vector3(-14, 46, -18)],
-	[54.0, Vector3(60, 36, -10)], [60.0, "harbour"], [75.0, "harbour"], [84.0, Vector3(110, 30, 62)], [94.0, "terraces"],
-	[101.0, "terraces2"], [109.0, Vector3(-60, 26, 50)], [116.0, "stage++"], [120.0, "stage"]]
-const LADDER_TIMES := [Vector2(60.0, 75.0), Vector2(91.0, 103.0)]
-const HARBOUR_HOVER := Vector3(116, 0, 22) # (its height: the ground's there and LOW_HOVER)
-const TERRACE_PASS := [Vector3(40, 0, 84), Vector3(-8, 0, 94)]
+const FERRY_KEYS := [[0.0, "stage"], [18.0, "stage"], [25.0, "stage+"], [34.0, Vector3(-70, 64, -10)], [43.0, Vector3(0, 96, -48)],
+	[51.0, Vector3(64, 76, -34)], [58.0, Vector3(122, 30, 8)], [63.0, "harbour"], [75.0, "harbour"], [83.0, Vector3(120, 40, 70)],
+	[89.0, "terraces"], [95.0, "terraces2"], [98.5, Vector3(48, 40, 96)], [102.0, Vector3(20, 50, 64)], [109.0, Vector3(-84, 46, 80)], [116.0, "stage++"], [120.0, "stage"]]
+const LADDER_TIMES := [Vector2(63.0, 75.0), Vector2(88.0, 96.0)]
+const HARBOUR_HOVER := Vector3(128, 0, 22) # (its height: the ground's there and LOW_HOVER)
+const TERRACE_PASS := [Vector3(84, 0, 100), Vector3(60, 0, 106)]
 const LOW_HOVER := 7.6 # how high its deck is over the ground when it comes low: the ladder's foot just over a head
 const CLIMB_TIME := 2.5
-## The Fall of Compline (6:00): it trails smoke from SMOKE_AT, and at FALL_AT comes down in flames into
-## the Foundry yard (CRASH_SITE) over FALL_TIME; its wreck lies burning there from then on, a place to
+## The Fall of Compline (6:00): it trails smoke from SMOKE_AT, and at FALL_AT comes down in flames on
+## the Founders' Quarter's east (CRASH_SITE) over FALL_TIME; its wreck lies burning there from then on, a place to
 ## hold, the tribes near it shattered (CRASH_REACH, CRASH_DAMAGE). The same on every phone, by the clock.
 const SMOKE_AT := 330.0
 const FALL_AT := 360.0
 const FALL_TIME := 7.0
-const CRASH_SITE := Vector3(30, 0, -64)
+const CRASH_SITE := Vector3(64, 0, -40)
 const CRASH_REACH := 14.0
+## The gunships' circles: Matins over the west, Compline over the east, both clear of the Carillon.
+const MATINS_ORBIT := Vector3(-80, 92, 14)
+const COMPLINE_ORBIT := Vector3(96, 82, -6)
 const CRASH_DAMAGE := 400.0
 ## Lauds, the flagship, comes out of the west at LAUDS_AT (9:00) and holds over the Carillon; its
 ## broadsides clear the cathedral's square (LAUDS_EVERY, LAUDS_SHELLS).
@@ -166,11 +171,14 @@ var _pealed := false
 var _next_lauds := LAUDS_AT + 4.0
 var far: FarBattle
 var _set_ashore := false
+var _ship_clock := -1.0
+var _lifts: Array[Dictionary] = [] # {"body", "weight", "gates", "foot", "basis", "rise", "phase", "at_rest"}
 
 
 func _init(owner_world: World) -> void:
 	world = owner_world
 	name = "CampanaWar"
+	process_physics_priority = -10
 	for i in TOWERS:
 		ringing.append(RINGING_AT_START[i])
 		_swing.append(0.0)
@@ -187,6 +195,7 @@ func _ready() -> void:
 	_build_bells()
 	_build_clock()
 	_build_ships()
+	_build_lifts()
 
 
 func _elapsed() -> float:
@@ -220,11 +229,10 @@ func ringing_count() -> int:
 # --- The bells, the clock and the jacquemarts -------------------------------------------------------
 
 func _build_bells() -> void:
-	var mesh := CampanaBuilder.bell_mesh(1.3)
 	for i in TOWERS:
 		var t := tower(i)
 		var bell := MeshInstance3D.new()
-		bell.mesh = mesh
+		bell.mesh = CampanaCity.god_bell_mesh(str(t.get("god", "founders")), 1.3)
 		bell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bell.position = t.get("bell_at", Vector3(0, -100, 0))
 		bell.rotation.y = float(t.get("yaw", 0.0))
@@ -358,14 +366,35 @@ func _tick_bells(delta: float) -> void:
 
 # --- Each frame -----------------------------------------------------------------------------------
 
+## The ships and the lifts move in the physics step, before anyone standing on them (process_physics
+## priority), by a clock that runs smoothly with it: the night's clock goes on in frames, which would
+## make a deck jerk under its riders whenever frames and steps fall out of time (Mario: "the boat's
+## movement is odd"). It follows the night's clock, and jumps with it only when that jumps.
+func _physics_process(delta: float) -> void:
+	var target := _elapsed()
+	if _ship_clock < 0.0 or absf(target - _ship_clock) > 0.6:
+		_ship_clock = target
+	elif world.director and world.director.running:
+		_ship_clock += delta
+		_ship_clock = lerpf(_ship_clock, target, 0.03)
+	else:
+		_ship_clock = target
+	if vespers:
+		vespers.ladder_down = ladder_down_at(_ship_clock)
+	for ship in ships:
+		ship.place_at(_ship_clock, delta)
+	_tick_lifts(_ship_clock)
+
+
+## The clock the ships and lifts keep (the night's, smoothed into the physics step).
+func ship_clock() -> float:
+	return _ship_clock if _ship_clock >= 0.0 else _elapsed()
+
+
 func _process(delta: float) -> void:
 	_tick_clock(delta)
 	_tick_bells(delta)
 	var elapsed := _elapsed()
-	if vespers:
-		vespers.ladder_down = ladder_down_at(elapsed)
-	for ship in ships:
-		ship.place_at(elapsed, delta)
 	_tick_arrival(elapsed)
 	_tick_own_canopy()
 	_tick_compline(elapsed, delta)
@@ -684,11 +713,103 @@ func armada_home(a: Ally) -> Vector3:
 	return Vector3(x, 0, z + (float(a.net_index % 5) - 2.0) * 2.2)
 
 
+# --- The bell-lifts -----------------------------------------------------------------------------------
+
+## The steam lifts up the tiers' walls (World.campana_lifts, CampanaCity.bell_lift): each cage waits
+## LIFT_WAIT at the foot, climbs at LIFT_SPEED, waits at the top and comes down, for ever, by the
+## clock (the same on every phone, nothing sent). A bell is its counterweight, going down as it goes
+## up, and a handbell rings when it arrives. Its gates close while it moves.
+const LIFT_SPEED := 2.6
+const LIFT_WAIT := 5.0
+
+
+func _build_lifts() -> void:
+	var cage_mesh := CampanaCity.lift_cage_mesh()
+	var weight_mesh := CampanaCity.god_bell_mesh("founders", 1.0)
+	for i in world.campana_lifts.size():
+		var d: Dictionary = world.campana_lifts[i]
+		var body := AnimatableBody3D.new()
+		body.name = "BellLift%d" % i
+		body.sync_to_physics = false
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var half := CampanaCity.LIFT_HALF
+		var parts := [[Vector3(0, -0.15, 0), Vector3(half * 2.0, 0.3, half * 2.0)],
+			[Vector3(-half, 0.6, 0), Vector3(0.12, 1.2, half * 2.0)], [Vector3(half, 0.6, 0), Vector3(0.12, 1.2, half * 2.0)],
+			[Vector3(0, 0.6, -half), Vector3(half * 2.0, 1.2, 0.12)], [Vector3(0, 0.6, half), Vector3(half * 2.0, 1.2, 0.12)]]
+		var gates: Array[CollisionShape3D] = []
+		for k in parts.size():
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = parts[k][1]
+			shape.shape = box
+			shape.position = parts[k][0]
+			body.add_child(shape)
+			if k >= 3:
+				gates.append(shape)
+		var mi := MeshInstance3D.new()
+		mi.mesh = cage_mesh
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(mi)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.78, 0.45)
+		glow.light_energy = 1.2
+		glow.omni_range = 7.0
+		glow.position = Vector3(0, 2.4, 0)
+		body.add_child(glow)
+		world.add_child(body)
+		var weight := MeshInstance3D.new()
+		weight.mesh = weight_mesh
+		weight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(weight)
+		var lift := {"body": body, "weight": weight, "gates": gates, "foot": d["foot"], "basis": d["basis"], "rise": float(d["rise"]),
+			"phase": i * 7.0, "at_rest": true}
+		_lifts.append(lift)
+		_place_lift(lift, ship_clock())
+
+
+## How high a lift's cage stands over its foot at this time, and whether it is at rest.
+static func lift_height(rise: float, phase: float, t: float) -> Vector2:
+	var travel := rise / LIFT_SPEED
+	var period := 2.0 * (LIFT_WAIT + travel)
+	var p := fposmod(t + phase, period)
+	if p < LIFT_WAIT:
+		return Vector2(0.0, 1.0)
+	p -= LIFT_WAIT
+	if p < travel:
+		return Vector2(rise * smoothstep(0.0, 1.0, p / travel), 0.0)
+	p -= travel
+	if p < LIFT_WAIT:
+		return Vector2(rise, 1.0)
+	p -= LIFT_WAIT
+	return Vector2(rise * (1.0 - smoothstep(0.0, 1.0, p / travel)), 0.0)
+
+
+func _place_lift(lift: Dictionary, t: float) -> void:
+	var rise: float = lift["rise"]
+	var h := lift_height(rise, float(lift["phase"]), t)
+	var basis: Basis = lift["basis"]
+	var foot: Vector3 = lift["foot"]
+	(lift["body"] as AnimatableBody3D).global_transform = Transform3D(basis, foot + Vector3(0, h.x, 0))
+	(lift["weight"] as Node3D).global_transform = Transform3D(basis, foot + basis * Vector3(-CampanaCity.LIFT_POST - 0.7, rise + 2.4 - h.x, 0))
+	var resting := h.y > 0.5
+	for g: CollisionShape3D in lift["gates"]:
+		g.disabled = resting
+	if resting and not bool(lift["at_rest"]):
+		world.sfx_at("handbell_ring", foot + Vector3(0, h.x + 2.0, 0), -6.0)
+	lift["at_rest"] = resting
+
+
+func _tick_lifts(t: float) -> void:
+	for lift: Dictionary in _lifts:
+		_place_lift(lift, t)
+
+
 # --- The gunships --------------------------------------------------------------------------------
 
 func _build_ships() -> void:
 	var matins := Airship.new(Airship.KIND_GUN, "Matins", 0)
-	matins.route = func(t: float) -> Transform3D: return orbit(t, Vector3(-36, 44, 6), 58.0, 44.0, 0.034, 0.0)
+	matins.route = func(t: float) -> Transform3D: return orbit(t, MATINS_ORBIT, 56.0, 64.0, 0.03, 0.0)
 	var compline := Airship.new(Airship.KIND_GUN, "Compline", 1)
 	compline.route = compline_at
 	for ship in [matins, compline]:
@@ -719,8 +840,8 @@ func _build_ships() -> void:
 ## nose dropping, rolling over as it goes.
 func compline_at(t: float) -> Transform3D:
 	if t < FALL_AT:
-		return orbit(t, Vector3(54, 48, -14), 52.0, 46.0, 0.03, 2.4)
-	var from := orbit(FALL_AT, Vector3(54, 48, -14), 52.0, 46.0, 0.03, 2.4)
+		return orbit(t, COMPLINE_ORBIT, 52.0, 62.0, 0.028, 2.4)
+	var from := orbit(FALL_AT, COMPLINE_ORBIT, 52.0, 62.0, 0.028, 2.4)
 	var crash := CRASH_SITE + Vector3(0, world.ground_at(CRASH_SITE) + 1.2, 0)
 	var f := clampf((t - FALL_AT) / FALL_TIME, 0.0, 1.0)
 	var at := from.origin.lerp(crash, f * f)
@@ -734,7 +855,7 @@ func compline_at(t: float) -> Transform3D:
 ## turning slowly round it.
 func lauds_at(t: float) -> Transform3D:
 	var over := (world.carillon.get("at", Vector3(-4, 13, 4)) as Vector3) + Vector3(0, 0, 0)
-	var hold_y := over.y + 58.0
+	var hold_y := over.y + 66.0
 	var start := Vector3(-430, hold_y + 10.0, over.z + 30.0)
 	if t < LAUDS_AT:
 		return Transform3D(Basis.looking_at(Vector3(-1, 0, 0), Vector3.UP), start)
@@ -761,8 +882,8 @@ func _plan_ferry() -> void:
 		var p := Vector3.ZERO
 		match str(at) if at is String else "":
 			"stage": p = berth
-			"stage+": p = berth + Vector3(14, 6, 2)
-			"stage++": p = berth + Vector3(-26, 7, 6)
+			"stage+": p = berth + Vector3(10, 14, 0)
+			"stage++": p = berth + Vector3(-6, 12, 22)
 			"harbour": p = HARBOUR_HOVER + Vector3(0, world.ground_at(HARBOUR_HOVER) + LOW_HOVER, 0)
 			"terraces": p = TERRACE_PASS[0] + Vector3(0, world.ground_at(TERRACE_PASS[0]) + LOW_HOVER, 0)
 			"terraces2": p = TERRACE_PASS[1] + Vector3(0, world.ground_at(TERRACE_PASS[1]) + LOW_HOVER, 0)
@@ -821,18 +942,37 @@ static func ladder_down_at(t: float) -> bool:
 	return false
 
 
-## The merchant ship from Selvaria: sailing in from the open sea, slowing, and run aground in the cove.
+## The merchant ship from Selvaria: in from the open sea along the south-west coast on a curve
+## (MERCHANT_FROM, round MERCHANT_TURN, to MERCHANT_AGROUND), heeling a little into its turn and
+## riding a low swell, slowing as it comes in, then run aground in Founders' Cove.
 func merchant_at(t: float) -> Transform3D:
-	var heading := Vector3(MERCHANT_AGROUND.x - MERCHANT_FROM.x, 0, MERCHANT_AGROUND.z - MERCHANT_FROM.z).normalized()
-	var basis := Basis.looking_at(-heading, Vector3.UP)
 	if t >= ARRIVAL_GROUND:
 		# Aground: listing a little, her bow up on the sand.
-		return Transform3D(basis * Basis(Vector3(1, 0, 0), -0.05) * Basis(Vector3(0, 0, 1), 0.07), MERCHANT_AGROUND)
+		var last := _merchant_heading(1.0)
+		return Transform3D(Basis.looking_at(-last, Vector3.UP) * Basis(Vector3(1, 0, 0), -0.05) * Basis(Vector3(0, 0, 1), 0.07), MERCHANT_AGROUND)
 	var f := clampf(t / ARRIVAL_GROUND, 0.0, 1.0)
 	var eased := 1.0 - pow(1.0 - f, 1.6)
-	var at := MERCHANT_FROM.lerp(MERCHANT_AGROUND, eased)
-	var swell := Basis(Vector3(0, 0, 1), sin(t * 0.9) * 0.05) * Basis(Vector3(1, 0, 0), sin(t * 0.7 + 1.0) * 0.03)
-	return Transform3D(basis * swell, at + Vector3(0, sin(t * 0.8) * 0.25, 0))
+	var at := merchant_point(eased)
+	var heading := _merchant_heading(eased)
+	# Heel into the turn: how fast the heading swings, a little ahead.
+	var ahead := _merchant_heading(minf(1.0, eased + 0.04))
+	var turn := heading.signed_angle_to(ahead, Vector3.UP)
+	var heel := clampf(-turn * 1.4, -0.06, 0.06)
+	var swell := Basis(Vector3(0, 0, 1), heel + sin(t * 0.9) * 0.022) * Basis(Vector3(1, 0, 0), sin(t * 0.7 + 1.0) * 0.012)
+	return Transform3D(Basis.looking_at(-heading, Vector3.UP) * swell, at + Vector3(0, sin(t * 0.8) * 0.12, 0))
+
+
+## The merchant's course at f (0 out at sea, 1 aground): a quadratic curve.
+static func merchant_point(f: float) -> Vector3:
+	var a := MERCHANT_FROM.lerp(MERCHANT_TURN, f)
+	var b := MERCHANT_TURN.lerp(MERCHANT_AGROUND, f)
+	return a.lerp(b, f)
+
+
+static func _merchant_heading(f: float) -> Vector3:
+	var d := (MERCHANT_TURN - MERCHANT_FROM) * (1.0 - f) + (MERCHANT_AGROUND - MERCHANT_TURN) * f
+	d.y = 0.0
+	return d.normalized()
 
 
 ## An orbit round `centre` (its height the ship's), `rx` by `rz` across, `speed` turns a second, from `phase`:
@@ -898,6 +1038,7 @@ func show_broadside(ship: int, points: PackedVector3Array) -> void:
 		return
 	var s := ships[ship]
 	s.fire_broadside(points[0])
+	s.spot(points[0], BROADSIDE_WARN + 1.5)
 	if world.player:
 		Sfx.play_at("broadside_fire", s.global_position, world._player_camera_position(), 8.0)
 	var marks: Array[MeshInstance3D] = []
@@ -1077,7 +1218,7 @@ func _crash(now: bool) -> void:
 			_burst(site + Vector3(randf_range(-8, 8), 0, randf_range(-8, 8)))
 		world.show_ring(site + Vector3.UP * 0.3, CRASH_REACH, Color(1.0, 0.55, 0.2))
 		if _deciding():
-			world.director.show_banner("Compline is down in the Foundry yard! Hold its wreck.", 4.5)
+			world.director.show_banner("Compline is down on the Founders' Quarter! Hold its wreck.", 4.5)
 			for z: Zombie in world.zombies:
 				if z.is_alive() and not z.is_boss() and z.position.distance_to(site) < CRASH_REACH:
 					z.next_hitter = -1
@@ -1337,6 +1478,7 @@ static func tick_aboard(p: Player, delta: float) -> void:
 		p.global_position = xf * ship.ladder_foot().lerp(ship.ladder_top() + Vector3(0, 0.1, 0), f)
 		p.velocity = ship.velocity
 		p.input_jump = false
+		p.deck_walk = 0.0
 		if p.deck_climb <= 0.0:
 			p.deck = ship.deck_clamp(ship.ladder_top() - Vector3(1.2, 0.2, 0))
 			p.say("Aboard Vespers!")
@@ -1348,6 +1490,7 @@ static func tick_aboard(p: Player, delta: float) -> void:
 		local = local.normalized()
 	var speed := Player.WALK_SPEED * p.m("speed") * DECK_WALK / 4.0
 	p.deck = ship.deck_clamp(p.deck + local * speed * delta)
+	p.deck_walk = local.length() * speed # (the view's bob goes by walking the deck, not by the ship's way)
 	var was := p.global_position
 	p.global_position = xf * p.deck
 	p.velocity = (p.global_position - was) / maxf(delta, 0.001)

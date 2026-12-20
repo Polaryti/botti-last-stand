@@ -2257,13 +2257,13 @@ func _campanara() -> void:
 	w.director.set_process(false)
 	pl.guard_left = 9999.0
 	await sync(950)
-	# The host silences the Old Campanile; the guest hears it fall silent, then ring again.
+	# The host silences the Founders' Bell; the guest hears it fall silent, then ring again.
 	if host:
 		war.silence(0)
 	await wait(1.6)
 	await sync(951)
 	if not host:
-		ok(not war.ringing[0], "the guest's Old Campanile falls silent with the host's")
+		ok(not war.ringing[0], "the guest's Founders' Bell falls silent with the host's")
 	await sync(952)
 	if host:
 		war.ring(0)
@@ -2274,8 +2274,8 @@ func _campanara() -> void:
 	# A broadside: the guest sees the same shells marked.
 	await sync(954)
 	if host:
-		var at := w.ground_at(Vector3(-60, 0, 6))
-		var points := PackedVector3Array([Vector3(-60, at, 6), Vector3(-58, at, 8)])
+		var at := w.ground_at(Vector3(-80, 0, 2))
+		var points := PackedVector3Array([Vector3(-80, at, 2), Vector3(-78, at, 4)])
 		war.show_broadside(0, points)
 		Net.campana_broadside(0, points)
 	await wait(0.6)

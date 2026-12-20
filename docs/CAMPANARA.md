@@ -204,19 +204,44 @@ Two new cues need a small `Sfx` addition for one-shot music:
 
 Still open, Claude defaults until Mario says otherwise: no tower is a loss condition; broadsides push players but never hurt them; the drop-canopy; the Brass Armada is the island's own bell-founders' fleet; the small uncharted island stays on the chart.
 
+## The Bell-Mountain (DEC-031, 20 Dec)
+
+Mario's first look found the island small and unoriginal. It was rebuilt in the same footprint as a
+mountain city. `tools/make_campanara_map.py` holds the layout and checks it (grades, roads crossing,
+towers and lifts off the roads, the merchant's course clear of rocks).
+
+- **Tiers:** the Lower Ring (16 m), the Founders' Quarter (33 m, the Foundry on its north side), the
+  Ringers' Walk (50 m) and the Crown (64 m, the Carillon with its door to the east). Each is a mesa
+  (`MapCampana` "tier") whose walls `CampanaCity.ramparts` faces with ashlar, parapets, buttresses and
+  lit casemates. Houses (`CampanaCity.townhouse`) stand in rows with their backs to the next wall.
+- **Ways up:** ramps from the plain on every side; the Town Ramp; the Processional Way, a spiral
+  round three tiers to the Carillon (the Ram's road, `CampanaMind.RAM_PATH`); four bell-lifts
+  (`CampanaCity.bell_lift`, cages moved by `CampanaWar`, a bell as counterweight).
+- **The old gods:** the Great Face, the Ringers' Walk's south wall, 41 m over the sunk Temple Court.
+  Four colossi of the archipelago's gods are carved at its foot, gagged and chained in brass with
+  bells. The Temple Beneath is cut into the wall, and a fallen god lies in the court.
+- **A bell for each god:** the Founders' Bell, and the Bells of Thaleon, Venadora, Pelagros and
+  Al'quimelea. Each has its god's bronze, spire colour, sign and finial (`CampanaCity.GOD_BELLS`).
+- **The Bell Bridge** to the Hermitage Crag in the south.
+- **The arrival:** a curved course that grounds at 20 s; the ships move in the physics step; carried,
+  the weapon does not sway as if walking. The airships' searchlights start at the lens, reach the
+  ground and leave a pool of light there. The ships' lanterns hang where the hulls hold them.
+
 ## Build state (20 Dec 2026)
 
-**Built and tested** (features `_campanara`, network `campanara`):
-- The island (`tools/make_campanara_map.py` → `maps/campanara.tscn`; pieces `MapCampana`/`CampanaBuilder`): Founders' Cove, Mooring Fields with masts, tents, barricades, guns and the Boarding Stage, the Old Town with its fountain of bells, the Carillon (clock tower, nave, inner stair to the Clock Room floor), the Foundry, the Bell Ridge's windmills, the Harbour with the tribes' burning ships and war camps, the Terraces and the Hermitage. A carved climb (`CarillonClimb`) and the Ram's `ProcessionalWay`. Flora by `FontaFlora.CAMPANA_ZONES`.
-- Wiring: offered for Survive the Night and Co-op, 600 s, no regent, sea chart spot and link, place, painting, map icon, music set, dawn sound, Codex group 10, boards (game and server).
-- `CampanaWar`: the five towers (ring at the rope, peal stagger, rally, gunships' favour), the front, warbands by the minute and their champions, the Armada mustering (`Ally.ARMADA`, `CampanaWar.tick_armada`), gunship broadsides, the Carillon's hands and jacquemarts, the Arrival on the merchant ship, riding decks (`Player.aboard`, pose bits in `b[41]`, `Avatar.deck_ship`), Vespers' route, ladder and canopy, Compline's smoke, fall and wreck, Lauds and its broadsides, the Great Peal at dawn, kites shown on gliding raiders. `FarBattle` draws the front far from the players with its din.
-- Enemies: Bell-Silencer, Kite-Raider (`CampanaMind`, `CampanaGear`), Godsbreaker Ram (`CampanaModels`, its road round the cathedral, the breach).
-- Sounds `tools/make_campanara_audio.py`; music `campana_night/hunted/dawn` (`tools/make_music.py`, cast bells ringing Plain Bob Major).
+**Built and tested** (features `_campanara`, `_campanara_mountain`, `_campanara_lift`; network `campanara`):
+- The Bell-Mountain above, and the war on it: the five god-bells (ring at the rope, peal stagger, rally,
+  the gunships' favour), the front, warbands by the minute and their champions, the Armada mustering,
+  gunship broadsides, the Carillon's hands and jacquemarts, the Arrival, riding decks, Vespers' route
+  round the mountain (ladder, canopy), Compline's fall on the Founders' Quarter, Lauds, the Great Peal
+  at dawn, the far battle drawn on walkable ground only.
+- Enemies: Bell-Silencer, Kite-Raider, Godsbreaker Ram (up the Processional Way from 6:15).
+- Sounds, music, the painted vista (the mountain), Codex, boards.
 
 **Not built yet** (next, in this order):
 1. The Bellmouth Blunderbuss and the Armada Signal Rocket (map weapons; Compline's wreck already drops the Blunderbuss once it exists).
 2. Vespers' swivel guns.
 3. The Clock Room's grille (opens while all five towers ring) and its rewards: the Founder's Halberd and the Founder's Handbell.
 4. Bots: ringing towers and escorting Bellringers (today they fight as anywhere else and never board).
-5. Tuning on phones: frame rate with the far battle and ships (not measured on a device), enemy counts, the front's drift, the music's balance (not listened to).
+5. Tuning on phones: frame rate with the mountain's ramparts and houses, the far battle and the ships (not measured on a device), enemy counts, the front's drift, the music's balance (not listened to).
 

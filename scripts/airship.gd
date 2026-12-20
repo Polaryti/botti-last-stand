@@ -38,6 +38,12 @@ const LAMP := Color(1.0, 0.8, 0.45)
 
 static var _meshes := {}
 static var _beam_material: StandardMaterial3D
+static var _pool_material: StandardMaterial3D
+## The searchlight: its lens under the bow, how wide its beam spreads for each metre it runs, and how
+## far it reaches.
+const LENS_Y := -2.65
+const BEAM_SPREAD := 0.12
+const BEAM_REACH := 95.0
 
 var kind := KIND_GUN
 var title := ""
@@ -45,6 +51,12 @@ var index := 0 # which of CampanaWar.ships
 var route: Callable # elapsed -> Transform3D
 var _props: Array[Node3D] = []
 var _beam: MeshInstance3D
+var _beam_pivot: Node3D
+var _beam_holder: Node3D
+var _pool: MeshInstance3D
+var _aim := Vector3.INF
+var _hold_aim := Vector3.INF
+var _hold_left := 0.0
 var _gun_flash: Array[MeshInstance3D] = []
 var _flash_left := 0.0
 var _last := Transform3D()
@@ -108,21 +120,37 @@ func _ready() -> void:
 		_ladder.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_ladder.visible = false
 		add_child(_ladder)
-	# The searchlight's beam, from under the bow, swept slowly to and fro over the ground.
+	# The searchlight under the bow: its beam starts at the lens (the pivot) and reaches the ground
+	# where it is aimed, swept slowly ahead and to the sides (or held on a broadside's mark), and lays a
+	# pool of light where it lands.
+	_beam_pivot = Node3D.new()
+	_beam_pivot.position = Vector3(0, LENS_Y, length * 0.42)
+	add_child(_beam_pivot)
 	_beam = MeshInstance3D.new()
 	var cone := CylinderMesh.new()
-	cone.top_radius = 0.35
-	cone.bottom_radius = 7.5
-	cone.height = 46.0
-	cone.radial_segments = 12
+	cone.top_radius = 0.004
+	cone.bottom_radius = BEAM_SPREAD
+	cone.height = 1.0
+	cone.radial_segments = 14
 	cone.rings = 1
 	cone.cap_top = false
 	cone.cap_bottom = false
 	_beam.mesh = cone
 	_beam.material_override = beam_material()
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam.position = Vector3(0, -2.4, length * 0.42)
-	add_child(_beam)
+	var cone_holder := Node3D.new()
+	_beam_pivot.add_child(cone_holder)
+	cone_holder.add_child(_beam)
+	_beam.position = Vector3(0, -0.5, 0)
+	_beam_holder = cone_holder
+	_pool = MeshInstance3D.new()
+	var disc := QuadMesh.new()
+	disc.size = Vector2(1, 1)
+	_pool.mesh = disc
+	_pool.material_override = pool_material()
+	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pool.top_level = true
+	add_child(_pool)
 	# The guns' flashes along each side, shown for a moment when it fires.
 	for side: float in [-1.0, 1.0]:
 		for g in GUNS[kind]:
@@ -172,14 +200,51 @@ func place_at(elapsed: float, delta: float) -> void:
 		_ladder.visible = ladder_down
 	for i in _props.size():
 		_props[i].rotation.z += delta * 14.0 * (1.0 if i % 2 == 0 else -1.0)
-	_beam_sweep += delta
-	_beam.rotation = Vector3(0.55 + 0.25 * sin(_beam_sweep * 0.37 + index), 0.0, 0.5 * sin(_beam_sweep * 0.23 + index * 2.0))
-	_beam.position.y = -2.4 - 23.0 * cos(_beam.rotation.x)
+	_aim_beam(delta)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
 			for f in _gun_flash:
 				f.visible = false
+
+
+## Holds the searchlight on a spot for a while (a broadside's mark), then lets it sweep again.
+func spot(at: Vector3, seconds: float) -> void:
+	_hold_aim = at
+	_hold_left = seconds
+
+
+## The searchlight's beam from its lens to where it is aimed: ahead and down, swept slowly to either side,
+## or held on a spot; its pool of light where it meets the ground.
+func _aim_beam(delta: float) -> void:
+	if _beam_pivot == null:
+		return
+	_beam_sweep += delta
+	var w := get_parent()
+	var fwd := global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var side := Vector3(fwd.z, 0, -fwd.x)
+	var want := global_position + fwd * (34.0 + 12.0 * sin(_beam_sweep * 0.31 + index)) + side * (26.0 * sin(_beam_sweep * 0.23 + index * 2.0))
+	if _hold_left > 0.0:
+		_hold_left -= delta
+		want = _hold_aim
+	if w and w.has_method("ground_at") and _hold_left <= 0.0:
+		want.y = w.ground_at(want)
+	_aim = want if _aim == Vector3.INF else _aim.lerp(want, minf(1.0, delta * 1.6))
+	var from := _beam_pivot.global_position
+	var to := _aim - from
+	var reach := to.length()
+	if reach < 0.5:
+		return
+	var dir := to / reach
+	var dist := minf(reach, BEAM_REACH)
+	_beam_pivot.global_basis = Basis(Quaternion(Vector3.DOWN, dir))
+	_beam_holder.scale = Vector3.ONE * dist
+	_pool.visible = visible and reach <= BEAM_REACH
+	if _pool.visible:
+		var radius := BEAM_SPREAD * dist * 1.15
+		_pool.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3(radius * 2.0, radius * 2.0, 1.0)), from + dir * dist + Vector3(0, 0.25, 0))
 
 
 ## The deck's frame in the world: what CampanaWar turns a rider's deck position into a place with.
@@ -234,6 +299,19 @@ func muzzle(at: Vector3, which: int) -> Vector3:
 
 # --- The model ---------------------------------------------------------------------------------
 
+static func pool_material() -> StandardMaterial3D:
+	if _pool_material == null:
+		_pool_material = StandardMaterial3D.new()
+		_pool_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_pool_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_pool_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_pool_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_pool_material.albedo_texture = load("res://assets/sprites/glow.png")
+		_pool_material.albedo_color = Color(1.0, 0.86, 0.6, 0.55)
+		_pool_material.disable_fog = true
+	return _pool_material
+
+
 static func beam_material() -> StandardMaterial3D:
 	if _beam_material == null:
 		_beam_material = StandardMaterial3D.new()
@@ -241,7 +319,7 @@ static func beam_material() -> StandardMaterial3D:
 		_beam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_beam_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		_beam_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_beam_material.albedo_color = Color(1.0, 0.88, 0.62, 0.07)
+		_beam_material.albedo_color = Color(1.0, 0.88, 0.62, 0.09)
 		_beam_material.disable_fog = true
 	return _beam_material
 
@@ -298,6 +376,7 @@ static func hull_mesh(ship: int) -> Mesh:
 	l.box(Vector3(0, 1.1, -length * 0.36), Vector3(half * 1.4, 2.2, length * 0.14), OAK)
 	l.box(Vector3(0, 2.3, -length * 0.36), Vector3(half * 1.55, 0.2, length * 0.16), OAK_DARK)
 	l.prism(Vector3(0, 1.0, -length * 0.27), Vector3(0, 1.0, -length * 0.26), 0.55, 0.55, 8, BRASS_DARK)
+	lantern_fittings(l, ship)
 	# The gas envelope: canvas panels bound in brass rings, long and plump, with its tail fins.
 	var env_l := length * 0.55
 	var env_r := half * 1.05 + 1.2
@@ -421,6 +500,7 @@ static func merchant_mesh() -> Mesh:
 		for side: float in [-1.0, 1.0]:
 			l.prism(Vector3(side * half * 0.95, 0.8, mast_z - 1.5), Vector3(0, high * 0.9, mast_z), 0.025, 0.025, 3, OAK_DARK)
 			l.prism(Vector3(side * half * 0.95, 0.8, mast_z + 1.5), Vector3(0, high * 0.9, mast_z), 0.025, 0.025, 3, OAK_DARK)
+	lantern_fittings(l, KIND_MERCHANT)
 	# Selvaria's green pennant at the masthead: the ship has come from there.
 	l.gable(Vector3(0, 15.0, length * 0.18), Vector3(0, 14.3, length * 0.18), Vector3(0, 14.7, length * 0.18 - 3.0), Color(0.3, 0.5, 0.25))
 	var m := l.commit()
@@ -428,6 +508,9 @@ static func merchant_mesh() -> Mesh:
 	return m
 
 
+## Every lamp of a ship, each where the hull holds it (lantern_fittings draws what holds them): the
+## bow lantern hung under the bowsprit, the stern lantern on its post, the cabin's lit windows in its
+## walls, the red and green lights on the rails, and on an airship the searchlight's lens.
 static func lamps_mesh(ship: int) -> Mesh:
 	var key := "lamps%d" % ship
 	if _meshes.has(key):
@@ -435,17 +518,71 @@ static func lamps_mesh(ship: int) -> Mesh:
 	var l := LowPoly.new()
 	var length: float = LENGTH[ship]
 	var half: float = BEAM[ship] * 0.5
-	# Lanterns at bow and stern, the cabin's windows, and the searchlight's lens.
-	l.box(Vector3(0, 1.4, length * 0.46), Vector3(0.3, 0.4, 0.3), LAMP)
-	l.box(Vector3(0, 2.8, -length * 0.44), Vector3(0.3, 0.4, 0.3), Color(1.0, 0.5, 0.35))
+	var bow := bow_lantern(ship)
+	var stern := stern_lantern(ship)
+	for at: Vector3 in [bow, stern]:
+		l.box(at, Vector3(0.22, 0.3, 0.22), LAMP if at == bow else Color(1.0, 0.62, 0.38))
+	if ship == KIND_MERCHANT:
+		# The poop's two windows, in its front.
+		for side: float in [-1.0, 1.0]:
+			l.box(Vector3(side * half * 0.4, 0.65, -length * 0.35 + 0.02), Vector3(0.5, 0.4, 0.04), LAMP)
+	else:
+		# The stern cabin's windows: three down each side, two in its front.
+		var cabin_half := half * 0.7
+		for side: float in [-1.0, 1.0]:
+			for k in 3:
+				l.box(Vector3(side * (cabin_half + 0.02), 1.3, -length * 0.4 + k * length * 0.04), Vector3(0.04, 0.55, 0.45), LAMP)
+			l.box(Vector3(side * cabin_half * 0.45, 1.3, -length * 0.29 + 0.02), Vector3(0.55, 0.55, 0.04), LAMP)
+		l.prism(Vector3(0, LENS_Y + 0.05, length * 0.42), Vector3(0, LENS_Y - 0.02, length * 0.42), 0.4, 0.4, 10, Color(1.0, 0.95, 0.8))
+	# Red to port, green to starboard, on the rail posts amidships.
 	for side: float in [-1.0, 1.0]:
-		for k in 3:
-			l.box(Vector3(side * half * 0.71, 1.2, -length * 0.4 + k * length * 0.04), Vector3(0.04, 0.5, 0.45), LAMP)
-		l.box(Vector3(side * (half * 0.95), 0.9, length * 0.1), Vector3(0.12, 0.18, 0.12), Color(0.5, 1.0, 0.5) if side > 0 else Color(1.0, 0.35, 0.3))
-	l.prism(Vector3(0, -2.6, length * 0.42), Vector3(0, -2.65, length * 0.42), 0.4, 0.4, 10, Color(1.0, 0.95, 0.8))
+		l.box(rail_light(ship, side), Vector3(0.14, 0.16, 0.14), Color(0.5, 1.0, 0.5) if side > 0 else Color(1.0, 0.35, 0.3))
 	var m := l.commit()
 	_meshes[key] = m
 	return m
+
+
+## Where a ship's bow lantern hangs: under its bowsprit, a third of the way out.
+static func bow_lantern(ship: int) -> Vector3:
+	var length: float = LENGTH[ship]
+	var from := Vector3(0, 0.6, length * 0.46) if ship == KIND_MERCHANT else Vector3(0, 0.3, length * 0.48)
+	var to := Vector3(0, 2.4, length * 0.5 + 5.0) if ship == KIND_MERCHANT else Vector3(0, 1.6, length * 0.5 + 4.0)
+	return from.lerp(to, 0.35) + Vector3(0, -0.55, 0)
+
+
+## Where its stern lantern stands: on a post on the cabin's roof (an airship's) or the poop (the merchant's).
+static func stern_lantern(ship: int) -> Vector3:
+	var length: float = LENGTH[ship]
+	if ship == KIND_MERCHANT:
+		return Vector3(0, 2.35, -length * 0.47)
+	return Vector3(0, 3.2, -length * 0.41)
+
+
+## Where its side lights stand, on the rail amidships.
+static func rail_light(ship: int, side: float) -> Vector3:
+	var length: float = LENGTH[ship]
+	var half: float = BEAM[ship] * 0.5
+	var z := length * 0.1
+	var t := (z / length) + 0.5
+	var w := half * (1.0 - pow(absf(t * 2.0 - 1.0), 2.2) * 0.7) * 0.95
+	if ship == KIND_MERCHANT:
+		w = half * (1.0 - pow(absf(t * 2.0 - 1.0), 2.0) * 0.65) + 0.02
+		return Vector3(side * w, 0.98, z)
+	return Vector3(side * w, 1.12, z)
+
+
+## What holds a ship's lanterns: the bow lantern's hanger from the bowsprit and its iron cap, and the
+## stern lantern's post and cap.
+static func lantern_fittings(l: LowPoly, ship: int) -> void:
+	var bow := bow_lantern(ship)
+	l.prism(bow + Vector3(0, 0.55, 0), bow + Vector3(0, 0.2, 0), 0.02, 0.02, 3, IRON)
+	l.prism(bow + Vector3(0, 0.15, 0), bow + Vector3(0, 0.26, 0), 0.17, 0.06, 6, IRON)
+	l.box(bow + Vector3(0, -0.17, 0), Vector3(0.28, 0.05, 0.28), IRON)
+	var stern := stern_lantern(ship)
+	var base_y := 1.2 if ship == KIND_MERCHANT else 2.4
+	l.prism(Vector3(stern.x, base_y, stern.z), stern + Vector3(0, -0.17, 0), 0.04, 0.04, 4, IRON)
+	l.prism(stern + Vector3(0, 0.15, 0), stern + Vector3(0, 0.3, 0), 0.17, 0.06, 6, IRON)
+	l.box(stern + Vector3(0, -0.17, 0), Vector3(0.28, 0.05, 0.28), IRON)
 
 
 static func propeller_mesh(ship: int) -> Mesh:

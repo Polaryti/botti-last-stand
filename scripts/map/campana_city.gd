@@ -1,0 +1,840 @@
+class_name CampanaCity
+## The Bell-Mountain's city (docs/CAMPANARA.md, DEC-030): the ramparts facing its tiers' walls, its
+## townhouses, the steam bell-lifts, the old gods carved at the Great Face's foot, the Temple Beneath
+## and the Bell Bridge. CampanaBuilder draws the towers, the Carillon and the camps.
+## The city's stone is a warm golden limestone laid in courses; its roofs are copper gone green, slate,
+## and brass; its windows are lit at night. The founders built over the old gods' mountain and bound
+## what they found there in brass and bells.
+
+const BRIDGE_HALF := 1.5
+const ASHLAR := Color(0.74, 0.66, 0.53)
+const ASHLAR_WARM := Color(0.8, 0.7, 0.53)
+const ASHLAR_DARK := Color(0.55, 0.49, 0.41)
+const RUSTIC := Color(0.5, 0.45, 0.39)
+const COPING := Color(0.84, 0.78, 0.66)
+const SLATE := Color(0.25, 0.27, 0.32)
+const SLATE_DARK := Color(0.18, 0.19, 0.23)
+const ROCK := Color(0.47, 0.43, 0.39)
+const WINDOW_LIT := Color(1.0, 0.74, 0.4)
+const WINDOW_LIT_COOL := Color(0.98, 0.84, 0.6)
+## The houses' render colours, and their shutters'.
+const RENDERS := [Color(0.82, 0.7, 0.5), Color(0.78, 0.58, 0.46), Color(0.86, 0.8, 0.66), Color(0.72, 0.52, 0.36), Color(0.8, 0.66, 0.58), Color(0.7, 0.64, 0.52)]
+const SHUTTERS := [Color(0.2, 0.36, 0.32), Color(0.22, 0.28, 0.42), Color(0.46, 0.18, 0.14), Color(0.3, 0.3, 0.2)]
+const STOREY := 3.1
+const WALL_COURSE := 1.15
+## The lift's cage: half its width, and how fast it climbs (metres a second); CampanaWar moves it.
+const LIFT_HALF := 1.3
+const LIFT_POST := 1.75
+
+
+# --- The ramparts ------------------------------------------------------------------------------------
+
+## Whether a steep face belongs to the city (faced in ashlar) or is the island's own rock: the tiers'
+## walls are the city's, from the Lower Ring's up; the plain's banks and the Hermitage Crag are rock.
+static func is_city(x: float, z: float, hi: float) -> bool:
+	return hi > 8.0 and Vector2(x - 30.0, z - 128.0).length() > 24.0
+
+
+## Every tier's wall faced with the founders' masonry: courses of golden ashlar following the wall's
+## batter, a string course now and then, buttresses, a coped and crenellated parapet along the top
+## where the tier is level behind it, lit windows of the casemates in the deeper walls, and now and
+## then a bell on a bracket over the drop. Drawn in 40 m chunks, made once and kept (FontaFlora).
+static func ramparts(b: MapBuilder, radius: float) -> void:
+	var t := b.terrain
+	var keep := b.xf
+	b.stand_at(Transform3D.IDENTITY)
+	var chunks := {}
+	var glows := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9090
+	var step := 1.7
+	var x := -radius
+	while x < radius:
+		var z := -radius
+		while z < radius:
+			z += step
+			var gx := (t.ground_height(x + 1.0, z) - t.ground_height(x - 1.0, z)) * 0.5
+			var gz := (t.ground_height(x, z + 1.0) - t.ground_height(x, z - 1.0)) * 0.5
+			if Vector2(gx, gz).length() < 1.05 or not b._plant_allowed(Vector3(x, 0, z), -0.5):
+				continue
+			var out := Vector3(-gx, 0, -gz).normalized()
+			var hi := maxf(t.ground_height(x - out.x * 2.5, z - out.z * 2.5), t.ground_height(x, z))
+			var lo := maxf(t.ground_height(x + out.x * 2.5, z + out.z * 2.5), Terrain.ISLE_SEA_Y - 1.2)
+			if hi - lo < 1.6 or not is_city(x, z, hi):
+				continue
+			var key := Vector2i(int(floor(x / 40.0)), int(floor(z / 40.0)))
+			if not chunks.has(key):
+				chunks[key] = LowPoly.new()
+				glows[key] = LowPoly.new()
+			var l: LowPoly = chunks[key]
+			var g: LowPoly = glows[key]
+			var yaw := rad_to_deg(atan2(out.x, out.z))
+			var turn := Basis(Vector3.UP, deg_to_rad(yaw))
+			var any := false
+			for k in range(ceili((lo - 0.4) / WALL_COURSE), floori((hi - 0.2) / WALL_COURSE) + 1):
+				var yc := (k + 0.5) * WALL_COURSE
+				if yc > hi - 0.2:
+					break
+				var face := _face_at(t, x, z, out, yc)
+				if absf(face.x - x) > step * 0.5 or absf(face.z - z) > step * 0.5:
+					continue
+				any = true
+				var band := k % 6 == 0
+				var proud := 0.2 if band else (0.06 if k % 2 == 0 else 0.0)
+				var at := face - out * (0.8 - proud)
+				at.y = yc - 0.02
+				var col: Color = (ASHLAR_DARK if band else ASHLAR if (k + int(x * 0.3)) % 3 != 0 else ASHLAR_WARM).darkened(rng.randf_range(0.0, 0.07))
+				l.turned_box(at, Vector3(rng.randf_range(2.3, 2.8), WALL_COURSE * (0.98 if band else 0.94), 1.6), col, turn)
+			if not any:
+				continue
+			# The parapet along the top, where the tier is level behind it.
+			var rim := _face_at(t, x, z, out, hi - 0.15)
+			var cell_ok := absf(rim.x - x) <= step * 0.5 and absf(rim.z - z) <= step * 0.5
+			var level_behind := absf(t.ground_height(rim.x - out.x * 3.0, rim.z - out.z * 3.0) - hi) < 0.5
+			if cell_ok and level_behind and hi - lo > 3.0:
+				var top := Vector3(rim.x, hi, rim.z) - out * 0.35
+				l.turned_box(top + Vector3(0, 0.45, 0), Vector3(1.75, 0.9, 0.5), ASHLAR.darkened(rng.randf_range(0.0, 0.06)), turn)
+				l.turned_box(top + Vector3(0, 0.95, 0), Vector3(1.8, 0.12, 0.62), COPING, turn)
+				var cell_i := int(floor(x / step)) + int(floor(z / step))
+				if cell_i % 2 == 0:
+					l.turned_box(top + Vector3(0, 1.3, 0), Vector3(0.9, 0.6, 0.5), ASHLAR_WARM.darkened(rng.randf_range(0.0, 0.05)), turn)
+					l.turned_box(top + Vector3(0, 1.64, 0), Vector3(1.0, 0.1, 0.6), COPING, turn)
+				# Now and then a bell on an iron bracket out over the drop.
+				if rng.randf() < 0.012:
+					var arm := top + out * 0.9 + Vector3(0, 1.6, 0)
+					l.prism(top + Vector3(0, 1.0, 0), arm + Vector3(0, 0.1, 0), 0.05, 0.04, 4, CampanaBuilder.IRON)
+					CampanaBuilder.bell(l, arm, 0.55, CampanaBuilder.BRONZE)
+				# A lamp on the parapet, lit.
+				elif rng.randf() < 0.02:
+					l.turned_box(top + Vector3(0, 1.3, 0), Vector3(0.12, 0.6, 0.12), CampanaBuilder.IRON, turn)
+					g.turned_box(top + Vector3(0, 1.72, 0), Vector3(0.28, 0.32, 0.28), CampanaBuilder.LAMP, turn)
+			# A buttress, every so often along the deeper walls.
+			var h := absi(int(floor(x / 9.0)) * 7919 + int(floor(z / 9.0)) * 104729) % 5
+			if h == 0 and hi - lo > 6.0 and rng.randf() < 0.45:
+				var foot := _face_at(t, x, z, out, lo + 0.5)
+				var crest := _face_at(t, x, z, out, hi - 1.5)
+				var mid := (foot + crest) * 0.5
+				var tall := hi - 1.5 - lo
+				l.turned_box(Vector3(mid.x, lo + tall * 0.5, mid.z) + out * 0.35, Vector3(1.3, tall, 2.0), ASHLAR_DARK.darkened(rng.randf_range(0.0, 0.05)), turn)
+				l.turned_box(Vector3(crest.x, hi - 1.2, crest.z) + out * 0.5, Vector3(1.4, 0.5, 1.6), COPING, turn * Basis(Vector3.RIGHT, deg_to_rad(-30.0)))
+			# The casemates' windows, lit, in the deeper walls.
+			elif hi - lo > 7.0 and rng.randf() < 0.05:
+				var wy := lo + (hi - lo) * rng.randf_range(0.3, 0.7)
+				var at := _face_at(t, x, z, out, wy) + out * 0.03
+				at.y = wy
+				l.turned_box(at, Vector3(1.0, 1.6, 0.12), ASHLAR_DARK.darkened(0.2), turn)
+				g.turned_box(at + out * 0.05, Vector3(0.6, 1.1, 0.06), WINDOW_LIT if rng.randf() < 0.7 else WINDOW_LIT_COOL, turn)
+		x += step
+	for key: Vector2i in chunks:
+		FontaFlora.keep_mesh("cliffs", b.add(chunks[key]))
+		var g: LowPoly = glows[key]
+		var m := g.commit()
+		if m.get_surface_count() > 0:
+			m.surface_set_material(0, MesenllaBuilder.glow_material())
+			var mi := MeshInstance3D.new()
+			mi.mesh = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			b.w.add_child(mi)
+			FontaFlora.keep_mesh("cliffs", mi)
+	b.stand_at(keep)
+
+
+## Where a wall's face crosses height y, near (x, z), looking out along `out`.
+static func _face_at(t: Terrain, x: float, z: float, out: Vector3, y: float) -> Vector3:
+	var s_rim := -2.5
+	var s_foot := 2.5
+	for _i in 10:
+		var mid_s := (s_rim + s_foot) * 0.5
+		if t.ground_height(x + out.x * mid_s, z + out.z * mid_s) > y:
+			s_rim = mid_s
+		else:
+			s_foot = mid_s
+	var s := (s_rim + s_foot) * 0.5
+	return Vector3(x + out.x * s, y, z + out.z * s)
+
+
+# --- The townhouses ------------------------------------------------------------------------------------
+
+## A house of the mountain city, `width` along X and `depth` along Z, `storeys` high, its door at the
+## front (+Z): a rusticated stone ground floor with an arched door and a lit shop window, rendered
+## floors over it in the island's warm colours with shuttered windows (some lit), string courses, a
+## balcony, a cornice, and one of four roofs: 0 a copper mansard with dormers, 1 a slate gable with a
+## bell-cote, 2 a copper dome on a drum, 3 a roof terrace with a copper cistern and a bell on a post.
+## Copper pipes run down its walls.
+static func townhouse(b: MapBuilder, width: float, depth: float, storeys: int, variant: int) -> void:
+	var rng := b.seeded()
+	var l := b.cell()
+	var glow := LowPoly.new()
+	glow.base = b.xf
+	var hw := width * 0.5
+	var hd := depth * 0.5
+	var h := storeys * STOREY
+	var render: Color = RENDERS[rng.randi() % RENDERS.size()]
+	var shutter: Color = SHUTTERS[rng.randi() % SHUTTERS.size()]
+	# The body: stone below, render above, a plinth.
+	l.box(Vector3(0, 0.3, 0), Vector3(width + 0.3, 0.9, depth + 0.3), RUSTIC)
+	l.box(Vector3(0, STOREY * 0.5 + 0.2, 0), Vector3(width, STOREY - 0.4, depth), ASHLAR_DARK.lerp(render, 0.15))
+	l.box(Vector3(0, STOREY + (h - STOREY) * 0.5, 0), Vector3(width - 0.04, h - STOREY, depth - 0.04), render)
+	# Quoins up the corners of the rendered floors.
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			var y := STOREY + 0.3
+			var k := 0
+			while y < h - 0.3:
+				var long := 0.7 if k % 2 == 0 else 0.45
+				l.box(Vector3(cx * (hw - long * 0.5 + 0.03), y, cz * (hd + 0.02)), Vector3(long, 0.5, 0.06), COPING)
+				y += 0.62
+				k += 1
+	# String courses at each floor, and the cornice.
+	for s in range(1, storeys):
+		l.box(Vector3(0, s * STOREY, 0), Vector3(width + 0.16, 0.18, depth + 0.16), COPING)
+	l.box(Vector3(0, h + 0.12, 0), Vector3(width + 0.5, 0.3, depth + 0.5), COPING.darkened(0.05))
+	# Windows: the front's shuttered, the back's plain.
+	var bays := maxi(1, int(width / 2.3))
+	var door_bay := bays / 2
+	for s in storeys:
+		var y := s * STOREY + 1.6
+		for i in bays:
+			var wx := -hw + (i + 0.5) * width / bays
+			if s == 0:
+				if i == door_bay:
+					# The door under its arch, a lamp beside it.
+					l.box(Vector3(wx, 1.25, hd + 0.03), Vector3(1.2, 2.2, 0.06), CampanaBuilder.DOOR)
+					CampanaBuilder.arch(l, wx, 0.15, 2.35, hd + 0.04, 1.35, 0.06, COPING)
+					l.box(Vector3(wx + 0.95, 2.4, hd + 0.2), Vector3(0.06, 0.06, 0.36), CampanaBuilder.IRON)
+					glow.box(Vector3(wx + 0.95, 2.25, hd + 0.36), Vector3(0.2, 0.26, 0.2), CampanaBuilder.LAMP)
+				else:
+					var shop := rng.randf() < 0.5
+					(glow if shop else l).box(Vector3(wx, 1.45, hd + 0.03), Vector3(1.3, 1.5, 0.06), WINDOW_LIT if shop else CampanaBuilder.WINDOW_DARK)
+					l.box(Vector3(wx, 0.65, hd + 0.08), Vector3(1.5, 0.12, 0.2), COPING)
+				continue
+			_window(l, glow, Vector3(wx, y, hd + 0.03), rng, shutter, true)
+			if (i + s) % 2 == 0:
+				_window(l, glow, Vector3(wx, y, -hd - 0.03), rng, shutter, false, PI)
+		# One window on each side, now and then.
+		for side: float in [-1.0, 1.0]:
+			if rng.randf() < 0.4:
+				_window(l, glow, Vector3(side * (hw + 0.03), y, 0), rng, shutter, false, side * PI * 0.5)
+	# A balcony on the first floor, with a wrought-iron rail.
+	if storeys >= 2 and rng.randf() < 0.55:
+		var bx := -hw + (door_bay + 0.5) * width / bays
+		var by := STOREY + 0.1
+		l.box(Vector3(bx, by, hd + 0.45), Vector3(1.8, 0.12, 0.9), COPING)
+		l.box(Vector3(bx, by + 0.95, hd + 0.86), Vector3(1.8, 0.05, 0.05), CampanaBuilder.IRON)
+		for k in 7:
+			l.box(Vector3(bx - 0.85 + k * 0.283, by + 0.5, hd + 0.86), Vector3(0.03, 0.9, 0.03), CampanaBuilder.IRON)
+	# A copper downpipe at a front corner, and the steam pipe up a side to the roof.
+	var px := (hw - 0.15) * (1.0 if rng.randf() < 0.5 else -1.0)
+	CampanaBuilder.pipe(l, Vector3(px, 0.3, hd + 0.12), Vector3(px, h + 0.1, hd + 0.12), 0.07)
+	if rng.randf() < 0.5:
+		CampanaBuilder.pipe(l, Vector3(-px, 1.0, -hd + 0.6), Vector3(-px * 1.03, h + 1.6, -hd + 0.6), 0.1)
+		l.prism(Vector3(-px * 1.03, h + 1.6, -hd + 0.6), Vector3(-px * 1.03, h + 2.0, -hd + 0.6), 0.16, 0.08, 6, CampanaBuilder.BRASS)
+	_roof(l, glow, b, rng, width, depth, h + 0.27, variant)
+	b.solid(Vector3(0, h * 0.5, 0), Vector3(width, h, depth))
+	b.shine(glow)
+	if not b.is_preview and rng.randf() < 0.3:
+		b.w.add_glow(b.xf * Vector3(-hw + (door_bay + 0.5) * width / bays + 0.95, 2.3, hd + 0.6), Color(1.0, 0.72, 0.4), 1.2, 50.0)
+
+
+## A window in a wall at `at` (its middle), facing +Z turned by `turn`: its recess dark or lit, a stone
+## sill and lintel, and shutters folded back on the front.
+static func _window(l: LowPoly, glow: LowPoly, at: Vector3, rng: RandomNumberGenerator, shutter: Color, shutters: bool, turn := 0.0) -> void:
+	var basis := Basis(Vector3.UP, turn)
+	var lit := rng.randf() < 0.38
+	(glow if lit else l).turned_box(at, Vector3(0.82, 1.45, 0.06), (WINDOW_LIT if rng.randf() < 0.7 else WINDOW_LIT_COOL) if lit else CampanaBuilder.WINDOW_DARK, basis)
+	l.turned_box(at + basis * Vector3(0, -0.8, 0.06), Vector3(1.05, 0.12, 0.18), COPING, basis)
+	l.turned_box(at + basis * Vector3(0, 0.8, 0.02), Vector3(1.0, 0.14, 0.08), COPING, basis)
+	if shutters:
+		for side: float in [-1.0, 1.0]:
+			l.turned_box(at + basis * Vector3(side * 0.7, 0, 0.04), Vector3(0.42, 1.45, 0.05), shutter, basis)
+
+
+static func _quad(l: LowPoly, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	l.gable(a, b, c, col)
+	l.gable(a, c, d, col)
+
+
+static func _roof(l: LowPoly, glow: LowPoly, _b: MapBuilder, rng: RandomNumberGenerator, width: float, depth: float, y: float, variant: int) -> void:
+	var hw := width * 0.5 + 0.15
+	var hd := depth * 0.5 + 0.15
+	match variant % 4:
+		0:
+			# A mansard of copper gone green: steep lower slopes, a low top, two dormers at the front.
+			var rise := 2.3
+			var inset := 0.75
+			var lo := [Vector3(-hw, y, hd), Vector3(hw, y, hd), Vector3(hw, y, -hd), Vector3(-hw, y, -hd)]
+			var hi := [Vector3(-hw + inset, y + rise, hd - inset), Vector3(hw - inset, y + rise, hd - inset), Vector3(hw - inset, y + rise, -hd + inset), Vector3(-hw + inset, y + rise, -hd + inset)]
+			for i in 4:
+				_quad(l, lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i], CampanaBuilder.VERDIGRIS.darkened(0.04 * (i % 2)))
+			var peak := Vector3(0, y + rise + 0.7, 0)
+			for i in 4:
+				l.gable(hi[i], hi[(i + 1) % 4], peak, CampanaBuilder.VERDIGRIS.darkened(0.12 + 0.04 * (i % 2)))
+			for dx: float in [-width * 0.22, width * 0.22]:
+				var at := Vector3(dx, y + 1.0, hd - inset * 0.55)
+				l.box(at, Vector3(0.9, 1.3, 0.9), CampanaBuilder.VERDIGRIS.lightened(0.05))
+				(glow if rng.randf() < 0.45 else l).box(at + Vector3(0, -0.05, 0.46), Vector3(0.5, 0.75, 0.04), WINDOW_LIT if rng.randf() < 0.45 else CampanaBuilder.WINDOW_DARK)
+				l.gable(at + Vector3(-0.5, 0.65, 0.5), at + Vector3(0.5, 0.65, 0.5), at + Vector3(0, 1.1, 0.5), CampanaBuilder.VERDIGRIS.darkened(0.1))
+			l.prism(peak, peak + Vector3(0, 1.0, 0), 0.06, 0.02, 4, CampanaBuilder.BRASS)
+		1:
+			# A slate gable along X, its end walls rendered, a bell-cote on one end.
+			var rise := depth * 0.42
+			var ridge := y + rise
+			_quad(l, Vector3(-hw, y, hd), Vector3(hw, y, hd), Vector3(hw, ridge, 0), Vector3(-hw, ridge, 0), SLATE)
+			_quad(l, Vector3(hw, y, -hd), Vector3(-hw, y, -hd), Vector3(-hw, ridge, 0), Vector3(hw, ridge, 0), SLATE_DARK)
+			for sx: float in [-1.0, 1.0]:
+				l.gable(Vector3(sx * (hw - 0.15), y, -hd + 0.15), Vector3(sx * (hw - 0.15), y, hd - 0.15), Vector3(sx * (hw - 0.15), ridge - 0.1, 0), COPING.darkened(0.1))
+			l.prism(Vector3(-hw, ridge + 0.05, 0), Vector3(hw, ridge + 0.05, 0), 0.1, 0.1, 4, SLATE_DARK.darkened(0.2))
+			var cote := Vector3(hw - 0.5, ridge, 0)
+			l.box(cote + Vector3(0, 0.6, 0), Vector3(0.9, 1.2, 0.9), COPING)
+			l.box(cote + Vector3(0, 0.75, 0), Vector3(0.95, 0.75, 0.6), CampanaBuilder.WINDOW_DARK)
+			l.gable(cote + Vector3(-0.55, 1.2, 0.5), cote + Vector3(0.55, 1.2, 0.5), cote + Vector3(0, 1.8, 0), SLATE)
+			l.gable(cote + Vector3(0.55, 1.2, -0.5), cote + Vector3(-0.55, 1.2, -0.5), cote + Vector3(0, 1.8, 0), SLATE_DARK)
+			CampanaBuilder.bell(l, cote + Vector3(0, 1.1, 0), 0.4, CampanaBuilder.BRONZE)
+			# A chimney stack.
+			l.box(Vector3(-hw + 1.0, ridge - 0.2, -hd * 0.4), Vector3(0.7, 2.0, 0.7), ASHLAR_DARK)
+		2:
+			# A copper dome on a drum, a lantern on top.
+			var r := minf(hw, hd) * 0.82
+			l.box(Vector3(0, y + 0.15, 0), Vector3(width + 0.3, 0.3, depth + 0.3), COPING)
+			l.prism(Vector3(0, y + 0.3, 0), Vector3(0, y + 1.2, 0), r, r, 10, render_of(rng))
+			for k in 10:
+				var a := TAU * (k + 0.5) / 10.0
+				(glow if k % 3 == 0 else l).box(Vector3(cos(a) * r * 0.99, y + 0.75, sin(a) * r * 0.99), Vector3(0.3, 0.5, 0.3), WINDOW_LIT if k % 3 == 0 else CampanaBuilder.WINDOW_DARK)
+			var rows := [[0.0, 1.0], [0.3, 0.95], [0.55, 0.82], [0.75, 0.62], [0.9, 0.36], [1.0, 0.08]]
+			for i in rows.size() - 1:
+				var y0: float = y + 1.2 + float(rows[i][0]) * r * 0.95
+				var y1: float = y + 1.2 + float(rows[i + 1][0]) * r * 0.95
+				l.prism(Vector3(0, y0, 0), Vector3(0, y1, 0), r * float(rows[i][1]), r * float(rows[i + 1][1]), 10, CampanaBuilder.VERDIGRIS.darkened(0.03 * i))
+			var top := y + 1.2 + r * 0.95
+			l.prism(Vector3(0, top, 0), Vector3(0, top + 0.6, 0), 0.25, 0.25, 6, CampanaBuilder.BRASS_DARK)
+			glow.prism(Vector3(0, top + 0.1, 0), Vector3(0, top + 0.5, 0), 0.2, 0.2, 6, CampanaBuilder.LAMP)
+			l.prism(Vector3(0, top + 0.6, 0), Vector3(0, top + 1.4, 0), 0.3, 0.02, 6, CampanaBuilder.BRASS)
+		_:
+			# A roof terrace behind a parapet: a copper cistern on legs, a chimney pot, a bell on a post.
+			l.box(Vector3(0, y + 0.05, 0), Vector3(width, 0.1, depth), ASHLAR_DARK)
+			for sx: float in [-1.0, 1.0]:
+				l.box(Vector3(sx * (hw - 0.1), y + 0.45, 0), Vector3(0.2, 0.8, depth + 0.3), COPING)
+			for sz: float in [-1.0, 1.0]:
+				l.box(Vector3(0, y + 0.45, sz * (hd - 0.1)), Vector3(width + 0.3, 0.8, 0.2), COPING)
+			var c := Vector3(-hw * 0.4, y, -hd * 0.3)
+			for k in 4:
+				var a := TAU * (k + 0.5) / 4.0
+				l.prism(c + Vector3(cos(a) * 0.6, 0, sin(a) * 0.6), c + Vector3(cos(a) * 0.6, 1.4, sin(a) * 0.6), 0.05, 0.05, 4, CampanaBuilder.IRON)
+			l.prism(c + Vector3(0, 1.4, 0), c + Vector3(0, 2.8, 0), 0.85, 0.85, 10, CampanaBuilder.COPPER)
+			l.prism(c + Vector3(0, 2.8, 0), c + Vector3(0, 3.2, 0), 0.85, 0.2, 10, CampanaBuilder.COPPER.darkened(0.15))
+			CampanaBuilder.pipe(l, c + Vector3(0.6, 1.6, 0), Vector3(hw - 0.3, y - 0.5, -hd * 0.3), 0.06)
+			l.box(Vector3(hw * 0.5, y + 0.9, hd * 0.3), Vector3(0.6, 1.8, 0.6), ASHLAR_DARK)
+			l.prism(Vector3(hw * 0.5, y + 1.8, hd * 0.3), Vector3(hw * 0.5, y + 2.2, hd * 0.3), 0.18, 0.14, 6, CampanaBuilder.BRICK)
+			var post := Vector3(hw * 0.4, y, -hd * 0.45)
+			l.prism(post, post + Vector3(0, 2.2, 0), 0.05, 0.04, 4, CampanaBuilder.IRON)
+			l.box(post + Vector3(0, 2.2, 0), Vector3(0.7, 0.06, 0.06), CampanaBuilder.IRON)
+			CampanaBuilder.bell(l, post + Vector3(0, 2.15, 0), 0.38, CampanaBuilder.BRASS)
+
+
+static func render_of(rng: RandomNumberGenerator) -> Color:
+	return RENDERS[rng.randi() % RENDERS.size()]
+
+
+# --- The bell-lifts ----------------------------------------------------------------------------------
+
+## A steam lift up a tier's wall: four iron posts in a braced lattice from the foot to above the wall's
+## top, a headframe with its great bronze wheel, the engine house at the back with its boiler and
+## stack, and a landing out to the rim at the top. The wall's height is found from the land: ahead of
+## the piece (+Z) until the land stops rising. The cage (and its counterweight, a bell) are CampanaWar's.
+static func bell_lift(b: MapBuilder) -> void:
+	var t := b.terrain
+	var origin := b.xf.origin
+	var fwd := b.xf.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var bottom := origin.y
+	var top := bottom
+	var reach := 0.0
+	for k in range(1, 50):
+		var s := k * 0.5
+		var p := origin + fwd * s
+		var hgt := t.ground_height(p.x, p.z)
+		if hgt > top + 0.05:
+			top = hgt
+			reach = s
+		elif s > reach + 3.0 and top > bottom + 3.0:
+			break
+	var rise := top - bottom
+	if rise < 3.0:
+		return
+	var l := b.mesh()
+	var glow := LowPoly.new()
+	glow.base = b.xf
+	var post := LIFT_POST
+	var high := rise + 4.5
+	# The footing, and the four posts.
+	l.box(Vector3(0, -0.2, 0), Vector3(post * 2.0 + 1.0, 0.6, post * 2.0 + 1.0), ASHLAR_DARK)
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			l.prism(Vector3(cx * post, 0, cz * post), Vector3(cx * post, high, cz * post), 0.13, 0.11, 6, CampanaBuilder.IRON)
+	# Braced in a lattice on three sides above head height; at the foot the back (-Z) is open, the way in,
+	# and the front (+Z) is open where the cage meets the landing.
+	var y := 0.0
+	var bay := 3.0
+	while y + bay <= high - 0.5:
+		for side in 3:
+			if side == 0 and y < 2.0:
+				continue # the way in
+			var a := Vector3(-post, y, -post)
+			var e := Vector3(post, y, -post)
+			if side == 1:
+				a = Vector3(-post, y, -post)
+				e = Vector3(-post, y, post)
+			elif side == 2:
+				a = Vector3(post, y, -post)
+				e = Vector3(post, y, post)
+			l.prism(a, e + Vector3(0, bay, 0), 0.04, 0.04, 4, CampanaBuilder.IRON_LIGHT)
+			l.prism(e, a + Vector3(0, bay, 0), 0.04, 0.04, 4, CampanaBuilder.IRON_LIGHT)
+			l.prism(a + Vector3(0, bay, 0), e + Vector3(0, bay, 0), 0.06, 0.06, 4, CampanaBuilder.IRON)
+		y += bay
+	# The headframe: beams across, the great wheel on its axle (across X), its spokes.
+	var head := Vector3(0, high + 0.4, 0)
+	l.box(head + Vector3(0, -0.3, 0), Vector3(post * 2.0 + 0.6, 0.3, post * 2.0 + 0.6), CampanaBuilder.IRON)
+	l.prism(head + Vector3(-post - 0.3, 0.9, 0), head + Vector3(post + 0.3, 0.9, 0), 0.12, 0.12, 6, CampanaBuilder.IRON_LIGHT)
+	l.prism(head + Vector3(-0.25, 0.9, 0), head + Vector3(0.25, 0.9, 0), 1.25, 1.25, 16, CampanaBuilder.BRONZE)
+	l.prism(head + Vector3(-0.3, 0.9, 0), head + Vector3(0.3, 0.9, 0), 0.95, 0.95, 16, CampanaBuilder.IRON)
+	for k in 6:
+		var a := TAU * k / 6.0
+		l.box(head + Vector3(0.32, 0.9 + sin(a) * 0.5, cos(a) * 0.5), Vector3(0.06, 1.0, 0.1), CampanaBuilder.BRASS, Vector3(rad_to_deg(-a), 0, 0))
+	l.gable(head + Vector3(-post - 0.4, 0.0, post + 0.4), head + Vector3(post + 0.4, 0.0, post + 0.4), head + Vector3(0, 2.6, 0), CampanaBuilder.VERDIGRIS)
+	l.gable(head + Vector3(post + 0.4, 0.0, -post - 0.4), head + Vector3(-post - 0.4, 0.0, -post - 0.4), head + Vector3(0, 2.6, 0), CampanaBuilder.VERDIGRIS.darkened(0.12))
+	glow.box(head + Vector3(0, -0.55, post + 0.3), Vector3(0.35, 0.35, 0.35), CampanaBuilder.LAMP)
+	# The cables down to the cage (the cage itself moves).
+	for cx: float in [-0.5, 0.5]:
+		l.prism(head + Vector3(cx, 0.9, 0), Vector3(cx, 1.0, 0), 0.025, 0.025, 3, CampanaBuilder.IRON_LIGHT)
+	# The engine house beside the foot (+X), the way into the cage left open behind (-Z): brick, a
+	# copper boiler, its stack, a gauge, its firebox glowing.
+	var house := Vector3(post + 1.7, 0, -0.6)
+	l.box(house + Vector3(0, 1.3, 0), Vector3(2.4, 2.6, 3.6), CampanaBuilder.BRICK)
+	l.box(house + Vector3(0, 2.7, 0), Vector3(2.7, 0.25, 3.9), CampanaBuilder.VERDIGRIS)
+	l.prism(house + Vector3(0, 3.2, -1.3), house + Vector3(0, 3.2, 1.3), 0.7, 0.7, 10, CampanaBuilder.COPPER)
+	l.prism(house + Vector3(0.6, 2.8, -1.0), house + Vector3(0.6, 7.0, -1.0), 0.22, 0.2, 8, CampanaBuilder.IRON)
+	l.prism(house + Vector3(0.6, 7.0, -1.0), house + Vector3(0.6, 7.4, -1.0), 0.32, 0.22, 8, CampanaBuilder.BRASS)
+	CampanaBuilder.gear(l, house + Vector3(0, 1.4, -1.85), 0.6, CampanaBuilder.BRASS)
+	glow.box(house + Vector3(1.22, 1.3, 0.4), Vector3(0.04, 0.5, 0.7), CampanaBuilder.HOT)
+	CampanaBuilder.pipe(l, house + Vector3(-1.0, 3.2, 0), Vector3(post, high - 1.0, 0), 0.09)
+	b.solid(house + Vector3(0, 1.3, 0), Vector3(2.4, 2.6, 3.6))
+	# The posts block a body, the open sides of the shaft do not (the cage has its own rails).
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			b.solid(Vector3(cx * post, high * 0.5, cz * post), Vector3(0.26, high, 0.26))
+	# The landing at the top, out from the cage to the rim, railed.
+	var land_from := LIFT_HALF + 0.05
+	var land_to := reach + 1.5
+	var land_len := land_to - land_from
+	var land_mid := Vector3(0, rise - 0.15, land_from + land_len * 0.5)
+	l.box(land_mid, Vector3(2.4, 0.3, land_len), CampanaBuilder.OAK)
+	for k in int(land_len / 0.5):
+		l.box(Vector3(0, rise + 0.02, land_from + 0.25 + k * 0.5), Vector3(2.4, 0.04, 0.06), CampanaBuilder.OAK_DARK)
+	b.w.add_ledge(b.xf * Transform3D(Basis.IDENTITY, land_mid + Vector3(0, -0.05, 0)), Vector3(2.4, 0.4, land_len))
+	for sx: float in [-1.0, 1.0]:
+		l.box(Vector3(sx * 1.2, rise + 1.0, land_mid.z), Vector3(0.06, 0.06, land_len), CampanaBuilder.IRON)
+		for k in int(land_len / 1.2) + 1:
+			l.box(Vector3(sx * 1.2, rise + 0.5, land_from + k * 1.2), Vector3(0.05, 1.0, 0.05), CampanaBuilder.IRON)
+		b.collider(Vector3(sx * 1.25, rise + 0.55, land_mid.z), Vector3(0.12, 1.1, land_len))
+	# Lamps at the landing and at the foot.
+	for at: Vector3 in [Vector3(1.4, rise + 1.6, land_to - 0.4), Vector3(-post - 0.4, 2.4, post + 0.3)]:
+		l.prism(at - Vector3(0, 1.4, 0), at - Vector3(0, 0.2, 0), 0.05, 0.05, 4, CampanaBuilder.IRON)
+		glow.box(at, Vector3(0.26, 0.34, 0.26), CampanaBuilder.LAMP)
+	b.add(l)
+	b.shine(glow)
+	if not b.is_preview:
+		b.w.add_glow(b.xf * Vector3(1.4, rise + 1.6, land_to - 0.4), Color(1.0, 0.75, 0.4), 1.4, 60.0)
+		b.w.campana_lifts.append({"foot": b.xf.origin, "rise": rise, "basis": b.xf.basis, "landing": b.xf * Vector3(0, rise, land_to)})
+	else:
+		b.w.show_spot("place", "Bell-lift", origin)
+
+
+# --- The old gods --------------------------------------------------------------------------------------
+
+## An old god of the archipelago (FontaBuilder.GODS) carved standing at the mountain's foot, `high` tall
+## on its plinth, framed by pilasters and an arch cut in the wall behind: bound by the founders, a brass
+## gag over its mouth, chains from its arms to the wall, and a bell hung on the chain across its chest.
+static func colossus(b: MapBuilder, high: float, variant: int) -> void:
+	FontaBuilder.god_statue(b, high, variant, false)
+	var s := high / 5.2
+	var l := b.mesh()
+	# The frame behind: pilasters and an arch, in the founders' ashlar.
+	var back := -1.15 * s
+	for sx: float in [-1.0, 1.0]:
+		var x := sx * 1.55 * s
+		var y := 0.0
+		var k := 0
+		while y < high * 1.02:
+			l.box(Vector3(x, y + 0.55, back), Vector3(1.6 if k % 2 == 0 else 1.3, 1.08, 1.4), ASHLAR.darkened(0.04 * (k % 3)))
+			y += 1.1
+			k += 1
+	for k in 9:
+		var a := PI * (k + 0.5) / 9.0
+		l.box(Vector3(cos(a) * 1.55 * s, high * 1.02 + sin(a) * 1.0 * s, back), Vector3(1.6, 1.0, 1.4), ASHLAR_WARM, Vector3(0, 0, rad_to_deg(a) - 90.0))
+	l.box(Vector3(0, high * 0.55, back - 0.6), Vector3(2.9 * s, high * 1.1, 0.5), ROCK.darkened(0.25))
+	# The gag over its mouth, riveted.
+	var mouth := Vector3(0, 1.2 * s + 3.28 * s, 0.2 * s)
+	l.box(mouth, Vector3(0.56 * s, 0.11 * s, 0.46 * s), CampanaBuilder.BRASS)
+	for k in 5:
+		l.box(mouth + Vector3(-0.2 * s + k * 0.1 * s, 0, 0.235 * s), Vector3(0.03 * s, 0.03 * s, 0.02 * s), CampanaBuilder.BRASS_DARK)
+	# Chains: from each arm to the pilaster, and across the chest with the bell on it.
+	var chest_y := 1.2 * s + 2.85 * s
+	for sx: float in [-1.0, 1.0]:
+		_chain(l, Vector3(sx * 0.62 * s, chest_y - 0.4 * s, 0.25 * s), Vector3(sx * 1.45 * s, chest_y + 0.3 * s, back + 0.7), 0.6 * s, s * 0.11)
+	var left := Vector3(-0.55 * s, chest_y, 0.32 * s)
+	var right := Vector3(0.55 * s, chest_y, 0.32 * s)
+	_chain(l, left, right, 0.45 * s, s * 0.09)
+	var low := (left + right) * 0.5 + Vector3(0, -0.45 * s, 0.15 * s)
+	CampanaBuilder.bell(l, low, 0.42 * s, CampanaBuilder.BRONZE.lerp(CampanaBuilder.VERDIGRIS, 0.3))
+	b.add(l)
+	if not b.is_preview:
+		b.w.add_glow(b.xf * Vector3(0, high * 0.35, 2.0 * s), Color(0.95, 0.7, 0.45), 2.0, 80.0)
+
+
+## An iron chain from a to b, sagging `sag` in the middle, of links `link` long, alternately turned.
+static func _chain(l: LowPoly, a: Vector3, e: Vector3, sag: float, link: float) -> void:
+	var length := a.distance_to(e) + sag
+	var n := maxi(4, int(length / link))
+	var last := a
+	for k in range(1, n + 1):
+		var f := float(k) / n
+		var p := a.lerp(e, f) + Vector3(0, -sin(f * PI) * sag, 0)
+		var mid := (last + p) * 0.5
+		var along := (p - last).normalized()
+		var basis := Basis.looking_at(along, Vector3.UP if absf(along.y) < 0.95 else Vector3.RIGHT)
+		if k % 2 == 0:
+			basis = basis * Basis(Vector3(0, 0, 1), PI * 0.5)
+		l.turned_box(mid, Vector3(link * 0.55, link * 0.16, link * 1.05), CampanaBuilder.IRON, basis)
+		last = p
+
+
+# --- The Temple Beneath --------------------------------------------------------------------------------
+
+## The old gods' temple cut into the foot of the Great Face, `width` across, its hall `deep` into the
+## rock (+Z is out of the rock): a front of two orders like a tomb in a canyon wall, columns and a
+## round shrine over them, all of the living rock; the founders' brass grille across its door and a
+## bell hung under its pediment. Inside, a pillared hall to a fallen god's head on an altar, lit by
+## braziers. Above the hall the rock is whole again (the terrace on top is the Ringers' Walk).
+static func temple_face(b: MapBuilder, width: float, deep: float) -> void:
+	var t := b.terrain
+	var l := b.mesh()
+	var glow := LowPoly.new()
+	glow.base = b.xf
+	var rng := b.seeded()
+	var hw := width * 0.5
+	var stone := ROCK.lerp(ASHLAR, 0.55)
+	var stone_dark := stone.darkened(0.2)
+	var hall_half := width * 0.32 - 0.3
+	var hall_high := 9.0
+	# The rock over the hall: as high as the land behind it.
+	var behind := b.xf * Vector3(0, 0, -deep - 8.0)
+	var top := t.ground_height(behind.x, behind.z)
+	# --- The front, lower order: steps, six columns, the door.
+	for k in 3:
+		l.box(Vector3(0, 0.15 + k * 0.3, 1.6 - k * 0.5), Vector3(width - k * 0.6, 0.3, 1.0), stone.lightened(0.04 * k))
+	var col_h := 11.0
+	var xs := [-0.75, -0.45, -0.15, 0.15, 0.45, 0.75]
+	for f: float in xs:
+		var cx := f * width
+		l.box(Vector3(cx, 1.15, 0.3), Vector3(1.6, 0.5, 1.6), stone_dark)
+		l.prism(Vector3(cx, 1.4, 0.3), Vector3(cx, col_h, 0.3), 0.62, 0.55, 12, stone)
+		for k in 6:
+			var a := TAU * k / 6.0
+			l.prism(Vector3(cx + cos(a) * 0.6, 1.5, 0.3 + sin(a) * 0.6), Vector3(cx + cos(a) * 0.53, col_h - 0.2, 0.3 + sin(a) * 0.53), 0.06, 0.05, 3, stone_dark)
+		l.box(Vector3(cx, col_h + 0.25, 0.3), Vector3(1.7, 0.5, 1.7), stone.lightened(0.06))
+	# The wall behind the columns, the door in it, and the entablature.
+	var door_w := 3.6
+	var door_h := 7.0
+	for sx: float in [-1.0, 1.0]:
+		var span := hw - door_w * 0.5
+		l.box(Vector3(sx * (door_w * 0.5 + span * 0.5), col_h * 0.5 + 0.5, -0.6), Vector3(span, col_h + 1.0, 1.0), stone_dark)
+		b.solid(Vector3(sx * (door_w * 0.5 + span * 0.5), col_h * 0.5 + 0.5, -0.6), Vector3(span, col_h + 1.0, 1.0))
+	l.box(Vector3(0, (door_h + col_h + 1.0) * 0.5, -0.6), Vector3(door_w, col_h + 1.0 - door_h, 1.0), stone_dark)
+	b.solid(Vector3(0, (door_h + col_h + 1.0) * 0.5, -0.6), Vector3(door_w, col_h + 1.0 - door_h, 1.0))
+	l.box(Vector3(0, door_h + 0.3, -0.05), Vector3(door_w + 0.8, 0.6, 0.3), stone.lightened(0.05))
+	# The founders' grille across the door, open: its two leaves swung back against the wall.
+	for sx: float in [-1.0, 1.0]:
+		var leaf := Vector3(sx * (door_w * 0.5 + 0.9), door_h * 0.5, 0.0)
+		for k in 5:
+			l.box(leaf + Vector3(sx * (-0.7 + k * 0.35), 0, 0), Vector3(0.06, door_h, 0.06), CampanaBuilder.BRASS_DARK)
+		for k in 4:
+			l.box(leaf + Vector3(0, -door_h * 0.5 + 0.6 + k * 2.0, 0), Vector3(1.5, 0.08, 0.08), CampanaBuilder.BRASS)
+	var ent := col_h + 0.5
+	l.box(Vector3(0, ent + 0.9, 0.3), Vector3(width + 0.6, 1.8, 2.0), stone)
+	l.box(Vector3(0, ent + 1.9, 0.4), Vector3(width + 1.2, 0.3, 2.2), stone.lightened(0.08))
+	# The frieze: the five gods' signs in relief.
+	for k in 5:
+		var fx := (-0.4 + k * 0.2) * width
+		l.box(Vector3(fx, ent + 0.9, 1.33), Vector3(1.4, 1.1, 0.1), stone.lightened(0.12))
+		l.box(Vector3(fx, ent + 0.9, 1.4), Vector3(0.5 + 0.15 * k, 0.5, 0.08), stone_dark, Vector3(0, 0, 45.0 * k))
+	# --- The upper order: a round shrine between two half-pediments, columns either side.
+	var up := ent + 2.1
+	var up_h := 9.0
+	l.box(Vector3(0, up + up_h * 0.5, -0.4), Vector3(width - 2.0, up_h, 1.0), stone_dark)
+	for sx: float in [-1.0, 1.0]:
+		for f: float in [0.28, 0.42]:
+			var cx := sx * f * width
+			l.prism(Vector3(cx, up, 0.1), Vector3(cx, up + up_h - 1.0, 0.1), 0.45, 0.4, 10, stone)
+			l.box(Vector3(cx, up + up_h - 0.8, 0.1), Vector3(1.2, 0.4, 1.2), stone.lightened(0.06))
+		var half_ped := Vector3(sx * 0.35 * width, up + up_h - 0.5, 0.5)
+		l.gable(half_ped + Vector3(-sx * 2.6, 0, 0), half_ped + Vector3(sx * 2.6, 0, 0), half_ped + Vector3(-sx * 2.6, 2.6, 0), stone.lightened(0.04))
+	var tholos := Vector3(0, up, 0.6)
+	l.prism(tholos, tholos + Vector3(0, 0.6, 0), 3.0, 3.0, 14, stone.lightened(0.05))
+	for k in 8:
+		var a := PI + PI * (k + 0.5) / 8.0
+		l.prism(tholos + Vector3(cos(a) * 2.6, 0.6, -sin(a) * 2.6), tholos + Vector3(cos(a) * 2.6, up_h - 1.4, -sin(a) * 2.6), 0.3, 0.27, 8, stone)
+	l.prism(tholos + Vector3(0, up_h - 1.4, 0), tholos + Vector3(0, up_h - 0.6, 0), 3.1, 3.1, 14, stone.lightened(0.06))
+	l.prism(tholos + Vector3(0, up_h - 0.6, 0), tholos + Vector3(0, up_h + 1.6, 0), 3.0, 0.4, 14, stone)
+	# In the shrine, an old god's figure, worn away; over it the founders hung their bell.
+	l.prism(tholos + Vector3(0, 0.6, -0.6), tholos + Vector3(0, up_h - 2.6, -0.6), 0.8, 0.6, 8, stone.lightened(0.1))
+	l.ovoid(tholos + Vector3(0, up_h - 2.2, -0.6), Vector3(0.6, 0.75, 0.6), stone.lightened(0.1), stone, 3, 8)
+	CampanaBuilder.bell(l, Vector3(0, ent - 0.2, 1.0), 1.6, CampanaBuilder.BRONZE.lerp(CampanaBuilder.VERDIGRIS, 0.35))
+	l.box(Vector3(0, ent + 0.0, 0.9), Vector3(0.3, 0.3, 1.2), CampanaBuilder.IRON)
+	# The living rock round and over the front, up to the terrace: blocks and ledges, never a flat panel.
+	var face_top := up + up_h + 1.8
+	var rock := face_top
+	while rock < top - 0.4:
+		var tall := minf(2.4, top - rock)
+		for k in 6:
+			var rx := -hw - 1.0 + (k + rng.randf_range(0.2, 0.8)) * (width + 2.0) / 6.0
+			l.box(Vector3(rx, rock + tall * 0.5, -0.9 + rng.randf_range(-0.3, 0.2)), Vector3((width + 2.0) / 6.0 + 0.8, tall, 2.4), ROCK.darkened(rng.randf_range(0.0, 0.12)), Vector3(0, rng.randf_range(-4, 4), rng.randf_range(-3, 3)))
+		rock += tall
+	# The rock that stays whole over the hall: solid up to the terrace, its top paved like the terrace.
+	var plug_z := -(deep + 2.6) * 0.5 - 0.4
+	var plug_len := deep + 2.6
+	var plug_w := hall_half * 2.0 + 3.2
+	var plug_mid_y := (hall_high + top) * 0.5
+	b.solid(Vector3(0, plug_mid_y, plug_z), Vector3(plug_w, top - hall_high, plug_len))
+	l.box(Vector3(0, top - 0.06, plug_z), Vector3(plug_w + 0.2, 0.14, plug_len + 0.2), ASHLAR_DARK)
+	b.collider(Vector3(0, top - 0.1, plug_z), Vector3(plug_w + 0.2, 0.2, plug_len + 0.2))
+	# --- The hall: walls, roof, two rows of columns, braziers, the altar and the god's head.
+	var hall_len := deep - 1.2
+	var hall_mid := -1.2 - hall_len * 0.5
+	for sx: float in [-1.0, 1.0]:
+		l.box(Vector3(sx * (hall_half + 0.4), hall_high * 0.5, hall_mid), Vector3(0.8, hall_high, hall_len), ROCK.darkened(0.15))
+		b.solid(Vector3(sx * (hall_half + 0.4), hall_high * 0.5, hall_mid), Vector3(0.8, hall_high, hall_len))
+		for k in 3:
+			var cz := -2.8 - k * (hall_len - 2.0) / 3.0
+			l.prism(Vector3(sx * hall_half * 0.5, 0, cz), Vector3(sx * hall_half * 0.5, hall_high, cz), 0.45, 0.4, 10, stone)
+			b.solid(Vector3(sx * hall_half * 0.5, hall_high * 0.5, cz), Vector3(0.8, hall_high, 0.8))
+		var fire := Vector3(sx * (hall_half - 1.0), 0, -deep + 2.2)
+		l.prism(fire, fire + Vector3(0, 1.0, 0), 0.3, 0.45, 8, CampanaBuilder.BRONZE)
+		glow.ovoid(fire + Vector3(0, 1.25, 0), Vector3(0.35, 0.45, 0.35), CampanaBuilder.HOT, CampanaBuilder.HOT, 3, 6)
+		if not b.is_preview:
+			b.w.add_glow(b.xf * (fire + Vector3(0, 1.6, 0)), Color(1.0, 0.6, 0.3), 2.2, 120.0)
+	l.box(Vector3(0, -deep + 0.2, 0) + Vector3(0, hall_high * 0.5, 0), Vector3(hall_half * 2.0 + 1.6, hall_high, 0.8), ROCK.darkened(0.2))
+	b.solid(Vector3(0, hall_high * 0.5, -deep + 0.2), Vector3(hall_half * 2.0 + 1.6, hall_high, 0.8))
+	l.box(Vector3(0, hall_high + 0.3, hall_mid), Vector3(hall_half * 2.0 + 1.6, 0.6, hall_len + 0.6), ROCK.darkened(0.3))
+	l.box(Vector3(0, 0.02, hall_mid), Vector3(hall_half * 2.0, 0.06, hall_len), stone.darkened(0.25))
+	l.box(Vector3(0, 0.6, -deep + 1.6), Vector3(3.2, 1.2, 1.6), stone)
+	b.solid(Vector3(0, 0.6, -deep + 1.6), Vector3(3.2, 1.2, 1.6))
+	b.add(l)
+	b.shine(glow)
+	var keep := b.xf
+	b.stand_at(keep * Transform3D(Basis(Vector3.UP, PI * 0.08), Vector3(0, 1.2, -deep + 1.6)))
+	FontaBuilder.god_head(b, 2.6, 3)
+	b.stand_at(keep)
+	if not b.is_preview:
+		b.w.add_glow(b.xf * Vector3(0, ent - 2.0, 2.4), Color(1.0, 0.72, 0.42), 3.0, 120.0)
+
+
+# --- The Bell Bridge -----------------------------------------------------------------------------------
+
+## The bridge from the Lower Ring to the Hermitage Crag: an oak deck on iron hangers from two great
+## chains, a stone gate at each end with a bell in its arch, bells hung under the deck all along, and
+## railings either side (Terrain.bridge gives its ends and its deck's height).
+static func bell_bridge(b: MapBuilder) -> void:
+	var t := b.terrain
+	var data := {}
+	var near := INF
+	for d: Dictionary in t.bridges():
+		var mid: Vector2 = (Vector2(d["a"]) + Vector2(d["b"])) * 0.5
+		var dist := mid.distance_to(Vector2(b.xf.origin.x, b.xf.origin.z))
+		if dist < near:
+			near = dist
+			data = d
+	if data.is_empty():
+		return
+	var from: Vector2 = data["a"]
+	var to: Vector2 = data["b"]
+	var along := (to - from).normalized()
+	var yaw := atan2(along.x, along.y)
+	var length := from.distance_to(to)
+	var half := BRIDGE_HALF
+	var side := Vector3(along.y, 0, -along.x)
+	var l := LowPoly.new()
+	var glow := LowPoly.new()
+	const STEP := 0.6
+	var parts := maxi(2, int(length / STEP))
+	var last := Vector3.ZERO
+	var deck_at := func(s: float) -> Vector3:
+		var p := from.lerp(to, s)
+		return Vector3(p.x, t.deck_y(data, s), p.y)
+	for n in parts + 1:
+		var s := float(n) / parts
+		var at: Vector3 = deck_at.call(s)
+		if n > 0:
+			var mid := (last + at) * 0.5
+			var run := at - last
+			var basis := Basis.looking_at(run.normalized(), Vector3.UP)
+			b.w.add_ledge(Transform3D(basis, mid + Vector3.DOWN * 0.2), Vector3(half * 2.0, 0.4, run.length() + 0.05))
+			for g: float in [-1.0, 1.0]:
+				b.w.add_collider_xf(Transform3D(basis, mid + side * g * (half + 0.05) + Vector3.UP * 0.6), Vector3(0.1, 1.2, run.length() + 0.05))
+			l.turned_box(mid + Vector3.DOWN * 0.05, Vector3(half * 2.0, 0.1, run.length() * 0.85), CampanaBuilder.OAK.lightened(0.06 * ((n % 3) - 1)), basis)
+			for g: float in [-1.0, 1.0]:
+				l.prism(last + side * g * half + Vector3.DOWN * 0.2, at + side * g * half + Vector3.DOWN * 0.2, 0.09, 0.09, 4, CampanaBuilder.IRON)
+				l.prism(last + side * g * half + Vector3.UP * 1.1, at + side * g * half + Vector3.UP * 1.1, 0.04, 0.04, 4, CampanaBuilder.BRASS_DARK)
+		last = at
+	# The gates at the ends, and the chains slung between them.
+	var tops: Array[Vector3] = []
+	for s: float in [0.0, 1.0]:
+		var e: Vector3 = deck_at.call(s)
+		var outward := Vector3(along.x, 0, along.y) * (-1.0 if s == 0.0 else 1.0)
+		var gate := e + outward * 0.8
+		for g: float in [-1.0, 1.0]:
+			var pier := gate + side * g * (half + 0.8)
+			l.box(pier + Vector3(0, 3.5, 0), Vector3(1.3, 8.0, 1.3), ASHLAR, Vector3(0, rad_to_deg(yaw), 0))
+			l.box(pier + Vector3(0, 7.7, 0), Vector3(1.6, 0.4, 1.6), COPING, Vector3(0, rad_to_deg(yaw), 0))
+			b.w.add_solid_xf(Transform3D(Basis(Vector3.UP, yaw), pier + Vector3(0, 3.5, 0)), Vector3(1.3, 8.0, 1.3))
+			glow.box(pier + Vector3(0, 8.2, 0), Vector3(0.35, 0.45, 0.35), CampanaBuilder.LAMP)
+		for k in 7:
+			var a := PI * (k + 0.5) / 7.0
+			l.turned_box(gate + side * cos(a) * (half + 0.8) + Vector3(0, 5.6 + sin(a) * 1.2, 0), Vector3(1.0, 0.6, 1.2), ASHLAR_WARM, Basis(Vector3.UP, yaw) * Basis(Vector3(0, 0, 1), a - PI * 0.5))
+		CampanaBuilder.bell(l, gate + Vector3(0, 6.4, 0), 0.9, CampanaBuilder.BRONZE)
+		for g: float in [-1.0, 1.0]:
+			tops.append(gate + side * g * (half + 0.8) + Vector3(0, 7.4, 0))
+	for g in 2:
+		var a := tops[g]
+		var e := tops[2 + g]
+		var prev := a
+		for k in range(1, 25):
+			var f := k / 24.0
+			var deck: Vector3 = deck_at.call(f)
+			var chain := a.lerp(e, f)
+			chain.y = lerpf(a.y, e.y, f) - sin(f * PI) * (lerpf(a.y, e.y, f) - deck.y - 1.4)
+			l.prism(prev, chain, 0.12, 0.12, 5, CampanaBuilder.IRON)
+			var gs := -1.0 if g == 0 else 1.0
+			if k < 24:
+				l.prism(chain, deck + side * gs * half + Vector3(0, -0.1, 0), 0.03, 0.03, 3, CampanaBuilder.IRON_LIGHT)
+			if k % 4 == 2:
+				CampanaBuilder.bell(l, deck + side * gs * (half + 0.1) + Vector3(0, -0.3, 0), 0.45, CampanaBuilder.BRASS.darkened(0.1))
+			prev = chain
+	# Flat steps at each end, onto the land.
+	for s: float in [0.0, 1.0]:
+		var p := from.lerp(to, s)
+		var out := along * (-1.0 if s == 0.0 else 1.0)
+		var flat := Vector3(p.x + out.x * 1.0, t.deck_y(data, s) - 0.2, p.y + out.y * 1.0)
+		b.w.add_ledge(Transform3D(Basis(Vector3.UP, yaw), flat), Vector3(half * 2.0, 0.4, 2.4))
+	b.add(l)
+	var keep := b.xf
+	b.stand_at(Transform3D.IDENTITY)
+	b.shine(glow)
+	b.stand_at(keep)
+	if not b.is_preview:
+		for s: float in [0.0, 1.0]:
+			b.w.add_glow(deck_at.call(s) + Vector3(0, 8.0, 0), Color(1.0, 0.75, 0.4), 1.4, 60.0)
+
+
+# --- The gods' bells -------------------------------------------------------------------------------
+
+## The five bells of Campanara's towers, each cast against one god of the archipelago: its bronze, the
+## colour of its spire, and the sign on its finial and its crown.
+const GOD_BELLS := {
+	"founders": {"bronze": Color(0.82, 0.62, 0.27), "spire": Color(0.36, 0.56, 0.48), "sign": "gear"},
+	"thaleon": {"bronze": Color(0.34, 0.52, 0.48), "spire": Color(0.24, 0.42, 0.46), "sign": "trident"},
+	"venadora": {"bronze": Color(0.42, 0.32, 0.2), "spire": Color(0.22, 0.27, 0.22), "sign": "antlers"},
+	"pelagros": {"bronze": Color(0.9, 0.7, 0.3), "spire": Color(0.78, 0.58, 0.24), "sign": "horn"},
+	"alquimelea": {"bronze": Color(0.46, 0.32, 0.5), "spire": Color(0.36, 0.26, 0.44), "sign": "flask"},
+}
+
+
+static func god_of(god: String) -> Dictionary:
+	return GOD_BELLS.get(god, GOD_BELLS["founders"])
+
+
+## A god's bell to swing at run time, its pivot (the yoke) at the origin: the bell in the god's bronze,
+## a band round its waist, and the god's sign standing on its crown.
+static func god_bell_mesh(god: String, size: float) -> Mesh:
+	var d := god_of(god)
+	var bronze: Color = d["bronze"]
+	var l := LowPoly.new()
+	l.box(Vector3(0, 0.06, 0), Vector3(size * 1.5, size * 0.14, size * 0.22), CampanaBuilder.OAK_DARK)
+	CampanaBuilder.bell(l, Vector3(0, -0.02, 0), size, bronze)
+	l.prism(Vector3(0, -size * 0.58, 0), Vector3(0, -size * 0.66, 0), size * 0.62 * 0.66, size * 0.62 * 0.7, 12, bronze.lightened(0.25))
+	god_sign(l, str(d["sign"]), Vector3(0, -size * 0.66, size * 0.43), size * 0.3, bronze.lightened(0.3))
+	return l.commit()
+
+
+## A god's sign, `s` tall, standing at `at` and facing +Z: the founders' gear, Thaleon's trident,
+## Venadora's antlers, Pelagros's horn of plenty, Al'quimelea's flask.
+static func god_sign(l: LowPoly, kind: String, at: Vector3, s: float, col: Color) -> void:
+	match kind:
+		"trident":
+			l.prism(at - Vector3(0, s * 0.6, 0), at + Vector3(0, s * 0.5, 0), s * 0.05, s * 0.05, 4, col)
+			l.box(at + Vector3(0, s * 0.3, 0), Vector3(s * 0.6, s * 0.06, s * 0.06), col)
+			for x: float in [-0.3, 0.0, 0.3]:
+				l.prism(at + Vector3(x * s, s * 0.3, 0), at + Vector3(x * s, s * 0.7, 0), s * 0.04, s * 0.01, 4, col)
+		"antlers":
+			for sx: float in [-1.0, 1.0]:
+				var base := at + Vector3(sx * s * 0.1, 0, 0)
+				var tip := base + Vector3(sx * s * 0.35, s * 0.6, 0)
+				l.prism(base, tip, s * 0.05, s * 0.02, 4, col)
+				for k in 2:
+					var f := 0.4 + k * 0.3
+					var p := base.lerp(tip, f)
+					l.prism(p, p + Vector3(sx * s * 0.05, s * 0.25, s * 0.05), s * 0.03, s * 0.01, 3, col)
+		"horn":
+			var last := at + Vector3(-s * 0.3, -s * 0.2, 0)
+			for k in range(1, 6):
+				var f := k / 5.0
+				var p := at + Vector3(-s * 0.3 + f * s * 0.55, -s * 0.2 + sin(f * PI * 0.8) * s * 0.45, 0)
+				l.prism(last, p, s * (0.03 + 0.04 * (f - 0.2)), s * (0.03 + 0.04 * f), 6, col)
+				last = p
+			for k in 3:
+				l.ovoid(last + Vector3((k - 1) * s * 0.07, s * 0.05, 0), Vector3.ONE * s * 0.06, col.lightened(0.2), col, 2, 5)
+		"flask":
+			l.ovoid(at, Vector3(s * 0.22, s * 0.22, s * 0.22), col, col.darkened(0.2), 3, 8)
+			l.prism(at + Vector3(0, s * 0.18, 0), at + Vector3(0, s * 0.5, 0), s * 0.07, s * 0.06, 6, col)
+		_:
+			CampanaBuilder.gear(l, at, s * 0.45, col, 8)
+
+
+## The finial on a god's tower: the god's sign, large, on a rod over the spire.
+static func finial(l: LowPoly, god: String, top: Vector3) -> void:
+	var d := god_of(god)
+	l.prism(top, top + Vector3(0, 1.0, 0), 0.07, 0.05, 4, CampanaBuilder.BRASS_DARK)
+	god_sign(l, str(d["sign"]), top + Vector3(0, 1.6, 0), 1.6, CampanaBuilder.BRASS)
+
+
+## A lift's cage, its floor at the origin: an oak floor on an iron frame, brass bars on its sides, its
+## two ends open (gates of bars that close while it moves are its collision only), a copper roof with
+## the lamp under it, and the cable's shackle.
+static func lift_cage_mesh() -> Mesh:
+	var l := LowPoly.new()
+	var glow := LowPoly.new()
+	var half := LIFT_HALF
+	var high := 2.6
+	l.box(Vector3(0, -0.15, 0), Vector3(half * 2.0, 0.3, half * 2.0), CampanaBuilder.IRON)
+	l.box(Vector3(0, 0.02, 0), Vector3(half * 2.0 - 0.2, 0.06, half * 2.0 - 0.2), CampanaBuilder.OAK)
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			l.box(Vector3(cx * (half - 0.05), high * 0.5, cz * (half - 0.05)), Vector3(0.1, high, 0.1), CampanaBuilder.BRASS_DARK)
+		for k in 7:
+			l.box(Vector3(cx * (half - 0.05), 0.6, -half + 0.3 + k * (half * 2.0 - 0.6) / 6.0), Vector3(0.04, 1.2, 0.04), CampanaBuilder.BRASS)
+		l.box(Vector3(cx * (half - 0.05), 1.2, 0), Vector3(0.08, 0.08, half * 2.0), CampanaBuilder.BRASS)
+		l.box(Vector3(cx * (half - 0.05), high, 0), Vector3(0.1, 0.1, half * 2.0), CampanaBuilder.BRASS_DARK)
+	for cz: float in [-1.0, 1.0]:
+		l.box(Vector3(0, high, cz * (half - 0.05)), Vector3(half * 2.0, 0.1, 0.1), CampanaBuilder.BRASS_DARK)
+	_quad(l, Vector3(-half - 0.1, high + 0.05, half + 0.1), Vector3(half + 0.1, high + 0.05, half + 0.1), Vector3(0.0, high + 0.7, 0.0), Vector3(0.0, high + 0.7, 0.0), CampanaBuilder.VERDIGRIS)
+	for k in 4:
+		var a := TAU * k / 4.0 + PI * 0.25
+		var b := TAU * (k + 1) / 4.0 + PI * 0.25
+		l.gable(Vector3(cos(a), 0, sin(a)) * (half + 0.15) * 1.414 + Vector3(0, high + 0.05, 0), Vector3(cos(b), 0, sin(b)) * (half + 0.15) * 1.414 + Vector3(0, high + 0.05, 0), Vector3(0, high + 0.8, 0), CampanaBuilder.VERDIGRIS.darkened(0.06 * (k % 2)))
+	l.prism(Vector3(0, high + 0.8, 0), Vector3(0, high + 1.2, 0), 0.12, 0.12, 6, CampanaBuilder.IRON)
+	glow.box(Vector3(0, high - 0.25, 0), Vector3(0.3, 0.3, 0.3), CampanaBuilder.LAMP)
+	var m := l.commit()
+	var g := glow.commit()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g.surface_get_arrays(0))
+	m.surface_set_material(1, MesenllaBuilder.glow_material())
+	return m

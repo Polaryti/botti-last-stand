@@ -1,59 +1,70 @@
 #!/usr/bin/env python3
-"""Writes maps/campanara.tscn: Campanara, the island of the bell-founders (docs/CAMPANARA.md, DEC-030).
+"""Writes maps/campanara.tscn: Campanara, the Bell-Mountain of the founders (docs/CAMPANARA.md, DEC-030).
 
     python3 tools/make_campanara_map.py          (from the project root)
 
-The map is laid out here in code, so it can be read and changed in one place, then opened and moved
-about in the Godot editor like any other map. North is -Z, west -X. The island is about 330 m across,
-ringed by open sea; the land climbs from both coasts to the Carillon's hill in the middle. The battle's
-front runs west to east, from the Brass Armada's camp to the tribes' beaches.
+The map is laid out here in code, then opened and moved about in the Godot editor like any other map.
+North is -Z, west -X. Angles round the mountain are measured from east (+X) towards south (+Z).
 
-  Founders' Cove (south-west): where the merchant ship from Selvaria runs aground at the start.
-  The Mooring Fields (west): the Armada's camp, its mooring masts, tents, barricades and guns, and the
-    stage where the ferry Vespers comes alongside.
-  The Old Town (centre-west): whitewashed houses round a square with a fountain of bells, and the Old
-    Campanile (tower 0).
-  The Carillon (centre, on the hill): the cathedral and its clock tower, the landmark, facing west.
-  The Foundry (north): the casting hall, chimneys, furnaces, the pit with the half-cast bell, and the
-    Foundry Belfry (tower 1).
-  The Bell Ridge (north-east): windmills hung with bells, and the Ridge Belfry (tower 2).
-  The Harbour of the Tribes (east): the tribes' ships burning on the beaches, their war camps, and
-    the Harbour Belfry (tower 3).
-  The Terraces (south): vines and olives on terraces, down to the Hermitage on the cliffs (tower 4).
+The island is one mountain city. A plain rings it by the sea; out of it the mountain rises in four
+walled tiers, each a mesa (MapCampana "tier") whose cliffs are faced with the founders' ramparts:
+
+  The plain: Founders' Cove (south-west), where the merchant ship from Selvaria runs aground; the
+    Mooring Fields (west), the Brass Armada's camp and the Boarding Stage; the Harbour of the Tribes
+    (east), the tribes' ships burning on the beaches; the Terraces (south) and the Hermitage Crag
+    beyond them, reached by the Bell Bridge.
+  The Lower Ring (15 m): the Old Town, its houses against the walls, the Fountain of Bells and the
+    Founders' Campanile. In front of the Great Face, sunk below it, the Temple Court.
+  The Founders' Quarter (29 m): guild houses, and on its north side the Foundry.
+  The Ringers' Walk (43 m): the terrace round the summit, over the Great Face.
+  The Crown (56 m): the Carillon, its door to the east, the tribes' side.
+
+The Great Face is the Ringers' Walk's south cliff, 34 m from the Temple Court to the top: the old gods
+stand carved in it, chained and gagged in brass by the founders, and the Temple Beneath is cut into
+its foot. Each of the five bell towers holds a bell cast against one god (CampanaCity.GOD_BELLS).
+
+The Processional Way climbs the mountain in a spiral of ramps (east, north, west, south, then the
+Crown): the Godsbreaker Ram's road. Other ramps come up from the plain on every side, and steam
+bell-lifts climb the walls (MapCampana "bell_lift"). Every road is checked here for its grade and for
+running into another road; every house for standing on its tier and off the roads.
 """
 import math
+import random
+import sys
 
 OUT = "maps/campanara.tscn"
 
 SCRIPTS = [
     ("map_root", "root"), ("map_level", "level"), ("map_hill", "hill"), ("map_road", "road"),
     ("map_fonta", "fonta"), ("map_campana", "campana"), ("map_vael", "vael"), ("map_spot", "spot"),
-    ("map_house", "house"), ("map_thing", "thing"), ("map_field", "field"),
+    ("map_thing", "thing"),
 ]
 
 ISLE_R = 165.0
-ISLE_WOBBLE = 0.035
-# The shore, every 15 degrees round from the east towards the south (+Z): the Harbour's long beach in
-# the east, the Terraces' cliffs in the south, Founders' Cove in the south-west, the Mooring Fields in
-# the west, the Foundry's northern shore, and the Bell Ridge's in the north-east.
-SHORE = [172, 168, 160, 152, 146, 142, 140, 146, 150, 156, 164, 168,
-         172, 168, 162, 158, 152, 148, 146, 148, 152, 158, 164, 170]
+ISLE_WOBBLE = 0.03
+# The shore every 15 degrees from east towards south: the Harbour's long beaches in the east, the
+# Terraces in the south, Founders' Cove's bay in the south-west, the Mooring Fields in the west, the
+# sea cliffs under the Foundry in the north.
+SHORE = [166, 164, 160, 156, 152, 150, 150, 152, 150, 138, 150, 160,
+         168, 170, 166, 160, 152, 146, 142, 142, 146, 152, 158, 164]
 
-# Heights, from the hills below (the sea is at -0.2).
-CARILLON_Y = 13.0
-TOWN_Y = 9.3
-FOUNDRY_Y = 6.5
-FIELDS_Y = 3.0
-
-WHITE = "Color(0.86, 0.84, 0.78, 1)"
-WHITE_B = "Color(0.82, 0.79, 0.72, 1)"
-OCHRE = "Color(0.84, 0.72, 0.52, 1)"
-TERRA = "Color(0.66, 0.33, 0.2, 1)"
-TERRA_B = "Color(0.58, 0.28, 0.17, 1)"
+# The tiers: (name, centre x, centre z, radius, stretch along X, top, wall's fall from rim to foot).
+TIERS = {
+    "LowerRing": (2.0, -4.0, 84.0, 1.22, 16.0, 3.0),
+    "FoundersQuarter": (8.0, -26.0, 48.0, 1.35, 33.0, 2.6),
+    "RingersWalk": (8.0, -6.0, 36.0, 1.3, 50.0, 2.6),
+    "Crown": (12.0, -14.0, 16.0, 1.75, 64.0, 2.4),
+}
+T1, T2, T3, CROWN = (TIERS[k] for k in ("LowerRing", "FoundersQuarter", "RingersWalk", "Crown"))
+COURT_Y = 9.0
+CRAG = (30.0, 128.0, 12.0, 1.2, 26.0, 3.0)
+PLAIN_Y = 4.0 # about where the plain meets the Lower Ring's wall
 
 nodes = []
 curves = []
 names = {}
+roads_made = [] # (name, [(x, y, z)], width)
+keep_out = [] # (x, z, radius, what): places no house may stand
 
 
 def uniq(base):
@@ -70,6 +81,11 @@ def xf(x, y, z, yaw_deg=0.0):
     a = math.radians(yaw_deg)
     c, s = math.cos(a), math.sin(a)
     return "Transform3D(%s, 0, %s, 0, 1, 0, %s, 0, %s, %s, %s, %s)" % (num(c), num(-s), num(s), num(c), num(x), num(y), num(z))
+
+
+def facing(dx, dz):
+    """The yaw that turns a piece's +Z towards (dx, dz) on the map."""
+    return math.degrees(math.atan2(-dx, dz))
 
 
 def node(name, parent, script, at=None, **props):
@@ -96,20 +112,18 @@ def group(name, parent="."):
     return name if parent == "." else parent + "/" + name
 
 
-def road(name, parent, points, width=3.2, cut=False, blend=None):
-    """A road through (x, z) points, or (x, y, z) with cut: carved into the land at those heights."""
+def road(name, parent, points, width=5.0, blend=2.5, draw=True):
+    """A road carved into the land through (x, y, z) points, at those heights."""
     cid = "Curve_%d" % (len(curves) + 1)
-    pts = [(p[0], p[1] if len(p) == 3 else 0, p[-1]) for p in points]
-    flat = ", ".join("0, 0, 0, 0, 0, 0, %s, %s, %s" % (num(p[0]), num(p[1]), num(p[2])) for p in pts)
+    flat = ", ".join("0, 0, 0, 0, 0, 0, %s, %s, %s" % (num(p[0]), num(p[1]), num(p[2])) for p in points)
     curves.append('[sub_resource type="Curve3D" id="%s"]\n_data = {\n"points": PackedVector3Array(%s),\n"tilts": PackedFloat32Array(%s)\n}\npoint_count = %d'
-                  % (cid, flat, ", ".join("0" for _ in pts), len(pts)))
+                  % (cid, flat, ", ".join("0" for _ in points), len(points)))
     lines = ['[node name="%s" type="Path3D" parent="%s"]' % (uniq(name), parent), 'script = ExtResource("road")',
-             'curve = SubResource("%s")' % cid, "width = %s" % num(width)]
-    if cut:
-        lines.append("cut = true")
-    if blend is not None:
-        lines.append("cut_blend = %s" % num(blend))
+             'curve = SubResource("%s")' % cid, "width = %s" % num(width), "cut = true", "cut_blend = %s" % num(blend)]
+    if not draw:
+        lines.append("draw = false")
     nodes.append("\n".join(lines))
+    roads_made.append((name, points, width))
 
 
 def spot(parent, kind, at, text=None):
@@ -135,171 +149,373 @@ def thing(name, parent, kind, at):
     return node(name, parent, "thing", at, kind=kind)
 
 
-def house(parent, at, width, depth, height, ridge="x", walls=WHITE, roof=TERRA, north="", south="", east="", west=""):
-    props = {"width": width, "depth": depth, "height": height, "ridge": ridge, "roof_rise": 1.6, "walls": walls, "roof": roof, "beams": False}
-    for k, v in (("north", north), ("south", south), ("east", east), ("west", west)):
-        if v:
-            props[k] = v
-    return node("House", parent, "house", at, **props)
+# --- Geometry of the tiers ------------------------------------------------------------------------
+
+def rim_point(tier, a_deg, out=0.0):
+    """A point `out` metres beyond a tier's rim (negative: inside it), at angle a round its centre."""
+    cx, cz, r, st, _top, _w = tier
+    a = math.radians(a_deg)
+    return (cx + (r * st + out) * math.cos(a), cz + (r + out) * math.sin(a))
+
+
+def inside(tier, x, z, margin=0.0):
+    """Whether (x, z) is on a tier's top, at least `margin` in from its rim."""
+    cx, cz, r, st, _top, _w = tier
+    ax, az = r * st - margin, r - margin
+    if ax <= 0 or az <= 0:
+        return False
+    return ((x - cx) / ax) ** 2 + ((z - cz) / az) ** 2 <= 1.0
+
+
+def height_at(x, z):
+    """The land's height as the tiers make it (not the plain's own rise, nor the court)."""
+    best = PLAIN_Y
+    for t in (T1, T2, T3, CROWN):
+        if inside(t, x, z):
+            best = max(best, t[4])
+    return best
+
+
+def spiral(lower, upper, a0, a1, out, steps=7, onto=10.0):
+    """A ramp from `lower`'s top up to `upper`'s, round `upper` `out` metres beyond its rim from angle
+    a0 to a1, then in onto it. Starts on `lower` (or the plain)."""
+    y0 = lower[4] if lower else PLAIN_Y
+    y1 = upper[4]
+    pts = []
+    for k in range(steps + 1):
+        f = k / steps
+        a = a0 + (a1 - a0) * f
+        x, z = rim_point(upper, a, out)
+        pts.append((round(x, 1), round(y0 + (y1 - y0) * f, 2), round(z, 1)))
+    x, z = rim_point(upper, a1, -onto)
+    pts.append((round(x, 1), y1, round(z, 1)))
+    return pts
 
 
 # --- The land ------------------------------------------------------------------------------------
 land = group("Land")
 fonta("Isle", land, "isle", (0, 0, 0), size=ISLE_R, wide=ISLE_WOBBLE, shore="PackedFloat32Array(%s)" % ", ".join("%.1f" % r for r in SHORE), on_ground=False)
-for (x, z, h, r) in [(4, 2, 13.0, 58.0), (-58, 6, 6.0, 36.0), (-118, 2, 3.0, 44.0), (6, -92, 6.5, 32.0),
-                     (84, -70, 15.0, 30.0), (112, -42, 9.0, 22.0), (60, -30, 8.0, 30.0), (8, 78, 9.0, 42.0),
-                     (-30, 116, 10.0, 18.0), (-40, 60, 5.0, 26.0), (56, 50, 7.0, 30.0), (100, 30, 4.0, 26.0),
-                     (-80, -60, 5.0, 28.0), (40, -110, 4.0, 22.0)]:
-    node("Rise", land, "hill", (x, 0, z), height=h, radius=r)
-# Level ground: the Old Town's square, the Carillon's close, the Armada's camp, the Foundry's yard.
-node("TownSquare", land, "level", (-52, TOWN_Y, 6), size="Vector2(26, 22)", blend=8.0)
-node("Camp", land, "level", (-118, FIELDS_Y, 0), size="Vector2(40, 70)", blend=12.0)
-node("FoundryYard", land, "level", (8, FOUNDRY_Y, -86), size="Vector2(44, 30)", blend=10.0)
+# The plain rising gently to the mountain's foot.
+node("Rise", land, "hill", (4, 0, -6), height=3.0, radius=95.0)
+for name, t in TIERS.items():
+    cx, cz, r, st, top, wall = t
+    campana(name, land, "tier", (cx, top, cz), size=r, wide=wall, stretch=st, rag=0.025, on_ground=False)
+campana("HermitageCrag", land, "tier", (CRAG[0], CRAG[4], CRAG[1]), size=CRAG[2], wide=CRAG[5], stretch=CRAG[3], rag=0.08, on_ground=False)
+# The Temple Court, sunk in the Lower Ring at the Great Face's foot.
+COURT = (8.0, 43.0, 44.0, 24.0)
+node("TempleCourt", land, "level", (COURT[0], COURT_Y, COURT[1]), size="Vector2(%d, %d)" % (COURT[2], COURT[3]), blend=1.6)
+keep_out.append((COURT[0], COURT[1], 26.0, "the Temple Court"))
+# The Mooring Fields, levelled for the Armada's camp.
+node("Camp", land, "level", (-128, 3.0, -8), size="Vector2(30, 60)", blend=10.0)
 
 # --- Roads ---------------------------------------------------------------------------------------
 roads = group("Roads")
-road("KingsRoad", roads, [(-140, 2), (-118, 2), (-92, 4), (-70, 6), (-52, 6), (-38, 5)], width=4.2)
-# The climb from the Old Town to the Carillon's door, carved at an even grade into the hill.
-road("CarillonClimb", roads, [(-40, 11.6, 5), (-30, 12.6, 4.5), (-21, 15.2, 4), (-14, 17.8, 4)], width=5.0, cut=True, blend=7.0)
-road("CarillonWay", roads, [(18, 4), (40, 2), (66, 6), (92, 12), (120, 14)], width=3.6)
-road("FoundryRoad", roads, [(-26, -6), (-18, -36), (-6, -62), (4, -76)])
-road("RidgeRoad", roads, [(36, -8), (52, -30), (70, -52), (80, -60)])
-road("SouthRoad", roads, [(-6, 22), (-2, 48), (6, 72), (-10, 98), (-30, 112)])
-road("CoveRoad", roads, [(-112, 20), (-122, 42), (-136, 60)])
-road("TownLane", roads, [(-52, 18), (-62, 34), (-74, 44)], width=2.6)
-road("TownLane", roads, [(-64, -4), (-74, -22), (-82, -40)], width=2.6)
-road("HarbourLane", roads, [(110, 14), (118, 36), (126, 58)], width=2.6)
-# The processional way from the Harbour round the cathedral to its door: the Godsbreaker Ram's road.
-road("ProcessionalWay", roads, [(112, 16), (84, 14), (56, 22), (32, 25), (8, 25), (-18, 19), (-19, 5), (-14, 4)], width=4.6)
+# The Processional Way: the Ram's road, from the Lower Ring's east up round the Founders' Quarter (north),
+# the Ringers' Walk (west) and the Crown (south and east) to the Carillon's door.
+PROC1 = spiral(T1, T2, 12, -68, 7.0, steps=8)
+PROC2 = spiral(T2, T3, -78, -178, 7.0, steps=10)
+PROC3 = spiral(T3, CROWN, -178, -330, 7.5, steps=12, onto=6.0)
+road("ProcessionalWay", roads, PROC1, width=5.2)
+road("ProcessionalWay", roads, PROC2, width=5.2)
+road("ProcessionalWay", roads, PROC3, width=5.2)
+# Up from the plain to the Lower Ring: the Kings' Stair from the Mooring Fields, the Cove Road, the
+# Harbour Gate and the tribes' siege ramp on the north-east.
+road("KingsStair", roads, spiral(None, T1, 146, 184, 6.5, steps=6), width=5.0)
+road("CoveRoad", roads, spiral(None, T1, 98, 128, 6.5, steps=5), width=4.6)
+road("HarbourGate", roads, spiral(None, T1, 62, 32, 6.5, steps=5), width=5.0)
+road("TribesRamp", roads, spiral(None, T1, -32, 6, 6.5, steps=6), width=5.0)
+# The Lower Ring to the Founders' Quarter on the west, the Old Town's way up.
+road("TownRamp", roads, spiral(T1, T2, 118, 200, 7.0, steps=8), width=4.6)
+# Down into the Temple Court from the Lower Ring, on its west.
+road("CourtStair", roads, [(COURT[0] - 44, 15.0, COURT[1] + 4), (COURT[0] - 30, 12.0, COURT[1] + 4), (COURT[0] - 16, COURT_Y, COURT[1] + 4)], width=4.4, blend=1.6)
 
-# --- Founders' Cove: the merchant ship from Selvaria, run aground ----------------------------------
+# --- Founders' Cove: the merchant ship from Selvaria runs aground here ------------------------------
 cove = group("FoundersCove")
-# (the merchant ship itself sails in at the start and lies aground here: CampanaWar, Airship.KIND_MERCHANT)
-fonta("ShoreCrates", cove, "shore_crates", (-138, 0, 62, 30))
-for (x, z) in [(-136, 56), (-132, 60), (-140, 52), (-130, 54)]:
+fonta("ShoreCrates", cove, "shore_crates", (-96, 0, 106, 40))
+for (x, z) in [(-98, 98), (-94, 102), (-102, 94), (-90, 98)]:
     spot(cove, "start", (x, 0, z))
 
 # --- The Mooring Fields: the Brass Armada's camp --------------------------------------------------
 camp = group("MooringFields")
-for (x, z, h) in [(-128, -34, 15.0), (-138, 18, 16.0), (-112, 44, 14.0)]:
+for (x, z, h) in [(-138, -44, 15.0), (-146, 12, 16.0), (-124, 34, 14.0)]:
     campana("MooringMast", camp, "mooring_mast", (x, 0, z), size=h)
-campana("BoardingStage", camp, "boarding_stage", (-104, 0, -18, 0))
-for (x, z, yaw, s) in [(-130, -8, 90, 6.0), (-124, -16, 90, 6.0), (-132, 30, 0, 7.0), (-120, 30, 0, 6.0), (-108, 32, 0, 6.0),
-                       (-142, -20, 90, 6.5), (-118, -40, 180, 6.0), (-104, 52, 0, 5.5)]:
+campana("BoardingStage", camp, "boarding_stage", (-128, 0, -22, 0))
+for (x, z, yaw, s) in [(-140, -10, 90, 6.0), (-134, -30, 90, 6.0), (-146, -26, 90, 6.5), (-128, 14, 0, 6.0), (-118, 20, 0, 6.0),
+                       (-136, 26, 0, 7.0), (-120, -46, 180, 6.0), (-112, 34, 0, 5.5)]:
     campana("Tent", camp, "tent", (x, 0, z, yaw), size=s)
-for (x, z, yaw, length) in [(-92, -24, 90, 22.0), (-92, 30, 90, 22.0), (-96, 52, 120, 12.0), (-96, -46, 60, 12.0)]:
+for (x, z, yaw, length) in [(-112, -32, 90, 16.0), (-110, 2, 90, 14.0)]:
     campana("Barricade", camp, "barricade", (x, 0, z, yaw), size=length)
-for (x, z) in [(-100, -12), (-100, 18), (-104, 40)]:
+for (x, z) in [(-118, -14), (-116, 8)]:
     campana("FieldGun", camp, "field_gun", (x, 0, z, -90))
-for (x, z) in [(-122, 4), (-110, -6), (-110, 12), (-134, 0), (-118, 22)]:
+for (x, z) in [(-132, -4), (-122, -18), (-124, 8), (-142, -38), (-130, 22)]:
     campana("GasLamp", camp, "gas_lamp", (x, 0, z))
-thing("Campfire", camp, "bonfire", (-126, 0, 6))
-vael("Cargo", camp, "cargo", (-136, 0, -4, 20))
-vael("Cargo", camp, "cargo", (-116, 0, -26, 70))
-vael("SupplyRack", camp, "supply_rack", (-128, 0, 38, 0))
-vael("Banner", camp, "banner", (-120, 0, -2, 90), size=5.0)
+thing("Campfire", camp, "bonfire", (-136, 0, 0))
+vael("Cargo", camp, "cargo", (-148, 0, -4, 20))
+vael("Cargo", camp, "cargo", (-128, 0, -38, 70))
+vael("SupplyRack", camp, "supply_rack", (-140, 0, 32, 0))
+vael("Banner", camp, "banner", (-126, 0, -6, 90), size=5.0)
 
-# --- The Old Town ----------------------------------------------------------------------------------
-town = group("OldTown")
-campana("OldCampanile", town, "bell_tower", (-52, 0, -8, 0), size=16.0, index=0, title="Old Campanile")
-campana("BellFountain", town, "bell_fountain", (-52, 0, 10))
-# The square's houses, their doors on the square; and the lanes' houses down the hill.
-for (x, z, yaw, w, d, h, walls, roof) in [
-        (-68, -2, 90, 7.5, 6.0, 5.0, WHITE, TERRA), (-68, 12, 90, 6.5, 6.0, 4.4, OCHRE, TERRA_B),
-        (-36, -2, -90, 7.0, 6.0, 4.8, WHITE_B, TERRA), (-36, 12, -90, 7.5, 6.5, 5.2, WHITE, TERRA_B),
-        (-60, 24, 180, 7.0, 5.5, 4.2, WHITE, TERRA), (-44, 24, 180, 6.5, 6.0, 4.6, OCHRE, TERRA),
-        (-78, 34, 150, 6.0, 5.0, 4.0, WHITE_B, TERRA_B), (-70, 48, 160, 6.5, 5.5, 4.2, WHITE, TERRA),
-        (-86, 50, 120, 5.5, 5.0, 3.8, OCHRE, TERRA), (-56, 40, 200, 6.0, 5.0, 4.0, WHITE, TERRA_B),
-        (-80, -16, 60, 6.5, 5.5, 4.4, WHITE, TERRA), (-86, -32, 70, 6.0, 5.0, 4.0, WHITE_B, TERRA_B),
-        (-66, -26, 20, 7.0, 6.0, 4.6, OCHRE, TERRA), (-40, -20, -20, 6.5, 5.5, 4.2, WHITE, TERRA),
-        (-28, 26, -120, 6.0, 5.0, 4.0, WHITE_B, TERRA), (-24, -14, -70, 6.0, 5.5, 4.2, WHITE, TERRA_B)]:
-    house(town, (x, 0, z, yaw), w, d, h, "x", walls, roof, south="door:0, window:-2.2, window:2.2", north="window:0", east="window:0", west="window:0")
-for (x, z) in [(-62, 0), (-42, 0), (-62, 18), (-42, 18), (-66, 30), (-74, -12), (-30, 6), (-78, 42)]:
-    campana("GasLamp", town, "gas_lamp", (x, 0, z))
-for (x, z, yaw) in [(-58, -14, 0), (-46, 20, 0), (-72, 40, 60)]:
-    vael("Laundry", town, "laundry", (x, 0, z, yaw), size=6.0)
-vael("Bunting", town, "bunting", (-52, 0, 2, 0), size=20.0)
-thing("Cart", town, "cart", (-40, 0, 16))
-thing("Stall", town, "stall_red", (-60, 0, 14))
-thing("Stall", town, "stall_blue", (-44, 0, 2))
-campana("Barricade", town, "barricade", (-30, 0, -6, 90), size=8.0)
-campana("Barricade", town, "barricade", (-34, 0, 30, 60), size=8.0)
+# --- The bell towers: one bell for each god ---------------------------------------------------------
+# (index, name, god, x, z, top, height, facing towards)
+TOWERS = [
+    (0, "Founders' Bell", "founders", -82.0, -26.0, T1[4], 17.0, (1, 0)),
+    (1, "Bell of Thaleon", "thaleon", 88.0, 18.0, T1[4], 16.0, (-1, 0)),
+    (2, "Bell of Venadora", "venadora", 46.0, -54.0, T2[4], 15.0, (0, 1)),
+    (3, "Bell of Pelagros", "pelagros", 60.0, -24.0, T2[4], 15.0, (-1, 0)),
+    (4, "Bell of Al'quimelea", "alquimelea", 34.0, 21.0, T3[4], 14.0, (-1, 0)),
+]
+belfries = group("Belfries")
+for (i, title, god, x, z, top, high, look) in TOWERS:
+    campana(title.replace("'", "").replace(" ", ""), belfries, "bell_tower", (x, top, z, facing(*look)), size=high, index=i, title=title, god=god, on_ground=False)
+    keep_out.append((x, z, 9.0, title))
 
-# --- The Carillon ----------------------------------------------------------------------------------
-cathedral = group("Carillon")
-campana("TheCarillon", cathedral, "carillon", (-4, 0, 4, 90))
-for (x, z) in [(-12, -10), (6, -14), (22, -14), (36, -12), (12, 34), (28, 34), (-4, 34)]:
-    fonta("Cypress", cathedral, "cypress", (x, 0, z), size=10.0)
-for (x, z) in [(-14, -2), (-14, 10)]:
-    campana("GasLamp", cathedral, "gas_lamp", (x, 0, z))
+# --- The Crown: the Carillon, its door to the east --------------------------------------------------
+crown = group("TheCrown")
+CARILLON = (24.0, -14.0)
+campana("TheCarillon", crown, "carillon", (CARILLON[0], CROWN[4], CARILLON[1], -90), on_ground=False)
+for (x, z) in [(32, -22), (32, -6), (-8, -24), (-8, -4)]:
+    campana("GasLamp", crown, "gas_lamp", (x, CROWN[4], z), on_ground=False)
+for (x, z) in [(-12, -14), (2, -26), (2, -2)]:
+    fonta("Cypress", crown, "cypress", (x, CROWN[4], z), size=8.0, on_ground=False)
+keep_out.append((CARILLON[0] - 15, CARILLON[1], 24.0, "the Carillon"))
 
-# --- The Foundry -----------------------------------------------------------------------------------
+# --- The Great Face: the old gods, the Temple Beneath ----------------------------------------------
+face = group("GreatFace")
+FACE_Z = 30.6 # the foot of the Ringers' Walk's south wall, at the court's middle
+campana("TempleBeneath", face, "temple_face", (COURT[0], COURT_Y, FACE_Z, 0), size=20.0, wide=10.0, on_ground=False)
+# The old gods of the archipelago (FontaBuilder.GODS), carved standing at the face's foot: two in the
+# court either side of the temple, two out on the Lower Ring, one fallen into the court.
+for (x, y, z, variant) in [(-10, COURT_Y, 33.0, 1), (26, COURT_Y, 33.0, 4), (-33, T1[4], 26.0, 2), (49, T1[4], 24.0, 0)]:
+    campana("Colossus", face, "colossus", (x, y, z, 0), size=26.0, variant=variant, on_ground=False)
+fonta("FallenGod", face, "fallen_god", (16, COURT_Y, 50, 200), size=9.0, variant=3, on_ground=False)
+for (x, z) in [(-4, 50), (0, 52), (-10, 40), (26, 46)]:
+    fonta("BrokenColumn", face, "broken_column", (x, COURT_Y, z), size=4.0 + (x % 3), on_ground=False)
+for (x, z) in [(-12, 52), (28, 52)]:
+    fonta("Column", face, "column", (x, COURT_Y, z), size=6.0, on_ground=False)
+fonta("Altar", face, "god_head", (2, COURT_Y, 44, 150), size=3.6, variant=1, on_ground=False)
+for (x, z) in [(-14, 36), (30, 36), (0, 54), (16, 54)]:
+    campana("GasLamp", face, "gas_lamp", (x, COURT_Y, z), on_ground=False)
+
+# --- The bell-lifts ------------------------------------------------------------------------------------
+lifts = group("BellLifts")
+# (x, z, towards): standing at a wall's foot, facing it.
+def lift_at(tier, a_deg, out):
+    """A lift at a tier's wall's foot, `out` metres beyond its rim at angle a, facing the wall."""
+    cx, cz, r, st, _top, _w = tier
+    x, z = rim_point(tier, a_deg, out)
+    nx, nz = math.cos(math.radians(a_deg)) / (r * st), math.sin(math.radians(a_deg)) / r
+    n = math.hypot(nx, nz)
+    return (round(x, 2), round(z, 2), (-nx / n, -nz / n))
+
+
+# The Mooring Fields' lift up to the Lower Ring (north of the Kings' Stair), the Great Face's, the
+# Foundry's up to the Ringers' Walk, and the one up to the Crown.
+LIFTS = [lift_at(T1, 202, 4.6), (37.0, 27.0, (0, -1)), (32.0, -43.0, (0, 1)), (8.0, -35.0, (0, 1))]
+for (x, z, look) in LIFTS:
+    campana("BellLift", lifts, "bell_lift", (x, 0, z, facing(*look)))
+    keep_out.append((x - look[0] * 2.0, z - look[1] * 2.0, 6.0, "a lift"))
+
+# --- The Foundry, on the Founders' Quarter's north side -----------------------------------------------
 foundry = group("Foundry")
-campana("CastingHall", foundry, "foundry_hall", (14, 0, -98, 0), size=26.0, wide=13.0)
-for (x, z, h) in [(2, -108, 20.0), (26, -108, 22.0), (38, -92, 16.0)]:
-    campana("Chimney", foundry, "chimney", (x, 0, z), size=h)
-for (x, z) in [(4, -88, ), (22, -88)]:
-    campana("Furnace", foundry, "furnace", (x, 0, z, 0))
-campana("CastingPit", foundry, "casting_pit", (12, 0, -74), size=3.0)
-campana("SteamPipes", foundry, "steam_pipes", (-4, 0, -80, 90), size=16.0)
-campana("FoundryBelfry", foundry, "bell_tower", (-18, 0, -96, 0), size=18.0, index=1, title="Foundry Belfry")
-vael("Crane", foundry, "crane", (34, 0, -76, -90), size=9.0)
-vael("Cargo", foundry, "cargo", (-10, 0, -70, 10))
-for (x, z) in [(-8, -86), (30, -84), (12, -64)]:
-    campana("GasLamp", foundry, "gas_lamp", (x, 0, z))
-
-# --- The Bell Ridge --------------------------------------------------------------------------------
-ridge = group("BellRidge")
-campana("RidgeBelfry", ridge, "bell_tower", (82, 0, -62, 45), size=15.0, index=2, title="Ridge Belfry")
-for (x, z, yaw) in [(68, -92, 160), (102, -60, 220), (112, -30, 250)]:
-    campana("WindBells", ridge, "wind_bells", (x, 0, z, yaw))
+campana("CastingHall", foundry, "foundry_hall", (-24, T2[4], -57, 0), size=22.0, wide=11.0, on_ground=False)
+for (x, z, h) in [(-38, -50, 22.0), (-8, -62, 24.0), (-14, -66, 18.0)]:
+    campana("Chimney", foundry, "chimney", (x, T2[4], z), size=h, on_ground=False)
+for (x, z) in [(-34, -47), (-14, -47)]:
+    campana("Furnace", foundry, "furnace", (x, T2[4], z, 0), on_ground=False)
+campana("CastingPit", foundry, "casting_pit", (2, T2[4], -64), size=2.6, on_ground=False)
+campana("SteamPipes", foundry, "steam_pipes", (-24, T2[4], -46, 0), size=18.0, on_ground=False)
+vael("Crane", foundry, "crane", (10, T2[4], -60, 90), size=8.0, on_ground=False)
+for (x, z) in [(-40, -56), (-4, -54)]:
+    campana("GasLamp", foundry, "gas_lamp", (x, T2[4], z), on_ground=False)
+keep_out.append((-20, -56, 22.0, "the Foundry"))
 
 # --- The Harbour of the Tribes ---------------------------------------------------------------------
 harbour = group("Harbour")
-campana("HarbourBelfry", harbour, "bell_tower", (126, 0, 6, 90), size=17.0, index=3, title="Harbour Belfry")
-for (x, z, yaw, s, tribe) in [(156, 30, 80, 26.0, "vael"), (140, 84, 40, 20.0, "fonta"), (116, -122, 150, 22.0, "thalys"),
-                              (156, -34, 100, 14.0, "selva"), (160, -14, 95, 12.0, "selva")]:
+for (x, z, yaw, s, tribe) in [(160, 26, 80, 26.0, "vael"), (140, 100, 40, 20.0, "fonta"), (72, -134, 160, 22.0, "thalys"),
+                              (150, -56, 110, 14.0, "selva"), (158, -36, 100, 12.0, "selva")]:
     campana("WarShip", harbour, "war_ship", (x, 0, z, yaw), size=s, tribe=tribe)
-for (x, z, tribe) in [(132, 34, "vael"), (106, 80, "fonta"), (96, -110, "thalys"), (128, -50, "selva")]:
+for (x, z, tribe) in [(136, 30, "vael"), (116, 86, "fonta"), (62, -112, "thalys"), (128, -60, "selva")]:
     campana("WarCamp", harbour, "war_camp", (x, 0, z), tribe=tribe)
-for (x, z) in [(146, 46), (138, 66), (150, 0)]:
+for (x, z) in [(150, 50), (146, 72), (156, 0)]:
     vael("Wreck", harbour, "wreck", (x, 0, z, x * 3 % 360), size=9.0)
 
-# --- The Terraces and the Hermitage ----------------------------------------------------------------
+# --- The Terraces and the Hermitage Crag, over the Bell Bridge ------------------------------------
 south = group("Terraces")
-fonta("VineTerraces", south, "terraces", (10, 0, 78), size=40.0, wide=2.2, on_ground=False)
-for (x, z, w, d) in [(26, 64, 18, 12), (-12, 70, 16, 12), (30, 92, 16, 10)]:
-    node("Vines", south, "field", (x, 0, z), size="Vector2(%d, %d)" % (w, d), crop="vines")
-campana("HermitageChapel", south, "chapel", (-22, 0, 124, 160))
-campana("HermitageBell", south, "bell_tower", (-36, 0, 118, 160), size=13.0, index=4, title="Hermitage")
-for (x, z) in [(-14, 112), (-40, 130), (-26, 104)]:
-    fonta("Cypress", south, "cypress", (x, 0, z), size=9.0)
+campana("BellBridge", south, "bell_bridge", (CRAG[0], T1[4], 97.0, 0), size=48.0, on_ground=False)
+campana("HermitageChapel", south, "chapel", (CRAG[0] + 3, CRAG[4], CRAG[1] + 4, 180), on_ground=False)
+for (x, z) in [(CRAG[0] - 8, CRAG[1] + 2), (CRAG[0] + 9, CRAG[1] - 3)]:
+    fonta("Cypress", south, "cypress", (x, CRAG[4], z), size=9.0, on_ground=False)
+
+# --- The Old Town: houses on every tier ------------------------------------------------------------
+town = group("OldTown")
+campana("BellFountain", town, "bell_fountain", (-80, T1[4], 6), on_ground=False)
+keep_out.append((-80, 6, 12.0, "the Fountain of Bells"))
+for (x, z) in [(-72, -2), (-88, -2), (-72, 14), (-88, 14)]:
+    campana("GasLamp", town, "gas_lamp", (x, T1[4], z), on_ground=False)
+vael("Bunting", town, "bunting", (-80, T1[4], 6, 90), size=18.0, on_ground=False)
+thing("Stall", town, "stall_red", (-90, 0, 4))
+thing("Stall", town, "stall_blue", (-70, 0, 8))
+
+
+def near_road(x, z, reach):
+    for (_n, pts, width) in roads_made:
+        for i in range(len(pts) - 1):
+            ax, _ay, az = pts[i]
+            bx, _by, bz = pts[i + 1]
+            dx, dz = bx - ax, bz - az
+            ll = dx * dx + dz * dz
+            t = 0.0 if ll < 1e-6 else max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / ll))
+            px, pz = ax + dx * t, az + dz * t
+            if math.hypot(x - px, z - pz) < reach + width * 0.5:
+                return True
+    return False
+
+
+def near_kept(x, z, reach):
+    for (kx, kz, kr, _what) in keep_out:
+        if math.hypot(x - kx, z - kz) < kr + reach:
+            return True
+    return False
+
+
+houses = []
+
+
+def house_row(tier, above, a0, a1, out, look_out, gap=(1.0, 3.0), storeys=(2, 4), seed=1):
+    """Houses round `tier`, their middles `out` metres beyond the rim of `above` (its wall at their
+    backs), or `out` metres inside `tier`'s own rim (negative) when above is None. They face out from
+    the mountain, or in towards it."""
+    rng = random.Random(seed)
+    ref = above if above else tier
+    cx, cz, r, st, _t, _w = ref
+    ax, az = r * st + out, r + out
+    a = a0
+    step = 1 if a1 > a0 else -1
+    while (a - a1) * step < 0:
+        rad = math.radians(a)
+        x, z = cx + ax * math.cos(rad), cz + az * math.sin(rad)
+        # Facing along the ellipse's normal there.
+        nx, nz = math.cos(rad) / ax, math.sin(rad) / az
+        n = math.hypot(nx, nz)
+        nx, nz = nx / n, nz / n
+        if not look_out:
+            nx, nz = -nx, -nz
+        width = rng.uniform(5.5, 7.5)
+        depth = rng.uniform(6.0, 7.0)
+        reach = max(width, depth) * 0.5 + 0.6
+        ok = inside(tier, x, z, 3.0 + depth * 0.5)
+        if above is not None:
+            ok = ok and not inside(above, x, z, -(above[5] + depth * 0.5 + 0.6))
+        ok = ok and not near_road(x, z, reach + 1.2) and not near_kept(x, z, reach)
+        ok = ok and all(math.hypot(x - hx, z - hz) > (reach + hr) * 0.92 for (hx, hz, hr) in houses)
+        if ok:
+            houses.append((x, z, reach))
+            campana("House", town, "townhouse", (round(x, 2), tier[4], round(z, 2), round(facing(nx, nz), 1)),
+                    size=round(width, 2), wide=round(depth, 2), index=rng.randint(*storeys), variant=rng.randint(0, 3), on_ground=False)
+        # On round the arc by a house and a lane.
+        circ = math.hypot(ax * math.sin(rad), az * math.cos(rad))
+        a += step * math.degrees((width + rng.uniform(*gap)) / max(circ, 1.0))
+
+
+# The Lower Ring: a row with its backs to the upper tiers' walls, and a row facing out over the plain
+# along the rampart walk.
+house_row(T1, T2, -200, 160, 7.6, True, storeys=(3, 4), seed=11)
+house_row(T1, None, -200, 160, -9.0, False, seed=12)
+# The Lower Ring's south, where the Founders' Quarter does not reach: its backs to the Ringers' Walk.
+house_row(T1, T3, 100, 165, 7.2, True, storeys=(3, 4), seed=13)
+house_row(T1, T3, 15, 80, 7.2, True, storeys=(3, 4), seed=17)
+# The Founders' Quarter: its backs to the Ringers' Walk's wall, and along its own rim.
+house_row(T2, T3, -235, 5, 7.0, True, storeys=(3, 5), seed=14)
+house_row(T2, None, -235, 5, -8.0, False, storeys=(2, 3), seed=15)
+# The Ringers' Walk: tall houses round the Crown.
+house_row(T3, CROWN, -260, 50, 6.8, True, storeys=(3, 4), seed=16)
 
 # --- The archipelago, far out at sea: the islands the party has crossed ---------------------------
 far = group("Archipelago")
-for (x, z, s) in [(-270, 120, 70.0), (260, -150, 80.0), (190, 240, 55.0), (-230, -200, 60.0), (40, -290, 90.0), (-60, 280, 75.0)]:
+HORIZON = [(270, 120, 70.0), (260, -170, 80.0), (190, 260, 55.0), (-260, -210, 60.0), (40, -300, 90.0), (-320, 40, 75.0)]
+STACKS = [(186, 60, 11.0), (-186, -80, 10.0), (100, -170, 9.0), (176, 120, 12.0)]
+for (x, z, s) in HORIZON:
     fonta("HorizonIsle", far, "horizon_isle", (x, 0, z, x % 360), size=s, on_ground=False)
-for (x, z, s) in [(176, 60, 11.0), (-176, -70, 10.0), (90, -160, 9.0), (-120, 150, 12.0)]:
+for (x, z, s) in STACKS:
     fonta("SeaStack", far, "sea_stack", (x, 0, z, x * 7 % 360), size=s, on_ground=False)
 
 # --- Supplies ------------------------------------------------------------------------------------
 loot = group("Loot")
-for (x, z) in [(-124, -6), (-112, 26), (-62, 4), (-44, 14), (-70, 40), (-80, -24), (-10, 16), (24, 0), (16, -80), (-4, -96),
-               (78, -48), (96, -74), (110, 24), (118, -10), (6, 60), (28, 84), (-24, 110), (-130, 50), (50, -20), (60, 30)]:
+LOOT = [(-130, -2), (-118, 26), (-96, 96), (-80, 20), (-86, -40), (-64, 40), (-40, 60), (-20, 66), (6, 46), (24, 52),
+        (60, 54), (84, 30), (88, -20), (70, -58), (-30, -60), (2, -56), (-46, -2), (40, -40), (-20, 14), (30, -2),
+        (2, -24), (-4, -14), (36, -26), (120, 50), (120, -40), (30, 126), (-140, 40), (60, -100)]
+for (x, z) in LOOT:
     spot(loot, "loot", (x, 0, z))
-for (x, z) in [(-100, 0), (-56, 30), (8, 30), (40, -60), (90, 0), (-20, 80), (60, 70), (-70, -50)]:
+for (x, z) in [(-110, 0), (-80, -10), (8, 44), (60, -40), (100, 0), (-40, 30), (40, 10), (-10, -50)]:
     spot(loot, "poi", (x, 0, z))
 
 # --- Names on the map screen ---------------------------------------------------------------------
 places = group("Places")
-for (x, z, text) in [(-142, 64, "Founders' Cove"), (-52, 12, "Old Town"), (6, 4, "The Carillon"), (14, -88, "The Foundry"),
-                     (130, 20, "Harbour of the Tribes"), (-104, -18, "Boarding Stage")]:
+for (x, z, text) in [(-100, 104, "Founders' Cove"), (-80, 6, "Fountain of Bells"), (CARILLON[0] - 10, CARILLON[1], "The Carillon"),
+                     (-20, -56, "The Foundry"), (136, 20, "Harbour of the Tribes"), (-128, -22, "Boarding Stage"),
+                     (COURT[0], COURT[1], "Temple Court"), (CRAG[0], CRAG[1], "Hermitage")]:
     spot(places, "place", (x, 0, z), text=text)
-for (x, z, text) in [(-120, -4, "Mooring Fields"), (90, -80, "Bell Ridge"), (8, 84, "The Terraces"), (-30, 120, "Hermitage Cliffs")]:
+for (x, z, text) in [(-136, -2, "Mooring Fields"), (-70, 40, "Lower Ring"), (40, -60, "Founders' Quarter"), (-20, 10, "Ringers' Walk"),
+                     (8, 26, "The Great Face"), (60, 112, "The Terraces")]:
     spot(places, "region", (x, 0, z), text=text)
 
 # --- Everything that grows: planted last, round all of the above ---------------------------------
-fonta("Flora", ".", "flora", (0, 0, 0), size=158.0, on_ground=False)
+fonta("Flora", ".", "flora", (0, 0, 0), size=162.0, on_ground=False)
+
+
+# --- Checks ---------------------------------------------------------------------------------------
+def check():
+    bad = []
+    for (name, pts, width) in roads_made:
+        for i in range(len(pts) - 1):
+            (ax, ay, az), (bx, by, bz) = pts[i], pts[i + 1]
+            run = math.hypot(bx - ax, bz - az)
+            grade = abs(by - ay) / max(run, 0.01)
+            if grade > 0.24:
+                bad.append("%s segment %d is too steep: %.2f" % (name, i, grade))
+    # Roads that pass close to one another at different heights would carve each other away.
+    for i, (na, pa, wa) in enumerate(roads_made):
+        for j, (nb, pb, wb) in enumerate(roads_made):
+            if j <= i or na == nb:
+                continue
+            for p in pa:
+                for k in range(len(pb) - 1):
+                    (ax, ay, az), (bx, by, bz) = pb[k], pb[k + 1]
+                    dx, dz = bx - ax, bz - az
+                    ll = dx * dx + dz * dz
+                    t = 0.0 if ll < 1e-6 else max(0.0, min(1.0, ((p[0] - ax) * dx + (p[2] - az) * dz) / ll))
+                    d = math.hypot(p[0] - (ax + dx * t), p[2] - (az + dz * t))
+                    y = ay + (by - ay) * t
+                    if d < (wa + wb) * 0.5 + 5.0 and abs(y - p[1]) > 1.5:
+                        bad.append("%s meets %s at (%.0f, %.0f): %.1f m apart, %.1f m between their heights" % (na, nb, p[0], p[2], d, abs(y - p[1])))
+    for (x, z, look) in LIFTS:
+        if near_road(x, z, 7.0):
+            bad.append("the lift at (%.0f, %.0f) stands on a road" % (x, z))
+    for (i, title, god, x, z, top, high, look) in TOWERS:
+        tier = {T1[4]: T1, T2[4]: T2, T3[4]: T3}[top]
+        if not inside(tier, x, z, 2.5):
+            bad.append("%s is not well inside its tier" % title)
+        if near_road(x, z, 8.5):
+            bad.append("%s stands on a road" % title)
+    return bad
+
+
+# The merchant ship's course (CampanaWar.MERCHANT_FROM, _TURN, _AGROUND): clear of every rock at sea.
+MERCHANT = [(-224.0, 252.0), (-132.0, 214.0), (-110.0, 112.0)]
+
+
+def merchant_clear():
+    bad = []
+    (ax, az), (bx, bz), (cx, cz) = MERCHANT
+    for k in range(41):
+        f = k / 40.0
+        x = (1 - f) ** 2 * ax + 2 * (1 - f) * f * bx + f * f * cx
+        z = (1 - f) ** 2 * az + 2 * (1 - f) * f * bz + f * f * cz
+        for (sx, sz, size) in HORIZON + STACKS:
+            if math.hypot(x - sx, z - sz) < size * 1.1 + 16.0:
+                bad.append("the merchant's course passes the rock at (%.0f, %.0f)" % (sx, sz))
+                break
+    return bad
 
 
 def write():
@@ -310,15 +526,20 @@ def write():
     for c in curves:
         out.append(c)
         out.append("")
-    out.append('[node name="Campanara" type="Node3D"]\nscript = ExtResource("root")\nplay_half = 196.0\nland_half = 204\nforest_wall = false\ngrass = 1.0\nroughness = 2.6\ncalm_radius = 36.0\nlook = "campanara"')
+    out.append('[node name="Campanara" type="Node3D"]\nscript = ExtResource("root")\nplay_half = 196.0\nland_half = 204\nforest_wall = false\ngrass = 1.0\nroughness = 1.6\ncalm_radius = 120.0\nlook = "campanara"')
     out.append("")
     for n in nodes:
         out.append(n)
         out.append("")
     with open(OUT, "w") as f:
         f.write("\n".join(out))
-    print("wrote", OUT, len(nodes), "nodes")
+    print("wrote", OUT, len(nodes), "nodes,", len(houses), "houses")
 
 
 if __name__ == "__main__":
+    problems = check() + merchant_clear()
+    for p in problems:
+        print("CHECK:", p)
     write()
+    if problems and "--strict" in sys.argv:
+        sys.exit(1)

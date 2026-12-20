@@ -134,8 +134,9 @@ func _process(delta: float) -> void:
 		var a_down := cycle > 0.93
 		var t_down := fmod(_t * 0.09 + j * 5.0, 1.0) > 0.9
 		nearest = minf(nearest, Vector2(eye.x - front, 0).length() if absf(eye.z - z) < 30.0 else INF)
-		var a_ok := ga > 0.6 and a_at.distance_to(eye) > NEAR_HIDE
-		var t_ok := gt > 0.6 and t_at.distance_to(eye) > NEAR_HIDE
+		# Only on ground that can be stood on: never up the face of a tier's wall.
+		var a_ok := ga > 0.6 and a_at.distance_to(eye) > NEAR_HIDE and world.terrain.is_walkable(ax, z)
+		var t_ok := gt > 0.6 and t_at.distance_to(eye) > NEAR_HIDE and world.terrain.is_walkable(tx, z)
 		mma.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI * 0.5) * (Basis(Vector3(0, 0, 1), 1.4) if a_down else Basis.IDENTITY), a_at) if a_ok else hide)
 		mmt.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -PI * 0.5) * (Basis(Vector3(0, 0, 1), -1.4) if t_down else Basis.IDENTITY), t_at) if t_ok else hide)
 		if i % 3 == 0:
