@@ -20,8 +20,10 @@
 - Near a ringing bell you heal and deal more damage. Each silent bell makes the tribes stronger.
 - Warbands and elite assaults march to cut ringing bells' ropes. Hold the rope to stop them.
 - Climb any bell tower's ladder to fight a Bell-Silencer at the top.
-- The Armada are steampunk, with steam rifles, piston halberds, steam hammers and wrenches. They guard the bells and march across the island instead of following you.
-- Cannonballs fly from the gunships, and Vespers' swivel guns fire. The Boarding Stage glows while Vespers waits.
+- The Armada are steampunk, with steam rifles, piston halberds, steam hammers and wrenches. A few guard each bell; the rest march to the fighting.
+- The gunships fire artillery barrages like the Gunner's Last Command, and Vespers' swivel guns fire.
+- Board the airship Vespers at the Boarding Stage, marked by an anchor on screen and on the map with when it boards.
+- Many more enemies, raiding the bells across the island, and a larger Armada fighting them.
 - Shorter messages with coloured, bold words, kept clear of the minimap.
 
 ## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)

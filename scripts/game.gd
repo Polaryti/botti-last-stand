@@ -494,8 +494,8 @@ const BASTION_POOLS := {"woods_child": 26, "bear": 6, "mist_bear": 3, "eagle": 6
 const SELVA_POOLS := {"venadora_hound": 12, "night_owl": 4, "trophy_thrall": 18, "bristle_sow": 2, "tuskling": 8, "bloodtick": 14, "white_hart": 1, "selva_beater": 15, "selva_archer": 5, "springbough": 13, "glowcap": 8, "selva_master": 1, "venadora": 1} # (Springboughs: one for each of the map's snare sites, and one spare, for one to grow back while the fallen one is still dying)
 ## Campanara: every tribe of the Archipelago at once (CampanaWar.TRIBE_KINDS), their champions, and the
 ## Bell-Silencers (DEC-030).
-const CAMPANA_POOLS := {"drowned": 12, "press_gang": 4, "barnacle_brute": 2, "brine_hound": 4, "trophy_thrall": 8, "selva_archer": 4, "selva_beater": 4,
-	"pipburst": 6, "ovenback": 4, "pepperwing": 3, "cult_worshipper": 10, "cult_guardian": 6, "cult_priest": 3, "mutant_wasp": 4, "mutant_bee": 6,
+const CAMPANA_POOLS := {"drowned": 18, "press_gang": 5, "barnacle_brute": 3, "brine_hound": 6, "trophy_thrall": 12, "selva_archer": 5, "selva_beater": 6,
+	"pipburst": 9, "ovenback": 5, "pepperwing": 4, "cult_worshipper": 16, "cult_guardian": 8, "cult_priest": 4, "mutant_wasp": 5, "mutant_bee": 8,
 	"battle_ostrich": 2, "harbourmaster": 1, "selva_master": 1, "polemarch": 1, "hierophant": 1, "bell_silencer": 3,
 	"kite_raider": 4, "godsbreaker_ram": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,

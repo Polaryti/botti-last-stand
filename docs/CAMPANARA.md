@@ -292,6 +292,32 @@ towers and lifts off the roads, the merchant's course clear of rocks).
   6:30 and 9:30, warned `ELITE_WARN` before, of gilded champions (`ELITE_HP`, `ELITE_DAMAGE`).
   Warbands are never culled as "far away" (LL-066).
 
+## Mario's fourth look (21 Dec, evening)
+
+- **The Armada stood still and often did not fight:** there were only three to five of them, each
+  posted at a bell and standing there; a guard ignored anything 25 m from its post; one mustered at
+  Pelagros rose on the tier above and walked round half the mountain. Now `ARMADA_NEAR` 8/10/12 (at
+  most `ARMADA_MOST` 14), one every `ARMADA_EVERY` 3.5 s; at most `GUARDS` 3 posted at a bell (each at
+  its own spot found once on the bell's own ground); the rest march on the tribes nearest a ringing
+  bell (`_raid_near_bells`), else on the silent tower nearest the front, else to the front; a marching
+  soldier fights whatever it meets (only guards keep a leash); sight 28 m. Mustering is on the bell's
+  tier.
+- **Boarding the airships unclear:** an anchor over the Boarding Stage on screen, always, with its
+  distance and "VESPERS BOARDS HERE in N s" or "BOARD VESPERS: N s left" (at the screen's edge while it
+  is moored or about to be); "GRAB VESPERS' LADDER" on the hanging ladder; the anchor on the map and
+  minimap ("Board Vespers") and in the legend; a landing banner, "You can board the airship Vespers".
+  Only Vespers carries riders; the gunships do not.
+- **The island empty of enemies:** Campanara's budget is `Director.CAMPANA_CROWD` (1.8) the usual and
+  starts at 16; `RAID_SHARE` of the tribes that rise are raids sent at a ringing bell, where the Armada
+  holds it (`raid_spot`, never within `TRIBE_NEAR` of a player); raids and anything fighting the
+  Armada are never culled as far away. Larger pools (`Game.CAMPANA_POOLS`).
+- **No artillery seen:** the gunships fired five small shells at knots of two or more tribes, never
+  near a player, so rarely. Now each fires a barrage like the Gunner's Last Command (`CommandField`
+  kind "gunship": the ground ringed with "ARTILLERY" counting down `BARRAGE_DELAY`, then
+  `BARRAGE_TIME` of shells flown from the ship's guns, bursts and fires) every `BROADSIDE_EVERY` 22 s at
+  the thickest knot in reach (any tribe at all), and on every bell rung; it hurts only the tribes, so it
+  may fall by the players.
+
 ## Build state (20 Dec 2026)
 
 **Built and tested** (features `_campanara`, `_campanara_mountain`, `_campanara_lift`; network `campanara`):

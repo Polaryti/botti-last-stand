@@ -2493,7 +2493,7 @@ func campana_broadside(ship: int, points: PackedVector3Array) -> void:
 
 @rpc("authority", "reliable")
 func _campana_broadside(ship: int, points: PackedVector3Array) -> void:
-	if world and is_instance_valid(world) and world.campana_war and points.size() <= CampanaWar.SHELLS:
+	if world and is_instance_valid(world) and world.campana_war and points.size() <= 8:
 		world.campana_war.show_broadside(ship, points)
 
 

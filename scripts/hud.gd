@@ -567,6 +567,7 @@ func _draw() -> void:
 	_draw_readiness(centre)
 	_draw_marks()
 	_draw_bell_marks()
+	_draw_vespers_mark()
 	_draw_item_name()
 	_draw_enemy_bars()
 	if player.hurt_dir_time > 0.0:
@@ -1240,8 +1241,47 @@ func _draw_bell_marks() -> void:
 			draw_string(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, Color.WHITE)
 
 
+## Campanara: where to board the airship Vespers (Mario: "it's still unclear whether you can board the
+## airships, or when and where"). An anchor over the Boarding Stage, always, with its distance and when
+## Vespers is there; at the screen's edge while it is moored or about to be. While its rope ladder hangs
+## down near you, a mark on the ladder instead.
+func _draw_vespers_mark() -> void:
+	var war := player.world.campana_war
+	if war == null or war.vespers == null or player.dead or player.aboard >= 0 or not war.tribes_landed():
+		return
+	var stage := player.world.campana_stage.origin
+	if stage == Vector3.ZERO:
+		return
+	var cam := player.camera
+	var font := UiTheme.bold_font()
+	var to_hud := size / Vector2(get_viewport().get_visible_rect().size)
+	var col := Color(0.62, 0.82, 1.0)
+	var loop := fposmod(war.ship_clock(), CampanaWar.FERRY_LOOP)
+	var moored := loop < CampanaWar.FERRY_MOORED
+	var mark := stage + Vector3.UP * 3.2
+	var words := "BOARD VESPERS: %d s left" % ceili(CampanaWar.FERRY_MOORED - loop) if moored else "VESPERS BOARDS HERE in %d s" % ceili(CampanaWar.FERRY_LOOP - loop)
+	var foot := war.vespers.deck_transform() * war.vespers.ladder_foot()
+	if war.vespers.ladder_down and player.global_position.distance_to(foot) < 45.0:
+		mark = foot + Vector3.UP * 0.8
+		words = "GRAB VESPERS' LADDER"
+		moored = true
+	var d := player.global_position.distance_to(mark)
+	if cam.is_position_behind(mark) or not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(cam.unproject_position(mark) * to_hud):
+		if moored or CampanaWar.FERRY_LOOP - loop < 20.0:
+			_edge_bell(mark, col, "anchor")
+		return
+	var at := cam.unproject_position(mark) * to_hud
+	var r := 14.0 + (sin(Time.get_ticks_msec() * 0.006) * 2.0 if moored else 0.0)
+	draw_circle(at, r + 2.0, Color(0.03, 0.04, 0.06, 0.8))
+	draw_circle(at, r, Color(col, 0.95 if moored else 0.7))
+	draw_texture_rect(Icons.glyph("anchor"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
+	var line := "%s · %d m" % [words, roundi(d)]
+	draw_string_outline(font, at + Vector2(-160, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 320, 16, 5, Color(0, 0, 0, 0.88))
+	draw_string(font, at + Vector2(-160, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 320, 16, col if moored else Color.WHITE)
+
+
 ## The way to a bell out of sight: an arrow at the screen's edge with the bell on it.
-func _edge_bell(to: Vector3, col: Color) -> void:
+func _edge_bell(to: Vector3, col: Color, glyph := "bell") -> void:
 	var local := player.camera.global_basis.inverse() * (to - player.camera.global_position)
 	var dir := Vector2(local.x, -local.y)
 	if local.z > 0.0:
@@ -1256,7 +1296,7 @@ func _edge_bell(to: Vector3, col: Color) -> void:
 	var at := tip - dir * 18.0
 	draw_circle(at, 14.0, Color(0.05, 0.04, 0.04, 0.75))
 	draw_circle(at, 12.0, col)
-	draw_texture_rect(Icons.glyph("bell"), Rect2(at - Vector2.ONE * 9.0, Vector2.ONE * 18.0), false, Color(0.08, 0.05, 0.04))
+	draw_texture_rect(Icons.glyph(glyph), Rect2(at - Vector2.ONE * 9.0, Vector2.ONE * 18.0), false, Color(0.08, 0.05, 0.04))
 
 
 func _sensor_arrow(centre: Vector2, to: Vector3, col: Color) -> void:

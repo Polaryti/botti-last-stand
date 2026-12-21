@@ -3381,19 +3381,25 @@ func _campanara() -> void:
 		for k in 3:
 			isle.spawn_zombie("cult_worshipper", below + Vector3(k * 0.8, 0, 0))
 		var target: Zombie = isle.zombies.back()
-		target.root(CampanaWar.BROADSIDE_WARN + 2.0, true)
+		var wait := CommanderKit.BARRAGE_DELAY + CommanderKit.BARRAGE_TIME
+		target.root(wait + 2.0, true)
 		var hp := target.hp
-		var shells := PackedVector3Array([target.position, target.position, target.position])
-		war.show_broadside(0, shells)
-		check(not war._marks.is_empty(), "a broadside's shells are marked on the ground before they land")
-		await frames(int((CampanaWar.BROADSIDE_WARN + 0.3) * Engine.physics_ticks_per_second))
+		var p_hp := isle.player.hp
+		war.show_broadside(0, PackedVector3Array([target.position]))
+		var field: CommandField = war.barrages.back() if not war.barrages.is_empty() else null
+		check(field != null and field.kind == "gunship" and field.from_ship == war.ships[0], "a gunship's barrage is the Gunner's Last Command, its shells from the ship's guns")
+		await frames(int((CommanderKit.BARRAGE_DELAY - 0.5) * Engine.physics_ticks_per_second))
+		check(field != null and is_instance_valid(field) and field._warning.visible, "the ground is ringed and counted down before the shells come")
+		await frames(int((CommanderKit.BARRAGE_TIME + 1.0) * Engine.physics_ticks_per_second))
 		hurt_ok = not target.is_alive() or target.hp < hp
+		check(isle.player.hp >= p_hp, "and it never hurts a player")
 	check(hurt_ok, "the shells land on the tribes")
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()
 	await _campanara_walk(isle)
 	await _campanara_lift(isle, war)
 	await _campanara_third_look(isle, war)
+	await _campanara_fourth_look(isle, war)
 	# Vespers: aboard at its berth, carried over the island, over the side under a canopy.
 	isle.director.elapsed = CampanaWar.FERRY_LOOP * 2.0 + 6.0
 	await frames(2)
@@ -3665,6 +3671,56 @@ func _campanara_third_look(isle: World, war: CampanaWar) -> void:
 	var marked := EffectText.spans("[danger]Elite assault![/danger] They come")
 	check(marked[0]["effect"] == "danger" and marked[0]["bold"] and EffectText.plain("[objective]Thaleon rings![/objective]") == "Thaleon rings!",
 		"a banner's marked words are drawn in their colour and bold, and read without their marks")
+	p.global_position = keep
+	await frames(2)
+
+
+## Mario's fourth look (21 Dec): the Armada stood still and did not fight; boarding the airships was
+## unclear; the island felt empty; no artillery was seen.
+func _campanara_fourth_look(isle: World, war: CampanaWar) -> void:
+	var p := isle.player
+	var keep := p.global_position
+	# A crowd: Campanara's budget is CAMPANA_CROWD the usual, and starts fuller.
+	isle.director.elapsed = 300.0
+	var budget := isle.director.target_population()
+	check(budget >= int(Game.max_live_zombies() * Director.CAMPANA_CROWD * 0.5), "the island fills with the tribes (%d at 5:00)" % budget)
+	# Raids rise at the ringing bells, away from the players, and are never culled for being far off.
+	var bell := -1
+	for i in CampanaWar.TOWERS:
+		if war.ringing[i]:
+			bell = i
+	p.global_position = Vector3(-128, isle.ground_at(Vector3(-128, 0, 60)) + 0.5, 60)
+	await frames(2)
+	var spot: Array = []
+	for tries in 8:
+		spot = war.raid_spot()
+		if spot[0] != Vector3.INF:
+			break
+	check(spot[0] != Vector3.INF and war.ringing[int(spot[1])], "a raid rises by a ringing bell")
+	if spot[0] != Vector3.INF and isle.spawn_zombie("drowned_sailor", spot[0]):
+		var raider: Zombie = isle.zombies.back()
+		raider.campana_rope = int(spot[1])
+		isle.director._clear_far_zombies()
+		check(raider.active and raider in isle.zombies, "a raid far from the players is not recycled")
+		# A marching soldier of the Armada goes for it, not for the player.
+		var a := isle.spawn_garrison("armada_halberdier", -1, war.tower(int(spot[1]))["rope_at"], Vector3.INF)
+		a.set_meta("tower", -1)
+		var home := war.armada_home(a)
+		check(home.distance_to(raider.position) < 1.0, "a marching soldier of the Armada makes for the tribes at a bell, not for you")
+		var start := a.global_position
+		await frames(Engine.physics_ticks_per_second * 2)
+		check(a.global_position.distance_to(start) > 2.0 or a._foe != null, "and goes (%.1f m in 2 s)" % a.global_position.distance_to(start))
+		raider.release()
+		isle.remove_ally(a)
+	# Guards: at most GUARDS at a bell; their spots stand on the bell's own ground.
+	for a: Ally in isle.allies:
+		if a.kind in Ally.ARMADA and int(a.get_meta("tower", -1)) >= 0:
+			var t := war.tower(int(a.get_meta("tower")))
+			var g := war.armada_home(a)
+			check(absf(isle.terrain.height(g.x, g.z) - (t["rope_at"] as Vector3).y) < 2.0, "a guard's spot is on its bell's own ground")
+			break
+	# Boarding: the stage is marked on the map and on screen, and said on landing.
+	check(isle.campana_stage.origin != Vector3.ZERO and war._stage_zone != null, "the Boarding Stage is ringed on the ground")
 	p.global_position = keep
 	await frames(2)
 

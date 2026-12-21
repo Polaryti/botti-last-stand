@@ -2249,6 +2249,10 @@ func _thalys() -> void:
 ## Selvaria's hunt on two phones: the same lit lodge, the quarry told in its own words and the other
 ## player in theirs, both ways round (LL-027), and a guest hidden in a thicket hidden on the host too.
 ## Campanara (DEC-030): the towers' bells, a broadside and a rider on Vespers' deck, the same on both phones.
+func points_seen() -> Vector3:
+	return Vector3(-80, w.ground_at(Vector3(-80, 0, 2)), 2)
+
+
 func _campanara() -> void:
 	var war := w.campana_war
 	ok(w.map_id == "campanara" and war != null and w.campana_towers.size() == CampanaWar.TOWERS, "both phones are on Campanara, with its five bell towers")
@@ -2281,7 +2285,8 @@ func _campanara() -> void:
 	await wait(0.6)
 	await sync(955)
 	if not host:
-		ok(not war._marks.is_empty() and (war._marks.back()["points"] as PackedVector3Array).size() == 2, "the guest sees the gunship's shells marked where the host's will land")
+		var field: CommandField = war.barrages.back() if not war.barrages.is_empty() else null
+		ok(field != null and field.kind == "gunship" and field.global_position.distance_to(points_seen()) < 2.0, "the guest sees the gunship's barrage ringed where the host's will fall")
 	# The guest rides Vespers: on the host's phone it stands on the same ship's deck.
 	await sync(956)
 	if not host:

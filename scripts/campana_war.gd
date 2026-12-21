@@ -13,8 +13,9 @@ extends Node
 ##   The night in acts: the Carillon's jacquemarts strike every minute, and each toll moves the battle on
 ##     (ACTS). A tribe's warband lands at its minute (WARBANDS), its champion a minute after.
 ##   The airships (Airship): the gunships Matins and Compline circle over the battle on the clock and
-##     fire broadsides at the thickest knot of the tribes near the front (marked first, BROADSIDE_WARN);
-##     a shell hurts only the tribes, and pushes a player standing under it without harm.
+##     fire barrages at the thickest knot of the tribes in reach, every BROADSIDE_EVERY, as the Gunner's
+##     Last Command (CommandField "gunship": ringed and counted down, then shells from the ship's guns
+##     and fires); they hurt only the tribes.
 ## The host (or a phone alone) decides; the other phones are told (Net.campana_state, campana_broadside,
 ## campana_peal). The clock, the ships' routes and the Carillon's hands are the same on every phone.
 
@@ -91,20 +92,15 @@ const FALL_BACK_AT := 480.0 # 8:00: the front is drawn back to the Crown, before
 const FALL_BACK_TO := 44.0
 ## The Brass Armada's soldiers near the players: how many at once by difficulty, one more for each other
 ## player, and how often one musters while there are fewer.
-const ARMADA_NEAR := [3, 4, 5]
-const ARMADA_MOST := 8
-const ARMADA_EVERY := 6.0
+const ARMADA_NEAR := [8, 10, 12]
+const ARMADA_MOST := 14
+const ARMADA_EVERY := 3.5
+const GUARDS := 3 # of the Armada posted at each ringing tower; the rest march where the war is
 const ARMADA_ORDER := ["armada_musketeer", "armada_halberdier", "armada_musketeer", "steam_grenadier", "armada_halberdier", "armada_bellringer"]
 const ARMADA_BEHIND := 5.0 # how far behind the front (west) they hold their line
 ## The gunships: how often each fires, how long its target is marked first, its shells.
-const BROADSIDE_EVERY := 18.0
-const BROADSIDE_WARN := 2.0
+const BROADSIDE_EVERY := 22.0
 const BROADSIDE_REACH := 75.0 # how far from under it a gunship looks for a target
-const SHELLS := 5
-const SHELL_SPREAD := 5.0
-const SHELL_REACH := 4.0
-const SHELL_DAMAGE := 55.0
-const SHELL_PUSH := 7.0
 const BRASS := Color(0.95, 0.66, 0.25)
 ## The Arrival (Mario: by merchant ship): every phone's player starts on the merchant ship's deck, out
 ## at sea; it sails into Founders' Cove and runs aground at ARRIVAL_GROUND. Anyone still aboard at
@@ -141,11 +137,10 @@ const MATINS_ORBIT := Vector3(-80, 92, 14)
 const COMPLINE_ORBIT := Vector3(96, 82, -6)
 const CRASH_DAMAGE := 400.0
 ## Lauds, the flagship, comes out of the west at LAUDS_AT (9:00) and holds over the Carillon; its
-## broadsides clear the cathedral's square (LAUDS_EVERY, LAUDS_SHELLS).
+## broadsides clear the cathedral's square (LAUDS_EVERY).
 const LAUDS_AT := 540.0
 const LAUDS_IN := 22.0
 const LAUDS_EVERY := 9.0
-const LAUDS_SHELLS := 7
 const CANOPY_HIGH := 4.0 # someone leaving a deck higher than this over the ground has a canopy open
 const CANOPY_FALL := 3.2 # how fast a canopy comes down
 const DECK_WALK := 4.0
@@ -171,9 +166,8 @@ var _champions := {}
 var _muster := 2.0
 var _muster_turn := 0
 var _next_broadside := PackedFloat32Array()
-var _marks: Array[Dictionary] = [] # broadsides on their way: {"points", "left", "ship"}
+var barrages: Array[CommandField] = [] # the gunships' barrages under way
 var _mark_mesh: Mesh
-var _mark_material: StandardMaterial3D
 var _bursts: Array[Dictionary] = [] # shell bursts fading: {"node", "left"}
 var _burst_material: StandardMaterial3D
 var ringing_here := -1 # the tower this phone's player is ringing, or -1
@@ -202,8 +196,6 @@ var _flash := PackedFloat32Array() # a beacon flaring, the moment its tower ring
 var _next_retake := RETAKE_FROM
 var _elite_next := 0
 var _elite_tower := -1
-var _shells: Array[Dictionary] = [] # cannonballs in flight, drawn: {"node", "from", "to", "t", "life"}
-var _shell_mesh: Mesh
 var _stage_zone: MeshInstance3D
 var blessed := false # this phone's player stands by a ringing bell
 var in_sanctuary := false
@@ -475,8 +467,6 @@ func _process(delta: float) -> void:
 	_tick_compline(elapsed, delta)
 	_tick_lauds(elapsed)
 	_tick_kites()
-	_tick_marks(delta)
-	_tick_shells(delta)
 	_tick_bursts(delta)
 	if not _running():
 		return
@@ -695,22 +685,23 @@ func _barrage(i: int) -> void:
 			best = s
 	if best < 0:
 		return
-	var points := PackedVector3Array()
+	# Its barrage on the thickest knot of the tribes round the tower (or on its foot, if none yet).
+	var target := Vector3.INF
+	var best_n := 0
 	for z: Zombie in world.zombies:
-		if points.size() >= SHELLS:
-			break
 		if not z.is_alive() or z.flies or Vector2(z.position.x - foot.x, z.position.z - foot.z).length() > RALLY_REACH:
 			continue
-		var p: Target = world.nearest_player(z.position)
-		if p and p.global_position.distance_to(z.position) < SHELL_REACH + 1.5:
-			continue
-		points.append(Vector3(z.position.x, world.ground_at(z.position), z.position.z))
-	if points.is_empty():
+		var n := 0
+		for other: Zombie in world.zombies:
+			if other.is_alive() and not other.flies and other.position.distance_to(z.position) < CommanderKit.BARRAGE_RADIUS * 0.6:
+				n += 1
+		if n > best_n:
+			best_n = n
+			target = z.position
+	if target == Vector3.INF:
 		return
 	_next_broadside[mini(best, _next_broadside.size() - 1)] = _elapsed() + BROADSIDE_EVERY
-	show_broadside(best, points)
-	if Net.is_host():
-		Net.campana_broadside(best, points)
+	_fire_barrage(best, target)
 
 
 ## How many of a warband stand at a ringing tower's rope, cutting it.
@@ -721,7 +712,7 @@ func cutters_at(i: int) -> int:
 	var rope: Vector3 = t["rope_at"]
 	var n := 0
 	for z: Zombie in world.zombies:
-		if z.campana_rope == i and z.is_alive() and Vector2(z.position.x - rope.x, z.position.z - rope.z).length() <= RING_REACH + 0.8:
+		if z.campana_rope == i and z.campana_cut and z.is_alive() and Vector2(z.position.x - rope.x, z.position.z - rope.z).length() <= RING_REACH + 0.8:
 			n += 1
 	return n
 
@@ -782,7 +773,7 @@ func _retake_choice(any: bool) -> int:
 	for i in TOWERS:
 		if not ringing[i]:
 			continue
-		if not any and world.zombies.any(func(z: Zombie) -> bool: return z.campana_rope == i and z.is_alive()):
+		if not any and world.zombies.any(func(z: Zombie) -> bool: return z.campana_rope == i and z.campana_cut and z.is_alive()):
 			continue
 		var foot: Vector3 = tower(i).get("at", Vector3.ZERO)
 		var near := INF
@@ -816,10 +807,49 @@ func _send_party(i: int, n: int, elite: bool) -> void:
 			continue
 		var z: Zombie = world.zombies.back()
 		z.campana_rope = i
+		z.campana_cut = true
 		if elite and k < ELITE_PARTY:
 			z.make_elite(ELITE_HP, ELITE_DAMAGE)
 			if Net.is_host():
 				Net.campana_elite(z)
+
+
+## Raids: of the tribes that rise, RAID_SHARE are sent against a ringing bell, where the Armada holds it,
+## rather than at the players: the war is fought all over the island, not only round you.
+const RAID_SHARE := 0.45
+const RAID_FIGHT := 9.0 # a raider fights what comes this near on its way
+const RAID_ARRIVED := 8.0
+
+
+## Whether one of the tribes is in a fight with the Armada (a soldier within ARMADA_SIGHT of it): kept on
+## the island however far from the players (Director._clear_far_zombies).
+func fighting_armada(z: Zombie) -> bool:
+	for a: Ally in world.allies:
+		if a.kind in Ally.ARMADA and not a.dead and a.global_position.distance_to(z.position) < ARMADA_SIGHT:
+			return true
+	return false
+
+
+## Where a raid rises (RETAKE_FAR from a ringing bell, on its tier), and the bell; [INF, -1] if none.
+func raid_spot() -> Array:
+	var bells: Array[int] = []
+	for i in TOWERS:
+		if ringing[i]:
+			bells.append(i)
+	if bells.is_empty() or not tribes_landed():
+		return [Vector3.INF, -1]
+	var i: int = bells[randi() % bells.size()]
+	var rope: Vector3 = tower(i)["rope_at"]
+	var level := func(p: Vector3) -> bool: return absf(world.terrain.height(p.x, p.z) - rope.y) < 3.0
+	var from := Vector3(1, 0, 0).rotated(Vector3.UP, randf_range(-1.4, 1.4))
+	var at := world.spawn_point_near(rope + from * RETAKE_FAR, 0.0, 10.0, level)
+	if at == Vector3.INF:
+		at = world.spawn_point_near(rope, RETAKE_FAR * 0.5, RETAKE_FAR * 1.3, level)
+	# Never in sight of a player close by: the tribes come over the walls, they do not appear.
+	for p: Target in world.players:
+		if at != Vector3.INF and p.global_position.distance_to(at) < TRIBE_NEAR:
+			return [Vector3.INF, -1]
+	return [at, i]
 
 
 ## A warband's fighter on its way to a ringing tower's rope (Zombie, on the deciding phone): it walks
@@ -830,11 +860,14 @@ func tick_retaker(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 	if i < 0 or i >= TOWERS or not ringing[i]:
 		z.campana_rope = -1
 		return false
-	if target and dist < 3.0 and absf(target.global_position.y - z.position.y) < 2.0:
+	if target and dist < (3.0 if z.campana_cut else RAID_FIGHT) and absf(target.global_position.y - z.position.y) < 2.0:
 		return false
 	var rope: Vector3 = tower(i)["rope_at"]
 	var to := rope - z.position
 	to.y = 0.0
+	if not z.campana_cut and to.length() < RAID_ARRIVED:
+		z.campana_rope = -1 # a raid at the bell: it fights whoever is there, as anywhere
+		return false
 	if to.length() > RING_REACH * 0.7:
 		z._hold = false
 		z._marching = true # (at a run, not a wander)
@@ -1090,21 +1123,25 @@ func _muster_at(i: int, kind: String) -> void:
 	if t.is_empty():
 		return
 	var facing: Vector3 = t["facing"]
-	var at := world.spawn_point_near(t["rope_at"] + facing * 4.0, 0.0, 6.0, func(p: Vector3) -> bool: return world.terrain.height(p.x, p.z) > 0.6)
+	var rope: Vector3 = t["rope_at"]
+	var at := world.spawn_point_near(rope + facing * 4.0, 0.0, 6.0, func(p: Vector3) -> bool: return absf(world.terrain.height(p.x, p.z) - rope.y) < 1.5)
 	if at == Vector3.INF:
 		return
 	var a := world.spawn_garrison(kind, -1, at, Vector3.INF)
 	if a:
-		a.set_meta("tower", i)
+		a.set_meta("tower", i if _posted(i) < GUARDS else -1)
+		a.set_meta("spot", Vector3.INF)
+		a.set_meta("way", PackedVector3Array())
 		if world.player and world.player.global_position.distance_to(at) < 60.0:
 			world.sfx_at("armada_muster", at, 0.0)
 
 
 ## Where a soldier of the Armada goes (Ally, each think): not after the players, but where the war is.
 ##   A Bellringer makes for the nearest silent tower's rope.
-##   One posted at a ringing tower guards it: round its rope, or right at it while a warband comes.
-##   One whose tower has fallen silent (or who has none) marches with the line: for the silent tower
-##   nearest the front, escorting the Bellringers; with every bell ringing, it holds the front.
+##   Up to GUARDS posted at a ringing tower guard it: each at its own spot round the rope (found once, on
+##   the tower's own ground), at the rope itself while a warband comes.
+##   The rest march: on the tribes nearest a ringing tower (a raid, a warband), else on the silent tower
+##   nearest the front with the Bellringers, else to the front, spread across the island.
 func armada_home(a: Ally) -> Vector3:
 	var k := a.net_index
 	if a.kind == "armada_bellringer":
@@ -1115,20 +1152,52 @@ func armada_home(a: Ally) -> Vector3:
 	if post >= 0 and post < TOWERS and ringing[post]:
 		var t := tower(post)
 		var rope: Vector3 = t["rope_at"]
-		var facing: Vector3 = t["facing"]
-		var side := facing.cross(Vector3.UP)
 		if cutters_at(post) > 0 or threatened(post):
+			var side := (t["facing"] as Vector3).cross(Vector3.UP)
 			return rope + side * (float(k % 3) - 1.0) * 1.4
-		return rope + facing * (2.5 + float(k % 3) * 1.8) + side * (float((k / 3) % 3) - 1.0) * 2.6
+		var spot: Vector3 = a.get_meta("spot", Vector3.INF)
+		if spot == Vector3.INF:
+			var facing: Vector3 = t["facing"]
+			var want := rope + facing * (3.0 + float(k % 3) * 1.8) + facing.cross(Vector3.UP) * (float((k / 3) % 3) - 1.0) * 3.0
+			spot = world.spawn_point_near(want, 0.0, 4.0, func(p: Vector3) -> bool: return absf(world.terrain.height(p.x, p.z) - rope.y) < 1.5)
+			if spot == Vector3.INF:
+				spot = rope
+			a.set_meta("spot", spot)
+		return spot
 	if post >= 0:
 		a.set_meta("tower", -1)
+	# Marching: the fight nearest a ringing bell first.
+	var fight := _raid_near_bells(a.position)
+	if fight != Vector3.INF:
+		return fight
 	var goal := _nearest_silent_rope(Vector3(front_x, 0, 0))
 	if goal != Vector3.INF:
-		var lane := Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (3.0 + float(k % 4))
-		return goal + lane
-	# Every bell rings: the line, behind the front, spread across the island.
+		return goal + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (3.0 + float(k % 4))
 	var back := ARMADA_BEHIND + (6.0 if a.kind == "armada_musketeer" else 0.0)
 	return Vector3(front_x - back, 0, (float(k % 9) - 4.0) * 9.0)
+
+
+## The tribes threatening a ringing bell (within RALLY_REACH of its foot) nearest `from`, or INF.
+func _raid_near_bells(from: Vector3) -> Vector3:
+	var best := Vector3.INF
+	var best_d := INF
+	for z: Zombie in world.zombies:
+		if not z.is_alive() or z.flies:
+			continue
+		var near_bell := z.campana_rope >= 0
+		if not near_bell:
+			for t: Dictionary in world.campana_towers:
+				var foot: Vector3 = t["at"]
+				if ringing[int(t["index"])] and Vector2(z.position.x - foot.x, z.position.z - foot.z).length() < RALLY_REACH:
+					near_bell = true
+					break
+		if not near_bell:
+			continue
+		var d := from.distance_to(z.position)
+		if d < best_d:
+			best_d = d
+			best = z.position
+	return best
 
 
 func _nearest_silent_rope(from: Vector3) -> Vector3:
@@ -1410,23 +1479,23 @@ func _tick_broadsides(elapsed: float) -> void:
 	for s in 2:
 		if elapsed < _next_broadside[s]:
 			continue
-		_next_broadside[s] = elapsed + BROADSIDE_EVERY
 		var ship := ships[s]
 		if ship.fallen or not ship.visible:
 			continue
 		var target := _broadside_target(ship.global_position)
 		if target == Vector3.INF:
+			_next_broadside[s] = elapsed + 3.0 # nothing in reach yet: look again soon
 			continue
-		var points := PackedVector3Array()
-		for k in SHELLS:
-			var a := randf() * TAU
-			var r := sqrt(randf()) * SHELL_SPREAD
-			var p := target + Vector3(cos(a) * r, 0, sin(a) * r)
-			p.y = world.ground_at(p)
-			points.append(p)
-		show_broadside(s, points)
-		if Net.is_host():
-			Net.campana_broadside(s, points)
+		_next_broadside[s] = elapsed + BROADSIDE_EVERY
+		_fire_barrage(s, target)
+
+
+## A gunship's barrage at `at`, on every phone (the deciding phone sends it).
+func _fire_barrage(ship: int, at: Vector3) -> void:
+	var points := PackedVector3Array([Vector3(at.x, world.ground_at(at), at.z)])
+	show_broadside(ship, points)
+	if Net.is_host():
+		Net.campana_broadside(ship, points)
 
 
 ## Vespers' two swivel guns at its bow fire on the nearest of the tribes within SWIVEL_REACH (Kite-Raiders
@@ -1460,10 +1529,11 @@ func _tick_swivels(delta: float) -> void:
 		musket_shot(world, muzzle, best.centre(), WeaponDefs.DAMAGE * SWIVEL_SHOT)
 
 
-## The thickest knot of the tribes near the front within reach of a gunship, favouring a ringing tower's.
+## The thickest knot of the tribes within reach of a gunship, favouring a ringing tower's ground. Its
+## barrage hurts only the tribes, so it may fall near the players and the Armada.
 func _broadside_target(over: Vector3) -> Vector3:
 	var best := Vector3.INF
-	var best_score := 1.5
+	var best_score := 0.0
 	for z: Zombie in world.zombies:
 		if not z.is_alive() or z.flies or z.is_boss():
 			continue
@@ -1471,119 +1541,34 @@ func _broadside_target(over: Vector3) -> Vector3:
 			continue
 		var score := 0.0
 		for other: Zombie in world.zombies:
-			if other.is_alive() and not other.flies and other.position.distance_to(z.position) < SHELL_SPREAD + 1.0:
+			if other.is_alive() and not other.flies and other.position.distance_to(z.position) < CommanderKit.BARRAGE_RADIUS * 0.6:
 				score += 1.0
 		score *= rally_at(z.position) # a ringing tower's ground is the gunships' first care
-		# Never right on top of a player.
-		var p: Target = world.nearest_player(z.position)
-		if p and p.global_position.distance_to(z.position) < SHELL_REACH + 1.5:
-			continue
 		if score > best_score:
 			best_score = score
 			best = z.position
 	return best
 
 
-## A broadside, on every phone: the guns flash down the ship's side, the target is marked, and the
-## shells land BROADSIDE_WARN later.
+## A gunship's barrage, on every phone, as the Gunner's Last Command (CommandField, kind "gunship"):
+## the ground ringed and counted down for BARRAGE_DELAY, then its shells fly from the ship's guns,
+## burst along the ring and leave fires burning. Only the tribes are hurt (on the deciding phone).
 func show_broadside(ship: int, points: PackedVector3Array) -> void:
 	if ship < 0 or ship >= ships.size() or points.is_empty():
 		return
 	var s := ships[ship]
 	s.fire_broadside(points[0])
-	s.spot(points[0], BROADSIDE_WARN + 1.5)
+	s.spot(points[0], CommanderKit.BARRAGE_DELAY + CommanderKit.BARRAGE_TIME)
 	if world.player:
 		Sfx.play_at("broadside_fire", s.global_position, world._player_camera_position(), 8.0)
-	var marks: Array[MeshInstance3D] = []
-	for p in points:
-		var m := MeshInstance3D.new()
-		m.mesh = _ring_mesh()
-		m.material_override = _ring_material()
-		m.position = p + Vector3.UP * 0.12
-		m.scale = Vector3.ONE * SHELL_REACH
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		world.add_child(m)
-		marks.append(m)
-	_marks.append({"points": points, "left": BROADSIDE_WARN, "marks": marks})
-	# The cannonballs themselves, from the guns on that side, arcing down to where they will burst, a
-	# spark trailing each; smoke where they leave the muzzles.
-	for k in points.size():
-		var from := s.muzzle(points[k], k)
-		_launch_shell(from, points[k], BROADSIDE_WARN)
-		if k < 3:
-			_puff(from)
-
-
-func _launch_shell(from: Vector3, to: Vector3, life: float) -> void:
-	if _shell_mesh == null:
-		var l := LowPoly.new()
-		l.ovoid(Vector3.ZERO, Vector3.ONE * 0.42, CampanaBuilder.IRON, CampanaBuilder.IRON.darkened(0.3), 3, 6)
-		_shell_mesh = l.commit()
-	var node := MeshInstance3D.new()
-	node.mesh = _shell_mesh
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var spark := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(2.6, 2.6)
-	spark.mesh = q
-	spark.material_override = _glow_material().duplicate()
-	(spark.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.68, 0.3, 1.0)
-	spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.add_child(spark)
-	node.position = from
-	world.add_child(node)
-	_shells.append({"node": node, "from": from, "to": to, "t": 0.0, "life": life})
-
-
-func _tick_shells(delta: float) -> void:
-	for i in range(_shells.size() - 1, -1, -1):
-		var sh: Dictionary = _shells[i]
-		var t: float = float(sh["t"]) + delta
-		sh["t"] = t
-		var f := clampf(t / float(sh["life"]), 0.0, 1.0)
-		var from: Vector3 = sh["from"]
-		var to: Vector3 = sh["to"]
-		var lift := from.distance_to(to) * 0.12
-		(sh["node"] as Node3D).position = from.lerp(to, f * f * 0.4 + f * 0.6) + Vector3.UP * sin(f * PI) * lift
-		if f >= 1.0:
-			(sh["node"] as Node3D).queue_free()
-			_shells.remove_at(i)
-
-
-func _tick_marks(delta: float) -> void:
-	for i in range(_marks.size() - 1, -1, -1):
-		var mark: Dictionary = _marks[i]
-		var left: float = float(mark["left"]) - delta
-		mark["left"] = left
-		for m: MeshInstance3D in mark["marks"]:
-			var f := clampf(1.0 - left / BROADSIDE_WARN, 0.0, 1.0)
-			m.scale = Vector3.ONE * SHELL_REACH * (1.15 - 0.15 * f)
-			(m.material_override as StandardMaterial3D).albedo_color = Color(BRASS, 0.35 + 0.5 * f)
-		if left <= 0.0:
-			for m: MeshInstance3D in mark["marks"]:
-				m.queue_free()
-			_land_shells(mark["points"])
-			_marks.remove_at(i)
-
-
-func _land_shells(points: PackedVector3Array) -> void:
-	for p in points:
-		_burst(p)
-		if world.player:
-			Sfx.play_at("campana_shell", p, world._player_camera_position(), 4.0)
-			# A shell pushes this phone's own player away from it, and does no harm.
-			var me := world.player
-			var away := me.global_position - p
-			if not me.dead and away.length() < SHELL_REACH + 1.0:
-				away.y = 0.0
-				me.velocity += (away.normalized() if away.length() > 0.1 else Vector3.RIGHT) * SHELL_PUSH + Vector3.UP * 3.0
-		if _deciding():
-			for z: Zombie in world.zombies:
-				if z.is_alive() and not z.flies and z.position.distance_to(p) < SHELL_REACH:
-					z.next_hitter = -1 # nobody's kill
-					var dir := (z.position - p)
-					dir.y = 0.0
-					z.take_damage(SHELL_DAMAGE, dir.normalized() if dir.length() > 0.1 else Vector3.FORWARD, 6.0, z.centre())
+	var field := CommandField.new()
+	field.from_ship = s
+	world.add_child(field)
+	field.setup(world, -1, "gunship", points[0])
+	for k in range(barrages.size() - 1, -1, -1):
+		if not is_instance_valid(barrages[k]):
+			barrages.remove_at(k)
+	barrages.append(field)
 
 
 func _ring_mesh() -> Mesh:
@@ -1637,7 +1622,7 @@ func _burst(at: Vector3) -> void:
 	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(flash)
 	_bursts.append({"node": flash, "left": 0.5, "life": 0.5, "grow": 2.0})
-	world.show_ring(at + Vector3.UP * 0.2, SHELL_REACH + 1.0, Color(1.0, 0.6, 0.25))
+	world.show_ring(at + Vector3.UP * 0.2, 5.0, Color(1.0, 0.6, 0.25))
 	world.fx_impact(at + Vector3.UP * 0.5)
 
 
@@ -1793,20 +1778,11 @@ func _tick_lauds(elapsed: float) -> void:
 		for z: Zombie in world.zombies:
 			if z.is_alive() and not z.flies and not z.is_boss():
 				var d := Vector2(z.position.x - square.x, z.position.z - square.z).length()
-				var p: Target = world.nearest_player(z.position)
-				if d < 60.0 and d < best and (p == null or p.global_position.distance_to(z.position) > SHELL_REACH + 1.5):
+				if d < 60.0 and d < best:
 					best = d
 					target = z.position
 		if target != Vector3.INF:
-			var points := PackedVector3Array()
-			for k in mini(LAUDS_SHELLS, SHELLS):
-				var a := randf() * TAU
-				var p := target + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * (SHELL_SPREAD + 2.0)
-				p.y = world.ground_at(p)
-				points.append(p)
-			show_broadside(lauds.index, points)
-			if Net.is_host():
-				Net.campana_broadside(lauds.index, points)
+			_fire_barrage(lauds.index, target)
 
 
 ## The Godsbreaker Ram at the Carillon's door (CampanaMind, host): the door broken, the square shaken,
@@ -1902,11 +1878,15 @@ func _tick_arrival(elapsed: float) -> void:
 	if not _told_map and elapsed >= ARRIVAL_ASHORE + 4.0:
 		_told_map = true
 		world.director.local_banner("Stand in a bell's [danger]red ring[/danger] to ring it\nA ringing bell heals you and calls the Armada", 5.0)
+	if not _told_ferry and elapsed >= ARRIVAL_ASHORE + 16.0:
+		_told_ferry = true
+		world.director.local_banner("You can board the airship [objective]Vespers[/objective]\nAt the Boarding Stage: follow the anchor", 5.0)
 
 
 var _told_arrival := false
 var _told_bells := false
 var _told_map := false
+var _told_ferry := false
 var _my_canopy: MeshInstance3D
 
 
@@ -2216,8 +2196,8 @@ func hud_chips(p: Player) -> Array:
 
 # --- The Armada's soldiers at work (Ally._tick_own) ---------------------------------------------------
 
-const ARMADA_SIGHT := 22.0
-const ARMADA_LEASH := 14.0 # how far from its place on the line it goes after something
+const ARMADA_SIGHT := 28.0
+const ARMADA_LEASH := 18.0 # how far from its post a guard goes after something (a marching soldier: any)
 const ARMADA_SPEED := {"armada_musketeer": 5.0, "armada_halberdier": 5.2, "steam_grenadier": 4.2, "armada_bellringer": 5.6}
 const ARMADA_BLOW := {"armada_halberdier": 0.75, "steam_grenadier": 1.1, "armada_bellringer": 0.35, "armada_musketeer": 0.45}
 const MUSKET_SHOT := 0.8 # of a weapon blow
@@ -2240,8 +2220,8 @@ static func tick_armada(a: Ally, delta: float) -> void:
 	if a._think <= 0.0:
 		a._think = 0.3
 		a._foe = w.nearest_zombie(a.global_position + Vector3.UP, ARMADA_SIGHT, true)
-		if a._foe and home != Vector3.INF and Vector2(a._foe.position.x - home.x, a._foe.position.z - home.z).length() > ARMADA_LEASH + ARMADA_SIGHT * 0.5:
-			a._foe = null
+		if a._foe and home != Vector3.INF and int(a.get_meta("tower", -1)) >= 0 and Vector2(a._foe.position.x - home.x, a._foe.position.z - home.z).length() > ARMADA_LEASH + ARMADA_SIGHT * 0.5:
+			a._foe = null # (a guard keeps near its bell)
 		if a.kind == "armada_bellringer" and a._foe and a._foe.position.distance_to(a.position) > 4.0:
 			a._foe = null # a bellringer goes for its rope, and fights only what is on top of it
 	var rally := war.rally_at(a.position)

@@ -47,7 +47,8 @@ var mesenlla_mind: MesenllaMind # (a VaelMind for the drowned court of Port Vael
 var _court_light: OmniLight3D # the Lighthouse Keeper's great lamp
 const KEEPER_LAMP := 1.4 # its light, until he lifts it and it blazes
 var mesenlla_warning := false # a creature of Mesenlla is showing the tell of a special move
-var campana_rope := -1 # Campanara: the ringing tower whose rope this one's warband is sent to cut (CampanaWar)
+var campana_rope := -1 # Campanara: the ringing tower this one is sent against (CampanaWar)
+var campana_cut := false # ...to cut its rope (a warband); else a raid, to fight whoever holds it
 var elite := false # Campanara: one of an elite assault, bigger, gilded and much harder (make_elite)
 var _elite_glow: MeshInstance3D
 const ELITE_SCALE := 1.25
@@ -630,6 +631,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 			_visual.set_meta("risen", 0.0)
 			VaelModels.bury(_visual) # it lies in wait in the sand
 	campana_rope = -1
+	campana_cut = false
 	if elite:
 		elite = false
 		_visual.scale /= ELITE_SCALE

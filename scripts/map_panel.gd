@@ -444,7 +444,15 @@ func _draw_campanara() -> void:
 			_place_label("Sanctuary", p, fs - 2, EffectText.COLORS["heal"], false, r + 2.0)
 	if world.campana_stage != Transform3D():
 		var at := world.campana_stage.origin
-		_place_label("Boarding Stage", _to_map(at.x, at.z), fs - 2, Color(0.75, 0.88, 1.0), false, 4.0)
+		var p := _to_map(at.x, at.z)
+		var moored := fposmod(war.ship_clock(), CampanaWar.FERRY_LOOP) < CampanaWar.FERRY_MOORED
+		if moored:
+			draw_circle(p, r * (1.6 + 0.3 * sin(_t * 4.0)), Color(0.62, 0.82, 1.0, 0.25))
+		draw_circle(p, r + 1.5, Color(0.03, 0.04, 0.06))
+		draw_circle(p, r, Color(0.62, 0.82, 1.0))
+		draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
+		_reserve(p, r)
+		_place_label("Board Vespers" if follow else "Boarding Stage: board Vespers", p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
 	if war.vespers and war.vespers.visible:
 		var at := war.vespers.global_position
 		var p := _to_map(at.x, at.z)
@@ -695,7 +703,7 @@ func _draw_legend() -> void:
 	if world.selva_hunt:
 		rows.append("hunted")
 	if world.campana_war:
-		rows.append_array(["bell_silent", "bell_ringing", "lift", "vespers", "sanctuary"])
+		rows.append_array(["bell_silent", "bell_ringing", "lift", "boarding", "vespers", "sanctuary"])
 	const FS := 14
 	const ROW := 22.0
 	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, 186.0, rows.size() * ROW + 6.0)
@@ -741,6 +749,10 @@ func _draw_legend() -> void:
 			"vespers":
 				draw_colored_polygon(PackedVector2Array([p + Vector2(9, 0), p + Vector2(0, -4), p + Vector2(-7, -3), p + Vector2(-7, 3), p + Vector2(0, 4)]), Color(0.7, 0.82, 1.0))
 				text = "Vespers, the ferry"
+			"boarding":
+				draw_circle(p, 7.0, Color(0.62, 0.82, 1.0))
+				draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * 5.0, Vector2.ONE * 10.0), false, Color(0.04, 0.06, 0.1))
+				text = "Board the airship here"
 			"sanctuary":
 				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
 				text = "Sanctuary: heals"

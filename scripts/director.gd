@@ -27,6 +27,7 @@ const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastio
 const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you
 const LAST_STAND_CALL := 18.0
 const FAR_AWAY := 92.0
+const CAMPANA_CROWD := 1.8 # Campanara's crowd, of the usual budget
 const WOOD_EVERY := 4.0 # Defend the Fort: seconds between new pieces of wood, while short of World.wood_target()
 const FIRST_RIDER := 300.0
 const RIDER_EVERY := 75.0
@@ -327,7 +328,10 @@ func target_population() -> int:
 	if bastion:
 		# Three lanes to fill: Mist Bastion is fought against far bigger numbers.
 		cap = int(round(cap * BASTION_CROWD))
-	var start := mini(12 if mists or bastion else 6, cap)
+	if world.campana_war:
+		# Campanara is a war: the island full of the tribes, at the bells as well as round you.
+		cap = int(round(cap * CAMPANA_CROWD))
+	var start := mini(16 if world.campana_war else 12 if mists or bastion else 6, cap)
 	# A slow start while the player finds a weapon, then the crowd builds.
 	var t := pow(clampf(elapsed / (match_length() * 0.75), 0.0, 1.0), 1.3)
 	var crowd := lerpf(start, cap, t) * (1.0 + 0.35 * (world.players.size() - 1))
@@ -440,6 +444,8 @@ func _clear_far_zombies() -> void:
 	for z: Zombie in world.zombies.duplicate():
 		if not z.is_alive() or z.flies or z.dormant or z.hero or z.is_boss() or z.is_hunting() or z.campana_rope >= 0:
 			continue # (a Campanara warband marching on a bell is somewhere to be, however far from anyone)
+		if world.campana_war and world.campana_war.fighting_armada(z):
+			continue # (nor one at grips with the Armada)
 		var near := INF
 		for p in world.players:
 			near = minf(near, z.position.distance_to(p.global_position))
@@ -1221,8 +1227,14 @@ func _restock() -> void:
 
 func _spawn_roamer() -> void:
 	if world.campana_war:
-		var kind := world.campana_war.pick_roamer()
-		var at := world.campana_war.spawn_point(kind)
+		var war := world.campana_war
+		var kind := war.pick_roamer()
+		if randf() < CampanaWar.RAID_SHARE and not kind in CampanaMind.KINDS:
+			var raid := war.raid_spot()
+			if raid[0] != Vector3.INF and world.spawn_zombie(kind, raid[0]):
+				(world.zombies.back() as Zombie).campana_rope = int(raid[1])
+				return
+		var at := war.spawn_point(kind)
 		if at != Vector3.INF:
 			world.spawn_zombie(kind, at)
 		return

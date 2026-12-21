@@ -18,6 +18,10 @@ var _fires: Array[Dictionary] = []
 var _fire_tick := 0.0
 var _warning: MeshInstance3D
 var _countdown: Label3D
+## Campanara's gunships fire the same barrage (kind "gunship", CampanaWar.show_broadside): its shells
+## fly down from the ship's guns instead of falling out of the sky, and it is nobody's kill.
+var from_ship: Airship
+const SHIP_FALL := 1.3 # how long a gunship's shell is in the air
 
 
 func setup(w: World, owner_peer: int, effect: String, at: Vector3) -> void:
@@ -44,7 +48,7 @@ func setup(w: World, owner_peer: int, effect: String, at: Vector3) -> void:
 		add_child(ring)
 		_rings.append(ring)
 
-	if kind == "gunner":
+	if kind in ["gunner", "gunship"]:
 		_build_warning()
 		var ball := SphereMesh.new()
 		ball.radius = 0.26
@@ -88,7 +92,7 @@ func _physics_process(delta: float) -> void:
 		_countdown.visible = warning
 		_countdown.text = "ARTILLERY • %d" % maxi(1, ceili(CommanderKit.BARRAGE_DELAY - elapsed))
 		_warning.transparency = 0.15 + 0.35 * (0.5 + 0.5 * sin(elapsed * 12.0))
-		while _spawned < _shell_meshes.size() and elapsed >= CommanderKit.BARRAGE_DELAY - CommanderKit.SHELL_FALL + _spawned * CommanderKit.BARRAGE_INTERVAL:
+		while _spawned < _shell_meshes.size() and elapsed >= CommanderKit.BARRAGE_DELAY - _fall() + _spawned * CommanderKit.BARRAGE_INTERVAL:
 			# Stratified coverage instead of random clumps; identical index/seed on every peer.
 			var angle := _spawned * 2.399963 + _rng.randf_range(-0.2, 0.2)
 			var distance := sqrt((float(_spawned) + 0.5) / _shell_meshes.size()) * (CommanderKit.BARRAGE_RADIUS - CommanderKit.FIRE_RADIUS)
@@ -99,6 +103,10 @@ func _physics_process(delta: float) -> void:
 		_tick_fire(delta, authority)
 		if elapsed >= CommanderKit.BARRAGE_DELAY + CommanderKit.BARRAGE_TIME and _shells.is_empty() and _fires.is_empty():
 			queue_free()
+
+
+func _fall() -> float:
+	return SHIP_FALL if from_ship else CommanderKit.SHELL_FALL
 
 
 func source_target() -> Target:
@@ -154,7 +162,11 @@ func _drop_shell(at: Vector3) -> void:
 	var impact_time := CommanderKit.BARRAGE_DELAY + _spawned * CommanderKit.BARRAGE_INTERVAL
 	_spawned += 1
 	node.visible = true
-	_shells.append({"node": node, "at": at, "impact": impact_time})
+	var from := Vector3.INF
+	if from_ship and is_instance_valid(from_ship) and from_ship.visible:
+		from = from_ship.muzzle(at, _spawned)
+		from_ship.fire_broadside(at)
+	_shells.append({"node": node, "at": at, "impact": impact_time, "from": from})
 	_sound("artillery_fall", at, -11.0)
 
 
@@ -169,6 +181,11 @@ func _tick_shells() -> void:
 				_impact(shell["at"], 4.5, 45.0)
 			_add_fire(shell["at"], float(shell["impact"]))
 			_shells.remove_at(i)
+		elif shell["from"] != Vector3.INF:
+			# Out of a gunship's gun, in an arc down to where it lands.
+			var f := clampf(left / SHIP_FALL, 0.0, 1.0)
+			var from: Vector3 = shell["from"]
+			node.global_position = (shell["at"] as Vector3).lerp(from, f) + Vector3.UP * sin(f * PI) * from.distance_to(shell["at"]) * 0.12
 		else:
 			node.global_position = (shell["at"] as Vector3) + Vector3(6, 26, -4) * left / CommanderKit.SHELL_FALL
 
