@@ -1,42 +1,30 @@
 # Changelog
 
-## Development
+## 0.23.5 — Archipelagos of the Forgotten Gods (21 December 2026)
+
+The last island, Campanara: a walled mountain city of bells, at war.
 
 ### Campanara
-- New island for Survive the Night and Co-op: the Bell-Mountain, a walled city climbing four tiers to the Carillon. Twelve minutes in the battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn.
-- Start on the merchant ship from Selvaria, sailing into Founders' Cove under fire.
-- Five bell towers, each with a bell cast against one god. Stand at a silent tower's rope to ring it: a ringing tower staggers enemies, rallies the Armada and draws the gunships. Bell-Silencers climb the towers to muffle them.
-- The old gods stand carved and chained in the Great Face, over the Temple Court and the Temple Beneath.
-- Ramps, the Processional Way and steam bell-lifts climb the city. The Bell Bridge crosses to the Hermitage.
-- Each bell tower burns red while silent and gold while ringing. The silent ones are marked on screen with their distance, and the bells, lifts and airships are on the map.
-- The Carillon's clock shows the night's time, and its jacquemarts strike every minute.
-- Airships: Matins and Compline fire on the tribes, and Lauds arrives at the end. Ride the ferries Vespers, Nones and Terce. Jump off and a canopy opens.
-- A tribe's warband lands every minute, followed by its champion. Compline falls at six minutes, and the Godsbreaker Ram climbs the Processional Way soon after.
-- New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram. Armada soldiers fight beside you.
-- New music: an epic battle score carried by the bells.
-- Enter the Carillon: its door is open, the nave is furnished, and a stair and ladder climb to the belfry.
-- The Temple Beneath is the Founders' Sanctuary. Rest in its hall to heal.
-- Stand in a bell's glowing ring to ring it. Ringing pays doubloons and XP, musters the Armada there and calls a gunship barrage.
+- New island for Survive the Night and Co-op: the Bell-Mountain, a city climbing four tiers to the Carillon. Twelve minutes in the battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn.
+- Sail in from Selvaria on a merchant ship, under fire, and land in Founders' Cove.
+- Five bell towers, each with a bell cast against one god. Stand in a silent bell's ring at the rope to ring it. Ringing pays doubloons and XP, musters the Armada there and calls a gunship barrage.
 - Near a ringing bell you heal and deal more damage. Each silent bell makes the tribes stronger.
-- Warbands and elite assaults march to cut ringing bells' ropes. Hold the rope to stop them.
-- Climb any bell tower's ladder to fight a Bell-Silencer at the top.
-- The Armada are steampunk, with steam rifles, piston halberds, steam hammers and wrenches.
-- The gunships fire artillery barrages like the Gunner's Last Command, and Vespers' swivel guns fire.
-- The airships' stops are marked by an anchor on screen and on the map, with when the next one boards.
-- Many more enemies, raiding the bells across the island.
-- Shorter messages with coloured, bold words, kept clear of the minimap.
-- An airship to board every 30 s, at the beach by its rope ladder or at the Boarding Stage. The first arrives soon after you land.
-- A parachute button to leap from an airship, clear of the class buttons.
-- Fewer Armada soldiers, and they roam the island hunting the tribes. Reinforcements parachute in from the airships.
-- Other islands' bosses no longer announce themselves here.
-- Climbing a tower's ladder feels natural. Lifts stay open: walk or jump in at any time, without hopping.
-- No more jump up from the beach; you land ashore ready to go.
-- The bells in the music are real bells, without the organ-like drone.
-- The main menu shows Campanara, with its own theme.
-- The mountain's walls are unbroken coursed masonry that follows the ramps.
-- The tribes' ships are proper hulls, run up the beaches.
-- Houses no longer stand on other props, and no grass grows through floors.
-- Campanara loads faster and draws up to a third fewer objects.
+- Bell-Silencers climb the towers to muffle the bells. Climb the ladder to fight them at the top.
+- Warbands and elite assaults march to cut the ropes of ringing bells. Hold the rope to stop them.
+- Three ferry airships. One boards every 30 s at the beach, by its rope ladder, and at the Boarding Stage. Leap off anywhere with the parachute button.
+- Gunships fire artillery barrages on the tribes. Compline falls at six minutes, and the flagship Lauds arrives near the end.
+- The Brass Armada fights beside you with steam rifles, piston halberds, steam hammers and wrenches. Its soldiers roam the island, and more parachute in.
+- New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram, which climbs the Processional Way.
+- Steam bell-lifts climb the walls, and the Bell Bridge crosses to the Hermitage Crag.
+- Enter the Carillon and climb to its belfry. Its clock shows the night's time, and its jacquemarts strike every minute.
+- Rest in the Temple Beneath, under the carved old gods, to heal.
+- Towers burn red while silent and gold while ringing. Bells, lifts and airship stops are marked on screen and on the map.
+- New battle music carried by bells.
+
+### Everywhere
+- The title screen flies over Campanara, with its own theme.
+- The Archipelago chart is complete.
+- Maps load faster.
 
 ## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)
 
