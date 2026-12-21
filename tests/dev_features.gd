@@ -3404,6 +3404,7 @@ func _campanara() -> void:
 	await _campanara_third_look(isle, war)
 	await _campanara_fourth_look(isle, war)
 	await _campanara_fifth_look(isle, war)
+	_campanara_polish(isle, war)
 	# The ferries (Mario, 21 Dec: "an airship to jump in every 30 s, and one some 15 s after the ship
 	# reaches the beach"): the first hangs over the cove's beach about 15 s after the merchant grounds,
 	# and at each stop one waits every FERRY_GAP.
@@ -3831,6 +3832,72 @@ func _campanara_fifth_look(isle: World, war: CampanaWar) -> void:
 	isle.director.banner = ""
 	p.global_position = keep
 	await frames(2)
+
+
+## The polish after Mario's fifth look (21 Dec 2026): the island's pieces merged into few meshes
+## without losing any that move; the land baked faster with the same shape; the buildings' floors kept
+## clear of plants.
+func _campanara_polish(isle: World, war: CampanaWar) -> void:
+	var meshes := isle.get_children().filter(func(n: Node) -> bool: return n.get_class() == "MeshInstance3D" and (n as MeshInstance3D).visibility_range_end == 0.0)
+	check(meshes.size() < 300, "the island's pieces are merged into few meshes (%d seen from anywhere, once nearly 600)" % meshes.size())
+	var alive := true
+	for t: Dictionary in isle.campana_towers:
+		for v: Variant in t.values():
+			if v is Object and not is_instance_valid(v):
+				alive = false
+	for v: Variant in isle.carillon.values():
+		if v is Array:
+			for e: Variant in v:
+				if e is Object and not is_instance_valid(e):
+					alive = false
+		elif v is Object and not is_instance_valid(v):
+			alive = false
+	check(alive and war._jacks.all(func(j: Node3D) -> bool: return is_instance_valid(j) and j.is_inside_tree()), "and every bell, hand and jacquemart that moves is still its own")
+	# The land's pads, weighed by the squares they reach, shape it exactly as weighing them all did.
+	var t := isle.terrain
+	var kept: Dictionary = t._pad_cells.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var worst := 0.0
+	for i in 300:
+		var x := rng.randf_range(-150.0, 150.0)
+		var z := rng.randf_range(-150.0, 150.0)
+		t._pad_cells = kept
+		var quick := t._shape(x, z)
+		t._pad_cells = {}
+		worst = maxf(worst, absf(quick - t._shape(x, z)))
+	t._pad_cells = kept
+	check(worst < 0.0001, "the land baked by squares has the very shape it had (%.5f m apart at most)" % worst)
+	# The walls face the hill: hardly any land too steep to walk is left without masonry over it.
+	var faced := {}
+	for line in CampanaCity._wall_lines(t, 118.0):
+		for run: Array in CampanaCity._wall_runs(t, line, []):
+			for s: Dictionary in run:
+				for f: float in [0.0, 0.5, 1.0]:
+					faced[Vector2i((((s["p"] as Vector2) + (s["out"] as Vector2) * lerpf(s["rim"], s["foot"], f)) / 2.0).floor())] = true
+	var steep := 0
+	var bare := 0
+	for x in range(-108, 109):
+		for z in range(-108, 109):
+			var slope := Vector2(t.ground_height(x + 1.0, z) - t.ground_height(x - 1.0, z), t.ground_height(x, z + 1.0) - t.ground_height(x, z - 1.0)) * 0.5
+			if slope.length() < 1.3 or not CampanaCity.is_city(x, z, t.ground_height(x, z) + 2.0):
+				continue
+			steep += 1
+			var c := Vector2i((Vector2(x, z) / 2.0).floor())
+			var ok := false
+			for i in range(-1, 2):
+				for j in range(-1, 2):
+					ok = ok or faced.has(c + Vector2i(i, j))
+			if not ok:
+				bare += 1
+	check(steep > 1000 and bare < steep * 0.01, "the city's walls face its hill (%d of %d steep spots bare)" % [bare, steep])
+	# Nothing grows through a house's floor: every townhouse reserves its floor from the plants.
+	var house := MapCampana.new()
+	house.kind = "townhouse"
+	house.size = 6.0
+	house.wide = 7.0
+	check(house.plant_rooms().size() == 1 and (house.plant_rooms()[0][1] as Vector2).is_equal_approx(Vector2(3.0, 3.5)), "a townhouse keeps its floor clear of plants")
+	house.free()
 
 
 ## A bell-lift carries you from its foot up the wall to its landing. You walk in without hopping (Mario,

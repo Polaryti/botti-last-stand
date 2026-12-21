@@ -1795,7 +1795,7 @@ static func _crumble(z: Zombie, root: Node3D, k: float, delta: float) -> void:
 
 ## One loose piece: thrown out, falling, spinning, and coming to rest on the ground.
 static func _tumble(z: Zombie, piece: Node3D, k: float, delta: float, rest_height: float) -> void:
-	var fall: Variant = piece.get_meta("fall", null)
+	var fall: Variant = (piece.get_meta("fall") if piece.has_meta("fall") else null)
 	if fall == null or k < float(fall["delay"]) or bool(fall["rest"]):
 		return
 	var v: Vector3 = fall["v"]

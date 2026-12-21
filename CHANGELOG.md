@@ -33,6 +33,10 @@
 - No more jump up from the beach; you land ashore ready to go.
 - The bells in the music are real bells, without the organ-like drone.
 - The main menu shows Campanara, with its own theme.
+- The mountain's walls are unbroken coursed masonry that follows the ramps.
+- The tribes' ships are proper hulls, run up the beaches.
+- Houses no longer stand on other props, and no grass grows through floors.
+- Campanara loads faster and draws up to a third fewer objects.
 
 ## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)
 

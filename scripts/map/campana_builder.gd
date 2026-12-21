@@ -983,37 +983,90 @@ static func wind_bells(b: MapBuilder) -> void:
 ## "vael" Port Vael's drowned galleon, "fonta" Fontanova's cult barge, "thalys" a merchant cog of
 ## Thalys, "selva" Selvaria's longboat.
 static func war_ship(b: MapBuilder, size: float, tribe: String) -> void:
-	var l := b.mesh()
+	var t := b.terrain
 	var sail: Color = TRIBE_SAIL.get(tribe, CANVAS)
 	var hull := OAK_DARK if tribe != "vael" else Color(0.2, 0.24, 0.22)
 	var half := size * 0.5
-	var beam := size * 0.16
-	var list := Basis(Vector3(0, 0, 1), 0.18) # aground, listing
-	for k in 6:
-		var t := k / 5.0
-		var z := lerpf(-half, half, t)
-		var w := beam * (1.0 - pow(absf(t * 2.0 - 1.0), 2.0) * 0.75)
-		l.turned_box(list * Vector3(0, 0.6, z), Vector3(w * 2.0, 1.6, size / 5.2), hull.lightened(0.04 * (k % 2)), list)
-	l.turned_box(list * Vector3(0, 1.45, 0), Vector3(beam * 1.9, 0.12, size * 0.85), OAK, list)
-	# The prow: the tribe's figure.
-	l.turned_box(list * Vector3(0, 1.6, half + 0.3), Vector3(0.3, 1.6, 1.0), hull, list * Basis(Vector3(1, 0, 0), -0.6))
-	var mast_foot := list * Vector3(0, 1.4, -size * 0.05)
-	var mast_top := list * Vector3(0, size * 0.75, -size * 0.05)
+	var beam := size * 0.15
+	# Run up the beach (Mario, 21 Dec: "refine the placement of the ships"): its keel rests on the sand
+	# under its bow and stern, or floats in the shallows where the sand is deeper than the water, so
+	# it is pitched up the beach and lies over on its side, never sunk under the sea nor hanging over
+	# it. (It once stood level at the height of its middle: half drowned, or with its bow in the air.)
+	var bow_w := b.xf * Vector3(0, 0, half * 0.85)
+	var stern_w := b.xf * Vector3(0, 0, -half * 0.85)
+	var keel_bow := maxf(t.ground_height(bow_w.x, bow_w.z), Terrain.ISLE_SEA_Y - 0.9)
+	var keel_stern := maxf(t.ground_height(stern_w.x, stern_w.z), Terrain.ISLE_SEA_Y - 0.9)
+	var base_y := b.xf.origin.y
+	var pitch := atan2(keel_bow - keel_stern, half * 1.7)
+	var lift := (keel_bow + keel_stern) * 0.5 - base_y - 0.15
+	var set := Basis(Vector3(1, 0, 0), -pitch) * Basis(Vector3(0, 0, 1), 0.16) # pitched up the beach, listing
+	var l := b.mesh()
+	var shape := func(local: Vector3) -> Vector3:
+		return set * local + Vector3(0, lift, 0)
+	# The hull: a lofted shell of planking, narrow at the keel, flaring to the gunwales, its ends rising.
+	const SECTIONS := 10
+	var rows := []
+	for k in SECTIONS + 1:
+		var f := float(k) / SECTIONS
+		var e := absf(f * 2.0 - 1.0)
+		var z := lerpf(-half, half, f)
+		var w := beam * (1.0 - pow(e, 2.0) * 0.85) + 0.05
+		var top := 1.5 + 1.1 * pow(e, 2.4)
+		var keel := 0.0 + 0.25 * pow(e, 3.0)
+		rows.append([Vector3(-w, top, z), Vector3(-w * 0.55, top * 0.45 + keel * 0.5, z), Vector3(0, keel, z), Vector3(w * 0.55, top * 0.45 + keel * 0.5, z), Vector3(w, top, z)])
+	for k in SECTIONS:
+		var r0: Array = rows[k]
+		var r1: Array = rows[k + 1]
+		for m in 4:
+			var col := hull.lightened(0.05 * ((k + m) % 2)) if m in [0, 3] else hull.darkened(0.12)
+			CampanaCity._quad(l, shape.call(r0[m]), shape.call(r1[m]), shape.call(r1[m + 1]), shape.call(r0[m + 1]), col)
+		# The gunwale rail along either side.
+		for side in [0, 4]:
+			var a: Vector3 = shape.call(r0[side] + Vector3(0, 0.08, 0))
+			var c: Vector3 = shape.call(r1[side] + Vector3(0, 0.08, 0))
+			l.prism(a, c, 0.09, 0.09, 4, OAK)
+		# The deck, a little below the rail, between the middle sections.
+		if k > 0 and k < SECTIONS - 1:
+			var d0: float = (r0[4] as Vector3).y - 0.35
+			var d1: float = (r1[4] as Vector3).y - 0.35
+			CampanaCity._quad(l, shape.call(Vector3(-(r0[4] as Vector3).x * 0.92, d0, (r0[4] as Vector3).z)), shape.call(Vector3((r0[4] as Vector3).x * 0.92, d0, (r0[4] as Vector3).z)),
+				shape.call(Vector3((r1[4] as Vector3).x * 0.92, d1, (r1[4] as Vector3).z)), shape.call(Vector3(-(r1[4] as Vector3).x * 0.92, d1, (r1[4] as Vector3).z)), OAK.darkened(0.08 * (k % 2)))
+	# The stem and stern posts, the stem carrying the tribe's figure.
+	l.prism(shape.call(Vector3(0, 0.3, half - 0.2)), shape.call(Vector3(0, 3.3, half + 0.6)), 0.16, 0.1, 6, hull)
+	l.prism(shape.call(Vector3(0, 0.3, -half + 0.2)), shape.call(Vector3(0, 3.0, -half - 0.4)), 0.16, 0.1, 6, hull)
+	l.ovoid(shape.call(Vector3(0, 3.4, half + 0.65)), Vector3(0.32, 0.42, 0.32), TRIBE_GLOW.get(tribe, LAMP).darkened(0.35), hull, 3, 6)
+	# Oars along the sides, some shipped, some trailing in the sand.
+	var oars := maxi(3, int(size / 4.0))
+	for k in oars:
+		var z := lerpf(-half * 0.55, half * 0.5, (k + 0.5) / oars)
+		for sx: float in [-1.0, 1.0]:
+			var w := beam * (1.0 - pow(absf(z / half), 2.0) * 0.85)
+			var at := Vector3(sx * w, 1.35, z)
+			l.prism(shape.call(at), shape.call(at + Vector3(sx * 2.6, -1.3 - 0.3 * (k % 2), 0.4)), 0.05, 0.05, 4, OAK)
+	# Shields along the rail.
+	for k in oars:
+		var z := lerpf(-half * 0.5, half * 0.45, (k + 0.5) / oars)
+		for sx: float in [-1.0, 1.0]:
+			var w := beam * (1.0 - pow(absf(z / half), 2.0) * 0.85)
+			l.prism(shape.call(Vector3(sx * (w + 0.02), 1.45, z)), shape.call(Vector3(sx * (w + 0.1), 1.45, z)), 0.38, 0.38, 8, sail.darkened(0.25) if k % 2 == 0 else hull.lightened(0.15))
+	# The mast and yard, and the sail, torn and burning at its foot.
+	var mast_foot: Vector3 = shape.call(Vector3(0, 1.2, -size * 0.05))
+	var mast_top: Vector3 = shape.call(Vector3(0, size * 0.62, -size * 0.05))
 	l.prism(mast_foot, mast_top, 0.18, 0.12, 6, OAK_DARK)
-	l.prism(mast_top.lerp(mast_foot, 0.25) + list * Vector3(-beam * 1.6, 0, 0), mast_top.lerp(mast_foot, 0.25) + list * Vector3(beam * 1.6, 0, 0), 0.08, 0.08, 4, OAK_DARK)
-	# The sail, torn and burning at its foot.
-	var s0 := mast_top.lerp(mast_foot, 0.25)
-	var s1 := mast_top.lerp(mast_foot, 0.85)
-	var across := list * Vector3(beam * 1.5, 0, 0)
-	l.gable(s0 - across, s0 + across, s1 + across * 0.6 + list * Vector3(0, 0, 0.6), sail)
-	l.gable(s0 - across, s1 + across * 0.6 + list * Vector3(0, 0, 0.6), s1 - across * 0.3, sail.darkened(0.15))
+	var yard := mast_top.lerp(mast_foot, 0.2)
+	var across: Vector3 = set * Vector3(beam * 1.7, 0, 0)
+	l.prism(yard - across, yard + across, 0.08, 0.08, 4, OAK_DARK)
+	var s1 := mast_top.lerp(mast_foot, 0.82)
+	var billow: Vector3 = set * Vector3(0, 0, 0.7)
+	l.gable(yard - across * 0.95, yard + across * 0.95, s1 + across * 0.6 + billow, sail)
+	l.gable(yard - across * 0.95, s1 + across * 0.6 + billow, s1 - across * 0.35 + billow * 0.5, sail.darkened(0.15))
 	b.add(l)
-	b.solid(Vector3(0, 0.8, 0), Vector3(beam * 2.0, 1.6, size * 0.9))
+	b.solid(Vector3(0, lift + 0.9, 0), Vector3(beam * 2.0, 1.8, size * 0.85))
 	if not b.is_preview:
-		b.flame(b.xf * (list * Vector3(0, 2.0, -half * 0.5)), 1.6)
-		b.flame(b.xf * (list * Vector3(beam * 0.5, 1.8, half * 0.3)), 1.2)
-		b.w.add_glow(b.xf * (list * Vector3(0, 3.0, 0)), Color(1.0, 0.5, 0.2), 5.0, 260.0)
-		b.w.add_glow(b.xf * (list * Vector3(0, 2.2, half * 0.8)), TRIBE_GLOW.get(tribe, LAMP), 2.0, 160.0)
+		b.flame(b.xf * shape.call(Vector3(0, 1.9, -half * 0.45)), 1.6)
+		b.flame(b.xf * shape.call(Vector3(beam * 0.4, 1.8, half * 0.3)), 1.2)
+		b.w.add_glow(b.xf * shape.call(Vector3(0, 3.0, 0)), Color(1.0, 0.5, 0.2), 5.0, 260.0)
+		b.w.add_glow(b.xf * shape.call(Vector3(0, 3.4, half + 0.65)), TRIBE_GLOW.get(tribe, LAMP), 2.0, 160.0)
 
 
 ## A tribe's war camp under its god's standard: a tall pole hung with the tribe's colours and its god's

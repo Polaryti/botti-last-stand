@@ -368,10 +368,13 @@ func setup(game_mode: int) -> void:
 	builder.sight = 3.0 if mode == Game.Mode.MENU else 1.0
 	if mode == Game.Mode.MENU:
 		builder.grass_tufts *= 2 # and seen from up there, thin grass looks like none
+	var built_from := get_child_count()
 	builder.build(map)
 	for solid: StaticBody3D in [_body, _barriers, _windows, _enemy_blocks]:
 		add_child(solid)
 	flush_glows()
+	if map_id == "campanara":
+		_batch_statics(built_from)
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
 	map.free()
@@ -1228,6 +1231,80 @@ func add_glow(at: Vector3, col: Color, size: float, fade_at := 0.0, own := false
 
 
 ## The halos gathered while the map was built, drawn a batch at a time.
+## Campanara's pieces (houses, towers, camps, lamps) are hundreds of small meshes, each a draw call
+## from anywhere on the mountain. The ones nothing refers to again (nothing moves them, nothing changes
+## them) are merged here, per BATCH_CELL square, material and look: some 400 fewer draw calls a frame.
+const BATCH_CELL := 48.0
+const BATCH_SMALL := 6.0
+const BATCH_SMALL_SIGHT := [70.0, 100.0, 140.0] # by Game.quality
+func _batch_statics(from: int) -> void:
+	var kept := {}
+	for prop: Dictionary in get_property_list():
+		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			_node_refs(get(prop["name"]), kept, 0)
+	var groups := {}
+	var merged: Array[MeshInstance3D] = []
+	for i in range(from, get_child_count()):
+		var n := get_child(i)
+		if n.get_class() != "MeshInstance3D" or n.get_script() != null or n.get_child_count() > 0 or kept.has(n.get_instance_id()):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.visible or mi.visibility_range_end > 0.0 or mi.visibility_range_begin > 0.0 or not mi.mesh is ArrayMesh:
+			continue
+		var box := mi.transform * mi.mesh.get_aabb()
+		if maxf(box.size.x, box.size.z) > 40.0:
+			continue
+		var c := box.get_center()
+		var cell := Vector2i(int(floor(c.x / BATCH_CELL)), int(floor(c.z / BATCH_CELL)))
+		# Small things (lamps, crates, bells, railings) are not drawn from far off; buildings always are.
+		var small := maxf(box.size.x, maxf(box.size.y, box.size.z)) < BATCH_SMALL
+		for s in mi.mesh.get_surface_count():
+			var mat: Material = mi.material_override if mi.material_override else mi.mesh.surface_get_material(s)
+			const ATTRIBUTES := Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TEX_UV2 | Mesh.ARRAY_FORMAT_INDEX
+			var key := [cell, mat.get_instance_id() if mat else 0, mi.cast_shadow, mi.mesh.surface_get_format(s) & ATTRIBUTES, small]
+			if not groups.has(key):
+				groups[key] = [mat, mi.cast_shadow, [], small]
+			(groups[key][2] as Array).append([mi.mesh, s, mi.transform])
+		merged.append(mi)
+	for key: Array in groups:
+		var g: Array = groups[key]
+		var st := SurfaceTool.new()
+		for part: Array in g[2]:
+			st.append_from(part[0], part[1], part[2])
+		var mesh := st.commit()
+		if mesh.get_surface_count() == 0:
+			continue
+		if g[0]:
+			mesh.surface_set_material(0, g[0])
+		var out := MeshInstance3D.new()
+		out.name = "Batch"
+		out.mesh = mesh
+		out.cast_shadow = g[1]
+		if g[3]:
+			out.visibility_range_end = BATCH_SMALL_SIGHT[clampi(Game.quality, 0, 2)]
+			out.visibility_range_end_margin = 8.0
+			out.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		add_child(out)
+	for mi in merged:
+		remove_child(mi)
+		mi.free()
+
+
+## Every node a value holds, however deep in arrays and dictionaries.
+static func _node_refs(v: Variant, out: Dictionary, depth: int) -> void:
+	if depth > 6:
+		return
+	if v is Node:
+		out[(v as Node).get_instance_id()] = true
+	elif v is Array:
+		for e: Variant in v:
+			_node_refs(e, out, depth + 1)
+	elif v is Dictionary:
+		for k: Variant in v:
+			_node_refs(k, out, depth + 1)
+			_node_refs((v as Dictionary)[k], out, depth + 1)
+
+
 func flush_glows() -> void:
 	_glows_open = false
 	for key: Array in _glow_batches:

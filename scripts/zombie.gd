@@ -1120,7 +1120,7 @@ func _restore_materials() -> void:
 		return
 	if _custom or model_id == "fallen_revenant":
 		for p in _parts:
-			p.material_override = p.get_meta("own_material", null)
+			p.material_override = (p.get_meta("own_material") if p.has_meta("own_material") else null)
 		return
 	var ghost: Variant = def.get("ghost")
 	for p in _parts:
@@ -2047,7 +2047,7 @@ func mount_on(wyvern: Zombie, which: int) -> void:
 
 ## The wyvern's seat, in the world.
 func _sit() -> void:
-	var rig := carrier._visual.get_meta("rig", null) as WyvernRig
+	var rig := (carrier._visual.get_meta("rig") if carrier._visual.has_meta("rig") else null) as WyvernRig
 	var spot := rig.body.get_node_or_null("Seat%d" % seat) as Node3D if rig else null
 	global_position = spot.global_position if spot else carrier.global_position + Vector3.UP
 	_net_pos = global_position
@@ -2439,12 +2439,19 @@ func _random_spot(radius: float) -> Vector3:
 # --- Brain -------------------------------------------------------------------
 
 func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
-	# Far from the action, move less often. Nobody can see the difference out there.
+	# Far from the action, move less often. Nobody can see the difference out there. On Campanara the
+	# tribes fight the Armada all over the island, far from anyone: what counts there is how far the
+	# nearest player is, not the nearest foe.
 	_tick_every = 1
+	var far := dist
+	if world.campana_war and not flies:
+		var seen := world.nearest_player(position)
+		if seen:
+			far = maxf(dist, Vector2(seen.global_position.x - position.x, seen.global_position.z - position.z).length())
 	if not flies and not _airborne and _stun <= 0.0:
-		if dist > 32.0:
+		if far > 32.0:
 			_tick_every = 4
-		elif dist > 18.0:
+		elif far > 18.0:
 			_tick_every = 2
 	# Lost in the fog anyway, and each of these is one more draw call.
 	if _eyes:
@@ -2816,7 +2823,6 @@ func _physics_process(delta: float) -> void:
 	if _is_dummy:
 		_tick_dummy(delta)
 		return
-	_update_ground_shadow()
 	# Knocked into the Ravine: a long way down onto the rocks.
 	if not flies and position.y < Terrain.CHASM_DEATH and not world.terrain.chasms.is_empty() and world.terrain.in_chasm(position.x, position.z):
 		take_damage(hp + 1000.0, Vector3.DOWN, 0.0, position)
@@ -2824,7 +2830,8 @@ func _physics_process(delta: float) -> void:
 	_tick_time += delta
 	_tick_count += 1
 	if _tick_every > 1 and _tick_count % _tick_every != 0:
-		return
+		return # (far off, it moves only on its own ticks, and its shadow with it)
+	_update_ground_shadow()
 	delta = _tick_time
 	_tick_time = 0.0
 	var target := world.nearest_target(position)

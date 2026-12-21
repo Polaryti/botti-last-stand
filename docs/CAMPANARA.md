@@ -363,6 +363,48 @@ towers and lifts off the roads, the merchant's course clear of rocks).
 - **The menu:** the title screen is Campanara (`MENU_TOUR_CAMPANARA`, four airships on rounds) with
   its own theme, `menu_campanara`. The atlas has no uncharted island.
 
+## The polish pass (21 Dec, late)
+
+Mario: "Improve the new map overall and refine the placement of the props (hill walls, ships...);
+check there are no further bugs; optimise performance." Found by renders from the player's eye all
+round the island and along every road, a placement audit, a whole night run headless, and profiles.
+
+- **The hill walls:** a slab to every 2.5 m of the land, overlapping, each leaning its own way, with
+  the ground's steep triangles or the sky in the slits between. Now each wall is one unbroken shell
+  (`CampanaCity.ramparts`): its middle line is traced over the land (`_wall_lines`, marching
+  squares), smoothed and stepped every `WALL_STEP` 1.3 m; `_wall_runs` finds the foot and rim at each
+  step and `_set_out` pushes the face clear of the ground as drawn (`Terrain.mesh_height`, not its
+  smooth sample); `_lay_wall` lofts the courses in bond between the shared steps, so they follow the
+  ramps. Parapets, merlons and buttresses (`BUTTRESS_APART` 12 m, never on a road) are lofted from the
+  same steps; parapets stay open where a road, the Bell Bridge or a lift comes over the rim
+  (`_rim_openings`). 99% of the city's steep land is faced; tracing it takes about 0.15 s on the desktop.
+- **The tribes' ships:** they stood level at their middle's height, one 2.7 m under the sea, one with
+  its stern sunk and bow in the air, two sideways to the beach, and their hulls were six flat boxes.
+  Now a lofted hull (planking flaring from the keel, rising ends, gunwales, a deck, stem and stern
+  posts, oars, shields), pitched up the beach on the sand under bow and stern (or floating in the
+  shallows), bow towards the mountain.
+- **Placement:** a house stood on the casting pit and two on the Great Face's colossus on the Lower
+  Ring, gas lamps and a broken column inside the colossi, a barricade across a tent (moved; the
+  colossi and the pit in `keep_out`); grass and shrubs grew through the floors of the houses, the
+  halls and the Temple Beneath (`MapCampana.plant_rooms`, read by `MapBuilder._reserve_plants`).
+- **Draw calls:** the pieces' hundreds of small meshes are merged after the build per 48 m square
+  and material (`World._batch_statics`, Campanara only, skipping anything a World property refers
+  to, so the bells, hands and jacquemarts keep moving); small things in them get a sight range. With the new
+  walls, about 21-33% fewer draw calls (the cove 1020 to 712, the Lower Ring 603 to 404, the harbour
+  1140 to 871), and up to 11% fewer triangles.
+- **Loading:** the land's bake weighed every pad and road stretch at every vertex: pads are now
+  bucketed by 16 m square (`Terrain._pads_near`) and road stretches skip by their bounds; the same
+  land (tested), 5.0 s to 1.0 s; a first world about 11 s to 6-7 s.
+- **Processor:** far from every player, the tribes tick less often on Campanara even while they
+  fight the Armada (by the nearest player, not the nearest foe); a far one's ground shadow moves with
+  its ticks; the Armada work out where to go when they think, not every step. A busy stretch: about
+  4 ms a frame on the desktop, of which the tribes about 1.8.
+- **Bugs:** a Kite-Raider's kite looked for its meta with a null default, which Godot 4 reports as an
+  error on every enemy each frame; a pooled body kept its kite showing as another kind (and three
+  other null-default metas elsewhere). A whole night ran to dawn with no error. Three pockets
+  the paths cannot reach were walked with the player's body: two closes on the tiers can be left, the
+  third is the rock behind the Temple Beneath's back wall, which nobody can enter.
+
 ## Build state (20 Dec 2026)
 
 **Built and tested** (features `_campanara`, `_campanara_mountain`, `_campanara_lift`; network `campanara`):

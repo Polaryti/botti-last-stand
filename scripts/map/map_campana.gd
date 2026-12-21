@@ -126,6 +126,24 @@ func footprint() -> Vector2:
 	return Vector2.ZERO
 
 
+## Where nothing is to grow: the floors of its buildings (MapBuilder._reserve_plants), as [local
+## centre, half extents]. The island's grass and shrubs once came up through the houses' floors.
+func plant_rooms() -> Array:
+	match kind:
+		"townhouse", "foundry_hall", "chapel", "bell_tower", "boarding_stage", "tent", "furnace", "mooring_mast", "war_camp", "bell_lift", "field_gun", "chimney", "bell_fountain":
+			return [[Vector3.ZERO, footprint()]]
+		"casting_pit":
+			return [[Vector3.ZERO, footprint() * 1.4]]
+		"bell_bridge": # its deck and the ground before its gates
+			return [[Vector3.ZERO, Vector2(CampanaCity.BRIDGE_HALF + 1.0, size * 0.5 + 5.0)]]
+		"temple_face":
+			return [[Vector3(0, 0, -wide * 0.5), Vector2(size * 0.34, wide * 0.5 + 1.0)]]
+		"carillon":
+			return [[Vector3.ZERO, Vector2(CampanaBuilder.CARILLON_HALF, CampanaBuilder.CARILLON_HALF)],
+				[Vector3(0, 0, -CampanaBuilder.NAVE_LENGTH * 0.5 - CampanaBuilder.CARILLON_HALF * 0.5), Vector2(CampanaBuilder.NAVE_HALF, CampanaBuilder.NAVE_LENGTH * 0.5 + 1.0)]]
+	return []
+
+
 func land(t: Terrain, at: Transform3D) -> void:
 	var c := Vector2(at.origin.x, at.origin.z)
 	var yaw := at.basis.get_euler().y

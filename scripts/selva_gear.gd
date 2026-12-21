@@ -586,7 +586,7 @@ static func drop_on_death(z: Zombie, pieces: Array) -> void:
 		piece.visible = false
 		var loose := MeshInstance3D.new()
 		loose.mesh = piece.mesh
-		loose.material_override = piece.get_meta("own_material", null) # not a hit's flash it was wearing
+		loose.material_override = (piece.get_meta("own_material") if piece.has_meta("own_material") else null) # not a hit's flash it was wearing
 		loose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(loose)
 		loose.global_transform = from

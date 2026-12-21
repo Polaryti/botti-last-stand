@@ -35,10 +35,21 @@ static func is_city(x: float, z: float, hi: float) -> bool:
 	return hi > 8.0 and Vector2(x - 30.0, z - 128.0).length() > 24.0
 
 
-## Every tier's wall faced with the founders' masonry: courses of golden ashlar following the wall's
-## batter, a string course now and then, buttresses, a coped and crenellated parapet along the top
-## where the tier is level behind it, lit windows of the casemates in the deeper walls, and now and
-## then a bell on a bracket over the drop. Drawn in 40 m chunks, made once and kept (FontaFlora).
+## Every tier's wall faced with the founders' masonry: courses of golden ashlar laid in bond on one
+## battered face, string courses, buttresses, a coped and crenellated parapet where the tier is level
+## behind it (open where a road, the Bell Bridge or a lift's landing comes over the rim), lit
+## casemate windows in the deeper walls, and now and then a bell on a bracket over the drop. Drawn in
+## 40 m chunks, made once and kept (FontaFlora).
+##
+## Each wall is one unbroken shell. Its middle line is traced over the land (_wall_lines), smoothed and
+## stepped every WALL_STEP; at each step the wall's foot and rim are found, and its face set out clear
+## of the ground as drawn (Terrain.mesh_height). The courses are lofted between those shared steps, so
+## there is no joint for the ground or the sky to show through. (It was once a slab to every 2.5 m of
+## the land: they overlapped, leaned each its own way, and left slits; Mario, 21 Dec: "refine the hill
+## walls".)
+const BUTTRESS_APART := 12.0
+const WALL_STEP := 1.3
+const WALL_LEAST := 1.6 # a bank lower than this is left to the grass
 static func ramparts(b: MapBuilder, radius: float) -> void:
 	var t := b.terrain
 	var keep := b.xf
@@ -47,87 +58,16 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 	var glows := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9090
-	var step := 2.5
-	var x := -radius
-	while x < radius:
-		var z := -radius
-		while z < radius:
-			z += step
-			var gx := (t.ground_height(x + 1.0, z) - t.ground_height(x - 1.0, z)) * 0.5
-			var gz := (t.ground_height(x, z + 1.0) - t.ground_height(x, z - 1.0)) * 0.5
-			if Vector2(gx, gz).length() < 1.05 or not b._plant_allowed(Vector3(x, 0, z), -0.5):
-				continue
-			var out := Vector3(-gx, 0, -gz).normalized()
-			var hi := maxf(t.ground_height(x - out.x * 2.5, z - out.z * 2.5), t.ground_height(x, z))
-			var lo := maxf(t.ground_height(x + out.x * 2.5, z + out.z * 2.5), Terrain.ISLE_SEA_Y - 1.2)
-			if hi - lo < 1.6 or not is_city(x, z, hi):
-				continue
-			var key := Vector2i(int(floor(x / 40.0)), int(floor(z / 40.0)))
-			if not chunks.has(key):
-				chunks[key] = LowPoly.new()
-				glows[key] = LowPoly.new()
-			var l: LowPoly = chunks[key]
-			var g: LowPoly = glows[key]
-			var yaw := rad_to_deg(atan2(out.x, out.z))
-			var turn := Basis(Vector3.UP, deg_to_rad(yaw))
-			var any := false
-			for k in range(ceili((lo - 0.4) / WALL_COURSE), floori((hi - 0.2) / WALL_COURSE) + 1):
-				var yc := (k + 0.5) * WALL_COURSE
-				if yc > hi - 0.2:
-					break
-				var face := _face_at(t, x, z, out, yc)
-				if absf(face.x - x) > step * 0.5 or absf(face.z - z) > step * 0.5:
-					continue
-				any = true
-				var band := k % 6 == 0
-				var proud := 0.2 if band else (0.06 if k % 2 == 0 else 0.0)
-				var at := face - out * (0.8 - proud)
-				at.y = yc - 0.02
-				var col: Color = (ASHLAR_DARK if band else ASHLAR if (k + int(x * 0.3)) % 3 != 0 else ASHLAR_WARM).darkened(rng.randf_range(0.0, 0.07))
-				l.turned_box(at, Vector3(rng.randf_range(3.2, 3.6), WALL_COURSE * (0.98 if band else 0.94), 1.6), col, turn)
-			if not any:
-				continue
-			# The parapet along the top, where the tier is level behind it.
-			var rim := _face_at(t, x, z, out, hi - 0.15)
-			var cell_ok := absf(rim.x - x) <= step * 0.5 and absf(rim.z - z) <= step * 0.5
-			var level_behind := absf(t.ground_height(rim.x - out.x * 3.0, rim.z - out.z * 3.0) - hi) < 0.5
-			if cell_ok and level_behind and hi - lo > 3.0:
-				var top := Vector3(rim.x, hi, rim.z) - out * 0.35
-				l.turned_box(top + Vector3(0, 0.45, 0), Vector3(2.55, 0.9, 0.5), ASHLAR.darkened(rng.randf_range(0.0, 0.06)), turn)
-				l.turned_box(top + Vector3(0, 0.95, 0), Vector3(2.6, 0.12, 0.62), COPING, turn)
-				var cell_i := int(floor(x / step)) + int(floor(z / step))
-				if cell_i % 2 == 0:
-					l.turned_box(top + Vector3(0, 1.3, 0), Vector3(1.1, 0.7, 0.5), ASHLAR_WARM.darkened(rng.randf_range(0.0, 0.05)), turn)
-				# Now and then a bell on an iron bracket out over the drop.
-				if rng.randf() < 0.012:
-					var arm := top + out * 0.9 + Vector3(0, 1.6, 0)
-					l.prism(top + Vector3(0, 1.0, 0), arm + Vector3(0, 0.1, 0), 0.05, 0.04, 4, CampanaBuilder.IRON)
-					CampanaBuilder.bell(l, arm, 0.55, CampanaBuilder.BRONZE)
-				# A lamp on the parapet, lit.
-				elif rng.randf() < 0.02:
-					l.turned_box(top + Vector3(0, 1.3, 0), Vector3(0.12, 0.6, 0.12), CampanaBuilder.IRON, turn)
-					g.turned_box(top + Vector3(0, 1.72, 0), Vector3(0.28, 0.32, 0.28), CampanaBuilder.LAMP, turn)
-			# A buttress, every so often along the deeper walls.
-			var h := absi(int(floor(x / 9.0)) * 7919 + int(floor(z / 9.0)) * 104729) % 5
-			if h == 0 and hi - lo > 6.0 and rng.randf() < 0.45:
-				var foot := _face_at(t, x, z, out, lo + 0.5)
-				var crest := _face_at(t, x, z, out, hi - 1.5)
-				var mid := (foot + crest) * 0.5
-				var tall := hi - 1.5 - lo
-				l.turned_box(Vector3(mid.x, lo + tall * 0.5, mid.z) + out * 0.35, Vector3(1.3, tall, 2.0), ASHLAR_DARK.darkened(rng.randf_range(0.0, 0.05)), turn)
-				l.turned_box(Vector3(crest.x, hi - 1.2, crest.z) + out * 0.5, Vector3(1.4, 0.5, 1.6), COPING, turn * Basis(Vector3.RIGHT, deg_to_rad(-30.0)))
-			# The casemates' windows, lit, in the deeper walls.
-			elif hi - lo > 7.0 and rng.randf() < 0.05:
-				var wy := lo + (hi - lo) * rng.randf_range(0.3, 0.7)
-				var at := _face_at(t, x, z, out, wy) + out * 0.03
-				at.y = wy
-				l.turned_box(at, Vector3(1.0, 1.6, 0.12), ASHLAR_DARK.darkened(0.2), turn)
-				g.turned_box(at + out * 0.05, Vector3(0.6, 1.1, 0.06), WINDOW_LIT if rng.randf() < 0.7 else WINDOW_LIT_COOL, turn)
-		x += step
+	var openings := _rim_openings(b)
+	var gaps: Array = b._plant_rooms.filter(func(r: Dictionary) -> bool: return str(r.get("kind", "")) == "temple_face")
+	for line: PackedVector2Array in _wall_lines(t, radius):
+		for run: Array in _wall_runs(t, line, gaps):
+			_lay_wall(t, run, openings, chunks, glows, rng)
 	for key: Vector2i in chunks:
-		FontaFlora.keep_mesh("cliffs", b.add(chunks[key]))
-		var g: LowPoly = glows[key]
-		var m := g.commit()
+		var wall := b.add(chunks[key])
+		wall.name = "Ramparts"
+		FontaFlora.keep_mesh("cliffs", wall)
+		var m: ArrayMesh = (glows[key] as LowPoly).commit()
 		if m.get_surface_count() > 0:
 			m.surface_set_material(0, MesenllaBuilder.glow_material())
 			var mi := MeshInstance3D.new()
@@ -138,18 +78,405 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 	b.stand_at(keep)
 
 
-## Where a wall's face crosses height y, near (x, z), looking out along `out`.
-static func _face_at(t: Terrain, x: float, z: float, out: Vector3, y: float) -> Vector3:
-	var s_rim := -2.5
-	var s_foot := 2.5
-	for _i in 10:
-		var mid_s := (s_rim + s_foot) * 0.5
-		if t.ground_height(x + out.x * mid_s, z + out.z * mid_s) > y:
-			s_rim = mid_s
-		else:
-			s_foot = mid_s
-	var s := (s_rim + s_foot) * 0.5
-	return Vector3(x + out.x * s, y, z + out.z * s)
+## The middle lines of the island's walls: where the land crosses halfway between the highest and the
+## lowest ground near it, on ground too steep to walk (marching squares over the land's own vertices),
+## joined end to end, smoothed, and stepped every WALL_STEP.
+static func _wall_lines(t: Terrain, radius: float) -> Array[PackedVector2Array]:
+	var c := Terrain.CELL
+	var n := int(radius * 2.0 / c) + 1
+	var h := PackedFloat32Array()
+	h.resize(n * n)
+	for j in n:
+		for i in n:
+			h[j * n + i] = t.ground_height(-radius + i * c, -radius + j * c)
+	var m := PackedFloat32Array()
+	m.resize(n * n)
+	for j in range(2, n - 2):
+		for i in range(2, n - 2):
+			var hi := -INF
+			var lo := INF
+			for dj in range(-2, 3):
+				for di in range(-2, 3):
+					var v := h[(j + dj) * n + i + di]
+					hi = maxf(hi, v)
+					lo = minf(lo, v)
+			m[j * n + i] = h[j * n + i] - (hi + lo) * 0.5 if hi - lo > WALL_LEAST else NAN
+	var links := {} # an edge of the grid the line crosses: the edges it goes on to
+	var where := {}
+	for j in range(2, n - 3):
+		for i in range(2, n - 3):
+			var at: Array[int] = [j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i]
+			if is_nan(m[at[0]] + m[at[1]] + m[at[2]] + m[at[3]]):
+				continue
+			var cut: Array[Vector2i] = []
+			for e in 4:
+				var p := at[e]
+				var q := at[(e + 1) % 4]
+				if (m[p] > 0.0) == (m[q] > 0.0) or absf(h[p] - h[q]) < 0.9:
+					continue
+				var key := Vector2i(mini(p, q), maxi(p, q))
+				cut.append(key)
+				if not where.has(key):
+					var f := m[p] / (m[p] - m[q])
+					var a := Vector2(-radius + (p % n) * c, -radius + (p / n) * c)
+					var z := Vector2(-radius + (q % n) * c, -radius + (q / n) * c)
+					where[key] = a.lerp(z, f)
+			for k in range(0, cut.size() - 1, 2):
+				for pair: Array in [[cut[k], cut[k + 1]], [cut[k + 1], cut[k]]]:
+					if not links.has(pair[0]):
+						links[pair[0]] = []
+					(links[pair[0]] as Array).append(pair[1])
+	var out: Array[PackedVector2Array] = []
+	var used := {}
+	# The open lines from their ends first, then the closed ones.
+	for ends: bool in [true, false]:
+		for start: Vector2i in links:
+			if used.has(start) or (ends and (links[start] as Array).size() != 1):
+				continue
+			var pts := PackedVector2Array()
+			var at := start
+			while true:
+				used[at] = true
+				pts.append(where[at])
+				var next := Vector2i(-1, -1)
+				for q: Vector2i in links[at]:
+					if not used.has(q):
+						next = q
+						break
+				if next.x < 0:
+					break
+				at = next
+			var closed := not ends and pts.size() > 8 and pts[0].distance_to(pts[-1]) < c * 2.5
+			if closed:
+				pts.append(pts[0])
+			if pts.size() >= 3:
+				out.append(_smooth_line(pts, closed))
+	return out
+
+
+static func _smooth_line(pts: PackedVector2Array, closed: bool) -> PackedVector2Array:
+	for _pass in 2:
+		pts = _restep(pts, WALL_STEP)
+		for _i in 5:
+			var was := pts.duplicate()
+			var last := pts.size() - 1
+			for k in range(1, last):
+				pts[k] = was[k] * 0.5 + (was[k - 1] + was[k + 1]) * 0.25
+			if closed and last > 2:
+				pts[0] = was[0] * 0.5 + (was[1] + was[last - 1]) * 0.25
+				pts[last] = pts[0]
+	return pts
+
+
+static func _restep(pts: PackedVector2Array, step: float) -> PackedVector2Array:
+	var length := 0.0
+	for k in pts.size() - 1:
+		length += pts[k].distance_to(pts[k + 1])
+	var parts := maxi(1, roundi(length / step))
+	var each := length / parts
+	var out := PackedVector2Array([pts[0]])
+	var run := 0.0
+	for k in pts.size() - 1:
+		var seg := pts[k].distance_to(pts[k + 1])
+		while out.size() < parts and seg > 0.0 and run + seg >= each * out.size():
+			out.append(pts[k].lerp(pts[k + 1], (each * out.size() - run) / seg))
+		run += seg
+	out.append(pts[-1])
+	return out
+
+
+## A traced line made into stretches of wall: at each step {"p" on the ground plane, "out", "hi", "lo",
+## "rim" and "foot" (how far out the face stands at either)}, broken where there is no wall to face
+## (a bank too low, another map's cliff, the Temple Beneath's mouth).
+static func _wall_runs(t: Terrain, line: PackedVector2Array, gaps: Array) -> Array:
+	var runs := []
+	var run := []
+	var n := line.size()
+	var closed := line[0].distance_to(line[-1]) < 0.01
+	for k in n:
+		var before := line[k - 1] if k > 0 else line[n - 2] if closed else line[0]
+		var after := line[k + 1] if k < n - 1 else line[1] if closed else line[n - 1]
+		var along := (after - before).normalized()
+		var out := Vector2(along.y, -along.x)
+		var p := line[k]
+		if t.ground_height(p.x + out.x, p.y + out.y) > t.ground_height(p.x - out.x, p.y - out.y):
+			out = -out
+		# Up the slope to where it levels, and down.
+		var ends := PackedFloat32Array()
+		for way: float in [-1.0, 1.0]:
+			var s := 0.0
+			var was := t.ground_height(p.x, p.y)
+			while s < 5.0:
+				var now := t.ground_height(p.x + out.x * way * (s + 0.5), p.y + out.y * way * (s + 0.5))
+				if (was - now) * way < 0.3:
+					break
+				was = now
+				s += 0.5
+			ends.append(was)
+			ends.append(s * way)
+		var hi := ends[0]
+		var lo := maxf(ends[2], Terrain.ISLE_SEA_Y - 1.2)
+		var ok := hi - lo > WALL_LEAST and is_city(p.x, p.y, hi)
+		for g: Dictionary in gaps:
+			var local: Vector3 = (g["inverse"] as Transform3D) * Vector3(p.x, 0, p.y)
+			if absf(local.x) < (g["half"] as Vector2).x and absf(local.z) < (g["half"] as Vector2).y:
+				ok = false
+		if ok:
+			run.append({"p": p, "out": out, "hi": hi, "lo": lo, "rim": ends[1], "foot": ends[3]})
+		elif not run.is_empty():
+			runs.append(run)
+			run = []
+	if not run.is_empty():
+		runs.append(run)
+	runs = runs.filter(func(r: Array) -> bool: return r.size() >= 3)
+	for r: Array in runs:
+		_set_out(t, r)
+	return runs
+
+
+## The face of a stretch set out: its rim, foot and heights evened along it (so it never jags), then
+## pushed clear of the ground as it is drawn.
+static func _set_out(t: Terrain, r: Array) -> void:
+	var n := r.size()
+	for key: String in ["rim", "foot", "hi", "lo"]:
+		for _i in 3:
+			var was := PackedFloat32Array()
+			for s: Dictionary in r:
+				was.append(s[key])
+			for k in range(1, n - 1):
+				# A level rim stays exactly level; only a slope or a step is evened.
+				r[k][key] = was[k] * 0.5 + (was[k - 1] + was[k + 1]) * 0.25
+	var need := PackedFloat32Array()
+	need.resize(n)
+	for k in n - 1:
+		var a: Dictionary = r[k]
+		var e: Dictionary = r[k + 1]
+		var push := 0.0
+		for f: float in [0.0, 0.33, 0.67, 1.0]:
+			var out := ((a["out"] as Vector2).lerp(e["out"], f)).normalized()
+			var p := (a["p"] as Vector2).lerp(e["p"], f)
+			var hi := lerpf(a["hi"], e["hi"], f)
+			var lo := lerpf(a["lo"], e["lo"], f)
+			var rim := lerpf(a["rim"], e["rim"], f)
+			var foot := lerpf(a["foot"], e["foot"], f)
+			for i in 8:
+				var g := i / 7.0
+				var y := lerpf(lo + 0.35, hi - 0.1, g)
+				var s := lerpf(foot, rim, g)
+				while push < 2.4:
+					var q := p + out * (s + push)
+					if t.mesh_height(q.x, q.y) < y:
+						break
+					push += 0.12
+		need[k] = maxf(need[k], push)
+		need[k + 1] = maxf(need[k + 1], push)
+	var even := need.duplicate()
+	for _i in 4:
+		var was := even.duplicate()
+		for k in n:
+			even[k] = maxf(need[k], (was[maxi(k - 1, 0)] + was[k] + was[mini(k + 1, n - 1)]) / 3.0)
+	for k in n:
+		r[k]["rim"] += even[k] + 0.12
+		r[k]["foot"] += even[k] + 0.12
+
+
+## A point of the face at a step: at height y, `proud` metres out of it.
+static func _on_wall(s: Dictionary, y: float, proud := 0.0) -> Vector3:
+	var g := (y - float(s["lo"])) / maxf(0.5, float(s["hi"]) - float(s["lo"]))
+	var at: Vector2 = (s["p"] as Vector2) + (s["out"] as Vector2) * (lerpf(s["foot"], s["rim"], g) + proud)
+	return Vector3(at.x, y, at.y)
+
+
+static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary, glows: Dictionary, rng: RandomNumberGenerator) -> void:
+	var n := r.size()
+	var parapet := PackedByteArray()
+	parapet.resize(n)
+	for k in n:
+		var s: Dictionary = r[k]
+		var hi: float = s["hi"]
+		var out: Vector2 = s["out"]
+		var rim := _on_wall(s, hi)
+		var back := absf(t.ground_height(rim.x - out.x * 3.5, rim.z - out.y * 3.5) - hi) < 0.5
+		parapet[k] = 1 if back and hi - float(s["lo"]) > 3.0 and not _in_opening(openings, rim, t) else 0
+	var last_buttress := -INF
+	var run := 0.0
+	for k in n - 1:
+		var a: Dictionary = r[k]
+		var e: Dictionary = r[k + 1]
+		var mid: Vector2 = ((a["p"] as Vector2) + (e["p"] as Vector2)) * 0.5
+		run += (a["p"] as Vector2).distance_to(e["p"])
+		var key := Vector2i(int(floor(mid.x / 40.0)), int(floor(mid.y / 40.0)))
+		if not chunks.has(key):
+			chunks[key] = LowPoly.new()
+			glows[key] = LowPoly.new()
+		var l: LowPoly = chunks[key]
+		var g: LowPoly = glows[key]
+		var out2: Vector2 = ((a["out"] as Vector2) + (e["out"] as Vector2)).normalized()
+		var out := Vector3(out2.x, 0, out2.y)
+		var hi_a: float = a["hi"]
+		var hi_e: float = e["hi"]
+		var lo_a: float = a["lo"]
+		var lo_e: float = e["lo"]
+		var tall := (hi_a + hi_e - lo_a - lo_e) * 0.5
+		var inside := Vector3(mid.x, (hi_a + lo_a) * 0.5, mid.y) - out * 40.0
+		var up := func(y: float) -> Vector3: return Vector3(mid.x, y - 40.0, mid.y)
+		# The courses.
+		for c in range(floori((minf(lo_a, lo_e) - 0.6) / WALL_COURSE), ceili(maxf(hi_a, hi_e) / WALL_COURSE)):
+			var y0a := maxf(c * WALL_COURSE, lo_a - 0.6)
+			var y0e := maxf(c * WALL_COURSE, lo_e - 0.6)
+			var y1a := maxf(y0a, minf((c + 1) * WALL_COURSE, hi_a + 0.05))
+			var y1e := maxf(y0e, minf((c + 1) * WALL_COURSE, hi_e + 0.05))
+			if y1a - y0a < 0.01 and y1e - y0e < 0.01:
+				continue
+			var band := posmod(c, 5) == 0 and (c + 1) * WALL_COURSE < minf(hi_a, hi_e) - 0.5 and c * WALL_COURSE > maxf(lo_a, lo_e)
+			# Blocks two steps long, each course half a block on from the one below.
+			var block := (k + posmod(c, 2)) / 2
+			var shade := absi(hash(Vector2i(block, c))) % 1000 / 1000.0
+			var col := ASHLAR_DARK if band else ASHLAR.lerp(ASHLAR_WARM, 0.8) if shade > 0.7 else ASHLAR
+			col = col.darkened(0.15 * fposmod(shade * 7.0, 1.0) + 0.14 * clampf((maxf(hi_a, hi_e) - c * WALL_COURSE) / 16.0, 0.0, 1.0))
+			var proud := 0.14 if band else 0.0
+			var p0 := _on_wall(a, y0a, proud)
+			var p1 := _on_wall(a, y1a, proud)
+			var p2 := _on_wall(e, y1e, proud)
+			var p3 := _on_wall(e, y0e, proud)
+			# Each block a shade darker at its bed: the courses read without a line drawn between them.
+			var bed := col.darkened(0.2)
+			l._tri_shaded(p0, p1, p2, inside, bed, col, col)
+			l._tri_shaded(p0, p2, p3, inside, bed, col, bed)
+			if band:
+				_face4(l, p1, p2, _on_wall(e, y1e), _on_wall(a, y1a), up.call(y1a), col.lightened(0.08))
+				_face4(l, p0, p3, _on_wall(e, y0e), _on_wall(a, y0a), up.call(y0a + 80.0), bed)
+		# The rim's coping, back over the ground's edge.
+		var ta := _on_wall(a, hi_a + 0.05)
+		var te := _on_wall(e, hi_e + 0.05)
+		var ba := ta - Vector3((a["out"] as Vector2).x, 0, (a["out"] as Vector2).y) * 1.5
+		var be := te - Vector3((e["out"] as Vector2).x, 0, (e["out"] as Vector2).y) * 1.5
+		_face4(l, ta, te, be - Vector3(0, 0.12, 0), ba - Vector3(0, 0.12, 0), up.call(minf(hi_a, hi_e)), COPING.darkened(0.12))
+		# A stretch's own ends return into the hill.
+		for end: Array in [[k == 0, a, e], [k == n - 2, e, a]]:
+			if end[0]:
+				var s: Dictionary = end[1]
+				var o := Vector3((s["out"] as Vector2).x, 0, (s["out"] as Vector2).y)
+				var f0 := _on_wall(s, float(s["lo"]) - 0.6)
+				var f1 := _on_wall(s, float(s["hi"]) + 0.05)
+				var beside := _on_wall(end[2], (f0.y + f1.y) * 0.5)
+				_face4(l, f0, f1, f1 - o * 2.6, f0 - o * 2.6, beside - o, ASHLAR.darkened(0.12))
+		if parapet[k] == 1 and parapet[k + 1] == 1:
+			_parapet(l, a, e, k, k == 0 or parapet[k - 1] == 0, k == n - 2 or parapet[k + 2] == 0)
+			var top := (_on_wall(a, hi_a) + _on_wall(e, hi_e)) * 0.5 - out * 0.35
+			var luck := rng.randf()
+			var turn := Basis(Vector3.UP, atan2(out.x, out.z))
+			if luck < 0.008: # a bell on an iron bracket out over the drop
+				var arm := top + out * 0.95 + Vector3(0, 1.7, 0)
+				l.prism(top + Vector3(0, 0.9, 0), top + Vector3(0, 1.8, 0), 0.06, 0.06, 4, CampanaBuilder.IRON)
+				l.prism(top + Vector3(0, 1.8, 0), arm + Vector3(0, 0.1, 0), 0.05, 0.04, 4, CampanaBuilder.IRON)
+				CampanaBuilder.bell(l, arm, 0.55, CampanaBuilder.BRONZE)
+			elif luck < 0.03 and k % 4 >= 2: # a lamp on the parapet, lit
+				l.turned_box(top + Vector3(0, 1.3, 0), Vector3(0.12, 0.6, 0.12), CampanaBuilder.IRON, turn)
+				g.turned_box(top + Vector3(0, 1.72, 0), Vector3(0.28, 0.32, 0.28), CampanaBuilder.LAMP, turn)
+		var level := absf(lo_a - lo_e) < 0.25 and absf(hi_a - hi_e) < 0.25
+		var at_foot := _on_wall(a, lo_a)
+		if tall > 6.0 and level and k > 1 and k < n - 3 and run - last_buttress > BUTTRESS_APART and not t.near_cut_road(Vector2(at_foot.x, at_foot.z) + out2 * 1.5, 2.0):
+			last_buttress = run
+			_buttress(l, a, e, inside)
+		elif tall > 7.0 and level and run - last_buttress > 3.0 and rng.randf() < 0.05: # a casemate's window, lit
+			var wy := lo_a + tall * rng.randf_range(0.35, 0.7)
+			var w0 := _on_wall(a, wy)
+			var w1 := _on_wall(e, wy)
+			var batter := atan((float(a["foot"]) - float(a["rim"])) / tall)
+			var across := w1 - w0
+			var facing := Vector3(across.z, 0, -across.x).normalized()
+			if facing.dot(out) < 0.0:
+				facing = -facing
+			var lean := Basis(Vector3.UP, atan2(facing.x, facing.z)) * Basis(Vector3.RIGHT, -batter)
+			var at := (w0 + w1) * 0.5
+			l.turned_box(at, Vector3(1.0, 1.6, 0.24), ASHLAR_DARK.darkened(0.2), lean)
+			g.turned_box(at + facing * 0.1, Vector3(0.6, 1.1, 0.12), WINDOW_LIT if rng.randf() < 0.7 else WINDOW_LIT_COOL, lean)
+
+
+## Four points, two triangles, facing away from `within`.
+static func _face4(l: LowPoly, a: Vector3, b: Vector3, c: Vector3, d: Vector3, within: Vector3, col: Color) -> void:
+	l._tri(a, b, c, within, col)
+	l._tri(a, c, d, within, col)
+
+
+## One step of the parapet: a wall along the rim, its coping, and on every other pair of steps a merlon.
+static func _parapet(l: LowPoly, a: Dictionary, e: Dictionary, k: int, first: bool, last: bool) -> void:
+	_kerb(l, a, e, 0.0, 0.9, -0.62, -0.1, first, last, ASHLAR.darkened(0.03))
+	_kerb(l, a, e, 0.9, 1.02, -0.68, -0.04, first, last, COPING)
+	if k % 4 < 2:
+		_kerb(l, a, e, 1.02, 1.65, -0.62, -0.1, first or k % 4 == 0, last or k % 4 == 1, ASHLAR_WARM.darkened(0.04))
+
+
+## A length of kerb between two steps of a wall, from y0 to y1 over its rim and from `back` to `front`
+## out of its face.
+static func _kerb(l: LowPoly, a: Dictionary, e: Dictionary, y0: float, y1: float, back: float, front: float, cap_a: bool, cap_e: bool, col: Color) -> void:
+	var p: Array[Vector3] = []
+	for s: Dictionary in [a, e]:
+		var hi: float = s["hi"]
+		var rim := _on_wall(s, hi)
+		var o := Vector3((s["out"] as Vector2).x, 0, (s["out"] as Vector2).y)
+		for along: float in [front, back]:
+			for y: float in [y0, y1]:
+				p.append(rim + o * along + Vector3(0, y, 0))
+	var centre := Vector3.ZERO
+	for v in p:
+		centre += v / 8.0
+	_face4(l, p[0], p[1], p[5], p[4], centre, col)
+	_face4(l, p[2], p[3], p[7], p[6], centre, col)
+	_face4(l, p[1], p[3], p[7], p[5], centre, col.lightened(0.05))
+	if cap_a:
+		_face4(l, p[0], p[1], p[3], p[2], centre, col)
+	if cap_e:
+		_face4(l, p[4], p[5], p[7], p[6], centre, col)
+
+
+## A buttress against one step of the wall: broad at the foot, dying into the face below the rim.
+static func _buttress(l: LowPoly, a: Dictionary, e: Dictionary, inside: Vector3) -> void:
+	var lo := minf(a["lo"], e["lo"]) - 0.6
+	var top := minf(a["hi"], e["hi"]) - 1.3
+	var col := ASHLAR_DARK.lightened(0.06)
+	var a0 := _on_wall(a, lo, 1.5)
+	var a1 := _on_wall(a, top - 0.9, 0.75)
+	var e0 := _on_wall(e, lo, 1.5)
+	var e1 := _on_wall(e, top - 0.9, 0.75)
+	var wa0 := _on_wall(a, lo, -0.1)
+	var wa1 := _on_wall(a, top, -0.02)
+	var we0 := _on_wall(e, lo, -0.1)
+	var we1 := _on_wall(e, top, -0.02)
+	var core := (a0 + a1 + e0 + e1 + wa0 + wa1 + we0 + we1) / 8.0
+	l._tri_shaded(a0, a1, e1, inside, col.darkened(0.2), col, col)
+	l._tri_shaded(a0, e1, e0, inside, col.darkened(0.2), col, col.darkened(0.2))
+	_face4(l, a0, a1, wa1, wa0, core, col.darkened(0.08))
+	_face4(l, e0, e1, we1, we0, core, col.darkened(0.08))
+	_face4(l, a1, e1, we1, wa1, core, COPING)
+
+
+## Where something comes over a tier's rim, so its parapet stays open: the roads' cuts, the Bell
+## Bridge's ends, the lifts' landings. Segments [a, b, reach] on the ground plane.
+static func _rim_openings(b: MapBuilder) -> Array:
+	var out := []
+	for d: Dictionary in b.terrain.bridges():
+		var a: Vector2 = d["a"]
+		var e: Vector2 = d["b"]
+		var along := (e - a).normalized()
+		out.append([a - along * 3.0, a + along * 2.0, float(d["half"]) + 1.5])
+		out.append([e - along * 2.0, e + along * 3.0, float(d["half"]) + 1.5])
+	for lift: Dictionary in b.w.campana_lifts:
+		var foot: Vector3 = lift["foot"]
+		var fwd: Vector3 = (lift["basis"] as Basis).z
+		out.append([Vector2(foot.x, foot.z), Vector2(foot.x + fwd.x * 14.0, foot.z + fwd.z * 14.0), 2.2])
+	return out
+
+
+static func _in_opening(openings: Array, at: Vector3, t: Terrain) -> bool:
+	var p := Vector2(at.x, at.z)
+	if t.near_cut_road(p, 1.2):
+		return true
+	for o: Array in openings:
+		if Geometry2D.get_closest_point_to_segment(p, o[0], o[1]).distance_to(p) < float(o[2]):
+			return true
+	return false
 
 
 # --- The townhouses ------------------------------------------------------------------------------------

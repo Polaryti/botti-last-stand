@@ -1945,9 +1945,12 @@ func dawn() -> void:
 ## phone), folded on their backs once they land.
 func _tick_kites() -> void:
 	for z: Zombie in world.zombies:
+		# (a pooled body comes back as another kind: its old kite stays folded away)
+		var kite: Node3D = z.get_meta("kite") if z.has_meta("kite") else null
 		if z.type_id != "kite_raider":
+			if kite:
+				kite.visible = false
 			continue
-		var kite: Node3D = z.get_meta("kite", null)
 		var gliding := z.is_alive() and z._current_anim == "Hang"
 		if kite == null:
 			if not gliding:
@@ -2408,7 +2411,11 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			a._current = ""
 			w.sfx_at("armada_muster", a.position, -4.0)
 		return
-	var home := war.armada_home(a)
+	# Where it is going, worked out with its thinking (a few times a second), not every step.
+	var home: Vector3 = a.get_meta("home", Vector3.INF)
+	if a._think <= 0.0 or not a.has_meta("home"):
+		home = war.armada_home(a)
+		a.set_meta("home", home)
 	if a._think <= 0.0:
 		a._think = 0.3
 		a._foe = w.nearest_zombie(a.global_position + Vector3.UP, ARMADA_SIGHT, true)

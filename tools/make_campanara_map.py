@@ -255,7 +255,7 @@ for (x, z, yaw, s) in [(-140, -10, 90, 6.0), (-134, -30, 90, 6.0), (-146, -26, 9
                        (-136, 26, 0, 7.0), (-120, -46, 180, 6.0), (-112, 34, 0, 5.5)]:
     campana("Tent", camp, "tent", (x, 0, z, yaw), size=s)
     SOLIDS.append((x, z, s * 0.7, "a tent"))
-for (x, z, yaw, length) in [(-118, -36, 90, 16.0), (-120, 4, 90, 12.0)]:
+for (x, z, yaw, length) in [(-117, -32, 90, 12.0), (-120, 4, 90, 12.0)]:
     campana("Barricade", camp, "barricade", (x, 0, z, yaw), size=length)
     SOLIDS.append((x, z, length * 0.5 + 1.0, "a barricade"))
 for (x, z) in [(-118, -14), (-116, 8)]:
@@ -302,13 +302,14 @@ campana("TempleBeneath", face, "temple_face", (COURT[0], COURT_Y, FACE_Z, 0), si
 for (x, y, z, variant) in [(-10, COURT_Y, 33.0, 1), (26, COURT_Y, 33.0, 4), (-22, T1[4], 27.5, 2), (49, T1[4], 24.0, 0)]:
     campana("Colossus", face, "colossus", (x, y, z, 0), size=26.0, variant=variant)
     SOLIDS.append((x, z, 26.0 / 5.2 * 1.4, "a colossus"))
+    keep_out.append((x, z, 26.0 / 5.2 * 1.4 + 1.0, "a colossus"))
 fonta("FallenGod", face, "fallen_god", (14, COURT_Y, 46, 200), size=9.0, variant=3)
-for (x, z) in [(-4, 50), (0, 52), (-10, 40), (26, 46)]:
+for (x, z) in [(-4, 50), (0, 52), (-9, 42), (26, 46)]:
     fonta("BrokenColumn", face, "broken_column", (x, COURT_Y, z), size=4.0 + (x % 3))
 for (x, z) in [(-12, 52), (28, 52)]:
     fonta("Column", face, "column", (x, COURT_Y, z), size=6.0)
 fonta("Altar", face, "god_head", (2, COURT_Y, 44, 150), size=3.6, variant=1)
-for (x, z) in [(-14, 36), (30, 36), (0, 54), (16, 54)]:
+for (x, z) in [(-13, 47), (29, 41), (0, 54), (16, 54)]:
     campana("GasLamp", face, "gas_lamp", (x, COURT_Y, z))
 
 # --- The bell-lifts ------------------------------------------------------------------------------------
@@ -338,6 +339,7 @@ for (x, z, h) in [(-38, -50, 22.0), (-8, -62, 24.0), (-14, -66, 18.0)]:
 for (x, z) in [(-4, -57)]:
     campana("Furnace", foundry, "furnace", (x, T2[4], z, -90))
 campana("CastingPit", foundry, "casting_pit", (4, T2[4], -64), size=2.6)
+keep_out.append((6, -62, 9.0, "the casting pit and its crane"))
 vael("Crane", foundry, "crane", (10, T2[4], -60, 90), size=8.0)
 for (x, z) in [(-40, -56), (-4, -54)]:
     campana("GasLamp", foundry, "gas_lamp", (x, T2[4], z))
@@ -345,9 +347,10 @@ keep_out.append((-20, -56, 22.0, "the Foundry"))
 
 # --- The Harbour of the Tribes ---------------------------------------------------------------------
 harbour = group("Harbour")
-for (x, z, yaw, s, tribe) in [(160, 26, 80, 26.0, "vael"), (140, 100, 40, 20.0, "fonta"), (72, -134, 160, 22.0, "thalys"),
-                              (150, -56, 110, 14.0, "selva"), (158, -36, 100, 12.0, "selva")]:
-    campana("WarShip", harbour, "war_ship", (x, 0, z, yaw), size=s, tribe=tribe)
+# Each run up the beach, its bow towards the mountain (turned a little off it, as they came in).
+for (x, z, turn, s, tribe) in [(160, 26, -18, 26.0, "vael"), (128, 92, 14, 20.0, "fonta"), (68, -127, -12, 22.0, "thalys"),
+                               (150, -56, 10, 14.0, "selva"), (158, -36, -8, 12.0, "selva")]:
+    campana("WarShip", harbour, "war_ship", (x, 0, z, round(facing(-x, -z) + turn, 1)), size=s, tribe=tribe)
 for (x, z, tribe) in [(136, 30, "vael"), (116, 86, "fonta"), (62, -112, "thalys"), (128, -60, "selva")]:
     campana("WarCamp", harbour, "war_camp", (x, 0, z), tribe=tribe)
 for (x, z) in [(150, 50), (146, 72), (156, 0)]:
