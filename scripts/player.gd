@@ -308,6 +308,17 @@ var _mist_trail := 0.0
 var fog_flash := 0.0
 var passenger := 0 # who is riding behind you
 var ride_behind := 0 # whose horse you are on
+## Campanara (CampanaWar): the ship whose deck you are on (its index in CampanaWar.ships), or -1; where on
+## it, in its own frame; how long is left of the climb up Vespers' ladder; a drop-canopy open over you.
+var aboard := -1
+var deck_walk := 0.0 # how fast this player walks the deck they are aboard (CampanaWar.tick_aboard)
+var deck := Vector3.ZERO
+var deck_climb := 0.0
+var canopy := false
+var climbing := -1 # Campanara: the ladder you are on (its index in World.campana_climbs), or -1
+var climb_t := 0.0 # how far up it, 0 at its foot to 1 at its top
+var climb_sway := 0.0 # the view's little sway, rung to rung
+var _deck_yaw := INF
 var wood := 0
 var trophies := 0 # Selvaria: Thrall trophies carried to the Trophy Hall's gate (SelvaHall)
 var hurt_from := Vector3.ZERO
@@ -4517,6 +4528,22 @@ func _physics_step(delta: float) -> void:
 			velocity.y = velocity.y - GRAVITY * delta if not is_on_floor() else 0.0
 			move_and_slide()
 			return
+	if aboard >= 0:
+		CampanaWar.tick_aboard(self, delta)
+		if aboard >= 0:
+			return
+	elif world.campana_war and self == world.player:
+		world.campana_war.try_board(self)
+		if aboard >= 0:
+			return
+	if climbing >= 0:
+		CampanaWar.tick_climb(self, delta)
+		if climbing >= 0:
+			return
+	elif world.campana_war and self == world.player:
+		world.campana_war.try_climb(self)
+		if climbing >= 0:
+			return
 	if hoisted_left > 0.0:
 		# Hanging from the noose: swaying a little, looking and fighting, going nowhere.
 		global_position = _hoist_at + Vector3(sin(world.now * 1.7) * 0.16, 0.0, cos(world.now * 1.3) * 0.1)
@@ -4598,9 +4625,13 @@ func _physics_step(delta: float) -> void:
 			sfx("jump_a", -6.0)
 	else:
 		velocity.y -= GRAVITY * delta
+		if canopy:
+			velocity.y = maxf(velocity.y, -CampanaWar.CANOPY_FALL) # under a drop-canopy (Campanara)
 	input_jump = false
 	floor_snap_length = _snap_reach()
 	move_and_slide()
+	if canopy and is_on_floor():
+		canopy = false # down (Campanara)
 	if world.portals:
 		_tick_islands(delta)
 	if wading and global_position.y < Terrain.WATER_Y + 0.6 and world.terrain.in_water(global_position.x, global_position.z):
@@ -4739,6 +4770,10 @@ func _should_auto_jump(dir: Vector3) -> bool:
 	var ahead := space.intersect_ray(low)
 	if ahead.is_empty():
 		return false
+	# A bell-lift's cage, or riding one: nothing to hop at (Mario, 21 Dec: "when you go into a lift,
+	# you auto-jump"). Its floor is walked onto, and you jump yourself if it is above you.
+	if (ahead["collider"] as Object).has_meta("lift") or _on_lift():
+		return false
 	# Stairs and slopes are walked up, not jumped at.
 	if (ahead["normal"] as Vector3).y > 0.5:
 		return false
@@ -4749,6 +4784,14 @@ func _should_auto_jump(dir: Vector3) -> bool:
 		return false
 	var overhead := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 1.7, from + Vector3.UP * 2.9, 1 | Terrain.BARRIER)
 	return space.intersect_ray(overhead).is_empty()
+
+
+func _on_lift() -> bool:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i).get_collider()
+		if hit and hit.has_meta("lift"):
+			return true
+	return false
 
 
 ## Walking with the stick pushed halfway is quiet. Running is heard from further away.
@@ -5395,9 +5438,12 @@ func _animate_view(delta: float) -> void:
 	camera.rotation.z = sin(Time.get_ticks_msec() * 0.045) * _shake * 0.03
 	if hoisted_left > 0.0:
 		camera.rotation.z += sin(world.now * 1.7) * 0.06 # swinging on the cord
+	if climbing >= 0:
+		camera.rotation.z += climb_sway * 0.02 # hand over hand up a ladder
 	if d.is_empty():
 		return
-	var horiz := Vector2(velocity.x, velocity.z).length()
+	# Carried on a deck, only walking it sways the view: the ship's own way is not a stride.
+	var horiz := deck_walk if aboard >= 0 or climbing >= 0 else Vector2(velocity.x, velocity.z).length()
 	_bob += delta * horiz * 1.7
 	_kick = lerpf(_kick, 0.0, min(1.0, delta * 11.0))
 	if _swing < 1.0:

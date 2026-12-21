@@ -157,6 +157,14 @@ var sanctuary_spots: Array[Dictionary] = [] # Selvaria: the hunting lodges, {lod
 var springbough_spots: Array[Transform3D] = [] # Selvaria: where Springboughs are set, facing the trail (MapSelva)
 var heart_oak_at := Vector3.INF # Selvaria: the Heart Oak's foot, where Venadora flees to (MapSelva, VenaMind)
 var trophy_hall_gate: Variant = null # Selvaria: the Trophy Hall's gate, a Transform3D on the ground, +Z out (MapSelva)
+var campana_towers: Array[Dictionary] = [] # Campanara: the five bell towers (CampanaBuilder.bell_tower)
+var campana_lifts: Array[Dictionary] = [] # Campanara's bell-lifts (CampanaCity.bell_lift): foot, rise, basis, landing
+var campana_sanctuary: Dictionary = {} # Campanara: the Temple Beneath's hall, where players heal (CampanaWar)
+var campana_climbs: Array[Dictionary] = [] # Campanara's ladders players climb (CampanaWar.try_climb): foot, top, off, tower
+var carillon := {} # Campanara: the Carillon's clock tower, its faces, bells and jacquemarts (CampanaBuilder.carillon)
+var campana_stage := Transform3D() # Campanara: the ferry's boarding stage, at its deck's height (CampanaBuilder.boarding_stage)
+var campana_chimneys: Array[Vector3] = [] # Campanara: the foundry chimneys' mouths, for their smoke
+var campana_war: CampanaWar # Campanara: the battle for the bells, or null
 var selva_hall: SelvaHall # Selvaria: the Trophy Hall's gate, its pegs and its reward, or null
 var stampedes: Array[SelvaStampede] = [] # Selvaria: the Hunted running now, or about to (each leaves it as it ends)
 var forest_wood_spots: Array[Vector3] = []
@@ -315,7 +323,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	Terrain.use_half(map.land_half)
@@ -360,10 +368,13 @@ func setup(game_mode: int) -> void:
 	builder.sight = 3.0 if mode == Game.Mode.MENU else 1.0
 	if mode == Game.Mode.MENU:
 		builder.grass_tufts *= 2 # and seen from up there, thin grass looks like none
+	var built_from := get_child_count()
 	builder.build(map)
 	for solid: StaticBody3D in [_body, _barriers, _windows, _enemy_blocks]:
 		add_child(solid)
 	flush_glows()
+	if map_id == "campanara":
+		_batch_statics(built_from)
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
 	map.free()
@@ -408,6 +419,9 @@ func setup(game_mode: int) -> void:
 	if map_id == "fontanova" and mode != Game.Mode.MENU:
 		fonta_rites = FontaRites.new(self)
 		add_child(fonta_rites)
+	if map_id == "campanara" and mode != Game.Mode.MENU:
+		campana_war = CampanaWar.new(self)
+		add_child(campana_war)
 	if map_id == "selvaria" and mode != Game.Mode.MENU:
 		selva_hunt = SelvaHunt.new(self)
 		add_child(selva_hunt)
@@ -420,6 +434,8 @@ func setup(game_mode: int) -> void:
 		menu_camera.far = 340.0
 		menu_camera.fov = 58.0
 		add_child(menu_camera)
+		if map_id == "campanara":
+			_menu_airships()
 		_menu_view()
 		director.set_process(false)
 		_apply_sky(0.0)
@@ -740,7 +756,42 @@ const MENU_TOUR_SELVARIA := [
 	[Vector3(-100, 44, 40), Vector3(-40, 14, 18)],
 	[Vector3(-36, 36, 50), Vector3(0, 24, -2)],
 ]
+## Campanara by night, the bell-founders' mountain (Mario, 21 Dec 2026: "change the main menu scene and
+## music to the new map"): in from the sea over the merchant ship's cove, up past the Founders' Bell
+## and the Kings' Stair, round the north of the mountain under the airships, over the Crown and the
+## Carillon, out east over the Bell of Thaleon, along the Bell Bridge to the Hermitage Crag and back
+## south over the harbour. Its tiers climb to 64 m, so the camera keeps high round the mountain.
+const MENU_TOUR_CAMPANARA := [
+	[Vector3(-150, 16, 150), Vector3(-60, 26, 40)],
+	[Vector3(-96, 22, 96), Vector3(-80, 30, -20)],
+	[Vector3(-132, 48, 4), Vector3(-30, 40, -20)],
+	[Vector3(-66, 80, -104), Vector3(20, 60, -10)],
+	[Vector3(60, 96, -84), Vector3(22, 64, -12)],
+	[Vector3(130, 58, -10), Vector3(60, 30, 20)],
+	[Vector3(76, 44, 140), Vector3(30, 22, 96)],
+	[Vector3(-14, 30, 150), Vector3(-40, 30, 20)],
+]
 const MENU_LEG := 22.0 # seconds from one point of the tour to the next
+var _menu_ships: Array[Airship] = []
+
+
+## The title screen over Campanara: the Armada's airships out, on slow rounds of the mountain.
+func _menu_airships() -> void:
+	var rounds := [[Airship.KIND_GUN, "Matins", CampanaWar.MATINS_ORBIT, 56.0, 64.0, 0.012, 0.0],
+		[Airship.KIND_GUN, "Compline", CampanaWar.COMPLINE_ORBIT, 48.0, 58.0, -0.01, 2.0],
+		[Airship.KIND_FERRY, "Vespers", Vector3(-10, 74, 10), 110.0, 96.0, 0.008, 4.0],
+		[Airship.KIND_FERRY, "Nones", Vector3(-20, 58, 30), 92.0, 110.0, -0.009, 1.0]]
+	for r: Array in rounds:
+		var ship := Airship.new(int(r[0]), str(r[1]), _menu_ships.size())
+		var centre: Vector3 = r[2]
+		var rx: float = r[3]
+		var rz: float = r[4]
+		var speed: float = r[5]
+		var phase: float = r[6]
+		ship.route = func(t: float) -> Transform3D: return CampanaWar.orbit(t, centre, rx, rz, speed, phase)
+		add_child(ship)
+		_menu_ships.append(ship)
+		ship.place_at(0.0, 0.0)
 
 
 func _menu_view() -> void:
@@ -766,6 +817,7 @@ func _menu_tour() -> Array:
 		"vael": return MENU_TOUR_VAEL
 		"fontanova": return MENU_TOUR_FONTANOVA
 		"selvaria": return MENU_TOUR_SELVARIA
+		"campanara": return MENU_TOUR_CAMPANARA
 	return []
 
 
@@ -785,7 +837,7 @@ func _map_file() -> String:
 	if Game.test_map != "":
 		return Game.test_map
 	match mode:
-		Game.Mode.MENU: return "res://maps/selvaria.tscn" # the title screen: Selvaria, the newest land (Mario, 14 Dec 2026)
+		Game.Mode.MENU: return "res://maps/campanara.tscn" # the title screen: Campanara, the newest land (Mario, 21 Dec 2026)
 		Game.Mode.FORT:
 			var stronghold := Net.fort_map if Net.active() else Game.fort_map
 			return "res://maps/%s.tscn" % (stronghold if Game.FORT_MAPS.has(stronghold) else "fort")
@@ -803,6 +855,8 @@ func _map_file() -> String:
 				return "res://maps/fontanova.tscn"
 			if Game.current_map() == "selvaria":
 				return "res://maps/selvaria.tscn"
+			if Game.current_map() == "campanara":
+				return "res://maps/campanara.tscn"
 	return "res://maps/village.tscn"
 
 
@@ -892,6 +946,9 @@ func ground_at(at: Vector3) -> float:
 			if Vector2(at.x, at.z).distance_to(shrine[0]) < float(shrine[1]) + 6.5:
 				return terrain.ground_height(at.x, at.z) + 0.1
 	var h := terrain.height(at.x, at.z)
+	var deck := terrain.suspended_deck_y(at.x, at.z)
+	if not is_nan(deck) and at.y > deck - 1.5:
+		return deck # on a hung bridge's deck, not the land under it
 	if h < FALL_DEATH and terrain.has_islands():
 		return terrain.island_floor(at.x, at.z) # over the void, what flies stays level with the islands
 	return h
@@ -1174,6 +1231,80 @@ func add_glow(at: Vector3, col: Color, size: float, fade_at := 0.0, own := false
 
 
 ## The halos gathered while the map was built, drawn a batch at a time.
+## Campanara's pieces (houses, towers, camps, lamps) are hundreds of small meshes, each a draw call
+## from anywhere on the mountain. The ones nothing refers to again (nothing moves them, nothing changes
+## them) are merged here, per BATCH_CELL square, material and look: some 400 fewer draw calls a frame.
+const BATCH_CELL := 48.0
+const BATCH_SMALL := 6.0
+const BATCH_SMALL_SIGHT := [70.0, 100.0, 140.0] # by Game.quality
+func _batch_statics(from: int) -> void:
+	var kept := {}
+	for prop: Dictionary in get_property_list():
+		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			_node_refs(get(prop["name"]), kept, 0)
+	var groups := {}
+	var merged: Array[MeshInstance3D] = []
+	for i in range(from, get_child_count()):
+		var n := get_child(i)
+		if n.get_class() != "MeshInstance3D" or n.get_script() != null or n.get_child_count() > 0 or kept.has(n.get_instance_id()):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.visible or mi.visibility_range_end > 0.0 or mi.visibility_range_begin > 0.0 or not mi.mesh is ArrayMesh:
+			continue
+		var box := mi.transform * mi.mesh.get_aabb()
+		if maxf(box.size.x, box.size.z) > 40.0:
+			continue
+		var c := box.get_center()
+		var cell := Vector2i(int(floor(c.x / BATCH_CELL)), int(floor(c.z / BATCH_CELL)))
+		# Small things (lamps, crates, bells, railings) are not drawn from far off; buildings always are.
+		var small := maxf(box.size.x, maxf(box.size.y, box.size.z)) < BATCH_SMALL
+		for s in mi.mesh.get_surface_count():
+			var mat: Material = mi.material_override if mi.material_override else mi.mesh.surface_get_material(s)
+			const ATTRIBUTES := Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TEX_UV2 | Mesh.ARRAY_FORMAT_INDEX
+			var key := [cell, mat.get_instance_id() if mat else 0, mi.cast_shadow, mi.mesh.surface_get_format(s) & ATTRIBUTES, small]
+			if not groups.has(key):
+				groups[key] = [mat, mi.cast_shadow, [], small]
+			(groups[key][2] as Array).append([mi.mesh, s, mi.transform])
+		merged.append(mi)
+	for key: Array in groups:
+		var g: Array = groups[key]
+		var st := SurfaceTool.new()
+		for part: Array in g[2]:
+			st.append_from(part[0], part[1], part[2])
+		var mesh := st.commit()
+		if mesh.get_surface_count() == 0:
+			continue
+		if g[0]:
+			mesh.surface_set_material(0, g[0])
+		var out := MeshInstance3D.new()
+		out.name = "Batch"
+		out.mesh = mesh
+		out.cast_shadow = g[1]
+		if g[3]:
+			out.visibility_range_end = BATCH_SMALL_SIGHT[clampi(Game.quality, 0, 2)]
+			out.visibility_range_end_margin = 8.0
+			out.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		add_child(out)
+	for mi in merged:
+		remove_child(mi)
+		mi.free()
+
+
+## Every node a value holds, however deep in arrays and dictionaries.
+static func _node_refs(v: Variant, out: Dictionary, depth: int) -> void:
+	if depth > 6:
+		return
+	if v is Node:
+		out[(v as Node).get_instance_id()] = true
+	elif v is Array:
+		for e: Variant in v:
+			_node_refs(e, out, depth + 1)
+	elif v is Dictionary:
+		for k: Variant in v:
+			_node_refs(k, out, depth + 1)
+			_node_refs((v as Dictionary)[k], out, depth + 1)
+
+
 func flush_glows() -> void:
 	_glows_open = false
 	for key: Array in _glow_batches:
@@ -1351,6 +1482,15 @@ func _archipelago_look() -> void:
 		night_moon = 0.78
 		selva_night = SelvaNight.new(self)
 		add_child(selva_night)
+	if map_id == "campanara":
+		# A battle under a smoky moon: the haze lit amber by the fires and the foundry, the gunships' lights
+		# moving in it, the sea dark beyond (docs/CAMPANARA.md).
+		night_bg = Color(0.035, 0.04, 0.08)
+		night_fog_colour = Color(0.2, 0.15, 0.14)
+		night_fog = 0.0072 if Game.quality > 0 else 0.0105
+		night_ambient = Color(0.52, 0.47, 0.52)
+		night_moon_colour = Color(1.0, 0.82, 0.62)
+		night_moon = 0.8
 	if map_id == "fontanova":
 		var atmosphere := MistAtmosphere.new()
 		atmosphere.name = "FontaAura"
@@ -1557,6 +1697,8 @@ func _process(delta: float) -> void:
 	if mode == Game.Mode.MENU:
 		_orbit += delta * 0.05
 		_menu_view()
+		for k in _menu_ships.size():
+			_menu_ships[k].place_at(_orbit / 0.05, delta)
 		return
 	if player and not player.dead:
 		player.poll_keyboard()
@@ -3493,6 +3635,8 @@ func on_dawn() -> void:
 		storm.end_now()
 	_dawn_done = true
 	_apply_sky(1.0)
+	if campana_war:
+		campana_war.dawn() # the Great Peal (Campanara)
 	for p: Player in local_players():
 		p.guard_left = 999.0
 		p.burn_time = 0.0

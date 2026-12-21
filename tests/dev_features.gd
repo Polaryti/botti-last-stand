@@ -43,6 +43,7 @@ func _ready() -> void:
 	await _port_vael()
 	await _fontanova()
 	await _selvaria()
+	await _campanara()
 	await _selva_kept()
 	await _drowned_court()
 	await _coastal_campaign()
@@ -1841,8 +1842,9 @@ func _fontanova() -> void:
 	check(PlaceVista.LOOKS.has("fontanova") and Icons.exists("map_fontanova"), "its loading view and its icon")
 	check(Sfx.MUSIC_SETS.has("fontanova") and (Sfx.MUSIC_SETS["fontanova"] as Array).all(func(n: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % n)), "its own music, night, hunted and dawn")
 	check(Director.DAWN_SOUNDS.get("fontanova", "") == "dawn_fontanova" and Sfx.NAMES.has("dawn_fontanova") and Net.SOUNDS.has("dawn_fontanova"), "and its own sound at dawn")
-	check(Sfx.MUSIC_SETS["menu"][0] == "menu_fontanova" and ResourceLoader.exists("res://assets/music/menu_fontanova.ogg"), "the main menu has the Archipelagos' own theme")
-	check(World.MENU_TOUR_FONTANOVA.size() >= 6 and World.MENU_TOUR_FONTANOVA.all(func(p: Array) -> bool: return absf(p[0].x) < 166.0 and absf(p[0].z) < 166.0), "and its camera tours Fontanova, inside the map")
+	check(Sfx.MUSIC_SETS["menu"][0] == "menu_campanara" and ResourceLoader.exists("res://assets/music/menu_campanara.ogg"), "the main menu has Campanara's own theme")
+	check(World.MENU_TOUR_CAMPANARA.size() >= 6 and World.MENU_TOUR_CAMPANARA.all(func(p: Array) -> bool: return absf(p[0].x) < 170.0 and absf(p[0].z) < 170.0), "and its camera tours Campanara, inside the map")
+	check(World.MENU_TOUR_FONTANOVA.size() >= 6 and World.MENU_TOUR_FONTANOVA.all(func(p: Array) -> bool: return absf(p[0].x) < 166.0 and absf(p[0].z) < 166.0), "Fontanova's tour is kept")
 	check("fontanova" in Weather.WINDY_MAPS, "the wind blows there some nights")
 	var was_map := Game.night_map
 	var was_mode := Game.mode
@@ -3260,6 +3262,710 @@ func _selva_hunt(isle: World) -> void:
 ## Selvaria's planting is kept between worlds, as Fontanova's is (step 9b): a second world places the
 ## first's floor and faces again, and thickets left for a kept planting that turns out not to fit (the
 ## land changed) are planted after all. Its trees have a far version, drawn past SelvaFlora.TREE_NEAR.
+
+## Campanara (DEC-030, docs/CAMPANARA.md): offered, its place, its night of ten minutes with no god, its
+## towers, the Arrival on the merchant ship, ringing and silencing, the Armada, the gunships and Vespers.
+func _campanara() -> void:
+	check("campanara" in SpawnRules.ARCHIPELAGO and Game.MAPS.has("campanara") and "campanara" in Game.ARCHIPELAGO_MAPS and not "campanara" in Game.VERSUS_MAPS,
+		"Campanara is an island of the Archipelago, for the night and co-op, never versus")
+	var place: Dictionary = Places.ALL.get("campanara", {})
+	check("campanara" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 80,
+		"Campanara has its place: icon, lore and three tips")
+	check(PlaceVista.LOOKS.has("campanara") and WorldAtlas.SEA_SPOTS.has("campanara") and WorldAtlas.LINKS.has(["selvaria", "campanara", false]) and not (load("res://scripts/world_atlas.gd") as Script).get_script_constant_map().has("UNCHARTED"),
+		"its painted view and its spot on the sea chart, sailed to from Selvaria, and no uncharted island left")
+	check(Director.DAWN_SOUNDS.get("campanara", "") == "dawn_campanara" and Sfx.NAMES.has("dawn_campanara") and Net.SOUNDS.has("dawn_campanara"), "the dawn sensed on Campanara has its own bells")
+	check(CodexPanel.enemy_group("bell_silencer") == 10 and Icons.exists("bell_silencer"), "the Bell-Silencer is in the Codex with the war for Campanara, with its icon")
+	var was_map := Game.night_map
+	var was_mode := Game.mode
+	Game.night_map = "campanara"
+	Game.mode = Game.Mode.NIGHT
+	check(Game.night_length() == 720.0, "the night on Campanara is twelve minutes")
+	var space := SubViewport.new()
+	space.own_world_3d = true
+	add_child(space)
+	var isle := World.new()
+	space.add_child(isle)
+	isle.setup(Game.Mode.NIGHT)
+	var war := isle.campana_war
+	isle.player.guard_left = 99999.0 # (the parts below are tried without the player being hurt)
+	check(Sfx.music_set == "campanara" and (Sfx.MUSIC_SETS["campanara"] as Array).all(func(n: String) -> bool: return n.begins_with("campana_") and ResourceLoader.exists("res://assets/music/%s.ogg" % n)),
+		"Campanara plays music of its own: battle and bells")
+	check(war != null and not isle.director.requires_regent(), "the battle for the bells runs, and dawn waits for no god")
+	if war == null:
+		space.queue_free()
+		Game.night_map = was_map
+		Game.mode = was_mode
+		return
+	var names := {}
+	for t: Dictionary in isle.campana_towers:
+		names[int(t["index"])] = str(t["title"])
+	check(names.size() == CampanaWar.TOWERS and range(CampanaWar.TOWERS).all(func(i: int) -> bool: return names.get(i, "") == CampanaWar.TOWER_NAMES[i]), "five bell towers, each named: %s" % ", ".join(names.values()))
+	check(not isle.carillon.is_empty() and (isle.carillon["faces"] as Array).size() == 4 and (isle.carillon["jacks"] as Array).size() == 2, "the Carillon: four clock faces and two jacquemarts")
+	check(war.ships.size() == 4 + CampanaWar.FERRIES.size() and war.vespers != null and war.merchant != null and war.lauds != null and isle.campana_chimneys.size() >= 3, "the gunships, Vespers, Lauds and the merchant ship are there, and the Foundry's chimneys")
+	await _campanara_mountain(isle, war)
+	# The Arrival: aboard the merchant ship, out at sea; no tribe rises until it grounds.
+	isle.director.elapsed = 1.0
+	await frames(4)
+	check(isle.player.aboard == war.merchant.index and isle.player.global_position.x < -180.0 and isle.terrain.isle_past(isle.player.global_position.x, isle.player.global_position.z) > 40.0,
+		"the night starts on the merchant ship's deck, out at sea (%s)" % isle.player.global_position)
+	check(war.spawn_point("drowned_sailor") == Vector3.INF, "no tribe rises before the ship runs aground")
+	isle.director.elapsed = CampanaWar.ARRIVAL_ASHORE + 0.5
+	await frames(4)
+	var spot: Vector3 = isle.start_spots[0] if not isle.start_spots.is_empty() else Vector3.INF
+	check(isle.player.aboard < 0 and Vector2(isle.player.global_position.x - spot.x, isle.player.global_position.z - spot.z).length() < 1.5,
+		"anyone still aboard after it grounds is set down on the cove's beach, where they can walk (at %s)" % isle.player.global_position)
+	isle.director.set_process(false)
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	# (The Armada and the gunships stand down while each part is tried alone.)
+	war._muster = INF
+	war._next_broadside[0] = INF
+	war._next_broadside[1] = INF
+	for a: Ally in isle.allies.duplicate():
+		a.deactivate()
+		isle.allies.erase(a)
+	# Ringing a silent tower: stand at its rope with no enemy near.
+	var ridge := war.tower(2)
+	check(not war.ringing[2], "the Bell of Venadora is the tribes' at first, silent")
+	isle.player.global_position = ridge["rope_at"] + Vector3(0, 0.05, 0)
+	isle.player.velocity = Vector3.ZERO
+	var steps := int(ceil((CampanaWar.RING_TIME + 0.5) * Engine.physics_ticks_per_second))
+	for i in steps:
+		await get_tree().physics_frame
+		isle.player.global_position = ridge["rope_at"] + Vector3(0, 0.05, 0)
+		if war.ringing[2]:
+			break
+	check(war.ringing[2], "standing at its rope rings it again (%.2f of the way)" % war.progress[2])
+	# A peal staggers the tribes round its foot.
+	isle.spawn_zombie("drowned_sailor", ridge["at"] + Vector3(3, 0, 3))
+	var near: Zombie = isle.zombies.back()
+	war._peal(2)
+	check(near._stun > 0.0, "a peal staggers the tribes at its tower's foot")
+	near.release()
+	# A Bell-Silencer climbs a ringing tower and muffles it; while it lives up there it cannot be rung.
+	var foundry := war.tower(0)
+	isle.spawn_zombie("bell_silencer", foundry["ladder_foot"] + Vector3(4, 0, 0))
+	var silencer: Zombie = isle.zombies.back()
+	var watch: Vector3 = foundry["rope_at"] + (foundry["facing"] as Vector3) * 8.0
+	isle.player.global_position = Vector3(watch.x, isle.ground_at(watch) + 0.05, watch.z)
+	var climbed := false
+	for i in int(90.0 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		if CampanaMind.climbing(silencer) == 0:
+			climbed = true
+		if not war.ringing[0]:
+			break
+	check(climbed and not war.ringing[0], "a Bell-Silencer climbs the Founders' Bell's ladder and muffles its bell (%s, alive %s, hp %.0f, player dead %s, at %s)" % [(silencer.mesenlla_mind as CampanaMind).phase, silencer.is_alive(), silencer.hp, isle.player.dead, silencer.position])
+	check(CampanaMind.muffled_by_living(isle, 0), "while it lives up there, the tower cannot be rung")
+	var high := silencer.position.y
+	silencer.take_damage(9999.0, Vector3.FORWARD, 0.0, silencer.centre())
+	await frames(int(1.5 * Engine.physics_ticks_per_second))
+	check(not CampanaMind.muffled_by_living(isle, 0) and silencer.position.y < high - 3.0, "shot down, it falls from the tower and the bell can be rung again")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	# The Brass Armada musters near the players, behind the front.
+	isle.player.global_position = Vector3(-80, isle.ground_at(Vector3(-80, 0, 16)), 16)
+	war._muster = 0.0
+	war._tick_muster(0.1)
+	war._muster = 0.0
+	war._tick_muster(0.1)
+	check(war.armada_alive() >= 1 and isle.allies.any(func(a: Ally) -> bool: return a.kind in Ally.ARMADA and not a.dead), "a soldier of the Brass Armada musters near the players")
+	# A gunship's broadside: marked, then landing on the tribes, and nobody's kill.
+	# On land near the player (a ship's orbit can be over the sea), and the
+	# target is pinned so it cannot walk out of the shells' blast while they fall.
+	var below := Vector3.INF
+	for tries in 6:
+		below = isle.spawn_point_near(Vector3(-80, 0, 2), 0.0, 8.0)
+		if below != Vector3.INF:
+			break
+	check(below != Vector3.INF, "there is ground for the broadside test")
+	var hurt_ok := false
+	if below != Vector3.INF:
+		for k in 3:
+			isle.spawn_zombie("cult_worshipper", below + Vector3(k * 0.8, 0, 0))
+		var target: Zombie = isle.zombies.back()
+		var wait := CommanderKit.BARRAGE_DELAY + CommanderKit.BARRAGE_TIME
+		target.root(wait + 2.0, true)
+		var hp := target.hp
+		var p_hp := isle.player.hp
+		war.show_broadside(0, PackedVector3Array([target.position]))
+		var field: CommandField = war.barrages.back() if not war.barrages.is_empty() else null
+		check(field != null and field.kind == "gunship" and field.from_ship == war.ships[0], "a gunship's barrage is the Gunner's Last Command, its shells from the ship's guns")
+		await frames(int((CommanderKit.BARRAGE_DELAY - 0.5) * Engine.physics_ticks_per_second))
+		check(field != null and is_instance_valid(field) and field._warning.visible, "the ground is ringed and counted down before the shells come")
+		await frames(int((CommanderKit.BARRAGE_TIME + 1.0) * Engine.physics_ticks_per_second))
+		hurt_ok = not target.is_alive() or target.hp < hp
+		check(isle.player.hp >= p_hp, "and it never hurts a player")
+	check(hurt_ok, "the shells land on the tribes")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	await _campanara_walk(isle)
+	await _campanara_lift(isle, war)
+	await _campanara_third_look(isle, war)
+	await _campanara_fourth_look(isle, war)
+	await _campanara_fifth_look(isle, war)
+	_campanara_polish(isle, war)
+	# The ferries (Mario, 21 Dec: "an airship to jump in every 30 s, and one some 15 s after the ship
+	# reaches the beach"): the first hangs over the cove's beach about 15 s after the merchant grounds,
+	# and at each stop one waits every FERRY_GAP.
+	check(war.ferries.size() == CampanaWar.FERRIES.size() and war.ferries.size() * CampanaWar.FERRY_GAP == CampanaWar.FERRY_LOOP,
+		"%d ferries share one loop, %d s apart" % [war.ferries.size(), roundi(CampanaWar.FERRY_GAP)])
+	var first := CampanaWar.FERRY_START - CampanaWar.ARRIVAL_GROUND
+	check(first >= 12.0 and first <= 18.0 and float(war.next_boarding("cove", CampanaWar.FERRY_START + 1.0)[0]) <= 0.0,
+		"the first ferry hangs over the beach %d s after the merchant grounds" % roundi(first))
+	var longest := 0.0
+	for stop: String in ["cove", "stage"]:
+		var t := CampanaWar.FERRY_START
+		while t < CampanaWar.FERRY_START + CampanaWar.FERRY_LOOP * 2.0:
+			longest = maxf(longest, float(war.next_boarding(stop, t)[0]))
+			t += 0.5
+	check(longest <= CampanaWar.FERRY_GAP, "at either stop, the next ferry is never more than %d s away (%.1f)" % [roundi(CampanaWar.FERRY_GAP), longest])
+	# Aboard at the Boarding Stage, carried over the island, over the side under a canopy.
+	var loop := CampanaWar.FERRY_START + CampanaWar.FERRY_LOOP * 2.0
+	isle.director.elapsed = loop + CampanaWar.FERRY_STAGE_AT + 3.0
+	await frames(2)
+	isle.player.global_position = war.vespers.deck_transform() * Vector3(0, 0.3, 0)
+	await frames(3)
+	check(isle.player.aboard == war.vespers.index, "stepping onto a ferry's deck at the stage puts you aboard (dead %s, at %s, ship %s)" % [isle.player.dead, isle.player.global_position, war.vespers.global_position])
+	isle.director.elapsed = loop + 77.0
+	await frames(3)
+	var ground := isle.ground_at(isle.player.global_position)
+	check(isle.player.aboard == war.vespers.index and isle.player.global_position.y > ground + 15.0, "it carries you high over the island (%.0f m up)" % (isle.player.global_position.y - ground))
+	var hud := Hud.new()
+	hud.player = isle.player
+	var layer := CanvasLayer.new()
+	isle.add_child(layer)
+	layer.add_child(hud)
+	hud.size = Vector2(1280, 720)
+	hud._layout()
+	check(hud._can_leap() and hud._button_visible("leap") and not hud._button_visible("horse") and hud._button_glyph("leap") == "parachute",
+		"a parachute button is there to leap with, and no other")
+	# Mario (21 Dec): "the button to jump out of the ship overlaps the class ability buttons".
+	var leap: Dictionary = hud._buttons["leap"]
+	var crowded: Array[String] = []
+	for b: String in hud._buttons:
+		var other: Dictionary = hud._buttons[b]
+		if b != "leap" and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
+			crowded.append(b)
+	var mini := Rect2(hud.minimap.position, hud.minimap.size)
+	check(crowded.is_empty() and not mini.grow(float(leap["r"])).has_point(leap["pos"]), "the leap button overlaps no other button and not the map (%s)" % ", ".join(crowded))
+	layer.queue_free()
+	isle.player.input_jump = true
+	await frames(2)
+	check(isle.player.aboard < 0 and isle.player.canopy, "a jump takes you over the side, and your canopy opens")
+	var fell := false
+	for i in int(25.0 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		if isle.player.is_on_floor():
+			fell = true
+			break
+	check(fell and not isle.player.dead and not isle.player.canopy, "you float down and land unhurt")
+	# The ladder, let down over the cove's beach.
+	isle.director.elapsed = loop + CampanaWar.FERRY_LOOP + 4.0
+	await frames(2)
+	check(war.vespers.ladder_down, "a ferry lets its ladder down over the beach")
+	isle.player.global_position = war.vespers.deck_transform() * war.vespers.ladder_foot() + Vector3(0, 0.4, 0)
+	await frames(3)
+	check(isle.player.aboard == war.vespers.index and isle.player.deck_climb > 0.0, "grabbing the ladder starts the climb aboard")
+	space.queue_free()
+	await frames(2)
+	Game.night_map = was_map
+	Game.mode = was_mode
+
+## Mario's first play of Campanara (20 Dec 2026): "small and unoriginal", so it became the Bell-Mountain.
+## Every place up the mountain can be walked to from the cove; the Ram's road climbs it to the
+## Carillon's door; the airships fly clear of the mountain and its city; the merchant ship's course
+## keeps to open water until the cove.
+func _campanara_mountain(isle: World, war: CampanaWar) -> void:
+	var start: Vector3 = isle.start_spots[0] if not isle.start_spots.is_empty() else Vector3(-96, 2, 98)
+	var seen := isle.grid.flood(start)
+	var cut_off: Array[String] = []
+	for t: Dictionary in isle.campana_towers:
+		if not seen.has(isle.grid.nearest_free(isle.grid.to_cell(t["rope_at"]))):
+			cut_off.append(str(t["title"]))
+	if not seen.has(isle.grid.nearest_free(isle.grid.to_cell(isle.carillon["rope_at"]))):
+		cut_off.append("the Carillon's door")
+	for lift: Dictionary in isle.campana_lifts:
+		for p: Vector3 in [lift["foot"], lift["landing"]]:
+			if not seen.has(isle.grid.nearest_free(isle.grid.to_cell(p))):
+				cut_off.append("a lift at %s" % p)
+	check(cut_off.is_empty(), "from the cove every bell tower, every lift and the Carillon's door can be walked to (not: %s)" % ", ".join(cut_off))
+	var crown: Vector3 = isle.carillon["at"]
+	check(crown.y > 60.0 and float(isle.carillon["top"].y) > 100.0, "the Carillon stands on the Crown, %.0f m up, its spire at %.0f m" % [crown.y, isle.carillon["top"].y])
+	var off_road: Array[String] = []
+	for p: Vector3 in CampanaMind.RAM_PATH:
+		if absf(isle.ground_at(p) - p.y) > 1.2 or not seen.has(isle.grid.nearest_free(isle.grid.to_cell(p))):
+			off_road.append("%s (ground %.1f)" % [p, isle.ground_at(p)])
+	check(off_road.is_empty(), "the Processional Way climbs the mountain to the Carillon on ground that can be walked (off: %s)" % ", ".join(off_road))
+	check(isle.campana_lifts.size() == 4 and war._lifts.size() == 4 and isle.campana_lifts.all(func(l: Dictionary) -> bool: return float(l["rise"]) > 10.0),
+		"four bell-lifts climb the tiers' walls")
+	# Mario (20 Dec): "you can't walk on the front part of the ship". The deck runs into the bow.
+	for ship: Airship in [war.merchant, war.vespers]:
+		var bow := ship.deck_clamp(Vector3(0, 0, 100.0))
+		check(bow.z > Airship.LENGTH[ship.kind] * 0.44, "%s's deck can be walked right into the bow (%.1f of %.1f m)" % [ship.title, bow.z, Airship.LENGTH[ship.kind] * 0.5])
+	# Mario: "it's not clear where the bells are or what to do with them". Each tower has its beacon,
+	# red while silent; the player is told the nearest silent one, how far, and to ring it at its rope.
+	war._tick_bells(0.0)
+	check(war._beacons.size() == CampanaWar.TOWERS and war._beacons[2].material_override == CampanaWar.beacon_material(true) and war._beacons[0].material_override == CampanaWar.beacon_material(false),
+		"a beacon stands over every bell tower: red over a silent one, gold over one ringing")
+	var told := war.hud_chips(isle.player).any(func(c: Array) -> bool: return str(c[0]).begins_with("Silent: "))
+	check(told, "the screen names the nearest silent bell, how far it is and where its rope is")
+	# The airships, round every route they fly, never touch the land or what is built on it.
+	var space := isle.get_world_3d().direct_space_state
+	var hits: Array[String] = []
+	var shape := BoxShape3D.new()
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = 1 | Terrain.LAYER
+	var flights := [[war.ships[0], 0.0, 240.0], [war.ships[1], 0.0, CampanaWar.SMOKE_AT], [war.lauds, CampanaWar.LAUDS_AT + CampanaWar.LAUDS_IN, CampanaWar.LAUDS_AT + 120.0],
+		[war.vespers, CampanaWar.FERRY_START + 13.0, CampanaWar.FERRY_START + 52.0], [war.vespers, CampanaWar.FERRY_START + 68.0, CampanaWar.FERRY_START + 87.0]]
+	for f: Array in flights:
+		var ship: Airship = f[0]
+		var kind := ship.kind
+		shape.size = Vector3(Airship.BEAM[kind] + 5.0, Airship.ENVELOPE_UP[kind] + 3.0, Airship.LENGTH[kind])
+		var t: float = f[1]
+		while t <= float(f[2]):
+			var xf: Transform3D = ship.route.call(t)
+			query.transform = Transform3D(xf.basis, xf.origin + xf.basis.y * (Airship.ENVELOPE_UP[kind] - 3.0) * 0.5)
+			for hit: Dictionary in space.intersect_shape(query, 4):
+				if not hit["collider"] is AnimatableBody3D:
+					var what: Object = hit["collider"]
+					var shape_at := Vector3.INF
+					if what is CollisionObject3D:
+						var owner_id := (what as CollisionObject3D).shape_find_owner(int(hit["shape"]))
+						var owner := (what as CollisionObject3D).shape_owner_get_owner(owner_id)
+						if owner is CollisionShape3D and (owner as CollisionShape3D).shape is BoxShape3D:
+							shape_at = ((owner as CollisionShape3D).shape as BoxShape3D).size
+						if owner is Node3D:
+							shape_at = Vector3(shape_at.x, (owner as Node3D).global_position.y, shape_at.z) if shape_at != Vector3.INF else (owner as Node3D).global_position
+					hits.append("%s at %.0f s over %s (%s at %s)" % [ship.title, t, xf.origin, what.get_class(), shape_at])
+					break
+			var gx := xf.origin
+			if gx.y - 3.0 < isle.ground_at(gx) + 1.0:
+				hits.append("%s at %.0f s in the ground at %s" % [ship.title, t, gx])
+			t += 0.5
+	check(hits.is_empty(), "the airships fly clear of the mountain, its houses and its towers (%d touches: %s)" % [hits.size(), ", ".join(hits.slice(0, 4))])
+	var shallow: Array[String] = []
+	for k in 41:
+		var f := k / 40.0
+		var p := CampanaWar.merchant_point(f)
+		for side in [-1.0, 0.0, 1.0]:
+			var q := p + Vector3(side * 3.5, 0, 0)
+			if f < 0.9 and isle.ground_at(q) > Terrain.ISLE_SEA_Y - 2.4:
+				shallow.append("%.2f %s (%.1f)" % [f, q, isle.ground_at(q)])
+	check(shallow.is_empty(), "the merchant ship sails in over open water until the cove, never over a rock or a bank (%s)" % ", ".join(shallow.slice(0, 4)))
+
+
+## Mario (20 Dec): "the ramp at the start is uneven, so you have to jump up it" (a barricade lay across
+## the Kings' Stair, a colossus across the Town Ramp). Every way up from the plain, and the Town Ramp
+## and the stair down into the Temple Court, walked end to end without a jump.
+func _campanara_walk(isle: World) -> void:
+	var p := isle.player
+	var keep := p.global_position
+	var blocked: Array[String] = []
+	for road: String in ["KingsStair", "CoveRoad", "HarbourGate", "TribesRamp", "TownRamp", "CourtStair"]:
+		var pts: Array = CampanaRoads.ROADS[road]
+		p.global_position = (pts[0] as Vector3) + Vector3.UP * 0.5
+		p.velocity = Vector3.ZERO
+		var idx := 1
+		var ticks := 0
+		var last := p.global_position
+		var stuck := 0
+		while idx < pts.size() and ticks < Engine.physics_ticks_per_second * 40:
+			var target: Vector3 = pts[idx]
+			var to := Vector2(target.x - p.global_position.x, target.z - p.global_position.z)
+			if to.length() < 1.5:
+				idx += 1
+				continue
+			p.yaw = atan2(-to.x, -to.y)
+			p.rotation.y = p.yaw
+			p.input_move = Vector2(0, -1)
+			p.input_jump = false
+			await get_tree().physics_frame
+			ticks += 1
+			if ticks % (Engine.physics_ticks_per_second / 2) == 0:
+				if p.global_position.distance_to(last) < 0.8:
+					stuck += 1
+				last = p.global_position
+		p.input_move = Vector2.ZERO
+		if idx < pts.size() or stuck > 0:
+			blocked.append("%s (point %d of %d, held up %d times, at %s)" % [road, idx, pts.size(), stuck, p.global_position])
+	check(blocked.is_empty(), "every ramp up the mountain can be walked end to end without a jump (not: %s)" % ", ".join(blocked))
+	p.global_position = keep
+	await frames(2)
+
+
+## Mario's third look (21 Dec): the Carillon can be walked into and climbed; a tower can be climbed (a
+## melee fighter can reach a Silencer); what a bell is worth; the tribes take bells back; the Armada goes
+## where the war is; the messages are marked and kept clear of the minimap.
+func _campanara_third_look(isle: World, war: CampanaWar) -> void:
+	var p := isle.player
+	var keep := p.global_position
+	var walk := func(to: Vector3, seconds: float) -> bool:
+		for i in int(seconds * Engine.physics_ticks_per_second):
+			var d := Vector2(to.x - p.global_position.x, to.z - p.global_position.z)
+			if d.length() < 0.5:
+				p.input_move = Vector2.ZERO
+				return true
+			p.yaw = atan2(-d.x, -d.y)
+			p.rotation.y = p.yaw
+			p.input_move = Vector2(0, -1)
+			await get_tree().physics_frame
+		p.input_move = Vector2.ZERO
+		return false
+	# "The topmost temple has an opening you can see into but can't get through": its door is open,
+	# through the tower into the nave, the stair up to the Clock Room and a ladder on to the belfry.
+	var c := isle.carillon
+	var xf := Transform3D(Basis(Vector3.UP, float(c["yaw"])), c["at"])
+	p.global_position = (c["rope_at"] as Vector3) + Vector3.UP * 0.3
+	await frames(2)
+	var into: bool = await walk.call(xf * Vector3(0, 0, -20.0), 12.0)
+	check(into, "the Carillon's door is open: you walk through its tower and down the nave (at %s)" % (xf.affine_inverse() * p.global_position))
+	var climbs := isle.campana_climbs.filter(func(cl: Dictionary) -> bool: return int(cl["tower"]) == -1)
+	check(climbs.size() == 1, "a ladder climbs from the Carillon's Clock Room to its belfry")
+	# A bell tower's ladder: walk into it and climb, step into the belfry at the top, and down again.
+	var ladder: Dictionary = isle.campana_climbs.filter(func(cl: Dictionary) -> bool: return int(cl["tower"]) == 1)[0]
+	var t := war.tower(1)
+	p.climbing = -1
+	p.global_position = (ladder["foot"] as Vector3) + (ladder["out"] as Vector3) * 1.6 + Vector3.UP * 0.4
+	await frames(10)
+	await walk.call((ladder["foot"] as Vector3) - (ladder["out"] as Vector3) * 2.0, 2.0)
+	check(p.climbing >= 0, "walking into a bell tower's ladder takes hold of it")
+	for i in Engine.physics_ticks_per_second * 10:
+		p.input_move = Vector2(0, -1)
+		await get_tree().physics_frame
+		if p.climbing < 0:
+			break
+	p.input_move = Vector2.ZERO
+	await frames(20)
+	var belfry := float((t["at"] as Vector3).y) + float(t["belfry"])
+	check(p.climbing < 0 and absf(p.global_position.y - belfry) < 0.6 and p.global_position.distance_to(t["ladder_top"]) < 2.4,
+		"climbed to the top, you stand in the belfry, within a blade's reach of where a Silencer muffles the bell (%.1f m)" % p.global_position.distance_to(t["ladder_top"]))
+	var down: Vector3 = ladder["down"]
+	p.yaw = atan2(-down.x, -down.z)
+	p.rotation.y = p.yaw
+	for i in Engine.physics_ticks_per_second * 10:
+		p.input_move = Vector2(0, -1) if p.climbing < 0 else Vector2(0, 1)
+		await get_tree().physics_frame
+		if p.climbing < 0 and i > 30 and p.global_position.y < belfry - 4.0:
+			break
+	p.input_move = Vector2.ZERO
+	check(absf(p.global_position.y - float((ladder["foot"] as Vector3).y)) < 0.8, "and walking out towards the ladder takes you back down it")
+	# What a bell is worth: rung, the ringer is paid; the Armada musters at it; near it you heal and hit harder.
+	var silent := -1
+	for i in CampanaWar.TOWERS:
+		if not war.ringing[i]:
+			silent = i
+			break
+	var rope: Vector3 = war.tower(silent)["rope_at"]
+	p.global_position = rope + Vector3.UP * 0.3
+	await frames(3)
+	var coins := Game.doubloons
+	var allies := war.armada_alive()
+	war.ring(silent)
+	await frames(2)
+	check(Game.doubloons == coins + CampanaWar.RING_DOUBLOONS, "ringing a bell pays its ringer %d doubloons" % CampanaWar.RING_DOUBLOONS)
+	check(war.armada_alive() > allies, "and a squad of the Armada musters at its foot")
+	check(isle.allies.any(func(a: Ally) -> bool: return a.kind in Ally.ARMADA and not a.dead and int(a.get_meta("tower", -1)) == silent and (a.get_meta("drop_to", a.global_position) as Vector3).distance_to(rope) < 14.0),
+		"posted to guard that bell (coming down by canopy onto it), not to follow you")
+	p.hp = p.max_hp() * 0.5
+	var was := p.hp
+	await frames(30)
+	check(war.blessed and p.hp > was, "by a ringing bell you heal (%.0f to %.0f)" % [was, p.hp])
+	check(is_equal_approx(p.m("melee_damage"), p.mods["melee_damage"] + CampanaWar.BLESS_DAMAGE), "and strike %d%% harder" % roundi(CampanaWar.BLESS_DAMAGE * 100.0))
+	var strong := war.tribe_might()
+	war.silence(silent)
+	check(war.tribe_might() > strong, "each silent bell makes the tribes stronger (%.2f to %.2f)" % [strong, war.tribe_might()])
+	war.ring(silent)
+	# The tribes take bells back: a warband at an undefended rope cuts it.
+	var target := -1
+	for i in CampanaWar.TOWERS:
+		if war.ringing[i] and i != silent:
+			target = i
+	p.global_position = keep
+	await frames(3)
+	var before := isle.zombies.size()
+	war._send_party(target, 3, true)
+	var party := isle.zombies.slice(before)
+	check(party.size() >= 2 and party.all(func(z: Zombie) -> bool: return z.campana_rope == target and z.elite and z.hp > 0.0), "an elite warband rises, gilded, sent for a ringing bell's rope (%s)" % [party.map(func(z: Zombie) -> String: return "%d %s %.0f" % [z.campana_rope, z.elite, z.hp])])
+	var trope: Vector3 = war.tower(target)["rope_at"]
+	for a: Ally in isle.allies:
+		if a.kind in Ally.ARMADA and a.global_position.distance_to(trope) < 12.0:
+			a.global_position = keep # (nobody defends it, for this)
+	for z: Zombie in party:
+		z.position = trope + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6))
+	var cut := false
+	for i in int((CampanaWar.RETAKE_TIME + 4.0) * Engine.physics_ticks_per_second):
+		for a: Ally in isle.allies:
+			if a.kind in Ally.ARMADA and not a.dead and a.global_position.distance_to(trope) < CampanaWar.RING_CLEAR + 1.0:
+				a.global_position = keep
+		await get_tree().physics_frame
+		if not war.ringing[target]:
+			cut = true
+			break
+	check(cut, "left alone at its rope, the warband cuts it and the bell falls silent")
+	war.ring(target)
+	for z: Zombie in party:
+		z.campana_rope = -1
+	# Messages: marked words are coloured and bold, and the chips keep clear of the minimap.
+	var marked := EffectText.spans("[danger]Elite assault![/danger] They come")
+	check(marked[0]["effect"] == "danger" and marked[0]["bold"] and EffectText.plain("[objective]Thaleon rings![/objective]") == "Thaleon rings!",
+		"a banner's marked words are drawn in their colour and bold, and read without their marks")
+	p.global_position = keep
+	await frames(2)
+
+
+## Mario's fourth look (21 Dec): the Armada stood still and did not fight; boarding the airships was
+## unclear; the island felt empty; no artillery was seen.
+func _campanara_fourth_look(isle: World, war: CampanaWar) -> void:
+	var p := isle.player
+	var keep := p.global_position
+	# A crowd: Campanara's budget is CAMPANA_CROWD the usual, and starts fuller.
+	isle.director.elapsed = 300.0
+	var budget := isle.director.target_population()
+	check(budget >= int(Game.max_live_zombies() * Director.CAMPANA_CROWD * 0.5), "the island fills with the tribes (%d at 5:00)" % budget)
+	# Raids rise at the ringing bells, away from the players, and are never culled for being far off.
+	var bell := -1
+	for i in CampanaWar.TOWERS:
+		if war.ringing[i]:
+			bell = i
+	p.global_position = Vector3(-128, isle.ground_at(Vector3(-128, 0, 60)) + 0.5, 60)
+	await frames(2)
+	var spot: Array = []
+	for tries in 8:
+		spot = war.raid_spot()
+		if spot[0] != Vector3.INF:
+			break
+	check(spot[0] != Vector3.INF and war.ringing[int(spot[1])], "a raid rises by a ringing bell")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release() # (only this raid on the island: the soldier is to go for it, not another)
+	if spot[0] != Vector3.INF and isle.spawn_zombie("drowned_sailor", spot[0]):
+		var raider: Zombie = isle.zombies.back()
+		raider.campana_rope = int(spot[1])
+		isle.director._clear_far_zombies()
+		check(raider.active and raider in isle.zombies, "a raid far from the players is not recycled")
+		# A marching soldier of the Armada goes for it, not for the player.
+		var a := isle.spawn_garrison("armada_halberdier", -1, war.tower(int(spot[1]))["rope_at"], Vector3.INF)
+		a.set_meta("tower", -1)
+		var home := war.armada_home(a)
+		check(home.distance_to(raider.position) < 1.0, "a marching soldier of the Armada makes for the tribes at a bell, not for you")
+		var start := a.global_position
+		await frames(Engine.physics_ticks_per_second * 2)
+		check(a.global_position.distance_to(start) > 2.0 or a._foe != null, "and goes (%.1f m in 2 s)" % a.global_position.distance_to(start))
+		raider.release()
+		isle.remove_ally(a)
+	# Guards: at most GUARDS at a bell; their spots stand on the bell's own ground.
+	for a: Ally in isle.allies:
+		if a.kind in Ally.ARMADA and int(a.get_meta("tower", -1)) >= 0:
+			var t := war.tower(int(a.get_meta("tower")))
+			var g := war.armada_home(a)
+			check(absf(isle.terrain.height(g.x, g.z) - (t["rope_at"] as Vector3).y) < 2.0, "a guard's spot is on its bell's own ground")
+			break
+	# Boarding: the stage is marked on the map and on screen, and said on landing.
+	check(isle.campana_stage.origin != Vector3.ZERO and war._stage_zone != null, "the Boarding Stage is ringed on the ground")
+	p.global_position = keep
+	await frames(2)
+
+
+## Mario's fifth look (21 Dec 2026): the hill up from the beach still needed a jump; allies stood guard
+## all night and were too many; other islands' bosses still spoke; the night was to be twelve minutes.
+func _campanara_fifth_look(isle: World, war: CampanaWar) -> void:
+	var p := isle.player
+	var keep := p.global_position
+	check(is_equal_approx(Game.night_length(), 720.0) and CampanaWar.FALL_BACK_AT < Game.night_length() and CampanaWar.LAUDS_AT < Game.night_length() - 60.0
+		and CampanaWar.ELITE_AT.all(func(t: float) -> bool: return t < Game.night_length() - 30.0) and CampanaWar.ACTS.keys().all(func(m: int) -> bool: return m * 60.0 < Game.night_length()),
+		"a night on Campanara lasts twelve minutes, and its acts, elite assaults and Lauds all come within it")
+	# Up from the beach without a jump: every road off the plain starts at the plain's own height.
+	var steps: Array[String] = []
+	for road: String in ["KingsStair", "CoveRoad", "HarbourGate", "TribesRamp"]:
+		var pts: Array = CampanaRoads.ROADS[road]
+		var a: Vector3 = pts[0]
+		var b: Vector3 = pts[1]
+		var out := Vector3(a.x - b.x, 0, a.z - b.z).normalized()
+		var last := isle.terrain.height(a.x + out.x * 6.0, a.z + out.z * 6.0)
+		for k in range(5, -1, -1):
+			var q := a + out * float(k)
+			var h := isle.terrain.height(q.x, q.z)
+			if absf(h - last) > 0.45:
+				steps.append("%s at %d m: %.1f m" % [road, k, h - last])
+			last = h
+	check(steps.is_empty(), "the roads up from the plain begin at the plain, with no bank to jump (%s)" % ", ".join(steps))
+	# Fewer of the Armada, and roaming: with nothing near and no raid, a marching soldier patrols
+	# elsewhere rather than standing at its bell.
+	check(CampanaWar.ARMADA_MOST <= 8 and CampanaWar.GUARDS == 1, "fewer of the Armada, and one guard to a bell")
+	for z: Zombie in isle.zombies.duplicate():
+		z.release()
+	var bell := war.tower(0)
+	var soldier := isle.spawn_garrison("armada_musketeer", -1, bell["rope_at"], Vector3.INF)
+	soldier.set_meta("tower", -1)
+	var goal := war.armada_home(soldier)
+	check(goal != Vector3.INF and Vector2(goal.x - soldier.position.x, goal.z - soldier.position.z).length() > 8.0, "a soldier with nothing to fight goes on patrol (to %s)" % goal)
+	isle.remove_ally(soldier)
+	# Reinforcements come down from the airships under canopies.
+	for a: Ally in isle.allies.duplicate():
+		if a.kind in Ally.ARMADA:
+			isle.remove_ally(a)
+	war._muster_at(0, "armada_halberdier")
+	var dropped: Ally = null
+	for a: Ally in isle.allies:
+		if a.kind in Ally.ARMADA and a.has_meta("drop_to"):
+			dropped = a
+	var high := dropped != null and dropped.has_meta("drop_to") and dropped.global_position.y > isle.ground_at(dropped.global_position) + 10.0
+	await frames(3)
+	check(high and dropped._canopy != null and dropped._canopy.visible, "a soldier mustering drops from an airship, its canopy open (%s)" % [dropped.global_position if dropped else "none mustered"])
+	var landed := false
+	for i in Engine.physics_ticks_per_second * 30:
+		await get_tree().physics_frame
+		if dropped and not dropped.has_meta("drop_to"):
+			landed = true
+			break
+	await frames(2)
+	check(landed and not dropped._canopy.visible and dropped.global_position.distance_to(bell["rope_at"]) < 14.0, "and lands by its bell, the canopy gone")
+	if dropped:
+		isle.remove_ally(dropped)
+	# Other islands' champions say nothing here; Campanara's own still do.
+	isle.director.banner = ""
+	isle.director.enemy_banner("The Harbourmaster rings his bell", 3.0)
+	var quiet := isle.director.banner == ""
+	isle.director.enemy_banner("The Ram falls", 3.0, 0, "godsbreaker_ram")
+	check(quiet and isle.director.banner == "The Ram falls", "other islands' bosses are not announced on Campanara; its own are")
+	isle.director.banner = ""
+	p.global_position = keep
+	await frames(2)
+
+
+## The polish after Mario's fifth look (21 Dec 2026): the island's pieces merged into few meshes
+## without losing any that move; the land baked faster with the same shape; the buildings' floors kept
+## clear of plants.
+func _campanara_polish(isle: World, war: CampanaWar) -> void:
+	var meshes := isle.get_children().filter(func(n: Node) -> bool: return n.get_class() == "MeshInstance3D" and (n as MeshInstance3D).visibility_range_end == 0.0)
+	check(meshes.size() < 300, "the island's pieces are merged into few meshes (%d seen from anywhere, once nearly 600)" % meshes.size())
+	var alive := true
+	for t: Dictionary in isle.campana_towers:
+		for v: Variant in t.values():
+			if v is Object and not is_instance_valid(v):
+				alive = false
+	for v: Variant in isle.carillon.values():
+		if v is Array:
+			for e: Variant in v:
+				if e is Object and not is_instance_valid(e):
+					alive = false
+		elif v is Object and not is_instance_valid(v):
+			alive = false
+	check(alive and war._jacks.all(func(j: Node3D) -> bool: return is_instance_valid(j) and j.is_inside_tree()), "and every bell, hand and jacquemart that moves is still its own")
+	# The land's pads, weighed by the squares they reach, shape it exactly as weighing them all did.
+	var t := isle.terrain
+	var kept: Dictionary = t._pad_cells.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var worst := 0.0
+	for i in 300:
+		var x := rng.randf_range(-150.0, 150.0)
+		var z := rng.randf_range(-150.0, 150.0)
+		t._pad_cells = kept
+		var quick := t._shape(x, z)
+		t._pad_cells = {}
+		worst = maxf(worst, absf(quick - t._shape(x, z)))
+	t._pad_cells = kept
+	check(worst < 0.0001, "the land baked by squares has the very shape it had (%.5f m apart at most)" % worst)
+	# The walls face the hill: hardly any land too steep to walk is left without masonry over it.
+	var faced := {}
+	for line in CampanaCity._wall_lines(t, 118.0):
+		for run: Array in CampanaCity._wall_runs(t, line, []):
+			for s: Dictionary in run:
+				for f: float in [0.0, 0.5, 1.0]:
+					faced[Vector2i((((s["p"] as Vector2) + (s["out"] as Vector2) * lerpf(s["rim"], s["foot"], f)) / 2.0).floor())] = true
+	var steep := 0
+	var bare := 0
+	for x in range(-108, 109):
+		for z in range(-108, 109):
+			var slope := Vector2(t.ground_height(x + 1.0, z) - t.ground_height(x - 1.0, z), t.ground_height(x, z + 1.0) - t.ground_height(x, z - 1.0)) * 0.5
+			if slope.length() < 1.3 or not CampanaCity.is_city(x, z, t.ground_height(x, z) + 2.0):
+				continue
+			steep += 1
+			var c := Vector2i((Vector2(x, z) / 2.0).floor())
+			var ok := false
+			for i in range(-1, 2):
+				for j in range(-1, 2):
+					ok = ok or faced.has(c + Vector2i(i, j))
+			if not ok:
+				bare += 1
+	check(steep > 1000 and bare < steep * 0.01, "the city's walls face its hill (%d of %d steep spots bare)" % [bare, steep])
+	# Nothing grows through a house's floor: every townhouse reserves its floor from the plants.
+	var house := MapCampana.new()
+	house.kind = "townhouse"
+	house.size = 6.0
+	house.wide = 7.0
+	check(house.plant_rooms().size() == 1 and (house.plant_rooms()[0][1] as Vector2).is_equal_approx(Vector2(3.0, 3.5)), "a townhouse keeps its floor clear of plants")
+	house.free()
+
+
+## A bell-lift carries you from its foot up the wall to its landing. You walk in without hopping (Mario,
+## 21 Dec: "when you go into a lift, you auto-jump"), and its ends stay open, so you can walk or jump
+## into it while it moves ("you can't jump into it while it moves").
+func _campanara_lift(isle: World, war: CampanaWar) -> void:
+	var lift: Dictionary = war._lifts[0]
+	var rise: float = lift["rise"]
+	var travel := rise / CampanaWar.LIFT_SPEED
+	var period := 2.0 * (CampanaWar.LIFT_WAIT + travel)
+	var base := period * 20.0 + 1.0 - float(lift["phase"])
+	isle.director.elapsed = base
+	await frames(3)
+	var foot: Vector3 = lift["foot"]
+	var basis: Basis = lift["basis"]
+	var p := isle.player
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	# Walking in from the open end, the auto-jump on: in, without a hop.
+	var was_auto := Game.auto_jump
+	Game.auto_jump = true
+	var outside := foot + basis * Vector3(0, 0, -(CampanaCity.LIFT_HALF + 1.6))
+	p.global_position = Vector3(outside.x, isle.ground_at(outside) + 0.1, outside.z)
+	p.velocity = Vector3.ZERO
+	var hopped := false
+	p.look_at(Vector3(foot.x, p.global_position.y, foot.z), Vector3.UP)
+	p.yaw = p.rotation.y
+	for i in int(1.2 / dt):
+		p.input_move = Vector2(0, -1)
+		await get_tree().physics_frame
+		if p.velocity.y > 3.0:
+			hopped = true
+	p.input_move = Vector2.ZERO
+	var inside := Vector2(p.global_position.x - foot.x, p.global_position.z - foot.z).length() < CampanaCity.LIFT_HALF
+	check(not hopped, "walking into a bell-lift's cage does not make you hop (in: %s)" % inside)
+	p.global_position = foot + Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	await frames(2)
+	for i in int((CampanaWar.LIFT_WAIT + travel + 1.5) / dt):
+		isle.director.elapsed += dt
+		await get_tree().physics_frame
+	var up := p.global_position.y - foot.y
+	check(absf(up - rise) < 1.0 and Vector2(p.global_position.x - foot.x, p.global_position.z - foot.z).length() < CampanaCity.LIFT_HALF,
+		"a bell-lift carries you %.1f m up its wall to the landing (%.1f m)" % [up, rise])
+	# Coming down, with you jumping in from an end as it passes: aboard, and carried down.
+	isle.director.elapsed = base + CampanaWar.LIFT_WAIT * 2.0 + travel + travel * 0.75
+	await frames(2)
+	var body: AnimatableBody3D = lift["body"]
+	var floor_y := body.global_position.y
+	var end := body.global_position + basis * Vector3(0, 0, -(CampanaCity.LIFT_HALF + 0.7))
+	p.global_position = Vector3(end.x, floor_y + 0.9, end.z)
+	p.look_at(Vector3(body.global_position.x, p.global_position.y, body.global_position.z), Vector3.UP)
+	p.yaw = p.rotation.y
+	p.velocity = basis * Vector3(0, 0, 3.0)
+	var got_in := false
+	for i in int(1.0 / dt):
+		isle.director.elapsed += dt
+		p.input_move = Vector2(0, -1)
+		await get_tree().physics_frame
+		if Vector2(p.global_position.x - body.global_position.x, p.global_position.z - body.global_position.z).length() < CampanaCity.LIFT_HALF - 0.2 and absf(p.global_position.y - body.global_position.y) < 0.6:
+			got_in = true
+	p.input_move = Vector2.ZERO
+	check(got_in, "you can jump into a bell-lift while it moves")
+	Game.auto_jump = was_auto
+	p.global_position = foot + basis * Vector3(0, 0, -6.0) + Vector3(0, 1.0, 0)
+	p.global_position.y = isle.ground_at(p.global_position) + 0.1
+	await frames(2)
+
+
 func _selva_kept() -> void:
 	var was_map := Game.night_map
 	var was_mode := Game.mode

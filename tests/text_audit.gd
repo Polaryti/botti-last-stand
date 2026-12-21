@@ -321,6 +321,10 @@ static func facts() -> Dictionary:
 		"enemy:leviathan": [float(VaelMind.TIDAL_WAVES), LastLight.DIM_RADIUS, LastLight.DIM_TIME, float(VaelMind.DIVE_RAISES)],
 		"boon:deep_lungs": [Boons.DEEP_GRACE],
 		"boon:lantern_bearer": [Boons.BEARER_REACH],
+		# The places' tips: the Great Revenant Elemental at about 8:30 (Director._mist_boss_at, 505 to 515 s)
+		"place:mesenlla": _clock(510.0),
+		# Campanara (Places tips)
+		"place:campanara": [float(CampanaWar.RING_DOUBLOONS), pct(CampanaWar.BLESS_DAMAGE), pct(CampanaWar.SILENT_MIGHT), CampanaWar.FERRY_GAP],
 	}
 
 
@@ -404,6 +408,9 @@ func run() -> Array[String]:
 	_audit("power:mystery_flask", str(PowerDefs.ALL["mystery_flask"]["desc"]), [PowerDefs.FLASK_GIFTS])
 	for bid: String in Boons.ALL:
 		_audit("boon:" + bid, str(Boons.ALL[bid]["desc"]), [Boons.ALL[bid].get("add", {})])
+	# The places' tips (the map screens): Campanara's quote its bells' worth.
+	for pid: String in Places.ALL:
+		_audit("place:" + pid, " ".join(PackedStringArray(Places.ALL[pid].get("tips", []))), [])
 	# Weapons: every number a weapon's words quote (Codex, Armory) is one of its own, or a fact.
 	for wid: String in WeaponDefs.ALL:
 		var wd: Dictionary = WeaponDefs.ALL[wid]

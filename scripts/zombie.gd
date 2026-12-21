@@ -22,7 +22,8 @@ const BODY_FILES := {"woods_child": "normal_b", "fallen_revenant": "clever", # a
 	"drowned": "normal_a", "barnacle_brute": "normal_a", # the drowned of Vael, dressed by VaelModels
 	"press_gang": "normal_b", "tide_witch": "magic", "harbourmaster": "normal_a", "lighthouse_keeper": "clever", "hollow_sovereign": "normal_a",
 	"cult_worshipper": "normal_b", "cult_priest": "normal_a", "cult_guardian": "normal_a", "hierophant": "normal_a", "polemarch": "normal_a", # the cult of Fontanova, dressed by CultGear
-	"selva_beater": "normal_b", "selva_master": "normal_a", "trophy_thrall": "normal_b", "selva_archer": "normal_b"} # Selvaria's hunt, dressed by SelvaGear
+	"selva_beater": "normal_b", "selva_master": "normal_a", "trophy_thrall": "normal_b", "selva_archer": "normal_b", # Selvaria's hunt, dressed by SelvaGear
+	"bell_silencer": "normal_b", "kite_raider": "normal_b"} # Campanara's, dressed by CampanaGear (through SelvaGear)
 const FAR := 34.0
 const DUMMY_WINDOW := 5.0
 
@@ -46,6 +47,11 @@ var mesenlla_mind: MesenllaMind # (a VaelMind for the drowned court of Port Vael
 var _court_light: OmniLight3D # the Lighthouse Keeper's great lamp
 const KEEPER_LAMP := 1.4 # its light, until he lifts it and it blazes
 var mesenlla_warning := false # a creature of Mesenlla is showing the tell of a special move
+var campana_rope := -1 # Campanara: the ringing tower this one is sent against (CampanaWar)
+var campana_cut := false # ...to cut its rope (a warband); else a raid, to fight whoever holds it
+var elite := false # Campanara: one of an elite assault, bigger, gilded and much harder (make_elite)
+var _elite_glow: MeshInstance3D
+const ELITE_SCALE := 1.25
 var world: World
 var model_id := ""
 var type_id := ""
@@ -624,8 +630,15 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		if model_id == "angler":
 			_visual.set_meta("risen", 0.0)
 			VaelModels.bury(_visual) # it lies in wait in the sand
+	campana_rope = -1
+	campana_cut = false
+	if elite:
+		elite = false
+		_visual.scale /= ELITE_SCALE
+		if _elite_glow:
+			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -691,6 +704,12 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	hp *= Game.enemy_health()
 	_damage *= Game.enemy_damage()
 	_armed_damage *= Game.enemy_damage()
+	if world.campana_war:
+		# Campanara: every silent bell makes the tribes stronger.
+		var might := world.campana_war.tribe_might()
+		hp *= might
+		_damage *= might
+		_armed_damage *= might
 	_hero_extra = (hero_minute * 0.8) * Game.enemy_damage()
 	_speed *= Game.enemy_speed()
 	max_hp = hp
@@ -1101,7 +1120,7 @@ func _restore_materials() -> void:
 		return
 	if _custom or model_id == "fallen_revenant":
 		for p in _parts:
-			p.material_override = p.get_meta("own_material", null)
+			p.material_override = (p.get_meta("own_material") if p.has_meta("own_material") else null)
 		return
 	var ghost: Variant = def.get("ghost")
 	for p in _parts:
@@ -1141,6 +1160,36 @@ func _play(anim_name: String, speed := 1.0, blend := 0.2) -> void:
 	_current_anim = anim_name
 	_anim.speed_scale = speed
 	_anim.play(anim_name, blend)
+
+
+## One of an elite assault (Campanara): its health and blows raised, its body bigger, a gold light over it.
+func make_elite(health: float, blows: float) -> void:
+	if elite:
+		return
+	elite = true
+	hp *= health
+	max_hp = hp
+	_damage *= blows
+	_armed_damage *= blows
+	_visual.scale *= ELITE_SCALE
+	if _elite_glow == null:
+		_elite_glow = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.6, 1.6)
+		_elite_glow.mesh = q
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_texture = load("res://assets/sprites/glow.png")
+		m.albedo_color = Color(1.0, 0.78, 0.3, 0.8)
+		m.disable_fog = true
+		_elite_glow.material_override = m
+		_elite_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_elite_glow)
+	_elite_glow.position = Vector3.UP * 2.6
+	_elite_glow.visible = true
 
 
 ## Final bosses are immune to crowd control and scale with the number of players.
@@ -1304,7 +1353,7 @@ func reveal(seconds: float) -> void:
 
 
 func control_immune() -> bool:
-	return is_boss()
+	return is_boss() or def.get("siege", false) # (Campanara's Godsbreaker Ram rolls on whatever strikes it)
 
 
 ## A Boarding Hook needs a target it can physically drag.
@@ -1509,6 +1558,7 @@ const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", 
 	"kraken_arm": "kraken_rise", "hollow_sovereign": "sovereign_voice", "leviathan": "leviathan_roar", "kraken": "kraken_roar",
 	"mutant_bee": "bee_buzz", "beehive": "hive_hum", "mutant_wasp": "wasp_buzz", "mutant_snail": "snail_squelch", "wasp_hive_snail": "snail_squelch",
 	"mutant_spider": "spider_hiss", "battle_ostrich": "ostrich_hiss", "ember_moth": "moth_flutter", "thornback": "thornback_grunt",
+	"bell_silencer": "silencer_voice", "kite_raider": "raider_voice", "godsbreaker_ram": "ram_voice",
 	"selva_beater": "beater_clatter", "trophy_thrall": "thrall_voice", "selva_archer": "sarcher_voice", "bristle_sow": "sow_grunt", "bloodtick": "tick_quest", "white_hart": "hart_voice", "venadora_hound": "vhound_snarl", "night_owl": "nightowl_hoot", "tuskling": "tuskling_squeak", "venadora": "venadora_voice", "selva_master": "master_voice", "springbough": "springbough_creak", "glowcap": "glowcap_shuffle", "cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 
 
@@ -1522,6 +1572,7 @@ const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist
 	"kraken_arm": "kraken_hurt", "hollow_sovereign": "sovereign_hurt", "leviathan": "leviathan_hurt", "kraken": "kraken_hurt",
 	"mutant_bee": "insect_hurt", "beehive": "hive_hurt", "mutant_wasp": "insect_hurt", "mutant_snail": "snail_hurt", "wasp_hive_snail": "snail_hurt",
 	"mutant_spider": "spider_hurt", "battle_ostrich": "ostrich_hurt", "ember_moth": "insect_hurt", "thornback": "thornback_grunt",
+	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
@@ -1533,6 +1584,7 @@ const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "
 	"kraken_arm": "kraken_death", "hollow_sovereign": "sovereign_death", "leviathan": "leviathan_death", "kraken": "kraken_end",
 	"mutant_bee": "insect_death", "beehive": "hive_break", "mutant_wasp": "insect_death", "mutant_snail": "snail_death", "wasp_hive_snail": "snail_death",
 	"mutant_spider": "spider_death", "battle_ostrich": "ostrich_death", "ember_moth": "insect_death", "thornback": "thornback_death",
+	"bell_silencer": "silencer_death", "kite_raider": "raider_death", "godsbreaker_ram": "ram_death",
 	"selva_beater": "beater_death", "trophy_thrall": "thrall_death", "selva_archer": "sarcher_death", "bristle_sow": "sow_death", "bloodtick": "tick_death", "white_hart": "hart_death", "venadora_hound": "vhound_death", "night_owl": "nightowl_death", "tuskling": "tuskling_death", "venadora": "venadora_death", "selva_master": "master_death", "springbough": "springbough_death", "glowcap": "glowcap_death", "cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
 
 
@@ -1828,7 +1880,7 @@ func _die() -> void:
 	# A boss leaves nothing behind but its last words.
 	var last_words: String = ZombieDefs.ALL[type_id].get("last_words", "")
 	if last_words != "":
-		world.director.show_banner("%s: \u201c%s\u201d" % [ZombieDefs.ALL[type_id]["name"], last_words], 6.0)
+		world.director.enemy_banner("%s: \u201c%s\u201d" % [ZombieDefs.ALL[type_id]["name"], last_words], 6.0, 0, type_id)
 	world.on_zombie_killed(self)
 
 
@@ -1995,7 +2047,7 @@ func mount_on(wyvern: Zombie, which: int) -> void:
 
 ## The wyvern's seat, in the world.
 func _sit() -> void:
-	var rig := carrier._visual.get_meta("rig", null) as WyvernRig
+	var rig := (carrier._visual.get_meta("rig") if carrier._visual.has_meta("rig") else null) as WyvernRig
 	var spot := rig.body.get_node_or_null("Seat%d" % seat) as Node3D if rig else null
 	global_position = spot.global_position if spot else carrier.global_position + Vector3.UP
 	_net_pos = global_position
@@ -2387,12 +2439,19 @@ func _random_spot(radius: float) -> Vector3:
 # --- Brain -------------------------------------------------------------------
 
 func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
-	# Far from the action, move less often. Nobody can see the difference out there.
+	# Far from the action, move less often. Nobody can see the difference out there. On Campanara the
+	# tribes fight the Armada all over the island, far from anyone: what counts there is how far the
+	# nearest player is, not the nearest foe.
 	_tick_every = 1
+	var far := dist
+	if world.campana_war and not flies:
+		var seen := world.nearest_player(position)
+		if seen:
+			far = maxf(dist, Vector2(seen.global_position.x - position.x, seen.global_position.z - position.z).length())
 	if not flies and not _airborne and _stun <= 0.0:
-		if dist > 32.0:
+		if far > 32.0:
 			_tick_every = 4
-		elif dist > 18.0:
+		elif far > 18.0:
 			_tick_every = 2
 	# Lost in the fog anyway, and each of these is one more draw call.
 	if _eyes:
@@ -2764,7 +2823,6 @@ func _physics_process(delta: float) -> void:
 	if _is_dummy:
 		_tick_dummy(delta)
 		return
-	_update_ground_shadow()
 	# Knocked into the Ravine: a long way down onto the rocks.
 	if not flies and position.y < Terrain.CHASM_DEATH and not world.terrain.chasms.is_empty() and world.terrain.in_chasm(position.x, position.z):
 		take_damage(hp + 1000.0, Vector3.DOWN, 0.0, position)
@@ -2772,12 +2830,15 @@ func _physics_process(delta: float) -> void:
 	_tick_time += delta
 	_tick_count += 1
 	if _tick_every > 1 and _tick_count % _tick_every != 0:
-		return
+		return # (far off, it moves only on its own ticks, and its shadow with it)
+	_update_ground_shadow()
 	delta = _tick_time
 	_tick_time = 0.0
 	var target := world.nearest_target(position)
 	if is_warning() and is_instance_valid(attack_target) and not attack_target.dead and not is_boss():
 		target = attack_target
+	if target == null and ((mesenlla_mind is CampanaMind and mesenlla_mind.phase != "") or campana_rope >= 0):
+		target = world.nearest_player(position) # (Campanara's sappers, raiders and ram have somewhere to be, seen or not)
 	if target == null:
 		return
 	var to := target.global_position - position
@@ -2858,6 +2919,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if fort_air_goal != Vector3.INF and _approach_gate_in_air(delta):
 		_animate_custom(delta, velocity.length())
+		return
+	if campana_rope >= 0 and world.campana_war and world.campana_war.tick_retaker(self, target, dist, delta):
 		return
 	if mesenlla_mind:
 		var warning := mesenlla_warning

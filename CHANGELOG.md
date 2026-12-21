@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.23.5 — Archipelagos of the Forgotten Gods (21 December 2026)
+
+The last island, Campanara: a walled mountain city of bells, at war.
+
+### Campanara
+- New island for Survive the Night and Co-op: the Bell-Mountain, a city climbing four tiers to the Carillon. Twelve minutes in the battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn.
+- Sail in from Selvaria on a merchant ship, under fire, and land in Founders' Cove.
+- Five bell towers, each with a bell cast against one god. Stand in a silent bell's ring at the rope to ring it. Ringing pays doubloons and XP, musters the Armada there and calls a gunship barrage.
+- Near a ringing bell you heal and deal more damage. Each silent bell makes the tribes stronger.
+- Bell-Silencers climb the towers to muffle the bells. Climb the ladder to fight them at the top.
+- Warbands and elite assaults march to cut the ropes of ringing bells. Hold the rope to stop them.
+- Three ferry airships. One boards every 30 s at the beach, by its rope ladder, and at the Boarding Stage. Leap off anywhere with the parachute button.
+- Gunships fire artillery barrages on the tribes. Compline falls at six minutes, and the flagship Lauds arrives near the end.
+- The Brass Armada fights beside you with steam rifles, piston halberds, steam hammers and wrenches. Its soldiers roam the island, and more parachute in.
+- New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram, which climbs the Processional Way.
+- Steam bell-lifts climb the walls, and the Bell Bridge crosses to the Hermitage Crag.
+- Enter the Carillon and climb to its belfry. Its clock shows the night's time, and its jacquemarts strike every minute.
+- Rest in the Temple Beneath, under the carved old gods, to heal.
+- Towers burn red while silent and gold while ringing. Bells, lifts and airship stops are marked on screen and on the map.
+- New battle music carried by bells.
+
+### Everywhere
+- The title screen flies over Campanara, with its own theme.
+- The Archipelago chart is complete.
+- Maps load faster.
+
 ## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)
 
 A new island, Selvaria, Venadora's hunting forest, and a minimap on every map.

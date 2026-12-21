@@ -237,11 +237,13 @@ func in_chasm(x: float, z: float) -> bool:
 ## A level platform, blended into the land around it. half is half its size, yaw how far it is turned.
 func level(centre: Vector2, half: Vector2, yaw: float, y: float, margin := 5.0) -> void:
 	_pads.append(_pad(centre, half, yaw, y, margin))
+	_pad_cells.clear()
 
 
 ## The same, at about the height the land has there, for something that has just been set down.
 func level_auto(centre: Vector2, half: Vector2, yaw: float, margin := 3.0) -> void:
 	_auto_pads.append(_pad(centre, half, yaw, 0.0, margin))
+	_pad_cells.clear()
 
 
 func _pad(centre: Vector2, half: Vector2, yaw: float, y: float, margin: float) -> Dictionary:
@@ -256,11 +258,20 @@ func set_river(line: Array[Vector2], width: float) -> void:
 
 ## A road cut into the land. Points are (x, y, z), and the height runs along them.
 func cut(points: Array[Vector3], half_width: float, margin := 3.0) -> void:
-	_cuts.append({"p": points, "w": half_width, "margin": margin})
+	# Each stretch's reach on the ground, so the land far from it skips it cheaply (Campanara's roads
+	# wind over the whole mountain: every vertex of the land once measured itself against every stretch).
+	var boxes: Array[Rect2] = []
+	for i in points.size() - 1:
+		var a := Vector2(points[i].x, points[i].z)
+		var e := Vector2(points[i + 1].x, points[i + 1].z)
+		boxes.append(Rect2(a, Vector2.ZERO).expand(e).grow(half_width + margin))
+	_cuts.append({"p": points, "w": half_width, "margin": margin, "boxes": boxes})
 
 
-func bridge(a: Vector2, b: Vector2, hump: float, half := 5.0) -> void:
-	var deck := {"a": a, "b": b, "hump": hump, "ya": 0.0, "yb": 0.0, "half": half}
+## `suspended`: a bridge hung over open land (Campanara's Bell Bridge), solid only in its own deck's
+## colliders: the land under it stays the land, to walk beneath it, not a bank raised to the deck.
+func bridge(a: Vector2, b: Vector2, hump: float, half := 5.0, suspended := false) -> void:
+	var deck := {"a": a, "b": b, "hump": hump, "ya": 0.0, "yb": 0.0, "half": half, "suspended": suspended}
 	_cache_deck(deck)
 	_bridges.append(deck)
 
@@ -270,8 +281,12 @@ func ford(centre: Vector2, half: Vector2, yaw: float) -> void:
 
 
 func bake() -> void:
+	_pad_cells.clear()
 	for p: Dictionary in _auto_pads:
 		p["y"] = _natural(p["c"].x, p["c"].y)
+	# Which pads reach each square of the land, in their order: a vertex then weighs only those near it
+	# (Campanara has some two hundred; weighing each at every vertex took seconds).
+	_pad_cells = {"auto": _bucket(_auto_pads), "fixed": _bucket(_pads)}
 	for j in vertices_per_side:
 		for i in vertices_per_side:
 			var h := _shape(i * CELL - half_extent, j * CELL - half_extent)
@@ -311,7 +326,7 @@ func _natural(x: float, z: float) -> float:
 		h = _shore(x, z, h)
 	if not isle.is_empty():
 		h = _isle_shore(x, z, h)
-	for p: Dictionary in _pads:
+	for p: Dictionary in _pads_near("fixed", _pads, x, z):
 		h = _apply_pad(p, x, z, h)
 	return h
 
@@ -426,28 +441,61 @@ func _shape(x: float, z: float) -> float:
 	if not islands.is_empty():
 		return _island_shape(x, z)
 	var h := _natural(x, z)
-	for p: Dictionary in _auto_pads:
+	var near := _pads_near("auto", _auto_pads, x, z)
+	for p: Dictionary in near:
 		h = _apply_pad(p, x, z, h)
 	for c: Dictionary in _cuts:
 		h = _apply_cut(c, x, z, h)
 	if river.is_empty():
-		for pad: Dictionary in _auto_pads: h = _apply_pad(pad, x, z, h)
+		for pad: Dictionary in near: h = _apply_pad(pad, x, z, h)
 		return h
 	# Hollows in the land stay above the water, or they would be pits with no water in them.
 	h = maxf(h, WATER_Y + 0.3)
 	var dist := river_distance(x, z)
 	if dist < river_width + BANK:
 		h = lerpf(BED_Y, minf(h, 2.2), smoothstep(river_width - 1.2, river_width + BANK, dist))
-	for pad: Dictionary in _auto_pads: h = _apply_pad(pad, x, z, h)
+	for pad: Dictionary in near: h = _apply_pad(pad, x, z, h)
 	return h
+
+
+const PAD_CELL := 16.0
+var _pad_cells := {}
+const _NO_PADS: Array[Dictionary] = []
+
+
+func _bucket(pads: Array[Dictionary]) -> Dictionary:
+	var cells := {}
+	for p: Dictionary in pads:
+		var c: Vector2 = p["c"]
+		var reach := sqrt(float(p["reach2"]))
+		for cx in range(floori((c.x - reach) / PAD_CELL), floori((c.x + reach) / PAD_CELL) + 1):
+			for cz in range(floori((c.y - reach) / PAD_CELL), floori((c.y + reach) / PAD_CELL) + 1):
+				var key := Vector2i(cx, cz)
+				if not cells.has(key):
+					var list: Array[Dictionary] = []
+					cells[key] = list
+				(cells[key] as Array[Dictionary]).append(p)
+	return cells
+
+
+## The pads that may reach (x, z): from the squares while baking, else all of them.
+func _pads_near(which: String, all: Array[Dictionary], x: float, z: float) -> Array[Dictionary]:
+	if not _pad_cells.has(which):
+		return all
+	var cells: Dictionary = _pad_cells[which]
+	var key := Vector2i(floori(x / PAD_CELL), floori(z / PAD_CELL))
+	return cells[key] if cells.has(key) else _NO_PADS
 
 
 func _apply_cut(c: Dictionary, x: float, z: float, h: float) -> float:
 	var pts: Array[Vector3] = c["p"]
+	var boxes: Array[Rect2] = c["boxes"]
 	var best := INF
 	var best_y := h
 	var at := Vector2(x, z)
 	for i in pts.size() - 1:
+		if not boxes[i].has_point(at):
+			continue
 		var a := Vector2(pts[i].x, pts[i].z)
 		var b := Vector2(pts[i + 1].x, pts[i + 1].z)
 		var ab := b - a
@@ -583,6 +631,8 @@ func _rim_towards(from: Vector2, to: Vector2) -> Vector2:
 
 
 func _lay_deck(b: Dictionary) -> void:
+	if b.get("suspended", false):
+		return
 	var a: Vector2 = b["a"]
 	var e: Vector2 = b["b"]
 	var along := (e - a).normalized()
@@ -646,6 +696,26 @@ func ground_height(x: float, z: float) -> float:
 	return _sample(visual, x, z)
 
 
+## The height of the ground as it is drawn (patch_mesh's two triangles to a cell), which on a steep
+## cell can stand well off the smooth sample above: what anything meant to hide the ground (a wall's
+## facing) must stand clear of.
+func mesh_height(x: float, z: float) -> float:
+	var fx := clampf((x + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
+	var fz := clampf((z + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var u := fx - i
+	var v := fz - j
+	var k := j * vertices_per_side + i
+	var h00 := visual[k]
+	var h10 := visual[k + 1]
+	var h01 := visual[k + vertices_per_side]
+	var h11 := visual[k + vertices_per_side + 1]
+	if u + v <= 1.0:
+		return h00 + (h10 - h00) * u + (h01 - h00) * v
+	return h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)
+
+
 func slope(x: float, z: float) -> float:
 	var dx := height(x + 0.5, z) - height(x - 0.5, z)
 	var dz := height(x, z + 0.5) - height(x, z - 0.5)
@@ -676,7 +746,7 @@ func on_deck(x: float, z: float) -> bool:
 		if not Rect2(b["bounds"]).has_point(point): continue
 		var q := _deck_place(b, x, z)
 		var length: float = b["length"]
-		if ledge_bridges():
+		if ledge_bridges() or b.get("suspended", false):
 			if q.x > 0.0 and q.x < length and q.y < float(b["half"]) + 0.2:
 				return true
 			continue
@@ -704,6 +774,20 @@ func over_water_on_deck(x: float, z: float) -> bool:
 		if q.x > 0.0 and q.x < float(b["length"]) and q.y < 3.0:
 			return true
 	return false
+
+
+## The deck of a suspended bridge over this spot (Campanara's Bell Bridge), or NAN: what walks on it
+## stands at this height (World.ground_at), what walks under it on the land.
+func suspended_deck_y(x: float, z: float) -> float:
+	var point := Vector2(x, z)
+	for b: Dictionary in _bridges:
+		if not b.get("suspended", false) or not Rect2(b["bounds"]).has_point(point):
+			continue
+		var q := _deck_place(b, x, z)
+		var length: float = b["length"]
+		if q.x > -0.5 and q.x < length + 0.5 and q.y < float(b["half"]) + 0.3:
+			return deck_y(b, clampf(q.x / length, 0.0, 1.0))
+	return NAN
 
 
 func is_walkable(x: float, z: float) -> bool:

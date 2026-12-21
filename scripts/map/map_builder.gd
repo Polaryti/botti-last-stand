@@ -1856,6 +1856,11 @@ func _reserve_plants(node: Node, parent: Transform3D) -> void:
 			_plant_clearings.append(Vector3(at.origin.x, at.origin.z, 2.6))
 		if child is MapHouse:
 			_plant_rooms.append({"inverse": at.affine_inverse(), "half": Vector2((child as MapHouse).width, (child as MapHouse).depth) * 0.5 + Vector2.ONE})
+		# Other buildings say where their floors are (Campanara's houses, halls and towers).
+		if child.has_method("plant_rooms"):
+			for room: Array in child.call("plant_rooms"):
+				var centre := at * Transform3D(Basis.IDENTITY, room[0] as Vector3)
+				_plant_rooms.append({"inverse": centre.affine_inverse(), "half": (room[1] as Vector2) + Vector2(0.5, 0.5), "kind": child.get("kind")})
 		_reserve_plants(child, at)
 
 func _plant_allowed(at: Vector3, margin := 0.0) -> bool:

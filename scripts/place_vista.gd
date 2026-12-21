@@ -23,6 +23,7 @@ const LOOKS := {
 	"lantern_road": {"top": Color(0.02, 0.05, 0.09), "low": Color(0.2, 0.32, 0.36), "far": Color(0.1, 0.16, 0.2), "near": Color(0.04, 0.07, 0.09), "glow": Color(1.0, 0.82, 0.45), "accent": Color(0.5, 0.84, 0.76)},
 	"fontanova": {"top": Color(0.02, 0.03, 0.1), "low": Color(0.42, 0.26, 0.32), "far": Color(0.1, 0.08, 0.18), "near": Color(0.05, 0.04, 0.1), "glow": Color(0.98, 0.84, 0.55), "accent": Color(0.72, 0.45, 1.0)},
 	"selvaria": {"top": Color(0.02, 0.05, 0.06), "low": Color(0.16, 0.28, 0.24), "far": Color(0.07, 0.14, 0.12), "near": Color(0.02, 0.05, 0.04), "glow": Color(0.9, 0.95, 0.82), "accent": Color(0.6, 0.9, 0.45)},
+	"campanara": {"top": Color(0.04, 0.04, 0.09), "low": Color(0.5, 0.26, 0.16), "far": Color(0.16, 0.12, 0.14), "near": Color(0.05, 0.04, 0.05), "glow": Color(1.0, 0.78, 0.5), "accent": Color(1.0, 0.62, 0.3)},
 	"vael": {"top": Color(0.03, 0.07, 0.11), "low": Color(0.3, 0.42, 0.44), "far": Color(0.14, 0.2, 0.24), "near": Color(0.05, 0.08, 0.1), "glow": Color(0.96, 0.87, 0.65), "accent": Color(0.5, 0.84, 0.76)},
 }
 
@@ -127,11 +128,12 @@ func _draw() -> void:
 		"vael": _vael(w, h)
 		"fontanova": _fontanova(w, h)
 		"selvaria": _selvaria(w, h)
+		"campanara": _campanara(w, h)
 		"lantern_road": _lantern_road(w, h)
 	# Mist drifting across the bottom of the view (Fontanova's sea is clear).
 	if place == "fontanova":
 		return
-	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria"] else Color(0.7, 0.75, 0.85)
+	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara"] else Color(0.7, 0.75, 0.85)
 	if place == "selvaria":
 		mist = Color(mist, 0.5) # a faint green breath over the grass
 	for i in 6:
@@ -341,6 +343,78 @@ func _bastion(w: float, h: float) -> void:
 ## other islands of the archipelago dark along the horizon.
 ## Selvaria by night: in the glade, the Heart Oak's vast crown over the treeline, a green light round its
 ## foot; far off a lodge's window lit; the White Hart standing pale in the grass; fireflies drifting.
+## Campanara: the Carillon's tower against a sky lit by the battle, the Old Town's roofs and towers at
+## its foot, airships with their searchlights crossing above, fires on the horizon.
+func _campanara(w: float, h: float) -> void:
+	var near := _look("near")
+	var ground := h * 0.8
+	# Fires along the far shore, and the glow of them in the smoke.
+	for k in 5:
+		var x := w * (0.58 + k * 0.08)
+		_glow(Vector2(x, ground - h * 0.03), h * (0.12 + 0.03 * sin(_t * 2.0 + k)), _look("accent"), 0.28)
+	# Searchlight beams from the airships, sweeping.
+	for k in 2:
+		var ship := Vector2(w * (0.22 + 0.5 * k) + sin(_t * 0.15 + k) * w * 0.04, h * (0.22 + 0.06 * k))
+		var sweep := sin(_t * 0.5 + k * 2.0) * w * 0.16
+		draw_colored_polygon(PackedVector2Array([ship + Vector2(-3, 4), ship + Vector2(3, 4), Vector2(ship.x + sweep + w * 0.05, ground), Vector2(ship.x + sweep - w * 0.05, ground)]), Color(1.0, 0.9, 0.7, 0.07))
+		# The airship: a long envelope over a hull, a propeller each side.
+		var env := PackedVector2Array()
+		for i in 20:
+			var a := TAU * i / 20.0
+			env.append(ship + Vector2(cos(a) * w * 0.07, sin(a) * h * 0.035 - h * 0.04))
+		draw_colored_polygon(env, Color(0.12, 0.1, 0.12))
+		draw_colored_polygon(PackedVector2Array([ship + Vector2(-w * 0.045, -h * 0.005), ship + Vector2(w * 0.05, -h * 0.005), ship + Vector2(w * 0.035, h * 0.02), ship + Vector2(-w * 0.035, h * 0.02)]), Color(0.1, 0.07, 0.06))
+		for i in 4:
+			draw_circle(ship + Vector2(-w * 0.03 + i * w * 0.02, h * 0.008), 1.6, Color(1.0, 0.75, 0.4))
+	# The Bell-Mountain: four walled tiers stepping up, each crowded with houses and lit windows, the
+	# Carillon on the Crown at the top.
+	var c := Vector2(w * 0.5, ground)
+	var tiers := 4
+	var top := ground
+	for i in tiers:
+		var half_w := w * (0.44 - i * 0.095)
+		var foot := ground - h * (0.02 + i * 0.105)
+		var crest := foot - h * 0.085
+		var wall := Color(near.r + 0.02 * i, near.g + 0.015 * i, near.b + 0.01 * i)
+		draw_rect(Rect2(c.x - half_w, crest, half_w * 2.0, ground - crest), wall)
+		# Merlons along its rim, and windows lit in its wall.
+		var merlons := int(half_w * 2.0 / 7.0)
+		for k in merlons:
+			if k % 2 == 0:
+				draw_rect(Rect2(c.x - half_w + k * 7.0, crest - 3.0, 4.0, 3.0), wall)
+		for k in int(half_w / 11.0):
+			var wx := c.x - half_w + 6.0 + k * 22.0 + (i * 7) % 9
+			draw_rect(Rect2(wx, crest + h * 0.03 + (k % 2) * h * 0.02, 2.0, 3.0), Color(1.0, 0.78, 0.42, 0.85))
+		# Houses along its top, their roofs pitched, domed or flat.
+		var houses := int(half_w * 2.0 / (w * 0.05))
+		for k in houses:
+			var x := c.x - half_w + (k + 0.5) * half_w * 2.0 / houses
+			if i == tiers - 1 and absf(x - c.x) < w * 0.07:
+				continue
+			var tall := h * (0.03 + 0.015 * ((k * 7 + i) % 3))
+			draw_rect(Rect2(x - w * 0.018, crest - tall, w * 0.036, tall + 1.0), wall)
+			if (k + i) % 3 == 0:
+				draw_circle(Vector2(x, crest - tall), w * 0.016, wall)
+			elif (k + i) % 3 == 1:
+				draw_colored_polygon(PackedVector2Array([Vector2(x - w * 0.022, crest - tall), Vector2(x, crest - tall - h * 0.025), Vector2(x + w * 0.022, crest - tall)]), wall)
+			draw_rect(Rect2(x - 1.0, crest - tall * 0.6, 2.0, 2.5), Color(1.0, 0.78, 0.42, 0.8))
+		top = crest
+	# The Carillon's tower on the Crown: the shaft, the clock's face glowing, the belfry, the spire.
+	var tw := w * 0.03
+	var base_y := top
+	_glow(Vector2(c.x, base_y - h * 0.16), h * 0.09, _look("glow"), 0.25)
+	draw_rect(Rect2(c.x - tw, base_y - h * 0.2, tw * 2.0, h * 0.2 + 2.0), near)
+	draw_rect(Rect2(c.x - tw * 0.85, base_y - h * 0.27, tw * 1.7, h * 0.07), near)
+	for k in 3:
+		draw_rect(Rect2(c.x - tw * 0.62 + k * tw * 0.48, base_y - h * 0.26, tw * 0.28, h * 0.045), Color(0.25, 0.14, 0.1))
+	draw_colored_polygon(PackedVector2Array([Vector2(c.x - tw, base_y - h * 0.27), Vector2(c.x, base_y - h * 0.37), Vector2(c.x + tw, base_y - h * 0.27)]), near)
+	draw_circle(Vector2(c.x, base_y - h * 0.16), tw * 0.65, Color(0.98, 0.88, 0.62))
+	draw_line(Vector2(c.x, base_y - h * 0.16), Vector2(c.x + tw * 0.3, base_y - h * 0.16 - tw * 0.4), near, 2.0, true)
+	draw_line(Vector2(c.x, base_y - h * 0.16), Vector2(c.x - tw * 0.15, base_y - h * 0.16 + tw * 0.5), near, 1.6, true)
+	draw_rect(Rect2(c.x - tw * 3.2, base_y - h * 0.07, tw * 2.4, h * 0.07 + 1.0), near)
+	draw_rect(Rect2(0, ground, w, h - ground), near)
+
+
 func _selvaria(w: float, h: float) -> void:
 	var near := _look("near")
 	var ground := h * 0.8

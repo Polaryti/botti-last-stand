@@ -166,7 +166,7 @@ func _call_eagles(z: Zombie) -> void:
 	if called or z.hp >= z.max_hp * 0.5:
 		return
 	called = true
-	z.world.director.show_banner("The War Wyvern calls the eagles of the peaks", 3.0)
+	z.world.director.enemy_banner("The War Wyvern calls the eagles of the peaks", 3.0)
 	for i in 3:
 		var a := TAU * i / 3.0
 		z.world.spawn_zombie("eagle", z.position + Vector3(cos(a) * 6.0, 0, sin(a) * 6.0))
@@ -775,7 +775,7 @@ func _revenant(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 		z.world.fx_blast(z.centre(), 8.0, Color(0.45, 0.95, 0.92, 0.7))
 		if Net.is_host():
 			Net.blast_fx(z.centre(), 8.0, Color(0.45, 0.95, 0.92, 0.7))
-		z.world.director.show_banner("Its boulders break loose", 3.0)
+		z.world.director.enemy_banner("Its boulders break loose", 3.0)
 		z.world.sfx_at("revenant_roar", z.position, 4.0)
 		cooldown_b = minf(cooldown_b, 1.0)
 	if phase == "":

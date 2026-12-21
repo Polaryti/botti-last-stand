@@ -64,7 +64,7 @@ const TROPHY_LIES := 10.0 # how long a fallen Thrall's trophy lies on the ground
 const TROPHY_STAYS := 0.95
 const TROPHY_RISE := 1.3
 
-const GEARED := ["selva_beater", "selva_master", "trophy_thrall", "selva_archer"]
+const GEARED := ["selva_beater", "selva_master", "trophy_thrall", "selva_archer", "bell_silencer", "kite_raider"] # (the last two are Campanara's: CampanaGear)
 ## Pieces that come off when it falls (drop_on_death): what it held drops from its hands (an Archer's
 ## bow, in its left, falls as a Beater's clapper does).
 const DROPS := {"handslot.r": "rattle", "handslot.l": "clapper", "head:skull": "skull"}
@@ -93,6 +93,8 @@ static func gear_for(model: String) -> Dictionary:
 		"selva_master": return master()
 		"trophy_thrall": return thrall()
 		"selva_archer": return archer()
+		"bell_silencer": return CampanaGear.silencer()
+		"kite_raider": return CampanaGear.raider()
 	return {}
 
 
@@ -584,7 +586,7 @@ static func drop_on_death(z: Zombie, pieces: Array) -> void:
 		piece.visible = false
 		var loose := MeshInstance3D.new()
 		loose.mesh = piece.mesh
-		loose.material_override = piece.get_meta("own_material", null) # not a hit's flash it was wearing
+		loose.material_override = (piece.get_meta("own_material") if piece.has_meta("own_material") else null) # not a hit's flash it was wearing
 		loose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(loose)
 		loose.global_transform = from

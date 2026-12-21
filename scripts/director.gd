@@ -23,10 +23,11 @@ const FIRST_AMBUSH := 90.0
 const AMBUSH_EVERY := 35.0
 const DAWN_GLOW := 120.0 # seconds before dawn when the sky starts to change
 ## What each land sounds like when the dead sense the dawn. The Village and the Fort keep the wolf.
-const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria"}
+const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara"}
 const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you
 const LAST_STAND_CALL := 18.0
 const FAR_AWAY := 92.0
+const CAMPANA_CROWD := 1.8 # Campanara's crowd, of the usual budget
 const WOOD_EVERY := 4.0 # Defend the Fort: seconds between new pieces of wood, while short of World.wood_target()
 const FIRST_RIDER := 300.0
 const RIDER_EVERY := 75.0
@@ -222,6 +223,8 @@ var boss_card_time := 0.0
 
 
 func boss_entrance(kind: String) -> void:
+	if world and world.campana_war and not kind in CampanaWar.NATIVE:
+		return # (another island's: not told on Campanara, see enemy_banner)
 	show_boss_card(kind)
 	if Net.is_host():
 		Net.boss_entrance(kind)
@@ -236,6 +239,15 @@ func show_boss_card(kind: String) -> void:
 		Sfx.play_entrance(BOSS_CARDS[kind]["bells"])
 	else:
 		Sfx.play(str(BOSS_CARDS[kind]["bells"]), 0.0, 1.0, 1.0)
+
+
+## What an enemy says or does, told on screen, except on Campanara, where the tribes are other islands'
+## followers (Mario, 21 Dec: "the minibosses and enemies' messages from other maps shouldn't be
+## displayed"). Campanara's own fighters (CampanaWar.NATIVE) are still told.
+func enemy_banner(text: String, seconds: float, peer := 0, type_id := "") -> void:
+	if world and world.campana_war and not type_id in CampanaWar.NATIVE:
+		return
+	show_banner(text, seconds, peer)
 
 
 func show_banner(text: String, seconds: float, peer := 0) -> void:
@@ -327,7 +339,10 @@ func target_population() -> int:
 	if bastion:
 		# Three lanes to fill: Mist Bastion is fought against far bigger numbers.
 		cap = int(round(cap * BASTION_CROWD))
-	var start := mini(12 if mists or bastion else 6, cap)
+	if world.campana_war:
+		# Campanara is a war: the island full of the tribes, at the bells as well as round you.
+		cap = int(round(cap * CAMPANA_CROWD))
+	var start := mini(16 if world.campana_war else 12 if mists or bastion else 6, cap)
 	# A slow start while the player finds a weapon, then the crowd builds.
 	var t := pow(clampf(elapsed / (match_length() * 0.75), 0.0, 1.0), 1.3)
 	var crowd := lerpf(start, cap, t) * (1.0 + 0.35 * (world.players.size() - 1))
@@ -438,8 +453,10 @@ func _sound(sound: String, volume: float, pitch := 1.0) -> void:
 func _clear_far_zombies() -> void:
 	if world.terrain.has_islands(): return # Keep the island garrisons rather than recycling them around the centre.
 	for z: Zombie in world.zombies.duplicate():
-		if not z.is_alive() or z.flies or z.dormant or z.hero or z.is_boss() or z.is_hunting():
-			continue
+		if not z.is_alive() or z.flies or z.dormant or z.hero or z.is_boss() or z.is_hunting() or z.campana_rope >= 0:
+			continue # (a Campanara warband marching on a bell is somewhere to be, however far from anyone)
+		if world.campana_war and world.campana_war.fighting_armada(z):
+			continue # (nor one at grips with the Armada)
 		var near := INF
 		for p in world.players:
 			near = minf(near, z.position.distance_to(p.global_position))
@@ -1033,6 +1050,56 @@ func bring_master() -> Zombie:
 	return world.zombies.back()
 
 
+## Campanara (DEC-030): the warbands and their champions (CampanaWar.direct), and the Bell-Silencers sent
+## for the ringing towers: the first at SILENCER_FROM, then one every SILENCER_EVERY, SILENCERS_MOST at once.
+const SILENCER_FROM := 40.0
+const SILENCER_EVERY := 45.0
+const SILENCERS_MOST := 2
+var _next_silencer := SILENCER_FROM
+## The Kite-Raiders take to the sky from KITES_FROM (5:00), one every KITE_EVERY, KITES_MOST at once,
+## launched high (KITE_HIGH) over the city, or near Vespers if someone rides it. The Godsbreaker Ram is
+## hauled onto the Lower Ring's east at RAM_AT (7:30) and climbs the Processional Way for the Carillon.
+const KITES_FROM := 300.0
+const KITE_EVERY := 22.0
+const KITES_MOST := 3
+const KITE_HIGH := 26.0
+const RAM_AT := 450.0
+const RAM_FROM := Vector3(78, 0, -14.6)
+var _next_kite := KITES_FROM
+var _ram_sent := false
+var _silencer_told := false
+func _tick_campanara() -> void:
+	var war := world.campana_war
+	war.direct(elapsed)
+	if elapsed >= _next_kite:
+		_next_kite = elapsed + KITE_EVERY
+		if world.count_type("kite_raider") < KITES_MOST:
+			var rider: Target = CampanaMind._rider(world)[0]
+			var at := Vector3.INF
+			if rider:
+				at = rider.global_position + Vector3(randf_range(30.0, 45.0), 10.0, randf_range(-20.0, 20.0))
+			else:
+				at = war.spawn_point("kite_raider")
+				if at != Vector3.INF:
+					at += Vector3(10.0, KITE_HIGH, 0)
+			if at != Vector3.INF and world.spawn_zombie("kite_raider", Vector3(at.x, world.ground_at(at), at.z)):
+				world.zombies.back().position = at
+				if elapsed < KITES_FROM + 1.0:
+					show_banner("[danger]Kite-Raiders in the sky[/danger]", 3.0)
+	if elapsed >= RAM_AT and not _ram_sent:
+		_ram_sent = true
+		var from := world.spawn_point_near(RAM_FROM, 0.0, 6.0)
+		if from != Vector3.INF and world.spawn_zombie("godsbreaker_ram", from):
+			show_banner("[danger]The Godsbreaker Ram[/danger]\nIt climbs the Processional Way for the Carillon", 4.5)
+	if elapsed >= _next_silencer:
+		_next_silencer = elapsed + SILENCER_EVERY * (0.8 if elapsed > 360.0 else 1.0)
+		if world.count_type("bell_silencer") < SILENCERS_MOST and war.ringing_count() > 0:
+			var at := war.spawn_point("bell_silencer")
+			if at != Vector3.INF and world.spawn_zombie("bell_silencer", at) and not _silencer_told:
+				_silencer_told = true # (the first: after it, its red mark on the tower says enough)
+				show_banner("[danger]A Bell-Silencer[/danger]\nIt climbs a tower to muffle its bell", 3.5)
+
+
 func _tick_selvaria() -> void:
 	if _follows_host:
 		return
@@ -1111,6 +1178,8 @@ func _tick_specials() -> void:
 		return
 	if world.map_id == "selvaria":
 		_tick_selvaria()
+	if world.campana_war:
+		_tick_campanara()
 		return
 	if elapsed >= _next_rider and SpawnRules.allows(ZombieDefs.ALL["rider"], world.spawn_map()):
 		_next_rider = elapsed + RIDER_EVERY
@@ -1168,6 +1237,18 @@ func _restock() -> void:
 
 
 func _spawn_roamer() -> void:
+	if world.campana_war:
+		var war := world.campana_war
+		var kind := war.pick_roamer()
+		if randf() < CampanaWar.RAID_SHARE and not kind in CampanaMind.KINDS:
+			var raid := war.raid_spot()
+			if raid[0] != Vector3.INF and world.spawn_zombie(kind, raid[0]):
+				(world.zombies.back() as Zombie).campana_rope = int(raid[1])
+				return
+		var at := war.spawn_point(kind)
+		if at != Vector3.INF:
+			world.spawn_zombie(kind, at)
+		return
 	if world.vael_sites and not Net.fog_rules():
 		world.vael_sites.maintain_pressure(_pick_roamer(), target_population(), 0.0)
 		return
@@ -1279,4 +1360,5 @@ func _sow_family(sow: Zombie) -> void:
 
 ## The Mists end only when the Veil Regent falls, and Mesenlla only when the Great Revenant Elemental does.
 func requires_regent() -> bool:
-	return (world.terrain.has_islands() or world.map_id in SpawnRules.MESENLLA or world.map_id == "vael" or world.map_id in SpawnRules.ARCHIPELAGO) and not sandbox and not Net.fog_rules()
+	# Campanara has no god: its dawn comes on the clock (DEC-030).
+	return (world.terrain.has_islands() or world.map_id in SpawnRules.MESENLLA or world.map_id == "vael" or (world.map_id in SpawnRules.ARCHIPELAGO and world.map_id != "campanara")) and not sandbox and not Net.fog_rules()

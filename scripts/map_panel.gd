@@ -312,6 +312,7 @@ func _draw() -> void:
 		draw_arc(point, radius, 0.0, TAU, 48, UiTheme.EMBER, 3.0, true)
 	_draw_storms()
 	_draw_selvaria()
+	_draw_campanara()
 	_draw_players()
 	_draw_names()
 	if follow:
@@ -408,6 +409,113 @@ func _draw_selvaria() -> void:
 		_reserve(p, r)
 		if follow and burning and not _view.has_point(Vector2(at.x, at.z)):
 			_edge_arrow(Vector2(at.x, at.z), SelvaHunt.LODGE_COLOUR if hunt.kindled() else UiTheme.EMBER)
+
+
+## Campanara: the five bells (red while silent, gold while ringing, a ring round the one being rung),
+## the Carillon, the bell-lifts, the Boarding Stage and Vespers where it is now; on the minimap, the
+## way to the nearest silent bell at its edge.
+func _draw_campanara() -> void:
+	var war := world.campana_war
+	if war == null:
+		return
+	var r := _icon_r()
+	var fs := 11 if follow else clampi(int(size.x / 48.0), 12, 16)
+	for lift: Dictionary in world.campana_lifts:
+		var at: Vector3 = lift["foot"]
+		var p := _to_map(at.x, at.z)
+		_lift_icon(p, r * 0.8)
+		_reserve(p, r * 0.8)
+		if not follow:
+			_place_label("Lift", p, fs - 2, Color(0.75, 0.88, 1.0), false, r * 0.8 + 2.0)
+	if not world.carillon.is_empty():
+		var at: Vector3 = world.carillon["at"]
+		var p := _to_map(at.x, at.z)
+		draw_rect(Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), Color(0.06, 0.05, 0.04))
+		draw_rect(Rect2(p - Vector2.ONE * (r - 2.0), Vector2.ONE * (r - 2.0) * 2.0), CampanaWar.BRASS.darkened(0.2))
+		draw_circle(p, r * 0.55, Color(0.98, 0.9, 0.66))
+		_reserve(p, r)
+	if not world.campana_sanctuary.is_empty():
+		var at: Vector3 = world.campana_sanctuary["at"]
+		var p := _to_map(at.x, at.z)
+		draw_circle(p, r * 0.85, Color(0.05, 0.08, 0.06))
+		draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * r * 0.7, Vector2.ONE * r * 1.4), false, EffectText.COLORS["heal"])
+		_reserve(p, r * 0.85)
+		if not follow:
+			_place_label("Sanctuary", p, fs - 2, EffectText.COLORS["heal"], false, r + 2.0)
+	# The ferries' two stops (the cove's beach and the Boarding Stage), pulsing while a ferry waits.
+	var clock := war.ship_clock()
+	for stop: String in ["cove", "stage"]:
+		var at: Vector3 = CampanaWar.COVE_HOVER if stop == "cove" else world.campana_stage.origin
+		if at == Vector3.ZERO:
+			continue
+		var p := _to_map(at.x, at.z)
+		if float(war.next_boarding(stop, clock)[0]) <= 0.0:
+			draw_circle(p, r * (1.6 + 0.3 * sin(_t * 4.0)), Color(0.62, 0.82, 1.0, 0.25))
+		draw_circle(p, r + 1.5, Color(0.03, 0.04, 0.06))
+		draw_circle(p, r, Color(0.62, 0.82, 1.0))
+		draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
+		_reserve(p, r)
+		_place_label("Board" if follow else ("Airships board (beach)" if stop == "cove" else "Boarding Stage"), p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
+	for ferry: Airship in war.ferries:
+		if not ferry.visible:
+			continue
+		var at := ferry.global_position
+		var p := _to_map(at.x, at.z)
+		var fwd := Vector2(ferry.global_basis.z.x, ferry.global_basis.z.z).normalized()
+		var side := fwd.orthogonal()
+		var hull := PackedVector2Array([p + fwd * r * 1.6, p + side * r * 0.6, p - fwd * r * 1.3 + side * r * 0.5, p - fwd * r * 1.3 - side * r * 0.5, p - side * r * 0.6])
+		draw_colored_polygon(hull, Color(0.7, 0.82, 1.0))
+		draw_polyline(hull + PackedVector2Array([hull[0]]), Color(0.05, 0.06, 0.1), 1.5, true)
+		if not follow:
+			_place_label(ferry.title, p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
+	var me := world.player
+	var nearest := -1
+	var best := INF
+	for i in CampanaWar.TOWERS:
+		var t := war.tower(i)
+		var at: Vector3 = t["rope_at"]
+		var p := _to_map(at.x, at.z)
+		var silent := not war.ringing[i]
+		var cut := war.ringing[i] and war.progress[i] > 0.0
+		if (silent or cut) and me:
+			var d := me.global_position.distance_to(at) - (1000.0 if cut else 0.0)
+			if d < best:
+				best = d
+				nearest = i
+		_bell_icon(p, r * 1.15, silent or cut, war.progress[i])
+		_reserve(p, r * 1.15)
+		var title := str(CampanaWar.TOWER_NAMES[i])
+		_place_label(title.replace("Bell of ", "") if follow else title, p, fs, Color(1.0, 0.5, 0.42) if silent else CampanaWar.BRASS, false, r * 1.15 + 2.0)
+	if follow and nearest >= 0:
+		var at: Vector3 = war.tower(nearest)["rope_at"]
+		if not _view.has_point(Vector2(at.x, at.z)):
+			_edge_arrow(Vector2(at.x, at.z), Color(1.0, 0.36, 0.28))
+
+
+## A bell tower's bell from above: a bell in a disc, red while silent, gold while it rings, and an arc
+## for how far it is rung.
+func _bell_icon(p: Vector2, r: float, silent: bool, rung: float) -> void:
+	var col := Color(1.0, 0.36, 0.28) if silent else CampanaWar.BRASS
+	if silent:
+		var pulse := 0.5 + 0.5 * sin(_t * 3.0)
+		draw_circle(p, r * (1.5 + pulse * 0.4), Color(col, 0.14 + 0.1 * pulse))
+	draw_circle(p, r + 1.5, Color(0.06, 0.04, 0.03))
+	draw_circle(p, r, col)
+	var bell := PackedVector2Array([p + Vector2(-r * 0.55, r * 0.45), p + Vector2(-r * 0.4, -r * 0.2), p + Vector2(-r * 0.2, -r * 0.55), p + Vector2(r * 0.2, -r * 0.55),
+		p + Vector2(r * 0.4, -r * 0.2), p + Vector2(r * 0.55, r * 0.45)])
+	draw_colored_polygon(bell, Color(0.1, 0.06, 0.04))
+	draw_circle(p + Vector2(0, r * 0.6), r * 0.16, Color(0.1, 0.06, 0.04))
+	if silent and rung > 0.0:
+		draw_arc(p, r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * rung, 24, CampanaWar.BRASS, 3.0, true)
+
+
+## A bell-lift: its cage, an arrow up and an arrow down.
+func _lift_icon(p: Vector2, r: float) -> void:
+	draw_rect(Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), Color(0.05, 0.06, 0.09))
+	draw_rect(Rect2(p - Vector2.ONE * (r - 1.5), Vector2.ONE * (r - 1.5) * 2.0), Color(0.45, 0.6, 0.78))
+	var ink := Color(0.04, 0.05, 0.08)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.6, -r * 0.1), p + Vector2(-r * 0.25, -r * 0.7), p + Vector2(r * 0.1, -r * 0.1)]), ink)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.1, r * 0.1), p + Vector2(r * 0.25, r * 0.7), p + Vector2(r * 0.6, r * 0.1)]), ink)
 
 
 func _icon_r() -> float:
@@ -599,9 +707,11 @@ func _draw_legend() -> void:
 		rows.append("thicket")
 	if world.selva_hunt:
 		rows.append("hunted")
+	if world.campana_war:
+		rows.append_array(["bell_silent", "bell_ringing", "lift", "boarding", "vespers", "sanctuary"])
 	const FS := 14
 	const ROW := 22.0
-	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, 150.0, rows.size() * ROW + 6.0)
+	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, 186.0, rows.size() * ROW + 6.0)
 	draw_rect(box, Color(0.03, 0.04, 0.05, 0.72))
 	_taken.append(box)
 	var y := box.position.y + ROW * 0.5 + 3.0
@@ -632,6 +742,25 @@ func _draw_legend() -> void:
 			"hunted":
 				draw_arc(p, 7.0, 0.0, TAU, 16, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
 				text = "Hunted"
+			"bell_silent":
+				_bell_icon(p, 7.0, true, 0.0)
+				text = "Silent or cut: go!"
+			"bell_ringing":
+				_bell_icon(p, 7.0, false, 0.0)
+				text = "Ringing: heals you"
+			"lift":
+				_lift_icon(p, 6.0)
+				text = "Bell-lift"
+			"vespers":
+				draw_colored_polygon(PackedVector2Array([p + Vector2(9, 0), p + Vector2(0, -4), p + Vector2(-7, -3), p + Vector2(-7, 3), p + Vector2(0, 4)]), Color(0.7, 0.82, 1.0))
+				text = "Ferry airship"
+			"boarding":
+				draw_circle(p, 7.0, Color(0.62, 0.82, 1.0))
+				draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * 5.0, Vector2.ONE * 10.0), false, Color(0.04, 0.06, 0.1))
+				text = "Board an airship"
+			"sanctuary":
+				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
+				text = "Sanctuary: heals"
 		draw_string(font, p + Vector2(16, 5), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FS, UiTheme.BONE)
 		y += ROW
 

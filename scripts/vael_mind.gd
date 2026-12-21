@@ -476,7 +476,7 @@ func _harbourmaster(z: Zombie, target: Target, dist: float, delta: float) -> boo
 		z.mesenlla_warning = true
 		_pose(z, "Raise", 1.0)
 		z.world.sfx_at("harbour_bell", z.position, 4.0)
-		z.world.director.show_banner("The Harbourmaster rings his bell", 3.0)
+		z.world.director.enemy_banner("The Harbourmaster rings his bell", 3.0)
 		return true
 	if phase == "" and cooldown <= 0.0 and z._sees and dist > HOOK_RANGE.x and dist < HOOK_RANGE.y and _clear(z, target) and z._stun <= 0.0:
 		phase = "windup"
@@ -653,7 +653,7 @@ func _decree(z: Zombie) -> void:
 	var w := z.world
 	if w.tide:
 		w.tide.surge(SURGE)
-	w.director.show_banner("The Hollow Sovereign calls in the tide: “Rise, my court!”", 3.5)
+	w.director.enemy_banner("The Hollow Sovereign calls in the tide: “Rise, my court!”", 3.5)
 	for i in COURT:
 		var a := TAU * i / float(COURT) + z.rotation.y
 		var at := _ground(z, z.position + Vector3(cos(a), 0, sin(a)) * 4.0)
@@ -741,7 +741,7 @@ func _leviathan(z: Zombie, target: Target, delta: float) -> bool:
 		z.world.last_light.douse()
 		z.world.fx_water(z.world.last_light.barge_at(), 3.0, Color(0.72, 0.9, 0.92), true)
 		z.world.sfx_at("leviathan_roar", z.position, 3.0)
-		z.world.director.show_banner("The Leviathan drowns the barge's light!", 3.0)
+		z.world.director.enemy_banner("The Leviathan drowns the barge's light!", 3.0)
 	elif cooldown_b <= 0.0 and z._sees:
 		cooldown_b = TIDAL_EVERY
 		phase = "call"
@@ -803,7 +803,7 @@ func _kraken(z: Zombie, target: Target, delta: float) -> bool:
 		_show(z, "m_pull")
 		z.world.sfx_at("kraken_roar", z.position, 6.0)
 		z.world.sfx_at("kraken_whirlpool", z.position, 4.0)
-		z.world.director.show_banner("The Kraken drags the sea round itself!" if stage == 1 else "The Kraken rages: the whole harbour churns!", 3.5)
+		z.world.director.enemy_banner("The Kraken drags the sea round itself!" if stage == 1 else "The Kraken rages: the whole harbour churns!", 3.5)
 		for i in KRAKEN_BROOD:
 			var a := TAU * i / float(KRAKEN_BROOD) + z.rotation.y + 0.4
 			var at := _ground(z, z.position + Vector3(cos(a), 0, sin(a)) * 9.0)

@@ -280,7 +280,7 @@ func _hierophant(z: Zombie, target: Target, to: Vector3, dist: float, delta: flo
 		_pose(z, "Raise", 1.2 / RITE_TELL)
 		z.world.sfx_at("transmute_rite", z.position, 4.0)
 		z.world.fx_ring(z.position + Vector3.UP * 0.1, RITE_REACH * 0.5, Color(0.7, 0.4, 1.0))
-		z.world.director.show_banner("The Hierophant pours out the elixir of change", 3.0)
+		z.world.director.enemy_banner("The Hierophant pours out the elixir of change", 3.0)
 		return true
 	if cooldown <= 0.0 and z._sees and dist > 3.0 and dist < HIERO_RANGE.y + 6.0 and _clear(z, target) and z._stun <= 0.0:
 		phase = "fan"
@@ -359,7 +359,7 @@ func _polemarch(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 		z.mesenlla_warning = true
 		_pose(z, "Raise", 1.0)
 		z.world.sfx_at("phalanx_call", z.position, 4.0)
-		z.world.director.show_banner("The Polemarch calls its Guardians to its sides", 3.0)
+		z.world.director.enemy_banner("The Polemarch calls its Guardians to its sides", 3.0)
 		return true
 	if cooldown_b <= 0.0 and dist < SPEAR_REACH and z._stun <= 0.0:
 		phase = "sweep"

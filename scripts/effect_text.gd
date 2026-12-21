@@ -24,10 +24,57 @@ const TERMS := {
 }
 
 static var _terms: RegEx
+static var _marks: RegEx
 
 
-## Plain text goes in and comes out. Renderers apply colour to the returned spans.
+## What a message marks itself, beyond the words found by TERMS: "[danger]Elite assault![/danger]" is
+## drawn in that effect's colour, and bold where the renderer has a bold face (Mario: messages need
+## colour and bold to show what matters).
+static func _mark_regex() -> RegEx:
+	if _marks == null:
+		_marks = RegEx.create_from_string("\\[(%s)\\](.*?)\\[/\\1\\]" % "|".join(COLORS.keys()))
+	return _marks
+
+
+## The text without its marks, as it reads.
+static func plain(text: String) -> String:
+	if not text.contains("[/"):
+		return text
+	return _mark_regex().sub(text, "$2", true)
+
+
+## The same text with each marked word marked on its own, so it can be wrapped between any two words.
+static func per_word(text: String) -> String:
+	if not text.contains("[/"):
+		return text
+	var out := ""
+	var start := 0
+	for m: RegExMatch in _mark_regex().search_all(text):
+		out += text.substr(start, m.get_start() - start)
+		var kind := m.get_string(1)
+		var words := PackedStringArray()
+		for w: String in m.get_string(2).split(" ", false):
+			words.append("[%s]%s[/%s]" % [kind, w, kind])
+		out += " ".join(words)
+		start = m.get_end()
+	return out + text.substr(start)
+
+
+## Plain text goes in and comes out. Renderers apply colour to the returned spans ("bold" for marked ones).
 static func spans(text: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var start := 0
+	if text.contains("[/"):
+		for m: RegExMatch in _mark_regex().search_all(text):
+			if start < m.get_start():
+				result.append_array(_found(text.substr(start, m.get_start() - start)))
+			result.append({"text": m.get_string(2), "effect": m.get_string(1), "bold": true})
+			start = m.get_end()
+	result.append_array(_found(text.substr(start)))
+	return result
+
+
+static func _found(text: String) -> Array[Dictionary]:
 	if _terms == null:
 		var groups := PackedStringArray()
 		for kind: String in TERMS:
@@ -37,12 +84,12 @@ static func spans(text: String) -> Array[Dictionary]:
 	var start := 0
 	for word: RegExMatch in _terms.search_all(text):
 		if start < word.get_start():
-			result.append({"text": text.substr(start, word.get_start() - start), "effect": ""})
+			result.append({"text": text.substr(start, word.get_start() - start), "effect": "", "bold": false})
 		for kind: String in word.names:
-			result.append({"text": word.get_string(), "effect": kind})
+			result.append({"text": word.get_string(), "effect": kind, "bold": false})
 		start = word.get_end()
 	if start < text.length():
-		result.append({"text": text.substr(start), "effect": ""})
+		result.append({"text": text.substr(start), "effect": "", "bold": false})
 	return result
 
 
@@ -65,5 +112,9 @@ static func set_text(body: RichTextLabel, text: String) -> void:
 			body.add_text(span["text"])
 		else:
 			body.push_color(COLORS[span["effect"]])
+			if span["bold"]:
+				body.push_bold()
 			body.add_text(span["text"])
+			if span["bold"]:
+				body.pop()
 			body.pop()

@@ -119,6 +119,6 @@ func _interrupt_by(z: Zombie, by: int) -> void:
 		if not Net.active():
 			by = Net.my_id()
 		if by > 0:
-			z.world.director.show_banner("You interrupted Pelagros’s offering.", 2.8, by)
+			z.world.director.enemy_banner("You interrupted Pelagros’s offering.", 2.8, by)
 	MistSeal.break_from(z.world, z.net_id)
 	_recover(z, z._current_anim)

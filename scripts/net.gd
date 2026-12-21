@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 92 # (92: the Archer of the Hunt, its poses and sounds)
+const PROTOCOL := 95 # (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -90,7 +90,9 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"hart_alarm", "hart_flee", "hart_voice", "hart_hurt", "hart_death", "hart_slain",
 	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide", "spear_braced", "dawn_selvaria",
 	"vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death",
-	"sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death"]
+	"sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death",
+	# Campanara (DEC-030): its bells, the Armada's guns and ships, the tribes' new fighters.
+	"campana_toll", "campana_peal", "campana_muffled", "campana_ring_rope", "great_peal", "dawn_campanara", "broadside_fire", "campana_shell", "airship_drone", "armada_volley", "armada_muster", "grenade_burst", "ship_crash", "flagship_horn", "swivel_shot", "canopy_open", "ladder_grab", "silencer_climb", "silencer_thud", "silencer_voice", "silencer_hurt", "silencer_death", "raider_glide", "raider_voice", "raider_hurt", "raider_death", "ram_roll", "ram_crash", "ram_hurt", "ram_death", "ram_voice", "blunderbuss_shot", "rocket_launch", "rocket_burst", "handbell_ring", "halberd_ring", "clockroom_open"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -1616,9 +1618,12 @@ func note_bot_fell(peer: int, by_peer: int) -> void:
 func pose_bytes(p: Player) -> PackedByteArray:
 	var b := PackedByteArray()
 	b.resize(POSE_BYTES)
-	b.encode_float(0, p.global_position.x)
-	b.encode_float(4, p.global_position.y)
-	b.encode_float(8, p.global_position.z)
+	# On a ship's deck (Campanara): where on the deck, in its own frame, so the rider is drawn steady on
+	# every phone's ship rather than trailing behind it.
+	var at := p.deck if p.aboard >= 0 else p.global_position
+	b.encode_float(0, at.x)
+	b.encode_float(4, at.y)
+	b.encode_float(8, at.z)
 	b.encode_float(12, p.yaw)
 	b.encode_float(16, p.pitch)
 	b.encode_float(20, p.velocity.x)
@@ -1637,7 +1642,8 @@ func pose_bytes(p: Player) -> PackedByteArray:
 	b[39] = clampi(p.level, 1, 255)
 	b[40] = p.skin_bits()
 	# Hung from a Springbough's noose (Avatar.show_hoisted); glowing with a Glowcap's spores (Avatar.show_spores).
-	b[41] = (1 if p.hoisted_left > 0.0 and not p.dead else 0) | (2 if p.spore_left > 0.0 and not p.dead else 0)
+	b[41] = (1 if p.hoisted_left > 0.0 and not p.dead else 0) | (2 if p.spore_left > 0.0 and not p.dead else 0) \
+		| ((clampi(p.aboard + 1, 0, 7)) << 2) | (32 if p.canopy else 0) # aboard ship (index + 1) and a drop-canopy (Campanara)
 	return b
 
 
@@ -1645,7 +1651,14 @@ func _apply_pose(a: Avatar, b: PackedByteArray) -> void:
 	if not valid_pose(b):
 		return
 	var weapon: int = b[34]
-	a.apply_pose(Vector3(b.decode_float(0), b.decode_float(4), b.decode_float(8)), b.decode_float(12), b.decode_float(16),
+	var at := Vector3(b.decode_float(0), b.decode_float(4), b.decode_float(8))
+	var ship := ((b[41] >> 2) & 7) - 1
+	a.deck_ship = ship
+	a.deck_local = at
+	a.show_canopy(b[41] & 32 != 0)
+	if ship >= 0 and world and is_instance_valid(world) and world.campana_war:
+		at = world.campana_war.deck_point(ship, at)
+	a.apply_pose(at, b.decode_float(12), b.decode_float(16),
 		Vector3(b.decode_float(20), 0, b.decode_float(24)), b.decode_float(28), b[32], b[33], _weapon_ids[weapon - 1] if weapon > 0 else "", b[35] / 255.0)
 	a.cover_pct = b[36] / 100.0
 	a.cover_radius = float(b[37])
@@ -2439,6 +2452,51 @@ func _selva_latched(peer: int, tick: int) -> void:
 
 
 ## A thicket torn up by a Bristle Sow's litter, on the host: torn on every phone (SelvaHunt.tear).
+## Campanara (CampanaWar): which towers ring, how far each silent one's rope has been rung, where the front is.
+func campana_state(bits: int, ropes: PackedFloat32Array, front: float) -> void:
+	_campana_state.rpc(next_seq("campana"), bits, ropes, front)
+
+
+@rpc("authority", "unreliable")
+func _campana_state(seq: int, bits: int, ropes: PackedFloat32Array, front: float) -> void:
+	if world and is_instance_valid(world) and world.campana_war and fresh(["campana"], seq) and is_finite(front):
+		world.campana_war.follow(bits, ropes, front)
+
+
+## A tower's peal (its sound and its bell swinging; the stagger is the host's).
+func campana_peal(tower: int) -> void:
+	_campana_peal.rpc(tower)
+
+
+@rpc("authority", "reliable")
+func _campana_peal(tower: int) -> void:
+	if world and is_instance_valid(world) and world.campana_war and tower >= 0 and tower < CampanaWar.TOWERS:
+		world.campana_war._peal_fx(tower)
+
+
+## A gunship's broadside: where its shells will land (marked first; the host hurts the tribes).
+func campana_elite(z: Zombie) -> void:
+	_campana_elite.rpc(z.net_id)
+
+
+@rpc("authority", "reliable")
+func _campana_elite(net_id: int) -> void:
+	if world and is_instance_valid(world) and world.campana_war:
+		var z: Zombie = world.zombie_by_id(net_id)
+		if z and z.active:
+			z.make_elite(CampanaWar.ELITE_HP, CampanaWar.ELITE_DAMAGE)
+
+
+func campana_broadside(ship: int, points: PackedVector3Array) -> void:
+	_campana_broadside.rpc(ship, points)
+
+
+@rpc("authority", "reliable")
+func _campana_broadside(ship: int, points: PackedVector3Array) -> void:
+	if world and is_instance_valid(world) and world.campana_war and points.size() <= 8:
+		world.campana_war.show_broadside(ship, points)
+
+
 func selva_torn(thicket: int, seconds: float) -> void:
 	_selva_torn.rpc(thicket, seconds)
 

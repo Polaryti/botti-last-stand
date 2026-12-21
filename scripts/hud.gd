@@ -54,7 +54,7 @@ const MINI_SIDE := 168.0
 ## Buttons that act when the finger lifts, still on them (Mario, 14 Dec 2026): the menus, the minimap and
 ## the tap-to-toggle ones. A thumb that lands on one and slides away looks around instead, and nothing
 ## opens. Fighting buttons (attack, jump, the arts) still act the moment they are touched.
-const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse"]
+const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse", "leap"]
 const SLIDE_OFF := 1.35 # of a button's reach: a finger further than this has left it
 var _taps := {} # finger -> where it went down, for a button that acts on release
 var _drop_held := 0.0 # how long the drop button has been held, or -1 once it has dropped
@@ -106,6 +106,9 @@ func _layout() -> void:
 		"tree": {"pos": Vector2(right - 124, 52), "r": 46.0},
 		"sandbox": {"pos": Vector2(right - 228, 46), "r": 38.0},
 		"horse": {"pos": Vector2(right - 372, bottom - 130), "r": 58.0},
+		# Campanara: over the side of an airship, under a canopy. Up and apart from every fighting button,
+		# left of the minimap (the class's abilities keep their places while you ride).
+		"leap": {"pos": Vector2(right - 300, bottom - 392), "r": 58.0},
 		"burst": {"pos": Vector2(right - 372, bottom - 110), "r": 60.0},
 		"art": {"pos": Vector2(right - 352, bottom - 260), "r": 56.0},
 		# A path's own ability beside the class's (the Bandit's Steal, Nightfall or Dagger Fan).
@@ -116,6 +119,14 @@ func _layout() -> void:
 	var side := minf(MINI_SIDE, (bottom - 328.0) - MINI_TOP - 8.0)
 	minimap.position = Vector2(right + 4.0 - side, MINI_TOP)
 	minimap.size = Vector2(side, side)
+
+
+## Whether this phone's player can leap from the airship they ride: aboard one of the Armada's (not the
+## merchant ship, which brings you in and sets you ashore itself), off its ladder.
+func _can_leap() -> bool:
+	var war := player.world.campana_war if player.world else null
+	return war != null and player.aboard >= 0 and not player.dead and player.deck_climb <= 0.0 \
+		and (war.merchant == null or player.aboard != war.merchant.index)
 
 
 func _button_visible(id: String) -> bool:
@@ -133,7 +144,9 @@ func _button_visible(id: String) -> bool:
 		"drop":
 			return player.can_drop_weapon()
 		"horse":
-			return player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board()
+			return player.aboard < 0 and (player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board())
+		"leap":
+			return _can_leap()
 		"burst":
 			return player.has_burst()
 		"art":
@@ -302,6 +315,9 @@ func _tap(id: String) -> void:
 		"switch": player.switch_weapon()
 		"zoom": player.toggle_zoom()
 		"take": player.take_nearby_weapon()
+		"leap":
+			if _can_leap():
+				player.world.campana_war.leave(player, true) # over the side, the canopy opening (Campanara)
 		"horse":
 			if player.ride_behind != 0:
 				player.leave_horse()
@@ -453,19 +469,19 @@ static func lay_banner(face: Font, t: String, room: float) -> Array:
 	var fs := BANNER_SIZE
 	while true:
 		var lines: Array = []
-		var parts := t.split("\n")
+		var parts := EffectText.per_word(t).split("\n")
 		for k in parts.size():
 			var size := fs if k == 0 else maxi(16, roundi(fs * BANNER_DETAIL))
 			var line := ""
 			for word: String in parts[k].split(" ", false):
 				var longer := word if line == "" else line + " " + word
-				if line != "" and face.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+				if line != "" and face.get_string_size(EffectText.plain(longer), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 					lines.append([line, size])
 					line = word
 				else:
 					line = longer
 			lines.append([line, size])
-		var fits := lines.size() <= BANNER_LINES and lines.all(func(l: Array) -> bool: return face.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x <= room)
+		var fits := lines.size() <= BANNER_LINES and lines.all(func(l: Array) -> bool: return face.get_string_size(EffectText.plain(l[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x <= room)
 		if fits or fs <= 18:
 			return lines
 		fs -= 4
@@ -476,7 +492,8 @@ static var _message_spans: Dictionary = {}
 
 
 ## Banners and toasts are redrawn each frame, so only split the words when the message changes.
-static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: Vector2, fs: int, base: Color, outline: int) -> void:
+## `bold`: the face for the words a message marks (EffectText); the banners' title face is heavy already.
+static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: Vector2, fs: int, base: Color, outline: int, bold: Font = null) -> void:
 	if not _message_spans.has(text):
 		if _message_spans.size() >= 32:
 			_message_spans.clear()
@@ -484,14 +501,16 @@ static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: 
 	var spans: Array[Dictionary] = _message_spans[text]
 	var width := 0.0
 	for span: Dictionary in spans:
-		width += face.get_string_size(span["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var f := bold if bold and span["bold"] else face
+		width += f.get_string_size(span["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := centre - Vector2(width * 0.5, -fs * 0.32)
 	for span: Dictionary in spans:
 		var words: String = span["text"]
+		var f := bold if bold and span["bold"] else face
 		var tint: Color = EffectText.COLORS.get(span["effect"], base)
-		ci.draw_string_outline(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, outline, Color(0, 0, 0, 0.6 * base.a))
-		ci.draw_string(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(tint, base.a))
-		at.x += face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		ci.draw_string_outline(f, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, outline + (2 if span["bold"] else 0), Color(0, 0, 0, 0.6 * base.a))
+		ci.draw_string(f, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(tint, base.a))
+		at.x += f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
 var _detail_text := ""
@@ -505,9 +524,9 @@ var _toast_detail_lines := PackedStringArray()
 func _wrap_detail(text: String, width: float) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
-	for word: String in text.split(" ", false):
+	for word: String in EffectText.per_word(text).split(" ", false):
 		var next := word if line.is_empty() else line + " " + word
-		if not line.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x > width:
+		if not line.is_empty() and font.get_string_size(EffectText.plain(next), HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x > width:
 			lines.append(line)
 			line = word
 		else:
@@ -561,6 +580,8 @@ func _draw() -> void:
 		_draw_sensor(centre)
 	_draw_readiness(centre)
 	_draw_marks()
+	_draw_bell_marks()
+	_draw_vespers_mark()
 	_draw_item_name()
 	_draw_enemy_bars()
 	if player.hurt_dir_time > 0.0:
@@ -590,9 +611,11 @@ func _draw() -> void:
 	if player.toast_time > 0.0:
 		var tint := UiTheme.MOSS if "DODGE" in player.toast else UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE
 		var at := Vector2(centre.x, s.y * 0.38)
+		if director and director.banner_time > 0.0 and director.boss_card_time <= 0.0:
+			at.y = maxf(at.y, maxf(s.y * 0.32, _centre_y + 40.0) + 84.0) # under the banner, never across it
 		var base := Color(tint, minf(1.0, player.toast_time * 2.0))
 		var headline := player.toast.get_slice("\n", 0)
-		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4)
+		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4, UiTheme.bold_font())
 		var detail := toast_detail(player.toast)
 		var width := minf(480.0, s.x - 24.0)
 		if detail != _toast_detail_text or width != _toast_detail_width:
@@ -601,7 +624,7 @@ func _draw() -> void:
 			_toast_detail_lines = _wrap_detail(detail, width)
 		for line: String in _toast_detail_lines:
 			at.y += HUD_SMALL + 5.0
-			_draw_effect_line(self, font, line, at, HUD_SMALL, base, 4)
+			_draw_effect_line(self, font, line, at, HUD_SMALL, base, 4, UiTheme.bold_font())
 	if player.support_left > 0.0:
 		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
@@ -904,6 +927,9 @@ func _draw_chips(s: Vector2) -> void:
 			chips.append(["Unseen", "eye_closed", UiTheme.MOSS])
 		if player.is_lit():
 			chips.append(["In the light", "sun", UiTheme.EMBER])
+		var war := player.world.campana_war
+		if war and director.running:
+			chips.append_array(war.hud_chips(player))
 		var hunt := player.world.selva_hunt
 		if hunt:
 			if not hunt.kindled() and not hunt.lit_lodge().is_empty() and director.running:
@@ -949,17 +975,31 @@ func _draw_chips(s: Vector2) -> void:
 	_centre_y = 64.0
 	if chips.is_empty():
 		return
-	var widths: Array[float] = []
-	var total := 0.0
+	# In rows centred under the clock, each kept clear of the minimap (top right) and the left edge: a row
+	# that would run under the minimap goes on to the next (Mario: messages hidden under the minimap).
+	var left := _pad
+	var right := s.x - _pad
+	if minimap and minimap.visible:
+		right = minimap.position.x - 8.0
+	var mid := s.x * 0.5
+	var rows: Array[Array] = [[]]
+	var row_w: Array[float] = [0.0]
 	for c: Array in chips:
 		var w := 10.0 + 22.0 + font.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT - 2).x + 12.0
-		widths.append(w)
-		total += w + 6.0
-	var x := s.x * 0.5 - (total - 6.0) * 0.5
-	for i in chips.size():
-		_chip(chips[i][0], chips[i][1], chips[i][2], Vector2(x, 68.0))
-		x += widths[i] + 6.0
-	_centre_y = 68.0 + CHIP_H
+		if not rows.back().is_empty() and row_w.back() + w > right - left:
+			rows.append([])
+			row_w.append(0.0)
+		rows.back().append([c, w])
+		row_w[row_w.size() - 1] += w + 6.0
+	var y := 68.0
+	for r in rows.size():
+		var x := clampf(mid - (row_w[r] - 6.0) * 0.5, left, maxf(left, right - (row_w[r] - 6.0)))
+		for item: Array in rows[r]:
+			var c: Array = item[0]
+			_chip(c[0], c[1], c[2], Vector2(x, y))
+			x += float(item[1]) + 6.0
+		y += CHIP_H + 4.0
+	_centre_y = y - 4.0
 
 
 func _clock(s: Vector2, t: String) -> void:
@@ -1155,6 +1195,130 @@ func _draw_marks() -> void:
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Color(1, 0.25, 0.2, 0.9))
 
 
+## Campanara's bells, where they are wherever you look: each silent tower a red bell with how far it
+## is, each ringing one a small golden bell, the nearest silent one shown at the screen's edge when it
+## is out of sight (so you always know which way to go to ring one).
+func _draw_bell_marks() -> void:
+	var war := player.world.campana_war
+	if war == null or player.dead or player.aboard == (war.merchant.index if war.merchant else -9):
+		return
+	var cam := player.camera
+	var here := player.global_position
+	var to_hud := size / Vector2(get_viewport().get_visible_rect().size)
+	var nearest := -1
+	var best := INF
+	for i in CampanaWar.TOWERS:
+		# The one to go to: a ringing bell whose rope a warband is cutting first, else the nearest silent.
+		var cutting := war.ringing[i] and war.progress[i] > 0.0
+		if not war.ringing[i] or cutting:
+			var d := here.distance_to(war.tower(i)["rope_at"]) - (1000.0 if cutting else 0.0)
+			if d < best:
+				best = d
+				nearest = i
+	var font := UiTheme.bold_font()
+	var pulse := sin(Time.get_ticks_msec() * 0.006)
+	for i in CampanaWar.TOWERS:
+		var t := war.tower(i)
+		var top: Vector3 = t["bell_at"] + Vector3.UP * 7.0
+		var cut := war.ringing[i] and war.progress[i] > 0.0
+		var silent := not war.ringing[i] or cut
+		var col := Color(1.0, 0.36, 0.28) if silent else CampanaWar.BRASS
+		# Close to a silent bell: where to stand, over its ring.
+		var rope: Vector3 = t["rope_at"]
+		if not war.ringing[i] and here.distance_to(rope) < 26.0 and war.ringing_here != i and not cam.is_position_behind(rope + Vector3.UP * 1.3):
+			var mark := cam.unproject_position(rope + Vector3.UP * 1.3) * to_hud
+			var words := "RING HERE"
+			draw_colored_polygon(PackedVector2Array([mark + Vector2(-11, 8 + pulse * 3.0), mark + Vector2(11, 8 + pulse * 3.0), mark + Vector2(0, 22 + pulse * 3.0)]), col)
+			draw_string_outline(font, mark + Vector2(-80, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 160, 22, 6, Color(0, 0, 0, 0.9))
+			draw_string(font, mark + Vector2(-80, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 160, 22, col)
+		var d := here.distance_to(t["rope_at"])
+		if cam.is_position_behind(top):
+			if i == nearest:
+				_edge_bell(top, col)
+			continue
+		var at := cam.unproject_position(top) * to_hud
+		if not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(at):
+			if i == nearest:
+				_edge_bell(top, col)
+			continue
+		var r := 15.0 if silent else 10.0
+		if silent and i == nearest:
+			r += 2.0 + pulse * 2.0
+		draw_circle(at, r + 2.0, Color(0.05, 0.04, 0.04, 0.75))
+		draw_circle(at, r, Color(col, 0.9 if silent else 0.6))
+		draw_texture_rect(Icons.glyph("bell"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.08, 0.05, 0.04))
+		if silent and war.progress[i] > 0.0:
+			draw_arc(at, r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * war.progress[i], 24, col if cut else CampanaWar.BRASS, 3.0, true)
+		if silent:
+			var text := ("CUT! %d m" if cut else "%d m") % roundi(d)
+			draw_string_outline(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, 4, Color(0, 0, 0, 0.85))
+			draw_string(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, Color.WHITE)
+
+
+## Campanara: where to board the ferries (Mario: "it's still unclear whether you can board the
+## airships, or when and where"). An anchor over each stop, the cove's beach and the Boarding Stage,
+## always, with its distance and when a ferry is there; at the screen's edge for the nearer while one
+## waits or is about to. While a ferry hangs over the beach its mark is on the ladder's foot.
+func _draw_vespers_mark() -> void:
+	var war := player.world.campana_war
+	if war == null or war.ferries.is_empty() or player.dead or player.aboard >= 0 or player.world.director.elapsed < CampanaWar.ARRIVAL_ASHORE:
+		return
+	var t := war.ship_clock()
+	var near := war.nearest_stop(player.global_position)
+	for stop: String in ["cove", "stage"]:
+		var at: Vector3 = Vector3(CampanaWar.COVE_HOVER.x, player.world.ground_at(CampanaWar.COVE_HOVER), CampanaWar.COVE_HOVER.z) if stop == "cove" else player.world.campana_stage.origin
+		if at == Vector3.ZERO:
+			continue
+		var next := war.next_boarding(stop, t)
+		var waiting := float(next[0]) <= 0.0
+		var ferry: Airship = war.ferries[int(next[2])]
+		var mark := at + Vector3.UP * 3.2
+		var words := ("BOARD %s: %d s left" % [ferry.title.to_upper(), ceili(float(next[1]))]) if waiting else ("AIRSHIP BOARDS HERE in %d s" % ceili(float(next[0])))
+		if waiting and stop == "cove":
+			mark = ferry.deck_transform() * ferry.ladder_foot() + Vector3.UP * 0.6
+			words = "CLIMB THE LADDER OF %s: %d s left" % [ferry.title.to_upper(), ceili(float(next[1]))]
+		_anchor_mark(mark, words, waiting, stop == near["name"] and (waiting or float(next[0]) < 15.0))
+
+
+func _anchor_mark(mark: Vector3, words: String, lit: bool, edge: bool) -> void:
+	var cam := player.camera
+	var font := UiTheme.bold_font()
+	var to_hud := size / Vector2(get_viewport().get_visible_rect().size)
+	var col := Color(0.62, 0.82, 1.0)
+	var d := player.global_position.distance_to(mark)
+	if cam.is_position_behind(mark) or not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(cam.unproject_position(mark) * to_hud):
+		if edge:
+			_edge_bell(mark, col, "anchor")
+		return
+	var at := cam.unproject_position(mark) * to_hud
+	var r := 14.0 + (sin(Time.get_ticks_msec() * 0.006) * 2.0 if lit else 0.0)
+	draw_circle(at, r + 2.0, Color(0.03, 0.04, 0.06, 0.8))
+	draw_circle(at, r, Color(col, 0.95 if lit else 0.7))
+	draw_texture_rect(Icons.glyph("anchor"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
+	var line := "%s · %d m" % [words, roundi(d)]
+	draw_string_outline(font, at + Vector2(-180, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 360, 16, 5, Color(0, 0, 0, 0.88))
+	draw_string(font, at + Vector2(-180, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 360, 16, col if lit else Color.WHITE)
+
+
+## The way to a bell out of sight: an arrow at the screen's edge with the bell on it.
+func _edge_bell(to: Vector3, col: Color, glyph := "bell") -> void:
+	var local := player.camera.global_basis.inverse() * (to - player.camera.global_position)
+	var dir := Vector2(local.x, -local.y)
+	if local.z > 0.0:
+		dir = Vector2(local.x, 0.0) if absf(local.x) > 0.01 else Vector2(1, 0)
+	dir = dir.normalized()
+	var c := size * 0.5
+	var reach := Vector2(size.x * 0.5 - 40.0, size.y * 0.5 - 70.0)
+	var k := minf(reach.x / maxf(absf(dir.x), 0.001), reach.y / maxf(absf(dir.y), 0.001))
+	var tip := c + dir * k
+	var side := dir.orthogonal()
+	draw_colored_polygon(PackedVector2Array([tip + dir * 14.0, tip + side * 10.0, tip - side * 10.0]), col)
+	var at := tip - dir * 18.0
+	draw_circle(at, 14.0, Color(0.05, 0.04, 0.04, 0.75))
+	draw_circle(at, 12.0, col)
+	draw_texture_rect(Icons.glyph(glyph), Rect2(at - Vector2.ONE * 9.0, Vector2.ONE * 18.0), false, Color(0.08, 0.05, 0.04))
+
+
 func _sensor_arrow(centre: Vector2, to: Vector3, col: Color) -> void:
 	var dist := Vector2(to.x, to.z).length()
 	var local := player.global_basis.inverse() * Vector3(to.x, 0, to.z)
@@ -1347,6 +1511,7 @@ func _draw_controls() -> void:
 			"fire": tint = Color(1.0, 0.72, 0.62)
 			"take": tint = UiTheme.EMBER
 			"horse": tint = UiTheme.EMBER
+			"leap": tint = Color(0.62, 0.82, 1.0)
 			"burst":
 				tint = UiTheme.MIST if can_press and not player._is_moved_by_mist() and player.burst_cd_left <= 0.0 and player.mana >= player.burst_cost() else Color(0.6, 0.6, 0.6)
 			"path_art":
@@ -1465,6 +1630,7 @@ func _button_glyph(id: String) -> String:
 		"pause": return "pause"
 		"tree": return "tree"
 		"sandbox": return "gear"
+		"leap": return "parachute"
 		"horse":
 			var chariot := player.ride_kind() == "chariot"
 			if player.is_riding() or player.ride_behind != 0:
