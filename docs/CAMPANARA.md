@@ -227,6 +227,27 @@ towers and lifts off the roads, the merchant's course clear of rocks).
   the weapon does not sway as if walking. The airships' searchlights start at the lens, reach the
   ground and leave a pool of light there. The ships' lanterns hang where the hulls hold them.
 
+## Mario's second look (20 Dec, evening)
+
+- **Props floating or misplaced:** every prop now settles on the lowest ground under its footprint
+  (`MapCampana.footprint`); a lift's pad no longer cuts into the wall it climbs (it had sunk a belfry
+  7 m); houses keep clear of every higher tier's wall and of the roads' banks; supplies are placed by
+  the generator on open ground; the Foundry's trestles stand on the ground under each of them.
+- **The bells unclear:** a column of light over every belfry (red while silent, gold while ringing),
+  a red bell over each silent tower on screen with its distance, the nearest one at the screen's edge
+  when out of sight, a line naming it, two short banners on landing, and the bells, lifts, the
+  Carillon and Vespers drawn on the map and minimap with a legend.
+- **The music:** rewritten (`tools/make_music.py` `campana_score`): 104 BPM, 48 bars, the bells
+  carrying the hook and the theme, change ringing throughout, the great bell on every phrase, over a
+  full battle orchestra with choir. The cast bells are now the loudest part of every stem.
+- **The ship:** the deck can be walked into the bow; the merchant grounds at 15 s.
+- **The lifts on the map**, as above.
+- **The ramp at the start:** a barricade lay across the Kings' Stair and a colossus across the Town
+  Ramp. Solid props are now checked against the roads, and a test walks every ramp end to end.
+- **Performance:** the ramparts in larger blocks (half the triangles), lighter houses, the city's
+  streets bare of grass, no lights on the lift cages, a thinner far battle and narrower searchlights:
+  about a third fewer triangles drawn (measured: 358k to 260k a frame in the views tested).
+
 ## Build state (20 Dec 2026)
 
 **Built and tested** (features `_campanara`, `_campanara_mountain`, `_campanara_lift`; network `campanara`):

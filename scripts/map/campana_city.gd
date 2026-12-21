@@ -21,7 +21,7 @@ const WINDOW_LIT_COOL := Color(0.98, 0.84, 0.6)
 const RENDERS := [Color(0.82, 0.7, 0.5), Color(0.78, 0.58, 0.46), Color(0.86, 0.8, 0.66), Color(0.72, 0.52, 0.36), Color(0.8, 0.66, 0.58), Color(0.7, 0.64, 0.52)]
 const SHUTTERS := [Color(0.2, 0.36, 0.32), Color(0.22, 0.28, 0.42), Color(0.46, 0.18, 0.14), Color(0.3, 0.3, 0.2)]
 const STOREY := 3.1
-const WALL_COURSE := 1.15
+const WALL_COURSE := 1.6
 ## The lift's cage: half its width, and how fast it climbs (metres a second); CampanaWar moves it.
 const LIFT_HALF := 1.3
 const LIFT_POST := 1.75
@@ -47,7 +47,7 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 	var glows := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9090
-	var step := 1.7
+	var step := 2.5
 	var x := -radius
 	while x < radius:
 		var z := -radius
@@ -84,7 +84,7 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 				var at := face - out * (0.8 - proud)
 				at.y = yc - 0.02
 				var col: Color = (ASHLAR_DARK if band else ASHLAR if (k + int(x * 0.3)) % 3 != 0 else ASHLAR_WARM).darkened(rng.randf_range(0.0, 0.07))
-				l.turned_box(at, Vector3(rng.randf_range(2.3, 2.8), WALL_COURSE * (0.98 if band else 0.94), 1.6), col, turn)
+				l.turned_box(at, Vector3(rng.randf_range(3.2, 3.6), WALL_COURSE * (0.98 if band else 0.94), 1.6), col, turn)
 			if not any:
 				continue
 			# The parapet along the top, where the tier is level behind it.
@@ -93,12 +93,11 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 			var level_behind := absf(t.ground_height(rim.x - out.x * 3.0, rim.z - out.z * 3.0) - hi) < 0.5
 			if cell_ok and level_behind and hi - lo > 3.0:
 				var top := Vector3(rim.x, hi, rim.z) - out * 0.35
-				l.turned_box(top + Vector3(0, 0.45, 0), Vector3(1.75, 0.9, 0.5), ASHLAR.darkened(rng.randf_range(0.0, 0.06)), turn)
-				l.turned_box(top + Vector3(0, 0.95, 0), Vector3(1.8, 0.12, 0.62), COPING, turn)
+				l.turned_box(top + Vector3(0, 0.45, 0), Vector3(2.55, 0.9, 0.5), ASHLAR.darkened(rng.randf_range(0.0, 0.06)), turn)
+				l.turned_box(top + Vector3(0, 0.95, 0), Vector3(2.6, 0.12, 0.62), COPING, turn)
 				var cell_i := int(floor(x / step)) + int(floor(z / step))
 				if cell_i % 2 == 0:
-					l.turned_box(top + Vector3(0, 1.3, 0), Vector3(0.9, 0.6, 0.5), ASHLAR_WARM.darkened(rng.randf_range(0.0, 0.05)), turn)
-					l.turned_box(top + Vector3(0, 1.64, 0), Vector3(1.0, 0.1, 0.6), COPING, turn)
+					l.turned_box(top + Vector3(0, 1.3, 0), Vector3(1.1, 0.7, 0.5), ASHLAR_WARM.darkened(rng.randf_range(0.0, 0.05)), turn)
 				# Now and then a bell on an iron bracket out over the drop.
 				if rng.randf() < 0.012:
 					var arm := top + out * 0.9 + Vector3(0, 1.6, 0)
@@ -175,16 +174,9 @@ static func townhouse(b: MapBuilder, width: float, depth: float, storeys: int, v
 	l.box(Vector3(0, 0.3, 0), Vector3(width + 0.3, 0.9, depth + 0.3), RUSTIC)
 	l.box(Vector3(0, STOREY * 0.5 + 0.2, 0), Vector3(width, STOREY - 0.4, depth), ASHLAR_DARK.lerp(render, 0.15))
 	l.box(Vector3(0, STOREY + (h - STOREY) * 0.5, 0), Vector3(width - 0.04, h - STOREY, depth - 0.04), render)
-	# Quoins up the corners of the rendered floors.
+	# Pilaster strips up the front corners of the rendered floors.
 	for cx: float in [-1.0, 1.0]:
-		for cz: float in [-1.0, 1.0]:
-			var y := STOREY + 0.3
-			var k := 0
-			while y < h - 0.3:
-				var long := 0.7 if k % 2 == 0 else 0.45
-				l.box(Vector3(cx * (hw - long * 0.5 + 0.03), y, cz * (hd + 0.02)), Vector3(long, 0.5, 0.06), COPING)
-				y += 0.62
-				k += 1
+		l.box(Vector3(cx * (hw - 0.25), STOREY + (h - STOREY) * 0.5, hd + 0.02), Vector3(0.5, h - STOREY, 0.06), COPING)
 	# String courses at each floor, and the cornice.
 	for s in range(1, storeys):
 		l.box(Vector3(0, s * STOREY, 0), Vector3(width + 0.16, 0.18, depth + 0.16), COPING)
@@ -211,10 +203,6 @@ static func townhouse(b: MapBuilder, width: float, depth: float, storeys: int, v
 			_window(l, glow, Vector3(wx, y, hd + 0.03), rng, shutter, true)
 			if (i + s) % 2 == 0:
 				_window(l, glow, Vector3(wx, y, -hd - 0.03), rng, shutter, false, PI)
-		# One window on each side, now and then.
-		for side: float in [-1.0, 1.0]:
-			if rng.randf() < 0.4:
-				_window(l, glow, Vector3(side * (hw + 0.03), y, 0), rng, shutter, false, side * PI * 0.5)
 	# A balcony on the first floor, with a wrought-iron rail.
 	if storeys >= 2 and rng.randf() < 0.55:
 		var bx := -hw + (door_bay + 0.5) * width / bays
@@ -243,10 +231,9 @@ static func _window(l: LowPoly, glow: LowPoly, at: Vector3, rng: RandomNumberGen
 	var lit := rng.randf() < 0.38
 	(glow if lit else l).turned_box(at, Vector3(0.82, 1.45, 0.06), (WINDOW_LIT if rng.randf() < 0.7 else WINDOW_LIT_COOL) if lit else CampanaBuilder.WINDOW_DARK, basis)
 	l.turned_box(at + basis * Vector3(0, -0.8, 0.06), Vector3(1.05, 0.12, 0.18), COPING, basis)
-	l.turned_box(at + basis * Vector3(0, 0.8, 0.02), Vector3(1.0, 0.14, 0.08), COPING, basis)
 	if shutters:
-		for side: float in [-1.0, 1.0]:
-			l.turned_box(at + basis * Vector3(side * 0.7, 0, 0.04), Vector3(0.42, 1.45, 0.05), shutter, basis)
+		# The shutters folded back, as one board behind the window (its two leaves show either side).
+		l.turned_box(at + basis * Vector3(0, 0, -0.005), Vector3(1.82, 1.45, 0.05), shutter, basis)
 
 
 static func _quad(l: LowPoly, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:

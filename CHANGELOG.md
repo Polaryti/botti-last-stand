@@ -8,11 +8,12 @@
 - Five bell towers, each with a bell cast against one god. Stand at a silent tower's rope to ring it: a ringing tower staggers enemies, rallies the Armada and draws the gunships. Bell-Silencers climb the towers to muffle them.
 - The old gods stand carved and chained in the Great Face, over the Temple Court and the Temple Beneath.
 - Ramps, the Processional Way and steam bell-lifts climb the city. The Bell Bridge crosses to the Hermitage.
+- Each bell tower burns red while silent and gold while ringing. The silent ones are marked on screen with their distance, and the bells, lifts and Vespers are on the map.
 - The Carillon's clock shows the night's time, and its jacquemarts strike every minute.
 - Airships: Matins and Compline fire broadsides at the tribes, and Lauds arrives at the end. Ride the ferry Vespers from the Boarding Stage, or grab its ladder as it passes low. Jump off and a canopy opens.
 - A tribe's warband lands every minute, followed by its champion. Compline falls at six minutes, and the Godsbreaker Ram climbs the Processional Way soon after.
 - New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram. Armada soldiers fight beside you.
-- New music: battle music and bells.
+- New music: an epic battle score carried by the bells.
 
 ## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)
 

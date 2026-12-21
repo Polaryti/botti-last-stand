@@ -762,8 +762,11 @@ static func steam_pipes(b: MapBuilder, size: float) -> void:
 	for z: float in [-0.3, 0.3]:
 		pipe(l, Vector3(-size * 0.5, 2.6, z), Vector3(size * 0.5, 2.6, z), 0.2)
 	var k := -size * 0.5
+	var back := b.xf.affine_inverse()
 	while k <= size * 0.5:
-		l.box(Vector3(k, 1.25, 0), Vector3(0.18, 2.5, 0.18), IRON)
+		# Each trestle stands on the ground under it, however the yard slopes.
+		var foot := (back * b.on_ground(Vector3(k, 0, 0))).y
+		l.box(Vector3(k, (2.5 + foot) * 0.5, 0), Vector3(0.18, 2.5 - foot, 0.18), IRON)
 		l.box(Vector3(k, 2.4, 0), Vector3(0.2, 0.15, 1.2), IRON)
 		k += 4.0
 	l.prism(Vector3(size * 0.5, 2.6, 0), Vector3(size * 0.5, 4.2, 0), 0.3, 0.2, 8, COPPER)

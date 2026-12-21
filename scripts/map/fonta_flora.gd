@@ -589,7 +589,7 @@ const FIELD_ZONES := [
 ## Campanara's: the city on the mountain's tiers (anything higher than its "above", save the Hermitage
 ## Crag), and the plain round it by parts.
 const CAMPANA_ZONES := [
-	{"name": "city", "above": 11.0, "c": Vector2(0, 0), "r": 1.0, "s": 1.0, "trees": {"cypress": 4, "fig": 2, "pomegranate": 2, "olive": 1}, "grove": 0.05, "herbs": {"lavender": 3, "rosemary": 2, "green_grass": 3, "oleander": 2, "acanthus": 1}, "lush": 0.35},
+	{"name": "city", "above": 11.0, "c": Vector2(0, 0), "r": 1.0, "s": 1.0, "trees": {"cypress": 4, "fig": 2, "pomegranate": 2, "olive": 1}, "grove": 0.02, "herbs": {"lavender": 3, "rosemary": 2, "oleander": 2, "acanthus": 1}, "lush": 0.08},
 	{"name": "fields", "c": Vector2(-138, -6), "r": 36.0, "s": 0.8, "trees": {"olive": 2, "cypress": 1}, "grove": 0.06, "herbs": {"golden_grass": 5, "green_grass": 3, "chamomile": 1}, "lush": 0.5},
 	{"name": "cove", "c": Vector2(-100, 100), "r": 34.0, "s": 1.0, "trees": {"fan_palm": 3, "olive": 2, "carob": 1}, "grove": 0.12, "herbs": {"golden_grass": 3, "sea_lavender": 3, "asphodel": 2}, "lush": 0.6},
 	{"name": "terraces", "c": Vector2(40, 112), "r": 46.0, "s": 1.3, "trees": {"olive": 10, "almond": 3, "carob": 2, "cypress": 1}, "grove": 0.55, "herbs": {"poppy": 4, "daisy": 3, "chamomile": 2, "green_grass": 3, "borage": 1, "gladiolus": 1}, "lush": 1.0},
@@ -716,7 +716,13 @@ static func field(b: MapBuilder, radius: float, kept := {}) -> void:
 				var at := Vector3(x, t.height(x, z) - 0.04, z)
 				herb(l, main if r.randf() < 0.75 else other, at, r)
 	_terrace_faces(b)
-	carpet(b, radius)
+	if b.look == "campanara":
+		# The city's streets are paved: grass only in its corners; the plain keeps most of it.
+		var land := b.terrain
+		carpet(b, radius, Callable(), func(x: float, z: float) -> float:
+			return 0.05 if land.height(x, z) > 11.0 and Vector2(x - 30.0, z - 128.0).length() > 22.0 else 0.7)
+	else:
+		carpet(b, radius)
 	b.stand_at(keep)
 
 

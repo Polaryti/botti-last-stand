@@ -4,8 +4,8 @@
     git clone https://github.com/sgossner/VSCO-2-CE     (the samples: CC0, about 3 GB, not kept here)
     python3 tools/make_music.py path/to/VSCO-2-CE        (from the project root)
 
-All three stems have the same tempo and length and stay in step, so the game can fade between them
-at any moment. "night" is the main theme. "hunted" is the same harmony with drums and driving strings.
+The three stems of a set have the same tempo and length and stay in step, so the game can fade
+between them at any moment (TEMPOS gives a set its own; Campanara's battle runs faster and longer). "night" is the main theme. "hunted" is the same harmony with drums and driving strings.
 "dawn" turns the theme to the major for the last stretch of the night.
 
 The tunes and the arrangement are original. Everything is written in plain note names below, so a
@@ -2310,8 +2310,8 @@ class CastBells:
         v = float(np.clip(vel * score.level(beat // 4 + 1), 0.0, 1.0))
         bus = self.great_bus if great else self.bus
         y = np.zeros((len(x), 2), dtype=np.float32)
-        y[:, 0] = x * min(1.0, 1.0 - pan) * 0.36 * v * bus.level
-        y[:, 1] = x * min(1.0, 1.0 + pan) * 0.36 * v * bus.level
+        y[:, 0] = x * min(1.0, 1.0 - pan) * 0.5 * v * bus.level
+        y[:, 1] = x * min(1.0, 1.0 + pan) * 0.5 * v * bus.level
         score._add(bus, y, beat * BEAT)
 
 
@@ -2349,136 +2349,163 @@ def great_bell(s, bells, midi, beat, vel):
     bells.strike(s, midi, beat, vel, 0.0, seconds=7.0, decay=0.5, great=True)
 
 
-def compose_campana_night(o):
-    s = Score("campana_night", 404)
+# Campanara's battle music runs faster and longer than the other sets (its three stems keep in step
+# with each other): TEMPOS sets it while they are composed. Its bells carry the tune: the cast bells
+# toll the hook and ring changes all through, the tubular bells double the theme, the great bell
+# marks every phrase. Over them a full battle orchestra: driving strings, horns and trombones on the
+# theme, trumpet fanfares, choir, taiko-like booms, field drums and timpani.
+TEMPOS = {"campana": (104.0, 48)}
+
+CAMPANA_CHORDS = (["Cm", "Cm", "Ab", "G"]                                      # 1-4 the bells call
+    + ["Cm", "Ab", "Eb", "Bb", "Cm", "Ab", "G", "G"]                          # 5-12 the theme, horns
+    + ["Cm", "Ab", "Eb", "Bb", "Fm", "Ab", "G", "G"]                          # 13-20 the theme, all brass
+    + ["Ab", "Bb", "Eb", "Cm", "Ab", "Bb", "G", "G"]                          # 21-28 the answer, strings
+    + ["Cm", "Ab", "Eb", "Bb", "Cm", "Ab", "G", "Cm"]                         # 29-36 everything
+    + ["Cm", "Cm", "Ab", "Ab", "Fm", "Fm", "G", "G"]                          # 37-44 the bells alone, rising
+    + ["Cm", "Ab", "G", "G"])                                                 # 45-48 round again
+CAMPANA_DAWN_CHORDS = (["Eb", "Eb", "Ab", "Bb"]
+    + ["Eb", "Ab", "Cm", "Bb", "Eb", "Ab", "Bb", "Bb"]
+    + ["Eb", "Ab", "Cm", "Bb", "Fm", "Ab", "Bb", "Bb"]
+    + ["Ab", "Bb", "Eb", "Cm", "Ab", "Bb", "Eb", "Eb"]
+    + ["Eb", "Ab", "Cm", "Bb", "Eb", "Ab", "Bb", "Eb"]
+    + ["Eb", "Eb", "Ab", "Ab", "Fm", "Fm", "Bb", "Bb"]
+    + ["Eb", "Ab", "Bb", "Bb"])
+# The hook the bells toll: a falling peal, answered.
+CAMPANA_HOOK = "C5:1 G4:1 Ab4:1 Eb4:1 | C5:1 G4:1 Ab4:1 Eb4:1 | Eb5:1 C5:1 Ab4:1 Eb4:1 | D5:1 B4:1 G4:2"
+CAMPANA_A = "C4:2 G4:2 | Ab4:1.5 G4:.5 F4:1 Eb4:1 | G4:2 Bb4:1 Eb5:1 | D5:3 Bb4:1 | C5:1.5 D5:.5 Eb5:2 | F5:1 Eb5:1 C5:1 Ab4:1 | G4:3 B4:1 | D5:4"
+CAMPANA_A2 = "C4:2 G4:2 | Ab4:1.5 G4:.5 F4:1 Eb4:1 | G4:2 Bb4:1 Eb5:1 | D5:3 Bb4:1 | F5:1.5 Eb5:.5 C5:2 | Eb5:1 D5:1 C5:1 Ab4:1 | B4:2 D5:1 G5:1 | G5:4"
+CAMPANA_B = "Eb5:3 C5:1 | D5:3 Bb4:1 | G5:2 F5:1 Eb5:1 | Eb5:2 C5:2 | Ab5:3 G5:1 | F5:2 D5:1 Bb4:1 | B4:2 D5:1 F5:1 | G5:4"
+CAMPANA_FANFARE = "G4:.5 G4:.5 C5:1 G4:1 Eb5:1 | r:4"
+CAMPANA_DAWN_HOOK = "Eb5:1 Bb4:1 C5:1 G4:1 | Eb5:1 Bb4:1 C5:1 G4:1 | G5:1 Eb5:1 C5:1 Ab4:1 | F5:1 D5:1 Bb4:2"
+CAMPANA_DAWN_A = "Eb4:2 Bb4:2 | C5:1.5 Bb4:.5 Ab4:1 G4:1 | Bb4:2 C5:1 Eb5:1 | D5:3 Bb4:1 | Eb5:1.5 F5:.5 G5:2 | Ab5:1 G5:1 Eb5:1 C5:1 | Bb4:3 D5:1 | F5:4"
+CAMPANA_DAWN_B = "C5:3 Ab4:1 | Bb4:3 F4:1 | G5:2 F5:1 Eb5:1 | Eb5:2 C5:2 | Ab5:3 G5:1 | F5:2 D5:1 Bb4:1 | Eb5:2 G5:1 Bb5:1 | Eb5:4"
+
+
+def bell_line(s, bells, text, bar, shift=0, vel=0.8, seconds=3.2, spread=0.6):
+    """A tune on the cast bells: each note struck, ringing on under the next."""
+    for k, (midi, beat, beats) in enumerate(parse_line(text, bar, shift)):
+        pan = ((midi % 8) / 7.0 - 0.5) * spread
+        bells.strike(s, midi, beat, vel, pan, seconds=max(seconds, beats * BEAT + 1.5), decay=0.9)
+
+
+def tubular_line(s, d, text, bar, shift=0, vel=0.7):
+    """The same tune on the orchestra's tubular bells, which are real recordings."""
+    for midi, beat, beats in parse_line(text, bar, shift):
+        d.tubular(s, midi, beat, vel)
+
+
+def battle_drums(s, d, ch, bar, vel, busy=False):
+    """The battle's drums: booms on the beat and before it, the field drum, timpani on the root."""
+    beat = (bar - 1) * 4.0
+    for k, a in ({0: 1.0, 4: 0.6, 8: 0.9, 10: 0.55, 12: 0.75, 14: 0.6} if busy else {0: 1.0, 8: 0.85, 14: 0.5}).items():
+        d.boom(s, beat + k * 0.25, vel * a)
+    march_bar(s, d, bar, vel * 0.7, busy=busy)
+    d.timp(s, root_in(ch, 38), beat, vel * 0.85)
+    if busy:
+        d.timp(s, root_in(ch, 38), beat + 2.0, vel * 0.6)
+
+
+def campana_score(name, seed, o, chords, hook, theme_a, theme_a2, theme_b, fierce, dawn=False):
+    """The Campanara stems share this shape (48 bars) and differ by how hard they drive: `fierce` 0 for
+    the night, 1 when the player is hunted. The dawn stem is the same in the major."""
+    s = Score(name, seed)
     d = o.drums
     b = o.cast_bells
-    s.dynamics = [(1, 0.6), (8, 0.66), (9, 0.7), (16, 0.8), (17, 0.95), (24, 1.0), (25, 0.82), (32, 0.74), (33, 0.6)]
-    ch = CAMP_CHORDS
-    rows = plain_bob_major(2)
-    low_strings(s, o, ch, 1, 0.6)
-    pulse_low(s, o, ch, 1, 0.56)
-    for i in range(32):
-        march_bar(s, d, i + 1, 0.5 if i < 16 else 0.62, busy=16 <= i < 24)
-    # The bells ring changes through the whole night: quiet under the call, loud with everyone.
-    ring_changes(s, b, rows, 1, 16, 0.58)
-    ring_changes(s, b, rows[16:], 17, 16, 0.74)
-    for bar in (1, 9, 17, 25):
-        great_bell(s, b, pitch("C3"), (bar - 1) * 4.0, 0.8)
-    # I. The call: horns, the bells under them.
-    s.play_line(o.horns, CAMP_A, 1, vel=0.82, players=2)
-    s.play_line(o.trombones, CAMP_A, 1, shift=-12, vel=0.5, players=1)
-    play_pad(s, o.violas, ch[:8], 1, 2, 55, 67, 0.36)
-    for bar in range(1, 9):
-        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0, 0.55)
-    # II. The answer on the violins, the brass stabbing under it.
-    s.play_line(o.violins, CAMP_B, 9, vel=0.72, players=3)
-    s.play_line(o.oboe, CAMP_B, 9, shift=-12, vel=0.5)
-    for bar in range(9, 17):
-        brass_stabs(s, o, ch[bar - 1], bar, 0.58)
-    d.snare_roll(s, 60.0, 4.0, 0.2, 0.85)
-    d.crash(s, 64.0, 0.55)
-    # III. The whole battle: trumpets on the call, the strings driving, the choir.
-    s.play_line(o.trumpets, CAMP_A, 17, shift=12, vel=0.92, players=2)
-    s.play_line(o.horns, CAMP_A, 17, vel=0.78, players=3)
-    s.play_line(o.trombones, CAMP_A, 17, shift=-12, vel=0.74, players=2)
-    drive_strings(s, o, ch[16:24], 17, 0.6, violins=True)
-    choir_chords(s, o.choir, ch[16:24], 17, 0.72, lo=55, hi=72)
-    for bar in range(17, 25):
-        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0, 0.72)
-        d.boom(s, (bar - 1) * 4.0, 0.6)
-    # IV. The line holds: the answer, the bells, the call fading.
-    s.play_line(o.violins, CAMP_B_LATE, 25, vel=0.8, players=3)
-    s.play_line(o.horns, CAMP_B_LATE, 25, shift=-12, vel=0.6, players=2)
-    for bar in range(25, 33):
-        d.tubular(s, root_in(ch[bar - 1], 60), (bar - 1) * 4.0, 0.55)
-    d.snare_roll(s, 124.0, 4.0, 0.2, 0.8)
+    ch = chords
+    f = fierce
+    s.dynamics = [(1, 0.72 + 0.15 * f), (4, 0.82 + 0.1 * f), (5, 0.84 + 0.1 * f), (12, 0.88 + 0.08 * f), (13, 0.92 + 0.06 * f),
+        (28, 0.94 + 0.04 * f), (29, 1.0), (36, 1.0), (37, 0.78 + 0.12 * f), (44, 0.94), (45, 0.86 + 0.08 * f), (49, 0.72 + 0.15 * f)]
+    rows = plain_bob_major(3)
+    great = pitch("Eb3") if dawn else pitch("C3")
+    # 1-4: the bells call. The great bell on each bar, the hook tolled, a drone and a timpani roll.
+    for bar in range(1, 5):
+        great_bell(s, b, great, (bar - 1) * 4.0, 0.95)
+    bell_line(s, b, hook, 1, vel=0.95)
+    low_strings(s, o, ch[:4], 1, 0.62 + 0.15 * f)
+    d.roll(s, root_in(ch[3], 38), 12.0, 4.0, 0.25, 0.9)
+    d.swell(s, 16.0, 0.8 + 0.1 * f)
+    if f > 0:
+        for bar in range(1, 5):
+            battle_drums(s, d, ch[bar - 1], bar, 0.7, busy=True)
+    # 5-20: the theme twice: horns first over the strings' drive, then all the brass with the choir.
+    drive_strings(s, o, ch[4:20], 5, 0.58 + 0.25 * f, violins=f > 0)
+    for bar in range(5, 21):
+        battle_drums(s, d, ch[bar - 1], bar, 0.66 + 0.24 * f, busy=bar >= 13 or f > 0)
+    ring_changes(s, b, rows, 5, 16, 0.5 + 0.12 * f, spread=0.8)
+    s.play_line(o.horns, theme_a, 5, vel=0.86, players=3)
+    s.play_line(o.trombones, theme_a, 5, shift=-12, vel=0.62, players=2)
+    tubular_line(s, d, theme_a, 5, shift=12 if not dawn else 0, vel=0.62)
+    s.play_line(o.trumpets, theme_a2, 13, shift=12, vel=0.9, players=2)
+    s.play_line(o.horns, theme_a2, 13, vel=0.84, players=3)
+    s.play_line(o.trombones, theme_a2, 13, shift=-12, vel=0.78, players=2)
+    bell_line(s, b, theme_a2, 13, vel=0.62)
+    choir_chords(s, o.choir, ch[12:20], 13, 0.7 + 0.15 * f, lo=55, hi=72)
+    for bar in (5, 13):
+        great_bell(s, b, great, (bar - 1) * 4.0, 0.9)
+        d.crash(s, (bar - 1) * 4.0, 0.6 + 0.2 * f)
+    drum_fill(s, d, ch[11], 12, 0.8)
+    d.snare_roll(s, 76.0, 4.0, 0.25, 0.95)
+    # 21-28: the answer high on the strings, the brass stabbing, the bells in rounds.
+    s.play_line(o.violins, theme_b, 21, vel=0.86, players=3)
+    s.play_line(o.horns, theme_b, 21, shift=-12, vel=0.66, players=2)
+    drive_strings(s, o, ch[20:28], 21, 0.62 + 0.22 * f)
+    for bar in range(21, 29):
+        brass_stabs(s, o, ch[bar - 1], bar, 0.62 + 0.25 * f)
+        battle_drums(s, d, ch[bar - 1], bar, 0.7 + 0.22 * f, busy=True)
+    ring_changes(s, b, [list(range(8))], 21, 8, 0.56 + 0.1 * f, spread=0.9)
+    great_bell(s, b, great, 80.0, 0.9)
+    d.snare_roll(s, 108.0, 4.0, 0.3, 1.0)
+    drum_fill(s, d, ch[27], 28, 0.9)
+    # 29-36: everything: the theme in octaves, choir, every bell, the great bell every bar.
+    s.play_line(o.trumpets, theme_a, 29, shift=12, vel=0.98, players=2)
+    s.play_line(o.violins, theme_a, 29, shift=12, vel=0.96, players=3)
+    s.play_line(o.horns, theme_a, 29, vel=0.9, players=3)
+    s.play_line(o.trombones, theme_a, 29, shift=-12, vel=0.86, players=2)
+    s.play_line(o.cellos, theme_a, 29, shift=-12, vel=0.8, players=2)
+    bell_line(s, b, theme_a, 29, vel=0.8)
+    tubular_line(s, d, theme_a, 29, vel=0.75)
+    choir_chords(s, o.choir, ch[28:36], 29, 0.86 + 0.1 * f, lo=55, hi=74)
+    drive_strings(s, o, ch[28:36], 29, 0.7 + 0.2 * f)
+    ring_changes(s, b, rows[24:], 29, 8, 0.52 + 0.1 * f, spread=0.9)
+    for bar in range(29, 37):
+        great_bell(s, b, great, (bar - 1) * 4.0, 0.85)
+        battle_drums(s, d, ch[bar - 1], bar, 0.82 + 0.18 * f, busy=True)
+    for bar in (29, 33):
+        d.crash(s, (bar - 1) * 4.0, 0.8)
+        d.gong(s, (bar - 1) * 4.0, 0.5)
+    # 37-44: the bells alone ring the changes over a pulse, the drums gathering again.
+    ring_changes(s, b, rows[40:], 37, 8, 0.74 + 0.1 * f, spread=0.95)
+    bell_line(s, b, hook, 37, vel=0.9)
+    bell_line(s, b, hook, 41, shift=12 if not dawn else 0, vel=0.82)
+    pulse_low(s, o, ch[36:44], 37, 0.62 + 0.2 * f)
+    for bar in range(37, 45):
+        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0, 0.5 + 0.06 * (bar - 37))
+        if f > 0 or bar >= 41:
+            battle_drums(s, d, ch[bar - 1], bar, 0.5 + 0.06 * (bar - 37) + 0.2 * f, busy=bar >= 43)
+    s.play_line(o.vln_trem, "G4:16 | | | | Ab4:8 | | B4:8", 37, vel=0.5 + 0.2 * f, players=2)
+    d.roll(s, root_in(ch[43], 38), 172.0, 4.0, 0.3, 1.0)
+    # 45-48: round again: the fanfare, the hook, the drums on, into bar 1.
+    for bar in (45, 47):
+        s.play_line(o.trumpets, CAMPANA_FANFARE, bar, shift=0 if not dawn else 3, vel=0.92, players=2)
+    bell_line(s, b, hook, 45, vel=0.92)
+    drive_strings(s, o, ch[44:48], 45, 0.64 + 0.2 * f)
+    for bar in range(45, 49):
+        battle_drums(s, d, ch[bar - 1], bar, 0.74 + 0.2 * f, busy=True)
+    great_bell(s, b, great, 176.0, 0.95)
+    d.snare_roll(s, 188.0, 4.0, 0.3, 1.0)
     return s
+
+
+def compose_campana_night(o):
+    return campana_score("campana_night", 404, o, CAMPANA_CHORDS, CAMPANA_HOOK, CAMPANA_A, CAMPANA_A2, CAMPANA_B, 0.0)
 
 
 def compose_campana_hunted(o):
-    s = Score("campana_hunted", 414)
-    d = o.drums
-    b = o.cast_bells
-    s.dynamics = [(1, 0.86), (8, 0.9), (9, 0.9), (16, 0.96), (17, 1.0), (24, 1.0), (25, 0.92), (32, 0.98), (33, 0.86)]
-    ch = CAMP_CHORDS
-    rows = plain_bob_major(2)
-    drive_strings(s, o, ch[:8], 1, 0.82)
-    drive_strings(s, o, ch[8:], 9, 0.88, violins=True)
-    for i, c in enumerate(ch):
-        drum_bar(s, d, c, i + 1, 0.88)
-        march_bar(s, d, i + 1, 0.72, busy=True)
-    for bar in (8, 16, 24, 32):
-        drum_fill(s, d, ch[bar - 1], bar, 0.88)
-        d.snare_roll(s, (bar - 1) * 4.0 + 2.0, 2.0, 0.3, 0.95)
-    for bar in (9, 17, 25):
-        d.crash(s, (bar - 1) * 4.0, 0.74)
-        d.gong(s, (bar - 1) * 4.0, 0.5)
-    # The bells louder, and the tenor bells clashing on every downbeat.
-    ring_changes(s, b, rows, 1, 32, 0.7, spread=0.9)
-    for bar in range(1, 33, 2):
-        great_bell(s, b, pitch("C3"), (bar - 1) * 4.0, 0.85)
-        b.strike(s, pitch("G3"), (bar - 1) * 4.0 + 0.04, 0.6, -0.4, seconds=4.0, decay=0.8)
-    s.play_line(o.trombones, CAMP_A, 1, vel=0.9, players=2)
-    s.play_line(o.horns, CAMP_A, 1, shift=12, vel=0.82, players=3)
-    s.play_line(o.trumpets, CAMP_B, 9, shift=-12, vel=0.94, players=2)
-    s.play_line(o.violins, CAMP_B, 9, vel=0.92, players=3)
-    play_pad(s, o.trombones, ch[8:16], 9, 2, 46, 58, 0.72)
-    s.play_line(o.trumpets, CAMP_A, 17, shift=12, vel=0.96, players=2)
-    s.play_line(o.violins, CAMP_A, 17, shift=12, vel=1.0, players=3)
-    s.play_line(o.trombones, CAMP_A, 17, vel=0.92, players=2)
-    choir_chords(s, o.choir, ch[16:24], 17, 0.88, lo=55, hi=72)
-    for i in range(24, 32):
-        brass_stabs(s, o, ch[i], i + 1, 0.92)
-    s.play_line(o.violins, CAMP_B_LATE, 25, vel=0.92, players=3)
-    s.play_line(o.horns, CAMP_B_LATE, 25, vel=0.9, players=3)
-    return s
+    return campana_score("campana_hunted", 414, o, CAMPANA_CHORDS, CAMPANA_HOOK, CAMPANA_A, CAMPANA_A2, CAMPANA_B, 1.0)
 
 
 def compose_campana_dawn(o):
-    s = Score("campana_dawn", 424)
-    d = o.drums
-    b = o.cast_bells
-    s.dynamics = [(1, 0.92), (16, 0.96), (17, 0.74), (24, 0.84), (25, 1.0), (33, 0.92)]
-    ch = CAMP_DAWN_CHORDS
-    rounds = [list(range(8))]
-    low_strings(s, o, ch, 1, 0.8)
-    play_pad(s, o.violas, ch, 1, 3, 55, 70, 0.62, players=2)
-    # The Great Peal: every bell in rounds, from the treble down to the tenor, bar after bar, and the
-    # Great Bell under them.
-    ring_changes(s, b, rounds, 1, 16, 0.72, spread=0.9)
-    ring_changes(s, b, rounds, 25, 8, 0.78, spread=0.9)
-    for bar in (1, 5, 9, 13, 25, 29):
-        great_bell(s, b, pitch("Eb3"), (bar - 1) * 4.0, 0.9)
-    for bar in (1, 9, 25):
-        d.crash(s, (bar - 1) * 4.0, 0.6)
-        d.gong(s, (bar - 1) * 4.0, 0.42)
-    # Victory: the call in the major, the trumpets on top.
-    s.play_line(o.trumpets, CAMP_DAWN_A, 1, shift=12, vel=0.92, players=2)
-    s.play_line(o.horns, CAMP_DAWN_A, 1, vel=0.74, players=3)
-    s.play_line(o.violins, CAMP_DAWN_A, 1, shift=12, vel=0.86, players=3)
-    play_pad(s, o.trombones, ch[:16], 1, 2, 46, 58, 0.62)
-    s.play_line(o.violins, CAMP_DAWN_B, 9, vel=0.94, players=3)
-    s.play_line(o.trumpets, CAMP_DAWN_B, 9, shift=-12, vel=0.86, players=2)
-    choir_chords(s, o.choir, ch[:16], 1, 0.8, lo=58, hi=75)
-    for bar in list(range(1, 17)) + list(range(25, 33)):
-        c = ch[bar - 1]
-        d.timp(s, root_in(c, 38), (bar - 1) * 4.0, 0.7)
-        march_bar(s, d, bar, 0.45, busy=bar % 4 == 0)
-    # A breath: the smoke clearing, the oboe and the bells alone.
-    s.play_line(o.oboe, CAMP_DAWN_A, 17, vel=0.66)
-    play_pad(s, o.violins, ch[16:24], 17, 3, 67, 82, 0.4)
-    for bar in range(17, 25):
-        b.strike(s, CAMP_BELLS[(bar - 17) % 8], (bar - 1) * 4.0, 0.55, ((bar - 17) % 8 / 7.0 - 0.5) * 0.9, seconds=5.0, decay=0.7)
-    d.snare_roll(s, 92.0, 4.0, 0.2, 0.9)
-    # And the last salute, everything and every bell.
-    s.play_line(o.violins, CAMP_DAWN_B, 25, shift=12, vel=0.95, players=3)
-    s.play_line(o.trumpets, CAMP_DAWN_B, 25, vel=0.92, players=2)
-    s.play_line(o.horns, CAMP_DAWN_B, 25, shift=-12, vel=0.76, players=2)
-    play_pad(s, o.trombones, ch[24:32], 25, 2, 46, 58, 0.72)
-    choir_chords(s, o.choir, ch[24:32], 25, 0.9, lo=58, hi=75)
-    pulse_low(s, o, ch[24:32], 25, 0.72)
-    return s
+    return campana_score("campana_dawn", 424, o, CAMPANA_DAWN_CHORDS, CAMPANA_DAWN_HOOK, CAMPANA_DAWN_A, CAMPANA_DAWN_A, CAMPANA_DAWN_B, 0.5, dawn=True)
 
 
 COMPOSERS = {"night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
@@ -2504,7 +2531,12 @@ def main():
     SAMPLES = sys.argv[1]
     wanted = sys.argv[2:] or list(COMPOSERS)
     orchestra = Orchestra()
+    global BPM, BEAT, BARS, LENGTH
+    default = (BPM, BARS)
     for name in wanted:
+        BPM, BARS = TEMPOS.get(name.split("_")[0], default)
+        BEAT = 60.0 / BPM
+        LENGTH = int(round(BARS * 4 * BEAT * SR))
         score = COMPOSERS[name](orchestra)
         x, report = finish(score)
         write(name, x)

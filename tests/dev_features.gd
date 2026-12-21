@@ -3391,6 +3391,7 @@ func _campanara() -> void:
 	check(hurt_ok, "the shells land on the tribes")
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()
+	await _campanara_walk(isle)
 	await _campanara_lift(isle, war)
 	# Vespers: aboard at its berth, carried over the island, over the side under a canopy.
 	isle.director.elapsed = CampanaWar.FERRY_LOOP * 2.0 + 6.0
@@ -3451,6 +3452,17 @@ func _campanara_mountain(isle: World, war: CampanaWar) -> void:
 	check(off_road.is_empty(), "the Processional Way climbs the mountain to the Carillon on ground that can be walked (off: %s)" % ", ".join(off_road))
 	check(isle.campana_lifts.size() == 4 and war._lifts.size() == 4 and isle.campana_lifts.all(func(l: Dictionary) -> bool: return float(l["rise"]) > 10.0),
 		"four bell-lifts climb the tiers' walls")
+	# Mario (20 Dec): "you can't walk on the front part of the ship". The deck runs into the bow.
+	for ship: Airship in [war.merchant, war.vespers]:
+		var bow := ship.deck_clamp(Vector3(0, 0, 100.0))
+		check(bow.z > Airship.LENGTH[ship.kind] * 0.44, "%s's deck can be walked right into the bow (%.1f of %.1f m)" % [ship.title, bow.z, Airship.LENGTH[ship.kind] * 0.5])
+	# Mario: "it's not clear where the bells are or what to do with them". Each tower has its beacon,
+	# red while silent; the player is told the nearest silent one, how far, and to ring it at its rope.
+	war._tick_bells(0.0)
+	check(war._beacons.size() == CampanaWar.TOWERS and war._beacons[2].material_override == CampanaWar.beacon_material(true) and war._beacons[0].material_override == CampanaWar.beacon_material(false),
+		"a beacon stands over every bell tower: red over a silent one, gold over one ringing")
+	var told := war.hud_chips(isle.player).any(func(c: Array) -> bool: return str(c[0]).begins_with("Silent: Bell of"))
+	check(told, "the screen names the nearest silent bell, how far it is and where its rope is")
 	# The airships, round every route they fly, never touch the land or what is built on it.
 	var space := isle.get_world_3d().direct_space_state
 	var hits: Array[String] = []
@@ -3495,6 +3507,45 @@ func _campanara_mountain(isle: World, war: CampanaWar) -> void:
 			if f < 0.9 and isle.ground_at(q) > Terrain.ISLE_SEA_Y - 2.4:
 				shallow.append("%.2f %s (%.1f)" % [f, q, isle.ground_at(q)])
 	check(shallow.is_empty(), "the merchant ship sails in over open water until the cove, never over a rock or a bank (%s)" % ", ".join(shallow.slice(0, 4)))
+
+
+## Mario (20 Dec): "the ramp at the start is uneven, so you have to jump up it" (a barricade lay across
+## the Kings' Stair, a colossus across the Town Ramp). Every way up from the plain, and the Town Ramp
+## and the stair down into the Temple Court, walked end to end without a jump.
+func _campanara_walk(isle: World) -> void:
+	var p := isle.player
+	var keep := p.global_position
+	var blocked: Array[String] = []
+	for road: String in ["KingsStair", "CoveRoad", "HarbourGate", "TribesRamp", "TownRamp", "CourtStair"]:
+		var pts: Array = CampanaRoads.ROADS[road]
+		p.global_position = (pts[0] as Vector3) + Vector3.UP * 0.5
+		p.velocity = Vector3.ZERO
+		var idx := 1
+		var ticks := 0
+		var last := p.global_position
+		var stuck := 0
+		while idx < pts.size() and ticks < Engine.physics_ticks_per_second * 40:
+			var target: Vector3 = pts[idx]
+			var to := Vector2(target.x - p.global_position.x, target.z - p.global_position.z)
+			if to.length() < 1.5:
+				idx += 1
+				continue
+			p.yaw = atan2(-to.x, -to.y)
+			p.rotation.y = p.yaw
+			p.input_move = Vector2(0, -1)
+			p.input_jump = false
+			await get_tree().physics_frame
+			ticks += 1
+			if ticks % (Engine.physics_ticks_per_second / 2) == 0:
+				if p.global_position.distance_to(last) < 0.8:
+					stuck += 1
+				last = p.global_position
+		p.input_move = Vector2.ZERO
+		if idx < pts.size() or stuck > 0:
+			blocked.append("%s (point %d of %d, held up %d times, at %s)" % [road, idx, pts.size(), stuck, p.global_position])
+	check(blocked.is_empty(), "every ramp up the mountain can be walked end to end without a jump (not: %s)" % ", ".join(blocked))
+	p.global_position = keep
+	await frames(2)
 
 
 ## A bell-lift carries you from its foot up the wall to its landing, its gates shut while it moves.

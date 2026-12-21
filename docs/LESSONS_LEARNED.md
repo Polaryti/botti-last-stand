@@ -130,3 +130,7 @@ Each entry: system · problem · root cause · failed approach · solution · **
 
 **LL-063 · Collision · the cliffs' enemy walls stand 60 m tall.** `MapBuilder.boundary` puts an enemy-only box 60 m high over every blocked rectangle of a cliff. They are invisible and stop only enemies, but a physics query with every layer finds them far above a mountain's tiers. Rule: query only the layers you mean (`1 | Terrain.LAYER` for what is built and the land); anything of the tribes that must cross cliffs in the air moves by position, not by `move_and_slide`.
 
+**LL-064 · Maps · props settle on the lowest ground, and pads stay out of walls.** On Campanara props placed at a tier's height floated wherever the land was lower (a ramp, a wall's foot), a lift's level pad reached forward into the wall it climbs and cut a notch that sank a belfry 7 m, and a barricade and a colossus lay across ramps ("you have to jump up it"). Rule: props are `on_ground` with a `footprint`; a pad never reaches toward the wall a piece stands against; the generator checks solid props against the roads, and a test walks every ramp end to end (`_campanara_walk`).
+
+**LL-065 · Music · a set may have its own tempo.** `tools/make_music.py` keeps one tempo and length per set (`TEMPOS`), so a set's three stems stay in step. Mario found Campanara's first score "neither epic nor with bells": the bells were mixed under the orchestra. Rule: read the per-instrument levels the tool prints; the voice a set is about must be among the loudest in every part.
+

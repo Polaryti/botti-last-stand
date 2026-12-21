@@ -42,7 +42,7 @@ static var _pool_material: StandardMaterial3D
 ## The searchlight: its lens under the bow, how wide its beam spreads for each metre it runs, and how
 ## far it reaches.
 const LENS_Y := -2.65
-const BEAM_SPREAD := 0.12
+const BEAM_SPREAD := 0.075
 const BEAM_REACH := 95.0
 
 var kind := KIND_GUN
@@ -244,7 +244,7 @@ func _aim_beam(delta: float) -> void:
 	_pool.visible = visible and reach <= BEAM_REACH
 	if _pool.visible:
 		var radius := BEAM_SPREAD * dist * 1.15
-		_pool.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3(radius * 2.0, radius * 2.0, 1.0)), from + dir * dist + Vector3(0, 0.25, 0))
+		_pool.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(radius * 2.0, radius * 2.0, 1.0)), from + dir * dist + Vector3(0, 0.25, 0))
 
 
 ## The deck's frame in the world: what CampanaWar turns a rider's deck position into a place with.
@@ -254,13 +254,23 @@ func deck_transform() -> Transform3D:
 
 ## Where a rider may stand, in the deck's own frame: inside the rails, off the bowsprit, and (on an
 ## airship) clear of the stern cabin.
+## Keeps a place on the walkable deck: from the stern cabin (or the merchant's poop) right up into the
+## bow, between the rails as the hull narrows there, and round the masts.
 func deck_clamp(at: Vector3) -> Vector3:
 	var length: float = LENGTH[kind]
 	var half: float = BEAM[kind] * 0.5
-	var z := clampf(at.z, -length * (0.42 if kind == KIND_MERCHANT else 0.27), length * 0.4)
+	var merchant := kind == KIND_MERCHANT
+	var z := clampf(at.z, -length * (0.34 if merchant else 0.27), length * (0.465 if merchant else 0.455))
 	var t := z / length + 0.5
-	var w := half * (1.0 - pow(absf(t * 2.0 - 1.0), 2.2) * 0.7) * 0.95 - 0.45
-	return Vector3(clampf(at.x, -w, w), 0.0, z)
+	var w := half * (1.0 - pow(absf(t * 2.0 - 1.0), 2.0) * 0.65) - 0.42 if merchant else half * (1.0 - pow(absf(t * 2.0 - 1.0), 2.2) * 0.7) * 0.95 - 0.45
+	var out := Vector3(clampf(at.x, -maxf(w, 0.2), maxf(w, 0.2)), 0.0, z)
+	if merchant:
+		for mast_z: float in [length * 0.18, -length * 0.14]:
+			var off := Vector2(out.x, out.z - mast_z)
+			if off.length() < 0.5:
+				off = (off if off.length() > 0.01 else Vector2(1, 0)).normalized() * 0.5
+				out = Vector3(off.x, 0.0, mast_z + off.y)
+	return out
 
 
 ## Whether a place in the deck's frame is on the deck (for someone stepping aboard from the stage).

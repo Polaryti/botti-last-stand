@@ -8,12 +8,12 @@ extends Node3D
 ## real bodies fight. A distant din of battle comes from the front, louder the nearer you are to it.
 ## Every phone draws its own; nothing is sent.
 
-const PER_SIDE := 84
+const PER_SIDE := 56
 const SPAN := 300.0 # metres of the front drawn, north to south, centred on the island
 const LINE_GAP := 9.0 # between the two ranks
 const NEAR_HIDE := 34.0
 const UPDATE := 0.12
-const FLASHES := 24
+const FLASHES := 16
 const ARMADA_COAT := Color(0.16, 0.22, 0.44)
 const TRIBE_COATS := [Color(0.3, 0.38, 0.36), Color(0.42, 0.24, 0.5), Color(0.6, 0.44, 0.2), Color(0.3, 0.4, 0.22)]
 

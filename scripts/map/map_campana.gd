@@ -101,6 +101,31 @@ func build(b: MapBuilder) -> void:
 		"bell_bridge": CampanaCity.bell_bridge(b)
 
 
+## How far each piece reaches about its middle, so it settles on the lowest ground under it (no corner
+## left hanging over a slope).
+func footprint() -> Vector2:
+	match kind:
+		"bell_tower": return Vector2(CampanaBuilder.TOWER_HALF, CampanaBuilder.TOWER_HALF)
+		"carillon": return Vector2(CampanaBuilder.CARILLON_HALF, CampanaBuilder.CARILLON_HALF)
+		"mooring_mast": return Vector2(2.5, 2.5)
+		"boarding_stage": return Vector2(3.0, 5.0)
+		"tent": return Vector2(size * 0.45, size * 0.65)
+		"barricade": return Vector2(size * 0.5, 0.6)
+		"field_gun": return Vector2(1.1, 1.6)
+		"gas_lamp": return Vector2(0.25, 0.25)
+		"bell_fountain": return Vector2(3.0, 3.0)
+		"foundry_hall": return Vector2(size * 0.5, wide * 0.5)
+		"chimney", "furnace": return Vector2(1.5, 1.5)
+		"casting_pit": return Vector2(size, size)
+		"steam_pipes": return Vector2(size * 0.5, 0.6)
+		"war_camp": return Vector2(4.0, 4.0)
+		"chapel": return Vector2(3.5, 5.0)
+		"townhouse": return Vector2(size * 0.5, wide * 0.5)
+		"bell_lift": return Vector2(CampanaCity.LIFT_POST + 0.3, CampanaCity.LIFT_POST + 0.3)
+		"colossus": return Vector2(size / 5.2 * 1.3, size / 5.2 * 1.3)
+	return Vector2.ZERO
+
+
 func land(t: Terrain, at: Transform3D) -> void:
 	var c := Vector2(at.origin.x, at.origin.z)
 	var yaw := at.basis.get_euler().y
@@ -128,7 +153,10 @@ func land(t: Terrain, at: Transform3D) -> void:
 		"townhouse":
 			t.level_auto(c, Vector2(size * 0.5 + 0.8, wide * 0.5 + 0.8), yaw, 1.5)
 		"bell_lift":
-			t.level_auto(Vector2((at * Vector3(0, 0, -1.6)).x, (at * Vector3(0, 0, -1.6)).z), Vector2(2.6, 3.4), yaw, 1.5)
+			# Its foot, the way in behind it and the engine house beside it (+X), on one level.
+			# (never reaching forward into the wall it climbs)
+			var mid := at * Vector3(1.2, 0, -2.2)
+			t.level_auto(Vector2(mid.x, mid.z), Vector2(4.4, 3.0), yaw, 1.0)
 		"temple_face":
 			# The hall: a level way into the rock, its walls, roof and the rock over it drawn (CampanaCity).
 			var into := at.basis.z.normalized()

@@ -29,15 +29,9 @@ const RAM_RUN := 0.6
 const RAM_CRUSH_EVERY := 1.2
 const DOOR_REACH := 4.0
 ## The Ram's road: up from the Harbour, round the south of the cathedral, to its door in the west.
-## The Processional Way (tools/make_campanara_map.py PROC1-3): up round the Founders' Quarter, the
+## The Processional Way (written by tools/make_campanara_map.py): up round the Founders' Quarter, the
 ## Ringers' Walk and the Crown to the Carillon's door.
-const RAM_PATH := [Vector3(79.8, 18.1, -24.1), Vector3(79.1, 20.2, -33.7), Vector3(76.3, 22.4, -43.0), Vector3(71.4, 24.5, -51.8),
-	Vector3(64.6, 26.6, -59.9), Vector3(56.0, 28.8, -66.9), Vector3(46.0, 30.9, -72.6), Vector3(34.9, 33.0, -77.0), Vector3(28.5, 33.0, -61.2),
-	Vector3(19.2, 33.0, -48.1), Vector3(9.9, 34.7, -49.0), Vector3(0.5, 36.4, -48.6), Vector3(-8.6, 38.1, -46.9), Vector3(-17.3, 39.8, -44.0),
-	Vector3(-25.1, 41.5, -39.9), Vector3(-32.0, 43.2, -34.8), Vector3(-37.6, 44.9, -28.8), Vector3(-41.9, 46.6, -22.1), Vector3(-44.6, 48.3, -14.9),
-	Vector3(-45.8, 50.0, -7.5), Vector3(-28.8, 50.0, -6.9), Vector3(-23.5, 50.0, -14.8), Vector3(-22.9, 51.2, -9.7), Vector3(-20.6, 52.3, -4.7),
-	Vector3(-16.7, 53.5, -0.2), Vector3(-11.4, 54.7, 3.6), Vector3(-5.0, 55.8, 6.6), Vector3(2.2, 57.0, 8.6), Vector3(9.9, 58.2, 9.5),
-	Vector3(17.8, 59.3, 9.2), Vector3(25.3, 60.5, 7.8), Vector3(32.2, 61.7, 5.3), Vector3(38.1, 62.8, 1.9), Vector3(42.7, 64.0, -2.2), Vector3(31.1, 64.0, -9.0)]
+const RAM_PATH: Array = CampanaRoads.ROADS["ProcessionalWay"]
 const RAM_STUCK := 3.0
 const CLIMB_TIME := 9.0
 const MUFFLE_TIME := 4.0

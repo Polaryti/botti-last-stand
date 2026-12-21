@@ -87,8 +87,8 @@ const BRASS := Color(0.95, 0.66, 0.25)
 ## The Arrival (Mario: by merchant ship): every phone's player starts on the merchant ship's deck, out
 ## at sea; it sails into Founders' Cove and runs aground at ARRIVAL_GROUND. Anyone still aboard at
 ## ARRIVAL_ASHORE is set down in the shallows. No tribe rises before the ship grounds.
-const ARRIVAL_GROUND := 20.0
-const ARRIVAL_ASHORE := 24.0
+const ARRIVAL_GROUND := 15.0
+const ARRIVAL_ASHORE := 19.0
 const MERCHANT_FROM := Vector3(-224, 2.0, 252)
 const MERCHANT_TURN := Vector3(-132, 2.0, 214)
 const MERCHANT_AGROUND := Vector3(-110, 1.6, 112)
@@ -172,6 +172,7 @@ var _next_lauds := LAUDS_AT + 4.0
 var far: FarBattle
 var _set_ashore := false
 var _ship_clock := -1.0
+var _beacons: Array[MeshInstance3D] = []
 var _lifts: Array[Dictionary] = [] # {"body", "weight", "gates", "foot", "basis", "rise", "phase", "at_rest"}
 
 
@@ -238,6 +239,22 @@ func _build_bells() -> void:
 		bell.rotation.y = float(t.get("yaw", 0.0))
 		world.add_child(bell)
 		_bells.append(bell)
+		# Its beacon: a column of light standing over the belfry, seen from anywhere on the island:
+		# red while the tower is silent (go and ring it), gold while it rings.
+		var beacon := MeshInstance3D.new()
+		var column := CylinderMesh.new()
+		column.top_radius = 0.15
+		column.bottom_radius = 0.9
+		column.height = BEACON_HIGH
+		column.radial_segments = 8
+		column.rings = 1
+		column.cap_top = false
+		column.cap_bottom = false
+		beacon.mesh = column
+		beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beacon.position = t.get("bell_at", Vector3(0, -100, 0)) + Vector3.UP * (7.0 + BEACON_HIGH * 0.5)
+		world.add_child(beacon)
+		_beacons.append(beacon)
 	if world.carillon.is_empty():
 		return
 	_great_bell = MeshInstance3D.new()
@@ -341,7 +358,26 @@ func _swing_bell(bell: Node3D, strength: float) -> void:
 	bell.set_meta("swing_t", 0.0)
 
 
+const BEACON_HIGH := 46.0
+static var _beacon_mats := {}
+
+
+static func beacon_material(silent: bool) -> StandardMaterial3D:
+	if not _beacon_mats.has(silent):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.disable_fog = true
+		m.albedo_color = Color(1.0, 0.22, 0.14, 0.32) if silent else Color(1.0, 0.72, 0.3, 0.16)
+		_beacon_mats[silent] = m
+	return _beacon_mats[silent]
+
+
 func _tick_bells(delta: float) -> void:
+	for i in _beacons.size():
+		_beacons[i].material_override = beacon_material(not ringing[i])
 	var all: Array[Node3D] = []
 	all.append_array(_bells)
 	if _great_bell: all.append(_great_bell)
@@ -751,12 +787,6 @@ func _build_lifts() -> void:
 		mi.mesh = cage_mesh
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.add_child(mi)
-		var glow := OmniLight3D.new()
-		glow.light_color = Color(1.0, 0.78, 0.45)
-		glow.light_energy = 1.2
-		glow.omni_range = 7.0
-		glow.position = Vector3(0, 2.4, 0)
-		body.add_child(glow)
 		world.add_child(body)
 		var weight := MeshInstance3D.new()
 		weight.mesh = weight_mesh
@@ -1395,9 +1425,17 @@ func _tick_arrival(elapsed: float) -> void:
 	if elapsed < 1.0 and _placed_aboard and me.aboard == merchant.index and not _told_arrival:
 		_told_arrival = true
 		world.director.local_banner("Campanara, under fire! Hold on until the ship runs aground.", 5.0)
+	if not _told_bells and elapsed >= ARRIVAL_GROUND - 6.0:
+		_told_bells = true
+		world.director.local_banner("Ring the gods' bells! Red marks the silent ones.", 6.0)
+	if not _told_map and elapsed >= ARRIVAL_ASHORE + 4.0:
+		_told_map = true
+		world.director.local_banner("Stand at a tower's rope to ring its bell.", 5.0)
 
 
 var _told_arrival := false
+var _told_bells := false
+var _told_map := false
 var _my_canopy: MeshInstance3D
 
 
@@ -1576,6 +1614,18 @@ func hud_chips(p: Player) -> Array:
 		else:
 			out.append(["Ringing the %s: %d%%" % [TOWER_NAMES[i], floori(progress[i] * 100.0)], "bell", BRASS])
 	out.append(["Bells ringing: %d of %d" % [ringing_count(), TOWERS], "bell", BRASS if ringing_count() * 2 > TOWERS else Color(0.85, 0.6, 0.5)])
+	# Which silent bell is nearest, and how to ring it (its red mark on screen and on the map).
+	if i < 0 or ringing[i]:
+		var near := -1
+		var best := INF
+		for k in TOWERS:
+			if not ringing[k]:
+				var d := p.global_position.distance_to(tower(k)["rope_at"])
+				if d < best:
+					best = d
+					near = k
+		if near >= 0:
+			out.append(["Silent: %s, %d m. Ring it at its rope" % [TOWER_NAMES[near], roundi(best)], "bell", Color(1.0, 0.55, 0.45)])
 	return out
 
 

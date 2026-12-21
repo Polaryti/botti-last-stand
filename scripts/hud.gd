@@ -563,6 +563,7 @@ func _draw() -> void:
 		_draw_sensor(centre)
 	_draw_readiness(centre)
 	_draw_marks()
+	_draw_bell_marks()
 	_draw_item_name()
 	_draw_enemy_bars()
 	if player.hurt_dir_time > 0.0:
@@ -1158,6 +1159,73 @@ func _draw_marks() -> void:
 		var at := cam.unproject_position(top) * size / Vector2(get_viewport().get_visible_rect().size)
 		var r := 8.0
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Color(1, 0.25, 0.2, 0.9))
+
+
+## Campanara's bells, where they are wherever you look: each silent tower a red bell with how far it
+## is, each ringing one a small golden bell, the nearest silent one shown at the screen's edge when it
+## is out of sight (so you always know which way to go to ring one).
+func _draw_bell_marks() -> void:
+	var war := player.world.campana_war
+	if war == null or player.dead or player.aboard == (war.merchant.index if war.merchant else -9):
+		return
+	var cam := player.camera
+	var here := player.global_position
+	var to_hud := size / Vector2(get_viewport().get_visible_rect().size)
+	var nearest := -1
+	var best := INF
+	for i in CampanaWar.TOWERS:
+		if not war.ringing[i]:
+			var d := here.distance_to(war.tower(i)["rope_at"])
+			if d < best:
+				best = d
+				nearest = i
+	var font := UiTheme.bold_font()
+	for i in CampanaWar.TOWERS:
+		var t := war.tower(i)
+		var top: Vector3 = t["bell_at"] + Vector3.UP * 7.0
+		var silent := not war.ringing[i]
+		var col := Color(1.0, 0.36, 0.28) if silent else CampanaWar.BRASS
+		var d := here.distance_to(t["rope_at"])
+		if cam.is_position_behind(top):
+			if i == nearest:
+				_edge_bell(top, col)
+			continue
+		var at := cam.unproject_position(top) * to_hud
+		if not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(at):
+			if i == nearest:
+				_edge_bell(top, col)
+			continue
+		var r := 15.0 if silent else 10.0
+		if silent and i == nearest:
+			r += 2.0 + sin(Time.get_ticks_msec() * 0.006) * 2.0
+		draw_circle(at, r + 2.0, Color(0.05, 0.04, 0.04, 0.75))
+		draw_circle(at, r, Color(col, 0.9 if silent else 0.6))
+		draw_texture_rect(Icons.glyph("bell"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.08, 0.05, 0.04))
+		if silent and war.progress[i] > 0.0:
+			draw_arc(at, r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * war.progress[i], 24, CampanaWar.BRASS, 3.0, true)
+		if silent:
+			var text := "%d m" % roundi(d)
+			draw_string_outline(font, at + Vector2(-20, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 40, 14, 4, Color(0, 0, 0, 0.85))
+			draw_string(font, at + Vector2(-20, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 40, 14, Color.WHITE)
+
+
+## The way to a bell out of sight: an arrow at the screen's edge with the bell on it.
+func _edge_bell(to: Vector3, col: Color) -> void:
+	var local := player.camera.global_basis.inverse() * (to - player.camera.global_position)
+	var dir := Vector2(local.x, -local.y)
+	if local.z > 0.0:
+		dir = Vector2(local.x, 0.0) if absf(local.x) > 0.01 else Vector2(1, 0)
+	dir = dir.normalized()
+	var c := size * 0.5
+	var reach := Vector2(size.x * 0.5 - 40.0, size.y * 0.5 - 70.0)
+	var k := minf(reach.x / maxf(absf(dir.x), 0.001), reach.y / maxf(absf(dir.y), 0.001))
+	var tip := c + dir * k
+	var side := dir.orthogonal()
+	draw_colored_polygon(PackedVector2Array([tip + dir * 14.0, tip + side * 10.0, tip - side * 10.0]), col)
+	var at := tip - dir * 18.0
+	draw_circle(at, 14.0, Color(0.05, 0.04, 0.04, 0.75))
+	draw_circle(at, 12.0, col)
+	draw_texture_rect(Icons.glyph("bell"), Rect2(at - Vector2.ONE * 9.0, Vector2.ONE * 18.0), false, Color(0.08, 0.05, 0.04))
 
 
 func _sensor_arrow(centre: Vector2, to: Vector3, col: Color) -> void:
