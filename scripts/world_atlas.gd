@@ -22,7 +22,6 @@ const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55)
 const WORLD := "world"
 const ARCHIPELAGO := "archipelago"
 ## The gods' other islands, not yet charted: where they lie, and how big.
-const UNCHARTED := [Vector3(0.62, 0.14, 0.035)] # (the large north-east island is Campanara now, DEC-030)
 ## Roads walk; portals open. Each link is [from, to, through a portal].
 const LINKS := [["village", "fort", false], ["fort", "mists", true], ["mists", "bastion", true], ["bastion", "mesenlla", false], ["mesenlla", "vael", false], ["vael", "fontanova", false], ["fontanova", "thalys", false], ["thalys", "selvaria", false], ["selvaria", "campanara", false]]
 const MEDAL := 92.0
@@ -471,20 +470,6 @@ func _archipelago(w: float, h: float) -> void:
 		_glow(ship + Vector2(0, 4), 6.0, Color(1.0, 0.8, 0.45), 0.4)
 	draw_polyline(bell_coast + PackedVector2Array([bell_coast[0]]), Color(0.9, 0.85, 0.7, 0.4), 2.0, true)
 	_glow(spire + Vector2(0, -20), br * 0.4, Color(1.0, 0.72, 0.35), 0.18 + 0.08 * sin(_t * 2.0))
-	# The gods' other islands, uncharted: dark shapes in the mist, each with a faint light on it.
-	for u: Vector3 in UNCHARTED:
-		var at := Vector2(u.x * w, u.y * h)
-		var ur := u.z * w
-		var shape := PackedVector2Array()
-		for i in 18:
-			var a := TAU * i / 18.0
-			shape.append(at + Vector2(cos(a) * ur * 1.3, sin(a) * ur * 0.7) * (1.0 + 0.15 * sin(a * 4.0 + u.x * 9.0)))
-		draw_colored_polygon(shape, Color(0.13, 0.15, 0.17))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-ur * 0.5, 0), at + Vector2(-ur * 0.1, -ur * 0.7), at + Vector2(ur * 0.4, -ur * 0.2), at + Vector2(ur * 0.6, 0)]), Color(0.17, 0.18, 0.22))
-		_glow(at + Vector2(0, -ur * 0.5), ur * 0.6, Color(0.7, 0.5, 1.0), 0.18 + 0.1 * sin(_t * 1.1 + u.y * 7.0))
-		var font := UiTheme.bold_font()
-		var words := font.get_string_size("Uncharted", HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.FS_SMALL - 4)
-		draw_string(font, at + Vector2(-words.x * 0.5, ur * 0.75 + 16.0), "Uncharted", HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.FS_SMALL - 4, Color(UiTheme.ASH, 0.6))
 	# A mist bank on the horizon, where the chart runs out.
 	for i in 10:
 		var f := i / 10.0

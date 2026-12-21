@@ -61,7 +61,7 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 	"vael": {"name": "Port Vael", "desc": "A drowned harbour. Survive fifteen minutes of Mist Tide."},
 	"fontanova": {"name": "Fontanova", "desc": "An island of forgotten gods. Survive twelve minutes."},
 	"selvaria": {"name": "Selvaria", "desc": "Venadora's forest. Hide and survive twelve minutes."},
-	"campanara": {"name": "Campanara", "desc": "The island of bells at war. Hold out ten minutes."}}
+	"campanara": {"name": "Campanara", "desc": "The island of bells at war. Hold out twelve minutes."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
 const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
@@ -182,7 +182,7 @@ func night_length() -> float:
 		"vael": return 900.0
 		"fontanova": return 720.0
 		"selvaria": return 720.0
-		"campanara": return 600.0 # ten minutes, and no god to wait for (DEC-030)
+		"campanara": return 720.0 # twelve minutes (Mario, 21 Dec), and no god to wait for (DEC-030)
 		"thalys": return 600.0
 	return NIGHT_LENGTH
 

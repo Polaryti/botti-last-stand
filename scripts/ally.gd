@@ -469,12 +469,34 @@ func _physics_process(delta: float) -> void:
 				_play("Running_A" if moving else "Idle")
 			_net_shot = net_biting
 		elif kind != "body":
-			_play("Running_A" if moving else "Idle")
+			_play("Running_A" if moving and global_position.y < world.ground_at(global_position) + DROP_SHOWN else "Jump_Idle" if moving else "Idle")
 		_move_wolf(delta, moving)
+		_tick_canopy()
 		return
 	var was := world.begin_act(_master())
 	_tick_own(delta)
 	world.end_act(was)
+	_tick_canopy()
+
+
+## A soldier of the Armada coming down from an airship: its canopy open over it while it is in the air
+## (on every phone, from where it is: nothing sent).
+const DROP_SHOWN := 1.2
+var _canopy: MeshInstance3D
+func _tick_canopy() -> void:
+	if not kind in ARMADA:
+		if _canopy:
+			_canopy.visible = false
+		return
+	var up := global_position.y > world.ground_at(global_position) + DROP_SHOWN
+	if up and _canopy == null:
+		_canopy = MeshInstance3D.new()
+		_canopy.mesh = CampanaWar.canopy_mesh()
+		_canopy.position = Vector3(0, 2.5, 0)
+		_canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_canopy)
+	if _canopy:
+		_canopy.visible = up
 
 
 func _tick_own(delta: float) -> void:

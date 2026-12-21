@@ -431,6 +431,8 @@ func setup(game_mode: int) -> void:
 		menu_camera.far = 340.0
 		menu_camera.fov = 58.0
 		add_child(menu_camera)
+		if map_id == "campanara":
+			_menu_airships()
 		_menu_view()
 		director.set_process(false)
 		_apply_sky(0.0)
@@ -751,7 +753,42 @@ const MENU_TOUR_SELVARIA := [
 	[Vector3(-100, 44, 40), Vector3(-40, 14, 18)],
 	[Vector3(-36, 36, 50), Vector3(0, 24, -2)],
 ]
+## Campanara by night, the bell-founders' mountain (Mario, 21 Dec 2026: "change the main menu scene and
+## music to the new map"): in from the sea over the merchant ship's cove, up past the Founders' Bell
+## and the Kings' Stair, round the north of the mountain under the airships, over the Crown and the
+## Carillon, out east over the Bell of Thaleon, along the Bell Bridge to the Hermitage Crag and back
+## south over the harbour. Its tiers climb to 64 m, so the camera keeps high round the mountain.
+const MENU_TOUR_CAMPANARA := [
+	[Vector3(-150, 16, 150), Vector3(-60, 26, 40)],
+	[Vector3(-96, 22, 96), Vector3(-80, 30, -20)],
+	[Vector3(-132, 48, 4), Vector3(-30, 40, -20)],
+	[Vector3(-66, 80, -104), Vector3(20, 60, -10)],
+	[Vector3(60, 96, -84), Vector3(22, 64, -12)],
+	[Vector3(130, 58, -10), Vector3(60, 30, 20)],
+	[Vector3(76, 44, 140), Vector3(30, 22, 96)],
+	[Vector3(-14, 30, 150), Vector3(-40, 30, 20)],
+]
 const MENU_LEG := 22.0 # seconds from one point of the tour to the next
+var _menu_ships: Array[Airship] = []
+
+
+## The title screen over Campanara: the Armada's airships out, on slow rounds of the mountain.
+func _menu_airships() -> void:
+	var rounds := [[Airship.KIND_GUN, "Matins", CampanaWar.MATINS_ORBIT, 56.0, 64.0, 0.012, 0.0],
+		[Airship.KIND_GUN, "Compline", CampanaWar.COMPLINE_ORBIT, 48.0, 58.0, -0.01, 2.0],
+		[Airship.KIND_FERRY, "Vespers", Vector3(-10, 74, 10), 110.0, 96.0, 0.008, 4.0],
+		[Airship.KIND_FERRY, "Nones", Vector3(-20, 58, 30), 92.0, 110.0, -0.009, 1.0]]
+	for r: Array in rounds:
+		var ship := Airship.new(int(r[0]), str(r[1]), _menu_ships.size())
+		var centre: Vector3 = r[2]
+		var rx: float = r[3]
+		var rz: float = r[4]
+		var speed: float = r[5]
+		var phase: float = r[6]
+		ship.route = func(t: float) -> Transform3D: return CampanaWar.orbit(t, centre, rx, rz, speed, phase)
+		add_child(ship)
+		_menu_ships.append(ship)
+		ship.place_at(0.0, 0.0)
 
 
 func _menu_view() -> void:
@@ -777,6 +814,7 @@ func _menu_tour() -> Array:
 		"vael": return MENU_TOUR_VAEL
 		"fontanova": return MENU_TOUR_FONTANOVA
 		"selvaria": return MENU_TOUR_SELVARIA
+		"campanara": return MENU_TOUR_CAMPANARA
 	return []
 
 
@@ -796,7 +834,7 @@ func _map_file() -> String:
 	if Game.test_map != "":
 		return Game.test_map
 	match mode:
-		Game.Mode.MENU: return "res://maps/selvaria.tscn" # the title screen: Selvaria, the newest land (Mario, 14 Dec 2026)
+		Game.Mode.MENU: return "res://maps/campanara.tscn" # the title screen: Campanara, the newest land (Mario, 21 Dec 2026)
 		Game.Mode.FORT:
 			var stronghold := Net.fort_map if Net.active() else Game.fort_map
 			return "res://maps/%s.tscn" % (stronghold if Game.FORT_MAPS.has(stronghold) else "fort")
@@ -905,6 +943,9 @@ func ground_at(at: Vector3) -> float:
 			if Vector2(at.x, at.z).distance_to(shrine[0]) < float(shrine[1]) + 6.5:
 				return terrain.ground_height(at.x, at.z) + 0.1
 	var h := terrain.height(at.x, at.z)
+	var deck := terrain.suspended_deck_y(at.x, at.z)
+	if not is_nan(deck) and at.y > deck - 1.5:
+		return deck # on a hung bridge's deck, not the land under it
 	if h < FALL_DEATH and terrain.has_islands():
 		return terrain.island_floor(at.x, at.z) # over the void, what flies stays level with the islands
 	return h
@@ -1579,6 +1620,8 @@ func _process(delta: float) -> void:
 	if mode == Game.Mode.MENU:
 		_orbit += delta * 0.05
 		_menu_view()
+		for k in _menu_ships.size():
+			_menu_ships[k].place_at(_orbit / 0.05, delta)
 		return
 	if player and not player.dead:
 		player.poll_keyboard()

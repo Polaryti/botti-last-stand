@@ -45,7 +45,7 @@ func tick(z: Zombie, target: Target, delta: float) -> void:
 		z.world.fx_blast(z.centre(), 8.0, Color(0.6, 0.3, 1.0, 0.7))
 		if Net.is_host(): Net.blast_fx(z.centre(), 8.0, Color(0.6, 0.3, 1.0, 0.7))
 		cooldown = maxf(cooldown, 1.5)
-		z.world.director.show_banner("The Regent's crown breaks. The mist answers", 3.0)
+		z.world.director.enemy_banner("The Regent's crown breaks. The mist answers", 3.0)
 		for side: float in [-1.0, 1.0]:
 			var at := z.position + Vector3(side * 4, 0, 0)
 			if z.world.terrain.is_walkable(at.x, at.z):

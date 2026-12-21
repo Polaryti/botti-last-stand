@@ -223,6 +223,8 @@ var boss_card_time := 0.0
 
 
 func boss_entrance(kind: String) -> void:
+	if world and world.campana_war and not kind in CampanaWar.NATIVE:
+		return # (another island's: not told on Campanara, see enemy_banner)
 	show_boss_card(kind)
 	if Net.is_host():
 		Net.boss_entrance(kind)
@@ -237,6 +239,15 @@ func show_boss_card(kind: String) -> void:
 		Sfx.play_entrance(BOSS_CARDS[kind]["bells"])
 	else:
 		Sfx.play(str(BOSS_CARDS[kind]["bells"]), 0.0, 1.0, 1.0)
+
+
+## What an enemy says or does, told on screen, except on Campanara, where the tribes are other islands'
+## followers (Mario, 21 Dec: "the minibosses and enemies' messages from other maps shouldn't be
+## displayed"). Campanara's own fighters (CampanaWar.NATIVE) are still told.
+func enemy_banner(text: String, seconds: float, peer := 0, type_id := "") -> void:
+	if world and world.campana_war and not type_id in CampanaWar.NATIVE:
+		return
+	show_banner(text, seconds, peer)
 
 
 func show_banner(text: String, seconds: float, peer := 0) -> void:
@@ -1047,12 +1058,12 @@ const SILENCERS_MOST := 2
 var _next_silencer := SILENCER_FROM
 ## The Kite-Raiders take to the sky from KITES_FROM (5:00), one every KITE_EVERY, KITES_MOST at once,
 ## launched high (KITE_HIGH) over the city, or near Vespers if someone rides it. The Godsbreaker Ram is
-## hauled onto the Lower Ring's east at RAM_AT (6:15) and climbs the Processional Way for the Carillon.
+## hauled onto the Lower Ring's east at RAM_AT (7:30) and climbs the Processional Way for the Carillon.
 const KITES_FROM := 300.0
 const KITE_EVERY := 22.0
 const KITES_MOST := 3
 const KITE_HIGH := 26.0
-const RAM_AT := 375.0
+const RAM_AT := 450.0
 const RAM_FROM := Vector3(78, 0, -14.6)
 var _next_kite := KITES_FROM
 var _ram_sent := false
@@ -1063,7 +1074,7 @@ func _tick_campanara() -> void:
 	if elapsed >= _next_kite:
 		_next_kite = elapsed + KITE_EVERY
 		if world.count_type("kite_raider") < KITES_MOST:
-			var rider := CampanaMind._rider(world)
+			var rider: Target = CampanaMind._rider(world)[0]
 			var at := Vector3.INF
 			if rider:
 				at = rider.global_position + Vector3(randf_range(30.0, 45.0), 10.0, randf_range(-20.0, 20.0))

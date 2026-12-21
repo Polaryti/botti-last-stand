@@ -368,8 +368,18 @@ static func hull_mesh(ship: int) -> Mesh:
 		l.box(Vector3(-w * 0.5 - 0.03, -0.55, z), Vector3(0.08, 0.12, length / sections + 0.02), BRASS)
 		l.box(Vector3(w * 0.5 + 0.02, -1.4, z), Vector3(0.06, 0.08, length / sections + 0.02), OAK_DARK)
 		l.box(Vector3(-w * 0.5 - 0.02, -1.4, z), Vector3(0.06, 0.08, length / sections + 0.02), OAK_DARK)
-	# The deck, its planks, and the rails with brass posts.
-	l.box(Vector3(0, -0.06, 0), Vector3(half * 1.9, 0.12, length * 0.9), DECK)
+	# The deck, its planks, and the rails with brass posts. The deck stands a little proud of the hull's
+	# top, following its taper section by section (it once lay flush with it, one long slab: the two
+	# fought over every pixel, in stripes; Mario, 21 Dec: "airship ground texture").
+	for i in sections:
+		var t := (i + 0.5) / sections
+		if absf(t * 2.0 - 1.0) > 0.92:
+			continue
+		var z := lerpf(-length * 0.5, length * 0.5, t)
+		var w := half * 2.0 * (1.0 - pow(absf(t * 2.0 - 1.0), 2.2) * 0.7)
+		l.box(Vector3(0, 0.0, z), Vector3(w * 0.96, 0.1, length / sections + 0.02), DECK if i % 2 == 0 else DECK.darkened(0.04))
+		for k in range(-2, 3):
+			l.box(Vector3(k * w * 0.19, 0.055, z), Vector3(0.035, 0.02, length / sections + 0.02), DECK.darkened(0.3))
 	var posts := int(length / 2.5)
 	for i in posts + 1:
 		var z := lerpf(-length * 0.43, length * 0.43, float(i) / posts)

@@ -316,7 +316,15 @@ def shroud():
     return path(("#4c4a78", "#14132a"), "M50 4 C20 4 12 34 12 60 C12 78 8 88 4 96 L96 96 C92 88 88 78 88 60 C88 34 80 4 50 4Z") + path(INK, "M28 62 C28 34 72 34 72 62 C72 76 60 84 50 84 C40 84 28 76 28 62Z", 0) + ell("#ffe68a", 40, 60, 5, 3, 12, 0) + ell("#ffe68a", 60, 60, 5, 3, -12, 0)
 def let_go():
     return at(38, 40, 0.62, turn(30, sword())) + poly(RED, (66, 88), (46, 62), (58, 62), (58, 40), (74, 40), (74, 62), (86, 62)) + rect(ROCK, 8, 88, 84, 8, 2)
-for g in (let_go, longbow, bell_hammer, javelins, blowgun, rain, satchel, flurry, rage, shroud):
+def parachute():
+    """Over the side of an airship (Campanara's leap button): an Armada-blue canopy in panels, its lines
+    down to a small figure hanging under it."""
+    dome = (path(("#9fc6ff", "#2a5fc2"), "M8 46 C8 18 28 6 50 6 C72 6 92 18 92 46 C84 40 76 40 68 46 C62 40 56 40 50 46 C44 40 38 40 32 46 C24 40 16 40 8 46Z", 3.6)
+        + path(("#fff8e4", "#c7b58b"), "M32 46 C34 22 40 9 50 6 C60 9 66 22 68 46 C62 40 56 40 50 46 C44 40 38 40 32 46Z", 0))
+    cords = "".join(line("#e8d6a8", 2.2, (x, 45), (50, 76), ink=False) for x in (10, 32, 50, 68, 90))
+    man = circ(("#f2c96a", "#8f5f1e"), 50, 78, 5.5, 2.6) + rect(("#59627a", "#232836"), 44, 83, 12, 12, 3, 2.6)
+    return dome + cords + man
+for g in (let_go, longbow, bell_hammer, javelins, blowgun, rain, satchel, flurry, rage, shroud, parachute):
     PLAIN.append(g)
 
 # Class crests: every class has its own outline, colour and picture.

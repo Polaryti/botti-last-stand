@@ -1880,7 +1880,7 @@ func _die() -> void:
 	# A boss leaves nothing behind but its last words.
 	var last_words: String = ZombieDefs.ALL[type_id].get("last_words", "")
 	if last_words != "":
-		world.director.show_banner("%s: \u201c%s\u201d" % [ZombieDefs.ALL[type_id]["name"], last_words], 6.0)
+		world.director.enemy_banner("%s: \u201c%s\u201d" % [ZombieDefs.ALL[type_id]["name"], last_words], 6.0, 0, type_id)
 	world.on_zombie_killed(self)
 
 

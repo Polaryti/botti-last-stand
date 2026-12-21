@@ -102,7 +102,7 @@ func tick(z: Zombie, target: Target, _to: Vector3, _dist: float, delta: float) -
 		left = BROOD_TIME
 		_show(z, "m_roar", true)
 		z.world.sfx_at("alq_roar", z.position, 8.0)
-		z.world.director.show_banner("Al'quimelea changes, and things are born of it!" if stage == 1 else "Al'quimelea tears itself open: the island changes with it!", 3.5)
+		z.world.director.enemy_banner("Al'quimelea changes, and things are born of it!" if stage == 1 else "Al'quimelea tears itself open: the island changes with it!", 3.5)
 		return true
 	var dist := Vector2(target.global_position.x - z.position.x, target.global_position.z - z.position.z).length()
 	# Floating where it wants to be, over everything.

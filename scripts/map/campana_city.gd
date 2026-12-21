@@ -886,7 +886,7 @@ static func lift_cage_mesh() -> Mesh:
 		for cz: float in [-1.0, 1.0]:
 			l.box(Vector3(cx * (half - 0.05), high * 0.5, cz * (half - 0.05)), Vector3(0.1, high, 0.1), CampanaBuilder.BRASS_DARK)
 		for k in 7:
-			l.box(Vector3(cx * (half - 0.05), 0.6, -half + 0.3 + k * (half * 2.0 - 0.6) / 6.0), Vector3(0.04, 1.2, 0.04), CampanaBuilder.BRASS)
+			l.box(Vector3(cx * (half - 0.05), high * 0.5, -half + 0.3 + k * (half * 2.0 - 0.6) / 6.0), Vector3(0.04, high, 0.04), CampanaBuilder.BRASS)
 		l.box(Vector3(cx * (half - 0.05), 1.2, 0), Vector3(0.08, 0.08, half * 2.0), CampanaBuilder.BRASS)
 		l.box(Vector3(cx * (half - 0.05), high, 0), Vector3(0.1, 0.1, half * 2.0), CampanaBuilder.BRASS_DARK)
 	for cz: float in [-1.0, 1.0]:

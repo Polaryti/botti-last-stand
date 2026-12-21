@@ -317,6 +317,7 @@ var deck_climb := 0.0
 var canopy := false
 var climbing := -1 # Campanara: the ladder you are on (its index in World.campana_climbs), or -1
 var climb_t := 0.0 # how far up it, 0 at its foot to 1 at its top
+var climb_sway := 0.0 # the view's little sway, rung to rung
 var _deck_yaw := INF
 var wood := 0
 var trophies := 0 # Selvaria: Thrall trophies carried to the Trophy Hall's gate (SelvaHall)
@@ -4769,6 +4770,10 @@ func _should_auto_jump(dir: Vector3) -> bool:
 	var ahead := space.intersect_ray(low)
 	if ahead.is_empty():
 		return false
+	# A bell-lift's cage, or riding one: nothing to hop at (Mario, 21 Dec: "when you go into a lift,
+	# you auto-jump"). Its floor is walked onto, and you jump yourself if it is above you.
+	if (ahead["collider"] as Object).has_meta("lift") or _on_lift():
+		return false
 	# Stairs and slopes are walked up, not jumped at.
 	if (ahead["normal"] as Vector3).y > 0.5:
 		return false
@@ -4779,6 +4784,14 @@ func _should_auto_jump(dir: Vector3) -> bool:
 		return false
 	var overhead := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 1.7, from + Vector3.UP * 2.9, 1 | Terrain.BARRIER)
 	return space.intersect_ray(overhead).is_empty()
+
+
+func _on_lift() -> bool:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i).get_collider()
+		if hit and hit.has_meta("lift"):
+			return true
+	return false
 
 
 ## Walking with the stick pushed halfway is quiet. Running is heard from further away.
@@ -5425,6 +5438,8 @@ func _animate_view(delta: float) -> void:
 	camera.rotation.z = sin(Time.get_ticks_msec() * 0.045) * _shake * 0.03
 	if hoisted_left > 0.0:
 		camera.rotation.z += sin(world.now * 1.7) * 0.06 # swinging on the cord
+	if climbing >= 0:
+		camera.rotation.z += climb_sway * 0.02 # hand over hand up a ladder
 	if d.is_empty():
 		return
 	# Carried on a deck, only walking it sways the view: the ship's own way is not a stride.

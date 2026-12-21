@@ -259,8 +259,10 @@ func cut(points: Array[Vector3], half_width: float, margin := 3.0) -> void:
 	_cuts.append({"p": points, "w": half_width, "margin": margin})
 
 
-func bridge(a: Vector2, b: Vector2, hump: float, half := 5.0) -> void:
-	var deck := {"a": a, "b": b, "hump": hump, "ya": 0.0, "yb": 0.0, "half": half}
+## `suspended`: a bridge hung over open land (Campanara's Bell Bridge), solid only in its own deck's
+## colliders: the land under it stays the land, to walk beneath it, not a bank raised to the deck.
+func bridge(a: Vector2, b: Vector2, hump: float, half := 5.0, suspended := false) -> void:
+	var deck := {"a": a, "b": b, "hump": hump, "ya": 0.0, "yb": 0.0, "half": half, "suspended": suspended}
 	_cache_deck(deck)
 	_bridges.append(deck)
 
@@ -583,6 +585,8 @@ func _rim_towards(from: Vector2, to: Vector2) -> Vector2:
 
 
 func _lay_deck(b: Dictionary) -> void:
+	if b.get("suspended", false):
+		return
 	var a: Vector2 = b["a"]
 	var e: Vector2 = b["b"]
 	var along := (e - a).normalized()
@@ -676,7 +680,7 @@ func on_deck(x: float, z: float) -> bool:
 		if not Rect2(b["bounds"]).has_point(point): continue
 		var q := _deck_place(b, x, z)
 		var length: float = b["length"]
-		if ledge_bridges():
+		if ledge_bridges() or b.get("suspended", false):
 			if q.x > 0.0 and q.x < length and q.y < float(b["half"]) + 0.2:
 				return true
 			continue
@@ -704,6 +708,20 @@ func over_water_on_deck(x: float, z: float) -> bool:
 		if q.x > 0.0 and q.x < float(b["length"]) and q.y < 3.0:
 			return true
 	return false
+
+
+## The deck of a suspended bridge over this spot (Campanara's Bell Bridge), or NAN: what walks on it
+## stands at this height (World.ground_at), what walks under it on the land.
+func suspended_deck_y(x: float, z: float) -> float:
+	var point := Vector2(x, z)
+	for b: Dictionary in _bridges:
+		if not b.get("suspended", false) or not Rect2(b["bounds"]).has_point(point):
+			continue
+		var q := _deck_place(b, x, z)
+		var length: float = b["length"]
+		if q.x > -0.5 and q.x < length + 0.5 and q.y < float(b["half"]) + 0.3:
+			return deck_y(b, clampf(q.x / length, 0.0, 1.0))
+	return NAN
 
 
 func is_walkable(x: float, z: float) -> bool:

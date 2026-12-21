@@ -55,7 +55,7 @@ const ALL := {
 		"lore": "Past Selvaria the merchant ship sails into gunfire. Campanara is the bell-founders' mountain, a walled city climbing over the old gods' carvings, whose bells rang those gods into silence. Every forgotten god's followers have landed to silence the last of them, and the founders' Brass Armada has come home to hold the island until dawn.",
 		"tips": ["Stand in a bell tower's red ring, with no enemy near, to ring it: you earn 10 doubloons, the Armada musters there and the gunships shell the tribes round it. Near a ringing bell you heal and deal 20% more damage; each silent bell makes the tribes 10% stronger.",
 			"Warbands and elite assaults march to cut the ropes of ringing bells: stand at the rope to stop them. Climb a tower's ladder to cut down a Bell-Silencer at its bell.",
-			"Steam lifts climb the city's walls. Board Vespers at the Boarding Stage, or grab its rope ladder as it passes low; jump off anywhere and a canopy opens. The Temple Beneath's hall heals you."]},
+			"Steam lifts climb the city's walls. An airship boards every 30 s at the beach (climb its rope ladder) and at the Boarding Stage; leap off anywhere and a canopy opens. The Temple Beneath's hall heals you."]},
 	"lantern_road": {"name": "The Lantern Road", "icon": "map_lantern_road", "color": Color("ffd36e"), "plays": "Last Light, alone or in Co-op",
 		"lore": "Beyond Port Vael an old causeway runs out across the drowned Sound to the Isle of Lamps, where the ferrymen once rowed the dead. Its lanterns went out when the Mists rose. Only the Lantern Barge still carries a light along it, and the Mist Tide never goes out.",
 		"tips": ["Keep inside the barge's light. Outside it, the tide starts to drown you after a few seconds.",

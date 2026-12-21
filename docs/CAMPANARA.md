@@ -318,6 +318,51 @@ towers and lifts off the roads, the merchant's course clear of rocks).
   the thickest knot in reach (any tribe at all), and on every bell rung; it hurts only the tribes, so it
   may fall by the players.
 
+## Mario's fifth look (21 Dec, night)
+
+- **The leap button overlapped the class's abilities, did not look like a parachute, and showed on the
+  merchant ship:** a separate `leap` button (`Hud._can_leap`), a parachute icon
+  (`assets/icons/parachute.png`, `tools/make_icons.py`), up and left of the minimap, clear of every
+  other button (tested); never aboard the merchant ship, whose jump does nothing (it sets you ashore).
+- **The hill up from the beach needed a jump; and the landing trapped players:** each road off the
+  plain now begins at the plain's height (`PLAIN_FLOOR`, a `PLAIN_LEAD` lead-in in
+  `tools/make_campanara_map.py`); ashore, players are set down at the cove's start spots facing the
+  Kings' Stair (they were dropped beside the hull inside the deep-water barriers and could not move).
+- **The airships' cadence:** three ferries, Vespers, Nones and Terce (`FERRIES`), share one loop of
+  `FERRY_LOOP` 90 s, `FERRY_GAP` 30 s apart. Each hangs over the cove's beach with its ladder down
+  (phase 0 to `FERRY_HOVER`), flies round the mountain, moors at the Boarding Stage (`FERRY_STAGE_AT`
+  55, for `FERRY_MOORED`) and comes back; so at each stop a ferry boards every 30 s. The first hangs
+  over the beach at `FERRY_START` 31 s, 16 s after the merchant grounds. The HUD marks both stops
+  (`next_boarding`, `nearest_stop`), the map shows every ferry; a ring on the beach under the ladder.
+- **Allies stood guard all the time, and were too many:** `ARMADA_NEAR` 4/5/6 (at most `ARMADA_MOST`
+  8), `MUSTER_ON_RING` 2, `GUARDS` 1. The rest roam: a raid at a ringing bell if near, else any tribe
+  within `ARMADA_HUNT` 60 m, else a patrol from tower to tower, the silent towers and the front among
+  them (`_patrol_point`). Reinforcements come down from the nearest airship under canopies
+  (`drop_from`, `DROP_FALL`, `Ally._tick_canopy`, drawn on every phone from height alone).
+- **The organ-like drone in the music:** the bells were sine partials ringing on under each other and
+  rang changes almost all through, with a synthesized choir. Now the bells are the real tubular bells
+  (the gong under the great bell), shorter; changes only where the bells are alone; no synthesized
+  choir. The airship's engine is noise, not sines. Measured: the stem's always-on tonal energy fell
+  from 3.5% to 0.5% (night).
+- **Twelve minutes:** `Game.night_length` 720; acts 1-4, 10 (`FALL_BACK_AT` 600) and 11;
+  `LAUDS_AT` 630; `ELITE_AT` 4:30, 7:00, 9:30, 11:00; the Ram at 7:30 (`Director.RAM_AT`).
+- **Other islands' bosses spoke on Campanara:** `Director.enemy_banner` and `boss_entrance` tell
+  nothing there unless the type is one of `CampanaWar.NATIVE` (the Kite-Raider, the Bell-Silencer, the
+  Ram); every other island's enemy banners and last words go through it.
+- **Climbing a tower felt mechanical:** hand over hand, a pull per `LADDER_RUNG` (slow at each grip, a
+  creak, a small sway of the view), onto the ladder with a short move, over the top with a step up and
+  in, and a step back off the bottom (`ladder_move`).
+- **Lifts:** the cage's sides are barred to the roof (`LIFT_BARS` 2.5 m) so nobody hops onto them; its
+  ends are open always (no gates): walk or jump in while it moves; no auto-jump at or on a cage
+  (`Player._on_lift`).
+- **Walking under the Bell Bridge lifted you onto it:** the bridge is `suspended` (`Terrain.bridge`):
+  it no longer raises the land under it; `Terrain.suspended_deck_y` and `World.ground_at` give its deck
+  only to those on it.
+- **The airship deck's stripes:** the deck lay flush with the hull's top, one slab over sections, and
+  the two fought for every pixel. Now planks per section, a little proud of the hull.
+- **The menu:** the title screen is Campanara (`MENU_TOUR_CAMPANARA`, four airships on rounds) with
+  its own theme, `menu_campanara`. The atlas has no uncharted island.
+
 ## Build state (20 Dec 2026)
 
 **Built and tested** (features `_campanara`, `_campanara_mountain`, `_campanara_lift`; network `campanara`):

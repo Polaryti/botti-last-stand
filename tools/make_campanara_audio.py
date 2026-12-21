@@ -173,9 +173,12 @@ def airship_drone():
     tt = t_(m)
     beat = (0.5 + 0.5 * np.sin(2 * np.pi * 9.5 * tt)) ** 3
     prop = lowp(noise(m), 260, 3) * beat * 2.0
-    hum = (np.sin(2 * np.pi * 55 * tt) + 0.5 * np.sin(2 * np.pi * 110.5 * tt) + 0.25 * np.sin(2 * np.pi * 165 * tt)) * 0.4
+    # The engine: a steam engine's chuff and a rumble of noise, not held notes (its old hum of pure
+    # sines sounded like an organ under the music).
+    chuff = (0.5 + 0.5 * np.sin(2 * np.pi * 3.1 * tt)) ** 6
+    rumble = lowp(noise(m), 120, 3) * 1.4 + band(noise(m), 300, 900, 2) * chuff * 0.5
     swell = np.sin(np.linspace(0, np.pi, m)) ** 1.5
-    return (prop + hum) * swell
+    return (prop + rumble) * swell
 
 
 @sound

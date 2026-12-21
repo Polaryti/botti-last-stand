@@ -54,7 +54,7 @@ const MINI_SIDE := 168.0
 ## Buttons that act when the finger lifts, still on them (Mario, 14 Dec 2026): the menus, the minimap and
 ## the tap-to-toggle ones. A thumb that lands on one and slides away looks around instead, and nothing
 ## opens. Fighting buttons (attack, jump, the arts) still act the moment they are touched.
-const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse"]
+const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse", "leap"]
 const SLIDE_OFF := 1.35 # of a button's reach: a finger further than this has left it
 var _taps := {} # finger -> where it went down, for a button that acts on release
 var _drop_held := 0.0 # how long the drop button has been held, or -1 once it has dropped
@@ -106,6 +106,9 @@ func _layout() -> void:
 		"tree": {"pos": Vector2(right - 124, 52), "r": 46.0},
 		"sandbox": {"pos": Vector2(right - 228, 46), "r": 38.0},
 		"horse": {"pos": Vector2(right - 372, bottom - 130), "r": 58.0},
+		# Campanara: over the side of an airship, under a canopy. Up and apart from every fighting button,
+		# left of the minimap (the class's abilities keep their places while you ride).
+		"leap": {"pos": Vector2(right - 300, bottom - 392), "r": 58.0},
 		"burst": {"pos": Vector2(right - 372, bottom - 110), "r": 60.0},
 		"art": {"pos": Vector2(right - 352, bottom - 260), "r": 56.0},
 		# A path's own ability beside the class's (the Bandit's Steal, Nightfall or Dagger Fan).
@@ -116,6 +119,14 @@ func _layout() -> void:
 	var side := minf(MINI_SIDE, (bottom - 328.0) - MINI_TOP - 8.0)
 	minimap.position = Vector2(right + 4.0 - side, MINI_TOP)
 	minimap.size = Vector2(side, side)
+
+
+## Whether this phone's player can leap from the airship they ride: aboard one of the Armada's (not the
+## merchant ship, which brings you in and sets you ashore itself), off its ladder.
+func _can_leap() -> bool:
+	var war := player.world.campana_war if player.world else null
+	return war != null and player.aboard >= 0 and not player.dead and player.deck_climb <= 0.0 \
+		and (war.merchant == null or player.aboard != war.merchant.index)
 
 
 func _button_visible(id: String) -> bool:
@@ -133,7 +144,9 @@ func _button_visible(id: String) -> bool:
 		"drop":
 			return player.can_drop_weapon()
 		"horse":
-			return player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board() or player.aboard >= 0
+			return player.aboard < 0 and (player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board())
+		"leap":
+			return _can_leap()
 		"burst":
 			return player.has_burst()
 		"art":
@@ -302,10 +315,11 @@ func _tap(id: String) -> void:
 		"switch": player.switch_weapon()
 		"zoom": player.toggle_zoom()
 		"take": player.take_nearby_weapon()
+		"leap":
+			if _can_leap():
+				player.world.campana_war.leave(player, true) # over the side, the canopy opening (Campanara)
 		"horse":
-			if player.aboard >= 0 and player.world.campana_war:
-				player.world.campana_war.leave(player, true) # over the side (Campanara)
-			elif player.ride_behind != 0:
+			if player.ride_behind != 0:
 				player.leave_horse()
 			elif player.is_riding():
 				player.dismount()
@@ -1241,43 +1255,49 @@ func _draw_bell_marks() -> void:
 			draw_string(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, Color.WHITE)
 
 
-## Campanara: where to board the airship Vespers (Mario: "it's still unclear whether you can board the
-## airships, or when and where"). An anchor over the Boarding Stage, always, with its distance and when
-## Vespers is there; at the screen's edge while it is moored or about to be. While its rope ladder hangs
-## down near you, a mark on the ladder instead.
+## Campanara: where to board the ferries (Mario: "it's still unclear whether you can board the
+## airships, or when and where"). An anchor over each stop, the cove's beach and the Boarding Stage,
+## always, with its distance and when a ferry is there; at the screen's edge for the nearer while one
+## waits or is about to. While a ferry hangs over the beach its mark is on the ladder's foot.
 func _draw_vespers_mark() -> void:
 	var war := player.world.campana_war
-	if war == null or war.vespers == null or player.dead or player.aboard >= 0 or not war.tribes_landed():
+	if war == null or war.ferries.is_empty() or player.dead or player.aboard >= 0 or player.world.director.elapsed < CampanaWar.ARRIVAL_ASHORE:
 		return
-	var stage := player.world.campana_stage.origin
-	if stage == Vector3.ZERO:
-		return
+	var t := war.ship_clock()
+	var near := war.nearest_stop(player.global_position)
+	for stop: String in ["cove", "stage"]:
+		var at: Vector3 = Vector3(CampanaWar.COVE_HOVER.x, player.world.ground_at(CampanaWar.COVE_HOVER), CampanaWar.COVE_HOVER.z) if stop == "cove" else player.world.campana_stage.origin
+		if at == Vector3.ZERO:
+			continue
+		var next := war.next_boarding(stop, t)
+		var waiting := float(next[0]) <= 0.0
+		var ferry: Airship = war.ferries[int(next[2])]
+		var mark := at + Vector3.UP * 3.2
+		var words := ("BOARD %s: %d s left" % [ferry.title.to_upper(), ceili(float(next[1]))]) if waiting else ("AIRSHIP BOARDS HERE in %d s" % ceili(float(next[0])))
+		if waiting and stop == "cove":
+			mark = ferry.deck_transform() * ferry.ladder_foot() + Vector3.UP * 0.6
+			words = "CLIMB THE LADDER OF %s: %d s left" % [ferry.title.to_upper(), ceili(float(next[1]))]
+		_anchor_mark(mark, words, waiting, stop == near["name"] and (waiting or float(next[0]) < 15.0))
+
+
+func _anchor_mark(mark: Vector3, words: String, lit: bool, edge: bool) -> void:
 	var cam := player.camera
 	var font := UiTheme.bold_font()
 	var to_hud := size / Vector2(get_viewport().get_visible_rect().size)
 	var col := Color(0.62, 0.82, 1.0)
-	var loop := fposmod(war.ship_clock(), CampanaWar.FERRY_LOOP)
-	var moored := loop < CampanaWar.FERRY_MOORED
-	var mark := stage + Vector3.UP * 3.2
-	var words := "BOARD VESPERS: %d s left" % ceili(CampanaWar.FERRY_MOORED - loop) if moored else "VESPERS BOARDS HERE in %d s" % ceili(CampanaWar.FERRY_LOOP - loop)
-	var foot := war.vespers.deck_transform() * war.vespers.ladder_foot()
-	if war.vespers.ladder_down and player.global_position.distance_to(foot) < 45.0:
-		mark = foot + Vector3.UP * 0.8
-		words = "GRAB VESPERS' LADDER"
-		moored = true
 	var d := player.global_position.distance_to(mark)
 	if cam.is_position_behind(mark) or not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(cam.unproject_position(mark) * to_hud):
-		if moored or CampanaWar.FERRY_LOOP - loop < 20.0:
+		if edge:
 			_edge_bell(mark, col, "anchor")
 		return
 	var at := cam.unproject_position(mark) * to_hud
-	var r := 14.0 + (sin(Time.get_ticks_msec() * 0.006) * 2.0 if moored else 0.0)
+	var r := 14.0 + (sin(Time.get_ticks_msec() * 0.006) * 2.0 if lit else 0.0)
 	draw_circle(at, r + 2.0, Color(0.03, 0.04, 0.06, 0.8))
-	draw_circle(at, r, Color(col, 0.95 if moored else 0.7))
+	draw_circle(at, r, Color(col, 0.95 if lit else 0.7))
 	draw_texture_rect(Icons.glyph("anchor"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
 	var line := "%s · %d m" % [words, roundi(d)]
-	draw_string_outline(font, at + Vector2(-160, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 320, 16, 5, Color(0, 0, 0, 0.88))
-	draw_string(font, at + Vector2(-160, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 320, 16, col if moored else Color.WHITE)
+	draw_string_outline(font, at + Vector2(-180, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 360, 16, 5, Color(0, 0, 0, 0.88))
+	draw_string(font, at + Vector2(-180, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 360, 16, col if lit else Color.WHITE)
 
 
 ## The way to a bell out of sight: an arrow at the screen's edge with the bell on it.
@@ -1491,6 +1511,7 @@ func _draw_controls() -> void:
 			"fire": tint = Color(1.0, 0.72, 0.62)
 			"take": tint = UiTheme.EMBER
 			"horse": tint = UiTheme.EMBER
+			"leap": tint = Color(0.62, 0.82, 1.0)
 			"burst":
 				tint = UiTheme.MIST if can_press and not player._is_moved_by_mist() and player.burst_cd_left <= 0.0 and player.mana >= player.burst_cost() else Color(0.6, 0.6, 0.6)
 			"path_art":
@@ -1609,9 +1630,8 @@ func _button_glyph(id: String) -> String:
 		"pause": return "pause"
 		"tree": return "tree"
 		"sandbox": return "gear"
+		"leap": return "parachute"
 		"horse":
-			if player.aboard >= 0:
-				return "let_go"
 			var chariot := player.ride_kind() == "chariot"
 			if player.is_riding() or player.ride_behind != 0:
 				return "chariot_off" if chariot else "horseshoe"

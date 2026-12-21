@@ -83,7 +83,7 @@ const MUSIC_SETS := {
 	"selvaria": ["selva_night", "selva_hunted", "selva_dawn"],
 	"campanara": ["campana_night", "campana_hunted", "campana_dawn"],
 	"lantern": ["lantern_night", "lantern_hunted", "lantern_dawn"],
-	"menu": ["menu_fontanova", "", ""],
+	"menu": ["menu_campanara", "", ""],
 }
 const MUSIC_BUS := "Music"
 const SOUND_BUS := "Sounds"

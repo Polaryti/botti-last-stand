@@ -380,7 +380,7 @@ func _charging(z: Zombie, delta: float) -> bool:
 			z.mesenlla_warning = false
 			z.world.sfx_at("venadora_tree", z.position, 6.0)
 			z.world.fx_gore(z.position + to.normalized() * 1.2 + Vector3.UP * 3.0, VenaModels.LEAF)
-			z.world.director.show_banner("Venadora hit a tree: stunned!", 2.5)
+			z.world.director.enemy_banner("Venadora hit a tree: stunned!", 2.5)
 		else:
 			phase = "recover"
 			left = 0.6
@@ -403,7 +403,7 @@ func braced(z: Zombie) -> bool:
 	z.mesenlla_warning = false
 	_show(z, "m_stag")
 	z.world.sfx_at("venadora_hurt", z.position, 6.0)
-	z.world.director.show_banner("Venadora hit a spear: stunned!", 2.5)
+	z.world.director.enemy_banner("Venadora hit a spear: stunned!", 2.5)
 	return true
 
 
@@ -440,7 +440,7 @@ func _call(z: Zombie) -> void:
 	_hp_at_tell = z.hp
 	_show(z, "m_howl", true)
 	z.world.sfx_at("venadora_call_rise", z.position, 8.0)
-	z.world.director.show_banner("Venadora raises her horn\nHit her hard to stop it", CALL_TELL)
+	z.world.director.enemy_banner("Venadora raises her horn\nHit her hard to stop it", CALL_TELL)
 
 
 func on_hurt(z: Zombie) -> void:
@@ -468,9 +468,9 @@ func interrupt(z: Zombie) -> void:
 func _broken_by(z: Zombie, by: int) -> void:
 	if not Net.active():
 		by = Net.my_id()
-	z.world.director.show_banner("Her horn call is stopped!", 2.5)
+	z.world.director.enemy_banner("Her horn call is stopped!", 2.5)
 	if by > 0:
-		z.world.director.show_banner("You stopped her horn call", 2.8, by) # (after the shared one, so it stays)
+		z.world.director.enemy_banner("You stopped her horn call", 2.8, by) # (after the shared one, so it stays)
 	z.world.sfx_at("venadora_hurt", z.position, 4.0)
 	phase = "recover"
 	left = 0.9
@@ -480,7 +480,7 @@ func _broken_by(z: Zombie, by: int) -> void:
 
 func _blow(z: Zombie) -> void:
 	z.world.sfx_at("venadora_call", z.position, 10.0)
-	z.world.director.show_banner("Venadora's horn sounds\nEveryone is revealed", 4.0)
+	z.world.director.enemy_banner("Venadora's horn sounds\nEveryone is revealed", 4.0)
 	if Net.active():
 		Net.selva_called(CALL_REVEAL)
 	for p: Player in z.world.local_players(): # this phone's player and its bots (LL-042)
@@ -534,7 +534,7 @@ func _pounce(z: Zombie, who: Target, flushed: bool) -> void:
 	left = POUNCE_TELL + 0.6
 	_show(z, "m_lunge", true)
 	if flushed:
-		z.world.director.show_banner("Light drives Venadora out!", 2.5)
+		z.world.director.enemy_banner("Light drives Venadora out!", 2.5)
 	z.world.sfx_at("venadora_pounce", z.position, 6.0)
 	MistSeal.cast(z, _ground(z, who.global_position), POUNCE_RADIUS, POUNCE_TELL, z._damage * POUNCE_POWER, 0.0, MistSeal.Style.POUNCE)
 
@@ -551,7 +551,7 @@ func _flee(z: Zombie) -> void:
 	_show(z, "m_beast")
 	z.mesenlla_warning = false
 	z.world.sfx_at("venadora_flee", z.position, 8.0)
-	z.world.director.show_banner("Venadora flees to the Heart Oak\nCatch her before she heals", 5.0)
+	z.world.director.enemy_banner("Venadora flees to the Heart Oak\nCatch her before she heals", 5.0)
 
 
 func _fleeing(z: Zombie, delta: float) -> bool:
@@ -569,7 +569,7 @@ func _fleeing(z: Zombie, delta: float) -> bool:
 			z.hp = minf(z.max_hp, z.hp + z.max_hp * HEAL)
 			z.world.sfx_at("venadora_heal", z.position, 8.0)
 			z.world.fx_ring(z.position + Vector3.UP * 0.2, 10.0, VenaModels.HEAL_GLOW)
-			z.world.director.show_banner("Venadora heals at the Heart Oak", 4.0)
+			z.world.director.enemy_banner("Venadora heals at the Heart Oak", 4.0)
 		else:
 			_done(z)
 		return true
@@ -600,7 +600,7 @@ func _caught(z: Zombie) -> void:
 	_show(z, "m_stag")
 	z.velocity = Vector3.ZERO
 	z.world.sfx_at("venadora_hurt", z.position, 6.0)
-	z.world.director.show_banner("Caught! Venadora fights on", 4.0)
+	z.world.director.enemy_banner("Caught! Venadora fights on", 4.0)
 
 
 func on_death(z: Zombie) -> void:

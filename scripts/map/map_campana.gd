@@ -166,7 +166,7 @@ func land(t: Terrain, at: Transform3D) -> void:
 		"bell_bridge":
 			var a := at * Vector3(0, 0, -size * 0.5)
 			var e := at * Vector3(0, 0, size * 0.5)
-			t.bridge(Vector2(a.x, a.z), Vector2(e.x, e.z), -minf(size * 0.03, 1.2), CampanaCity.BRIDGE_HALF)
+			t.bridge(Vector2(a.x, a.z), Vector2(e.x, e.z), -minf(size * 0.03, 1.2), CampanaCity.BRIDGE_HALF, true) # (hung: you can walk under it)
 
 
 func shapes_land() -> bool:

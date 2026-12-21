@@ -46,7 +46,8 @@ var _strike := 0.0
 var _route := PackedVector3Array()
 var _route_i := 0
 var _route_left := 0.0
-var deck_local := Vector3.ZERO # a Kite-Raider on Vespers' deck: where, in the deck's frame
+var deck_local := Vector3.ZERO # a Kite-Raider on a ferry's deck: where, in the deck's frame
+var deck_ship := -1 # ...and which ship (CampanaWar.ships)
 var _fall_from := 0.0
 var _fall_v := 0.0
 var _crush := 0.0
@@ -92,17 +93,26 @@ func tick(z: Zombie, target: Target, _to: Vector3, dist: float, delta: float) ->
 
 # --- The Kite-Raider -----------------------------------------------------------------------------
 
-## Whether someone rides Vespers, and who (or null).
-static func _rider(w: World) -> Target:
+## Someone riding a ferry, and which ferry: [rider or null, the ferry or null].
+static func _rider(w: World) -> Array:
 	var war := w.campana_war
-	if war == null or war.vespers == null:
+	if war == null:
+		return [null, null]
+	for ferry: Airship in war.ferries:
+		for p: Target in w.players:
+			if p is Player and (p as Player).aboard == ferry.index and not (p as Player).dead:
+				return [p, ferry]
+			if p is Avatar and (p as Avatar).deck_ship == ferry.index and not (p as Avatar).dead:
+				return [p, ferry]
+	return [null, null]
+
+
+## The ferry a Kite-Raider stands on (deck_ship), or null.
+func _deck_ferry(w: World) -> Airship:
+	var war := w.campana_war
+	if war == null or deck_ship < 0 or deck_ship >= war.ships.size():
 		return null
-	for p: Target in w.players:
-		if p is Player and (p as Player).aboard == war.vespers.index and not (p as Player).dead:
-			return p
-		if p is Avatar and (p as Avatar).deck_ship == war.vespers.index and not (p as Avatar).dead:
-			return p
-	return null
+	return war.ships[deck_ship]
 
 
 func _raider(z: Zombie, target: Target, dist: float, delta: float) -> bool:
@@ -110,7 +120,8 @@ func _raider(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 	var war := w.campana_war
 	match phase:
 		"glide":
-			var rider := _rider(w)
+			var riding := _rider(w)
+			var rider: Target = riding[0]
 			var aim: Vector3
 			var onto_deck := rider != null and rider.global_position.distance_to(z.position) < 90.0
 			if onto_deck:
@@ -133,7 +144,9 @@ func _raider(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 			var ground := w.ground_at(z.position)
 			if onto_deck and flat.length() < LAND_REACH and absf(z.position.y - aim.y) < 1.6:
 				phase = "deck"
-				deck_local = war.vespers.deck_clamp(war.vespers.deck_transform().affine_inverse() * z.position)
+				var ferry: Airship = riding[1]
+				deck_ship = ferry.index
+				deck_local = ferry.deck_clamp(ferry.deck_transform().affine_inverse() * z.position)
 				w.sfx_at("raider_voice", z.position, 0.0)
 				return true
 			if z.position.y <= ground + 0.05:
@@ -144,12 +157,13 @@ func _raider(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 				return false
 			return true
 		"deck":
-			if war == null or war.vespers == null:
+			var ship := _deck_ferry(w)
+			if ship == null:
 				phase = "fall"
 				return true
-			var ship := war.vespers
 			var xf := ship.deck_transform()
-			var rider := _rider(w)
+			var riding := _rider(w)
+			var rider: Target = riding[0] if riding[1] == ship else null
 			if rider == null:
 				phase = "fall" # nobody left to fight up here: over the side
 				_fall_from = z.position.y
@@ -371,9 +385,9 @@ func on_hurt(z: Zombie) -> void:
 		phase = "fall"
 		_fall_from = z.position.y
 		_fall_v = 0.0
-		var war := z.world.campana_war
-		if war and war.vespers:
-			z.position = war.vespers.deck_transform() * Vector3(signf(deck_local.x if deck_local.x != 0.0 else 1.0) * (Airship.BEAM[Airship.KIND_FERRY] * 0.5 + 1.0), 0.3, deck_local.z)
+		var ferry := _deck_ferry(z.world)
+		if ferry:
+			z.position = ferry.deck_transform() * Vector3(signf(deck_local.x if deck_local.x != 0.0 else 1.0) * (Airship.BEAM[Airship.KIND_FERRY] * 0.5 + 1.0), 0.3, deck_local.z)
 		z.world.sfx_at("raider_hurt", z.position, 2.0)
 
 

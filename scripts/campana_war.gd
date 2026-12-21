@@ -38,7 +38,7 @@ const SEND_EVERY := 1.0
 ## heals and strikes harder. Every silent bell makes the tribes stronger.
 const RING_DOUBLOONS := 10
 const RING_XP := 60
-const MUSTER_ON_RING := 3
+const MUSTER_ON_RING := 2
 const BLESS_REACH := 24.0 # from a ringing tower's foot
 const BLESS_HEAL := 2.0 # health a second
 const BLESS_DAMAGE := 0.2 # more damage, of your own
@@ -51,7 +51,7 @@ const RETAKE_EVERY := 80.0
 const RETAKE_PARTY := 4
 const RETAKE_TIME := 12.0
 const RETAKE_FAR := 34.0 # how far from the tower a warband rises
-const ELITE_AT := [270.0, 390.0, 570.0]
+const ELITE_AT := [270.0, 420.0, 570.0, 660.0]
 const ELITE_WARN := 20.0
 const ELITE_PARTY := 4
 const ELITE_HP := 2.5
@@ -86,16 +86,19 @@ const ACTS := {1: "[objective]The Carillon strikes one[/objective]\nPort Vael's 
 	2: "[objective]The Carillon strikes two[/objective]\nSelvaria's Hunt lands in the north-east",
 	3: "[objective]The Carillon strikes three[/objective]\nThalys' feast-folk land in the north",
 	4: "[objective]The Carillon strikes four[/objective]\nFontanova's cult climbs from the south",
-	8: "[objective]The Carillon strikes eight[/objective]\nThe Armada falls back to the Crown",
-	9: "[objective]The Carillon strikes nine[/objective]\nRing every bell until dawn"}
-const FALL_BACK_AT := 480.0 # 8:00: the front is drawn back to the Crown, before the Carillon's door (east)
+	10: "[objective]The Carillon strikes ten[/objective]\nThe Armada falls back to the Crown",
+	11: "[objective]The Carillon strikes eleven[/objective]\nRing every bell until dawn"}
+const FALL_BACK_AT := 600.0 # 10:00: the front is drawn back to the Crown, before the Carillon's door (east)
 const FALL_BACK_TO := 44.0
 ## The Brass Armada's soldiers near the players: how many at once by difficulty, one more for each other
 ## player, and how often one musters while there are fewer.
-const ARMADA_NEAR := [8, 10, 12]
-const ARMADA_MOST := 14
+const ARMADA_NEAR := [4, 5, 6] # (Mario, 21 Dec: "less allies")
+const ARMADA_MOST := 8
 const ARMADA_EVERY := 3.5
-const GUARDS := 3 # of the Armada posted at each ringing tower; the rest march where the war is
+const GUARDS := 1 # of the Armada posted at each ringing tower; the rest roam (Mario: "allies must roam")
+const ARMADA_HUNT := 60.0 # how far a roaming soldier goes after the tribes it hears of
+const DROP_FALL := 4.5 # m/s: a soldier coming down under a canopy from an airship
+const DROP_GLIDE := 7.0 # m/s across, as it steers for its landing
 const ARMADA_ORDER := ["armada_musketeer", "armada_halberdier", "armada_musketeer", "steam_grenadier", "armada_halberdier", "armada_bellringer"]
 const ARMADA_BEHIND := 5.0 # how far behind the front (west) they hold their line
 ## The gunships: how often each fires, how long its target is marked first, its shells.
@@ -104,24 +107,36 @@ const BROADSIDE_REACH := 75.0 # how far from under it a gunship looks for a targ
 const BRASS := Color(0.95, 0.66, 0.25)
 ## The Arrival (Mario: by merchant ship): every phone's player starts on the merchant ship's deck, out
 ## at sea; it sails into Founders' Cove and runs aground at ARRIVAL_GROUND. Anyone still aboard at
-## ARRIVAL_ASHORE is set down in the shallows. No tribe rises before the ship grounds.
+## ARRIVAL_ASHORE is set down on the cove's beach (its start spots). No tribe rises before the ship grounds.
 const ARRIVAL_GROUND := 15.0
 const ARRIVAL_ASHORE := 19.0
 const MERCHANT_FROM := Vector3(-224, 2.0, 252)
 const MERCHANT_TURN := Vector3(-132, 2.0, 214)
 const MERCHANT_AGROUND := Vector3(-110, 1.6, 112)
-## Vespers, the ferry: its loop, kept by the clock (ferry_at): moored at the Boarding Stage in the
-## Mooring Fields, up over the Lower Ring and round the north of the Crown past the Carillon's belfry,
-## down low over the Harbour behind the tribes' lines with its ladder down, round the south over the
-## Terraces (its ladder down again), and back past the gods of the Great Face.
-const FERRY_LOOP := 120.0
-const FERRY_MOORED := 18.0 # Vespers waits at the Boarding Stage this long each loop
-const FERRY_KEYS := [[0.0, "stage"], [18.0, "stage"], [25.0, "stage+"], [34.0, Vector3(-70, 64, -10)], [43.0, Vector3(0, 96, -48)],
-	[51.0, Vector3(64, 76, -34)], [58.0, Vector3(122, 30, 8)], [63.0, "harbour"], [75.0, "harbour"], [83.0, Vector3(120, 40, 70)],
-	[89.0, "terraces"], [95.0, "terraces2"], [98.5, Vector3(48, 40, 96)], [102.0, Vector3(20, 50, 64)], [109.0, Vector3(-84, 46, 80)], [116.0, "stage++"], [120.0, "stage"]]
-const LADDER_TIMES := [Vector2(63.0, 75.0), Vector2(88.0, 96.0)]
-const HARBOUR_HOVER := Vector3(128, 0, 22) # (its height: the ground's there and LOW_HOVER)
-const TERRACE_PASS := [Vector3(84, 0, 100), Vector3(60, 0, 106)]
+const KINGS_STAIR_FOOT := Vector3(-88, 4, 46) # where the way up from the cove begins (CampanaRoads)
+## The ferries (Mario, 21 Dec: "an airship to jump in every 30 s, and one some 15 s after the ship
+## reaches the beach"): FERRIES, airships of the Armada that carry the players, each on the same loop
+## FERRY_LOOP long, one FERRY_GAP behind another, kept by the clock (ferry_at). Each loop: it hangs low
+## over Founders' Cove's beach with its rope ladder down (phase 0 to FERRY_HOVER: walk into the ladder to
+## climb aboard), climbs over the Temple Court, round the Crown east and north past the Carillon's
+## belfry and west to the Mooring Fields, moors at the Boarding Stage (FERRY_STAGE_AT, FERRY_MOORED: walk
+## on), and comes back by the Fountain of Bells and the west of the Lower Ring to the cove. So at each of
+## the two stops a ferry waits every FERRY_GAP. The first, Vespers, hangs over the cove from FERRY_START.
+## Anyone aboard can leap off anywhere: a canopy opens.
+const FERRIES := ["Vespers", "Nones", "Terce"]
+## Campanara's own fighters: what they say and do is told on screen (Director.enemy_banner); the
+## other islands' are not.
+const NATIVE := ["kite_raider", "bell_silencer", "godsbreaker_ram"]
+const FERRY_LOOP := 90.0
+const FERRY_GAP := 30.0
+const FERRY_START := 31.0
+const FERRY_HOVER := 10.0
+const FERRY_STAGE_AT := 55.0
+const FERRY_MOORED := 10.0
+const COVE_HOVER := Vector3(-86, 0, 76) # over the beach (its height: the ground's there and LOW_HOVER)
+const FERRY_KEYS := [[0.0, "cove"], [10.0, "cove"], [15.0, "cove+"], [23.0, Vector3(-10, 52, 46)], [30.0, Vector3(40, 82, 4)],
+	[36.0, Vector3(44, 100, -40)], [42.0, Vector3(-20, 96, -70)], [48.0, Vector3(-80, 70, -50)], [53.0, "stage+"], [55.0, "stage"],
+	[65.0, "stage"], [70.0, "stage++"], [77.0, Vector3(-60, 50, 10)], [84.0, Vector3(-60, 30, 70)], [88.0, "cove+"], [90.0, "cove"]]
 const LOW_HOVER := 7.6 # how high its deck is over the ground when it comes low: the ladder's foot just over a head
 const CLIMB_TIME := 2.5
 ## The Fall of Compline (6:00): it trails smoke from SMOKE_AT, and at FALL_AT comes down in flames on
@@ -136,9 +151,9 @@ const CRASH_REACH := 14.0
 const MATINS_ORBIT := Vector3(-80, 92, 14)
 const COMPLINE_ORBIT := Vector3(96, 82, -6)
 const CRASH_DAMAGE := 400.0
-## Lauds, the flagship, comes out of the west at LAUDS_AT (9:00) and holds over the Carillon; its
+## Lauds, the flagship, comes out of the west at LAUDS_AT (10:30) and holds over the Carillon; its
 ## broadsides clear the cathedral's square (LAUDS_EVERY).
-const LAUDS_AT := 540.0
+const LAUDS_AT := 630.0
 const LAUDS_IN := 22.0
 const LAUDS_EVERY := 9.0
 const CANOPY_HIGH := 4.0 # someone leaving a deck higher than this over the ground has a canopy open
@@ -171,7 +186,8 @@ var _mark_mesh: Mesh
 var _bursts: Array[Dictionary] = [] # shell bursts fading: {"node", "left"}
 var _burst_material: StandardMaterial3D
 var ringing_here := -1 # the tower this phone's player is ringing, or -1
-var vespers: Airship
+var vespers: Airship # the first ferry (FERRIES), also in `ferries`
+var ferries: Array[Airship] = []
 var merchant: Airship
 var _ferry_points: Array[Vector3] = []
 var _ferry_times := PackedFloat32Array()
@@ -197,6 +213,7 @@ var _next_retake := RETAKE_FROM
 var _elite_next := 0
 var _elite_tower := -1
 var _stage_zone: MeshInstance3D
+var _cove_zone: MeshInstance3D
 var blessed := false # this phone's player stands by a ringing bell
 var in_sanctuary := false
 
@@ -446,8 +463,8 @@ func _physics_process(delta: float) -> void:
 		_ship_clock = lerpf(_ship_clock, target, 0.03)
 	else:
 		_ship_clock = target
-	if vespers:
-		vespers.ladder_down = ladder_down_at(_ship_clock)
+	for f in ferries.size():
+		ferries[f].ladder_down = ladder_down_at(ferry_phase(f, _ship_clock))
 	for ship in ships:
 		ship.place_at(_ship_clock, delta)
 	_tick_lifts(_ship_clock)
@@ -679,7 +696,7 @@ func _barrage(i: int) -> void:
 	var best := -1
 	for s in ships.size():
 		var ship := ships[s]
-		if ship == vespers or ship == merchant or ship.fallen or not ship.visible:
+		if ship in ferries or ship == merchant or ship.fallen or not ship.visible:
 			continue
 		if best < 0 or ship.global_position.distance_to(foot) < ships[best].global_position.distance_to(foot):
 			best = s
@@ -929,6 +946,13 @@ func _build_zones() -> void:
 		world.add_child(ring)
 		_zones.append(ring)
 	var stage := world.campana_stage
+	_cove_zone = MeshInstance3D.new()
+	_cove_zone.mesh = _ring_mesh()
+	_cove_zone.material_override = _zone_material()
+	_cove_zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cove_zone.position = Vector3(COVE_HOVER.x, world.ground_at(COVE_HOVER) + 0.12, COVE_HOVER.z)
+	_cove_zone.scale = Vector3.ONE * 2.6
+	world.add_child(_cove_zone)
 	if stage.origin != Vector3.ZERO:
 		_stage_zone = MeshInstance3D.new()
 		_stage_zone.mesh = _ring_mesh()
@@ -956,10 +980,21 @@ func _tick_zones() -> void:
 		else:
 			m.albedo_color = Color(1.0, 0.3, 0.2, 0.35 + 0.45 * pulse)
 		_zones[i].scale = Vector3.ONE * RING_REACH * (1.0 + (0.06 * pulse if not ringing[i] else 0.0))
+	var t := ship_clock()
 	if _stage_zone:
-		var moored := fposmod(ship_clock(), FERRY_LOOP) < FERRY_MOORED
-		_stage_zone.visible = moored
+		_stage_zone.visible = float(next_boarding("stage", t)[0]) <= 0.0
 		(_stage_zone.material_override as StandardMaterial3D).albedo_color = Color(BRASS, 0.3 + 0.4 * pulse)
+	if _cove_zone:
+		# Under the ladder while a ferry hangs over the beach: where to walk.
+		var hanging := -1
+		for f in ferries.size():
+			if ferries[f].ladder_down:
+				hanging = f
+		_cove_zone.visible = hanging >= 0
+		if hanging >= 0:
+			var foot := ferries[hanging].deck_transform() * ferries[hanging].ladder_foot()
+			_cove_zone.position = Vector3(foot.x, world.ground_at(foot) + 0.12, foot.z)
+		(_cove_zone.material_override as StandardMaterial3D).albedo_color = Color(BRASS, 0.3 + 0.4 * pulse)
 
 
 ## How much harder the Armada strikes here: RALLY within RALLY_REACH of a ringing tower.
@@ -1132,16 +1167,39 @@ func _muster_at(i: int, kind: String) -> void:
 		a.set_meta("tower", i if _posted(i) < GUARDS else -1)
 		a.set_meta("spot", Vector3.INF)
 		a.set_meta("way", PackedVector3Array())
+		# Down from the nearest airship under a canopy (Mario: "allies also can jump from airships with
+		# parachute"), else from high over the tower.
+		a.global_position = drop_from(at)
+		a.set_meta("drop_to", at)
 		if world.player and world.player.global_position.distance_to(at) < 60.0:
 			world.sfx_at("armada_muster", at, 0.0)
+
+
+## Where a soldier coming to `at` leaps from: under the nearest airship flying within DROP_SHIP of it
+## (not the merchant ship), else DROP_HIGH over the spot.
+const DROP_SHIP := 140.0
+const DROP_HIGH := 45.0
+func drop_from(at: Vector3) -> Vector3:
+	var best := at + Vector3(randf_range(-6.0, 6.0), DROP_HIGH, randf_range(-6.0, 6.0))
+	var best_d := DROP_SHIP
+	for ship: Airship in ships:
+		if ship == merchant or ship.fallen or not ship.visible:
+			continue
+		var d := Vector2(ship.global_position.x - at.x, ship.global_position.z - at.z).length()
+		if d < best_d and ship.global_position.y > at.y + 12.0:
+			best_d = d
+			best = ship.global_position + Vector3(randf_range(-2.0, 2.0), -2.0, randf_range(-2.0, 2.0))
+	return best
 
 
 ## Where a soldier of the Armada goes (Ally, each think): not after the players, but where the war is.
 ##   A Bellringer makes for the nearest silent tower's rope.
 ##   Up to GUARDS posted at a ringing tower guard it: each at its own spot round the rope (found once, on
 ##   the tower's own ground), at the rope itself while a warband comes.
-##   The rest march: on the tribes nearest a ringing tower (a raid, a warband), else on the silent tower
-##   nearest the front with the Bellringers, else to the front, spread across the island.
+##   The rest roam (Mario, 21 Dec: "allies must roam and not spend all the time defending the
+##   position"): on the tribes at a ringing tower (a raid, a warband) if near, else on any of the tribes
+##   within ARMADA_HUNT, else on patrol from one tower to another, the front and the silent towers among
+##   them, a new one each time they reach one.
 func armada_home(a: Ally) -> Vector3:
 	var k := a.net_index
 	if a.kind == "armada_bellringer":
@@ -1166,15 +1224,37 @@ func armada_home(a: Ally) -> Vector3:
 		return spot
 	if post >= 0:
 		a.set_meta("tower", -1)
-	# Marching: the fight nearest a ringing bell first.
+	# Roaming: a raid at a ringing bell first, then any tribe it hears of, then on patrol.
 	var fight := _raid_near_bells(a.position)
-	if fight != Vector3.INF:
+	if fight != Vector3.INF and a.position.distance_to(fight) < ARMADA_HUNT * 1.5:
 		return fight
-	var goal := _nearest_silent_rope(Vector3(front_x, 0, 0))
-	if goal != Vector3.INF:
-		return goal + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (3.0 + float(k % 4))
-	var back := ARMADA_BEHIND + (6.0 if a.kind == "armada_musketeer" else 0.0)
-	return Vector3(front_x - back, 0, (float(k % 9) - 4.0) * 9.0)
+	var prey := world.nearest_zombie(a.position + Vector3.UP, ARMADA_HUNT, false)
+	if prey and not prey.flies:
+		return prey.position
+	var patrol: Vector3 = a.get_meta("patrol", Vector3.INF)
+	if patrol == Vector3.INF or Vector2(patrol.x - a.position.x, patrol.z - a.position.z).length() < 4.0:
+		patrol = _patrol_point(a)
+		a.set_meta("patrol", patrol)
+	return patrol
+
+
+## A new place on a soldier's patrol: a tower's foot (not the one it is at), the silent rope nearest the
+## front, or the front itself, spread so they do not walk in a file.
+func _patrol_point(a: Ally) -> Vector3:
+	var k := a.net_index
+	var choices: Array[Vector3] = []
+	for t: Dictionary in world.campana_towers:
+		var foot: Vector3 = t["at"]
+		if Vector2(foot.x - a.position.x, foot.z - a.position.z).length() > 12.0:
+			choices.append(foot + (t["facing"] as Vector3) * 6.0)
+	var silent := _nearest_silent_rope(Vector3(front_x, 0, 0))
+	if silent != Vector3.INF:
+		choices.append(silent)
+	choices.append(Vector3(front_x - ARMADA_BEHIND, 0, (float(k % 9) - 4.0) * 9.0))
+	var at := choices[randi() % choices.size()]
+	at += Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (2.0 + float(k % 4))
+	at.y = world.ground_at(at)
+	return at
 
 
 ## The tribes threatening a ringing bell (within RALLY_REACH of its foot) nearest `from`, or INF.
@@ -1215,9 +1295,10 @@ func _nearest_silent_rope(from: Vector3) -> Vector3:
 ## The steam lifts up the tiers' walls (World.campana_lifts, CampanaCity.bell_lift): each cage waits
 ## LIFT_WAIT at the foot, climbs at LIFT_SPEED, waits at the top and comes down, for ever, by the
 ## clock (the same on every phone, nothing sent). A bell is its counterweight, going down as it goes
-## up, and a handbell rings when it arrives. Its gates close while it moves.
+## up, and a handbell rings when it arrives. Its ends are open: in and out at any time.
 const LIFT_SPEED := 2.6
 const LIFT_WAIT := 5.0
+const LIFT_BARS := 2.5 # how high a cage's barred sides stand
 
 
 func _build_lifts() -> void:
@@ -1231,10 +1312,12 @@ func _build_lifts() -> void:
 		body.collision_layer = 1
 		body.collision_mask = 0
 		var half := CampanaCity.LIFT_HALF
+		# Its floor, and its barred sides up to the roof (LIFT_BARS: too high to be taken for a step, so
+		# nobody hops onto them). Its ends stay open, even while it moves (Mario, 21 Dec: "you can't jump
+		# into it while it moves"): you can walk or jump in and out at any time.
+		body.set_meta("lift", true)
 		var parts := [[Vector3(0, -0.15, 0), Vector3(half * 2.0, 0.3, half * 2.0)],
-			[Vector3(-half, 0.6, 0), Vector3(0.12, 1.2, half * 2.0)], [Vector3(half, 0.6, 0), Vector3(0.12, 1.2, half * 2.0)],
-			[Vector3(0, 0.6, -half), Vector3(half * 2.0, 1.2, 0.12)], [Vector3(0, 0.6, half), Vector3(half * 2.0, 1.2, 0.12)]]
-		var gates: Array[CollisionShape3D] = []
+			[Vector3(-half, LIFT_BARS * 0.5, 0), Vector3(0.12, LIFT_BARS, half * 2.0)], [Vector3(half, LIFT_BARS * 0.5, 0), Vector3(0.12, LIFT_BARS, half * 2.0)]]
 		for k in parts.size():
 			var shape := CollisionShape3D.new()
 			var box := BoxShape3D.new()
@@ -1242,8 +1325,6 @@ func _build_lifts() -> void:
 			shape.shape = box
 			shape.position = parts[k][0]
 			body.add_child(shape)
-			if k >= 3:
-				gates.append(shape)
 		var mi := MeshInstance3D.new()
 		mi.mesh = cage_mesh
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1253,7 +1334,7 @@ func _build_lifts() -> void:
 		weight.mesh = weight_mesh
 		weight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.add_child(weight)
-		var lift := {"body": body, "weight": weight, "gates": gates, "foot": d["foot"], "basis": d["basis"], "rise": float(d["rise"]),
+		var lift := {"body": body, "weight": weight, "foot": d["foot"], "basis": d["basis"], "rise": float(d["rise"]),
 			"phase": i * 7.0, "at_rest": true}
 		_lifts.append(lift)
 		_place_lift(lift, ship_clock())
@@ -1284,8 +1365,6 @@ func _place_lift(lift: Dictionary, t: float) -> void:
 	(lift["body"] as AnimatableBody3D).global_transform = Transform3D(basis, foot + Vector3(0, h.x, 0))
 	(lift["weight"] as Node3D).global_transform = Transform3D(basis, foot + basis * Vector3(-CampanaCity.LIFT_POST - 0.7, rise + 2.4 - h.x, 0))
 	var resting := h.y > 0.5
-	for g: CollisionShape3D in lift["gates"]:
-		g.disabled = resting
 	if resting and not bool(lift["at_rest"]):
 		world.sfx_at("handbell_ring", foot + Vector3(0, h.x + 2.0, 0), -6.0)
 	lift["at_rest"] = resting
@@ -1308,10 +1387,13 @@ func _build_ships() -> void:
 		ships.append(ship)
 		ship.place_at(_elapsed(), 0.0)
 	_plan_ferry()
-	vespers = Airship.new(Airship.KIND_FERRY, "Vespers", ships.size())
-	vespers.route = ferry_at
-	world.add_child(vespers)
-	ships.append(vespers)
+	for f in FERRIES.size():
+		var ferry := Airship.new(Airship.KIND_FERRY, FERRIES[f], ships.size())
+		ferry.route = ferry_at.bind(f)
+		world.add_child(ferry)
+		ships.append(ferry)
+		ferries.append(ferry)
+	vespers = ferries[0]
 	merchant = Airship.new(Airship.KIND_MERCHANT, "Merchant", ships.size())
 	merchant.route = merchant_at
 	world.add_child(merchant)
@@ -1321,7 +1403,7 @@ func _build_ships() -> void:
 	lauds.hidden_until = LAUDS_AT
 	world.add_child(lauds)
 	ships.append(lauds)
-	for ship in [vespers, merchant, lauds]:
+	for ship in ferries + [merchant, lauds]:
 		ship.place_at(_elapsed(), 0.0)
 	far = FarBattle.new(world, self)
 	world.add_child(far)
@@ -1371,26 +1453,32 @@ func _plan_ferry() -> void:
 	for key: Array in FERRY_KEYS:
 		var at: Variant = key[1]
 		var p := Vector3.ZERO
+		var cove := COVE_HOVER + Vector3(0, world.ground_at(COVE_HOVER) + LOW_HOVER, 0)
 		match str(at) if at is String else "":
 			"stage": p = berth
 			"stage+": p = berth + Vector3(10, 14, 0)
 			"stage++": p = berth + Vector3(-6, 12, 22)
-			"harbour": p = HARBOUR_HOVER + Vector3(0, world.ground_at(HARBOUR_HOVER) + LOW_HOVER, 0)
-			"terraces": p = TERRACE_PASS[0] + Vector3(0, world.ground_at(TERRACE_PASS[0]) + LOW_HOVER, 0)
-			"terraces2": p = TERRACE_PASS[1] + Vector3(0, world.ground_at(TERRACE_PASS[1]) + LOW_HOVER, 0)
+			"cove": p = cove
+			"cove+": p = cove + Vector3(12, 14, -6)
 			_: p = at
 		_ferry_points.append(p)
 		_ferry_times.append(float(key[0]))
 
 
-## Where Vespers is at this time: a smooth curve through its keys, facing the way it goes (or, while it
+## How far into its loop ferry `f` is at this time.
+static func ferry_phase(f: int, t: float) -> float:
+	return fposmod(t - FERRY_START - f * FERRY_GAP, FERRY_LOOP)
+
+
+## Where ferry `f` is at this time: a smooth curve through its keys, facing the way it goes (or, while it
 ## waits, the way it will go).
-func ferry_at(t: float) -> Transform3D:
-	var at := _ferry_pos(fposmod(t, FERRY_LOOP))
+func ferry_at(t: float, f := 0) -> Transform3D:
+	var phase := ferry_phase(f, t)
+	var at := _ferry_pos(phase)
 	var ahead := Vector3.ZERO
 	var look := 0.6
 	while look < 30.0:
-		ahead = _ferry_pos(fposmod(t + look, FERRY_LOOP)) - at
+		ahead = _ferry_pos(fposmod(phase + look, FERRY_LOOP)) - at
 		ahead.y = 0.0
 		if ahead.length() > 0.3:
 			break
@@ -1424,13 +1512,39 @@ func _ferry_pos(t: float) -> Vector3:
 	return 0.5 * ((2.0 * p1) + (-p0 + p2) * f + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f * f + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * f * f * f)
 
 
-## Whether Vespers' ladder is down at this time.
-static func ladder_down_at(t: float) -> bool:
-	var loop := fposmod(t, FERRY_LOOP)
-	for w: Vector2 in LADDER_TIMES:
-		if loop >= w.x and loop <= w.y:
-			return true
-	return false
+## Whether a ferry's ladder is down at this point of its loop: while it hangs over the cove.
+static func ladder_down_at(phase: float) -> bool:
+	return phase <= FERRY_HOVER
+
+
+## Whether a ferry is moored at the Boarding Stage at this point of its loop.
+static func moored_at(phase: float) -> bool:
+	return phase >= FERRY_STAGE_AT and phase <= FERRY_STAGE_AT + FERRY_MOORED
+
+
+## The ferries' stop nearest a point: {"name": "cove" or "stage", "at"}.
+func nearest_stop(from: Vector3) -> Dictionary:
+	var cove := Vector3(COVE_HOVER.x, world.ground_at(COVE_HOVER), COVE_HOVER.z)
+	var stage := world.campana_stage.origin
+	if stage == Vector3.ZERO or from.distance_to(cove) < from.distance_to(stage):
+		return {"name": "cove", "at": cove}
+	return {"name": "stage", "at": stage}
+
+
+## The next boarding at a stop ("cove" or "stage"), from this time: [seconds until it starts (0 while one
+## waits), seconds it has left if one waits now, the ferry].
+func next_boarding(stop: String, t: float) -> Array:
+	var start := 0.0 if stop == "cove" else FERRY_STAGE_AT
+	var span := FERRY_HOVER if stop == "cove" else FERRY_MOORED
+	var best := [INF, 0.0, -1]
+	for f in ferries.size():
+		var into := fposmod(ferry_phase(f, t) - start, FERRY_LOOP)
+		if into <= span:
+			return [0.0, span - into, f]
+		var until := FERRY_LOOP - into
+		if until < float(best[0]):
+			best = [until, 0.0, f]
+	return best
 
 
 ## The merchant ship from Selvaria: in from the open sea along the south-west coast on a curve
@@ -1505,17 +1619,22 @@ const SWIVEL_EVERY := 1.6
 const SWIVEL_SHOT := 1.2 # of a weapon blow
 var _swivel := 0.0
 var _swivel_side := 1.0
+var _swivel_ferry := 0
 
 
 func _tick_swivels(delta: float) -> void:
 	_swivel -= delta
-	if _swivel > 0.0 or vespers == null or not vespers.visible:
+	if _swivel > 0.0 or ferries.is_empty():
 		return
-	_swivel = SWIVEL_EVERY
+	_swivel = SWIVEL_EVERY / ferries.size()
+	_swivel_ferry = (_swivel_ferry + 1) % ferries.size()
+	var ferry := ferries[_swivel_ferry]
+	if not ferry.visible:
+		return
 	var half: float = Airship.BEAM[Airship.KIND_FERRY] * 0.5
 	var length: float = Airship.LENGTH[Airship.KIND_FERRY]
 	_swivel_side = -_swivel_side
-	var muzzle := vespers.to_global(Vector3(_swivel_side * half * 0.62, 1.2, length * 0.3 + 0.9))
+	var muzzle := ferry.to_global(Vector3(_swivel_side * half * 0.62, 1.2, length * 0.3 + 0.9))
 	var best: Zombie = null
 	var best_d := SWIVEL_REACH
 	for z: Zombie in world.zombies:
@@ -1867,8 +1986,24 @@ func _tick_arrival(elapsed: float) -> void:
 	if not _set_ashore and elapsed >= ARRIVAL_ASHORE:
 		_set_ashore = true
 		if me.aboard == merchant.index:
-			leave(me, true)
-			me.say("Over the side and into the shallows!")
+			# Over the side, and waded ashore: set down at the cove's own landing places in the shallows,
+			# clear of the hull and of the deep water round it (its barrier would hold you in the sea).
+			leave(me, false)
+			var spots := world.start_spots
+			if not spots.is_empty():
+				var k := 0
+				if Net.active():
+					var peers := Net.roster.keys()
+					peers.sort()
+					k = maxi(0, peers.find(multiplayer.get_unique_id()))
+				var at: Vector3 = spots[k % spots.size()]
+				me.global_position = Vector3(at.x, world.ground_at(at) + 0.2, at.z)
+				me.velocity = Vector3.ZERO
+				me.canopy = false
+				var inland := Vector3(KINGS_STAIR_FOOT.x - at.x, 0, KINGS_STAIR_FOOT.z - at.z)
+				me.yaw = atan2(-inland.x, -inland.z)
+				me.rotation.y = me.yaw
+			me.say("Ashore! Up the Kings' Stair to the city")
 	if elapsed < 1.0 and _placed_aboard and me.aboard == merchant.index and not _told_arrival:
 		_told_arrival = true
 		world.director.local_banner("[danger]Campanara, under fire![/danger]\nHold on until the ship runs aground", 5.0)
@@ -1878,9 +2013,9 @@ func _tick_arrival(elapsed: float) -> void:
 	if not _told_map and elapsed >= ARRIVAL_ASHORE + 4.0:
 		_told_map = true
 		world.director.local_banner("Stand in a bell's [danger]red ring[/danger] to ring it\nA ringing bell heals you and calls the Armada", 5.0)
-	if not _told_ferry and elapsed >= ARRIVAL_ASHORE + 16.0:
+	if not _told_ferry and elapsed >= FERRY_START:
 		_told_ferry = true
-		world.director.local_banner("You can board the airship [objective]Vespers[/objective]\nAt the Boarding Stage: follow the anchor", 5.0)
+		world.director.local_banner("[objective]An airship hangs over the beach: climb its rope ladder[/objective]\nOne boards here and at the Boarding Stage every %d s" % roundi(FERRY_GAP), 5.0)
 
 
 var _told_arrival := false
@@ -1970,7 +2105,7 @@ static func tick_aboard(p: Player, delta: float) -> void:
 		p.deck_walk = 0.0
 		if p.deck_climb <= 0.0:
 			p.deck = ship.deck_clamp(ship.ladder_top() - Vector3(1.2, 0.2, 0))
-			p.say("Aboard Vespers!")
+			p.say("Aboard %s! Leap off anywhere" % ship.title)
 		return
 	var dir := p.global_basis * Vector3(p.input_move.x, 0, p.input_move.y)
 	var local := xf.basis.inverse() * dir
@@ -1987,10 +2122,11 @@ static func tick_aboard(p: Player, delta: float) -> void:
 		p.velocity = ship.velocity
 	if p.input_jump:
 		p.input_jump = false
-		war.leave(p, true)
-		return
+		if ship != war.merchant: # (the merchant ship sets you ashore itself, in the shallows)
+			war.leave(p, true)
+			return
 	# Moored at the stage: walking off its side onto the stage steps ashore.
-	if ship == war.vespers and fposmod(war._elapsed(), FERRY_LOOP) < 20.0 and p.input_move.length() > 0.2:
+	if ship in war.ferries and moored_at(ferry_phase(war.ferries.find(ship), war.ship_clock())) and p.input_move.length() > 0.2:
 		var at_rail := absf(p.deck.x) >= ship.deck_clamp(Vector3(99, 0, p.deck.z)).x - 0.05
 		var wants_out := (local.x > 0.3 and p.deck.x > 0.0)
 		if at_rail and wants_out:
@@ -2002,25 +2138,27 @@ static func tick_aboard(p: Player, delta: float) -> void:
 ## This phone's player stepping aboard: onto Vespers' deck from the stage (or anywhere its deck is under
 ## their feet), or grabbing its ladder while it hangs down.
 func try_board(p: Player) -> void:
-	if p.dead or p.aboard >= 0 or vespers == null or not _running():
+	if p.dead or p.aboard >= 0 or ferries.is_empty() or not _running():
 		return
-	var xf := vespers.deck_transform()
-	var local := xf.affine_inverse() * p.global_position
-	if vespers.on_deck(local):
-		board(p, vespers, local)
-		p.say("Aboard Vespers!")
-		return
-	if vespers.ladder_down:
-		var foot := vespers.ladder_foot()
-		var top := vespers.ladder_top()
-		if absf(local.z - foot.z) < 1.3 and absf(local.x - foot.x) < 1.5 and local.y > foot.y - 2.0 and local.y < top.y - 1.0:
-			p.aboard = vespers.index
-			p.deck = vespers.deck_clamp(top)
-			p.deck_climb = CLIMB_TIME
-			p.canopy = false
-			p._deck_yaw = INF
-			p.sfx("ladder_grab", 0.0)
-			p.say("You grab the ladder!")
+	for ferry in ferries:
+		var xf := ferry.deck_transform()
+		var local := xf.affine_inverse() * p.global_position
+		if ferry.on_deck(local):
+			board(p, ferry, local)
+			p.say("Aboard %s! Leap off anywhere" % ferry.title)
+			return
+		if ferry.ladder_down:
+			var foot := ferry.ladder_foot()
+			var top := ferry.ladder_top()
+			if absf(local.z - foot.z) < 1.3 and absf(local.x - foot.x) < 1.5 and local.y > foot.y - 2.0 and local.y < top.y - 1.0:
+				p.aboard = ferry.index
+				p.deck = ferry.deck_clamp(top)
+				p.deck_climb = CLIMB_TIME
+				p.canopy = false
+				p._deck_yaw = INF
+				p.sfx("ladder_grab", 0.0)
+				p.say("You grab %s's ladder!" % ferry.title)
+				return
 
 
 ## A drop-canopy: a dome of Armada-blue silk in panels, its lines down to the harness.
@@ -2082,9 +2220,22 @@ func try_climb(p: Player) -> void:
 func _take_ladder(p: Player, i: int, t: float) -> void:
 	p.climbing = i
 	p.climb_t = t
-	p.velocity = Vector3.ZERO
 	p.canopy = false
 	p.sfx("ladder_grab", 0.0)
+	# Onto it smoothly, from where you stand (no snap), and from the top with a step back over the edge.
+	var c: Dictionary = world.campana_climbs[i]
+	var on: Vector3 = (c["foot"] as Vector3).lerp(c["top"], t) + (c["out"] as Vector3) * LADDER_OFF
+	p.set_meta("ladder_move", [p.global_position, on, 0.0, LADDER_MOUNT if t <= 0.0 else LADDER_DISMOUNT, "on"])
+	p.velocity = Vector3.ZERO
+
+
+## Climbing (Mario, 21 Dec: "the tower climbing must be more natural"): hand over hand, a pull for each
+## rung (LADDER_RUNG apart: quicker mid-pull, a beat at each grip, a creak and a little sway of the
+## view), onto the ladder and off it with a short move rather than a jump of place, over the top into
+## the belfry with a step up and in, and at the foot a step back off the bottom rung.
+const LADDER_RUNG := 0.4
+const LADDER_MOUNT := 0.25
+const LADDER_DISMOUNT := 0.45
 
 
 ## Each frame on a ladder (Player._physics_step): forward climbs, back climbs down, a jump lets go; at the
@@ -2093,11 +2244,37 @@ static func tick_climb(p: Player, delta: float) -> void:
 	var climbs := p.world.campana_climbs
 	if p.dead or p.climbing < 0 or p.climbing >= climbs.size():
 		p.climbing = -1
+		p.remove_meta("ladder_move")
 		return
 	var c: Dictionary = climbs[p.climbing]
 	var foot: Vector3 = c["foot"]
 	var top: Vector3 = c["top"]
 	var out: Vector3 = c["out"]
+	# A move on or off it, under way: nothing else until it is done.
+	var moving: Array = p.get_meta("ladder_move", [])
+	if not moving.is_empty():
+		var from: Vector3 = moving[0]
+		var to: Vector3 = moving[1]
+		var f := minf(1.0, float(moving[2]) + delta / float(moving[3]))
+		moving[2] = f
+		var e := smoothstep(0.0, 1.0, f)
+		var was := p.global_position
+		var lift := 0.0
+		match str(moving[4]):
+			"top": lift = sin(f * PI) * 0.45 # up over the edge and down into the belfry
+			"foot": lift = sin(f * PI) * 0.12
+		p.global_position = from.lerp(to, e) + Vector3.UP * lift
+		p.velocity = (p.global_position - was) / maxf(delta, 0.001)
+		p.deck_walk = LADDER_SPEED * 0.6
+		if f >= 1.0:
+			p.remove_meta("ladder_move")
+			if str(moving[4]) != "on":
+				p.climbing = -1
+				p.velocity = Vector3.ZERO
+				p.deck_walk = 0.0
+				p.set_meta("ladder_free_at", p.world.now + 0.6)
+				p.sfx("step", -10.0, 1.0, 0.1)
+		return
 	if p.input_jump:
 		p.input_jump = false
 		p.climbing = -1
@@ -2105,34 +2282,35 @@ static func tick_climb(p: Player, delta: float) -> void:
 		return
 	var length := maxf(1.0, top.y - foot.y)
 	var push := -p.input_move.y
+	var rung_was := p.climb_t * length / LADDER_RUNG
 	if absf(push) > 0.25:
-		p.climb_t = clampf(p.climb_t + signf(push) * LADDER_SPEED * delta / length, 0.0, 1.0)
+		# A pull is quickest mid-reach and slow at each grip.
+		var reach := fposmod(rung_was, 1.0)
+		var pace := 0.45 + 1.1 * sin(reach * PI) ** 2
+		p.climb_t = clampf(p.climb_t + signf(push) * LADDER_SPEED * pace * delta / length, 0.0, 1.0)
 		p.deck_walk = LADDER_SPEED
 	else:
 		p.deck_walk = 0.0
+	var rung_now := p.climb_t * length / LADDER_RUNG
+	if floori(rung_now) != floori(rung_was):
+		p.sfx("ladder_grab", -14.0, randf_range(0.9, 1.15), 0.0)
+	p.climb_sway = sin(rung_now * PI)
 	var was := p.global_position
 	p.global_position = foot.lerp(top, p.climb_t) + out * LADDER_OFF
 	p.velocity = (p.global_position - was) / maxf(delta, 0.001)
 	if p.climb_t >= 1.0 and push > 0.25:
-		p.climbing = -1
-		p.global_position = c["off"]
-		p.velocity = Vector3.ZERO
-		p.deck_walk = 0.0
-		# Facing into the belfry, away from the ladder, so walking on does not take it down again.
+		# Over the top, facing into the belfry, away from the ladder, so walking on does not take it down
+		# again.
 		var into: Vector3 = -(c["down"] as Vector3)
 		p.yaw = atan2(-into.x, -into.z)
 		p.rotation.y = p.yaw
-		p.set_meta("ladder_free_at", p.world.now + 0.6)
+		p.set_meta("ladder_move", [p.global_position, c["off"], 0.0, LADDER_DISMOUNT, "top"])
 		if int(c["tower"]) >= 0:
 			p.say("Up the tower! Cut down its Silencers")
 		else:
 			p.say("The Carillon's belfry")
 	elif p.climb_t <= 0.0 and push < -0.25:
-		p.climbing = -1
-		p.global_position = foot + out * (LADDER_OFF + 0.6)
-		p.velocity = Vector3.ZERO
-		p.deck_walk = 0.0
-		p.set_meta("ladder_free_at", p.world.now + 0.6)
+		p.set_meta("ladder_move", [p.global_position, foot + out * (LADDER_OFF + 0.6), 0.0, LADDER_MOUNT, "foot"])
 
 
 ## The place someone aboard is drawn at, from their deck position (Avatar, for the other phones).
@@ -2179,18 +2357,16 @@ func hud_chips(p: Player) -> Array:
 					near = k
 		if near >= 0:
 			out.append(["Silent: %s, %d m" % [short_name(near), roundi(best)], "bell", red])
-	# Vespers, near its Boarding Stage or with its ladder down near you.
-	if p.aboard < 0 and vespers:
-		var stage := world.campana_stage.origin
-		var loop := fposmod(ship_clock(), FERRY_LOOP)
-		var foot := vespers.deck_transform() * vespers.ladder_foot()
-		if vespers.ladder_down and p.global_position.distance_to(foot) < 30.0:
-			out.append(["Vespers' ladder is down: walk into it", "anchor", BRASS])
-		elif stage != Vector3.ZERO and p.global_position.distance_to(stage) < 60.0:
-			if loop < FERRY_MOORED:
-				out.append(["Vespers boards: %d s" % ceili(FERRY_MOORED - loop), "anchor", BRASS])
+	# The ferries: at the stop nearest you (the cove's beach or the Boarding Stage), when one boards.
+	if p.aboard < 0 and not ferries.is_empty():
+		var stop := nearest_stop(p.global_position)
+		if not stop.is_empty() and p.global_position.distance_to(stop["at"]) < 70.0:
+			var next := next_boarding(stop["name"], ship_clock())
+			var ferry: Airship = ferries[int(next[2])]
+			if float(next[0]) <= 0.0:
+				out.append(["%s boards: %d s left" % [ferry.title, ceili(float(next[1]))], "anchor", BRASS])
 			else:
-				out.append(["Vespers back in %d s" % ceili(FERRY_LOOP - loop), "anchor", Color(0.85, 0.8, 0.7)])
+				out.append(["Airship in %d s" % ceili(float(next[0])), "anchor", Color(0.85, 0.8, 0.7)])
 	return out
 
 
@@ -2216,6 +2392,22 @@ static func tick_armada(a: Ally, delta: float) -> void:
 		return
 	if a._foe and not a._foe.is_alive():
 		a._foe = null
+	# Coming down under a canopy: steering for its landing, falling slowly, then on its feet.
+	if a.has_meta("drop_to"):
+		var to: Vector3 = a.get_meta("drop_to")
+		var across := Vector3(to.x - a.position.x, 0, to.z - a.position.z)
+		var step := across.limit_length(DROP_GLIDE * delta)
+		a.position += step + Vector3.DOWN * DROP_FALL * delta
+		if across.length() > 0.5:
+			a.rotation.y = lerp_angle(a.rotation.y, atan2(across.x, across.z), minf(1.0, delta * 4.0))
+		a._play("Jump_Idle" if a._anim and a._anim.has_animation("Jump_Idle") else "Idle")
+		var ground := w.ground_at(a.position)
+		if a.position.y <= ground + 0.05:
+			a.position.y = ground
+			a.remove_meta("drop_to")
+			a._current = ""
+			w.sfx_at("armada_muster", a.position, -4.0)
+		return
 	var home := war.armada_home(a)
 	if a._think <= 0.0:
 		a._think = 0.3

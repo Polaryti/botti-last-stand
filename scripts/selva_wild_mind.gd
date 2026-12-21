@@ -1047,8 +1047,8 @@ func _hart_slain(z: Zombie) -> void:
 	if Net.active() and Net.roster.has(peer):
 		name_of = str(Net.roster[peer]["name"])
 	if w.director:
-		w.director.show_banner("%s killed the White Hart\nThe hunt marks them" % name_of, 4.0)
-		w.director.show_banner("You killed the White Hart\nTake its heart. The hunt marks you", 4.5, peer)
+		w.director.enemy_banner("%s killed the White Hart\nThe hunt marks them" % name_of, 4.0)
+		w.director.enemy_banner("You killed the White Hart\nTake its heart. The hunt marks you", 4.5, peer)
 	if w.selva_hunt:
 		w.selva_hunt.make_quarry(peer)
 	if by is Player:

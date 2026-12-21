@@ -324,7 +324,7 @@ static func facts() -> Dictionary:
 		# The places' tips: the Great Revenant Elemental at about 8:30 (Director._mist_boss_at, 505 to 515 s)
 		"place:mesenlla": _clock(510.0),
 		# Campanara (Places tips)
-		"place:campanara": [float(CampanaWar.RING_DOUBLOONS), pct(CampanaWar.BLESS_DAMAGE), pct(CampanaWar.SILENT_MIGHT)],
+		"place:campanara": [float(CampanaWar.RING_DOUBLOONS), pct(CampanaWar.BLESS_DAMAGE), pct(CampanaWar.SILENT_MIGHT), CampanaWar.FERRY_GAP],
 	}
 
 

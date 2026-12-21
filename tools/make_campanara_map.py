@@ -59,6 +59,8 @@ T1, T2, T3, CROWN = (TIERS[k] for k in ("LowerRing", "FoundersQuarter", "Ringers
 COURT_Y = 9.0
 CRAG = (30.0, 128.0, 12.0, 1.2, 26.0, 3.0)
 PLAIN_Y = 4.0 # about where the plain meets the Lower Ring's wall
+PLAIN_FLOOR = 1.7 # the plain's own height at the ramps' feet, out from the wall (measured in the game)
+PLAIN_LEAD = 12.0 # the lead-in from the plain up to a ramp's foot
 
 nodes = []
 curves = []
@@ -189,6 +191,13 @@ def spiral(lower, upper, a0, a1, out, steps=7, onto=10.0):
         pts.append((round(x, 1), round(y0 + (y1 - y0) * f, 2), round(z, 1)))
     x, z = rim_point(upper, a1, -onto)
     pts.append((round(x, 1), y1, round(z, 1)))
+    if lower is None:
+        # From the plain itself: the land there lies at PLAIN_FLOOR, not PLAIN_Y, so a lead-in runs down
+        # to it, straight on out from the ramp's foot, rather than leaving a bank to jump up (Mario, 21 Dec).
+        (ax, ay, az), (bx, by, bz) = pts[0], pts[1]
+        dx, dz = ax - bx, az - bz
+        d = math.hypot(dx, dz)
+        pts.insert(0, (round(ax + dx / d * PLAIN_LEAD, 1), PLAIN_FLOOR, round(az + dz / d * PLAIN_LEAD, 1)))
     return pts
 
 

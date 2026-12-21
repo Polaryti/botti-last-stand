@@ -3,14 +3,14 @@
 ## Development
 
 ### Campanara
-- New island for Survive the Night and Co-op: the Bell-Mountain, a walled city climbing four tiers to the Carillon. Ten minutes in the battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn.
+- New island for Survive the Night and Co-op: the Bell-Mountain, a walled city climbing four tiers to the Carillon. Twelve minutes in the battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn.
 - Start on the merchant ship from Selvaria, sailing into Founders' Cove under fire.
 - Five bell towers, each with a bell cast against one god. Stand at a silent tower's rope to ring it: a ringing tower staggers enemies, rallies the Armada and draws the gunships. Bell-Silencers climb the towers to muffle them.
 - The old gods stand carved and chained in the Great Face, over the Temple Court and the Temple Beneath.
 - Ramps, the Processional Way and steam bell-lifts climb the city. The Bell Bridge crosses to the Hermitage.
-- Each bell tower burns red while silent and gold while ringing. The silent ones are marked on screen with their distance, and the bells, lifts and Vespers are on the map.
+- Each bell tower burns red while silent and gold while ringing. The silent ones are marked on screen with their distance, and the bells, lifts and airships are on the map.
 - The Carillon's clock shows the night's time, and its jacquemarts strike every minute.
-- Airships: Matins and Compline fire broadsides at the tribes, and Lauds arrives at the end. Ride the ferry Vespers from the Boarding Stage, or grab its ladder as it passes low. Jump off and a canopy opens.
+- Airships: Matins and Compline fire on the tribes, and Lauds arrives at the end. Ride the ferries Vespers, Nones and Terce. Jump off and a canopy opens.
 - A tribe's warband lands every minute, followed by its champion. Compline falls at six minutes, and the Godsbreaker Ram climbs the Processional Way soon after.
 - New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram. Armada soldiers fight beside you.
 - New music: an epic battle score carried by the bells.
@@ -20,11 +20,19 @@
 - Near a ringing bell you heal and deal more damage. Each silent bell makes the tribes stronger.
 - Warbands and elite assaults march to cut ringing bells' ropes. Hold the rope to stop them.
 - Climb any bell tower's ladder to fight a Bell-Silencer at the top.
-- The Armada are steampunk, with steam rifles, piston halberds, steam hammers and wrenches. A few guard each bell; the rest march to the fighting.
+- The Armada are steampunk, with steam rifles, piston halberds, steam hammers and wrenches.
 - The gunships fire artillery barrages like the Gunner's Last Command, and Vespers' swivel guns fire.
-- Board the airship Vespers at the Boarding Stage, marked by an anchor on screen and on the map with when it boards.
-- Many more enemies, raiding the bells across the island, and a larger Armada fighting them.
+- The airships' stops are marked by an anchor on screen and on the map, with when the next one boards.
+- Many more enemies, raiding the bells across the island.
 - Shorter messages with coloured, bold words, kept clear of the minimap.
+- An airship to board every 30 s, at the beach by its rope ladder or at the Boarding Stage. The first arrives soon after you land.
+- A parachute button to leap from an airship, clear of the class buttons.
+- Fewer Armada soldiers, and they roam the island hunting the tribes. Reinforcements parachute in from the airships.
+- Other islands' bosses no longer announce themselves here.
+- Climbing a tower's ladder feels natural. Lifts stay open: walk or jump in at any time, without hopping.
+- No more jump up from the beach; you land ashore ready to go.
+- The bells in the music are real bells, without the organ-like drone.
+- The main menu shows Campanara, with its own theme.
 
 ## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)
 

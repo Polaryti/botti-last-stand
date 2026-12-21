@@ -442,27 +442,32 @@ func _draw_campanara() -> void:
 		_reserve(p, r * 0.85)
 		if not follow:
 			_place_label("Sanctuary", p, fs - 2, EffectText.COLORS["heal"], false, r + 2.0)
-	if world.campana_stage != Transform3D():
-		var at := world.campana_stage.origin
+	# The ferries' two stops (the cove's beach and the Boarding Stage), pulsing while a ferry waits.
+	var clock := war.ship_clock()
+	for stop: String in ["cove", "stage"]:
+		var at: Vector3 = CampanaWar.COVE_HOVER if stop == "cove" else world.campana_stage.origin
+		if at == Vector3.ZERO:
+			continue
 		var p := _to_map(at.x, at.z)
-		var moored := fposmod(war.ship_clock(), CampanaWar.FERRY_LOOP) < CampanaWar.FERRY_MOORED
-		if moored:
+		if float(war.next_boarding(stop, clock)[0]) <= 0.0:
 			draw_circle(p, r * (1.6 + 0.3 * sin(_t * 4.0)), Color(0.62, 0.82, 1.0, 0.25))
 		draw_circle(p, r + 1.5, Color(0.03, 0.04, 0.06))
 		draw_circle(p, r, Color(0.62, 0.82, 1.0))
 		draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
 		_reserve(p, r)
-		_place_label("Board Vespers" if follow else "Boarding Stage: board Vespers", p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
-	if war.vespers and war.vespers.visible:
-		var at := war.vespers.global_position
+		_place_label("Board" if follow else ("Airships board (beach)" if stop == "cove" else "Boarding Stage"), p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
+	for ferry: Airship in war.ferries:
+		if not ferry.visible:
+			continue
+		var at := ferry.global_position
 		var p := _to_map(at.x, at.z)
-		var fwd := Vector2(war.vespers.global_basis.z.x, war.vespers.global_basis.z.z).normalized()
+		var fwd := Vector2(ferry.global_basis.z.x, ferry.global_basis.z.z).normalized()
 		var side := fwd.orthogonal()
 		var hull := PackedVector2Array([p + fwd * r * 1.6, p + side * r * 0.6, p - fwd * r * 1.3 + side * r * 0.5, p - fwd * r * 1.3 - side * r * 0.5, p - side * r * 0.6])
 		draw_colored_polygon(hull, Color(0.7, 0.82, 1.0))
 		draw_polyline(hull + PackedVector2Array([hull[0]]), Color(0.05, 0.06, 0.1), 1.5, true)
 		if not follow:
-			_place_label("Vespers", p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
+			_place_label(ferry.title, p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
 	var me := world.player
 	var nearest := -1
 	var best := INF
@@ -748,11 +753,11 @@ func _draw_legend() -> void:
 				text = "Bell-lift"
 			"vespers":
 				draw_colored_polygon(PackedVector2Array([p + Vector2(9, 0), p + Vector2(0, -4), p + Vector2(-7, -3), p + Vector2(-7, 3), p + Vector2(0, 4)]), Color(0.7, 0.82, 1.0))
-				text = "Vespers, the ferry"
+				text = "Ferry airship"
 			"boarding":
 				draw_circle(p, 7.0, Color(0.62, 0.82, 1.0))
 				draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * 5.0, Vector2.ONE * 10.0), false, Color(0.04, 0.06, 0.1))
-				text = "Board the airship here"
+				text = "Board an airship"
 			"sanctuary":
 				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
 				text = "Sanctuary: heals"
