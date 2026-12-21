@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 93 # (93: Campanara, its bells, ships, sounds and new fighters)
+const PROTOCOL := 94 # (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -2475,6 +2475,18 @@ func _campana_peal(tower: int) -> void:
 
 
 ## A gunship's broadside: where its shells will land (marked first; the host hurts the tribes).
+func campana_elite(z: Zombie) -> void:
+	_campana_elite.rpc(z.net_id)
+
+
+@rpc("authority", "reliable")
+func _campana_elite(net_id: int) -> void:
+	if world and is_instance_valid(world) and world.campana_war:
+		var z: Zombie = world.zombie_by_id(net_id)
+		if z and z.active:
+			z.make_elite(CampanaWar.ELITE_HP, CampanaWar.ELITE_DAMAGE)
+
+
 func campana_broadside(ship: int, points: PackedVector3Array) -> void:
 	_campana_broadside.rpc(ship, points)
 

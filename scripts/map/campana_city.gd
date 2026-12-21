@@ -595,31 +595,109 @@ static func temple_face(b: MapBuilder, width: float, deep: float) -> void:
 	b.solid(Vector3(0, plug_mid_y, plug_z), Vector3(plug_w, top - hall_high, plug_len))
 	l.box(Vector3(0, top - 0.06, plug_z), Vector3(plug_w + 0.2, 0.14, plug_len + 0.2), ASHLAR_DARK)
 	b.collider(Vector3(0, top - 0.1, plug_z), Vector3(plug_w + 0.2, 0.2, plug_len + 0.2))
-	# --- The hall: walls, roof, two rows of columns, braziers, the altar and the god's head.
-	var hall_len := deep - 1.2
-	var hall_mid := -1.2 - hall_len * 0.5
+	# --- The hall: the Founders' Sanctuary, where the old gods were kept when the bell-founders came.
+	# Ashlar walls with lamp-lit niches, a coffered ceiling on two rows of columns, a floor laid in rings
+	# like a bell's mouth, and at the back the Wall of the Five: each god's sign in bronze round the
+	# old god's head on its dais, braziers burning either side. CampanaWar heals anyone resting in it.
+	b._plant_rooms.append({"inverse": b.xf.translated_local(Vector3(0, 0, (-deep + 6.0) * 0.5)).affine_inverse(), "half": Vector2(hw + 1.0, (deep + 6.0) * 0.5)})
+	var hall_len := deep - 1.1
+	var hall_mid := -1.1 - hall_len * 0.5
+	var back := -deep
+	var wall_col := ASHLAR_DARK.lerp(stone, 0.4)
+	var ceil_y := hall_high - 0.6
 	for sx: float in [-1.0, 1.0]:
-		l.box(Vector3(sx * (hall_half + 0.4), hall_high * 0.5, hall_mid), Vector3(0.8, hall_high, hall_len), ROCK.darkened(0.15))
-		b.solid(Vector3(sx * (hall_half + 0.4), hall_high * 0.5, hall_mid), Vector3(0.8, hall_high, hall_len))
+		var wx := sx * (hall_half + 0.4)
+		b.solid(Vector3(wx, hall_high * 0.5, hall_mid), Vector3(0.8, hall_high, hall_len))
+		# The wall in courses, a plinth along its foot and a cornice under the ceiling.
+		for k in 7:
+			var cy := 0.6 + k * 1.15
+			l.box(Vector3(wx, cy, hall_mid), Vector3(0.8, 1.12, hall_len), wall_col.darkened(0.04 * (k % 2)))
+		l.box(Vector3(wx - sx * 0.45, 0.3, hall_mid), Vector3(0.2, 0.6, hall_len), stone_dark)
+		l.box(Vector3(wx - sx * 0.5, ceil_y - 0.2, hall_mid), Vector3(0.3, 0.4, hall_len), stone.lightened(0.06))
+		# Two niches each side, a lamp burning in each, and a bronze bell in relief between them.
+		for k in 2:
+			var nz := -3.2 - k * 4.0
+			l.box(Vector3(wx - sx * 0.38, 3.0, nz), Vector3(0.1, 3.2, 1.6), CampanaBuilder.WINDOW_DARK)
+			for a in 5:
+				var ang := PI * (a + 0.5) / 5.0
+				l.box(Vector3(wx - sx * 0.42, 4.6 + sin(ang) * 0.5, nz + cos(ang) * 0.85), Vector3(0.12, 0.22, 0.4), stone.lightened(0.08), Vector3(rad_to_deg(ang) - 90.0, 0, 0))
+			l.box(Vector3(wx - sx * 0.5, 1.45, nz), Vector3(0.4, 0.12, 1.2), stone.lightened(0.05))
+			glow.box(Vector3(wx - sx * 0.55, 1.75, nz), Vector3(0.2, 0.4, 0.2), CampanaBuilder.LAMP)
+			l.prism(Vector3(wx - sx * 0.55, 1.5, nz), Vector3(wx - sx * 0.55, 1.6, nz), 0.18, 0.12, 6, CampanaBuilder.BRASS_DARK)
+			if not b.is_preview:
+				b.w.add_glow(b.xf * Vector3(wx - sx * 0.9, 2.0, nz), Color(1.0, 0.7, 0.38), 1.6, 70.0)
+		var relief := Vector3(wx - sx * 0.42, 4.0, -5.2)
+		l.box(relief, Vector3(0.08, 2.2, 1.6), stone.lightened(0.1))
+		l.prism(relief + Vector3(-sx * 0.05, 0.9, 0), relief + Vector3(-sx * 0.05, -0.6, 0), 0.25, 0.65, 8, CampanaBuilder.BRONZE)
+	# The back wall: the Wall of the Five.
+	b.solid(Vector3(0, hall_high * 0.5, back + 0.2), Vector3(hall_half * 2.0 + 1.6, hall_high, 0.8))
+	for k in 7:
+		l.box(Vector3(0, 0.6 + k * 1.15, back + 0.2), Vector3(hall_half * 2.0 + 1.6, 1.12, 0.8), wall_col.darkened(0.05 + 0.03 * (k % 2)))
+	var gods := ["founders", "thaleon", "venadora", "pelagros", "alquimelea"]
+	for k in 5:
+		var a := PI * (0.12 + 0.76 * k / 4.0)
+		var at := Vector3(cos(a) * 4.0, 3.6 + sin(a) * 3.0, back + 0.65)
+		var mark := god_of(gods[k])
+		l.prism(at + Vector3(0, 0, -0.05), at + Vector3(0, 0, 0.05), 0.95, 0.95, 10, stone.lightened(0.1))
+		god_sign(l, str(mark["sign"]), at + Vector3(0, 0, 0.08), 0.75, mark["bronze"])
+	# The ceiling: beams over the columns and across, coffers dark between them.
+	l.box(Vector3(0, ceil_y + 0.35, hall_mid), Vector3(hall_half * 2.0 + 1.6, 0.3, hall_len + 0.4), CampanaBuilder.WINDOW_DARK)
+	for k in 5:
+		var bz := -1.4 - k * (hall_len - 0.6) / 4.0
+		l.box(Vector3(0, ceil_y, bz), Vector3(hall_half * 2.0, 0.4, 0.4), stone)
+	for f: float in [-0.5, 0.5]:
+		l.box(Vector3(f * hall_half, ceil_y, hall_mid), Vector3(0.4, 0.4, hall_len), stone)
+	for sx: float in [-1.0, 1.0]:
+		for k in 4:
+			var cz := -1.4 - (k + 0.5) * (hall_len - 0.6) / 4.0
+			for f: float in [0.0, 0.75]:
+				l.box(Vector3(sx * hall_half * (0.25 + f * 0.67), ceil_y + 0.12, cz), Vector3(1.4, 0.1, 1.4), CampanaBuilder.BRASS_DARK.darkened(0.3))
+	# The floor, laid in rings round a bronze bell set in it.
+	l.box(Vector3(0, 0.02, hall_mid), Vector3(hall_half * 2.0, 0.04, hall_len), stone.darkened(0.25))
+	var ring_at := Vector3(0, 0.03, hall_mid + 0.6)
+	for k in 4:
+		var r := 3.6 - k * 0.85
+		l.prism(ring_at + Vector3(0, k * 0.004, 0), ring_at + Vector3(0, k * 0.004 + 0.02, 0), r, r, 16, stone.lightened(0.08) if k % 2 == 0 else stone_dark.darkened(0.1))
+	l.prism(ring_at + Vector3(0, 0.02, 0), ring_at + Vector3(0, 0.05, 0), 0.7, 0.7, 12, CampanaBuilder.BRONZE)
+	# The columns: two rows of three, on bases, fluted, under capitals.
+	for sx: float in [-1.0, 1.0]:
 		for k in 3:
-			var cz := -2.8 - k * (hall_len - 2.0) / 3.0
-			l.prism(Vector3(sx * hall_half * 0.5, 0, cz), Vector3(sx * hall_half * 0.5, hall_high, cz), 0.45, 0.4, 10, stone)
-			b.solid(Vector3(sx * hall_half * 0.5, hall_high * 0.5, cz), Vector3(0.8, hall_high, 0.8))
-		var fire := Vector3(sx * (hall_half - 1.0), 0, -deep + 2.2)
-		l.prism(fire, fire + Vector3(0, 1.0, 0), 0.3, 0.45, 8, CampanaBuilder.BRONZE)
-		glow.ovoid(fire + Vector3(0, 1.25, 0), Vector3(0.35, 0.45, 0.35), CampanaBuilder.HOT, CampanaBuilder.HOT, 3, 6)
+			var cz := -2.6 - k * (hall_len - 2.4) / 2.0
+			var cx := sx * hall_half * 0.5
+			l.box(Vector3(cx, 0.25, cz), Vector3(1.1, 0.5, 1.1), stone_dark)
+			l.prism(Vector3(cx, 0.5, cz), Vector3(cx, ceil_y - 0.5, cz), 0.42, 0.38, 10, stone)
+			for f in 5:
+				var fa := TAU * f / 5.0
+				l.prism(Vector3(cx + cos(fa) * 0.4, 0.6, cz + sin(fa) * 0.4), Vector3(cx + cos(fa) * 0.36, ceil_y - 0.6, cz + sin(fa) * 0.36), 0.05, 0.04, 3, stone_dark)
+			l.box(Vector3(cx, ceil_y - 0.35, cz), Vector3(1.2, 0.4, 1.2), stone.lightened(0.06))
+			b.solid(Vector3(cx, hall_high * 0.5, cz), Vector3(0.8, hall_high, 0.8))
+	# The dais at the back, two steps up, the old god's head on it; braziers either side.
+	l.box(Vector3(0, 0.15, back + 2.0), Vector3(7.0, 0.3, 3.4), stone)
+	l.box(Vector3(0, 0.45, back + 1.6), Vector3(5.0, 0.3, 2.6), stone.lightened(0.04))
+	b.collider(Vector3(0, 0.15, back + 2.0), Vector3(7.0, 0.3, 3.4))
+	b.collider(Vector3(0, 0.45, back + 1.6), Vector3(5.0, 0.3, 2.6))
+	l.box(Vector3(0, 0.9, back + 1.6), Vector3(3.0, 0.9, 1.4), stone)
+	b.solid(Vector3(0, 0.9, back + 1.6), Vector3(3.0, 1.8, 1.4))
+	for sx: float in [-1.0, 1.0]:
+		var fire := Vector3(sx * 3.0, 0.6, back + 1.8)
+		l.prism(fire, fire + Vector3(0, 0.9, 0), 0.2, 0.2, 6, CampanaBuilder.BRONZE.darkened(0.2))
+		l.prism(fire + Vector3(0, 0.9, 0), fire + Vector3(0, 1.3, 0), 0.3, 0.55, 8, CampanaBuilder.BRONZE)
+		glow.ovoid(fire + Vector3(0, 1.55, 0), Vector3(0.4, 0.5, 0.4), CampanaBuilder.HOT, CampanaBuilder.HOT, 3, 6)
 		if not b.is_preview:
-			b.w.add_glow(b.xf * (fire + Vector3(0, 1.6, 0)), Color(1.0, 0.6, 0.3), 2.2, 120.0)
-	l.box(Vector3(0, -deep + 0.2, 0) + Vector3(0, hall_high * 0.5, 0), Vector3(hall_half * 2.0 + 1.6, hall_high, 0.8), ROCK.darkened(0.2))
-	b.solid(Vector3(0, hall_high * 0.5, -deep + 0.2), Vector3(hall_half * 2.0 + 1.6, hall_high, 0.8))
-	l.box(Vector3(0, hall_high + 0.3, hall_mid), Vector3(hall_half * 2.0 + 1.6, 0.6, hall_len + 0.6), ROCK.darkened(0.3))
-	l.box(Vector3(0, 0.02, hall_mid), Vector3(hall_half * 2.0, 0.06, hall_len), stone.darkened(0.25))
-	l.box(Vector3(0, 0.6, -deep + 1.6), Vector3(3.2, 1.2, 1.6), stone)
-	b.solid(Vector3(0, 0.6, -deep + 1.6), Vector3(3.2, 1.2, 1.6))
+			b.w.add_glow(b.xf * (fire + Vector3(0, 1.9, 0)), Color(1.0, 0.6, 0.3), 2.6, 120.0)
+	# Hanging censers in the aisle.
+	for k in 2:
+		var at := Vector3(0, ceil_y - 2.2, -3.0 - k * 3.6)
+		l.prism(at + Vector3(0, 0.3, 0), at + Vector3(0, 2.0, 0), 0.02, 0.02, 3, CampanaBuilder.IRON)
+		l.ovoid(at, Vector3(0.3, 0.3, 0.3), CampanaBuilder.BRASS, CampanaBuilder.BRASS_DARK, 3, 8)
+		glow.box(at + Vector3(0, -0.05, 0), Vector3(0.24, 0.1, 0.24), CampanaBuilder.HOT)
+	if not b.is_preview:
+		b.w.campana_sanctuary = {"inverse": b.xf.translated_local(Vector3(0, 0, hall_mid)).affine_inverse(), "half": Vector2(hall_half, hall_len * 0.5),
+			"at": b.xf * Vector3(0, 0, hall_mid)}
 	b.add(l)
 	b.shine(glow)
 	var keep := b.xf
-	b.stand_at(keep * Transform3D(Basis(Vector3.UP, PI * 0.08), Vector3(0, 1.2, -deep + 1.6)))
+	b.stand_at(keep * Transform3D(Basis(Vector3.UP, PI * 0.08), Vector3(0, 1.8, -deep + 1.6)))
 	FontaBuilder.god_head(b, 2.6, 3)
 	b.stand_at(keep)
 	if not b.is_preview:

@@ -438,8 +438,8 @@ func _sound(sound: String, volume: float, pitch := 1.0) -> void:
 func _clear_far_zombies() -> void:
 	if world.terrain.has_islands(): return # Keep the island garrisons rather than recycling them around the centre.
 	for z: Zombie in world.zombies.duplicate():
-		if not z.is_alive() or z.flies or z.dormant or z.hero or z.is_boss() or z.is_hunting():
-			continue
+		if not z.is_alive() or z.flies or z.dormant or z.hero or z.is_boss() or z.is_hunting() or z.campana_rope >= 0:
+			continue # (a Campanara warband marching on a bell is somewhere to be, however far from anyone)
 		var near := INF
 		for p in world.players:
 			near = minf(near, z.position.distance_to(p.global_position))
@@ -1050,6 +1050,7 @@ const RAM_AT := 375.0
 const RAM_FROM := Vector3(78, 0, -14.6)
 var _next_kite := KITES_FROM
 var _ram_sent := false
+var _silencer_told := false
 func _tick_campanara() -> void:
 	var war := world.campana_war
 	war.direct(elapsed)
@@ -1067,18 +1068,19 @@ func _tick_campanara() -> void:
 			if at != Vector3.INF and world.spawn_zombie("kite_raider", Vector3(at.x, world.ground_at(at), at.z)):
 				world.zombies.back().position = at
 				if elapsed < KITES_FROM + 1.0:
-					show_banner("Kite-Raiders take to the sky over the city!", 3.5)
+					show_banner("[danger]Kite-Raiders in the sky[/danger]", 3.0)
 	if elapsed >= RAM_AT and not _ram_sent:
 		_ram_sent = true
 		var from := world.spawn_point_near(RAM_FROM, 0.0, 6.0)
 		if from != Vector3.INF and world.spawn_zombie("godsbreaker_ram", from):
-			show_banner("The Godsbreaker Ram climbs the Processional Way for the Carillon!", 5.0)
+			show_banner("[danger]The Godsbreaker Ram[/danger]\nIt climbs the Processional Way for the Carillon", 4.5)
 	if elapsed >= _next_silencer:
 		_next_silencer = elapsed + SILENCER_EVERY * (0.8 if elapsed > 360.0 else 1.0)
 		if world.count_type("bell_silencer") < SILENCERS_MOST and war.ringing_count() > 0:
 			var at := war.spawn_point("bell_silencer")
-			if at != Vector3.INF and world.spawn_zombie("bell_silencer", at):
-				show_banner("A Bell-Silencer makes for the towers!", 3.5)
+			if at != Vector3.INF and world.spawn_zombie("bell_silencer", at) and not _silencer_told:
+				_silencer_told = true # (the first: after it, its red mark on the tower says enough)
+				show_banner("[danger]A Bell-Silencer[/danger]\nIt climbs a tower to muffle its bell", 3.5)
 
 
 func _tick_selvaria() -> void:

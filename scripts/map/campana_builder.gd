@@ -54,6 +54,8 @@ const NAVE_HALF := 7.0
 const NAVE_HIGH := 13.0
 const CLOCK_ROOM_Y := 25.0 # the Clock Room's floor, behind the clock faces
 const STAIR_WIDTH := 1.25
+const DOOR_HALF := 1.3 # the Carillon's door (and the arch through to the nave): half its width, its height
+const DOOR_HIGH := 4.4
 
 
 # --- Shared pieces ---------------------------------------------------------------------------------
@@ -94,6 +96,13 @@ static func gear(l: LowPoly, at: Vector3, r: float, col: Color, teeth := 10) -> 
 		var p := at + Vector3(cos(a) * r * 0.86, sin(a) * r * 0.86, 0.04)
 		l.box(p, Vector3(r * 0.22, r * 0.22, 0.08), col.darkened(0.1), Vector3(0, 0, rad_to_deg(a)))
 	l.prism(at + Vector3(0, 0, 0.02), at + Vector3(0, 0, 0.14), r * 0.2, r * 0.2, 8, col.darkened(0.3))
+
+
+## A pressure gauge facing +Z: a brass rim, a pale dial and its needle.
+static func gauge(l: LowPoly, at: Vector3, r: float) -> void:
+	l.prism(at, at + Vector3(0, 0, 0.08), r, r, 12, BRASS)
+	l.prism(at + Vector3(0, 0, 0.08), at + Vector3(0, 0, 0.1), r * 0.82, r * 0.82, 12, Color(0.92, 0.86, 0.7))
+	l.box(at + Vector3(r * 0.25, r * 0.2, 0.11), Vector3(r * 0.7, 0.03, 0.02), Color(0.6, 0.1, 0.08), Vector3(0, 0, 38))
 
 
 ## A copper pipe from a to b, with brass collars along it.
@@ -186,9 +195,17 @@ static func bell_tower(b: MapBuilder, high: float, index: int, title: String, go
 		var across := Vector3(cos(a), 0, -sin(a))
 		for k in 5:
 			var t := PI * (k + 0.5) / 5.0
+			var tilt := rad_to_deg(t) - 90.0
 			l.box(out * (half - 0.1) + across * cos(t) * (half - 0.7) + Vector3(0, belfry + 3.1 + sin(t) * 0.45, 0),
-				Vector3(0.55 if side % 2 == 0 else 0.24, 0.24, 0.24 if side % 2 == 0 else 0.55), STONE)
+				Vector3(0.75 if side % 2 == 0 else 0.24, 0.32, 0.24 if side % 2 == 0 else 0.75), STONE,
+				Vector3(0, 0, tilt * signf(out.z)) if side % 2 == 0 else Vector3(tilt * signf(out.x), 0, 0))
 	l.box(Vector3(0, belfry + 3.65, 0), Vector3(half * 2.0 + 0.25, 0.35, half * 2.0 + 0.25), STONE_DARK)
+	# The sill between the piers on the three sides away from the ladder, knee-high: the belfry can be
+	# stood in.
+	for side in [0, 2, 3]:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		l.turned_box(turn * Vector3(0, belfry + 0.55, half - 0.12), Vector3(half * 2.0 - 1.2, 0.8, 0.24), CampanaCity.ASHLAR_WARM, turn)
+		l.turned_box(turn * Vector3(0, belfry + 0.98, half - 0.12), Vector3(half * 2.0 - 1.1, 0.08, 0.34), STONE, turn)
 	# The headstock beam the bell swings from.
 	l.box(Vector3(0, belfry + 3.2, 0), Vector3(half * 2.0 - 0.8, 0.22, 0.24), OAK_DARK)
 	var mark := CampanaCity.god_of(god)
@@ -212,7 +229,15 @@ static func bell_tower(b: MapBuilder, high: float, index: int, title: String, go
 	l.prism(Vector3(rope_x, belfry, half + 0.08), Vector3(rope_x, 3.3, half + 0.7), 0.03, 0.03, 4, CANVAS.darkened(0.3))
 	b.add(l)
 	b.solid(Vector3(0, belfry * 0.5, 0), Vector3(half * 2.0 + 0.2, belfry, half * 2.0 + 0.2))
-	b.solid(Vector3(0, belfry + 2.0, 0), Vector3(half * 2.0, 4.0, half * 2.0))
+	# The belfry can be stood in (up the ladder, CampanaWar.try_climb): its four piers, a sill on the three
+	# sides away from the ladder, and the roof over it.
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			b.collider(Vector3(cx * (half - 0.35), belfry + 1.85, cz * (half - 0.35)), Vector3(0.7, 3.2, 0.7))
+	for side in [0, 2, 3]:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		b.w.add_collider_xf(b.xf * Transform3D(turn, turn * Vector3(0, belfry + 1.0, half - 0.12)), Vector3(half * 2.0, 2.0, 0.24))
+	b.collider(Vector3(0, belfry + 4.6, 0), Vector3(half * 2.0, 2.0, half * 2.0))
 	# A lamp by the door.
 	var lamp := LowPoly.new()
 	lamp.base = b.xf
@@ -225,6 +250,13 @@ static func bell_tower(b: MapBuilder, high: float, index: int, title: String, go
 			"bell_at": b.xf * Vector3(0, belfry + 3.2, 0), "rope_at": b.xf * Vector3(rope_x, 0, half + ROPE_OUT),
 			"ladder_foot": b.xf * Vector3(lx + 0.6, 0, 0), "ladder_top": b.xf * Vector3(lx + 0.3, belfry + 0.3, 0),
 			"high": high, "belfry": belfry, "yaw": b.xf.basis.get_euler().y})
+		# Nothing grows in the rope's ring or at the ladder's foot.
+		var ring_at: Vector3 = b.xf * Vector3(rope_x, 0, half + ROPE_OUT)
+		b._plant_clearings.append(Vector3(ring_at.x, ring_at.z, 4.0))
+		var lfoot: Vector3 = b.xf * Vector3(lx + 0.6, 0, 0)
+		b._plant_clearings.append(Vector3(lfoot.x, lfoot.z, 1.8))
+		w.campana_climbs.append({"foot": b.xf * Vector3(lx + 0.6, 0, 0), "top": b.xf * Vector3(lx + 0.3, belfry + 0.3, 0),
+			"off": b.xf * Vector3(half - 0.75, belfry + 0.1, 0), "tower": index, "out": (b.xf.basis * Vector3(1, 0, 0)).normalized(), "down": (b.xf.basis * Vector3(1, 0, 0)).normalized()})
 	else:
 		b.w.show_spot("place", title, b.xf.origin)
 
@@ -246,7 +278,6 @@ static func carillon(b: MapBuilder) -> void:
 	var nz0 := -half
 	var nz1 := -half - NAVE_LENGTH
 	var nmid := (nz0 + nz1) * 0.5
-	l.box(Vector3(0, 0.25, nmid), Vector3(NAVE_HALF * 2.0 + 1.0, 0.7, NAVE_LENGTH + 1.0), STONE_DARK)
 	for sx: float in [-1.0, 1.0]:
 		l.box(Vector3(sx * NAVE_HALF, NAVE_HIGH * 0.5, nmid), Vector3(0.6, NAVE_HIGH, NAVE_LENGTH), CampanaCity.ASHLAR)
 		for k in 6:
@@ -255,7 +286,7 @@ static func carillon(b: MapBuilder) -> void:
 			l.box(Vector3(sx * (NAVE_HALF + 0.9), NAVE_HIGH * 0.88, z), Vector3(0.6, 1.0, 0.9), STONE_DARK, Vector3(0, 0, sx * 35.0))
 			if k < 5:
 				var wz := z - 2.5
-				lit.box(Vector3(sx * (NAVE_HALF + 0.05), 6.0, wz), Vector3(0.6, 5.6, 1.5), CampanaCity.WINDOW_LIT)
+				lit.box(Vector3(sx * NAVE_HALF, 6.0, wz), Vector3(0.8, 5.6, 1.5), CampanaCity.WINDOW_LIT)
 				l.box(Vector3(sx * (NAVE_HALF + 0.08), 6.0, wz), Vector3(0.6, 0.12, 1.6), IRON)
 				l.box(Vector3(sx * (NAVE_HALF + 0.08), 6.0, wz), Vector3(0.6, 5.6, 0.1), IRON)
 	l.box(Vector3(0, NAVE_HIGH * 0.5, nz1), Vector3(NAVE_HALF * 2.0, NAVE_HIGH, 0.6), CampanaCity.ASHLAR)
@@ -277,16 +308,41 @@ static func carillon(b: MapBuilder) -> void:
 	var fz := nmid
 	l.prism(Vector3(0, ridge, fz), Vector3(0, ridge + 2.5, fz), 1.1, 1.0, 8, VERDIGRIS)
 	l.prism(Vector3(0, ridge + 2.5, fz), Vector3(0, ridge + 9.0, fz), 1.0, 0.05, 8, VERDIGRIS.darkened(0.1))
-	b.solid(Vector3(0, NAVE_HIGH * 0.5, nmid), Vector3(NAVE_HALF * 2.0 + 0.6, NAVE_HIGH, NAVE_LENGTH))
+	_carillon_nave(b, l, lit, nz0, nz1)
+	# Nothing grows inside: the tower and the nave are floored.
+	b._plant_rooms.append({"inverse": b.xf.translated_local(Vector3(0, 0, (half + nz1) * 0.5)).affine_inverse(), "half": Vector2(NAVE_HALF + 1.0, (half - nz1) * 0.5 + 0.6)})
 	# --- The clock tower.
 	var top := CARILLON_HIGH - 8.0 # where the open belfry ends and the spire begins
-	l.box(Vector3(0, 0.4, 0), Vector3(half * 2.0 + 1.2, 1.2, half * 2.0 + 1.2), STONE_DARK)
-	var y := 0.9
+	# The plinth: a stepped ring round the tower's foot (its floor inside is the paving, flush with the ground).
+	for side in 4:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		if side == 2:
+			continue # (the nave's floor runs on from the back)
+		var plinth := Vector3(half * 2.0 + 1.2, 0.5, 0.6)
+		if side == 0:
+			for sx: float in [-1.0, 1.0]:
+				l.turned_box(turn * Vector3(sx * (half + 1.3) * 0.5 + sx * 0.3, 0.2, half + 0.3), Vector3(half - 1.0, 0.5, 0.6), STONE_DARK, turn)
+		else:
+			l.turned_box(turn * Vector3(0, 0.2, half + 0.3), plinth, STONE_DARK, turn)
+	l.box(Vector3(0, 0.03, 0), Vector3(half * 2.0 - 1.3, 0.06, half * 2.0 - 1.3), STONE_DARK.lerp(STONE, 0.4))
+	var y := 0.0
 	var row := 0
 	while y < CLOCK_Y - 3.2:
 		var course := 1.1
 		var mid := y + course * 0.5
-		l.box(Vector3(0, mid, 0), Vector3(half * 2.0, course - 0.02, half * 2.0), (CampanaCity.ASHLAR if row % 2 == 0 else CampanaCity.ASHLAR_WARM).darkened(rng.randf_range(0.0, 0.05)))
+		# Each course a ring of four walls (the tower is hollow, its stair inside), the door's gap in the
+		# front and the arch through to the nave in the back.
+		var tone := (CampanaCity.ASHLAR if row % 2 == 0 else CampanaCity.ASHLAR_WARM).darkened(rng.randf_range(0.0, 0.05))
+		var gap := mid < DOOR_HIGH
+		for side in 4:
+			var turn := Basis(Vector3.UP, side * PI * 0.5)
+			var long := half * 2.0 if side % 2 == 0 else half * 2.0 - 1.4
+			if gap and side % 2 == 0:
+				var piece := half - DOOR_HALF
+				for sx: float in [-1.0, 1.0]:
+					l.turned_box(turn * Vector3(sx * (DOOR_HALF + piece * 0.5), mid, half - 0.35), Vector3(piece, course - 0.02, 0.7), tone, turn)
+			else:
+				l.turned_box(turn * Vector3(0, mid, half - 0.35), Vector3(long, course - 0.02, 0.7), tone, turn)
 		for cx: float in [-1.0, 1.0]:
 			for cz: float in [-1.0, 1.0]:
 				var long := 1.1 if (row + int(cx) + int(cz)) % 2 == 0 else 0.7
@@ -295,10 +351,26 @@ static func carillon(b: MapBuilder) -> void:
 		y += course
 		row += 1
 	# The great door under its arch, and the bronze doors.
-	l.box(Vector3(0, 2.3, half + 0.04), Vector3(2.6, 4.2, 0.1), BRONZE.darkened(0.35))
-	arch(l, 0, 0.8, 4.5, half + 0.05, 2.9, 0.14, STONE)
-	for k in 4:
-		l.box(Vector3(-0.65 + k * 0.43, 2.3, half + 0.1), Vector3(0.05, 3.8, 0.04), BRASS_DARK)
+	# The great door stands open: its two bronze leaves swung back against the walls inside, the arch's
+	# voussoirs and jambs round the opening, and the same arch, smaller, through to the nave at the back.
+	for sx: float in [-1.0, 1.0]:
+		var hinge := Vector3(sx * DOOR_HALF, 0, half - 0.75)
+		var leaf_turn := Basis(Vector3.UP, sx * deg_to_rad(80.0))
+		var leaf_mid := hinge + leaf_turn * Vector3(-sx * DOOR_HALF * 0.5, DOOR_HIGH * 0.48, 0)
+		l.turned_box(leaf_mid, Vector3(DOOR_HALF - 0.05, DOOR_HIGH * 0.95, 0.12), BRONZE.darkened(0.3), leaf_turn)
+		for k in 3:
+			l.turned_box(leaf_mid + leaf_turn * Vector3(0, -1.4 + k * 1.4, 0.08), Vector3(DOOR_HALF - 0.2, 0.08, 0.04), BRASS_DARK, leaf_turn)
+		l.turned_box(leaf_mid + leaf_turn * Vector3(0, 0, 0.1), Vector3(0.5, 0.5, 0.05), BRASS, leaf_turn * Basis(Vector3(0, 0, 1), PI * 0.25))
+	for face: float in [1.0, -1.0]:
+		var turn := Basis(Vector3.UP, 0.0 if face > 0.0 else PI)
+		for sx: float in [-1.0, 1.0]:
+			l.turned_box(turn * Vector3(sx * (DOOR_HALF + 0.12), DOOR_HIGH * 0.5, half + 0.02), Vector3(0.24, DOOR_HIGH, 0.2), STONE, turn)
+		for k in 7:
+			var a := PI * (k + 0.5) / 7.0
+			l.turned_box(turn * Vector3(cos(a) * (DOOR_HALF + 0.1), DOOR_HIGH + sin(a) * 0.55, half + 0.05), Vector3(0.5, 0.28, 0.24), STONE if k != 3 else BRASS_DARK, turn * Basis(Vector3(0, 0, 1), a - PI * 0.5))
+		l.turned_box(turn * Vector3(0, DOOR_HIGH + 0.08, half - 0.35), Vector3(DOOR_HALF * 2.0, 0.16, 0.72), STONE_DARK, turn)
+	# The bell-founders' sign over the door: a brass gear.
+	gear(l, Vector3(0, DOOR_HIGH + 1.25, half + 0.06), 0.42, BRASS)
 	# Tall arched windows up the shaft, lit from within.
 	for side in 4:
 		var a := side * PI * 0.5
@@ -308,7 +380,9 @@ static func carillon(b: MapBuilder) -> void:
 			lit.box(out * (half + 0.04) + Vector3(0, wy, 0), Vector3(0.9 if side % 2 == 0 else 0.12, 2.6, 0.12 if side % 2 == 0 else 0.9), CampanaCity.WINDOW_LIT)
 	# The clock stage: a wider band of stone carrying the four faces, brass gears worked round them.
 	l.box(Vector3(0, CLOCK_Y - 3.0, 0), Vector3(half * 2.0 + 0.6, 0.4, half * 2.0 + 0.6), STONE)
-	l.box(Vector3(0, CLOCK_Y, 0), Vector3(half * 2.0 + 0.4, 5.6, half * 2.0 + 0.4), CampanaCity.ASHLAR_DARK)
+	for side in 4:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		l.turned_box(turn * Vector3(0, CLOCK_Y, half - 0.25), Vector3(half * 2.0 + (0.4 if side % 2 == 0 else -1.0), 5.6, 0.9), CampanaCity.ASHLAR_DARK, turn)
 	l.box(Vector3(0, CLOCK_Y + 3.0, 0), Vector3(half * 2.0 + 0.6, 0.4, half * 2.0 + 0.6), STONE)
 	var face := LowPoly.new()
 	face.base = b.xf
@@ -346,10 +420,16 @@ static func carillon(b: MapBuilder) -> void:
 		var a := side * PI * 0.5
 		var out := Vector3(sin(a), 0, cos(a))
 		var across := Vector3(cos(a), 0, -sin(a))
+		# The arch: voussoirs set edge to edge along its curve, and the wall over it up to the cornice.
 		for k in 7:
 			var t := PI * (k + 0.5) / 7.0
+			var tilt := rad_to_deg(t) - 90.0
 			l.box(out * (half - 0.15) + across * cos(t) * (half - 0.9) + Vector3(0, top - 1.6 + sin(t) * 1.0, 0),
-				Vector3(0.6 if side % 2 == 0 else 0.3, 0.3, 0.3 if side % 2 == 0 else 0.6), STONE)
+				Vector3(1.0 if side % 2 == 0 else 0.3, 0.45, 0.3 if side % 2 == 0 else 1.0), STONE,
+				Vector3(0, 0, tilt * signf(out.z)) if side % 2 == 0 else Vector3(tilt * signf(out.x), 0, 0))
+		l.box(out * (half - 0.15) + Vector3(0, top - 0.25, 0), Vector3(half * 2.0 if side % 2 == 0 else 0.3, 0.5, 0.3 if side % 2 == 0 else half * 2.0), CampanaCity.ASHLAR)
+		for e: float in [-1.0, 1.0]:
+			l.box(out * (half - 0.15) + across * e * (half - 0.75) + Vector3(0, top - 1.0, 0), Vector3(1.5 if side % 2 == 0 else 0.3, 1.0, 0.3 if side % 2 == 0 else 1.5), CampanaCity.ASHLAR)
 		l.box(out * (half - 0.15) + Vector3(0, bel0 + 0.6, 0), Vector3(half * 2.0 if side % 2 == 0 else 0.4, 1.2, 0.4 if side % 2 == 0 else half * 2.0), STONE)
 	for row_i in 2:
 		var by := top - 2.5 - row_i * 2.4
@@ -378,21 +458,30 @@ static func carillon(b: MapBuilder) -> void:
 	for cx: float in [-1.0, 1.0]:
 		pipe(l, Vector3(cx * (half + 0.35), 1.0, -half - 0.35), Vector3(cx * (half + 0.35), CLOCK_Y - 3.2, -half - 0.35), 0.16)
 	b.add(l)
-	# The tower is hollow: walls you cannot pass, and the stair inside (carillon_stair).
+	# The tower is hollow: walls you cannot pass, the door in the front and the arch to the nave in the
+	# back, the stair inside (carillon_stair) up to the Clock Room, and a ladder from there to the belfry.
 	var wall := 0.7
+	var shaft := CLOCK_Y + 3.0
 	for side in 4:
-		var a := side * PI * 0.5
-		var turn := Basis(Vector3.UP, a)
-		var centre := turn * Vector3(0, CLOCK_Y * 0.5, half - wall * 0.5)
-		var size := Vector3(half * 2.0, CLOCK_Y + 3.0, wall)
-		if side == 0:
-			# The front has the door in it: a wall either side and the lintel over it.
-			b.solid(Vector3(-half * 0.5 - 0.75, CLOCK_Y * 0.5, half - wall * 0.5), Vector3(half - 1.5, CLOCK_Y + 3.0, wall))
-			b.solid(Vector3(half * 0.5 + 0.75, CLOCK_Y * 0.5, half - wall * 0.5), Vector3(half - 1.5, CLOCK_Y + 3.0, wall))
-			b.solid(Vector3(0, (CLOCK_Y + 4.5) * 0.5 + 0.0, half - wall * 0.5), Vector3(3.0, CLOCK_Y - 1.5, wall))
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		if side % 2 == 0:
+			var piece := half - DOOR_HALF
+			for sx: float in [-1.0, 1.0]:
+				b.w.add_solid_xf(b.xf * Transform3D(turn, turn * Vector3(sx * (DOOR_HALF + piece * 0.5), shaft * 0.5, half - wall * 0.5)), Vector3(piece, shaft, wall))
+			b.w.add_solid_xf(b.xf * Transform3D(turn, turn * Vector3(0, (DOOR_HIGH + shaft) * 0.5, half - wall * 0.5)), Vector3(DOOR_HALF * 2.0, shaft - DOOR_HIGH, wall))
 		else:
-			b.w.add_solid_xf(b.xf * Transform3D(turn, centre), size)
-	b.solid(Vector3(0, (bel0 + top) * 0.5, 0), Vector3(half * 2.0 - 1.0, top - bel0, half * 2.0 - 1.0))
+			b.w.add_solid_xf(b.xf * Transform3D(turn, turn * Vector3(0, shaft * 0.5, half - wall * 0.5)), Vector3(half * 2.0, shaft, wall))
+	# The belfry: its floor over the Clock Room, a breast-high parapet between its four piers.
+	b.collider(Vector3(0, bel0 - 0.2, 0), Vector3(half * 2.0, 0.4, half * 2.0))
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			b.collider(Vector3(cx * (half - 0.45), (bel0 + top) * 0.5, cz * (half - 0.45)), Vector3(0.9, top - bel0, 0.9))
+	for side in 4:
+		var turn := Basis(Vector3.UP, side * PI * 0.5)
+		# (the parapet's collider stands higher than its stone, so nobody hops over it by accident)
+		b.w.add_collider_xf(b.xf * Transform3D(turn, turn * Vector3(0, bel0 + 1.2, half - 0.15)), Vector3(half * 2.0, 2.4, 0.4))
+	b.collider(Vector3(0, top + 0.2, 0), Vector3(half * 2.0 + 0.4, 0.5, half * 2.0 + 0.4))
+	_carillon_ladder(b, bel0)
 	_carillon_stair(b)
 	if not b.is_preview:
 		var w = b.w
@@ -404,12 +493,106 @@ static func carillon(b: MapBuilder) -> void:
 			"great_bell": b.xf * Vector3(0, GREAT_BELL_Y, 0), "minute_bell": b.xf * (ledge + Vector3(0, 2.25, 0.4)),
 			"jacks": [b.xf * (ledge + Vector3(-1.2, 0.15, 0.2)), b.xf * (ledge + Vector3(1.2, 0.15, 0.2))],
 			"door": b.xf * Vector3(0, 0, half + 0.5), "rope_at": b.xf * Vector3(0, 0, half + 4.0),
-			"room": b.xf * Vector3(0, CLOCK_ROOM_Y + 0.2, 0), "gate": b.xf * Vector3(0, 0, half - 1.6),
+			"room": b.xf * Vector3(0, CLOCK_ROOM_Y + 0.2, 0), "belfry": b.xf * Vector3(0, bel0 + 0.1, 0), "gate": b.xf * Vector3(0, 0, half - 1.6),
 			"yaw": b.xf.basis.get_euler().y, "top": b.xf * Vector3(0, CARILLON_HIGH, 0)}
 		for k in 6:
 			w.add_glow(b.xf * Vector3(-NAVE_HALF - 0.4 if k % 2 == 0 else NAVE_HALF + 0.4, 6.0, -half - 5.0 - (k / 2) * 10.0), Color(1.0, 0.72, 0.38), 3.0, 140.0)
 	else:
 		b.w.show_spot("place", "The Carillon", b.xf.origin)
+
+
+## The Carillon's ladder from the Clock Room up through a hatch to the belfry (World.campana_climbs), on
+## the tower's -X wall, away from the clockwork and the stair.
+static func _carillon_ladder(b: MapBuilder, bel0: float) -> void:
+	var l := b.mesh()
+	var inner := CARILLON_HALF - 0.7
+	var x := -inner + 0.12
+	var z := inner - 0.9
+	for side: float in [-0.3, 0.3]:
+		l.box(Vector3(x, (CLOCK_ROOM_Y + bel0) * 0.5 + 0.4, z + side), Vector3(0.06, bel0 - CLOCK_ROOM_Y + 0.8, 0.06), IRON)
+	var rung := CLOCK_ROOM_Y + 0.35
+	while rung < bel0 + 0.6:
+		l.box(Vector3(x, rung, z), Vector3(0.05, 0.05, 0.6), IRON_LIGHT)
+		rung += 0.4
+	# The hatch in the belfry's floor, its lid thrown back.
+	l.box(Vector3(x + 0.55, bel0 + 0.02, z), Vector3(1.1, 0.04, 1.1), WINDOW_DARK)
+	l.box(Vector3(x + 0.55, bel0 + 0.55, z - 0.6), Vector3(1.1, 1.1, 0.08), OAK_DARK, Vector3(-12, 0, 0))
+	b.add(l)
+	if not b.is_preview:
+		b.w.campana_climbs.append({"foot": b.xf * Vector3(x + 0.55, CLOCK_ROOM_Y, z), "top": b.xf * Vector3(x + 0.55, bel0, z),
+			"off": b.xf * Vector3(x + 1.6, bel0 + 0.1, z - 0.4), "tower": -1, "out": (b.xf.basis * Vector3(1, 0, 0)).normalized(), "down": (b.xf.basis * Vector3(-1, 0, 0)).normalized()})
+
+
+## Inside the Carillon's nave: its walls (and the west front either side of the tower), a ceiling of oak
+## beams under the roof, pews either side of the aisle, brass chandeliers, the founders' altar under the
+## rose window, and the organ of brass pipes, steam-blown, that the bell-founders built.
+static func _carillon_nave(b: MapBuilder, l: LowPoly, lit: LowPoly, nz0: float, nz1: float) -> void:
+	var half := CARILLON_HALF
+	var nmid := (nz0 + nz1) * 0.5
+	for sx: float in [-1.0, 1.0]:
+		b.solid(Vector3(sx * NAVE_HALF, NAVE_HIGH * 0.5, nmid), Vector3(0.7, NAVE_HIGH, NAVE_LENGTH))
+		# The west front either side of the tower.
+		var wx := sx * (half + NAVE_HALF + 0.3) * 0.5
+		l.box(Vector3(wx, NAVE_HIGH * 0.5, nz0 - 0.3), Vector3(NAVE_HALF - half + 0.4, NAVE_HIGH, 0.6), CampanaCity.ASHLAR)
+		lit.box(Vector3(wx, 6.5, nz0 - 0.02), Vector3(1.2, 4.6, 0.62), CampanaCity.WINDOW_LIT)
+		l.box(Vector3(wx, 6.5, nz0 + 0.02), Vector3(1.3, 0.12, 0.62), IRON)
+		b.solid(Vector3(wx, NAVE_HIGH * 0.5, nz0 - 0.3), Vector3(NAVE_HALF - half + 0.4, NAVE_HIGH, 0.6))
+		l.gable(Vector3(sx * half, NAVE_HIGH, nz0 - 0.3), Vector3(sx * (NAVE_HALF + 0.8), NAVE_HIGH, nz0 - 0.3), Vector3(sx * half, NAVE_HIGH + 6.0 * (1.0 - half / (NAVE_HALF + 0.8)), nz0 - 0.3), CampanaCity.ASHLAR_DARK)
+	b.solid(Vector3(0, NAVE_HIGH * 0.5, nz1), Vector3(NAVE_HALF * 2.0, NAVE_HIGH, 0.7))
+	# The floor: flagstones in two tones, flush with the ground.
+	for k in 10:
+		var z := nz0 - 1.5 - k * 3.0
+		l.box(Vector3(0, 0.03, z), Vector3(NAVE_HALF * 2.0 - 0.6, 0.06, 2.9), STONE_DARK if k % 2 == 0 else STONE_DARK.lerp(STONE, 0.35))
+	# The ceiling: tie-beams across the nave, and the roof's underside dark between them.
+	for k in 7:
+		var z := nz0 - 2.0 - k * 4.4
+		l.box(Vector3(0, NAVE_HIGH - 0.3, z), Vector3(NAVE_HALF * 2.0, 0.4, 0.45), OAK_DARK)
+		l.box(Vector3(0, NAVE_HIGH + 1.4, z), Vector3(0.3, 3.0, 0.3), OAK_DARK)
+		for sx: float in [-1.0, 1.0]:
+			l.box(Vector3(sx * NAVE_HALF * 0.5, NAVE_HIGH + 1.0, z), Vector3(NAVE_HALF * 1.05, 0.25, 0.3), OAK_DARK, Vector3(0, 0, -sx * 36.0))
+	# Pews, an aisle down the middle; low enough to see over, solid enough to stand behind.
+	for k in 7:
+		var z := nz0 - 4.0 - k * 2.6
+		for sx: float in [-1.0, 1.0]:
+			var px := sx * (NAVE_HALF * 0.5 + 0.5)
+			l.box(Vector3(px, 0.45, z), Vector3(NAVE_HALF - 2.2, 0.1, 0.6), OAK)
+			l.box(Vector3(px, 0.75, z - 0.32), Vector3(NAVE_HALF - 2.2, 0.75, 0.08), OAK_DARK)
+			for e: float in [-1.0, 1.0]:
+				l.box(Vector3(px + e * (NAVE_HALF - 2.2) * 0.5, 0.5, z - 0.05), Vector3(0.1, 1.0, 0.75), OAK_DARK)
+			b.solid(Vector3(px, 0.5, z - 0.1), Vector3(NAVE_HALF - 2.2, 1.0, 0.8))
+	# Brass chandeliers: a ring of candles each, hung on chains from the beams.
+	for k in 3:
+		var at := Vector3(0, NAVE_HIGH - 4.0, nz0 - 6.0 - k * 8.8)
+		l.prism(at + Vector3(0, 0.1, 0), at + Vector3(0, 3.7, 0), 0.03, 0.03, 4, IRON)
+		l.prism(at, at + Vector3(0, 0.12, 0), 1.1, 1.1, 10, BRASS_DARK)
+		for c in 8:
+			var a := TAU * c / 8.0
+			lit.box(at + Vector3(cos(a) * 1.05, 0.3, sin(a) * 1.05), Vector3(0.08, 0.3, 0.08), LAMP)
+		if not b.is_preview:
+			b.w.add_glow(b.xf * (at + Vector3(0, 0.3, 0)), Color(1.0, 0.76, 0.42), 3.4, 90.0)
+	# The sanctuary: a dais, the founders' altar on it with a bell cast in gold, and the organ behind.
+	var east := nz1 + 0.35
+	l.box(Vector3(0, 0.15, east + 3.0), Vector3(NAVE_HALF * 2.0 - 0.8, 0.3, 6.0), STONE)
+	b.collider(Vector3(0, 0.15, east + 3.0), Vector3(NAVE_HALF * 2.0 - 0.8, 0.3, 6.0))
+	l.box(Vector3(0, 0.85, east + 3.0), Vector3(3.2, 1.1, 1.3), CampanaCity.ASHLAR_WARM)
+	l.box(Vector3(0, 1.45, east + 3.0), Vector3(3.5, 0.12, 1.55), STONE_DARK)
+	b.solid(Vector3(0, 0.75, east + 3.0), Vector3(3.5, 1.5, 1.55))
+	bell(l, Vector3(0, 2.7, east + 3.0), 0.6, BRASS)
+	for sx: float in [-1.4, 1.4]:
+		l.prism(Vector3(sx, 1.5, east + 3.0), Vector3(sx, 2.0, east + 3.0), 0.07, 0.05, 6, BRASS)
+		lit.box(Vector3(sx, 2.15, east + 3.0), Vector3(0.1, 0.3, 0.1), LAMP)
+	lit.prism(Vector3(0, NAVE_HIGH - 2.0, east + 0.01), Vector3(0, NAVE_HIGH - 2.0, east + 0.06), 2.2, 2.2, 16, CampanaCity.WINDOW_LIT_COOL)
+	# The organ: ranks of brass pipes up the east wall, a steam chest under them, gauges and valves.
+	l.box(Vector3(0, 1.4, east + 0.7), Vector3(8.0, 2.8, 1.0), OAK_DARK)
+	for k in 17:
+		var px := -4.0 + k * 0.5
+		var tall := 2.8 + 2.6 * (1.0 - absf(px) / 4.2) + (0.5 if k % 2 == 0 else 0.0)
+		l.prism(Vector3(px, 2.8, east + 0.55), Vector3(px, 2.8 + tall, east + 0.55), 0.18, 0.18, 6, BRASS if k % 3 else COPPER)
+		l.prism(Vector3(px, 2.8 + tall, east + 0.55), Vector3(px, 3.1 + tall, east + 0.55), 0.18, 0.08, 6, BRASS_DARK)
+	for k in 3:
+		gauge(l, Vector3(-1.5 + k * 1.5, 1.9, east + 1.22), 0.28)
+	if not b.is_preview:
+		b.w.add_glow(b.xf * Vector3(0, 2.4, east + 3.0), Color(1.0, 0.8, 0.45), 2.4, 60.0)
 
 
 ## The stair inside the Carillon's tower: flights round its four walls, a landing at each corner, up
@@ -419,7 +602,7 @@ static func _carillon_stair(b: MapBuilder) -> void:
 	var l := b.mesh()
 	var inner := CARILLON_HALF - 0.7 # the inside face of the walls
 	var run := inner * 2.0 - STAIR_WIDTH * 2.0 # each flight's run, between the corner landings
-	var rise_per := 2.3 # each flight climbs this much: a gentle 1 in 2.3
+	var rise_per := CLOCK_ROOM_Y / 10.0 # ten flights, each climbing 2.5: the last arrives at the Clock Room in full
 	var y := 0.0
 	var side := 0
 	# The flights go round anticlockwise seen from above, starting by the door along the east wall.
@@ -447,10 +630,14 @@ static func _carillon_stair(b: MapBuilder) -> void:
 		l.turned_box(corner, Vector3(STAIR_WIDTH, 0.24, STAIR_WIDTH), OAK_DARK, turn)
 		y += climb
 		side = (side + 1) % 4
-	# The Clock Room's floor: oak boards over the whole tower, with a hole where the stair comes up.
+	# The Clock Room's floor: oak boards over the whole tower, with a hole along the wall the last flight
+	# comes up beside.
 	var room := CLOCK_ROOM_Y - 0.12
-	b.collider(Vector3(-STAIR_WIDTH * 0.5, room, 0), Vector3(inner * 2.0 - STAIR_WIDTH, 0.24, inner * 2.0))
-	l.box(Vector3(-STAIR_WIDTH * 0.5, room, 0), Vector3(inner * 2.0 - STAIR_WIDTH, 0.24, inner * 2.0), OAK_DARK)
+	var last := Basis(Vector3.UP, posmod(side - 1, 4) * PI * 0.5)
+	b.w.add_collider_xf(b.xf * Transform3D(last, last * Vector3(-STAIR_WIDTH * 0.5, room, 0)), Vector3(inner * 2.0 - STAIR_WIDTH, 0.24, inner * 2.0))
+	l.turned_box(last * Vector3(-STAIR_WIDTH * 0.5, room, 0), Vector3(inner * 2.0 - STAIR_WIDTH, 0.24, inner * 2.0), OAK_DARK, last)
+	# An iron rail round the hole, but where the stair arrives.
+	l.turned_box(last * Vector3(inner - STAIR_WIDTH - 0.04, room + 0.55, STAIR_WIDTH * 0.5), Vector3(0.06, 0.06, inner * 2.0 - STAIR_WIDTH), IRON, last)
 	# Its clockwork: the great drum, gears on iron frames, the pendulum's well.
 	l.box(Vector3(-0.8, room + 1.0, 0), Vector3(1.6, 1.8, 2.6), IRON)
 	l.prism(Vector3(-1.7, room + 1.5, 0), Vector3(0.1, room + 1.5, 0), 0.9, 0.9, 12, BRASS_DARK)

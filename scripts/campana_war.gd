@@ -32,6 +32,31 @@ const PEAL_STUN := 1.5
 const RALLY := 1.3
 const RALLY_REACH := 30.0
 const SEND_EVERY := 1.0
+## What a ringing bell is worth (docs/CAMPANARA.md, "What the bells give"): whoever rings it is paid, the
+## Armada musters a squad at its foot and the nearest gunship shells the tribes round it; anyone near it
+## heals and strikes harder. Every silent bell makes the tribes stronger.
+const RING_DOUBLOONS := 10
+const RING_XP := 60
+const MUSTER_ON_RING := 3
+const BLESS_REACH := 24.0 # from a ringing tower's foot
+const BLESS_HEAL := 2.0 # health a second
+const BLESS_DAMAGE := 0.2 # more damage, of your own
+const SILENT_MIGHT := 0.1 # the tribes' health and blows, more for each silent bell
+## The tribes take towers back: a warband marches on a ringing tower and cuts its rope if nobody stops
+## it (RETAKE_TIME at the rope with none of the Armada or the players by it). Elite assaults come at
+## set times, warned of, led by champions (ELITE_HP, ELITE_DAMAGE).
+const RETAKE_FROM := 150.0
+const RETAKE_EVERY := 80.0
+const RETAKE_PARTY := 4
+const RETAKE_TIME := 12.0
+const RETAKE_FAR := 34.0 # how far from the tower a warband rises
+const ELITE_AT := [270.0, 390.0, 570.0]
+const ELITE_WARN := 20.0
+const ELITE_PARTY := 4
+const ELITE_HP := 2.5
+const ELITE_DAMAGE := 1.5
+## The Temple Beneath's hall is a sanctuary: players in it heal.
+const SANCTUARY_HEAL := 5.0
 ## The front: where it stands at the start, how far it may go, and how fast it drifts for each tower
 ## ringing above or below half of them (metres a second).
 const FRONT_START := -18.0
@@ -56,15 +81,12 @@ const TRIBE_KINDS := {
 	"fonta": {"cult_worshipper": 3.0, "cult_guardian": 2.0, "cult_priest": 1.2, "mutant_wasp": 1.2, "battle_ostrich": 0.6},
 }
 ## What the night says at each toll of the Carillon (the minute it strikes).
-const ACTS := {1: "The Carillon strikes one. The drowned of Port Vael come up from the harbour!",
-	2: "The Carillon strikes two. Selvaria's Hunt lands on the north-east beaches!",
-	3: "The Carillon strikes three. The feast-folk of Thalys land in the north!",
-	4: "The Carillon strikes four. Fontanova's cult climbs from the southern beaches!",
-	5: "The Carillon strikes five. Every tribe presses the line!",
-	6: "The Carillon strikes six. Hold the towers!",
-	7: "The Carillon strikes seven. The tribes mass for the breach!",
-	8: "The Carillon strikes eight. The Armada falls back to the Crown!",
-	9: "The Carillon strikes nine. The last peal: ring every tower until dawn!"}
+const ACTS := {1: "[objective]The Carillon strikes one[/objective]\nPort Vael's drowned come up from the harbour",
+	2: "[objective]The Carillon strikes two[/objective]\nSelvaria's Hunt lands in the north-east",
+	3: "[objective]The Carillon strikes three[/objective]\nThalys' feast-folk land in the north",
+	4: "[objective]The Carillon strikes four[/objective]\nFontanova's cult climbs from the south",
+	8: "[objective]The Carillon strikes eight[/objective]\nThe Armada falls back to the Crown",
+	9: "[objective]The Carillon strikes nine[/objective]\nRing every bell until dawn"}
 const FALL_BACK_AT := 480.0 # 8:00: the front is drawn back to the Crown, before the Carillon's door (east)
 const FALL_BACK_TO := 44.0
 ## The Brass Armada's soldiers near the players: how many at once by difficulty, one more for each other
@@ -97,6 +119,7 @@ const MERCHANT_AGROUND := Vector3(-110, 1.6, 112)
 ## down low over the Harbour behind the tribes' lines with its ladder down, round the south over the
 ## Terraces (its ladder down again), and back past the gods of the Great Face.
 const FERRY_LOOP := 120.0
+const FERRY_MOORED := 18.0 # Vespers waits at the Boarding Stage this long each loop
 const FERRY_KEYS := [[0.0, "stage"], [18.0, "stage"], [25.0, "stage+"], [34.0, Vector3(-70, 64, -10)], [43.0, Vector3(0, 96, -48)],
 	[51.0, Vector3(64, 76, -34)], [58.0, Vector3(122, 30, 8)], [63.0, "harbour"], [75.0, "harbour"], [83.0, Vector3(120, 40, 70)],
 	[89.0, "terraces"], [95.0, "terraces2"], [98.5, Vector3(48, 40, 96)], [102.0, Vector3(20, 50, 64)], [109.0, Vector3(-84, 46, 80)], [116.0, "stage++"], [120.0, "stage"]]
@@ -174,6 +197,16 @@ var _set_ashore := false
 var _ship_clock := -1.0
 var _beacons: Array[MeshInstance3D] = []
 var _lifts: Array[Dictionary] = [] # {"body", "weight", "gates", "foot", "basis", "rise", "phase", "at_rest"}
+var _zones: Array[MeshInstance3D] = [] # the glowing ring at each tower's rope: where to stand to ring it
+var _flash := PackedFloat32Array() # a beacon flaring, the moment its tower rings
+var _next_retake := RETAKE_FROM
+var _elite_next := 0
+var _elite_tower := -1
+var _shells: Array[Dictionary] = [] # cannonballs in flight, drawn: {"node", "from", "to", "t", "life"}
+var _shell_mesh: Mesh
+var _stage_zone: MeshInstance3D
+var blessed := false # this phone's player stands by a ringing bell
+var in_sanctuary := false
 
 
 func _init(owner_world: World) -> void:
@@ -187,6 +220,7 @@ func _init(owner_world: World) -> void:
 	_peal_due.resize(TOWERS)
 	for i in TOWERS:
 		_peal_due[i] = PEAL_EVERY * (0.4 + 0.15 * i)
+	_flash.resize(TOWERS)
 	_next_broadside.resize(2)
 	_next_broadside[0] = 9.0
 	_next_broadside[1] = 9.0 + BROADSIDE_EVERY * 0.5
@@ -194,6 +228,7 @@ func _init(owner_world: World) -> void:
 
 func _ready() -> void:
 	_build_bells()
+	_build_zones()
 	_build_clock()
 	_build_ships()
 	_build_lifts()
@@ -378,6 +413,10 @@ static func beacon_material(silent: bool) -> StandardMaterial3D:
 func _tick_bells(delta: float) -> void:
 	for i in _beacons.size():
 		_beacons[i].material_override = beacon_material(not ringing[i])
+		if _flash[i] > 0.0:
+			_flash[i] = maxf(0.0, _flash[i] - delta)
+		_beacons[i].scale = Vector3(1.0 + _flash[i] * 2.5, 1.0, 1.0 + _flash[i] * 2.5)
+	_tick_zones()
 	var all: Array[Node3D] = []
 	all.append_array(_bells)
 	if _great_bell: all.append(_great_bell)
@@ -437,15 +476,19 @@ func _process(delta: float) -> void:
 	_tick_lauds(elapsed)
 	_tick_kites()
 	_tick_marks(delta)
+	_tick_shells(delta)
 	_tick_bursts(delta)
 	if not _running():
 		return
 	ringing_here = _ringing_by(world.player) if world.player else -1
+	_tick_blessing(delta)
 	if _deciding():
+		_tick_retakes(elapsed)
 		_tick_ropes(delta)
 		_tick_peals(delta)
 		_tick_front(delta, elapsed)
 		_tick_broadsides(elapsed)
+		_tick_swivels(delta)
 		_tick_muster(delta)
 		_send -= delta
 		var state := _state_key()
@@ -476,6 +519,7 @@ func follow(bits: int, ropes: PackedFloat32Array, front: float) -> void:
 			ringing[i] = now
 			if now:
 				_peal_fx(i)
+				_rung(i)
 	if ropes.size() == TOWERS:
 		progress = ropes
 	front_x = front
@@ -520,7 +564,14 @@ func _tick_ropes(delta: float) -> void:
 				ringers[i] += 1
 	for i in TOWERS:
 		if ringing[i]:
-			progress[i] = 0.0
+			# A ringing tower: its rope being cut by a warband at it, if nobody stands by it to stop them.
+			var cutters := cutters_at(i)
+			if cutters > 0 and not defended(i):
+				progress[i] = minf(1.0, progress[i] + delta * mini(cutters, RING_MOST) / RETAKE_TIME)
+				if progress[i] >= 1.0:
+					silence(i, true)
+			elif progress[i] > 0.0:
+				progress[i] = maxf(0.0, progress[i] - delta * RING_FADE * 2.0)
 			continue
 		if ringers[i] > 0 and not threatened(i) and not CampanaMind.muffled_by_living(world, i):
 			progress[i] = minf(1.0, progress[i] + delta * mini(ringers[i], RING_MOST) / RING_TIME)
@@ -538,22 +589,33 @@ func ring(i: int) -> void:
 	progress[i] = 0.0
 	_peal_due[i] = PEAL_EVERY
 	_peal(i)
-	world.director.show_banner("The %s rings again!" % TOWER_NAMES[i], 3.5)
+	_rung(i)
+	world.director.show_banner("[objective]%s rings![/objective]\nThe Armada musters there, the gunships fire" % short_name(i), 3.5)
+	# What it is worth, decided here: a squad of the Armada at its foot, a barrage on the tribes round it.
+	for k in MUSTER_ON_RING:
+		_muster_at(i, ARMADA_ORDER[(_muster_turn + k) % 3])
+	_barrage(i)
 
 
 ## A tower falls silent: its bell muffled by a Bell-Silencer.
-func silence(i: int) -> void:
+func silence(i: int, cut := false) -> void:
 	if not ringing[i]:
 		return
 	ringing[i] = false
 	progress[i] = 0.0
+	for z: Zombie in world.zombies:
+		if z.campana_rope == i:
+			z.campana_rope = -1 # done: back to the fight
 	if _bells.size() > i:
 		_bells[i].remove_meta("swing")
 		_bells[i].rotation.x = 0.0
 	var t := tower(i)
 	if not t.is_empty():
 		world.sfx_at("campana_muffled", t["bell_at"], 2.0)
-	world.director.show_banner("The %s has fallen silent!" % TOWER_NAMES[i], 3.5)
+	if cut:
+		world.director.show_banner("[danger]The tribes cut %s's rope![/danger]\nRing it again to take it back" % short_name(i), 3.5)
+	else:
+		world.director.show_banner("[danger]%s falls silent[/danger]\nKill its Silencer, then ring it" % short_name(i), 3.5)
 
 
 func _tick_peals(delta: float) -> void:
@@ -587,6 +649,284 @@ func _peal_fx(i: int) -> void:
 		_swing_bell(_bells[i], 1.0)
 	if world.player:
 		Sfx.play_at("campana_peal", t["bell_at"], world._player_camera_position(), 6.0)
+
+
+## A tower's short name, for banners and chips: "Thaleon", "the Founders' Bell".
+static func short_name(i: int) -> String:
+	var name: String = TOWER_NAMES[i]
+	return name.trim_prefix("Bell of ") if name.begins_with("Bell of ") else "the " + name
+
+
+## A tower rung, on every phone: its beacon flares, its bell swings hard, a peal over the island; whoever
+## rang it (this phone's player, at its rope) is paid.
+func _rung(i: int) -> void:
+	_flash[i] = 1.2
+	if _bells.size() > i:
+		_swing_bell(_bells[i], 1.6)
+	var t := tower(i)
+	if t.is_empty():
+		return
+	var me := world.player
+	if me == null:
+		return
+	Sfx.play_at("campana_peal", t["bell_at"], world._player_camera_position(), 10.0)
+	world.show_ring(t["rope_at"] + Vector3.UP * 0.2, RING_REACH * 3.0, BRASS)
+	var rope: Vector3 = t["rope_at"]
+	if not me.dead and Vector2(me.global_position.x - rope.x, me.global_position.z - rope.z).length() <= RING_REACH + 1.5:
+		if Game.mode != Game.Mode.SANDBOX:
+			Game.doubloons += RING_DOUBLOONS
+			Game.save_settings()
+		me.add_xp(RING_XP)
+		me.say("You rang %s!\n[objective]+%d doubloons, +%d XP[/objective]" % [short_name(i), RING_DOUBLOONS, RING_XP])
+
+
+## The gunship nearest a tower just rung shells the tribes round its foot (on the deciding phone).
+func _barrage(i: int) -> void:
+	var t := tower(i)
+	if t.is_empty():
+		return
+	var foot: Vector3 = t["at"]
+	var best := -1
+	for s in ships.size():
+		var ship := ships[s]
+		if ship == vespers or ship == merchant or ship.fallen or not ship.visible:
+			continue
+		if best < 0 or ship.global_position.distance_to(foot) < ships[best].global_position.distance_to(foot):
+			best = s
+	if best < 0:
+		return
+	var points := PackedVector3Array()
+	for z: Zombie in world.zombies:
+		if points.size() >= SHELLS:
+			break
+		if not z.is_alive() or z.flies or Vector2(z.position.x - foot.x, z.position.z - foot.z).length() > RALLY_REACH:
+			continue
+		var p: Target = world.nearest_player(z.position)
+		if p and p.global_position.distance_to(z.position) < SHELL_REACH + 1.5:
+			continue
+		points.append(Vector3(z.position.x, world.ground_at(z.position), z.position.z))
+	if points.is_empty():
+		return
+	_next_broadside[mini(best, _next_broadside.size() - 1)] = _elapsed() + BROADSIDE_EVERY
+	show_broadside(best, points)
+	if Net.is_host():
+		Net.campana_broadside(best, points)
+
+
+## How many of a warband stand at a ringing tower's rope, cutting it.
+func cutters_at(i: int) -> int:
+	var t := tower(i)
+	if t.is_empty():
+		return 0
+	var rope: Vector3 = t["rope_at"]
+	var n := 0
+	for z: Zombie in world.zombies:
+		if z.campana_rope == i and z.is_alive() and Vector2(z.position.x - rope.x, z.position.z - rope.z).length() <= RING_REACH + 0.8:
+			n += 1
+	return n
+
+
+## Whether anyone of ours stands by a tower's rope: a player, or a soldier of the Armada.
+func defended(i: int) -> bool:
+	var t := tower(i)
+	if t.is_empty():
+		return false
+	var rope: Vector3 = t["rope_at"]
+	for p: Target in world.players:
+		if not (p is Player and (p as Player).dead) and not (p is Avatar and (p as Avatar).dead) and p.global_position.distance_to(rope) < RING_CLEAR:
+			return true
+	for a: Ally in world.allies:
+		if a.kind in Ally.ARMADA and not a.dead and a.global_position.distance_to(rope) < RING_CLEAR:
+			return true
+	return false
+
+
+## How much stronger the tribes are, for every silent bell (Zombie.spawn).
+func tribe_might() -> float:
+	return 1.0 + SILENT_MIGHT * (TOWERS - ringing_count())
+
+
+## Warbands sent to take ringing towers back, and the elite assaults (on the deciding phone).
+func _tick_retakes(elapsed: float) -> void:
+	if not tribes_landed():
+		return
+	if _elite_next < ELITE_AT.size():
+		var at: float = ELITE_AT[_elite_next]
+		if _elite_tower < 0 and elapsed >= at - ELITE_WARN:
+			_elite_tower = _retake_choice(true)
+			if _elite_tower >= 0:
+				world.director.show_banner("[danger]Elite assault in %d s![/danger]\nChampions march on %s" % [roundi(ELITE_WARN), short_name(_elite_tower)], 4.0)
+			else:
+				_elite_next += 1 # nothing rings to take: no assault
+		elif _elite_tower >= 0 and elapsed >= at:
+			var i := _elite_tower if ringing[_elite_tower] else _retake_choice(true)
+			if i >= 0:
+				_send_party(i, ELITE_PARTY + world.players.size() - 1, true)
+				world.director.show_banner("[danger]The elite assault on %s![/danger]\nHold its rope" % short_name(i), 3.5)
+			_elite_tower = -1
+			_elite_next += 1
+			_next_retake = maxf(_next_retake, elapsed + RETAKE_EVERY * 0.5)
+			return
+	if elapsed >= _next_retake:
+		_next_retake = elapsed + RETAKE_EVERY
+		var i := _retake_choice(false)
+		if i >= 0:
+			_send_party(i, RETAKE_PARTY + world.players.size() - 1, false)
+			world.director.show_banner("[danger]A warband marches on %s[/danger]\nStand at its rope to stop them" % short_name(i), 3.5)
+
+
+## Which ringing tower the tribes go for: one no warband is already at, the furthest from the players.
+func _retake_choice(any: bool) -> int:
+	var best := -1
+	var best_d := -1.0
+	for i in TOWERS:
+		if not ringing[i]:
+			continue
+		if not any and world.zombies.any(func(z: Zombie) -> bool: return z.campana_rope == i and z.is_alive()):
+			continue
+		var foot: Vector3 = tower(i).get("at", Vector3.ZERO)
+		var near := INF
+		for p: Target in world.players:
+			near = minf(near, p.global_position.distance_to(foot))
+		if near > best_d:
+			best_d = near
+			best = i
+	return best
+
+
+## A warband rising RETAKE_FAR from a tower, on the tribes' side of it, sent for its rope.
+func _send_party(i: int, n: int, elite: bool) -> void:
+	var t := tower(i)
+	if t.is_empty():
+		return
+	var rope: Vector3 = t["rope_at"]
+	var from := Vector3(1, 0, 0).rotated(Vector3.UP, randf_range(-1.0, 1.0))
+	for k in n:
+		var kind := pick_roamer()
+		if kind in CampanaMind.KINDS:
+			kind = "drowned_sailor"
+		# On the tower's own tier, so the march is a march and not a climb round half the mountain.
+		var level := func(p: Vector3) -> bool: return absf(world.terrain.height(p.x, p.z) - rope.y) < 3.0
+		var at := world.spawn_point_near(rope + from * RETAKE_FAR, 0.0, 8.0, level)
+		if at == Vector3.INF:
+			at = world.spawn_point_near(rope, RETAKE_FAR * 0.5, RETAKE_FAR * 1.2, level)
+		if at == Vector3.INF:
+			at = world.spawn_point_near(rope, RETAKE_FAR * 0.6, RETAKE_FAR * 1.2, func(p: Vector3) -> bool: return world.terrain.height(p.x, p.z) > 0.6)
+		if at == Vector3.INF or not world.spawn_zombie(kind, at):
+			continue
+		var z: Zombie = world.zombies.back()
+		z.campana_rope = i
+		if elite and k < ELITE_PARTY:
+			z.make_elite(ELITE_HP, ELITE_DAMAGE)
+			if Net.is_host():
+				Net.campana_elite(z)
+
+
+## A warband's fighter on its way to a ringing tower's rope (Zombie, on the deciding phone): it walks
+## there by the paths, fights only what stands right in its way, and at the rope stands cutting it
+## (CampanaWar._tick_ropes). False when it should fight as usual instead.
+func tick_retaker(z: Zombie, target: Target, dist: float, delta: float) -> bool:
+	var i := z.campana_rope
+	if i < 0 or i >= TOWERS or not ringing[i]:
+		z.campana_rope = -1
+		return false
+	if target and dist < 3.0 and absf(target.global_position.y - z.position.y) < 2.0:
+		return false
+	var rope: Vector3 = tower(i)["rope_at"]
+	var to := rope - z.position
+	to.y = 0.0
+	if to.length() > RING_REACH * 0.7:
+		z._hold = false
+		z._marching = true # (at a run, not a wander)
+		if not z._has_goal or z._goal.distance_to(rope) > 1.0:
+			z._set_goal(rope)
+		z.state = Zombie.State.INVESTIGATE
+		z._move(target, to, to.length(), delta)
+	else:
+		z._hold = true
+		z._marching = false
+		z.state = Zombie.State.INVESTIGATE
+		z._move(target, to, to.length(), delta)
+	return true
+
+
+## This phone's own player: blessed by a ringing bell near them (healing, harder blows), or resting in the
+## Temple Beneath's sanctuary.
+func _tick_blessing(delta: float) -> void:
+	var me := world.player
+	blessed = false
+	in_sanctuary = false
+	if me == null or me.dead:
+		return
+	var at := me.global_position
+	for t: Dictionary in world.campana_towers:
+		var foot: Vector3 = t["at"]
+		if ringing[int(t["index"])] and Vector2(at.x - foot.x, at.z - foot.z).length() < BLESS_REACH:
+			blessed = true
+			break
+	if not world.campana_sanctuary.is_empty():
+		var local: Vector3 = (world.campana_sanctuary["inverse"] as Transform3D) * at
+		var half: Vector2 = world.campana_sanctuary["half"]
+		in_sanctuary = absf(local.x) < half.x and absf(local.z) < half.y and absf(local.y) < 4.0
+	var mend := (BLESS_HEAL if blessed else 0.0) + (SANCTUARY_HEAL if in_sanctuary else 0.0)
+	if mend > 0.0 and me.hp < me.max_hp():
+		me.hp = minf(me.max_hp(), me.hp + mend * delta)
+	if blessed:
+		for stat: String in ["melee_damage", "ranged_damage", "spell_damage"]:
+			me._buffs["campana_bell_" + stat] = {"stat": stat, "val": BLESS_DAMAGE, "left": 0.5, "stacks": 1}
+
+
+# --- Where to stand: the rope's ring, and the Boarding Stage's --------------------------------------
+
+func _zone_material() -> StandardMaterial3D:
+	var m := _ring_material()
+	m.albedo_color = Color(1.0, 0.3, 0.2, 0.6)
+	return m
+
+
+func _build_zones() -> void:
+	for i in TOWERS:
+		var t := tower(i)
+		var ring := MeshInstance3D.new()
+		ring.mesh = _ring_mesh()
+		ring.material_override = _zone_material()
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.position = t.get("rope_at", Vector3(0, -100, 0)) + Vector3.UP * 0.15
+		ring.scale = Vector3.ONE * RING_REACH
+		world.add_child(ring)
+		_zones.append(ring)
+	var stage := world.campana_stage
+	if stage.origin != Vector3.ZERO:
+		_stage_zone = MeshInstance3D.new()
+		_stage_zone.mesh = _ring_mesh()
+		_stage_zone.material_override = _zone_material()
+		_stage_zone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_stage_zone.position = stage.origin + Vector3.UP * 0.12
+		_stage_zone.scale = Vector3.ONE * 2.6
+		world.add_child(_stage_zone)
+
+
+## Each rope's ring: red and pulsing while its tower is silent (stand in it to ring the bell), brighter
+## gold as it is rung, a quiet gold while it rings, flashing red while a warband cuts it. The Boarding
+## Stage's ring is gold while Vespers is moored there.
+func _tick_zones() -> void:
+	var pulse := 0.5 + 0.5 * sin(world.now * 4.0)
+	for i in _zones.size():
+		var m := _zones[i].material_override as StandardMaterial3D
+		var p := progress[i] if i < progress.size() else 0.0
+		if ringing[i] and p > 0.0:
+			m.albedo_color = Color(1.0, 0.2, 0.12, 0.45 + 0.5 * pulse)
+		elif ringing[i]:
+			m.albedo_color = Color(BRASS, 0.22)
+		elif p > 0.0:
+			m.albedo_color = Color(BRASS.lerp(Color(1, 0.95, 0.7), p), 0.55 + 0.4 * p)
+		else:
+			m.albedo_color = Color(1.0, 0.3, 0.2, 0.35 + 0.45 * pulse)
+		_zones[i].scale = Vector3.ONE * RING_REACH * (1.0 + (0.06 * pulse if not ringing[i] else 0.0))
+	if _stage_zone:
+		var moored := fposmod(ship_clock(), FERRY_LOOP) < FERRY_MOORED
+		_stage_zone.visible = moored
+		(_stage_zone.material_override as StandardMaterial3D).albedo_color = Color(BRASS, 0.3 + 0.4 * pulse)
 
 
 ## How much harder the Armada strikes here: RALLY within RALLY_REACH of a ringing tower.
@@ -678,7 +1018,7 @@ func direct(elapsed: float) -> void:
 			var at := spawn_point(champion)
 			if at != Vector3.INF:
 				world.spawn_zombie(champion, at)
-				world.director.show_banner("%s's champion comes for the bells!" % TRIBE_NAMES[tribe], 4.0)
+				world.director.show_banner("[danger]%s's champion[/danger]\nIt comes for the bells" % TRIBE_NAMES[tribe], 4.0)
 
 
 func _band_kind(tribe: String) -> String:
@@ -719,34 +1059,86 @@ func _tick_muster(delta: float) -> void:
 	_muster_turn += 1
 	if kind == "armada_bellringer" and ringing_count() == TOWERS:
 		kind = "armada_musketeer"
-	# They march in from the west, behind the line, near the players.
-	var who := world.random_player_position()
-	var x := minf(front_x - ARMADA_BEHIND - 14.0, who.x - 10.0)
-	var at := world.spawn_point_near(Vector3(x, 0, who.z), 0.0, 8.0, func(p: Vector3) -> bool: return world.terrain.height(p.x, p.z) > 0.6)
-	if at == Vector3.INF:
-		at = world.spawn_point_near(who, 10.0, 18.0, func(p: Vector3) -> bool: return world.terrain.height(p.x, p.z) > 0.6)
+	# They muster at a ringing tower's foot: the one a warband is at, else the one with fewest of them.
+	var best := -1
+	var best_n := INF
+	for i in TOWERS:
+		if not ringing[i]:
+			continue
+		var n := float(_posted(i)) - (10.0 if cutters_at(i) > 0 or threatened(i) else 0.0)
+		if n < best_n:
+			best_n = n
+			best = i
+	if best >= 0:
+		_muster_at(best, kind)
+
+
+## How many of the Armada are posted at a tower.
+func _posted(i: int) -> int:
+	var n := 0
+	for a: Ally in world.allies:
+		if a.kind in Ally.ARMADA and not a.dead and a.remote_owner == 0 and int(a.get_meta("tower", -1)) == i:
+			n += 1
+	return n
+
+
+## A soldier of the Armada mustering at a tower's foot, posted there.
+func _muster_at(i: int, kind: String) -> void:
+	if armada_alive() >= ARMADA_MOST + MUSTER_ON_RING:
+		return
+	var t := tower(i)
+	if t.is_empty():
+		return
+	var facing: Vector3 = t["facing"]
+	var at := world.spawn_point_near(t["rope_at"] + facing * 4.0, 0.0, 6.0, func(p: Vector3) -> bool: return world.terrain.height(p.x, p.z) > 0.6)
 	if at == Vector3.INF:
 		return
-	world.spawn_garrison(kind, -1, at, Vector3.INF)
+	var a := world.spawn_garrison(kind, -1, at, Vector3.INF)
+	if a:
+		a.set_meta("tower", i)
+		if world.player and world.player.global_position.distance_to(at) < 60.0:
+			world.sfx_at("armada_muster", at, 0.0)
 
 
-## Where a soldier of the Armada holds: on the line behind the front, abreast of the others near the
-## players; a Bellringer makes for the nearest silent tower's rope instead.
+## Where a soldier of the Armada goes (Ally, each think): not after the players, but where the war is.
+##   A Bellringer makes for the nearest silent tower's rope.
+##   One posted at a ringing tower guards it: round its rope, or right at it while a warband comes.
+##   One whose tower has fallen silent (or who has none) marches with the line: for the silent tower
+##   nearest the front, escorting the Bellringers; with every bell ringing, it holds the front.
 func armada_home(a: Ally) -> Vector3:
+	var k := a.net_index
 	if a.kind == "armada_bellringer":
-		var best := Vector3.INF
-		for t: Dictionary in world.campana_towers:
-			if not ringing[int(t["index"])]:
-				var rope: Vector3 = t["rope_at"]
-				if best == Vector3.INF or a.position.distance_to(rope) < a.position.distance_to(best):
-					best = rope
-		if best != Vector3.INF:
-			return best
-	var near: Target = world.nearest_player(a.position)
-	var z := near.global_position.z if near else 0.0
+		var rope := _nearest_silent_rope(a.position)
+		if rope != Vector3.INF:
+			return rope
+	var post := int(a.get_meta("tower", -1))
+	if post >= 0 and post < TOWERS and ringing[post]:
+		var t := tower(post)
+		var rope: Vector3 = t["rope_at"]
+		var facing: Vector3 = t["facing"]
+		var side := facing.cross(Vector3.UP)
+		if cutters_at(post) > 0 or threatened(post):
+			return rope + side * (float(k % 3) - 1.0) * 1.4
+		return rope + facing * (2.5 + float(k % 3) * 1.8) + side * (float((k / 3) % 3) - 1.0) * 2.6
+	if post >= 0:
+		a.set_meta("tower", -1)
+	var goal := _nearest_silent_rope(Vector3(front_x, 0, 0))
+	if goal != Vector3.INF:
+		var lane := Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (3.0 + float(k % 4))
+		return goal + lane
+	# Every bell rings: the line, behind the front, spread across the island.
 	var back := ARMADA_BEHIND + (6.0 if a.kind == "armada_musketeer" else 0.0)
-	var x := minf(front_x - back, (near.global_position.x if near else front_x) + 4.0)
-	return Vector3(x, 0, z + (float(a.net_index % 5) - 2.0) * 2.2)
+	return Vector3(front_x - back, 0, (float(k % 9) - 4.0) * 9.0)
+
+
+func _nearest_silent_rope(from: Vector3) -> Vector3:
+	var best := Vector3.INF
+	for t: Dictionary in world.campana_towers:
+		if not ringing[int(t["index"])]:
+			var rope: Vector3 = t["rope_at"]
+			if best == Vector3.INF or Vector2(from.x - rope.x, from.z - rope.z).length() < Vector2(from.x - best.x, from.z - best.z).length():
+				best = rope
+	return best
 
 
 # --- The bell-lifts -----------------------------------------------------------------------------------
@@ -1037,6 +1429,37 @@ func _tick_broadsides(elapsed: float) -> void:
 			Net.campana_broadside(s, points)
 
 
+## Vespers' two swivel guns at its bow fire on the nearest of the tribes within SWIVEL_REACH (Kite-Raiders
+## first), one gun then the other, while it flies: a cannon shot you see go.
+const SWIVEL_REACH := 40.0
+const SWIVEL_EVERY := 1.6
+const SWIVEL_SHOT := 1.2 # of a weapon blow
+var _swivel := 0.0
+var _swivel_side := 1.0
+
+
+func _tick_swivels(delta: float) -> void:
+	_swivel -= delta
+	if _swivel > 0.0 or vespers == null or not vespers.visible:
+		return
+	_swivel = SWIVEL_EVERY
+	var half: float = Airship.BEAM[Airship.KIND_FERRY] * 0.5
+	var length: float = Airship.LENGTH[Airship.KIND_FERRY]
+	_swivel_side = -_swivel_side
+	var muzzle := vespers.to_global(Vector3(_swivel_side * half * 0.62, 1.2, length * 0.3 + 0.9))
+	var best: Zombie = null
+	var best_d := SWIVEL_REACH
+	for z: Zombie in world.zombies:
+		if not z.is_alive():
+			continue
+		var d := z.position.distance_to(muzzle) * (0.6 if z.flies else 1.0)
+		if d < best_d:
+			best_d = d
+			best = z
+	if best:
+		musket_shot(world, muzzle, best.centre(), WeaponDefs.DAMAGE * SWIVEL_SHOT)
+
+
 ## The thickest knot of the tribes near the front within reach of a gunship, favouring a ringing tower's.
 func _broadside_target(over: Vector3) -> Vector3:
 	var best := Vector3.INF
@@ -1082,6 +1505,49 @@ func show_broadside(ship: int, points: PackedVector3Array) -> void:
 		world.add_child(m)
 		marks.append(m)
 	_marks.append({"points": points, "left": BROADSIDE_WARN, "marks": marks})
+	# The cannonballs themselves, from the guns on that side, arcing down to where they will burst, a
+	# spark trailing each; smoke where they leave the muzzles.
+	for k in points.size():
+		var from := s.muzzle(points[k], k)
+		_launch_shell(from, points[k], BROADSIDE_WARN)
+		if k < 3:
+			_puff(from)
+
+
+func _launch_shell(from: Vector3, to: Vector3, life: float) -> void:
+	if _shell_mesh == null:
+		var l := LowPoly.new()
+		l.ovoid(Vector3.ZERO, Vector3.ONE * 0.42, CampanaBuilder.IRON, CampanaBuilder.IRON.darkened(0.3), 3, 6)
+		_shell_mesh = l.commit()
+	var node := MeshInstance3D.new()
+	node.mesh = _shell_mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var spark := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(2.6, 2.6)
+	spark.mesh = q
+	spark.material_override = _glow_material().duplicate()
+	(spark.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.68, 0.3, 1.0)
+	spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(spark)
+	node.position = from
+	world.add_child(node)
+	_shells.append({"node": node, "from": from, "to": to, "t": 0.0, "life": life})
+
+
+func _tick_shells(delta: float) -> void:
+	for i in range(_shells.size() - 1, -1, -1):
+		var sh: Dictionary = _shells[i]
+		var t: float = float(sh["t"]) + delta
+		sh["t"] = t
+		var f := clampf(t / float(sh["life"]), 0.0, 1.0)
+		var from: Vector3 = sh["from"]
+		var to: Vector3 = sh["to"]
+		var lift := from.distance_to(to) * 0.12
+		(sh["node"] as Node3D).position = from.lerp(to, f * f * 0.4 + f * 0.6) + Vector3.UP * sin(f * PI) * lift
+		if f >= 1.0:
+			(sh["node"] as Node3D).queue_free()
+			_shells.remove_at(i)
 
 
 func _tick_marks(delta: float) -> void:
@@ -1144,8 +1610,7 @@ func _ring_material() -> StandardMaterial3D:
 	return m
 
 
-## A shell bursting: a flash of fire, a blast ring, and dust and smoke rising.
-func _burst(at: Vector3) -> void:
+func _glow_material() -> StandardMaterial3D:
 	if _burst_material == null:
 		_burst_material = StandardMaterial3D.new()
 		_burst_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1155,6 +1620,12 @@ func _burst(at: Vector3) -> void:
 		_burst_material.billboard_keep_scale = true
 		_burst_material.albedo_texture = load("res://assets/sprites/glow.png")
 		_burst_material.disable_fog = true
+	return _burst_material
+
+
+## A shell bursting: a flash of fire, a blast ring, and dust and smoke rising.
+func _burst(at: Vector3) -> void:
+	_glow_material()
 	var q := QuadMesh.new()
 	q.size = Vector2(1, 1)
 	var flash := MeshInstance3D.new()
@@ -1195,7 +1666,7 @@ func _tick_compline(elapsed: float, delta: float) -> void:
 			_smoke_t = 0.12
 			_puff(compline.global_position + compline.global_basis * Vector3(randf_range(-2.0, 2.0), 7.0, randf_range(-6.0, 4.0)))
 		if elapsed - SMOKE_AT < delta * 2.0 + 0.05 and _deciding():
-			world.director.show_banner("Compline is hit! It trails smoke over the Foundry.", 4.0)
+			world.director.show_banner("[danger]Compline is hit![/danger]", 3.0)
 	for s in _smoke:
 		if s.visible:
 			s.position += Vector3(0.6, 1.4, 0.2) * delta
@@ -1248,7 +1719,7 @@ func _crash(now: bool) -> void:
 			_burst(site + Vector3(randf_range(-8, 8), 0, randf_range(-8, 8)))
 		world.show_ring(site + Vector3.UP * 0.3, CRASH_REACH, Color(1.0, 0.55, 0.2))
 		if _deciding():
-			world.director.show_banner("Compline is down on the Founders' Quarter! Hold its wreck.", 4.5)
+			world.director.show_banner("[danger]Compline is down[/danger]\nIn the Founders' Quarter", 4.0)
 			for z: Zombie in world.zombies:
 				if z.is_alive() and not z.is_boss() and z.position.distance_to(site) < CRASH_REACH:
 					z.next_hitter = -1
@@ -1313,7 +1784,7 @@ func _tick_lauds(elapsed: float) -> void:
 		if world.player and elapsed - LAUDS_AT < 3.0:
 			Sfx.play("flagship_horn", 2.0)
 		if _deciding():
-			world.director.show_banner("Lauds, the flagship of the Brass Armada, comes out of the west!", 4.5)
+			world.director.show_banner("[objective]Lauds, the flagship, comes[/objective]\nOut of the west", 4.0)
 	if _deciding() and elapsed >= _next_lauds and lauds.visible:
 		_next_lauds = elapsed + LAUDS_EVERY
 		var square: Vector3 = world.carillon.get("rope_at", Vector3(-8, 13, 4))
@@ -1345,7 +1816,7 @@ const BREACH_DAMAGE := 30.0
 const BREACH_PUSH := 30.0 # metres the front falls back
 func breach(ram: Zombie) -> void:
 	var at := ram.position
-	world.director.show_banner("The Godsbreaker breaks the Carillon's door! The Armada falls back.", 5.0)
+	world.director.show_banner("[danger]The Ram breaks the Carillon's door![/danger]\nThe Armada falls back", 4.5)
 	world.sfx_at("ram_crash", at, 6.0)
 	world.fx_ring(at + Vector3.UP * 0.4, BREACH_REACH, Color(1.0, 0.6, 0.3))
 	for p: Target in world.players:
@@ -1424,13 +1895,13 @@ func _tick_arrival(elapsed: float) -> void:
 			me.say("Over the side and into the shallows!")
 	if elapsed < 1.0 and _placed_aboard and me.aboard == merchant.index and not _told_arrival:
 		_told_arrival = true
-		world.director.local_banner("Campanara, under fire! Hold on until the ship runs aground.", 5.0)
+		world.director.local_banner("[danger]Campanara, under fire![/danger]\nHold on until the ship runs aground", 5.0)
 	if not _told_bells and elapsed >= ARRIVAL_GROUND - 6.0:
 		_told_bells = true
-		world.director.local_banner("Ring the gods' bells! Red marks the silent ones.", 6.0)
+		world.director.local_banner("[objective]Ring the gods' bells[/objective]\nRed beacons mark the silent ones", 6.0)
 	if not _told_map and elapsed >= ARRIVAL_ASHORE + 4.0:
 		_told_map = true
-		world.director.local_banner("Stand at a tower's rope to ring its bell.", 5.0)
+		world.director.local_banner("Stand in a bell's [danger]red ring[/danger] to ring it\nA ringing bell heals you and calls the Armada", 5.0)
 
 
 var _told_arrival := false
@@ -1593,6 +2064,97 @@ static func canopy_mesh() -> Mesh:
 	return l.commit()
 
 
+# --- The ladders: up the bell towers and the Carillon's belfry ------------------------------------------
+
+const LADDER_SPEED := 3.2 # metres a second, up or down a ladder
+const LADDER_REACH := 1.1 # how near its foot (or its top, from inside) you must be to take a ladder
+const LADDER_OFF := 0.45 # how far off the wall you hang
+
+## This phone's player taking a ladder (World.campana_climbs): walking into one at its foot climbs it,
+## walking out of the belfry towards it climbs down.
+func try_climb(p: Player) -> void:
+	if p.dead or p.aboard >= 0 or p.climbing >= 0 or world.now < float(p.get_meta("ladder_free_at", 0.0)):
+		return
+	var move := p.global_basis * Vector3(p.input_move.x, 0, p.input_move.y)
+	move.y = 0.0
+	var at := p.global_position
+	for i in world.campana_climbs.size():
+		var c: Dictionary = world.campana_climbs[i]
+		var foot: Vector3 = c["foot"]
+		var off: Vector3 = c["off"]
+		var out: Vector3 = c["out"]
+		var near_foot := Vector2(at.x - foot.x, at.z - foot.z).length() < LADDER_REACH and absf(at.y - foot.y) < 1.5
+		var near_top := Vector2(at.x - off.x, at.z - off.z).length() < LADDER_REACH * 1.2 and absf(at.y - off.y) < 1.2
+		if near_foot and not p.has_meta("ladder_told"):
+			p.set_meta("ladder_told", true)
+			p.say("Walk into the ladder to climb")
+		if move.length() < 0.3:
+			continue
+		var toward := move.normalized().dot(-out) > 0.5
+		if near_foot and toward:
+			_take_ladder(p, i, 0.0)
+			return
+		if near_top and move.normalized().dot(c["down"]) > 0.5:
+			_take_ladder(p, i, 1.0)
+			return
+
+
+func _take_ladder(p: Player, i: int, t: float) -> void:
+	p.climbing = i
+	p.climb_t = t
+	p.velocity = Vector3.ZERO
+	p.canopy = false
+	p.sfx("ladder_grab", 0.0)
+
+
+## Each frame on a ladder (Player._physics_step): forward climbs, back climbs down, a jump lets go; at the
+## top you step into the belfry, at the foot onto the ground. You can look and fight while you hang.
+static func tick_climb(p: Player, delta: float) -> void:
+	var climbs := p.world.campana_climbs
+	if p.dead or p.climbing < 0 or p.climbing >= climbs.size():
+		p.climbing = -1
+		return
+	var c: Dictionary = climbs[p.climbing]
+	var foot: Vector3 = c["foot"]
+	var top: Vector3 = c["top"]
+	var out: Vector3 = c["out"]
+	if p.input_jump:
+		p.input_jump = false
+		p.climbing = -1
+		p.velocity = out * 3.0 + Vector3.UP * 2.0
+		return
+	var length := maxf(1.0, top.y - foot.y)
+	var push := -p.input_move.y
+	if absf(push) > 0.25:
+		p.climb_t = clampf(p.climb_t + signf(push) * LADDER_SPEED * delta / length, 0.0, 1.0)
+		p.deck_walk = LADDER_SPEED
+	else:
+		p.deck_walk = 0.0
+	var was := p.global_position
+	p.global_position = foot.lerp(top, p.climb_t) + out * LADDER_OFF
+	p.velocity = (p.global_position - was) / maxf(delta, 0.001)
+	if p.climb_t >= 1.0 and push > 0.25:
+		p.climbing = -1
+		p.global_position = c["off"]
+		p.velocity = Vector3.ZERO
+		p.deck_walk = 0.0
+		# Facing into the belfry, away from the ladder, so walking on does not take it down again.
+		var into: Vector3 = -(c["down"] as Vector3)
+		p.yaw = atan2(-into.x, -into.z)
+		p.rotation.y = p.yaw
+		p.set_meta("ladder_free_at", p.world.now + 0.6)
+		if int(c["tower"]) >= 0:
+			p.say("Up the tower! Cut down its Silencers")
+		else:
+			p.say("The Carillon's belfry")
+	elif p.climb_t <= 0.0 and push < -0.25:
+		p.climbing = -1
+		p.global_position = foot + out * (LADDER_OFF + 0.6)
+		p.velocity = Vector3.ZERO
+		p.deck_walk = 0.0
+		p.set_meta("ladder_free_at", p.world.now + 0.6)
+
+
 ## The place someone aboard is drawn at, from their deck position (Avatar, for the other phones).
 func deck_point(ship_index: int, local: Vector3) -> Vector3:
 	if ship_index < 0 or ship_index >= ships.size():
@@ -1605,17 +2167,28 @@ func deck_point(ship_index: int, local: Vector3) -> Vector3:
 ## Under the clock: how many bells ring, and the rope this player is ringing.
 func hud_chips(p: Player) -> Array:
 	var out: Array = []
+	var red := Color(1.0, 0.5, 0.4)
+	out.append(["Bells %d/%d" % [ringing_count(), TOWERS], "bell", BRASS if ringing_count() * 2 > TOWERS else red])
+	# The one thing that matters most to you now.
 	var i := _ringing_by(p)
+	var cut := -1
+	for k in TOWERS:
+		if ringing[k] and progress[k] > 0.0 and (cut < 0 or progress[k] > progress[cut]):
+			cut = k
 	if i >= 0 and not ringing[i]:
 		if threatened(i):
-			out.append(["Clear the %s's foot to ring it" % TOWER_NAMES[i], "bell", Color(1.0, 0.45, 0.35)])
+			out.append(["Clear the tribes off the rope", "bell", red])
 		elif CampanaMind.muffled_by_living(world, i):
-			out.append(["A Silencer holds the %s's bell" % TOWER_NAMES[i], "bell", Color(1.0, 0.45, 0.35)])
+			out.append(["Kill the Silencer up the ladder", "bell", red])
 		else:
-			out.append(["Ringing the %s: %d%%" % [TOWER_NAMES[i], floori(progress[i] * 100.0)], "bell", BRASS])
-	out.append(["Bells ringing: %d of %d" % [ringing_count(), TOWERS], "bell", BRASS if ringing_count() * 2 > TOWERS else Color(0.85, 0.6, 0.5)])
-	# Which silent bell is nearest, and how to ring it (its red mark on screen and on the map).
-	if i < 0 or ringing[i]:
+			out.append(["Ringing: %d%%" % floori(progress[i] * 100.0), "bell", BRASS])
+	elif cut >= 0:
+		out.append(["Rope being cut at %s: %d%%" % [short_name(cut), floori(progress[cut] * 100.0)], "bell", red])
+	elif in_sanctuary:
+		out.append(["Sanctuary: healing", "heart", EffectText.COLORS["heal"]])
+	elif blessed:
+		out.append(["Bell's blessing: +%d%% damage, healing" % roundi(BLESS_DAMAGE * 100.0), "bell", BRASS])
+	else:
 		var near := -1
 		var best := INF
 		for k in TOWERS:
@@ -1625,7 +2198,19 @@ func hud_chips(p: Player) -> Array:
 					best = d
 					near = k
 		if near >= 0:
-			out.append(["Silent: %s, %d m. Ring it at its rope" % [TOWER_NAMES[near], roundi(best)], "bell", Color(1.0, 0.55, 0.45)])
+			out.append(["Silent: %s, %d m" % [short_name(near), roundi(best)], "bell", red])
+	# Vespers, near its Boarding Stage or with its ladder down near you.
+	if p.aboard < 0 and vespers:
+		var stage := world.campana_stage.origin
+		var loop := fposmod(ship_clock(), FERRY_LOOP)
+		var foot := vespers.deck_transform() * vespers.ladder_foot()
+		if vespers.ladder_down and p.global_position.distance_to(foot) < 30.0:
+			out.append(["Vespers' ladder is down: walk into it", "anchor", BRASS])
+		elif stage != Vector3.ZERO and p.global_position.distance_to(stage) < 60.0:
+			if loop < FERRY_MOORED:
+				out.append(["Vespers boards: %d s" % ceili(FERRY_MOORED - loop), "anchor", BRASS])
+			else:
+				out.append(["Vespers back in %d s" % ceili(FERRY_LOOP - loop), "anchor", Color(0.85, 0.8, 0.7)])
 	return out
 
 
@@ -1695,13 +2280,23 @@ static func tick_armada(a: Ally, delta: float) -> void:
 		var to := home - a.position
 		to.y = 0.0
 		if to.length() > (0.8 if a.kind == "armada_bellringer" else 1.6):
-			var step := w.grid.route(a.position, home) if to.length() > 6.0 and fmod(w.now, 1.0) < delta else PackedVector3Array()
+			# The way there by the paths, planned again now and then (it is a long march, up the tiers).
 			dir = to.normalized()
-			if step.size() > 0:
-				var next := step[0]
-				var d := Vector3(next.x - a.position.x, 0, next.z - a.position.z)
-				if d.length() > 0.3:
-					dir = d.normalized()
+			if to.length() > 6.0:
+				var way: PackedVector3Array = a.get_meta("way", PackedVector3Array())
+				var aim: Vector3 = a.get_meta("way_to", Vector3.INF)
+				if way.is_empty() or w.now >= float(a.get_meta("way_at", 0.0)) or aim.distance_to(home) > 4.0:
+					way = w.grid.route(a.position, home)
+					a.set_meta("way", way)
+					a.set_meta("way_to", home)
+					a.set_meta("way_at", w.now + 2.0 + randf())
+				while way.size() > 1 and Vector2(way[0].x - a.position.x, way[0].z - a.position.z).length() < 1.2:
+					way.remove_at(0)
+				if way.size() > 0:
+					var d := Vector3(way[0].x - a.position.x, 0, way[0].z - a.position.z)
+					if d.length() > 0.3:
+						dir = d.normalized()
+					a.set_meta("way", way)
 			a.rotation.y = lerp_angle(a.rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 7.0))
 		elif a.kind == "armada_bellringer":
 			a._current = ""

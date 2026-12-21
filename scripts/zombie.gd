@@ -47,6 +47,10 @@ var mesenlla_mind: MesenllaMind # (a VaelMind for the drowned court of Port Vael
 var _court_light: OmniLight3D # the Lighthouse Keeper's great lamp
 const KEEPER_LAMP := 1.4 # its light, until he lifts it and it blazes
 var mesenlla_warning := false # a creature of Mesenlla is showing the tell of a special move
+var campana_rope := -1 # Campanara: the ringing tower whose rope this one's warband is sent to cut (CampanaWar)
+var elite := false # Campanara: one of an elite assault, bigger, gilded and much harder (make_elite)
+var _elite_glow: MeshInstance3D
+const ELITE_SCALE := 1.25
 var world: World
 var model_id := ""
 var type_id := ""
@@ -625,6 +629,12 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		if model_id == "angler":
 			_visual.set_meta("risen", 0.0)
 			VaelModels.bury(_visual) # it lies in wait in the sand
+	campana_rope = -1
+	if elite:
+		elite = false
+		_visual.scale /= ELITE_SCALE
+		if _elite_glow:
+			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
 	mesenlla_mind = CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
@@ -692,6 +702,12 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	hp *= Game.enemy_health()
 	_damage *= Game.enemy_damage()
 	_armed_damage *= Game.enemy_damage()
+	if world.campana_war:
+		# Campanara: every silent bell makes the tribes stronger.
+		var might := world.campana_war.tribe_might()
+		hp *= might
+		_damage *= might
+		_armed_damage *= might
 	_hero_extra = (hero_minute * 0.8) * Game.enemy_damage()
 	_speed *= Game.enemy_speed()
 	max_hp = hp
@@ -1142,6 +1158,36 @@ func _play(anim_name: String, speed := 1.0, blend := 0.2) -> void:
 	_current_anim = anim_name
 	_anim.speed_scale = speed
 	_anim.play(anim_name, blend)
+
+
+## One of an elite assault (Campanara): its health and blows raised, its body bigger, a gold light over it.
+func make_elite(health: float, blows: float) -> void:
+	if elite:
+		return
+	elite = true
+	hp *= health
+	max_hp = hp
+	_damage *= blows
+	_armed_damage *= blows
+	_visual.scale *= ELITE_SCALE
+	if _elite_glow == null:
+		_elite_glow = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.6, 1.6)
+		_elite_glow.mesh = q
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_texture = load("res://assets/sprites/glow.png")
+		m.albedo_color = Color(1.0, 0.78, 0.3, 0.8)
+		m.disable_fog = true
+		_elite_glow.material_override = m
+		_elite_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_elite_glow)
+	_elite_glow.position = Vector3.UP * 2.6
+	_elite_glow.visible = true
 
 
 ## Final bosses are immune to crowd control and scale with the number of players.
@@ -2782,7 +2828,7 @@ func _physics_process(delta: float) -> void:
 	var target := world.nearest_target(position)
 	if is_warning() and is_instance_valid(attack_target) and not attack_target.dead and not is_boss():
 		target = attack_target
-	if target == null and mesenlla_mind is CampanaMind and mesenlla_mind.phase != "":
+	if target == null and ((mesenlla_mind is CampanaMind and mesenlla_mind.phase != "") or campana_rope >= 0):
 		target = world.nearest_player(position) # (Campanara's sappers, raiders and ram have somewhere to be, seen or not)
 	if target == null:
 		return
@@ -2864,6 +2910,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if fort_air_goal != Vector3.INF and _approach_gate_in_air(delta):
 		_animate_custom(delta, velocity.length())
+		return
+	if campana_rope >= 0 and world.campana_war and world.campana_war.tick_retaker(self, target, dist, delta):
 		return
 	if mesenlla_mind:
 		var warning := mesenlla_warning

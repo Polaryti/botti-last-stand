@@ -434,6 +434,14 @@ func _draw_campanara() -> void:
 		draw_rect(Rect2(p - Vector2.ONE * (r - 2.0), Vector2.ONE * (r - 2.0) * 2.0), CampanaWar.BRASS.darkened(0.2))
 		draw_circle(p, r * 0.55, Color(0.98, 0.9, 0.66))
 		_reserve(p, r)
+	if not world.campana_sanctuary.is_empty():
+		var at: Vector3 = world.campana_sanctuary["at"]
+		var p := _to_map(at.x, at.z)
+		draw_circle(p, r * 0.85, Color(0.05, 0.08, 0.06))
+		draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * r * 0.7, Vector2.ONE * r * 1.4), false, EffectText.COLORS["heal"])
+		_reserve(p, r * 0.85)
+		if not follow:
+			_place_label("Sanctuary", p, fs - 2, EffectText.COLORS["heal"], false, r + 2.0)
 	if world.campana_stage != Transform3D():
 		var at := world.campana_stage.origin
 		_place_label("Boarding Stage", _to_map(at.x, at.z), fs - 2, Color(0.75, 0.88, 1.0), false, 4.0)
@@ -455,12 +463,13 @@ func _draw_campanara() -> void:
 		var at: Vector3 = t["rope_at"]
 		var p := _to_map(at.x, at.z)
 		var silent := not war.ringing[i]
-		if silent and me:
-			var d := me.global_position.distance_to(at)
+		var cut := war.ringing[i] and war.progress[i] > 0.0
+		if (silent or cut) and me:
+			var d := me.global_position.distance_to(at) - (1000.0 if cut else 0.0)
 			if d < best:
 				best = d
 				nearest = i
-		_bell_icon(p, r * 1.15, silent, war.progress[i])
+		_bell_icon(p, r * 1.15, silent or cut, war.progress[i])
 		_reserve(p, r * 1.15)
 		var title := str(CampanaWar.TOWER_NAMES[i])
 		_place_label(title.replace("Bell of ", "") if follow else title, p, fs, Color(1.0, 0.5, 0.42) if silent else CampanaWar.BRASS, false, r * 1.15 + 2.0)
@@ -686,7 +695,7 @@ func _draw_legend() -> void:
 	if world.selva_hunt:
 		rows.append("hunted")
 	if world.campana_war:
-		rows.append_array(["bell_silent", "bell_ringing", "lift", "vespers"])
+		rows.append_array(["bell_silent", "bell_ringing", "lift", "vespers", "sanctuary"])
 	const FS := 14
 	const ROW := 22.0
 	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, 186.0, rows.size() * ROW + 6.0)
@@ -722,16 +731,19 @@ func _draw_legend() -> void:
 				text = "Hunted"
 			"bell_silent":
 				_bell_icon(p, 7.0, true, 0.0)
-				text = "Silent bell: ring it"
+				text = "Silent or cut: go!"
 			"bell_ringing":
 				_bell_icon(p, 7.0, false, 0.0)
-				text = "Bell ringing"
+				text = "Ringing: heals you"
 			"lift":
 				_lift_icon(p, 6.0)
 				text = "Bell-lift"
 			"vespers":
 				draw_colored_polygon(PackedVector2Array([p + Vector2(9, 0), p + Vector2(0, -4), p + Vector2(-7, -3), p + Vector2(-7, 3), p + Vector2(0, 4)]), Color(0.7, 0.82, 1.0))
 				text = "Vespers, the ferry"
+			"sanctuary":
+				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
+				text = "Sanctuary: heals"
 		draw_string(font, p + Vector2(16, 5), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FS, UiTheme.BONE)
 		y += ROW
 

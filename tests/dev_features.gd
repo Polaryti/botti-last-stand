@@ -3393,6 +3393,7 @@ func _campanara() -> void:
 		z.release()
 	await _campanara_walk(isle)
 	await _campanara_lift(isle, war)
+	await _campanara_third_look(isle, war)
 	# Vespers: aboard at its berth, carried over the island, over the side under a canopy.
 	isle.director.elapsed = CampanaWar.FERRY_LOOP * 2.0 + 6.0
 	await frames(2)
@@ -3461,7 +3462,7 @@ func _campanara_mountain(isle: World, war: CampanaWar) -> void:
 	war._tick_bells(0.0)
 	check(war._beacons.size() == CampanaWar.TOWERS and war._beacons[2].material_override == CampanaWar.beacon_material(true) and war._beacons[0].material_override == CampanaWar.beacon_material(false),
 		"a beacon stands over every bell tower: red over a silent one, gold over one ringing")
-	var told := war.hud_chips(isle.player).any(func(c: Array) -> bool: return str(c[0]).begins_with("Silent: Bell of"))
+	var told := war.hud_chips(isle.player).any(func(c: Array) -> bool: return str(c[0]).begins_with("Silent: "))
 	check(told, "the screen names the nearest silent bell, how far it is and where its rope is")
 	# The airships, round every route they fly, never touch the land or what is built on it.
 	var space := isle.get_world_3d().direct_space_state
@@ -3544,6 +3545,126 @@ func _campanara_walk(isle: World) -> void:
 		if idx < pts.size() or stuck > 0:
 			blocked.append("%s (point %d of %d, held up %d times, at %s)" % [road, idx, pts.size(), stuck, p.global_position])
 	check(blocked.is_empty(), "every ramp up the mountain can be walked end to end without a jump (not: %s)" % ", ".join(blocked))
+	p.global_position = keep
+	await frames(2)
+
+
+## Mario's third look (21 Dec): the Carillon can be walked into and climbed; a tower can be climbed (a
+## melee fighter can reach a Silencer); what a bell is worth; the tribes take bells back; the Armada goes
+## where the war is; the messages are marked and kept clear of the minimap.
+func _campanara_third_look(isle: World, war: CampanaWar) -> void:
+	var p := isle.player
+	var keep := p.global_position
+	var walk := func(to: Vector3, seconds: float) -> bool:
+		for i in int(seconds * Engine.physics_ticks_per_second):
+			var d := Vector2(to.x - p.global_position.x, to.z - p.global_position.z)
+			if d.length() < 0.5:
+				p.input_move = Vector2.ZERO
+				return true
+			p.yaw = atan2(-d.x, -d.y)
+			p.rotation.y = p.yaw
+			p.input_move = Vector2(0, -1)
+			await get_tree().physics_frame
+		p.input_move = Vector2.ZERO
+		return false
+	# "The topmost temple has an opening you can see into but can't get through": its door is open,
+	# through the tower into the nave, the stair up to the Clock Room and a ladder on to the belfry.
+	var c := isle.carillon
+	var xf := Transform3D(Basis(Vector3.UP, float(c["yaw"])), c["at"])
+	p.global_position = (c["rope_at"] as Vector3) + Vector3.UP * 0.3
+	await frames(2)
+	var into: bool = await walk.call(xf * Vector3(0, 0, -20.0), 12.0)
+	check(into, "the Carillon's door is open: you walk through its tower and down the nave (at %s)" % (xf.affine_inverse() * p.global_position))
+	var climbs := isle.campana_climbs.filter(func(cl: Dictionary) -> bool: return int(cl["tower"]) == -1)
+	check(climbs.size() == 1, "a ladder climbs from the Carillon's Clock Room to its belfry")
+	# A bell tower's ladder: walk into it and climb, step into the belfry at the top, and down again.
+	var ladder: Dictionary = isle.campana_climbs.filter(func(cl: Dictionary) -> bool: return int(cl["tower"]) == 1)[0]
+	var t := war.tower(1)
+	p.climbing = -1
+	p.global_position = (ladder["foot"] as Vector3) + (ladder["out"] as Vector3) * 1.6 + Vector3.UP * 0.4
+	await frames(10)
+	await walk.call((ladder["foot"] as Vector3) - (ladder["out"] as Vector3) * 2.0, 2.0)
+	check(p.climbing >= 0, "walking into a bell tower's ladder takes hold of it")
+	for i in Engine.physics_ticks_per_second * 10:
+		p.input_move = Vector2(0, -1)
+		await get_tree().physics_frame
+		if p.climbing < 0:
+			break
+	p.input_move = Vector2.ZERO
+	await frames(20)
+	var belfry := float((t["at"] as Vector3).y) + float(t["belfry"])
+	check(p.climbing < 0 and absf(p.global_position.y - belfry) < 0.6 and p.global_position.distance_to(t["ladder_top"]) < 2.4,
+		"climbed to the top, you stand in the belfry, within a blade's reach of where a Silencer muffles the bell (%.1f m)" % p.global_position.distance_to(t["ladder_top"]))
+	var down: Vector3 = ladder["down"]
+	p.yaw = atan2(-down.x, -down.z)
+	p.rotation.y = p.yaw
+	for i in Engine.physics_ticks_per_second * 10:
+		p.input_move = Vector2(0, -1) if p.climbing < 0 else Vector2(0, 1)
+		await get_tree().physics_frame
+		if p.climbing < 0 and i > 30 and p.global_position.y < belfry - 4.0:
+			break
+	p.input_move = Vector2.ZERO
+	check(absf(p.global_position.y - float((ladder["foot"] as Vector3).y)) < 0.8, "and walking out towards the ladder takes you back down it")
+	# What a bell is worth: rung, the ringer is paid; the Armada musters at it; near it you heal and hit harder.
+	var silent := -1
+	for i in CampanaWar.TOWERS:
+		if not war.ringing[i]:
+			silent = i
+			break
+	var rope: Vector3 = war.tower(silent)["rope_at"]
+	p.global_position = rope + Vector3.UP * 0.3
+	await frames(3)
+	var coins := Game.doubloons
+	var allies := war.armada_alive()
+	war.ring(silent)
+	await frames(2)
+	check(Game.doubloons == coins + CampanaWar.RING_DOUBLOONS, "ringing a bell pays its ringer %d doubloons" % CampanaWar.RING_DOUBLOONS)
+	check(war.armada_alive() > allies, "and a squad of the Armada musters at its foot")
+	check(isle.allies.any(func(a: Ally) -> bool: return a.kind in Ally.ARMADA and not a.dead and int(a.get_meta("tower", -1)) == silent and a.global_position.distance_to(rope) < 14.0),
+		"posted to guard that bell, not to follow you")
+	p.hp = p.max_hp() * 0.5
+	var was := p.hp
+	await frames(30)
+	check(war.blessed and p.hp > was, "by a ringing bell you heal (%.0f to %.0f)" % [was, p.hp])
+	check(is_equal_approx(p.m("melee_damage"), p.mods["melee_damage"] + CampanaWar.BLESS_DAMAGE), "and strike %d%% harder" % roundi(CampanaWar.BLESS_DAMAGE * 100.0))
+	var strong := war.tribe_might()
+	war.silence(silent)
+	check(war.tribe_might() > strong, "each silent bell makes the tribes stronger (%.2f to %.2f)" % [strong, war.tribe_might()])
+	war.ring(silent)
+	# The tribes take bells back: a warband at an undefended rope cuts it.
+	var target := -1
+	for i in CampanaWar.TOWERS:
+		if war.ringing[i] and i != silent:
+			target = i
+	p.global_position = keep
+	await frames(3)
+	var before := isle.zombies.size()
+	war._send_party(target, 3, true)
+	var party := isle.zombies.slice(before)
+	check(party.size() >= 2 and party.all(func(z: Zombie) -> bool: return z.campana_rope == target and z.elite and z.hp > 0.0), "an elite warband rises, gilded, sent for a ringing bell's rope (%s)" % [party.map(func(z: Zombie) -> String: return "%d %s %.0f" % [z.campana_rope, z.elite, z.hp])])
+	var trope: Vector3 = war.tower(target)["rope_at"]
+	for a: Ally in isle.allies:
+		if a.kind in Ally.ARMADA and a.global_position.distance_to(trope) < 12.0:
+			a.global_position = keep # (nobody defends it, for this)
+	for z: Zombie in party:
+		z.position = trope + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6))
+	var cut := false
+	for i in int((CampanaWar.RETAKE_TIME + 4.0) * Engine.physics_ticks_per_second):
+		for a: Ally in isle.allies:
+			if a.kind in Ally.ARMADA and not a.dead and a.global_position.distance_to(trope) < CampanaWar.RING_CLEAR + 1.0:
+				a.global_position = keep
+		await get_tree().physics_frame
+		if not war.ringing[target]:
+			cut = true
+			break
+	check(cut, "left alone at its rope, the warband cuts it and the bell falls silent")
+	war.ring(target)
+	for z: Zombie in party:
+		z.campana_rope = -1
+	# Messages: marked words are coloured and bold, and the chips keep clear of the minimap.
+	var marked := EffectText.spans("[danger]Elite assault![/danger] They come")
+	check(marked[0]["effect"] == "danger" and marked[0]["bold"] and EffectText.plain("[objective]Thaleon rings![/objective]") == "Thaleon rings!",
+		"a banner's marked words are drawn in their colour and bold, and read without their marks")
 	p.global_position = keep
 	await frames(2)
 

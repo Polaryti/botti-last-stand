@@ -14,6 +14,15 @@
 - A tribe's warband lands every minute, followed by its champion. Compline falls at six minutes, and the Godsbreaker Ram climbs the Processional Way soon after.
 - New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram. Armada soldiers fight beside you.
 - New music: an epic battle score carried by the bells.
+- Enter the Carillon: its door is open, the nave is furnished, and a stair and ladder climb to the belfry.
+- The Temple Beneath is the Founders' Sanctuary. Rest in its hall to heal.
+- Stand in a bell's glowing ring to ring it. Ringing pays doubloons and XP, musters the Armada there and calls a gunship barrage.
+- Near a ringing bell you heal and deal more damage. Each silent bell makes the tribes stronger.
+- Warbands and elite assaults march to cut ringing bells' ropes. Hold the rope to stop them.
+- Climb any bell tower's ladder to fight a Bell-Silencer at the top.
+- The Armada are steampunk, with steam rifles, piston halberds, steam hammers and wrenches. They guard the bells and march across the island instead of following you.
+- Cannonballs fly from the gunships, and Vespers' swivel guns fire. The Boarding Stage glows while Vespers waits.
+- Shorter messages with coloured, bold words, kept clear of the minimap.
 
 ## 0.23.4 — Archipelagos of the Forgotten Gods (14 December 2026)
 

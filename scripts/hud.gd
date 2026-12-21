@@ -455,19 +455,19 @@ static func lay_banner(face: Font, t: String, room: float) -> Array:
 	var fs := BANNER_SIZE
 	while true:
 		var lines: Array = []
-		var parts := t.split("\n")
+		var parts := EffectText.per_word(t).split("\n")
 		for k in parts.size():
 			var size := fs if k == 0 else maxi(16, roundi(fs * BANNER_DETAIL))
 			var line := ""
 			for word: String in parts[k].split(" ", false):
 				var longer := word if line == "" else line + " " + word
-				if line != "" and face.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+				if line != "" and face.get_string_size(EffectText.plain(longer), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 					lines.append([line, size])
 					line = word
 				else:
 					line = longer
 			lines.append([line, size])
-		var fits := lines.size() <= BANNER_LINES and lines.all(func(l: Array) -> bool: return face.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x <= room)
+		var fits := lines.size() <= BANNER_LINES and lines.all(func(l: Array) -> bool: return face.get_string_size(EffectText.plain(l[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x <= room)
 		if fits or fs <= 18:
 			return lines
 		fs -= 4
@@ -478,7 +478,8 @@ static var _message_spans: Dictionary = {}
 
 
 ## Banners and toasts are redrawn each frame, so only split the words when the message changes.
-static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: Vector2, fs: int, base: Color, outline: int) -> void:
+## `bold`: the face for the words a message marks (EffectText); the banners' title face is heavy already.
+static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: Vector2, fs: int, base: Color, outline: int, bold: Font = null) -> void:
 	if not _message_spans.has(text):
 		if _message_spans.size() >= 32:
 			_message_spans.clear()
@@ -486,14 +487,16 @@ static func _draw_effect_line(ci: CanvasItem, face: Font, text: String, centre: 
 	var spans: Array[Dictionary] = _message_spans[text]
 	var width := 0.0
 	for span: Dictionary in spans:
-		width += face.get_string_size(span["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var f := bold if bold and span["bold"] else face
+		width += f.get_string_size(span["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := centre - Vector2(width * 0.5, -fs * 0.32)
 	for span: Dictionary in spans:
 		var words: String = span["text"]
+		var f := bold if bold and span["bold"] else face
 		var tint: Color = EffectText.COLORS.get(span["effect"], base)
-		ci.draw_string_outline(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, outline, Color(0, 0, 0, 0.6 * base.a))
-		ci.draw_string(face, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(tint, base.a))
-		at.x += face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		ci.draw_string_outline(f, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, outline + (2 if span["bold"] else 0), Color(0, 0, 0, 0.6 * base.a))
+		ci.draw_string(f, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(tint, base.a))
+		at.x += f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
 var _detail_text := ""
@@ -507,9 +510,9 @@ var _toast_detail_lines := PackedStringArray()
 func _wrap_detail(text: String, width: float) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
-	for word: String in text.split(" ", false):
+	for word: String in EffectText.per_word(text).split(" ", false):
 		var next := word if line.is_empty() else line + " " + word
-		if not line.is_empty() and font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x > width:
+		if not line.is_empty() and font.get_string_size(EffectText.plain(next), HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x > width:
 			lines.append(line)
 			line = word
 		else:
@@ -593,9 +596,11 @@ func _draw() -> void:
 	if player.toast_time > 0.0:
 		var tint := UiTheme.MOSS if "DODGE" in player.toast else UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE
 		var at := Vector2(centre.x, s.y * 0.38)
+		if director and director.banner_time > 0.0 and director.boss_card_time <= 0.0:
+			at.y = maxf(at.y, maxf(s.y * 0.32, _centre_y + 40.0) + 84.0) # under the banner, never across it
 		var base := Color(tint, minf(1.0, player.toast_time * 2.0))
 		var headline := player.toast.get_slice("\n", 0)
-		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4)
+		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4, UiTheme.bold_font())
 		var detail := toast_detail(player.toast)
 		var width := minf(480.0, s.x - 24.0)
 		if detail != _toast_detail_text or width != _toast_detail_width:
@@ -604,7 +609,7 @@ func _draw() -> void:
 			_toast_detail_lines = _wrap_detail(detail, width)
 		for line: String in _toast_detail_lines:
 			at.y += HUD_SMALL + 5.0
-			_draw_effect_line(self, font, line, at, HUD_SMALL, base, 4)
+			_draw_effect_line(self, font, line, at, HUD_SMALL, base, 4, UiTheme.bold_font())
 	if player.support_left > 0.0:
 		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
@@ -955,17 +960,31 @@ func _draw_chips(s: Vector2) -> void:
 	_centre_y = 64.0
 	if chips.is_empty():
 		return
-	var widths: Array[float] = []
-	var total := 0.0
+	# In rows centred under the clock, each kept clear of the minimap (top right) and the left edge: a row
+	# that would run under the minimap goes on to the next (Mario: messages hidden under the minimap).
+	var left := _pad
+	var right := s.x - _pad
+	if minimap and minimap.visible:
+		right = minimap.position.x - 8.0
+	var mid := s.x * 0.5
+	var rows: Array[Array] = [[]]
+	var row_w: Array[float] = [0.0]
 	for c: Array in chips:
 		var w := 10.0 + 22.0 + font.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT - 2).x + 12.0
-		widths.append(w)
-		total += w + 6.0
-	var x := s.x * 0.5 - (total - 6.0) * 0.5
-	for i in chips.size():
-		_chip(chips[i][0], chips[i][1], chips[i][2], Vector2(x, 68.0))
-		x += widths[i] + 6.0
-	_centre_y = 68.0 + CHIP_H
+		if not rows.back().is_empty() and row_w.back() + w > right - left:
+			rows.append([])
+			row_w.append(0.0)
+		rows.back().append([c, w])
+		row_w[row_w.size() - 1] += w + 6.0
+	var y := 68.0
+	for r in rows.size():
+		var x := clampf(mid - (row_w[r] - 6.0) * 0.5, left, maxf(left, right - (row_w[r] - 6.0)))
+		for item: Array in rows[r]:
+			var c: Array = item[0]
+			_chip(c[0], c[1], c[2], Vector2(x, y))
+			x += float(item[1]) + 6.0
+		y += CHIP_H + 4.0
+	_centre_y = y - 4.0
 
 
 func _clock(s: Vector2, t: String) -> void:
@@ -1174,17 +1193,29 @@ func _draw_bell_marks() -> void:
 	var nearest := -1
 	var best := INF
 	for i in CampanaWar.TOWERS:
-		if not war.ringing[i]:
-			var d := here.distance_to(war.tower(i)["rope_at"])
+		# The one to go to: a ringing bell whose rope a warband is cutting first, else the nearest silent.
+		var cutting := war.ringing[i] and war.progress[i] > 0.0
+		if not war.ringing[i] or cutting:
+			var d := here.distance_to(war.tower(i)["rope_at"]) - (1000.0 if cutting else 0.0)
 			if d < best:
 				best = d
 				nearest = i
 	var font := UiTheme.bold_font()
+	var pulse := sin(Time.get_ticks_msec() * 0.006)
 	for i in CampanaWar.TOWERS:
 		var t := war.tower(i)
 		var top: Vector3 = t["bell_at"] + Vector3.UP * 7.0
-		var silent := not war.ringing[i]
+		var cut := war.ringing[i] and war.progress[i] > 0.0
+		var silent := not war.ringing[i] or cut
 		var col := Color(1.0, 0.36, 0.28) if silent else CampanaWar.BRASS
+		# Close to a silent bell: where to stand, over its ring.
+		var rope: Vector3 = t["rope_at"]
+		if not war.ringing[i] and here.distance_to(rope) < 26.0 and war.ringing_here != i and not cam.is_position_behind(rope + Vector3.UP * 1.3):
+			var mark := cam.unproject_position(rope + Vector3.UP * 1.3) * to_hud
+			var words := "RING HERE"
+			draw_colored_polygon(PackedVector2Array([mark + Vector2(-11, 8 + pulse * 3.0), mark + Vector2(11, 8 + pulse * 3.0), mark + Vector2(0, 22 + pulse * 3.0)]), col)
+			draw_string_outline(font, mark + Vector2(-80, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 160, 22, 6, Color(0, 0, 0, 0.9))
+			draw_string(font, mark + Vector2(-80, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 160, 22, col)
 		var d := here.distance_to(t["rope_at"])
 		if cam.is_position_behind(top):
 			if i == nearest:
@@ -1197,16 +1228,16 @@ func _draw_bell_marks() -> void:
 			continue
 		var r := 15.0 if silent else 10.0
 		if silent and i == nearest:
-			r += 2.0 + sin(Time.get_ticks_msec() * 0.006) * 2.0
+			r += 2.0 + pulse * 2.0
 		draw_circle(at, r + 2.0, Color(0.05, 0.04, 0.04, 0.75))
 		draw_circle(at, r, Color(col, 0.9 if silent else 0.6))
 		draw_texture_rect(Icons.glyph("bell"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.08, 0.05, 0.04))
 		if silent and war.progress[i] > 0.0:
-			draw_arc(at, r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * war.progress[i], 24, CampanaWar.BRASS, 3.0, true)
+			draw_arc(at, r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * war.progress[i], 24, col if cut else CampanaWar.BRASS, 3.0, true)
 		if silent:
-			var text := "%d m" % roundi(d)
-			draw_string_outline(font, at + Vector2(-20, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 40, 14, 4, Color(0, 0, 0, 0.85))
-			draw_string(font, at + Vector2(-20, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 40, 14, Color.WHITE)
+			var text := ("CUT! %d m" if cut else "%d m") % roundi(d)
+			draw_string_outline(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, 4, Color(0, 0, 0, 0.85))
+			draw_string(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, Color.WHITE)
 
 
 ## The way to a bell out of sight: an arrow at the screen's edge with the bell on it.

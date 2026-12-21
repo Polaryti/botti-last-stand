@@ -947,7 +947,7 @@ func _equip_retinue() -> void:
 		_hold(held as WeaponVisual, weapon)
 	else:
 		held = MeshInstance3D.new()
-		held.mesh = WeaponDefs.mesh(weapon)
+		held.mesh = ArmadaArms.mesh(kind) if kind in ARMADA else WeaponDefs.mesh(weapon)
 		held.rotation = WeaponDefs.hand_rotation(weapon)
 		held.scale = Vector3.ONE * 0.8 / _visual.scale.x
 		held.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -2302,6 +2302,26 @@ func _campanara() -> void:
 		var them: Avatar = Net._avatars.get(_other(), null)
 		ok(them != null and them.deck_ship < 0, "and sees it go over the side")
 	await sync(960)
+	# An elite assault: the host's warband, gilded, is gilded on the guest's phone too; and a ringing
+	# bell's rope being cut shows there as it is cut.
+	if host:
+		var target := -1
+		for i in CampanaWar.TOWERS:
+			if war.ringing[i]:
+				target = i
+		war._send_party(target, 2, true)
+		war.progress[target] = 0.4
+	await wait(1.6)
+	await sync(961)
+	if not host:
+		var gilded := w.zombies.filter(func(z: Zombie) -> bool: return z.elite)
+		ok(gilded.size() >= 1, "the guest sees the elite assault's fighters gilded (%d)" % gilded.size())
+		var cutting := false
+		for i in CampanaWar.TOWERS:
+			if war.ringing[i] and war.progress[i] > 0.0:
+				cutting = true
+		ok(cutting, "and sees the bell's rope being cut")
+	await sync(962)
 
 
 func _selvaria() -> void:

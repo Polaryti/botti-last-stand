@@ -315,6 +315,8 @@ var deck_walk := 0.0 # how fast this player walks the deck they are aboard (Camp
 var deck := Vector3.ZERO
 var deck_climb := 0.0
 var canopy := false
+var climbing := -1 # Campanara: the ladder you are on (its index in World.campana_climbs), or -1
+var climb_t := 0.0 # how far up it, 0 at its foot to 1 at its top
 var _deck_yaw := INF
 var wood := 0
 var trophies := 0 # Selvaria: Thrall trophies carried to the Trophy Hall's gate (SelvaHall)
@@ -4533,6 +4535,14 @@ func _physics_step(delta: float) -> void:
 		world.campana_war.try_board(self)
 		if aboard >= 0:
 			return
+	if climbing >= 0:
+		CampanaWar.tick_climb(self, delta)
+		if climbing >= 0:
+			return
+	elif world.campana_war and self == world.player:
+		world.campana_war.try_climb(self)
+		if climbing >= 0:
+			return
 	if hoisted_left > 0.0:
 		# Hanging from the noose: swaying a little, looking and fighting, going nowhere.
 		global_position = _hoist_at + Vector3(sin(world.now * 1.7) * 0.16, 0.0, cos(world.now * 1.3) * 0.1)
@@ -5418,7 +5428,7 @@ func _animate_view(delta: float) -> void:
 	if d.is_empty():
 		return
 	# Carried on a deck, only walking it sways the view: the ship's own way is not a stride.
-	var horiz := deck_walk if aboard >= 0 else Vector2(velocity.x, velocity.z).length()
+	var horiz := deck_walk if aboard >= 0 or climbing >= 0 else Vector2(velocity.x, velocity.z).length()
 	_bob += delta * horiz * 1.7
 	_kick = lerpf(_kick, 0.0, min(1.0, delta * 11.0))
 	if _swing < 1.0:

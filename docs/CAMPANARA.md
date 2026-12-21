@@ -248,6 +248,50 @@ towers and lifts off the roads, the merchant's course clear of rocks).
   streets bare of grass, no lights on the lift cages, a thinner far battle and narrower searchlights:
   about a third fewer triangles drawn (measured: 358k to 260k a frame in the views tested).
 
+## Mario's third look (21 Dec)
+
+- **The Carillon could be seen into but not entered:** the nave was one solid block and its west front
+  had gaps either side of the tower. Now the tower is hollow (its courses drawn as four walls), the
+  great door stands open with its bronze leaves swung back, an arch leads through to a furnished nave
+  (pews, chandeliers, the founders' altar, a steam organ under the rose window), the stair arrives in
+  full at the Clock Room (ten equal flights, LL-067) and a ladder climbs on to the belfry.
+- **The Temple Beneath unfinished:** its hall is now the Founders' Sanctuary: coursed walls with
+  lamp-lit niches, a coffered ceiling, a ringed floor round a bronze bell, two rows of fluted columns,
+  the Wall of the Five (each god's sign round the old god's head) and braziers. Players in it heal
+  (`SANCTUARY_HEAL`); it is on the map.
+- **The Armada's looks and arms, steampunk** (Mario: "the enemies and weapons must be steampunk", the
+  Armada being the allies): Rifleman (top hat, goggles, twin air tanks, steam rifle), Lancer (brass
+  diving-helm, boiler pack, piston halberd), Steam Grenadier (gas-mask, boiler with funnels, steam
+  hammer), Bell-Engineer (flying cap, ear-trumpets, clockwork pack, founder's wrench). Arms in
+  `ArmadaArms`, gear in `ClassGear`.
+- **The Armada followed the player:** soldiers now muster at a ringing tower's foot and are posted to
+  guard it (round its rope, at it while a warband comes); those without a tower march on the silent
+  tower nearest the front with the Bellringers; with every bell ringing they hold the line across the
+  island. They follow planned routes up the tiers.
+- **Too many messages, too long, no emphasis, under the minimap:** banners rewritten short, with a
+  headline and a smaller second line; marked words (`[danger]…[/danger]`, `[objective]…`) drawn in
+  their colour, bold in toasts (`EffectText.spans`); the Silencer's banner only the first time; the
+  chips wrap into rows that stay clear of the minimap; a toast never lies across a banner.
+- **Where to stand to ring a bell:** a glowing ring on the ground at every rope (red and pulsing while
+  silent, gold while rung, flashing red while a warband cuts it) and "RING HERE" over it when near.
+  On ringing: its beacon flares, the bell swings hard, a peal across the island.
+- **A Silencer up a tower out of a melee fighter's reach:** every bell tower's ladder can be climbed
+  (walk into it; forward climbs, back climbs down, jump lets go); the belfry can be stood in, a sill on
+  three sides, within a blade's reach of where the Silencer works.
+- **What a bell gives** (Mario's choices): its ringer earns `RING_DOUBLOONS` and `RING_XP`; a squad of
+  the Armada musters at it; the nearest gunship shells the tribes round it; anyone within
+  `BLESS_REACH` of a ringing bell heals and deals `BLESS_DAMAGE` more. Said in the chips, the map
+  legend, the landing banner and the map's tips.
+- **The airships' cannon and boarding:** broadsides now show their cannonballs flying from the muzzles
+  with sparks and smoke; Vespers' two swivel guns fire on the tribes near it. A gold ring marks the
+  Boarding Stage while Vespers is moored; a chip says when it boards or comes back, and when its
+  ladder is down near you.
+- **A challenge** (Mario's choices): every silent bell makes the tribes `SILENT_MIGHT` stronger
+  (health and blows); from 2:30 a warband marches every `RETAKE_EVERY` on the ringing tower furthest
+  from the players and cuts its rope in `RETAKE_TIME` if nobody stands by it; elite assaults at 4:30,
+  6:30 and 9:30, warned `ELITE_WARN` before, of gilded champions (`ELITE_HP`, `ELITE_DAMAGE`).
+  Warbands are never culled as "far away" (LL-066).
+
 ## Build state (20 Dec 2026)
 
 **Built and tested** (features `_campanara`, `_campanara_mountain`, `_campanara_lift`; network `campanara`):
@@ -261,8 +305,8 @@ towers and lifts off the roads, the merchant's course clear of rocks).
 
 **Not built yet** (next, in this order):
 1. The Bellmouth Blunderbuss and the Armada Signal Rocket (map weapons; Compline's wreck already drops the Blunderbuss once it exists).
-2. Vespers' swivel guns.
+2. (done 21 Dec: Vespers' swivel guns fire on their own.)
 3. The Clock Room's grille (opens while all five towers ring) and its rewards: the Founder's Halberd and the Founder's Handbell.
-4. Bots: ringing towers and escorting Bellringers (today they fight as anywhere else and never board).
+4. Bots: ringing towers, climbing ladders and holding ropes against warbands (today they fight as anywhere else and never board).
 5. Tuning on phones: frame rate with the mountain's ramparts and houses, the far battle and the ships (not measured on a device), enemy counts, the front's drift, the music's balance (not listened to).
 
