@@ -395,6 +395,16 @@ func _elements() -> void:
 		if not t.w.spark_field().knots.is_empty(): break
 	t.check(t.w.spark_field().knots.size() == 1, "Gravity Knot ties one on the sixth")
 	await t.frames(20)
+	rig(["fallen_star"])
+	z = foe(8.0, 0.0, 400.0)
+	z._stun = 9.0
+	var beside := foe(8.0, 2.0, 400.0)
+	beside._stun = 9.0
+	attack(5)
+	for i in 200:
+		await t.frames(1)
+		if beside.hp < 399.0: break
+	t.check(beside.hp < 399.0, "Falling Star comes down on the fifth, on everything round where it lands (%.0f left)" % beside.hp)
 	# Deaths.
 	rig(["ember", "wildfire"])
 	z = foe(5.0, 0.0, 10.0)

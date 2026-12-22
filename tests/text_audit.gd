@@ -324,6 +324,13 @@ static func facts() -> Dictionary:
 		# The places' tips: the Great Revenant Elemental at about 8:30 (Director._mist_boss_at, 505 to 515 s)
 		"place:mesenlla": _clock(510.0),
 		# Campanara (Places tips)
+		"place:astravale": [AstraWar.HOLD_TIME, AstraWar.LAKE_WARN],
+		"enemy:warden": [AstraMind.REEL_TIME],
+		"enemy:lumen": [AstraMind.LUMEN_TELL],
+		"enemy:prism": [AstraMind.SPLIT_TIME],
+		"enemy:cantor": [float(AstraMind.SONG_RAISES), AstraMind.SONG_REACH],
+		"enemy:colossus": [AstraMind.RISE_TIME],
+		"enemy:astrarch": [pct(AstraMind.ACT_TWO), pct(AstraMind.ACT_THREE)],
 		"place:campanara": [float(CampanaWar.RING_DOUBLOONS), pct(CampanaWar.BLESS_DAMAGE), pct(CampanaWar.SILENT_MIGHT), CampanaWar.FERRY_GAP],
 	}
 

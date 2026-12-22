@@ -47,6 +47,7 @@ var mesenlla_mind: MesenllaMind # (a VaelMind for the drowned court of Port Vael
 var _court_light: OmniLight3D # the Lighthouse Keeper's great lamp
 const KEEPER_LAMP := 1.4 # its light, until he lifts it and it blazes
 var mesenlla_warning := false # a creature of Mesenlla is showing the tell of a special move
+var astra_march := -1 # Astravale: the region this one marches to take back (AstraWar.tick_march), or -1
 var campana_rope := -1 # Campanara: the ringing tower this one is sent against (CampanaWar)
 var campana_cut := false # ...to cut its rope (a warband); else a raid, to fight whoever holds it
 var elite := false # Campanara: one of an elite assault, bigger, gilded and much harder (make_elite)
@@ -674,13 +675,16 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 			VaelModels.bury(_visual) # it lies in wait in the sand
 	campana_rope = -1
 	campana_cut = false
+	astra_march = -1
+	if model_id in AstraModels.KINDS:
+		AstraModels.restore(_visual)
 	if elite:
 		elite = false
 		_visual.scale /= ELITE_SCALE
 		if _elite_glow:
 			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -707,7 +711,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_caster = def.get("caster", false)
 	_is_scarecrow = def.get("scarecrow", false)
 	_leaps = def.get("leaps", false) or (id == "hero_infantry" and minute >= 4)
-	_can_hop = world.terrain.has_islands() and not flies and not phases and not _is_dormant_type and not _is_scarecrow and not def.get("rider", false)
+	_can_hop = world.map_id == "mists" and not flies and not phases and not _is_dormant_type and not _is_scarecrow and not def.get("rider", false)
 	_hop_reach = float(def.get("hop_reach", HOP_REACH))
 	_hop_up = float(def.get("hop_up", HOP_UP))
 	_hop_cd = randf() * HOP_THINK
@@ -1561,6 +1565,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		if away.length_squared() > 0.001 and look.dot(away.normalized()) > 0.3:
 			amount *= float(def.get("shield_cut", 0.5))
 			world.sfx_at("block", position, -6.0)
+	if mesenlla_mind is AstraMind:
+		amount = (mesenlla_mind as AstraMind).absorb(self, amount, from_dir, hit_pos)
 	if dot != "":
 		_show_dot(amount, dot)
 	elif ours:
@@ -1613,6 +1619,7 @@ const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", 
 	"kraken_arm": "kraken_rise", "hollow_sovereign": "sovereign_voice", "leviathan": "leviathan_roar", "kraken": "kraken_roar",
 	"mutant_bee": "bee_buzz", "beehive": "hive_hum", "mutant_wasp": "wasp_buzz", "mutant_snail": "snail_squelch", "wasp_hive_snail": "snail_squelch",
 	"mutant_spider": "spider_hiss", "battle_ostrich": "ostrich_hiss", "ember_moth": "moth_flutter", "thornback": "thornback_grunt",
+	"warden": "warden_voice", "lumen": "lumen_voice", "glasswing": "glasswing_call", "prism": "prism_voice", "cantor": "cantor_voice", "colossus": "colossus_groan", "skyray": "skyray_call", "ward_stone": "ward_hum", "astrarch": "astrarch_voice",
 	"bell_silencer": "silencer_voice", "kite_raider": "raider_voice", "godsbreaker_ram": "ram_voice",
 	"selva_beater": "beater_clatter", "trophy_thrall": "thrall_voice", "selva_archer": "sarcher_voice", "bristle_sow": "sow_grunt", "bloodtick": "tick_quest", "white_hart": "hart_voice", "venadora_hound": "vhound_snarl", "night_owl": "nightowl_hoot", "tuskling": "tuskling_squeak", "venadora": "venadora_voice", "selva_master": "master_voice", "springbough": "springbough_creak", "glowcap": "glowcap_shuffle", "cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 
@@ -1627,6 +1634,7 @@ const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist
 	"kraken_arm": "kraken_hurt", "hollow_sovereign": "sovereign_hurt", "leviathan": "leviathan_hurt", "kraken": "kraken_hurt",
 	"mutant_bee": "insect_hurt", "beehive": "hive_hurt", "mutant_wasp": "insect_hurt", "mutant_snail": "snail_hurt", "wasp_hive_snail": "snail_hurt",
 	"mutant_spider": "spider_hurt", "battle_ostrich": "ostrich_hurt", "ember_moth": "insect_hurt", "thornback": "thornback_grunt",
+	"warden": "porcelain_hurt", "lumen": "porcelain_hurt", "glasswing": "glasswing_break", "prism": "ward_hit", "cantor": "porcelain_hurt", "colossus": "colossus_hurt", "skyray": "skyray_hurt", "ward_stone": "wardstone_hurt", "astrarch": "astrarch_hurt",
 	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
@@ -1639,6 +1647,7 @@ const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "
 	"kraken_arm": "kraken_death", "hollow_sovereign": "sovereign_death", "leviathan": "leviathan_death", "kraken": "kraken_end",
 	"mutant_bee": "insect_death", "beehive": "hive_break", "mutant_wasp": "insect_death", "mutant_snail": "snail_death", "wasp_hive_snail": "snail_death",
 	"mutant_spider": "spider_death", "battle_ostrich": "ostrich_death", "ember_moth": "insect_death", "thornback": "thornback_death",
+	"warden": "porcelain_break", "lumen": "porcelain_break", "glasswing": "glasswing_break", "prism": "ward_break", "cantor": "porcelain_break", "colossus": "colossus_break", "skyray": "skyray_death", "ward_stone": "wardstone_break", "astrarch": "astrarch_voice",
 	"bell_silencer": "silencer_death", "kite_raider": "raider_death", "godsbreaker_ram": "ram_death",
 	"selva_beater": "beater_death", "trophy_thrall": "thrall_death", "selva_archer": "sarcher_death", "bristle_sow": "sow_death", "bloodtick": "tick_death", "white_hart": "hart_death", "venadora_hound": "vhound_death", "night_owl": "nightowl_death", "tuskling": "tuskling_death", "venadora": "venadora_death", "selva_master": "master_death", "springbough": "springbough_death", "glowcap": "glowcap_death", "cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
 
@@ -2948,7 +2957,7 @@ func _physics_process(delta: float) -> void:
 	var target := world.nearest_target(position)
 	if is_warning() and is_instance_valid(attack_target) and not attack_target.dead and not is_boss():
 		target = attack_target
-	if target == null and ((mesenlla_mind is CampanaMind and mesenlla_mind.phase != "") or campana_rope >= 0):
+	if target == null and ((mesenlla_mind is CampanaMind and mesenlla_mind.phase != "") or campana_rope >= 0 or world.astra_war):
 		target = world.nearest_player(position) # (Campanara's sappers, raiders and ram have somewhere to be, seen or not)
 	if target == null:
 		return
@@ -3033,6 +3042,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if campana_rope >= 0 and world.campana_war and world.campana_war.tick_retaker(self, target, dist, delta):
 		return
+	if astra_march >= 0 and world.astra_war:
+		world.astra_war.tick_march(self, target, dist, delta)
 	if mesenlla_mind:
 		var warning := mesenlla_warning
 		# An animation or attack already underway owns its timing. Idle enemies can reposition
@@ -3666,7 +3677,7 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 			_clear_path_only()
 		elif _has_goal:
 			if _needs_path and world.take_path_budget():
-				var aim := world.portals.waypoint(position, _goal) if world.portals else _goal
+				var aim := world.portals.waypoint(position, _goal) if world.portals else world.astra_war.waypoint(position, _goal) if world.astra_war else _goal
 				_path = world.grid.path(position, aim) if _full_path else world.grid.route(position, aim)
 				_full_path = false
 				_path_i = 0

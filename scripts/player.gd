@@ -691,6 +691,9 @@ func readiness() -> Array[Dictionary]:
 	if int(d.get("cleave", 0)) > 0:
 		var n := int(d["cleave"])
 		every.call("cleave", {"name": "Cleave", "icon": "axe+up", "color": Color(0.95, 0.75, 0.5)}, "fire", n, (_cleave_count % n) if _cleave_idle < 2.0 else 0)
+	if d.has("crescent"):
+		var n := int(d["crescent"])
+		every.call("crescent", {"name": "Crescent", "icon": "warden_glaive+up", "color": Color(0.62, 0.92, 1.0)}, "fire", n, (_cleave_count % n) if _cleave_idle < 2.0 else 0)
 	if has_flag("bo_master") and d.get("swing", "") == "bo":
 		var n := 2 if has_flag("hundred_hands") else 3
 		every.call("bo_sweep", _ability_look("bo_master"), "fire", n, _bo_hits % n)
@@ -4790,19 +4793,23 @@ func _physics_step(delta: float) -> void:
 		_auto_jump_cd = 0.4
 	if is_on_floor():
 		if input_jump:
-			velocity.y = JUMP_SPEED * (1.2 if is_riding() else 1.0)
+			velocity.y = JUMP_SPEED * (1.2 if is_riding() else 1.0) * (world.astra_war.hazards.spring(global_position) if world.astra_war else 1.0)
 			sfx("jump_a", -6.0)
 	else:
 		velocity.y -= GRAVITY * delta
 		if canopy:
 			velocity.y = maxf(velocity.y, -CampanaWar.CANOPY_FALL) # under a drop-canopy (Campanara)
 	input_jump = false
+	if world.astra_war:
+		world.astra_war.hazards.move(self, delta)
 	floor_snap_length = _snap_reach()
 	move_and_slide()
 	if canopy and is_on_floor():
 		canopy = false # down (Campanara)
 	if world.portals:
 		_tick_islands(delta)
+	elif world.astra_war:
+		_tick_astra()
 	if wading and global_position.y < Terrain.WATER_Y + 0.6 and world.terrain.in_water(global_position.x, global_position.z):
 		var flow := world.terrain.river_flow(global_position.x, global_position.z)
 		move_and_collide(Vector3(flow.x, 0, flow.y) * Terrain.CURRENT * delta)
@@ -4886,6 +4893,27 @@ func _tick_islands(delta: float) -> void:
 		sfx("spell", -4.0, 1.5)
 		hurt_flash = 0.0
 		world.fx_ring(out, 3.0, Color(0.45, 0.98, 0.92))
+
+
+## Astravale: off the edge of a region, an Armada canopy catches you (AstraWar.catch).
+func _tick_astra() -> void:
+	if dead or aboard >= 0:
+		return
+	var i := AstraLand.nearest_region(global_position)
+	if global_position.y < AstraLand.REGIONS[i].w - AstraWar.FALL_DEPTH:
+		if spirit_left > 0.0:
+			_come_back()
+			return
+		world.astra_war.catch(self)
+
+
+## Everything waited for comes back this much sooner (the Singing Orchard, AstraWar).
+func quicken(delta: float) -> void:
+	burst_cd_left = maxf(0.0, burst_cd_left - delta)
+	art_cd_left = maxf(0.0, art_cd_left - delta)
+	path_art_cd_left = maxf(0.0, path_art_cd_left - delta)
+	if class_def().get("mana", false):
+		mana = minf(max_mana(), mana + MANA_REGEN * m("mana_regen") * delta)
 
 
 ## Riding behind a friend: their horse goes where they go. You can look around and fight.
@@ -5100,6 +5128,8 @@ func attack_interval(d: Dictionary) -> float:
 
 
 func _handle_fire() -> void:
+	if aboard >= 0 and world.astra_war and world.astra_war.fire_gun(self):
+		return # at one of the flagship's deck guns
 	if ProfessionCapstone.owns(self, "adorer_pelagros") and ProfessionCapstone.armed(self, "platter") and input_fire and _cooldown <= 0.0 and frozen_left <= 0.0:
 		ProfessionCapstone.swing_platter(self)
 		return
@@ -5262,6 +5292,10 @@ func _fire_arrow(d: Dictionary) -> void:
 		sfx("flare_shot", -2.0, randf_range(0.96, 1.04))
 		_noise(10.0)
 		return
+	if d.get("shot", "") == "light":
+		sfx("hoop_shot", -2.0, randf_range(0.97, 1.03))
+		_noise(4.0)
+		return
 	if d.has("shot"):
 		_swing_time = 0.3
 		_swing = 0.0
@@ -5357,6 +5391,13 @@ func _do_melee_hit() -> void:
 			stats["knock"] *= 1.8
 			world.fx_blast(global_position + Vector3.UP * 0.3 - global_basis.z * 1.6, 1.4, Color(0.95, 0.75, 0.5, 0.45))
 			sfx("cleave", -1.0, randf_range(0.95, 1.05))
+	# The Warden's Glaive: every third blow in a row lets a crescent of light go.
+	if d.has("crescent"):
+		_cleave_count = _cleave_count + 1 if _cleave_idle < 2.0 else 1
+		_cleave_idle = 0.0
+		if _cleave_count % int(d["crescent"]) == 0:
+			world.spawn_crescent(self, eye_position() - camera.global_basis.z * 0.9 + Vector3.DOWN * 0.45, -camera.global_basis.z, float(d["crescent_reach"]), float(stats["damage"]) * float(d["crescent_power"]))
+			sfx("glaive_crescent", -1.0, randf_range(0.96, 1.04))
 	if d.has("censer") and censer >= int(d["censer"]):
 		# The Censer Flail's release: one sweep all round, further and harder, trailing smoke.
 		_censer_release = true
@@ -5621,6 +5662,8 @@ func _animate_view(delta: float) -> void:
 		camera.rotation.z += sin(world.now * 1.7) * 0.06 # swinging on the cord
 	if climbing >= 0:
 		camera.rotation.z += climb_sway * 0.02 # hand over hand up a ladder
+	if world.astra_war and world.astra_war.slide() != Vector3.ZERO and AstraLand.region_at(global_position, 0.0) == AstraLand.ORRERY:
+		camera.rotation.z += world.astra_war.slide().dot(global_basis.x) * 0.045 # the heavens lean, and the eye with them
 	if d.is_empty():
 		return
 	# Carried on a deck, only walking it sways the view: the ship's own way is not a stride.

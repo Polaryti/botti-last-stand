@@ -95,7 +95,7 @@ static func follow(root: Node3D, pieces: Array[MeshInstance3D], key: String) -> 
 			var plain := mat as BaseMaterial3D
 			if plain.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED or plain.albedo_texture:
 				continue
-		elif not (mat is ShaderMaterial and (mat as ShaderMaterial).shader == FUR):
+		elif not (mat is ShaderMaterial and ((mat as ShaderMaterial).shader == FUR or mat in [LowPoly.body_material(), MagitechLook.crystal_material(), AstraModels.light_material()])):
 			continue
 		var g := [mat, piece.cast_shadow]
 		if not groups.has(g):
@@ -120,7 +120,7 @@ static func follow(root: Node3D, pieces: Array[MeshInstance3D], key: String) -> 
 			var parts := []
 			for i in list.size():
 				parts.append([(list[i] as MeshInstance3D).mesh, 0, Transform3D.IDENTITY, fuse._pieces.size() + i])
-			var mesh := _fuse(parts, not g[0] is BaseMaterial3D)
+			var mesh := _fuse(parts, g[0] is ShaderMaterial and (g[0] as ShaderMaterial).shader == FUR)
 			mesh.surface_set_material(0, _body(g[0]))
 			_shapes[id] = mesh
 		var mi := MeshInstance3D.new()
@@ -148,7 +148,7 @@ static func follow(root: Node3D, pieces: Array[MeshInstance3D], key: String) -> 
 static func _body(mat: Material) -> Material:
 	if mat == LowPoly.material():
 		return LowPoly.body_material()
-	if not mat is ShaderMaterial:
+	if not mat is ShaderMaterial or (mat as ShaderMaterial).shader != FUR:
 		return mat
 	if not _furs.has(mat):
 		var worn := mat.duplicate() as ShaderMaterial

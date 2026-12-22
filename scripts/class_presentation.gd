@@ -98,6 +98,7 @@ const TAG_STYLES := {
 	"map_vael": [Color("102a3c"), Color("d9a24a"), Color("f4dfb0")], # deep harbour water and the brass of Vael's lamps
 	"map_fontanova": [Color("1f1a33"), Color("b98cf0"), Color("f2d79a")], # the island's night and the god's violet
 	"map_selvaria": [Color("16281a"), Color("9fd07a"), Color("e2f2c8")], # the forest's dark and the green of the Heart Oak
+	"map_astravale": [Color("251a3d"), Color("d9a2ff"), Color("ffe6b8")], # its violet, and the gold of the star
 	"map_campanara": [Color("2a1d14"), Color("e0a24a"), Color("f6e2bc")], # smoke over the battle and the bells' bronze
 }
 

@@ -3,7 +3,7 @@ class_name Places
 ## screen and the world atlas. Each has a name, an icon, a colour, its lore, what is played there and
 ## a few hints about it for the loading screen.
 
-const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara"]
+const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale"]
 
 const ALL := {
 	"village": {"name": "The Village", "icon": "map_village", "color": Color("efe8d8"), "plays": "Survive the Night, Co-op, All vs All and Teams",
@@ -56,6 +56,11 @@ const ALL := {
 		"tips": ["Stand in a bell tower's red ring, with no enemy near, to ring it: you earn 10 doubloons, the Armada musters there and the gunships shell the tribes round it. Near a ringing bell you heal and deal 20% more damage; each silent bell makes the tribes 10% stronger.",
 			"Warbands and elite assaults march to cut the ropes of ringing bells: stand at the rope to stop them. Climb a tower's ladder to cut down a Bell-Silencer at its bell.",
 			"Steam lifts climb the city's walls. An airship boards every 30 s at the beach (climb its rope ladder) and at the Boarding Stage; leap off anywhere and a canopy opens. The Temple Beneath's hall heals you."]},
+	"astravale": {"name": "Astravale", "icon": "map_astravale", "color": Color("e6b8ff"), "plays": "Conquest, alone or in Co-op",
+		"lore": "Past the edge of the chart lies a continent nobody has sailed to, because it does not touch the sea. Long ago a star fell on Astravale and never finished falling: it hangs broken over the land, and the land broke with it into pieces that float. The people who lived there built with its light. They are gone. What they built still obeys its last order, and lets nobody land. The Armada means to take it.",
+		"tips": ["Break a region's three ward-stones, then stand by its standard for 30 s in all to raise it. Each region taken gives something of its own, and lights the bridges to its neighbours.",
+			"From the second region on they strike back: go and stand by the standard they are after, or lose what the region gave. The Mirror Lake shows a strike 20 s sooner.",
+			"A Warden's shield takes nine tenths of what comes from in front: get round it, or break it. Silence a Cantor first, and only the Prism that casts a shadow is there."]},
 	"lantern_road": {"name": "The Lantern Road", "icon": "map_lantern_road", "color": Color("ffd36e"), "plays": "Last Light, alone or in Co-op",
 		"lore": "Beyond Port Vael an old causeway runs out across the drowned Sound to the Isle of Lamps, where the ferrymen once rowed the dead. Its lanterns went out when the Mists rose. Only the Lantern Barge still carries a light along it, and the Mist Tide never goes out.",
 		"tips": ["Keep inside the barge's light. Outside it, the tide starts to drown you after a few seconds.",

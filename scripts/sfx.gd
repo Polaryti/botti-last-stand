@@ -66,7 +66,7 @@ const NAMES := [
 	"pack_horn", "pack_brought_down", "turned_hunt", "trophy_take", "trophy_hang", "hall_open", "recurve_shot", "quarry_mark", "mantle_hide", "spear_braced", "dawn_selvaria", "wade_a", "wade_b",
 	"vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death",
 	"sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death",
-	"campana_toll", "campana_peal", "campana_muffled", "campana_ring_rope", "great_peal", "dawn_campanara", "broadside_fire", "campana_shell", "airship_drone", "armada_volley", "armada_muster", "grenade_burst", "ship_crash", "flagship_horn", "swivel_shot", "canopy_open", "ladder_grab", "silencer_climb", "silencer_thud", "silencer_voice", "silencer_hurt", "silencer_death", "raider_glide", "raider_voice", "raider_hurt", "raider_death", "ram_roll", "ram_crash", "ram_hurt", "ram_death", "ram_voice", "blunderbuss_shot", "rocket_launch", "rocket_burst", "handbell_ring", "halberd_ring", "clockroom_open"]
+	"campana_toll", "beam_draw", "beam_burn", "astra_bridge", "astra_bridge_out", "porcelain_tick", "porcelain_hurt", "porcelain_break", "warden_voice", "guardian_wake", "ward_hit", "ward_break", "ward_wave", "wardstone_hurt", "wardstone_break", "ward_hum", "lumen_voice", "glasswing_call", "glasswing_break", "prism_split", "prism_voice", "cantor_song", "cantor_voice", "colossus_rise", "colossus_groan", "colossus_hurt", "colossus_break", "skyray_call", "skyray_hurt", "skyray_death", "rune_hammer", "crystal_burst", "war_horn", "region_taken", "region_lost", "astra_won", "astrarch_voice", "astrarch_hurt", "astrarch_dash", "astrarch_end", "stars_fall", "star_strike", "star_nova", "planet_fall", "sky_lean", "boss_bells_astrarch", "glaive_swing", "glaive_crescent", "hoop_shot", "campana_peal", "campana_muffled", "campana_ring_rope", "great_peal", "dawn_campanara", "broadside_fire", "campana_shell", "airship_drone", "armada_volley", "armada_muster", "grenade_burst", "ship_crash", "flagship_horn", "swivel_shot", "canopy_open", "ladder_grab", "silencer_climb", "silencer_thud", "silencer_voice", "silencer_hurt", "silencer_death", "raider_glide", "raider_voice", "raider_hurt", "raider_death", "ram_roll", "ram_crash", "ram_hurt", "ram_death", "ram_voice", "blunderbuss_shot", "rocket_launch", "rocket_burst", "handbell_ring", "halberd_ring", "clockroom_open"]
 const VARIANTS := {"groan": ["groan_a", "groan_b", "groan_c", "groan_d"], "attack": ["attack_a", "attack_b"],
 	"zombie_hurt": ["zombie_hurt_a", "zombie_hurt_b"], "zombie_death": ["zombie_death_a", "zombie_death_b"],
 	"hurt": ["hurt_a", "hurt_b"], "swing": ["swing_a", "swing_b", "swing_c"], "hit": ["hit_a", "hit_b"],
@@ -84,6 +84,7 @@ const MUSIC_SETS := {
 	"fontanova": ["fonta_night", "fonta_hunted", "fonta_dawn"],
 	"thalys": ["fonta_night", "fort_hunted", "fonta_dawn"],
 	"selvaria": ["selva_night", "selva_hunted", "selva_dawn"],
+	"astravale": ["astra_night", "astra_hunted", "astra_dawn"],
 	"campanara": ["campana_night", "campana_hunted", "campana_dawn"],
 	"lantern": ["lantern_night", "lantern_hunted", "lantern_dawn"],
 	"menu": ["menu_campanara", "", ""],

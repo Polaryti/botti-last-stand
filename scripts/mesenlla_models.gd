@@ -17,7 +17,9 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# Selvaria's (SelvaModels), its god (VenaModels) and its wild swine (SowModels).
 	"springbough", "glowcap", "venadora", "bristle_sow", "tuskling", "bloodtick", "white_hart", "venadora_hound", "night_owl",
 	# Campanara's Godsbreaker Ram (CampanaModels).
-	"godsbreaker_ram"]
+	"godsbreaker_ram",
+	# Those who hold Astravale (AstraModels).
+	"warden", "lumen", "glasswing", "prism", "cantor", "colossus", "skyray", "ward_stone", "astrarch"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern", "night_owl"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
@@ -676,6 +678,8 @@ static func steed_gait(root: Node3D, gait: float) -> void:
 
 ## Returns the model. Named nodes and meta are what animate() moves.
 static func build(id: String) -> Node3D:
+	if id in AstraModels.KINDS:
+		return AstraModels.build(id)
 	if id in CampanaModels.KINDS:
 		return CampanaModels.build(id)
 	if id in HarvestMind.KINDS:
@@ -854,6 +858,9 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 		return
 	if z.model_id in SelvaModels.KINDS:
 		SelvaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in AstraModels.KINDS:
+		AstraModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
 		return
 	if z.model_id in CampanaModels.KINDS:
 		CampanaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
@@ -1508,6 +1515,8 @@ static func reset_pose(root: Node3D) -> void:
 
 ## How long each kind takes to die before the body is gone.
 static func death_time(id: String) -> float:
+	if id in AstraModels.KINDS:
+		return AstraModels.death_time(id)
 	if id in CampanaModels.KINDS:
 		return CampanaModels.DEATH_TIME
 	if id in HarvestModels.DEATH_TIMES:
@@ -1543,6 +1552,9 @@ static func death_time(id: String) -> float:
 ## The moment it dies: which way it falls, and the boss's name taken down.
 static func begin_death(z: Zombie, root: Node3D) -> void:
 	root.set_meta("side", -1.0 if randf() < 0.5 else 1.0)
+	if z.model_id in AstraModels.KINDS:
+		AstraModels.begin_death(z, root)
+		return
 	if z.model_id in SelvaModels.KINDS:
 		SelvaModels.begin_death(z, root)
 		return
@@ -1600,6 +1612,9 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 
 ## Each frame of a death, k seconds after it began.
 static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> void:
+	if z.model_id in AstraModels.KINDS:
+		AstraModels.fall(z, root, k, delta)
+		return
 	if z.model_id in CampanaModels.KINDS:
 		CampanaModels.fall(z, root, k)
 		return

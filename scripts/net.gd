@@ -13,7 +13,7 @@ signal back_in_room
 signal public_rooms_changed
 
 enum Role { OFFLINE, HOST, CLIENT }
-enum Rules { COOP, FFA, TEAMS, FORT }
+enum Rules { COOP, FFA, TEAMS, FORT, CONQUEST } # new ones go at the end: they travel between phones
 enum Way { LOCAL, ONLINE } # how the phones reach each other
 
 const PORT := 27415
@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 96 # (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
+const PROTOCOL := 97 # (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -45,7 +45,7 @@ const TIMEOUT_MIN := 12000
 const TIMEOUT_MAX := 45000
 const PVP_DAMAGE := 0.55 # players hit each other less hard than they hit the undead
 const KILL_POINTS := 5
-const RULE_NAMES := ["Co-op Night", "All vs All", "Teams", "Defend the Fort"]
+const RULE_NAMES := ["Co-op Night", "All vs All", "Teams", "Defend the Fort", "Conquest"]
 const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "crow", "gargoyle", "leaper", "wraith", "banshee", "mimic", "creak",
 	"blast", "gallop", "hammer", "fireball", "bow", "thunk", "howl", "rooster", "bell", "wolf", "chakram_hit", "cleave", "vanish", "steal", "nightfall", "dagger_fan",
 	"beacon_plant", "waygate", "starlight", "falling_star", "unearth", "bolas_wrap",
@@ -92,7 +92,9 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death",
 	"sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death",
 	# Campanara (DEC-030): its bells, the Armada's guns and ships, the tribes' new fighters.
-	"campana_toll", "campana_peal", "campana_muffled", "campana_ring_rope", "great_peal", "dawn_campanara", "broadside_fire", "campana_shell", "airship_drone", "armada_volley", "armada_muster", "grenade_burst", "ship_crash", "flagship_horn", "swivel_shot", "canopy_open", "ladder_grab", "silencer_climb", "silencer_thud", "silencer_voice", "silencer_hurt", "silencer_death", "raider_glide", "raider_voice", "raider_hurt", "raider_death", "ram_roll", "ram_crash", "ram_hurt", "ram_death", "ram_voice", "blunderbuss_shot", "rocket_launch", "rocket_burst", "handbell_ring", "halberd_ring", "clockroom_open"]
+	"campana_toll", "campana_peal", "campana_muffled", "campana_ring_rope", "great_peal", "dawn_campanara", "broadside_fire", "campana_shell", "airship_drone", "armada_volley", "armada_muster", "grenade_burst", "ship_crash", "flagship_horn", "swivel_shot", "canopy_open", "ladder_grab", "silencer_climb", "silencer_thud", "silencer_voice", "silencer_hurt", "silencer_death", "raider_glide", "raider_voice", "raider_hurt", "raider_death", "ram_roll", "ram_crash", "ram_hurt", "ram_death", "ram_voice", "blunderbuss_shot", "rocket_launch", "rocket_burst", "handbell_ring", "halberd_ring", "clockroom_open",
+	# Astravale: its guardians, its star and its war.
+	"beam_draw", "beam_burn", "astra_bridge", "astra_bridge_out", "porcelain_tick", "porcelain_hurt", "porcelain_break", "warden_voice", "guardian_wake", "ward_hit", "ward_break", "ward_wave", "wardstone_hurt", "wardstone_break", "ward_hum", "lumen_voice", "glasswing_call", "glasswing_break", "prism_split", "prism_voice", "cantor_song", "cantor_voice", "colossus_rise", "colossus_groan", "colossus_hurt", "colossus_break", "skyray_call", "skyray_hurt", "skyray_death", "rune_hammer", "crystal_burst", "war_horn", "region_taken", "region_lost", "astra_won", "astrarch_voice", "astrarch_hurt", "astrarch_dash", "astrarch_end", "stars_fall", "star_strike", "star_nova", "planet_fall", "sky_lean", "boss_bells_astrarch", "glaive_swing", "glaive_crescent", "hoop_shot"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -786,7 +788,7 @@ func set_difficulty(d: int) -> void:
 
 
 func set_rules(r: int) -> void:
-	if is_host() and not in_game and r >= Rules.COOP and r <= Rules.FORT:
+	if is_host() and not in_game and r >= Rules.COOP and r <= Rules.CONQUEST:
 		rules = r
 		_share_lobby()
 
@@ -986,7 +988,7 @@ func start_match() -> void:
 		if _answer:
 			_answer.close()
 			_answer = null
-	if map_random:
+	if map_random and rules != Rules.CONQUEST:
 		# Where tonight is, told to everyone before it begins (the same reliable channel, in order).
 		if rules == Rules.FORT:
 			fort_map = Game.roll_map(playable_maps(), fort_map)
@@ -1224,15 +1226,17 @@ func set_map_random() -> void:
 
 ## The place a room's listing names: "random" while it waits on a random place, else where it plays.
 func listed_map() -> String:
-	if map_random and not in_game:
+	if map_random and not in_game and rules != Rules.CONQUEST:
 		return "random"
-	return fort_map if rules == Rules.FORT else night_map
+	return fort_map if rules == Rules.FORT else "astravale" if rules == Rules.CONQUEST else night_map
 
 
 ## The places this room's game can be played on.
 func playable_maps() -> Array:
 	if rules == Rules.FORT:
 		return Game.FORT_MAPS.keys()
+	if rules == Rules.CONQUEST:
+		return Game.CONQUEST_MAPS.keys()
 	return Game.VERSUS_MAPS.duplicate() if rules == Rules.FFA or rules == Rules.TEAMS else Game.MAPS.keys()
 
 
@@ -1656,8 +1660,8 @@ func _apply_pose(a: Avatar, b: PackedByteArray) -> void:
 	a.deck_ship = ship
 	a.deck_local = at
 	a.show_canopy(b[41] & 32 != 0)
-	if ship >= 0 and world and is_instance_valid(world) and world.campana_war:
-		at = world.campana_war.deck_point(ship, at)
+	if ship >= 0 and world and is_instance_valid(world) and world.fleet():
+		at = world.fleet().deck_point(ship, at)
 	a.apply_pose(at, b.decode_float(12), b.decode_float(16),
 		Vector3(b.decode_float(20), 0, b.decode_float(24)), b.decode_float(28), b[32], b[33], _weapon_ids[weapon - 1] if weapon > 0 else "", b[35] / 255.0)
 	a.cover_pct = b[36] / 100.0
@@ -2520,6 +2524,165 @@ func _selva_latched(peer: int, tick: int) -> void:
 
 
 ## A thicket torn up by a Bristle Sow's litter, on the host: torn on every phone (SelvaHunt.tear).
+## Astravale (AstraWar): everything the war is, and what happens in it.
+func astra_state(s: Array, urgent: bool) -> void:
+	if urgent:
+		_astra_state_sure.rpc(next_seq("astra"), s)
+	else:
+		_astra_state.rpc(next_seq("astra"), s)
+
+
+@rpc("authority", "unreliable")
+func _astra_state(seq: int, s: Array) -> void:
+	if world and is_instance_valid(world) and world.astra_war and fresh(["astra"], seq):
+		world.astra_war.follow(s)
+
+
+@rpc("authority", "reliable")
+func _astra_state_sure(seq: int, s: Array) -> void:
+	_astra_state(seq, s)
+
+
+## A vote for where to land, to the host.
+func astra_vote(region: int) -> void:
+	_astra_vote.rpc_id(1, region)
+
+
+@rpc("any_peer", "reliable")
+func _astra_vote(region: int) -> void:
+	if is_host() and world and is_instance_valid(world) and world.astra_war and roster.has(multiplayer.get_remote_sender_id()):
+		world.astra_war.vote(region, multiplayer.get_remote_sender_id())
+
+
+## The Observatory's broadside, asked for where someone looks.
+func astra_call(at: Vector3) -> void:
+	_astra_call.rpc_id(1, at)
+
+
+@rpc("any_peer", "reliable")
+func _astra_call(at: Vector3) -> void:
+	if is_host() and at.is_finite() and world and is_instance_valid(world) and world.astra_war and roster.has(multiplayer.get_remote_sender_id()):
+		world.astra_war.broadside(at)
+
+
+func astra_broadside(points: PackedVector3Array) -> void:
+	_astra_broadside.rpc(points)
+
+
+@rpc("authority", "reliable")
+func _astra_broadside(points: PackedVector3Array) -> void:
+	if world and is_instance_valid(world) and world.astra_war and points.size() <= 8:
+		world.astra_war.show_broadside(points)
+
+
+func astra_arrival(at: Vector3) -> void:
+	_astra_arrival.rpc(at)
+
+
+@rpc("authority", "unreliable")
+func _astra_arrival(at: Vector3) -> void:
+	if world and is_instance_valid(world) and world.astra_war:
+		world.astra_war.arrival(at)
+
+
+func astra_pay(doubloons: int, xp: int) -> void:
+	_astra_pay.rpc(doubloons, xp)
+
+
+@rpc("authority", "reliable")
+func _astra_pay(doubloons: int, xp: int) -> void:
+	if world and is_instance_valid(world) and world.astra_war:
+		world.astra_war._pay(clampi(doubloons, 0, 50), clampi(xp, 0, 500))
+
+
+func astra_tilt(way: Vector3) -> void:
+	_astra_tilt.rpc(way)
+
+
+@rpc("authority", "reliable")
+func _astra_tilt(way: Vector3) -> void:
+	if world and is_instance_valid(world) and world.astra_war and way.is_finite():
+		world.astra_war.set_tilt(way.limit_length(4.0), 8.0)
+
+
+## The Astrarch's planets called down (`far` over nothing), or sent home.
+func astra_planets(home: Vector3, far: float, a: float) -> void:
+	_astra_planets.rpc(home, far, a)
+
+
+@rpc("authority", "reliable")
+func _astra_planets(home: Vector3, far: float, a: float) -> void:
+	if world and is_instance_valid(world) and world.astra_war and world.astra_sights:
+		if far <= 0.0:
+			world.astra_sights.planet_goals.clear()
+		else:
+			world.astra_war.set_planets(home, far, a)
+
+
+func astra_nova(at: Vector3, reach: float, amount: float, source: int) -> void:
+	_astra_nova.rpc(at, reach, amount, source)
+
+
+@rpc("authority", "reliable")
+func _astra_nova(at: Vector3, reach: float, amount: float, source: int) -> void:
+	if world and is_instance_valid(world) and world.astra_war:
+		world.astra_war.nova_shown(at, reach, amount, source)
+
+
+## What a guardian's pose does not say of it (AstraMind.tell).
+func astra_sign(net_id: int, what: String, at: Vector3) -> void:
+	_astra_sign.rpc(net_id, what, at)
+
+
+@rpc("authority", "reliable")
+func _astra_sign(net_id: int, what: String, at: Vector3) -> void:
+	if world and is_instance_valid(world):
+		var z: Zombie = world.zombie_by_id(net_id)
+		if z and z.active:
+			AstraMind.sign_shown(z, what, at)
+
+
+func astra_beam(from: Vector3, to: Vector3, wait: float, wide: float, amount: float, source: int) -> void:
+	_astra_beam.rpc(from, to, wait, wide, amount, source)
+
+
+@rpc("authority", "reliable")
+func _astra_beam(from: Vector3, to: Vector3, wait: float, wide: float, amount: float, source: int) -> void:
+	if world and is_instance_valid(world):
+		AstraBeam.create(world, from, to, wait, wide, amount, source)
+
+
+func astra_sweep(at: Vector3, far: float, start: float, speed: float, seconds: float, amount: float, source: int) -> void:
+	_astra_sweep.rpc(at, far, start, speed, seconds, amount, source)
+
+
+@rpc("authority", "reliable")
+func _astra_sweep(at: Vector3, far: float, start: float, speed: float, seconds: float, amount: float, source: int) -> void:
+	if world and is_instance_valid(world):
+		AstraBeam.create_sweep(world, at, far, start, speed, seconds, amount, source)
+
+
+## An Orchard tree struck on another phone: the host bursts it, and tells everyone.
+func astra_tree(n: int) -> void:
+	_astra_tree.rpc_id(1, n)
+
+
+@rpc("any_peer", "reliable")
+func _astra_tree(n: int) -> void:
+	if is_host() and world and is_instance_valid(world) and world.astra_war:
+		world.astra_war.hazards.burst(n)
+
+
+func astra_burst(n: int) -> void:
+	_astra_burst.rpc(n)
+
+
+@rpc("authority", "reliable")
+func _astra_burst(n: int) -> void:
+	if world and is_instance_valid(world) and world.astra_war:
+		world.astra_war.hazards.burst_shown(n)
+
+
 ## Campanara (CampanaWar): which towers ring, how far each silent one's rope has been rung, where the front is.
 func campana_state(bits: int, ropes: PackedFloat32Array, front: float) -> void:
 	_campana_state.rpc(next_seq("campana"), bits, ropes, front)
@@ -2730,7 +2893,7 @@ func local_died(by_peer: int) -> void:
 		_respawn_left = -1.0
 		world.player.say("You are out")
 	else:
-		_respawn_left = FOG_RESPAWN if fog_rules() else RESPAWN_TIME
+		_respawn_left = FOG_RESPAWN if fog_rules() else AstraWar.RESPAWN if world.astra_war else RESPAWN_TIME
 		world.player.say("You fell")
 	_watching = 0
 	watch_next()
@@ -2752,6 +2915,8 @@ func _note_death(peer: int, by_peer: int) -> void:
 			world.director.show_banner("%s is out" % roster[peer]["name"], 3.0)
 	if _avatars.has(peer):
 		(_avatars[peer] as Avatar).set_fallen(true)
+	if world and world.astra_war:
+		world.astra_war.on_fallen(null)
 	_score.rpc(peer, roster[peer]["score"], roster[peer]["deaths"], lives_of(peer))
 	if by_peer > 0 and roster.has(by_peer):
 		roster[by_peer]["score"] = int(roster[by_peer]["score"]) + KILL_POINTS
@@ -2788,7 +2953,7 @@ func _score(peer: int, score: int, deaths: int, lives: int) -> void:
 
 ## In co-op, the game ends when nobody is left standing.
 func _check_everyone_down() -> void:
-	if not is_host() or pvp() or world == null or _over:
+	if not is_host() or pvp() or world == null or _over or world.astra_war: # (the Armada brings everyone back)
 		return
 	for p in world.players:
 		if not p.dead:
@@ -2842,6 +3007,11 @@ func _tick_respawn(delta: float) -> void:
 		_respawn_left = -1.0
 		_stop_watching()
 		world.player.respawn(world.far_from_rivals() if pvp() else world.near_friend())
+		if world.astra_war:
+			if world.astra_war.phase == AstraWar.Phase.FLIGHT:
+				world.astra_war.board(world.player, world.astra_war.flagship, Vector3(0, 0, 2))
+			else:
+				world.astra_war.drop(world.player)
 		var lives := lives_of(my_id())
 		world.player.say(("Your last life!" if lives == 1 else "Back on your feet. %d lives left" % lives) if fog_rules() else "Back on your feet")
 
@@ -3190,6 +3360,8 @@ func on_dawn_reached() -> void:
 		return
 	_dawn_ending = true
 	match rules:
+		Rules.CONQUEST:
+			finish("Astravale is taken", "You took it together in %s.\n%s" % [Game.clock(world.director.elapsed if world else 0.0), score_lines()])
 		Rules.COOP, Rules.FORT:
 			if world and world.last_light:
 				finish("The lighthouse burns!", "You brought the Lantern Barge to the Isle of Lamps together.\n" + score_lines())

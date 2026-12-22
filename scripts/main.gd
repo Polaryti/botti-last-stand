@@ -202,6 +202,7 @@ func show_menu(rebuild := false) -> void:
 	gap.custom_minimum_size.y = 14
 	box.add_child(gap)
 	box.add_child(_menu_row("Survive the Night", "Ten minutes until dawn.", func() -> void: show_map_picker(), true))
+	box.add_child(_menu_row("Conquest", "Take Astravale with the Armada.", func() -> void: show_conquest_picker()))
 	box.add_child(_menu_row("Defend the Fort", "Hold the gates and protect the stronghold.", func() -> void: show_fort_picker()))
 	var together := _menu_row("Play Together", "Up to four phones, nearby or online.", show_together)
 	together.name = "PlayTogether"
@@ -848,11 +849,19 @@ func _choice(text: String, action: Callable, min_size: Vector2, on: bool) -> But
 ## The list of classes on the left, what the chosen one is on the right.
 ## Where to spend the night.
 func show_map_picker() -> void:
+	Game.conquest = false
+	_show_atlas(Game.Mode.NIGHT)
+
+
+## Which land to take.
+func show_conquest_picker() -> void:
+	Game.conquest = true
 	_show_atlas(Game.Mode.NIGHT)
 
 
 ## Which stronghold to hold.
 func show_fort_picker() -> void:
+	Game.conquest = false
 	_show_atlas(Game.Mode.FORT)
 
 
@@ -862,7 +871,8 @@ func _show_atlas(mode: int) -> void:
 	_clear_ui()
 	_back = show_menu
 	var fort := mode == Game.Mode.FORT
-	var root := _screen("Defend the Fort" if fort else "Survive the Night", func() -> void: _back.call(), "Where will you hold the line?" if fort else "Where will you spend the night?")
+	var taking := Game.conquest and not fort
+	var root := _screen("Defend the Fort" if fort else "Conquest" if taking else "Survive the Night", func() -> void: _back.call(), "Where will you hold the line?" if fort else "Which land will you take?" if taking else "Where will you spend the night?")
 	root.name = "Atlas"
 	var box: VBoxContainer = root.get_meta("box")
 	# Which chart is shown (the Known World or the Archipelago), and a random place instead of one.
@@ -873,8 +883,8 @@ func _show_atlas(mode: int) -> void:
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panes.add_theme_constant_override("separation", 16)
 	box.add_child(panes)
-	var allowed: Array = (Game.FORT_MAPS if fort else Game.MAPS).keys()
-	var atlas := WorldAtlas.new(allowed, Game.fort_map if fort else Game.night_map)
+	var allowed: Array = (Game.FORT_MAPS if fort else Game.CONQUEST_MAPS if taking else Game.MAPS).keys()
+	var atlas := WorldAtlas.new(allowed, Game.fort_map if fort else str(allowed[0]) if taking else Game.night_map)
 	atlas.name = "WorldAtlas"
 	atlas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	atlas.size_flags_stretch_ratio = 1.9
@@ -915,7 +925,7 @@ func _show_atlas(mode: int) -> void:
 			if fort:
 				Game.fort_map = chosen
 				Game.fort_random = false
-			else:
+			elif not taking:
 				Game.night_map = chosen
 				Game.night_random = false
 			Game.save_settings()
@@ -964,13 +974,14 @@ func _show_atlas(mode: int) -> void:
 		show_random.call()
 		mark.call(true), Vector2(0, UiTheme.BTN_SHORT))
 	dice.name = "RandomPlace"
+	dice.visible = not taking # (there is one land to take)
 	chips["random"] = dice
 	tabs.add_child(dice)
 	atlas.viewed.connect(func(_v: String) -> void: mark.call(atlas.selected == ""))
 	atlas.picked.connect(func(id: String) -> void:
 		show_place.call(id)
 		mark.call(false))
-	var random_now: bool = Game.fort_random if fort else Game.night_random
+	var random_now: bool = Game.fort_random if fort else Game.night_random and not taking
 	if random_now:
 		show_random.call()
 	else:
@@ -981,7 +992,7 @@ func _show_atlas(mode: int) -> void:
 
 func show_class_picker(mode: int) -> void:
 	_clear_ui()
-	_back = show_map_picker if mode == Game.Mode.NIGHT else show_fort_picker if mode == Game.Mode.FORT else show_menu
+	_back = show_conquest_picker if mode == Game.Mode.NIGHT and Game.conquest else show_map_picker if mode == Game.Mode.NIGHT else show_fort_picker if mode == Game.Mode.FORT else show_menu
 	var root := _two_panes("Choose your class", true)
 	var list: VBoxContainer = root.get_meta("list")
 	var detail: VBoxContainer = root.get_meta("detail")
@@ -2016,6 +2027,7 @@ func start_game(mode: int) -> void:
 	world.player_died.connect(_on_player_died)
 	world.dawn_reached.connect(_on_dawn)
 	world.fort_lost.connect(_on_fort_lost)
+	world.astra_lost.connect(_on_astra_lost)
 	hud = Hud.new()
 	hud.theme = _theme
 	hud.player = world.player
@@ -2086,7 +2098,7 @@ func _loading_screen() -> Control:
 	if Net.active():
 		mode_word = Net.RULE_NAMES[Net.rules]
 	elif Game.mode == Game.Mode.NIGHT:
-		mode_word = "Survive the Night"
+		mode_word = "Conquest" if Game.conquest else "Survive the Night"
 	elif Game.mode == Game.Mode.FORT:
 		mode_word = "Defend the Fort"
 	var caption := _label(mode_word, UiTheme.FS_LEAD, UiTheme.EMBER)
@@ -2346,16 +2358,36 @@ func _on_dawn() -> void:
 	Game.record_run(Game.night_length(), kills, true)
 	var earned := Game.award_doubloons(Game.night_length(), kills, true, false)
 	var current := world
-	var line := "%s survived the night: %d kills, level %d.%s" % [_character_name(world.player), kills, world.player.level, _earned_line(earned)]
+	var who := _character_name(world.player)
+	var line := "%s survived the night" % who
 	if world.last_light:
-		line = "%s brought the Lantern Barge to the Isle of Lamps: %d kills, level %d.%s" % [_character_name(world.player), kills, world.player.level, _earned_line(earned)]
+		line = "%s brought the Lantern Barge to the Isle of Lamps" % who
+	elif world.astra_war:
+		line = "%s took Astravale in %s" % [who, Game.clock(world.director.elapsed)]
+	line += ": %d kills, level %d.%s" % [kills, world.player.level, _earned_line(earned)] # (once: it adds the rows too)
 	# The Mists can run past ten minutes, until the Regent falls.
 	line += _board_line(maxf(Game.night_length(), world.director.elapsed), kills, true)
 	# Let the sunrise and the burning zombies play first.
 	await get_tree().create_timer(3.5).timeout
 	if world != current or not is_inside_tree():
 		return
-	_end_screen("The lighthouse burns!" if world.last_light else "Dawn!", line)
+	_end_screen("The lighthouse burns!" if world.last_light else "Astravale is taken" if world.astra_war else "Dawn!", line)
+
+
+## The Armada has gone home (AstraWar): what was taken, and what it was worth.
+func _on_astra_lost() -> void:
+	if _run_over:
+		return
+	_run_over = true
+	close_tree()
+	if hud:
+		hud.release_all()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var seconds := world.director.elapsed
+	var kills := world.player.kills
+	var taken := world.astra_war.owned_count()
+	var earned := Game.award_doubloons(seconds, kills, false, false)
+	_end_screen("The Armada withdraws", "%d of Astravale's regions were yours after %s, and you broke %d of its guardians.%s" % [taken, Game.clock(seconds), kills, _earned_line(earned) + _board_line(seconds, kills, false)])
 
 
 func _on_fort_lost() -> void:
@@ -2971,6 +3003,9 @@ func _fill_lobby(body: VBoxContainer) -> void:
 			for id: String in Game.FORT_MAPS:
 				var chosen_fort := id
 				maps.add_child(_choice(Game.FORT_MAPS[id]["name"], func() -> void: Net.set_fort_map(chosen_fort), Vector2(210, UiTheme.BTN_SHORT), Net.fort_map == id and not Net.map_random))
+		elif Net.rules == Net.Rules.CONQUEST:
+			for id: String in Game.CONQUEST_MAPS:
+				maps.add_child(_choice(Game.CONQUEST_MAPS[id]["name"], func() -> void: pass, Vector2(210, UiTheme.BTN_SHORT), true))
 		else:
 			for id: String in Game.MAPS:
 				if Net.pvp() and id not in Game.VERSUS_MAPS:
@@ -2979,6 +3014,7 @@ func _fill_lobby(body: VBoxContainer) -> void:
 				maps.add_child(_choice(Game.MAPS[id]["name"], func() -> void: Net.set_night_map(chosen_map), Vector2(210, UiTheme.BTN_SHORT), Net.night_map == id and not Net.map_random))
 		var dice := _choice("Random", func() -> void: Net.set_map_random(), Vector2(150, UiTheme.BTN_SHORT), Net.map_random)
 		dice.name = "RandomMap"
+		dice.visible = Net.rules != Net.Rules.CONQUEST
 		maps.add_child(dice)
 		var levels := _setting_row(body, "Difficulty")
 		for d in 3:
@@ -3040,7 +3076,7 @@ func _fill_lobby(body: VBoxContainer) -> void:
 		foot.add_child(_button("Change team", Net.switch_team, Vector2(240, UiTheme.BTN)))
 	foot.add_child(_expand())
 	if Net.is_host():
-		var go := _button("Start the night", Net.start_match, Vector2(360, UiTheme.BTN_TALL), true)
+		var go := _button("Set sail" if Net.rules == Net.Rules.CONQUEST else "Start the night", Net.start_match, Vector2(360, UiTheme.BTN_TALL), true)
 		go.disabled = not Net.can_start()
 		foot.add_child(go)
 
@@ -3421,13 +3457,15 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",
 ## and Mist Bastion "Fort · Mist Bastion".
 static func _match_word(mode: String, map: String) -> String:
 	var word: String = {"night": "Night", "coop": "Co-op", "fort": "Fort", "ffa": "All vs All", "teams": "Teams"}.get(mode, mode.capitalize())
+	if map == "astravale" and mode == "night":
+		word = "Conquest"
 	return word if map == "fort" or map == "" else word + " · " + _map_word(map)
 
 

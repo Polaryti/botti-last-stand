@@ -277,7 +277,7 @@ static func attack_for(weapon: String, count := 0) -> String:
 		WeaponDefs.Kind.RANGED:
 			if d.get("gun", false):
 				return "Spellcast_Shoot" # a pistol, held out at arm's length
-			return "Throw" if d.has("shot") or d.get("returning", false) else "2H_Ranged_Shoot"
+			return "Throw" if d.has("shot") and d["shot"] != "light" or d.get("returning", false) else "2H_Ranged_Shoot"
 	match str(d.get("swing", "")):
 		"thrust", "stab": return "Thrust"
 		"overhead", "smash", "slam": return "Overhead"

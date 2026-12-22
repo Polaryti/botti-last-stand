@@ -171,12 +171,17 @@ func on_fell() -> void:
 	if Net.fog_rules() and Net.lives_of(peer) <= 0:
 		_respawn = -1.0
 	else:
-		_respawn = Net.FOG_RESPAWN if Net.fog_rules() else Net.RESPAWN_TIME
+		_respawn = Net.FOG_RESPAWN if Net.fog_rules() else AstraWar.RESPAWN if world.astra_war else Net.RESPAWN_TIME
 
 
 func _come_back() -> void:
 	var spot := world.far_from_rivals_of(peer) if Net.pvp() else world.near_friend()
 	pawn.respawn(spot)
+	if world.astra_war:
+		if world.astra_war.phase == AstraWar.Phase.FLIGHT:
+			world.astra_war.board(pawn, world.astra_war.flagship, Vector3(0, 0, 2))
+		else:
+			world.astra_war.drop(pawn)
 	body.teleport(pawn.global_position)
 	body.set_fallen(false)
 	_item = null
@@ -322,6 +327,8 @@ func _decide_goal() -> void:
 		_errand = "explore"
 	elif SelvaBot.on(world) and _selva_errand():
 		pass
+	elif world.astra_war and _astra_errand():
+		pass
 	else:
 		var friend := _leader()
 		_errand = "follow"
@@ -361,6 +368,40 @@ func _out_of_ring() -> Vector3:
 			if world.terrain.is_walkable(at.x, at.z) and not world.mist_seals.any(func(other: MistSeal) -> bool: return not other.struck and other.contains(at)):
 				return at
 	return Vector3.INF
+
+
+## Astravale, with nothing to fight: on the region it is on, the standard to hold or the next ward-stone to
+## break; a region of yours they are taking; else it keeps with its leader.
+func _astra_errand() -> bool:
+	var war := world.astra_war
+	if war.phase != AstraWar.Phase.WAR:
+		return false
+	var here := pawn.global_position
+	var i := AstraLand.region_at(here, 3.0)
+	if i < 0:
+		return false
+	if not war.owned[i] and i != AstraLand.ORRERY:
+		if war.wards_left(i) == 0:
+			_goal = war.standard_at(i) + Vector3(sin(peer * 1.7), 0, cos(peer * 1.7)) * 2.5
+			_errand = "hold"
+			_has_goal = here.distance_to(_goal) > 1.5
+			return true
+		var best := INF
+		for k in 3:
+			var at := war.ward_at(i, k)
+			if war.broken[i] & (1 << k) == 0 and at.y - here.y < 4.0 and here.distance_to(at) < best:
+				best = here.distance_to(at)
+				_goal = at
+		if best < INF:
+			_errand = "ward"
+			_has_goal = best > 3.0
+			return true
+	if war.strike == i and war.strike_on:
+		_goal = war.standard_at(i)
+		_errand = "hold"
+		_has_goal = here.distance_to(_goal) > 4.0
+		return true
+	return false
 
 
 ## Selvaria, with nothing to fight: trophies to the Trophy Hall's gate, and the lit lodge when hurt or
@@ -660,6 +701,8 @@ func _walk_dir(delta: float) -> Vector3:
 	var aim := _goal
 	if world.portals:
 		aim = world.portals.waypoint(here, _goal)
+	elif world.astra_war:
+		aim = world.astra_war.waypoint(here, _goal)
 	var crossing := false
 	if world.fort:
 		if _fort_cross != Vector3.INF and Vector2(_fort_cross.x - here.x, _fort_cross.z - here.z).length() > 0.8:

@@ -39,6 +39,7 @@ func _ready() -> void:
 	var quiet := Game.quality == 0
 	_sea = world.map_id in SpawnRules.VAEL
 	_isle = world.map_id == "fontanova"
+	var astra := world.map_id == "astravale"
 	for i in (WISPS / 2 if quiet else WISPS):
 		var wisp := MeshInstance3D.new()
 		wisp.mesh = _wisp_mesh(r.randf_range(7.0, 13.0), r.randf_range(0.8, 1.6), r)
@@ -64,7 +65,18 @@ func _ready() -> void:
 	_motes.initial_velocity_max = 0.3
 	_motes.spread = 180.0
 	add_child(_motes)
-	if _sea:
+	if astra:
+		# Astravale: gold dust off the broken star, going up as often as down.
+		_motes.color = Color(1.0, 0.84, 0.55, 0.95)
+		_motes.gravity = Vector3(0.05, 0.1, 0)
+		_motes.amount = 34 if quiet else 110
+		_motes.emitting = true
+		_motes.emission_box_extents = Vector3(26, 7, 26)
+		_falling = _particles(0, Vector3.ONE, 0.1, 1.0)
+		for wisp in _wisps:
+			(wisp.material_override as ShaderMaterial).set_shader_parameter("mist", Vector3(0.95, 0.75, 0.86))
+			wisp.visible = false # (the cloud lies far below)
+	elif _sea:
 		# The light of the deep, rising off the water in slow green sparks; nothing falls.
 		_motes.color = Color(0.4, 1.0, 0.8, 0.85)
 		_motes.gravity = Vector3(0.05, 0.12, 0.02)

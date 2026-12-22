@@ -54,7 +54,7 @@ const MINI_SIDE := 168.0
 ## Buttons that act when the finger lifts, still on them (Mario, 14 Dec 2026): the menus, the minimap and
 ## the tap-to-toggle ones. A thumb that lands on one and slides away looks around instead, and nothing
 ## opens. Fighting buttons (attack, jump, the arts) still act the moment they are touched.
-const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse", "leap"]
+const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse", "leap", "broadside"]
 const SLIDE_OFF := 1.35 # of a button's reach: a finger further than this has left it
 var _taps := {} # finger -> where it went down, for a button that acts on release
 var _drop_held := 0.0 # how long the drop button has been held, or -1 once it has dropped
@@ -109,6 +109,7 @@ func _layout() -> void:
 		# Campanara: over the side of an airship, under a canopy. Up and apart from every fighting button,
 		# left of the minimap (the class's abilities keep their places while you ride).
 		"leap": {"pos": Vector2(right - 300, bottom - 392), "r": 58.0},
+		"broadside": {"pos": Vector2(right - 300, bottom - 392), "r": 50.0}, # Astravale's Observatory
 		"burst": {"pos": Vector2(right - 372, bottom - 110), "r": 60.0},
 		"art": {"pos": Vector2(right - 352, bottom - 260), "r": 56.0},
 		# A path's own ability beside the class's (the Bandit's Steal, Nightfall or Dagger Fan).
@@ -124,6 +125,8 @@ func _layout() -> void:
 ## Whether this phone's player can leap from the airship they ride: aboard one of the Armada's (not the
 ## merchant ship, which brings you in and sets you ashore itself), off its ladder.
 func _can_leap() -> bool:
+	if player.world and player.world.astra_war:
+		return not player.dead and player.world.astra_war.may_leap(player)
 	var war := player.world.campana_war if player.world else null
 	return war != null and player.aboard >= 0 and not player.dead and player.deck_climb <= 0.0 \
 		and (war.merchant == null or player.aboard != war.merchant.index)
@@ -147,6 +150,8 @@ func _button_visible(id: String) -> bool:
 			return player.aboard < 0 and (player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board())
 		"leap":
 			return _can_leap()
+		"broadside":
+			return player.world != null and player.world.astra_war != null and player.world.astra_war.owned[AstraLand.OBSERVATORY] and player.world.astra_war.phase == AstraWar.Phase.WAR
 		"burst":
 			return player.has_burst()
 		"art":
@@ -169,6 +174,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_M:
 		map_requested.emit()
 		return
+	if event is InputEventKey and (event as InputEventKey).pressed and AstraHud.choosing(player):
+		var pick := (event as InputEventKey).keycode - KEY_1
+		if pick >= 0 and pick < 3:
+			player.world.astra_war.vote(AstraLand.LANDFALL[pick])
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_B and _button_visible("broadside"):
+		player.world.astra_war.call_broadside(player)
 	if event is InputEventKey and (event as InputEventKey).pressed and player.world.last_light and not player.world.last_light.offer.is_empty():
 		var k := (event as InputEventKey).keycode - KEY_1
 		if k >= 0 and k < player.world.last_light.offer.size():
@@ -198,7 +209,7 @@ func _touch_down(index: int, at: Vector2) -> void:
 		_taps[index] = at
 		return
 	for i in _boon_cards.size():
-		if _boon_cards[i].has_point(at) and player.world.last_light and i < player.world.last_light.offer.size():
+		if _boon_cards[i].has_point(at) and (player.world.astra_war or player.world.last_light and i < player.world.last_light.offer.size()):
 			_fingers[index] = "tap:boon%d" % i
 			_taps[index] = at
 			return
@@ -317,7 +328,9 @@ func _tap(id: String) -> void:
 		"take": player.take_nearby_weapon()
 		"leap":
 			if _can_leap():
-				player.world.campana_war.leave(player, true) # over the side, the canopy opening (Campanara)
+				(player.world.campana_war if player.world.campana_war else player.world.astra_war).leave(player, true) # over the side, the canopy opening (Campanara)
+		"broadside":
+			player.world.astra_war.call_broadside(player)
 		"horse":
 			if player.ride_behind != 0:
 				player.leave_horse()
@@ -330,6 +343,8 @@ func _tap(id: String) -> void:
 		_:
 			if id.begins_with("boon"):
 				var i := int(id.trim_prefix("boon"))
+				if AstraHud.choosing(player):
+					player.world.astra_war.vote(AstraLand.LANDFALL[clampi(i, 0, 2)])
 				var ll := player.world.last_light
 				if ll and i < ll.offer.size():
 					ll.choose(ll.offer[i])
@@ -582,6 +597,9 @@ func _draw() -> void:
 	_draw_marks()
 	_draw_bell_marks()
 	_draw_vespers_mark()
+	if player.world.astra_war:
+		AstraHud.draw_marks(self)
+		AstraHud.draw_down(self, s)
 	_draw_item_name()
 	_draw_enemy_bars()
 	if player.hurt_dir_time > 0.0:
@@ -820,6 +838,9 @@ func _draw_status(s: Vector2) -> void:
 		var ll := player.world.last_light
 		_clock(s, "The lighthouse burns" if ll.lit else "The Isle of Lamps" if ll.arrived else "Isle of Lamps: %d m" % ceili(ll.left()))
 		cx += _chip("%d kills" % player.kills, "skull", UiTheme.BONE, Vector2(cx, y)) + 6.0
+	elif Game.is_night() and director and player.world.astra_war:
+		_clock(s, AstraHud.clock_words(player.world))
+		cx += _chip("%d kills" % player.kills, "skull", UiTheme.BONE, Vector2(cx, y)) + 6.0
 	elif Game.is_night() and director:
 		_clock(s, Game.clock(director.night_left()))
 		cx += _chip("%d kills" % player.kills, "skull", UiTheme.BONE, Vector2(cx, y)) + 6.0
@@ -837,6 +858,9 @@ func _draw_status(s: Vector2) -> void:
 var _boon_cards: Array[Rect2] = []
 func _draw_boons(s: Vector2) -> void:
 	_boon_cards.clear()
+	if AstraHud.choosing(player):
+		_boon_cards = AstraHud.draw_choice(self, s)
+		return
 	var ll := player.world.last_light
 	if ll == null or ll.offer.is_empty():
 		return
@@ -930,6 +954,8 @@ func _draw_chips(s: Vector2) -> void:
 		var war := player.world.campana_war
 		if war and director.running:
 			chips.append_array(war.hud_chips(player))
+		if player.world.astra_war and director.running:
+			chips.append_array(AstraHud.chips(player))
 		var hunt := player.world.selva_hunt
 		if hunt:
 			if not hunt.kindled() and not hunt.lit_lodge().is_empty() and director.running:
@@ -973,6 +999,8 @@ func _draw_chips(s: Vector2) -> void:
 			words += ", turns in %d:%02d" % [int(when) / 60, int(when) % 60]
 		chips.append([words, "tide", Color(0.55, 1.0, 0.82) if state["high"] else UiTheme.BONE])
 	_centre_y = 64.0
+	if player.world.astra_war:
+		_centre_y = AstraHud.draw_state(self, s, 66.0)
 	if chips.is_empty():
 		return
 	# In rows centred under the clock, each kept clear of the minimap (top right) and the left edge: a row
@@ -991,7 +1019,7 @@ func _draw_chips(s: Vector2) -> void:
 			row_w.append(0.0)
 		rows.back().append([c, w])
 		row_w[row_w.size() - 1] += w + 6.0
-	var y := 68.0
+	var y := _centre_y + 4.0
 	for r in rows.size():
 		var x := clampf(mid - (row_w[r] - 6.0) * 0.5, left, maxf(left, right - (row_w[r] - 6.0)))
 		for item: Array in rows[r]:
@@ -1512,6 +1540,7 @@ func _draw_controls() -> void:
 			"take": tint = UiTheme.EMBER
 			"horse": tint = UiTheme.EMBER
 			"leap": tint = Color(0.62, 0.82, 1.0)
+			"broadside": tint = Color(1.0, 0.78, 0.45) if player.world.astra_war.can_broadside() else Color(0.6, 0.6, 0.6)
 			"burst":
 				tint = UiTheme.MIST if can_press and not player._is_moved_by_mist() and player.burst_cd_left <= 0.0 and player.mana >= player.burst_cost() else Color(0.6, 0.6, 0.6)
 			"path_art":
@@ -1631,6 +1660,7 @@ func _button_glyph(id: String) -> String:
 		"tree": return "orb" if player.rig else "tree"
 		"sandbox": return "gear"
 		"leap": return "parachute"
+		"broadside": return "broadside"
 		"horse":
 			var chariot := player.ride_kind() == "chariot"
 			if player.is_riding() or player.ride_behind != 0:

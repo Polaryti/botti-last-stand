@@ -2086,11 +2086,11 @@ func leave(p: Player, jumped: bool) -> void:
 ## Each frame on the deck (Player._physics_step): climbing the ladder, walking the deck in its own frame,
 ## turning as it turns, and over the side with a jump.
 static func tick_aboard(p: Player, delta: float) -> void:
-	var war := p.world.campana_war
+	var war: Node = p.world.fleet()
 	if war == null or p.aboard < 0 or p.aboard >= war.ships.size() or p.dead:
 		p.aboard = -1
 		return
-	var ship := war.ships[p.aboard]
+	var ship: Airship = war.ships[p.aboard]
 	var xf := ship.deck_transform()
 	var ship_yaw := xf.basis.get_euler().y
 	if p._deck_yaw != INF:
@@ -2127,7 +2127,8 @@ static func tick_aboard(p: Player, delta: float) -> void:
 		p.input_jump = false
 		if ship != war.merchant: # (the merchant ship sets you ashore itself, in the shallows)
 			war.leave(p, true)
-			return
+			if p.aboard < 0:
+				return
 	# Moored at the stage: walking off its side onto the stage steps ashore.
 	if ship in war.ferries and moored_at(ferry_phase(war.ferries.find(ship), war.ship_clock())) and p.input_move.length() > 0.2:
 		var at_rail := absf(p.deck.x) >= ship.deck_clamp(Vector3(99, 0, p.deck.z)).x - 0.05
@@ -2377,8 +2378,8 @@ func hud_chips(p: Player) -> Array:
 
 const ARMADA_SIGHT := 28.0
 const ARMADA_LEASH := 18.0 # how far from its post a guard goes after something (a marching soldier: any)
-const ARMADA_SPEED := {"armada_musketeer": 5.0, "armada_halberdier": 5.2, "steam_grenadier": 4.2, "armada_bellringer": 5.6}
-const ARMADA_BLOW := {"armada_halberdier": 0.75, "steam_grenadier": 1.1, "armada_bellringer": 0.35, "armada_musketeer": 0.45}
+const ARMADA_SPEED := {"armada_musketeer": 5.0, "armada_halberdier": 5.2, "steam_grenadier": 4.2, "armada_bellringer": 5.6, "woken_warden": 4.6}
+const ARMADA_BLOW := {"armada_halberdier": 0.75, "steam_grenadier": 1.1, "armada_bellringer": 0.35, "armada_musketeer": 0.45, "woken_warden": 1.0}
 const MUSKET_SHOT := 0.8 # of a weapon blow
 const MUSKET_EVERY := 2.4
 const MUSKET_REACH := 30.0
@@ -2390,7 +2391,7 @@ const GRENADE_STUN := 1.0
 
 static func tick_armada(a: Ally, delta: float) -> void:
 	var w := a.world
-	var war := w.campana_war
+	var war: Node = w.campana_war if w.campana_war else w.astra_war
 	if war == null:
 		return
 	if a._foe and not a._foe.is_alive():
@@ -2423,7 +2424,7 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			a._foe = null # (a guard keeps near its bell)
 		if a.kind == "armada_bellringer" and a._foe and a._foe.position.distance_to(a.position) > 4.0:
 			a._foe = null # a bellringer goes for its rope, and fights only what is on top of it
-	var rally := war.rally_at(a.position)
+	var rally: float = war.rally_at(a.position)
 	var dir := Vector3.ZERO
 	var speed: float = ARMADA_SPEED.get(a.kind, 5.0)
 	if a._foe:
@@ -2439,7 +2440,7 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			if to.length() < 4.0:
 				dir = -to.normalized() # a musketeer keeps out of reach of blades
 		else:
-			var reach := Ally.ATTACK_RANGE + (0.6 if a.kind == "armada_halberdier" else 0.3 if a.kind == "steam_grenadier" else 0.0)
+			var reach := Ally.ATTACK_RANGE + (0.6 if a.kind in ["armada_halberdier", "woken_warden"] else 0.3 if a.kind == "steam_grenadier" else 0.0)
 			if to.length() > reach * 0.8:
 				dir = to.normalized()
 			if a.kind == "steam_grenadier" and a._strike_left <= 0.0 and to.length() > 4.0 and to.length() < 16.0:
@@ -2465,7 +2466,7 @@ static func tick_armada(a: Ally, delta: float) -> void:
 				var way: PackedVector3Array = a.get_meta("way", PackedVector3Array())
 				var aim: Vector3 = a.get_meta("way_to", Vector3.INF)
 				if way.is_empty() or w.now >= float(a.get_meta("way_at", 0.0)) or aim.distance_to(home) > 4.0:
-					way = w.grid.route(a.position, home)
+					way = w.astra_war.route(a.position, home) if w.astra_war else w.grid.route(a.position, home)
 					a.set_meta("way", way)
 					a.set_meta("way_to", home)
 					a.set_meta("way_at", w.now + 2.0 + randf())

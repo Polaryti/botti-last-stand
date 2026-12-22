@@ -441,9 +441,9 @@ func _process(delta: float) -> void:
 		if _flash <= 0.0:
 			_set_flash(false)
 	global_position = global_position.lerp(_target, minf(1.0, delta * 12.0))
-	if deck_ship >= 0 and is_instance_valid(world) and world.campana_war:
+	if deck_ship >= 0 and is_instance_valid(world) and world.fleet():
 		# On a ship's deck: drawn where they stand on this phone's ship, steady with it.
-		_target = world.campana_war.deck_point(deck_ship, deck_local)
+		_target = world.fleet().deck_point(deck_ship, deck_local)
 		global_position = _target
 	rotation.y = lerp_angle(rotation.y, _yaw, minf(1.0, delta * 14.0))
 	_attack_left -= delta

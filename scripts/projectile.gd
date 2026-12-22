@@ -344,6 +344,8 @@ func _fly(delta: float) -> void:
 		stop()
 		return
 	world.fx_impact(at)
+	if world.astra_war and not visual:
+		world.astra_war.hazards.struck_at(at)
 	world.sfx_at(hit_sound if tether else "thunk", at, -6.0)
 	if _is_friendly() and not visual:
 		world.make_noise(at, 8.0)

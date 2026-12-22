@@ -24,6 +24,7 @@ const LOOKS := {
 	"fontanova": {"top": Color(0.02, 0.03, 0.1), "low": Color(0.42, 0.26, 0.32), "far": Color(0.1, 0.08, 0.18), "near": Color(0.05, 0.04, 0.1), "glow": Color(0.98, 0.84, 0.55), "accent": Color(0.72, 0.45, 1.0)},
 	"selvaria": {"top": Color(0.02, 0.05, 0.06), "low": Color(0.16, 0.28, 0.24), "far": Color(0.07, 0.14, 0.12), "near": Color(0.02, 0.05, 0.04), "glow": Color(0.9, 0.95, 0.82), "accent": Color(0.6, 0.9, 0.45)},
 	"campanara": {"top": Color(0.04, 0.04, 0.09), "low": Color(0.5, 0.26, 0.16), "far": Color(0.16, 0.12, 0.14), "near": Color(0.05, 0.04, 0.05), "glow": Color(1.0, 0.78, 0.5), "accent": Color(1.0, 0.62, 0.3)},
+	"astravale": {"top": Color(0.09, 0.05, 0.22), "low": Color(0.86, 0.5, 0.52), "far": Color(0.4, 0.28, 0.5), "near": Color(0.13, 0.08, 0.2), "glow": Color(1.0, 0.8, 0.56), "accent": Color(0.86, 0.6, 1.0)},
 	"vael": {"top": Color(0.03, 0.07, 0.11), "low": Color(0.3, 0.42, 0.44), "far": Color(0.14, 0.2, 0.24), "near": Color(0.05, 0.08, 0.1), "glow": Color(0.96, 0.87, 0.65), "accent": Color(0.5, 0.84, 0.76)},
 }
 
@@ -51,7 +52,7 @@ func _plan() -> void:
 	_stars = PackedVector2Array()
 	for i in 90:
 		_stars.append(Vector2(r.randf() * size.x, r.randf() * size.y * 0.55))
-	var layers := 0 if place in ["mists", "lantern_road"] else 1 if place in ["vael", "fontanova"] else 3
+	var layers := 0 if place in ["mists", "lantern_road", "astravale"] else 1 if place in ["vael", "fontanova"] else 3
 	for k in layers:
 		var line := PackedVector2Array()
 		var base := size.y * (0.56 + 0.1 * k)
@@ -129,11 +130,12 @@ func _draw() -> void:
 		"fontanova": _fontanova(w, h)
 		"selvaria": _selvaria(w, h)
 		"campanara": _campanara(w, h)
+		"astravale": _astravale(w, h)
 		"lantern_road": _lantern_road(w, h)
 	# Mist drifting across the bottom of the view (Fontanova's sea is clear).
 	if place == "fontanova":
 		return
-	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara"] else Color(0.7, 0.75, 0.85)
+	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale"] else Color(0.7, 0.75, 0.85)
 	if place == "selvaria":
 		mist = Color(mist, 0.5) # a faint green breath over the grass
 	for i in 6:
@@ -413,6 +415,118 @@ func _campanara(w: float, h: float) -> void:
 	draw_line(Vector2(c.x, base_y - h * 0.16), Vector2(c.x - tw * 0.15, base_y - h * 0.16 + tw * 0.5), near, 1.6, true)
 	draw_rect(Rect2(c.x - tw * 3.2, base_y - h * 0.07, tw * 2.4, h * 0.07 + 1.0), near)
 	draw_rect(Rect2(0, ground, w, h - ground), near)
+
+
+## Astravale: the broken star, its halves apart and its shards still falling round it; the floating regions
+## at their heights with the undersides hanging, bridges of light between them, the Orrery's rings turning
+## over the middle one, and the Armada coming in small from the left. Below, cloud.
+func _astravale(w: float, h: float) -> void:
+	var star := Vector2(w * 0.56, h * 0.2)
+	var warm := _look("glow")
+	_glow(star, h * 0.5, warm, 0.34)
+	_glow(star, h * 0.2, Color(1.0, 0.93, 0.82), 0.5)
+	for half in 2:
+		var side := 1.0 if half else -1.0
+		var c := star + Vector2(side * h * 0.022, side * -h * 0.008)
+		var lump := PackedVector2Array()
+		for i in 9:
+			var a := -PI * 0.5 + PI * i / 8.0
+			lump.append(c + Vector2(cos(a) * side, sin(a)) * h * 0.062 * (1.0 + 0.14 * sin(i * 2.7 + half * 2.0)))
+		draw_colored_polygon(lump, Color(1.0, 0.95, 0.86))
+	for k in 22:
+		var a := k * 2.39996 + _t * 0.02
+		var d := h * (0.1 + 0.012 * k)
+		var at := star + Vector2(cos(a) * d * 1.5, sin(a) * d * 0.5)
+		var s := h * (0.004 + 0.003 * (k % 4))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s * 1.8), at + Vector2(s, 0), at + Vector2(0, s * 1.8), at + Vector2(-s, 0)]), Color(1.0, 0.86, 0.68, 0.85))
+	# A sea of cloud, lit along its tops.
+	for row in 4:
+		var y := h * (0.74 + row * 0.075)
+		var col := _look("low").lerp(_look("near"), 0.25 + row * 0.22)
+		for k in 15:
+			var x := fposmod(w * (k / 13.0) + row * w * 0.031 + _t * (3.0 + row * 2.0), w * 1.16) - w * 0.08
+			draw_circle(Vector2(x, y + h * 0.035 * sin(k * 1.9 + row)), h * (0.07 + 0.02 * ((k + row) % 3)), col)
+		draw_rect(Rect2(0, y + h * 0.03, w, h), col)
+	# The regions, the far ones first: x, y, width, how near (0 far to 1).
+	var isles := [[0.36, 0.45, 0.075, 0.1], [0.7, 0.42, 0.07, 0.1], [0.84, 0.53, 0.1, 0.4], [0.2, 0.55, 0.1, 0.4], [0.53, 0.54, 0.15, 0.6], [0.32, 0.7, 0.13, 1.0], [0.76, 0.71, 0.13, 1.0]]
+	var tops: Array[Vector2] = []
+	for i in isles.size():
+		tops.append(Vector2(w * isles[i][0], h * isles[i][1] + sin(_t * 0.4 + i * 1.7) * h * 0.004))
+	for link: Array in [[0, 1], [0, 3], [1, 2], [3, 4], [4, 2], [3, 5], [2, 6], [4, 5], [4, 6], [0, 4], [1, 4]]:
+		var a := tops[link[0]]
+		var b := tops[link[1]]
+		var lit := 0.3 + 0.15 * sin(_t * 0.9 + link[0] * 2.0 + link[1])
+		draw_line(a, b, Color(_look("accent"), lit * 0.5), 5.0, true)
+		draw_line(a, b, Color(1.0, 0.92, 1.0, lit), 1.6, true)
+	for i in isles.size():
+		var at := tops[i]
+		var half: float = w * isles[i][2] * 0.5 * 1.4
+		var col := _look("far").lerp(_look("near"), isles[i][3])
+		var under := PackedVector2Array([at + Vector2(-half, 0)])
+		for k in 9:
+			var f := (k + 1) / 10.0
+			var x := lerpf(-half, half, f)
+			under.append(at + Vector2(x, half * (1.05 - absf(f * 2.0 - 1.0)) * (0.62 + 0.34 * sin(k * 2.6 + i * 1.3))))
+		under.append(at + Vector2(half, 0))
+		for k in 7:
+			var f := (k + 1) / 8.0
+			under.append(at + Vector2(lerpf(half, -half, f), -half * 0.09 * sin(f * PI) * (1.0 + 0.4 * sin(k * 2.0 + i))))
+		draw_colored_polygon(under, col)
+		draw_line(at + Vector2(-half, 0), at + Vector2(half, 0), Color(warm, 0.25), 1.5, true)
+		var ink := col.darkened(0.12)
+		var ground := at.y - half * 0.05
+		match i:
+			0: # the Observatory
+				draw_rect(Rect2(at.x - half * 0.14, ground - half * 0.95, half * 0.28, half), ink)
+				draw_circle(Vector2(at.x, ground - half * 0.95), half * 0.2, ink)
+				draw_line(Vector2(at.x, ground - half * 1.0), Vector2(at.x + half * 0.4, ground - half * 1.35), ink, half * 0.1, true)
+			1: # the Mirror Lake's stones
+				for k in 3:
+					draw_colored_polygon(PackedVector2Array([Vector2(at.x + half * (-0.4 + k * 0.35), ground - half * (0.3 + k * 0.25)), Vector2(at.x + half * (-0.1 + k * 0.35), ground - half * (0.3 + k * 0.25)), Vector2(at.x + half * (-0.25 + k * 0.35), ground - half * (0.08 + k * 0.25))]), ink)
+			2, 3: # arcades of the Sleeping Court and the Foundry's stacks
+				for k in 6:
+					var x := at.x - half * 0.7 + k * half * 0.28
+					draw_rect(Rect2(x, ground - half * (0.32 + 0.1 * (k % 2)), half * 0.08, half * 0.42), ink)
+				draw_rect(Rect2(at.x - half * 0.72, ground - half * 0.46, half * 1.5, half * 0.07), ink)
+			4: # the Orrery: a dome, and its rings turning over it
+				var dome := PackedVector2Array()
+				for k in 13:
+					var a := PI + PI * k / 12.0
+					dome.append(Vector2(at.x + cos(a) * half * 0.4, ground - half * 0.12 + sin(a) * half * 0.42))
+				draw_colored_polygon(dome, ink)
+				draw_rect(Rect2(at.x - half * 0.44, ground - half * 0.14, half * 0.88, half * 0.18), ink)
+				var heart := Vector2(at.x, ground - half * 0.72)
+				_glow(heart, half * 0.3, warm, 0.5)
+				for k in 3:
+					var ring := PackedVector2Array()
+					var lean := _t * (0.1 + 0.05 * k) + k * 1.1
+					for n in 41:
+						var a := TAU * n / 40.0
+						var q := Vector2(cos(a), sin(a) * (0.24 + 0.2 * absf(sin(lean)))) * half * (0.42 + 0.17 * k)
+						ring.append(heart + q.rotated(sin(lean * 0.7) * 0.5))
+					draw_polyline(ring, Color(warm, 0.75 - 0.15 * k), 2.2, true)
+			5: # the Orchard's crystal trees
+				for k in 7:
+					var x := at.x - half * 0.75 + k * half * 0.25
+					var tall := half * (0.34 + 0.12 * ((k * 5) % 3))
+					draw_line(Vector2(x, ground + 2.0), Vector2(x, ground - tall * 0.6), ink, 3.0, true)
+					draw_colored_polygon(PackedVector2Array([Vector2(x - tall * 0.3, ground - tall * 0.55), Vector2(x, ground - tall * 1.2), Vector2(x + tall * 0.3, ground - tall * 0.55), Vector2(x, ground - tall * 0.35)]), Color(_look("accent").darkened(0.35), 0.95))
+			6: # the Sky Quay's crane and masts
+				draw_line(Vector2(at.x - half * 0.2, ground), Vector2(at.x - half * 0.2, ground - half * 0.95), ink, 5.0, true)
+				draw_line(Vector2(at.x - half * 0.55, ground - half * 0.75), Vector2(at.x + half * 0.5, ground - half * 1.0), ink, 4.0, true)
+				draw_line(Vector2(at.x + half * 0.5, ground - half * 1.0), Vector2(at.x + half * 0.5, ground - half * 0.55), ink, 1.5, true)
+				draw_rect(Rect2(at.x + half * 0.3, ground - half * 0.05, half * 1.0, half * 0.07), ink)
+	# The Armada, coming in.
+	for k in 4:
+		var at := Vector2(w * (0.07 + 0.055 * k) + sin(_t * 0.2 + k) * 3.0 + _t * 0.6, h * (0.24 + 0.05 * ((k * 2) % 3)))
+		var s := h * (0.05 - 0.007 * k)
+		var env := PackedVector2Array()
+		for i in 18:
+			var a := TAU * i / 18.0
+			env.append(at + Vector2(cos(a) * s * 1.2, sin(a) * s * 0.42))
+		draw_colored_polygon(env, _look("near"))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-s * 0.75, s * 0.5), at + Vector2(s * 0.85, s * 0.5), at + Vector2(s * 0.6, s * 0.8), at + Vector2(-s * 0.6, s * 0.8)]), _look("near"))
+		draw_circle(at + Vector2(0, s * 0.65), 1.6, warm)
 
 
 func _selvaria(w: float, h: float) -> void:

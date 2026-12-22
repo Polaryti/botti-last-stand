@@ -52,6 +52,7 @@ var owned_items := {} # things bought in the Store, other than classes
 var switched_off := {} # bought, and turned off in the Armory
 var pet := "wolf"
 var night_map := "village"
+var conquest := false # a match alone is a Conquest, not a night (internally a Mode.NIGHT on Astravale)
 var fort_map := "fort"
 ## A random place instead of a chosen one: rolled afresh each time a night or a siege begins.
 var night_random := false
@@ -63,6 +64,8 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 	"fontanova": {"name": "Fontanova", "desc": "An island of forgotten gods. Survive twelve minutes."},
 	"selvaria": {"name": "Selvaria", "desc": "Venadora's forest. Hide and survive twelve minutes."},
 	"campanara": {"name": "Campanara", "desc": "The island of bells at war. Hold out twelve minutes."}}
+## Where a land can be conquered (Conquest, AstraWar), with the Armada: not places to survive a night.
+const CONQUEST_MAPS := {"astravale": {"name": "Astravale", "desc": "Seven floating regions under a broken star. Take them."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
 const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
@@ -186,6 +189,7 @@ func night_length() -> float:
 		"selvaria": return 720.0
 		"campanara": return 720.0 # twelve minutes (Mario, 21 Dec), and no god to wait for (DEC-030)
 		"thalys": return 600.0
+		"astravale": return 900.0 # (no clock ends it: what a match there is measured against)
 	return NIGHT_LENGTH
 
 
@@ -193,11 +197,15 @@ func current_map() -> String:
 	if Net.active():
 		if Net.rules == Net.Rules.FORT:
 			return Net.fort_map if FORT_MAPS.has(Net.fort_map) else "fort"
+		if Net.rules == Net.Rules.CONQUEST:
+			return "astravale"
 		if Net.pvp():
 			return Net.night_map if Net.night_map in VERSUS_MAPS else "village"
 		return "vael" if Net.night_map == "lantern_road" else Net.night_map
 	if mode == Mode.FORT:
 		return fort_map
+	if conquest and mode == Mode.NIGHT:
+		return "astravale"
 	return "vael" if night_map == "lantern_road" else night_map
 
 
@@ -523,6 +531,8 @@ const CAMPANA_POOLS := {"drowned": 18, "press_gang": 5, "barnacle_brute": 3, "br
 	"pipburst": 9, "ovenback": 5, "pepperwing": 4, "cult_worshipper": 16, "cult_guardian": 8, "cult_priest": 4, "mutant_wasp": 5, "mutant_bee": 8,
 	"battle_ostrich": 2, "harbourmaster": 1, "selva_master": 1, "polemarch": 1, "hierophant": 1, "bell_silencer": 3,
 	"kite_raider": 4, "godsbreaker_ram": 1}
+## Astravale: its guardians, the ward-stones of as many regions as are near at once, and the Astrarch.
+const ASTRA_POOLS := {"warden": 18, "lumen": 9, "glasswing": 14, "prism": 6, "cantor": 3, "colossus": 2, "skyray": 1, "ward_stone": 18, "astrarch": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -553,6 +563,8 @@ func zombie_pool_plan() -> Dictionary:
 		return SELVA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() == "campanara":
 		return CAMPANA_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "astravale":
+		return ASTRA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() in SpawnRules.ARCHIPELAGO:
 		return FONTA_POOLS.duplicate()
 	var plan := _zombie_pools()
@@ -568,6 +580,8 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = mini(int(SELVA_POOLS[model]), 4)
 		for model: String in CAMPANA_POOLS:
 			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
+		for model: String in ASTRA_POOLS:
+			plan[model] = mini(int(ASTRA_POOLS[model]), 3)
 		plan["leviathan"] = 1
 		plan["pelagros"] = 1
 		for model: String in HarvestMind.KINDS:

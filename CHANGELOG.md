@@ -2,12 +2,22 @@
 
 ## Development
 
-A class you build yourself, and a new look for every map by moonlight.
+A land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight.
+
+### New mode and map: Conquest, on Astravale
+- Fly with the Armada to a continent of seven floating regions under a broken star. Man the deck guns, choose where to land, and leap.
+- Break a region's three ward-stones, then stand by its standard to raise it. Bridges of light open to its neighbours.
+- Each region gives something of its own: supplies, faster abilities, harder blows, earlier warnings, a broadside to call or guardians to fight for you.
+- They strike back. Hold what you take: falls and lost regions wear down the Armada's resolve, and with none left it sails home.
+- Four regions open the Orrery, where the Astrarch waits.
+- Eight new guardians of porcelain, glass and light.
+- Two new weapons: the Warden's Glaive and the Lumen's Hoop.
+- Alone or in Co-op, with bots if you like. Matches last about a quarter of an hour.
 
 ### New class: the Magitechian
-- A bearer of crystal, gold and drawn light. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
+- A bearer of crystal, gold and drawn light, unlocked by finishing a match in Astravale. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
 - Six weapons that fire sparks and never run out: Spark Pistol, Thunder Gauntlet, Coil Lance, Scatter Horn, Disc Thrower and Burning Lens.
-- 61 upgrades change how the sparks fly and what they do. Each level offers three from your deck, and there are five more after level 10.
+- 62 upgrades change how the sparks fly and what they do. Each level offers three from your deck, and there are five more after level 10.
 - 28 synergies to discover between them.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
 - Every upgrade shows on its weapon and on the rings that turn behind its shoulders.

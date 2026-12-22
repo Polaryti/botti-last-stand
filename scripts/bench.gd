@@ -5,7 +5,7 @@ extends Node
 ## eye along the map's paths at a run, counting every frame. Nothing is played: nothing is earned,
 ## recorded or sent, and the settings are put back. The last results are kept in user://benchmark.json.
 
-const PLACES := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara"] # every map there is to play on
+const PLACES := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale"] # every map there is to play on
 const SETTLE := 1.5 # seconds on each map before counting, while the first of everything is drawn
 const SAMPLE := 10.0 # and the seconds counted
 const PACE := 8.0 # metres a second along the path
@@ -13,7 +13,8 @@ const EYE := 1.65
 const CROWD := 16 # enemies set about the path; the night brings its own besides
 const FORTS := ["fort", "bastion", "thalys"]
 const KINDS := {"vael": ["drowned_sailor", "brine_hound"], "mesenlla": ["normal", "clever", "child_of_woods"], "fontanova": ["cult_worshipper", "cult_guardian", "mutant_spider"],
-	"thalys": ["cult_worshipper", "cult_guardian"], "selvaria": ["selva_beater", "selva_archer", "glowcap"], "campanara": ["cult_worshipper", "selva_beater", "bell_silencer"]}
+	"thalys": ["cult_worshipper", "cult_guardian"], "selvaria": ["selva_beater", "selva_archer", "glowcap"], "campanara": ["cult_worshipper", "selva_beater", "bell_silencer"],
+	"astravale": ["warden", "lumen", "prism"]}
 const LEVELS := ["Low", "Medium", "High"]
 const FILE := "user://benchmark.json"
 
@@ -195,7 +196,7 @@ static func saved() -> Dictionary:
 
 
 static func place_name(place: String) -> String:
-	return str({"fort": "The Fort", "bastion": "Mist Bastion", "thalys": "Thalys"}.get(place, Game.MAPS.get(place, {}).get("name", place.capitalize())))
+	return str({"astravale": "Astravale", "fort": "The Fort", "bastion": "Mist Bastion", "thalys": "Thalys"}.get(place, Game.MAPS.get(place, {}).get("name", place.capitalize())))
 
 
 ## The results as plain lines, to be sent to someone.

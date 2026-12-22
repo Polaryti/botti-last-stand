@@ -10,16 +10,18 @@ const ATTACK_RANGE := 1.8
 const ATTACK_EVERY := 1.0
 const HEALTH := {"magician": 75.0, "artificer": 100.0, "infantry": 140.0, "rat": 40.0, "raven": 70.0, "snake": 90.0, "fox": 100.0, "ghost": 200.0, "wolf": 110.0, "decoy": 70.0, "body": 160.0, "mirror": 50.0, "skeleton": 70.0, "revenant": 110.0, "ranger": 90.0,
 	"mist_infantry": 117.0, "mist_ranger": 72.0, "mist_heavy": 221.0, "lodge_hunter": 90.0, "sea_serpent": TidecallerKit.SERPENT_HP,
-	"armada_musketeer": 95.0, "armada_halberdier": 140.0, "steam_grenadier": 230.0, "armada_bellringer": 80.0}
+	"armada_musketeer": 95.0, "armada_halberdier": 140.0, "steam_grenadier": 230.0, "armada_bellringer": 80.0, "woken_warden": 190.0}
 const KINDS := ["ghost", "wolf", "decoy", "mirror", "skeleton", "revenant", "raven", "snake", "fox", "rat", "body", "magician", "artificer", "infantry", "ranger",
 	"mist_infantry", "mist_ranger", "mist_heavy", "lodge_hunter", "sea_serpent",
-	"armada_musketeer", "armada_halberdier", "steam_grenadier", "armada_bellringer"] # new kinds go at the end: their index travels between phones (31 at most)
+	"armada_musketeer", "armada_halberdier", "steam_grenadier", "armada_bellringer", "woken_warden"] # new kinds go at the end: their index travels between phones (31 at most)
 ## The Brass Armada on Campanara (CampanaWar): they hold the line behind the front near the players, fight
 ## what comes within ARMADA_SIGHT, and nobody is credited with their kills. The Bellringer rings towers.
 const ARMADA := ["armada_musketeer", "armada_halberdier", "steam_grenadier", "armada_bellringer"]
 ## Mist Bastion's garrison: who they are, what they hit for (a weapon blow is 1) and how far from
 ## their post they will go after an enemy.
 ## The Lodge hunters of the Trappers' Guild (TrappersGuild) keep watch the same way, bow in hand.
+const WOKEN := "woken_warden" # Astravale's Sleeping Court (AstraWar): it fights as the Armada's soldiers do
+const WOKEN_GUARD := 0.3 # its shield takes this much off every blow
 const GARRISON := ["mist_infantry", "mist_ranger", "mist_heavy", "lodge_hunter"]
 const ARCHERS := ["mist_ranger", "lodge_hunter"] # the garrison's bowmen: they shoot from where they stand
 const GARRISON_BLOW := {"mist_infantry": 0.65, "mist_heavy": 1.04}
@@ -139,6 +141,14 @@ func _init(owner_world: World, ally_kind: String) -> void:
 	add_child(shape)
 	if BEASTS.has(ally_kind):
 		_build_beast(_visual_root())
+		return
+	if ally_kind == WOKEN:
+		AstraModels._build_warden(_visual_root(), AstraModels.OURS) # a guardian of the Sleeping Court, awake for you
+		var pieces: Array[MeshInstance3D] = []
+		for mi: MeshInstance3D in _visual.find_children("*", "MeshInstance3D", true, false):
+			if not mi.has_meta("no_flash"):
+				pieces.append(mi)
+		RigFuse.follow(_visual, pieces, "ally_" + WOKEN)
 		return
 	var model: String = {"ghost": "beast", "decoy": "magic", "mirror": "magic", "revenant": "clever", "body": "clever", "magician": "magic", "artificer": "clever", "infantry": "clever", "ranger": "clever",
 		"mist_infantry": "clever", "mist_ranger": "clever", "mist_heavy": "beast", "lodge_hunter": "clever",
@@ -349,6 +359,8 @@ func hurt(amount: float, _from: Vector3, _attacker: Zombie = null) -> void:
 		amount *= 1.0 - WorldLight.DOME_REDUCTION
 	if kind == "mist_heavy":
 		amount *= 1.0 - HEAVY_GUARD
+	if kind == WOKEN:
+		amount *= 1.0 - WOKEN_GUARD
 	# A Guardian shields its own summons too.
 	if me and me.m("cover") > 0.0 and global_position.distance_to(me.global_position) <= me.m("cover_radius"):
 		amount *= 1.0 - me.m("cover")
@@ -475,11 +487,29 @@ func _physics_process(delta: float) -> void:
 			_play("Running_A" if moving and global_position.y < world.ground_at(global_position) + DROP_SHOWN else "Jump_Idle" if moving else "Idle")
 		_move_wolf(delta, moving)
 		_tick_canopy()
+		_tick_woken(delta)
 		return
 	var was := world.begin_act(_master())
 	_tick_own(delta)
 	world.end_act(was)
 	_tick_canopy()
+	_tick_woken(delta)
+
+
+var _woken_from := Vector3.INF
+func _tick_woken(delta: float) -> void:
+	if kind != WOKEN or _visual == null:
+		return
+	var pace := 0.0 if _woken_from == Vector3.INF else Vector2(global_position.x - _woken_from.x, global_position.z - _woken_from.z).length() / maxf(delta, 0.001)
+	_woken_from = global_position
+	_run = lerpf(_run, minf(pace, 7.0), minf(1.0, delta * 8.0))
+	_idle_time = 0.0 if _attack_left > 0.0 and _idle_time > 1.0 else _idle_time + delta if _attack_left > 0.0 else 9.0
+	var state := "m_swipe" if _attack_left > 0.0 else ""
+	if dead:
+		_visual.scale = _visual.scale.lerp(Vector3.ONE * 0.01, minf(1.0, delta * 5.0))
+		return
+	_visual.scale = Vector3.ONE
+	AstraModels.pose_warden(_visual, state, minf(_idle_time, 0.3), world.now + net_index, _run if _run > 0.3 else 0.0, delta)
 
 
 ## A soldier of the Armada coming down from an airship: its canopy open over it while it is in the air
@@ -530,7 +560,7 @@ func _tick_own(delta: float) -> void:
 	if kind in GARRISON:
 		_tick_garrison(delta)
 		return
-	if kind in ARMADA:
+	if kind in ARMADA or kind == WOKEN:
 		CampanaWar.tick_armada(self, delta)
 		return
 	if _think <= 0.0:

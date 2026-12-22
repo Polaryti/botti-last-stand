@@ -24,6 +24,8 @@ const CURRENT := 1.7 # metres a second the river carries you
 const STREAM_CURRENT := 0.6 # and Selvaria's stream
 
 var islands: Array[Vector4] = [] # x, z, radius and height. With any at all, the rest of the map is empty sky.
+var floating := false # Astravale: the islands hang in the air, rounded to their rims (no wall of rock down to the void)
+var ramps: Array = [] # the Mists' ways up from a shelf to its island (MapIslands.RAMPS)
 var _island_wobble: Array[float] = []
 var _island_rough: Array[float] = []
 var _terraces: Array[Dictionary] = []
@@ -105,8 +107,7 @@ func _island_shape(x: float, z: float) -> float:
 	var best := VOID_Y
 	for i in islands.size():
 		var g := islands[i]
-		var a := atan2(z - g.y, x - g.x)
-		var edge := g.z * (1.0 + _noise.get_noise_2d(cos(a) * 60.0 + g.x, sin(a) * 60.0 + g.y) * _island_wobble[i] * 2.0)
+		var edge := island_edge(i, atan2(z - g.y, x - g.x))
 		var past := Vector2(x - g.x, z - g.y).length() - edge
 		if past >= ISLAND_RIM:
 			continue
@@ -119,7 +120,7 @@ func _island_shape(x: float, z: float) -> float:
 			top = _apply_cut(c, x, z, top)
 		best = maxf(best, lerpf(top, VOID_Y, smoothstep(-0.5, ISLAND_RIM, past)))
 	# A shelf ramp remains solid even where it crosses the gap between island rims.
-	for ramp: Array in MapIslands.RAMPS:
+	for ramp: Array in ramps:
 		var a: Vector3 = ramp[0]
 		var b: Vector3 = ramp[1]
 		var ab := Vector2(b.x - a.x, b.z - a.z)
@@ -129,6 +130,21 @@ func _island_shape(x: float, z: float) -> float:
 			var ramp_y := lerpf(a.y, b.y, t)
 			best = lerpf(ramp_y, best, smoothstep(4.0, 8.0, distance)) if best > 0 else ramp_y
 	return best
+
+
+## How far an island's rim lies from its middle, that way.
+func island_edge(i: int, bearing: float) -> float:
+	var g := islands[i]
+	return g.z * (1.0 + _noise.get_noise_2d(cos(bearing) * 60.0 + g.x, sin(bearing) * 60.0 + g.y) * _island_wobble[i] * 2.0)
+
+
+## Which island a place is over, or -1.
+func island_at(x: float, z: float, margin := 0.0) -> int:
+	for i in islands.size():
+		var g := islands[i]
+		if Vector2(x - g.x, z - g.y).length() < island_edge(i, atan2(z - g.y, x - g.x)) + margin:
+			return i
+	return -1
 
 
 ## Bridges that are solid things of their own, with nothing under them: the Mists' between islands,
@@ -277,6 +293,12 @@ func bridge(a: Vector2, b: Vector2, hump: float, half := 5.0, suspended := false
 	_bridges.append(deck)
 
 
+## A jetty: a deck that runs out from the land at `a` and ends over nothing at `b`, level all the way.
+func pier(a: Vector2, b: Vector2, half: float) -> void:
+	bridge(a, b, 0.0, half)
+	_bridges.back()["pier"] = true
+
+
 func ford(centre: Vector2, half: Vector2, yaw: float) -> void:
 	_fords.append(_pad(centre, half, yaw, 0.0, 1.0))
 
@@ -298,10 +320,10 @@ func bake() -> void:
 			var from: Vector2 = b["a"]
 			var to: Vector2 = b["b"]
 			b["a"] = _rim_towards(from, to)
-			b["b"] = _rim_towards(to, from)
+			b["b"] = to if b.get("pier", false) else _rim_towards(to, from)
 		_cache_deck(b)
 		b["ya"] = _sample(visual, b["a"].x, b["a"].y)
-		b["yb"] = _sample(visual, b["b"].x, b["b"].y)
+		b["yb"] = b["ya"] if b.get("pier", false) else _sample(visual, b["b"].x, b["b"].y)
 		_lay_deck(b)
 	for f: Dictionary in _fords:
 		_lay_ford(f)
@@ -620,6 +642,20 @@ func bridges() -> Array[Dictionary]:
 ## A bridge starts where the land stops, level with it, so that it meets the ground on both sides.
 func _rim_towards(from: Vector2, to: Vector2) -> Vector2:
 	var along := (to - from).normalized()
+	if floating:
+		var i := island_at(from.x, from.y)
+		var g := islands[maxi(i, 0)]
+		var at := from
+		while Vector2(at.x - g.x, at.y - g.y).length() < island_edge(maxi(i, 0), atan2(at.y - g.y, at.x - g.x)) - 1.3:
+			at += along * 0.25
+		# And in again to where the ground is as high as it is further in: an end on the rounded rim would meet a
+		# wall of earth as tall as a person (LL-091).
+		for n in 28:
+			var p := at - along * n * 0.25
+			var top := maxf(_sample(visual, p.x - along.x * 1.2, p.y - along.y * 1.2), _sample(visual, p.x - along.x * 2.4, p.y - along.y * 2.4))
+			if _sample(visual, p.x, p.y) > top - 0.12:
+				return p - along * 0.25
+		return at
 	var level := _sample(visual, from.x, from.y)
 	var last := from
 	for n in int(from.distance_to(to) / 0.25):
@@ -744,7 +780,7 @@ func _deck_place(b: Dictionary, x: float, z: float) -> Vector2:
 func on_deck(x: float, z: float) -> bool:
 	var point := Vector2(x, z)
 	for b: Dictionary in _bridges:
-		if not Rect2(b["bounds"]).has_point(point): continue
+		if b.get("dark", false) or not Rect2(b["bounds"]).has_point(point): continue
 		var q := _deck_place(b, x, z)
 		var length: float = b["length"]
 		if ledge_bridges() or b.get("suspended", false):
@@ -883,6 +919,8 @@ func _tint(x: float, z: float, h: float, steep: float, river_dist: float) -> Col
 		var floor := base.lerp(base.lightened(0.18), n * 0.8).lerp(base.darkened(0.2), far * 0.5)
 		floor = floor.lerp(Color(0.31, 0.24, 0.15), clampf(_noise.get_noise_2d(x * 3.1 + 77.0, z * 3.1) * 1.6 - 0.35, 0.0, 0.45) * (0.3 + SelvaFlora.litter_at(x, z)))
 		return floor.lerp(Color(0.3, 0.32, 0.27), smoothstep(0.45, 0.8, steep))
+	if floating:
+		return AstraLand.floor_colour(x, z, n, far, steep)
 	if not isle.is_empty():
 		# An island of the Mediterranean in high summer: grass burnt gold, patches of green where the
 		# ground holds water, red earth showing through, and pale limestone where it is steep.
@@ -932,13 +970,22 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 			var r := visual[j * vertices_per_side + mini(i + 1, vertices_per_side - 1)]
 			var b := visual[maxi(j - 1, 0) * vertices_per_side + i]
 			var f := visual[mini(j + 1, vertices_per_side - 1) * vertices_per_side + i]
-			st.set_normal(Vector3(l - r, 2.0 * CELL, b - f).normalized())
+			var up := Vector3(l - r, 2.0 * CELL, b - f).normalized()
+			if floating:
+				var rim := _rim_vertex(x, z)
+				if rim != Vector3.INF:
+					up = Vector3(x - rim.x, 0, z - rim.z).normalized() * 0.4 + Vector3.UP
+					up = up.normalized()
+					x = rim.x
+					z = rim.z
+					h = rim.y
+			st.set_normal(up)
 			var tone := _tint(x, z, h, _vertex_steep(i, j), river_distance(x, z))
 			tones[j * vertices_per_side + i] = tone
 			st.set_color(tone)
 			st.set_uv(Vector2(x, z) / 4.0)
 			var covered := false
-			if has_islands():
+			if has_islands() and not floating:
 				var radius := Vector2(x, z).length()
 				covered = radius > 12.0 and radius < 58.0
 				for rotunda: Array in MapIslands.ROTUNDAS:
@@ -960,6 +1007,28 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 	if faces == 0:
 		return null # nothing but void: without an index its points would be drawn as slivers (LL-084)
 	return st.commit()
+
+
+## Astravale's land ends in a clean edge: a point of the ground on or past the rim is drawn on the rim
+## itself (MapAstra hangs the rock under it). INF: well inside, where it is.
+func _rim_vertex(x: float, z: float) -> Vector3:
+	var best := -1
+	var least := INF
+	var edge := 0.0
+	for i in islands.size():
+		var g := islands[i]
+		var e := island_edge(i, atan2(z - g.y, x - g.x))
+		var past := Vector2(x - g.x, z - g.y).length() - e
+		if past < least:
+			least = past
+			best = i
+			edge = e
+	if best < 0 or least < -1.0:
+		return Vector3.INF
+	var c := Vector2(islands[best].x, islands[best].y)
+	var at := c + (Vector2(x, z) - c).normalized() * edge
+	var inside := c + (Vector2(x, z) - c).normalized() * (edge - 3.0)
+	return Vector3(at.x, ground_height(inside.x, inside.y) - 0.25, at.y)
 
 
 func _all_void(i: int, j: int) -> bool:

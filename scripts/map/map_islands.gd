@@ -73,6 +73,7 @@ func _init() -> void:
 func land(t: Terrain, _at: Transform3D) -> void:
 	for n in ISLANDS.size():
 		t.add_island(ISLANDS[n], WOBBLE[n], ROUGH[n])
+	t.ramps = RAMPS
 	# The arena is a bowl: stone seats going up from a flat floor to the rim.
 	t.terrace(Vector2.ZERO, 30.0, 54.0, 10.0, 18.0)
 	# The rotundas stand on low mounds you can walk straight up.

@@ -32,6 +32,8 @@ var _bake: Bake # the painting this panel asked for, waited on as it goes (_exit
 const PALETTE_NIGHT := {"tint": Color(0.62, 0.68, 0.78), "lift": 1.32, "water": Color(0.16, 0.3, 0.44), "deep": Color(0.07, 0.14, 0.26), "foam": Color(0.68, 0.8, 0.84), "road": Color(0.78, 0.68, 0.5), "void": Color(0.06, 0.04, 0.12)}
 ## The lands beyond the Mists are drawn in their twilight.
 const PALETTE_TWILIGHT := {"tint": Color(0.72, 0.6, 0.82), "lift": 1.3, "water": Color(0.32, 0.42, 0.66), "deep": Color(0.16, 0.2, 0.4), "foam": Color(0.8, 0.76, 0.92), "road": Color(0.9, 0.66, 0.44), "void": Color(0.06, 0.04, 0.12)}
+## Astravale's pale floors, under its bright star, are kept from burning white.
+const PALETTE_STAR := {"tint": Color(0.6, 0.5, 0.86), "lift": 0.84, "water": Color(0.3, 0.44, 0.66), "deep": Color(0.16, 0.2, 0.42), "foam": Color(0.8, 0.76, 0.92), "road": Color(0.9, 0.7, 0.5), "void": Color(0.06, 0.04, 0.12)}
 const LIGHT := Vector3(-0.55, 0.8, -0.55) # from the north-west and above, as maps are lit
 const TREE_CROWN := 3.2 # metres: how far round each tree its crown darkens the map
 const PAPER := Color(0.06, 0.07, 0.09)
@@ -74,7 +76,7 @@ static func bake_of(w: World) -> Bake:
 	b.half = float(t.half_extent)
 	b.side = clampi(int(b.half * 2.0 / 1.1), 192, 320)
 	b.mpp = b.half * 2.0 / b.side
-	b.palette = PALETTE_TWILIGHT if w.map_id in SpawnRules.MESENLLA else PALETTE_NIGHT
+	b.palette = PALETTE_STAR if w.map_id == "astravale" else PALETTE_TWILIGHT if w.map_id in SpawnRules.MESENLLA else PALETTE_NIGHT
 	b.img = Image.create(b.side, b.side, false, Image.FORMAT_RGBA8)
 	# How high the land runs (above any sea), for its relief and its contour lines.
 	var lo := INF
@@ -278,7 +280,11 @@ func _place_view() -> void:
 	var half := float(world.terrain.half_extent)
 	if follow and world.player:
 		var me := world.player.global_position
-		_view = Rect2(Vector2(me.x, me.z) - Vector2.ONE * span * 0.5, Vector2.ONE * span)
+		if world.astra_war and world.astra_war.phase == AstraWar.Phase.FLIGHT:
+			# From the flagship: the whole land, and the ship going round it.
+			_view = Rect2(-half * 1.42, -half * 1.42, half * 2.84, half * 2.84)
+		else:
+			_view = Rect2(Vector2(me.x, me.z) - Vector2.ONE * span * 0.5, Vector2.ONE * span)
 	else:
 		_view = Rect2(-half, -half, half * 2.0, half * 2.0)
 	_ppm = size.x / _view.size.x
@@ -313,6 +319,7 @@ func _draw() -> void:
 	_draw_storms()
 	_draw_selvaria()
 	_draw_campanara()
+	_draw_astravale()
 	_draw_players()
 	_draw_names()
 	if follow:
@@ -492,6 +499,86 @@ func _draw_campanara() -> void:
 			_edge_arrow(Vector2(at.x, at.z), Color(1.0, 0.36, 0.28))
 
 
+## Astravale: whose each region is (a ring round it in the colour of whoever holds it, turning while it is
+## attacked), the bridges, bright while they are lit, the ward-stones still standing, the standards with
+## how far each is raised, and the flagship while it flies; on the minimap, the way to what matters most.
+func _draw_astravale() -> void:
+	var war := world.astra_war
+	if war == null:
+		return
+	var r := _icon_r()
+	var fs := 11 if follow else clampi(int(size.x / 44.0), 12, 17)
+	for b: LightBridge in world.light_bridges:
+		var pa := _to_map(b.deck["a"].x, b.deck["a"].y)
+		var pb := _to_map(b.deck["b"].x, b.deck["b"].y)
+		var wide := maxf(AstraLand.BRIDGE_HALF * 2.0 * _ppm, 3.0)
+		if b.lit:
+			draw_line(pa, pb, Color(1.0, 0.8, 0.6, 0.35), wide + 3.0, true)
+			draw_line(pa, pb, Color(0.95, 0.85, 1.0), wide * 0.6, true)
+		else:
+			draw_dashed_line(pa, pb, Color(0.62, 0.58, 0.78, 0.4), 1.5, 6.0)
+	for i in AstraLand.COUNT:
+		var land := AstraLand.REGIONS[i]
+		var c := _to_map(land.x, land.y)
+		var reach := land.z * _ppm
+		var col := AstraHud.colour(war, i)
+		var open := war.owned[i] or war.reachable(i)
+		if not open:
+			draw_circle(c, reach, Color(0.04, 0.03, 0.09, 0.5))
+		if war.strike == i:
+			var a := _t * 1.6
+			for k in 6:
+				draw_arc(c, reach + 2.0, a + TAU * k / 6.0, a + TAU * (k + 0.55) / 6.0, 8, Color(1.0, 0.6, 0.25), 4.0, true)
+			draw_circle(c, reach, Color(1.0, 0.45, 0.2, 0.1 + 0.07 * sin(_t * 5.0)))
+		else:
+			draw_arc(c, reach + 1.0, 0.0, TAU, 56, Color(col, 0.95 if open else 0.3), 3.0 if war.owned[i] else 2.0, true)
+	var aloft := follow and war.phase == AstraWar.Phase.FLIGHT # (small on the minimap: the regions and the ship, no more)
+	for i in AstraLand.COUNT:
+		if aloft and i not in AstraLand.LANDFALL:
+			continue
+		if i == AstraLand.ORRERY and not war.open():
+			_place_label(AstraLand.SHORT[i], _to_map(0, 0), fs, Color(0.75, 0.72, 0.85, 0.8), true)
+			continue
+		var at := war.standard_at(i)
+		var p := _to_map(at.x, at.z)
+		var col := AstraHud.colour(war, i)
+		if i != AstraLand.ORRERY and not war.owned[i] and not aloft:
+			for k in 3:
+				if war.broken[i] & (1 << k) == 0:
+					var ward := war.ward_at(i, k)
+					var q := _to_map(ward.x, ward.z)
+					_ward_icon(q, r * 0.7)
+					_reserve(q, r * 0.7)
+		draw_circle(p, r + 2.0, Color(0.05, 0.04, 0.09))
+		draw_circle(p, r, Color(col, 1.0 if war.owned[i] else 0.75))
+		draw_texture_rect(Icons.glyph(AstraHud.ICONS[i]), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color.WHITE if war.owned[i] else Color(0.08, 0.05, 0.1))
+		if war.hold[i] > 0.0 and war.hold[i] < 1.0:
+			draw_arc(p, r + 3.5, -PI * 0.5, -PI * 0.5 + TAU * war.hold[i], 24, AstraHud.GOLD, 3.0, true)
+		_reserve(p, r + 2.0)
+		if not aloft:
+			_place_label(AstraLand.SHORT[i], p, fs, col.lightened(0.25), false, r + 4.0)
+	if war.phase == AstraWar.Phase.FLIGHT and war.flagship:
+		var at := war.flagship.global_position
+		var p := _to_map(at.x, at.z)
+		var fwd := Vector2(war.flagship.global_basis.z.x, war.flagship.global_basis.z.z).normalized()
+		var side := fwd.orthogonal()
+		var hull := PackedVector2Array([p + fwd * r * 1.8, p + side * r * 0.7, p - fwd * r * 1.4 + side * r * 0.5, p - fwd * r * 1.4 - side * r * 0.5, p - side * r * 0.7])
+		draw_colored_polygon(hull, Color(0.7, 0.82, 1.0))
+		draw_polyline(hull + PackedVector2Array([hull[0]]), Color(0.05, 0.06, 0.1), 1.5, true)
+	if follow and war.phase == AstraWar.Phase.WAR and war.strike >= 0:
+		var to := war.standard_at(war.strike)
+		if not _view.has_point(Vector2(to.x, to.z)):
+			_edge_arrow(Vector2(to.x, to.z), Color(1.0, 0.6, 0.25))
+
+
+## A ward-stone: a cut gem.
+func _ward_icon(p: Vector2, r: float) -> void:
+	var gem := PackedVector2Array([p + Vector2(0, -r * 1.25), p + Vector2(r * 0.85, 0), p + Vector2(0, r * 1.25), p + Vector2(-r * 0.85, 0)])
+	draw_colored_polygon(gem, AstraHud.RED)
+	draw_colored_polygon(PackedVector2Array([gem[0], gem[1], p]), AstraHud.RED.lightened(0.45))
+	draw_polyline(gem + PackedVector2Array([gem[0]]), Color(0.1, 0.03, 0.08), 1.5, true)
+
+
 ## A bell tower's bell from above: a bell in a disc, red while silent, gold while it rings, and an arc
 ## for how far it is rung.
 func _bell_icon(p: Vector2, r: float, silent: bool, rung: float) -> void:
@@ -590,6 +677,8 @@ func _draw_players() -> void:
 ## The names: places (a dot and its name) before the parts of the land, each where it covers nothing
 ## already drawn; a lodge, the Hall and the Heart Oak are named beside their own marks.
 func _draw_names() -> void:
+	if world.astra_war:
+		return # (its regions are named with whose they are, _draw_astravale)
 	var fs := 12 if follow else clampi(int(size.x / 42.0), 13, 18)
 	var lodges := {}
 	for s: Dictionary in world.sanctuary_spots:
@@ -709,6 +798,8 @@ func _draw_legend() -> void:
 		rows.append("hunted")
 	if world.campana_war:
 		rows.append_array(["bell_silent", "bell_ringing", "lift", "boarding", "vespers", "sanctuary"])
+	if world.astra_war:
+		rows.append_array(["region_ours", "region_theirs", "region_struck", "ward", "light_bridge"])
 	const FS := 14
 	const ROW := 22.0
 	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, 186.0, rows.size() * ROW + 6.0)
@@ -758,6 +849,21 @@ func _draw_legend() -> void:
 				draw_circle(p, 7.0, Color(0.62, 0.82, 1.0))
 				draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * 5.0, Vector2.ONE * 10.0), false, Color(0.04, 0.06, 0.1))
 				text = "Board an airship"
+			"region_ours":
+				draw_circle(p, 6.5, AstraWar.FLAG_BLUE)
+				text = "Region of yours"
+			"region_theirs":
+				draw_circle(p, 6.5, Color(AstraHud.RED, 0.75))
+				text = "To be taken"
+			"region_struck":
+				draw_arc(p, 6.5, _t, _t + TAU * 0.6, 12, Color(1.0, 0.6, 0.25), 3.0, true)
+				text = "Under attack"
+			"ward":
+				_ward_icon(p, 6.0)
+				text = "Ward-stone: break it"
+			"light_bridge":
+				draw_line(p - Vector2(8, 0), p + Vector2(8, 0), Color(0.85, 0.75, 1.0), 3.5, true)
+				text = "Bridge of light"
 			"sanctuary":
 				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
 				text = "Sanctuary: heals"

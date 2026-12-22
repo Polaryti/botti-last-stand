@@ -7,7 +7,7 @@ const DAMAGE := 25.0
 const RECURVE := "venadora_recurve"
 const BOAR_SPEAR := "boar_spear"
 const HUNTER_BOLAS := "hunter_bolas"
-const ALIGNED_HELD := ["venadora_recurve", "lance", "scythe", "flail", "censer_flail", "resin_repeater", "bell_hammer", "bow", "longbow", "crossbow", "greatsword", "oar", "anchor"]
+const ALIGNED_HELD := ["venadora_recurve", "lance", "scythe", "flail", "censer_flail", "resin_repeater", "bell_hammer", "bow", "longbow", "crossbow", "greatsword", "oar", "anchor", "warden_glaive", "lumen_hoop"]
 const HAND_TURN := PI * 0.5
 const TORCH_FIRE := 0.575 # how high up a torch the fire starts
 
@@ -115,7 +115,15 @@ const ALL := {
 		"desc": "Weighted cords thrown to tangle the legs. The first enemy hit is rooted to the spot for 2 s, a charging one stopped in its tracks. Bosses shrug them off. Uses arrows.",
 		"lore": "Hide-wrapped weights on ochre cord, the way Venadora's Master of the Horn throws them.", "kind": Kind.RANGED, "rate": 0.9, "range": 22.0, "speed": 24.0, "gravity": 4.0,
 		"knock": 0.5, "weight": 1.2, "pos": Vector3(0.24, -0.26, -0.46), "scale": 0.5},
-
+	# Astravale's: a Warden's arm and a Lumen's, in hands they were not made for.
+	"warden_glaive": {"maps": ["astravale"], "swing_sound": "glaive_swing", "power": 1.1, "name": "Warden's Glaive", "crescent": 3, "crescent_power": 1.2, "crescent_reach": 14.0,
+		"desc": "A blade of light on a porcelain haft. Broad cuts through up to three. Every third blow in a row lets a crescent of light go, which flies 14 m through everything in its way.",
+		"lore": "Take it from a Warden and it lets go of the light it was holding. It has been holding it a long time.", "kind": Kind.MELEE, "rate": 0.68, "range": 3.4, "cone": 110.0, "max_hits": 3,
+		"knock": 2.2, "swing": "slash", "weight": 1.2, "pos": Vector3(0.28, -0.4, -0.5), "scale": 0.52},
+	"lumen_hoop": {"maps": ["astravale"], "power": 2.0, "name": "Lumen's Hoop", "shot": "light", "pierce": 2, "own_ammo": 16, "own_ammo_max": 32,
+		"desc": "A hoop of gold that draws a line of light. It flies straight and at once, out to 60 m, and burns through two enemies into a third. Needs no arrows: each Lumen's Hoop picked up holds 16 shots, up to 32. When the last is gone, so is the hoop.",
+		"lore": "There is no string. You pull, and something agrees to be pulled.", "kind": Kind.RANGED, "rate": 0.95, "range": 60.0, "speed": 120.0, "gravity": 0.0,
+		"knock": 2.0, "weight": 1.1, "pos": Vector3(0.17, -0.1, -0.5), "scale": 0.62, "tilt": -0.3},
 }
 
 const STEEL := Color(0.62, 0.66, 0.72)
@@ -177,7 +185,7 @@ static func pick_rare(map_id := "") -> String:
 ## How a weapon sits in a character's hand. Poles and bows are drawn along their length, so they need
 ## a quarter turn to point where the character is looking.
 static func hand_rotation(id: String) -> Vector3:
-	if id in ["spear", "boar_spear", "pitchfork", "javelins", "blowgun", "bow", "longbow", "venadora_recurve", "crossbow", "resin_repeater", "musket", "harpoon", "flare_pistol", "spark_pistol", "thunder_gauntlet", "coil_lance", "scatter_horn", "disc_thrower", "burning_lens"]:
+	if id in ["spear", "boar_spear", "pitchfork", "javelins", "blowgun", "bow", "longbow", "venadora_recurve", "lumen_hoop", "crossbow", "resin_repeater", "musket", "harpoon", "flare_pistol", "spark_pistol", "thunder_gauntlet", "coil_lance", "scatter_horn", "disc_thrower", "burning_lens"]:
 		return Vector3(HAND_TURN, 0.0, 0.0)
 	return Vector3.ZERO
 
@@ -271,6 +279,8 @@ static func mesh(id: String) -> Mesh:
 		"censer_flail": m = _censer_handle()
 		"resin_repeater": m = _resin_repeater()
 		"ruin_greataxe": m = _ruin_greataxe()
+		"warden_glaive": m = _warden_glaive()
+		"lumen_hoop": m = _lumen_hoop()
 	_meshes[id] = m
 	return m
 
@@ -585,6 +595,111 @@ static func hunter_bolas_mesh() -> Mesh:
 	var m := l.commit()
 	_meshes["_hunter_bolas"] = m
 	return m
+
+
+## A Warden's glaive: an ivory haft banded in gold, a guard like two raised wings, and over it a broad
+## crescent of light that touches nothing.
+static func _warden_glaive() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var ivory := Color(0.78, 0.75, 0.82)
+	var night := Color(0.13, 0.15, 0.36)
+	var gold := Color(0.88, 0.66, 0.3)
+	l.prism(Vector3(0, -0.92, 0), Vector3(0, -0.5, 0), 0.02, 0.028, 8, ivory)
+	l.prism(Vector3(0, -0.5, 0), Vector3(0, 0.1, 0), 0.03, 0.03, 8, night)
+	l.prism(Vector3(0, 0.1, 0), Vector3(0, 0.62, 0), 0.028, 0.022, 8, ivory)
+	for y: float in [-0.52, -0.2, 0.1, 0.46]:
+		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.035, 0), 0.038, 0.038, 8, gold)
+	l.prism(Vector3(0, -0.92, 0), Vector3(0, -1.08, 0), 0.03, 0.0, 6, gold)
+	for s: float in [-1.0, 1.0]:
+		MagitechLook.vane(l, [Vector3(0, 0.56, 0), Vector3(s * 0.1, 0.62, 0), Vector3(s * 0.17, 0.74, 0), Vector3(s * 0.15, 0.9, 0)], 0.03, gold)
+	MagitechLook.gem(c, Vector3(0, 0.66, 0), Vector3.UP, 0.17, 0.035, Color(0.62, 0.95, 1.0))
+	# The blade: a crescent, thick at its belly, its two edges drawn to points.
+	var rim: Array[Vector3] = []
+	var spine: Array[Vector3] = []
+	for k in 9:
+		var t := k / 8.0
+		var a := lerpf(-0.75, 1.5, t)
+		rim.append(Vector3(sin(a) * 0.4 - 0.1, 0.82 + a * 0.36 + 0.12, 0))
+		spine.append(rim[k] - Vector3(0.17 * sin(t * PI) + 0.012, 0.0, 0))
+	for k in 8:
+		for side: float in [-1.0, 1.0]:
+			var z := Vector3(0, 0, 0.016 * side)
+			var mid0 := rim[k].lerp(spine[k], 0.55) + z
+			var mid1 := rim[k + 1].lerp(spine[k + 1], 0.55) + z
+			var light := Color(0.66, 0.92, 1.0)
+			var pale := Color(0.92, 0.98, 1.0)
+			_leaf(c, rim[k], rim[k + 1], mid1, mid0, pale, side)
+			_leaf(c, mid0, mid1, spine[k + 1], spine[k], light, side)
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## A quad of the blade, facing the side it is on.
+static func _leaf(l: LowPoly, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, side: float) -> void:
+	var inside := (a + b + c + d) * 0.25 - Vector3(0, 0, side)
+	l._tri(a, b, c, inside, col)
+	l._tri(a, c, d, inside, col)
+
+
+## A Lumen's hoop, held as a bow is: two horns of gold in one broken ring, a grip of night blue, stones at
+## the tips, and between them a thread of light.
+static func _lumen_hoop() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var gold := Color(0.88, 0.66, 0.3)
+	var pale := Color(1.0, 0.86, 0.56)
+	var tips: Array[Vector3] = []
+	for s: float in [-1.0, 1.0]:
+		var horn: Array = []
+		for k in 8:
+			var a := lerpf(0.12, 1.95, k / 7.0) * s
+			horn.append(Vector3(0, sin(a) * 0.5, -cos(a) * 0.34 + 0.12))
+		MagitechLook.vane(l, horn, 0.034, gold)
+		for k: int in [2, 4]:
+			l.prism(horn[k], (horn[k] as Vector3) + ((horn[k] as Vector3) - Vector3(0, 0, 0.12)).normalized() * 0.12, 0.016, 0.0, 5, pale)
+		var tip: Vector3 = horn[7]
+		tips.append(tip)
+		MagitechLook.gem(c, tip + Vector3(0, s * 0.02, 0.05), Vector3(0, s, 0.4).normalized(), 0.13, 0.026, Color(1.0, 0.86, 0.6))
+	l.prism(Vector3(0, -0.075, -0.215), Vector3(0, 0.075, -0.215), 0.03, 0.03, 8, Color(0.13, 0.15, 0.36))
+	for y: float in [-0.085, 0.07]:
+		l.prism(Vector3(0, y, -0.215), Vector3(0, y + 0.018, -0.215), 0.04, 0.04, 8, pale)
+	c.prism(tips[0], tips[1], 0.0026, 0.0026, 4, Color(1.0, 0.95, 0.8))
+	MagitechLook.gem(c, Vector3(0, 0.0, -0.3), Vector3.FORWARD, 0.14, 0.022, Color(1.0, 0.9, 0.7))
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## What the hoop lets go: a splinter of light as long as an arm.
+static func light_mesh() -> Mesh:
+	if not _meshes.has("_light"):
+		var c := MagitechLook.fine()
+		MagitechLook.gem(c, Vector3.ZERO, Vector3.FORWARD, 1.5, 0.035, Color(1.0, 0.9, 0.66))
+		var m := c.commit()
+		m.surface_set_material(0, MagitechLook.crystal_material())
+		_meshes["_light"] = m
+	return _meshes["_light"]
+
+
+## What every third blow of the glaive lets go: a crescent lying flat, its horns behind it.
+static func crescent_mesh() -> Mesh:
+	if not _meshes.has("_crescent"):
+		var c := MagitechLook.fine()
+		for k in 12:
+			var a0 := lerpf(-1.25, 1.25, k / 12.0)
+			var a1 := lerpf(-1.25, 1.25, (k + 1) / 12.0)
+			var o0 := Vector3(sin(a0), 0, -cos(a0) + 0.4) * 1.1
+			var o1 := Vector3(sin(a1), 0, -cos(a1) + 0.4) * 1.1
+			var i0 := o0 + Vector3(0, 0, 0.36 * cos(a0 * 1.2))
+			var i1 := o1 + Vector3(0, 0, 0.36 * cos(a1 * 1.2))
+			for side: float in [-1.0, 1.0]:
+				var lift := Vector3(0, 0.03 * side, 0)
+				var pts := [o0, o1, i1 + lift, i0 + lift]
+				var inside: Vector3 = o0 - Vector3(0, side, 0)
+				c._tri(pts[0], pts[1], pts[2], inside, Color(0.85, 0.97, 1.0))
+				c._tri(pts[0], pts[2], pts[3], inside, Color(0.5, 0.86, 1.0))
+		var m := c.commit()
+		m.surface_set_material(0, MagitechLook.crystal_material())
+		_meshes["_crescent"] = m
+	return _meshes["_crescent"]
 
 
 ## A flat ring of pale mist-glass with a cyan core, three notches and a leather grip across it.

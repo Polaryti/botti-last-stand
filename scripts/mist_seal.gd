@@ -15,7 +15,7 @@ const LIMIT := 40 # at once on the field: a god's rain round four of you and its
 const STING_STUN := 0.8 # how long a Lantern Jelly's sting stuns you (ZombieDefs "sting_stun")
 ## How hard a closing circle hits a stronghold's portal it lands on, for each point it does to a player.
 const PORTAL_SHARE := 1.5
-enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP, DRIVE, HOIST, LASH, SPORE, SPEAR, SPEAR_PATH, BOLAS, HORN, VOLLEY, CHARGE, SNARE, POUNCE, TUSK, NIP, LUNGE } # new ones go at the end
+enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP, DRIVE, HOIST, LASH, SPORE, SPEAR, SPEAR_PATH, BOLAS, HORN, VOLLEY, CHARGE, SNARE, POUNCE, TUSK, NIP, LUNGE, WARDWAVE, STARFALL } # new ones go at the end
 const FROST_FREEZE := 0.6
 const FROST_SLOW := 2.0
 const LOOKS := {
@@ -49,6 +49,9 @@ const LOOKS := {
 	Style.TUSK: [Color(1.0, 0.82, 0.55), Color(0.6, 0.36, 0.2)],
 	Style.NIP: [Color(1.0, 0.85, 0.6), Color(0.7, 0.45, 0.3)],
 	Style.LUNGE: [Color(0.7, 1.0, 0.5), Color(0.3, 0.45, 0.25)],
+	# Astravale's: a Warden's wave, and the Astrarch's falling stars and bursts (AstraMind).
+	Style.WARDWAVE: [Color(1.0, 0.45, 0.5), Color(1.0, 0.86, 0.7)],
+	Style.STARFALL: [Color(1.0, 0.82, 0.5), Color(1.0, 0.96, 0.85)],
 	Style.HOOK: [Color(0.7, 0.72, 0.76), Color(0.95, 0.55, 0.2)],
 	Style.LAMP: [Color(1.0, 0.7, 0.25), Color(1.0, 0.36, 0.08)],
 	Style.SLAM: [Color(0.5, 0.85, 0.75), Color(0.85, 0.4, 0.55)],
@@ -73,15 +76,15 @@ const LOOKS := {
 }
 ## What each sounds like as its circle appears, and as it closes.
 const WARN_SOUNDS := {Style.MIST: "mist_warning", Style.QUAKE: "quake_warning", Style.STORM: "storm_call", Style.FIRE: "fire_warning",
-	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain", Style.DRIVE: "", Style.HOIST: "", Style.LASH: "", Style.SPORE: "", Style.SPEAR: "", Style.SPEAR_PATH: "", Style.BOLAS: "", Style.HORN: "", Style.VOLLEY: "", Style.CHARGE: "", Style.SNARE: "", Style.POUNCE: "", Style.TUSK: "", Style.NIP: "", Style.LUNGE: "",
+	Style.BOULDER: "boulder_throw", Style.FROST: "frost_warning", Style.STING: "jelly_hum", Style.NET: "", Style.WAVE: "wave_rise", Style.KRAKEN_SWEEP: "kraken_strain", Style.DRIVE: "", Style.HOIST: "", Style.LASH: "", Style.SPORE: "", Style.SPEAR: "", Style.SPEAR_PATH: "", Style.BOLAS: "", Style.HORN: "", Style.VOLLEY: "", Style.CHARGE: "", Style.SNARE: "", Style.POUNCE: "", Style.TUSK: "", Style.NIP: "", Style.LUNGE: "", Style.WARDWAVE: "", Style.STARFALL: "",
 	Style.HOOK: "", Style.LAMP: "", Style.SLAM: "", Style.FLASH: "lamp_flare", Style.CROWN: "crown_toll", Style.SALT: "", Style.BRINE_BOLT: "", Style.KNELL: "", Style.INK: "",
 	Style.STINGER: "", Style.BITE: "", Style.WEB: "", Style.KICK: "", Style.DUST: "moth_flutter", Style.ELIXIR: "", Style.BASH: "", Style.SWEEP: "", Style.CHANGE: "transmute_rite", Style.NOVA: "alq_gather", Style.SHARD: ""}
 const STRIKE_SOUNDS := {Style.MIST: "mist_burst", Style.QUAKE: "earth_slam", Style.STORM: "thunder", Style.FIRE: "fire_breath",
-	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam", Style.DRIVE: "beater_drive", Style.HOIST: "springbough_snap", Style.LASH: "springbough_lash", Style.SPORE: "glowcap_burst", Style.SPEAR: "master_spear_hit", Style.SPEAR_PATH: "", Style.BOLAS: "master_bolas_wrap", Style.HORN: "", Style.VOLLEY: "venadora_arrows", Style.CHARGE: "", Style.SNARE: "venadora_roots", Style.POUNCE: "venadora_strike", Style.TUSK: "sow_gore", Style.NIP: "tuskling_nip", Style.LUNGE: "vhound_bite",
+	Style.BOULDER: "boulder_impact", Style.FROST: "frost_burst", Style.STING: "jelly_sting", Style.NET: "net_land", Style.WAVE: "wave_crash", Style.KRAKEN_SWEEP: "kraken_slam", Style.DRIVE: "beater_drive", Style.HOIST: "springbough_snap", Style.LASH: "springbough_lash", Style.SPORE: "glowcap_burst", Style.SPEAR: "master_spear_hit", Style.SPEAR_PATH: "", Style.BOLAS: "master_bolas_wrap", Style.HORN: "", Style.VOLLEY: "venadora_arrows", Style.CHARGE: "", Style.SNARE: "venadora_roots", Style.POUNCE: "venadora_strike", Style.TUSK: "sow_gore", Style.NIP: "tuskling_nip", Style.LUNGE: "vhound_bite", Style.WARDWAVE: "ward_wave", Style.STARFALL: "star_strike",
 	Style.HOOK: "hook_catch", Style.LAMP: "lamp_smash", Style.SLAM: "kraken_slam", Style.FLASH: "lamp_blaze", Style.CROWN: "crown_fall", Style.SALT: "salt_splash", Style.BRINE_BOLT: "brine_crack", Style.KNELL: "knell_strike", Style.INK: "kraken_ink",
 	Style.STINGER: "bee_sting", Style.BITE: "wasp_bite", Style.WEB: "spider_bite", Style.KICK: "ostrich_kick", Style.DUST: "moth_dust", Style.ELIXIR: "elixir_shatter", Style.BASH: "shield_bash", Style.SWEEP: "spear_sweep", Style.CHANGE: "alq_change", Style.NOVA: "alq_nova", Style.SHARD: "alq_shard", Style.FEAST: "pelagros_crash", Style.PIPS: "pipburst_pop", Style.OVEN: "ovenback_crash", Style.PEPPER: "pepperwing_blast"}
 ## Thrown things (a net, a hook, a lamp) leave the thrower's hand for the last part of the tell.
-const THROWN := [Style.NET, Style.HOOK, Style.LAMP, Style.SALT, Style.INK, Style.ELIXIR, Style.PEPPER, Style.SPEAR, Style.BOLAS, Style.VOLLEY]
+const THROWN := [Style.STARFALL, Style.NET, Style.HOOK, Style.LAMP, Style.SALT, Style.INK, Style.ELIXIR, Style.PEPPER, Style.SPEAR, Style.BOLAS, Style.VOLLEY]
 
 
 ## How wide a cone a style's seal is, either side of its aim (sweep_yaw), or 0 for a full circle.
@@ -93,7 +96,7 @@ static func sector_of(kind: int) -> float:
 const THROW_FLIGHT := 0.55
 ## Rings laid along a line that land one after another as something goes by (a spear, a charge): each
 ## of them hits whoever it catches only once, however many of its rings they are carried through.
-const LINE_STYLES := [Style.SPEAR_PATH, Style.CHARGE, Style.TUSK]
+const LINE_STYLES := [Style.SPEAR_PATH, Style.CHARGE, Style.TUSK, Style.WARDWAVE]
 const LINE_ONCE := 2.0
 ## What each of the drowned court's circles does to you (VaelMind has the numbers).
 const NET_HOLD := VaelMind.NET_HOLD
@@ -246,6 +249,8 @@ func _throw() -> void:
 	_from = source.centre() + Vector3.UP * (1.2 if style == Style.BOULDER else 0.6) if source and source.active else position + Vector3(0, 14.0, 0)
 	if style == Style.VOLLEY:
 		_from = position + Vector3(randf_range(-2.0, 2.0), 18.0, randf_range(-2.0, 2.0)) # (arrows come down out of the sky)
+	elif style == Style.STARFALL:
+		_from = position + Vector3(6.0, 34.0, 3.0) # (and stars, all down one slope)
 	if _boulder_mesh == null:
 		var l := LowPoly.new()
 		l.prism(Vector3(0, -0.55, 0), Vector3(0, 0.55, 0), 0.6, 0.48, 6, Color(0.46, 0.43, 0.4))
@@ -284,6 +289,10 @@ static func thrown_mesh(kind: int) -> Mesh:
 	match kind:
 		Style.SPEAR:
 			SelvaGear.boar_spear(l)
+		Style.STARFALL:
+			MagitechLook.gem(l, Vector3.ZERO, Vector3.UP, 2.2, 0.42, Color(1.0, 0.9, 0.7), 5)
+			for k in 4:
+				MagitechLook.gem(l, Vector3(0, -0.4, 0), Vector3(cos(k * 1.57), -1.6, sin(k * 1.57)), 2.6, 0.16, Color(1.0, 0.7, 0.45), 4)
 		Style.VOLLEY:
 			# A sheaf of arrows coming down point first (built along +Y), fletched in green and gold.
 			for k in 5:
@@ -548,6 +557,14 @@ func strike() -> void:
 			world.fx_ring(position + Vector3.UP * 0.12, radius, Color("fbd375"))
 			world.show_ring(position + Vector3.UP * 0.08, radius * 0.65, Color("e25d52"))
 			world.fx_fire_patch(position, radius * 0.46)
+		Style.WARDWAVE:
+			world.fx_gore(position + Vector3.UP * 0.5, Color(1.0, 0.7, 0.7))
+			world.show_ring(position + Vector3.UP * 0.05, radius, Color(1.0, 0.75, 0.65))
+		Style.STARFALL:
+			world.fx_gore(position + Vector3.UP * 0.8, Color(1.0, 0.85, 0.6))
+			world.fx_ring(position + Vector3.UP * 0.1, radius, Color(1.0, 0.9, 0.7))
+			if _boulder:
+				_boulder.visible = false
 		Style.SHARD:
 			world.fx_gore(position + Vector3.UP * 0.8, Color(0.8, 0.6, 1.0))
 			world.show_ring(position + Vector3.UP * 0.05, radius, Color(0.85, 0.7, 1.0))
@@ -618,6 +635,7 @@ func strike() -> void:
 			var p := target as Player
 			match style:
 				Style.SALT: p.slow_by_creature(1.5)
+				Style.WARDWAVE: p.velocity += Vector3(sin(sweep_yaw), 0, cos(sweep_yaw)) * 5.0 + Vector3.UP * 4.0
 				Style.BRINE_BOLT: p.stun_by_creature(0.35)
 				Style.KNELL: p.slow_by_creature(2.0)
 				Style.NET: p.root_by_creature(NET_HOLD)

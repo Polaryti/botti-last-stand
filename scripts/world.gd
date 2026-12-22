@@ -6,6 +6,7 @@ extends Node3D
 signal player_died
 signal dawn_reached
 signal fort_lost
+signal astra_lost # the Armada has gone home (AstraWar), on a phone alone
 
 static var HALF_SIZE := 110.0 # default for legacy callers; each world keeps its own extent
 var half_size := 110.0
@@ -92,6 +93,17 @@ var stands: Array[Dictionary] = [] # the Sandbox's rows of things to try
 var _enemy_blocks: StaticBody3D
 var _windows: StaticBody3D
 var portals: MistPortals
+## Astravale (AstraWar, MapAstra): the war for it, or null; what moves there by itself; its bridges of light;
+## the Orchard's trees ({"at", "high", "hue", "seed"}), the Court's plinths ({"at", "yaw"}), the middle of the
+## Mirror Lake's water and the foot of the Observatory's well.
+var astra_war: AstraWar
+var astra_sights: AstraSights
+var light_bridges: Array[LightBridge] = []
+var astra_trees: Array[Dictionary] = []
+var astra_statues: Array[Dictionary] = [] # the Sleeping Court's: where each stands, where it steps down to, whether it still stands
+var astra_guard: MultiMeshInstance3D # and all of them drawn
+var astra_lake := Vector3.INF
+var astra_well := Vector3.INF
 var caches: MistCaches
 var _ledge_body: StaticBody3D
 var night_bg := NIGHT_BG
@@ -338,7 +350,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "astravale" if file.contains("astravale") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	Terrain.use_half(map.land_half)
@@ -410,12 +422,16 @@ func setup(game_mode: int) -> void:
 			grid.block_chasms(terrain)
 			grid.block_off_decks(terrain)
 			grid.fine_only = true
+		if map_id == "astravale":
+			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
 		grid.astar.update()
 		grid.build_far_grid()
 		if map_id == "thalys" and not Net.is_client():
 			_prepare_feast_spawns()
 	prepare_forest_wood()
-	if terrain.has_islands():
+	if map_id == "astravale":
+		_astra_look()
+	elif terrain.has_islands():
 		_mists_look()
 	elif map_id in SpawnRules.MESENLLA:
 		_mesenlla_look()
@@ -440,6 +456,9 @@ func setup(game_mode: int) -> void:
 	if map_id == "campanara" and mode != Game.Mode.MENU:
 		campana_war = CampanaWar.new(self)
 		add_child(campana_war)
+	if map_id == "astravale" and mode != Game.Mode.MENU:
+		astra_war = AstraWar.new(self)
+		add_child(astra_war)
 	if map_id == "selvaria" and mode != Game.Mode.MENU:
 		selva_hunt = SelvaHunt.new(self)
 		add_child(selva_hunt)
@@ -875,6 +894,8 @@ func _map_file() -> String:
 				return "res://maps/selvaria.tscn"
 			if Game.current_map() == "campanara":
 				return "res://maps/campanara.tscn"
+			if Game.current_map() == "astravale":
+				return "res://maps/astravale.tscn"
 	return "res://maps/village.tscn"
 
 
@@ -949,7 +970,8 @@ func grid_mark_crops(t: Transform3D, size: Vector2) -> void:
 
 
 func ground_at(at: Vector3) -> float:
-	if terrain.has_islands():
+	var mists := map_id == "mists"
+	if mists:
 		var radius := Vector2(at.x, at.z).length()
 		if maxf(absf(at.x), absf(at.z)) < 6.0:
 			return MapIslands.plinth_height(at, Vector3(0, 10, 0), 6.0, 1.8, 2.7) + 0.08
@@ -960,7 +982,7 @@ func ground_at(at: Vector3) -> float:
 		if radius >= 13.0 and radius < 30.0: return 10.06
 		if radius >= 30.0 and radius < 54.0:
 			return lerpf(10.06, 18.1, (radius - 30.0) / 24.0)
-	if terrain.has_islands():
+	if mists:
 		for shrine: Array in MapIslands.ROTUNDAS:
 			if Vector2(at.x, at.z).distance_to(shrine[0]) < float(shrine[1]) + 6.5:
 				return terrain.ground_height(at.x, at.z) + 0.1
@@ -1551,6 +1573,25 @@ func _archipelago_look() -> void:
 	_apply_sky(_last_dawn)
 
 
+## Astravale: a twilight that never ends, violet overhead and gold where the cloud meets it, all of it
+## coming from the broken star over the middle of the land.
+func _astra_look() -> void:
+	night_bg = Color(0.3, 0.2, 0.4)
+	night_fog_colour = Color(0.56, 0.38, 0.55)
+	night_fog = 0.0026 if Game.quality > 0 else 0.0032
+	day_fog = 0.002
+	night_ambient = Color(0.74, 0.64, 0.86)
+	night_sky_shows = true
+	night_moon_colour = Color(1.0, 0.8, 0.56)
+	night_moon = 0.85
+	baked_dark = 0.5
+	_sky_root.scale = Vector3.ONE * 4.6
+	_sky_material.set_shader_parameter("astra", 1.0)
+	add_child(Ambience.new(self))
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
 ## A violet night with nothing under it.
 func _mists_look() -> void:
 	night_bg = Color(0.012, 0.025, 0.055)
@@ -1741,6 +1782,8 @@ func _process(delta: float) -> void:
 	if not shrines.is_empty():
 		_tick_shrines()
 	_sky_root.position = view_at
+	if astra_sights:
+		_sky_material.set_shader_parameter("star_dir", (AstraLand.STAR - view_at).normalized())
 	if mode == Game.Mode.MENU:
 		_orbit += delta * 0.05
 		_menu_view()
@@ -2275,6 +2318,10 @@ func _shot_mesh(id: String) -> Mesh:
 			return WeaponDefs.harpoon_mesh()
 		"flare":
 			return WeaponDefs.flare_mesh()
+		"light":
+			return WeaponDefs.light_mesh()
+		"crescent":
+			return WeaponDefs.crescent_mesh()
 		"stone":
 			if _stone_mesh == null:
 				var l := LowPoly.new()
@@ -2354,7 +2401,7 @@ func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_r
 		shot.sharp = p.has_flag("sharpshooter")
 		shot.from_player = from_hand
 		if Net.active():
-			Net.shot(6 if look == "musket_ball" else 11 if look == "shard" else 8 if kind == "harpoon" else 9 if kind == "flare" else 5 if kind == "bolas" else 3 if shot.spins else 0, at, vel, grav, max_range, burning, Color(0.2, 0.9, 0.1) if shot.poison.y > 0 or shot.poison_trail else Color.WHITE)
+			Net.shot(12 if kind == "light" else 6 if look == "musket_ball" else 11 if look == "shard" else 8 if kind == "harpoon" else 9 if kind == "flare" else 5 if kind == "bolas" else 3 if shot.spins else 0, at, vel, grav, max_range, burning, Color(0.2, 0.9, 0.1) if shot.poison.y > 0 or shot.poison_trail else Color.WHITE)
 	return shot
 
 
@@ -2616,6 +2663,17 @@ func spawn_axe(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: fl
 		shot.from_player = true
 		if Net.active():
 			Net.shot(1, at, vel, 0.0, max_range, false, Color.WHITE)
+
+
+## The Warden's Glaive's third blow: a crescent of light through everything in its line.
+func spawn_crescent(p: Player, at: Vector3, dir: Vector3, reach: float, dmg: float) -> void:
+	var shot := _launch(Projectile.Kind.ARROW, WeaponDefs.crescent_mesh(), at, dir * 26.0, 0.0, reach, dmg, 1.5, false, 0)
+	if Net.active():
+		Net.shot(13, at, dir * 26.0, 0.0, reach, false, Color.WHITE)
+	if shot:
+		shot.set_owner_player(p)
+		shot.pierce = 99
+		shot.hit_sound = "ward_hit"
 
 
 func spawn_bolt(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: float, dmg: float, meteor: bool, element := "", empowered := false, loaded := -1) -> void:
@@ -3223,6 +3281,10 @@ func net_visual_shot(mesh: int, at: Vector3, vel: Vector3, grav: float, reach: f
 		m = great_harpoon_mesh()
 	elif mesh == 11:
 		m = _shot_mesh("shard")
+	elif mesh == 12:
+		m = WeaponDefs.light_mesh()
+	elif mesh == 13:
+		m = WeaponDefs.crescent_mesh()
 	var shot := _launch(Projectile.Kind.ARROW, m, at, vel, grav, reach, 0.0, 0.0, fire)
 	if shot:
 		shot.visual = true
@@ -3681,7 +3743,24 @@ func note_defeated(z: Zombie) -> void:
 		Game.earn_spec("adorer_pelagros")
 
 
+## Whose ships fly here, if any (CampanaWar or AstraWar: each has `ships` and `deck_point`).
+func fleet() -> Node:
+	return campana_war if campana_war else astra_war
+
+
+## The conquest of Astravale is over and lost: the Armada has no more heart for it (AstraWar).
+func astra_ended() -> void:
+	director.running = false
+	if Net.is_host():
+		Net.finish("The Armada withdraws", "%d regions were yours after %s.\n%s" % [astra_war.owned_count(), Game.clock(director.elapsed), Net.score_lines()])
+	elif not Net.active():
+		astra_lost.emit()
+
+
 func on_player_died(p: Player) -> void:
+	if astra_war and not Net.active():
+		astra_war.on_fallen(p) # it costs the Armada heart, and brings you back
+		return
 	if p.is_bot():
 		p.bot.on_fell()
 		return
@@ -3696,9 +3775,12 @@ func on_dawn() -> void:
 	for storm: MistStorm in mist_storms.duplicate():
 		storm.end_now()
 	_dawn_done = true
-	_apply_sky(1.0)
+	if astra_war == null: # (over Astravale the star keeps its own light)
+		_apply_sky(1.0)
 	if campana_war:
 		campana_war.dawn() # the Great Peal (Campanara)
+	if astra_war:
+		astra_war.dawn()
 	for p: Player in local_players():
 		p.guard_left = 999.0
 		p.burn_time = 0.0
@@ -3765,9 +3847,9 @@ func spawn_pickup_random(kind: int, id: String) -> Pickup:
 		return spawn_pickup_at(site, kind, id, arrows)
 	for i in 14:
 		var at: Vector3
-		if terrain.has_islands() and not loot_spots.is_empty():
+		if portals and not loot_spots.is_empty():
 			at = loot_spots[randi() % loot_spots.size()]
-			if portals.island_of(at) == 0 and (kind in [Pickup.Kind.FOOD, Pickup.Kind.ARROWS] or randf() < 0.85): continue
+			if portals and portals.island_of(at) == 0 and (kind in [Pickup.Kind.FOOD, Pickup.Kind.ARROWS] or randf() < 0.85): continue
 		elif i < 6 and not loot_spots.is_empty():
 			at = _loot_near_players()
 		else:
@@ -4694,11 +4776,11 @@ func warm_up() -> void:
 		await get_tree().process_frame
 		return
 	_load_ahead()
-	if _warmed_quality == Game.quality and (not terrain.has_islands() or _mist_warmed_quality == Game.quality):
+	if _warmed_quality == Game.quality and (map_id != "mists" or _mist_warmed_quality == Game.quality):
 		await get_tree().process_frame
 		return
 	_warmed_quality = Game.quality
-	if terrain.has_islands():
+	if map_id == "mists":
 		_mist_warmed_quality = Game.quality
 	_warming = true
 	var cam := Camera3D.new()
@@ -4715,7 +4797,7 @@ func warm_up() -> void:
 			running_effects.append(node)
 	var kinds := ["normal", "clever", "magic", "rider", "wraith", "banshee", "crow", "gargoyle", "mimic", "scarecrow", "hero_infantry", "hero_ranger"]
 	var mist_preview: MistSeal
-	if terrain.has_islands():
+	if map_id == "mists":
 		kinds.append_array(MistModels.BORN)
 		mist_preview = MistSeal.create(self, Vector3(0, ground_at(spot), 6), 3.0, 0.0, 1.5, 0.0, -1)
 		mist_preview.set_physics_process(false)
@@ -5164,6 +5246,8 @@ func cover_of(t: Target) -> float:
 
 
 func near_friend() -> Vector3:
+	if astra_war and player:
+		return astra_war.drop_point(player.global_position)
 	for t: Target in friends_near(Vector3.ZERO, INF):
 		var c := grid.nearest_free(grid.to_cell(t.global_position + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))))
 		return grid.to_world(c)

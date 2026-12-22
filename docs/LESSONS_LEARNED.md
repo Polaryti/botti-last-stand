@@ -183,3 +183,17 @@ Each entry: system · problem · root cause · failed approach · solution · **
 **LL-089 · CI · the render job's limit is for hangs, not for speed.** `ui_shots` took 114 s, then 159 to 174 s, and one slow runner passed the 180 s limit: exit code 124 with no error line. **Rule:** exit 124 is a timeout; compare each scene's start times between runs before looking for a bug (now 420 s). Measured the same day, one frame of DEC-035 against the build before it: Low up to 16% dearer, Medium and High 2 to 7%.
 
 **LL-090 · Tests · a check that shares a world starts by clearing it.** The Magitechian's checks ran after the Ascendant's in the same World, and one run in several measured a blow 15% too strong. **Rule:** empty loot, puddles and marks first, and print the state in the message of any check on an exact number.
+
+**LL-091 · Maps · a bridge's end must meet level ground, and be walked to be believed.** All but two of Astravale's bridges ended against a bank of earth up to 6 m high (their ends stood on the land's rounded rim), and where those were mended, a level slab stood 10 cm clear of the ground: a capsule 0.35 m wide meets such an edge at 46 degrees, one past what it may climb. Routes, `is_walkable` and every picture said all was well. **Rule:** walk the player's own body over every join between two pieces of ground, both ways, from the land (`dev_features` `_astravale` does); lean a landing into the ground instead of laying it level.
+
+**LL-092 · Balance · let something play the match before a person does.** A probe with a clumsy player (aims late, dodges by chance, follows the game's own routes) found the bridges, a first landing nobody survived, regions lost as fast as they were taken and guardians too tough to kill, none of which the tests saw. It plays 20 minutes in one. **Rule:** for a new mode, simulate whole matches with several classes and skills, and first check that the player in the probe is not the one at fault (out of arrows, dithering between two goals).
+
+**LL-093 · Godot · `--import` does not compile every script.** It reported no errors with two scripts broken; only a scene that used them failed. **Rule:** after an edit run something that loads it (a probe or a suite) before trusting it.
+
+**LL-094 · Godot · entering the tree turns processing on again.** `set_physics_process(false)` before `add_child` is undone for a script that has `_physics_process`: the flagship's crew floated off under canopies. **Rule:** call it after `add_child`. Likewise `get_meta(key, null)` still complains when the key is missing: ask `has_meta` first.
+
+**LL-095 · GDScript · a lambda passed as an argument needs a last line at its own depth.** One that ends inside a nested `for` or `if` does not parse before `, next)`. **Rule:** end it with `pass` at the lambda's own indentation.
+
+**LL-096 · Net · `World.sfx_at` on the host also plays on the others' phones.** What every phone works out for itself (a strike, a bridge, a boss's act) was heard twice by guests. **Rule:** such sounds go through a local-only call (`AstraBeam.hear`).
+
+**LL-097 · UI · a call that adds a row must not sit in a line that may be replaced.** `_earned_line` returns "" and adds the doubloons to the end screen: writing the line twice paid twice on screen, in Last Light too. **Rule:** build the words first, then call it once.

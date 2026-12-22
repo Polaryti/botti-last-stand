@@ -33,6 +33,7 @@ class Spark:
 	var freeze := false
 	var knot := false
 	var scorch := false
+	var star := false # calls a star down where it ends
 	var full := false # carries a whole Static Charge
 	var ghost := false
 	var weave := 0.0

@@ -153,10 +153,13 @@ func _as_host() -> void:
 		Net.map_random = false
 		Net._share_lobby()
 		ok(Net.night_map == "campanara", "the host takes the party to Campanara")
+	if rules == "astravale":
+		Net.set_rules(Net.Rules.CONQUEST)
+		ok(Net.listed_map() == "astravale" and Net.rules == Net.Rules.CONQUEST, "the host takes the party to Astravale, for its Conquest")
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -291,7 +294,9 @@ func _play() -> void:
 			if puddle.visible: phantom = true
 		ok(not phantom, "loading-screen hazards do not escape into the live multiplayer world")
 		ok(_avatar()._attack_left <= 0.0, "the initial remote pose does not replay an attack")
-	if rules == "campanara":
+	if rules == "astravale":
+		ok(pl.aboard == 0, "everyone starts on the flagship's deck")
+	elif rules == "campanara":
 		ok(w.zombies.is_empty(), "on Campanara no tribe rises while the merchant ship comes in (%d)" % w.zombies.size())
 	else:
 		ok(w.zombies.size() > 0, "zombies are out (%d)" % w.zombies.size())
@@ -337,6 +342,8 @@ func _play() -> void:
 		await _selvaria()
 	elif rules == "campanara":
 		await _campanara()
+	elif rules == "astravale":
+		await _astravale()
 	elif rules == "lantern":
 		await _lantern()
 	elif rules == "coop":
@@ -611,7 +618,7 @@ func _room() -> void:
 			await snap("room_again")
 	await sync(82)
 	if host:
-		_press("Start the night")
+		_press("Set sail" if rules == "astravale" else "Start the night")
 	t = 0.0
 	while (not Net.in_game or m.world == null or m.world.mode == Game.Mode.MENU or not m._net_go) and t < 80.0:
 		await wait(0.1)
@@ -2414,6 +2421,126 @@ func _campanara() -> void:
 				cutting = true
 		ok(cutting, "and sees the bell's rope being cut")
 	await sync(962)
+
+
+## Astravale (docs/ASTRAVALE.md): the flight, the vote, the wards, the standards, a strike, the bridges, a
+## fall caught, the Astrarch and the end of it, the same on both phones.
+func _astravale() -> void:
+	var war := w.astra_war
+	ok(w.map_id == "astravale" and war != null and w.light_bridges.size() == 12, "both phones are over Astravale, with its twelve bridges")
+	if war == null:
+		return
+	pl.guard_left = 9999.0
+	war._muster = INF # (no squad comes down to break the wards before they are counted)
+	await sync(1000)
+	ok(pl.aboard == 0 and war.phase == AstraWar.Phase.FLIGHT and _avatar().deck_ship == 0, "each sees the other on the flagship's deck")
+	# The guest asks for the Orchard, the host for nothing: the Orchard it is.
+	if not host:
+		war.vote(AstraLand.ORCHARD)
+	await wait(0.8)
+	await sync(1001)
+	ok(war.votes_for(AstraLand.ORCHARD) == 1, "the guest's choice is seen on both phones (%s)" % war.votes)
+	if host:
+		w.director.elapsed = AstraWar.CHOOSE_BY + 0.5
+	await wait(1.4)
+	await sync(1002)
+	ok(war.chosen == AstraLand.ORCHARD, "and the flagship turns for the Orchard on both (%d)" % war.chosen)
+	if host:
+		w.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.5
+	await wait(2.5)
+	await sync(1003)
+	ok(war.may_leap(pl), "over it, both may leap")
+	war.leave(pl, true)
+	await wait(1.6)
+	war._muster = INF
+	for a: Ally in w.allies.duplicate():
+		a.hp = 0.0
+		a.deactivate()
+		w.allies.erase(a)
+	await sync(1004)
+	ok(war.phase == AstraWar.Phase.WAR, "with everyone off the ship the war begins on both phones")
+	# On the ground: the three ward-stones, broken by the guest, open the standard.
+	var home := war.standard_at(AstraLand.ORCHARD)
+	pl.canopy = false
+	pl.global_position = home + Vector3(-1.5 if host else 1.5, 0.2, 0.5)
+	pl.velocity = Vector3.ZERO
+	await wait(1.6)
+	await sync(1005)
+	var wards := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "ward_stone" and z.is_alive() and AstraLand.region_at(z.position, 4.0) == AstraLand.ORCHARD)
+	ok(wards.size() == 3, "the Orchard's three ward-stones stand on both phones (%d)" % wards.size())
+	if not host:
+		for z: Zombie in wards:
+			z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
+			await wait(0.2)
+	await wait(1.6)
+	await sync(1006)
+	ok(war.wards_left(AstraLand.ORCHARD) == 0, "the guest's blows break them on both (%d left)" % war.wards_left(AstraLand.ORCHARD))
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		war.hold[AstraLand.ORCHARD] = 0.94
+	await wait(5.0)
+	await sync(1007)
+	ok(war.owned[AstraLand.ORCHARD], "standing by its standard takes the region on both")
+	var lit := w.light_bridges.filter(func(b: LightBridge) -> bool: return b.lit).size()
+	ok(lit == 2, "its two bridges round the ring are lit, the Orrery's is not (%d lit)" % lit)
+	await sync(1008)
+	if host:
+		war.take(AstraLand.QUAY)
+		war.strike = AstraLand.QUAY
+		war.strike_on = true
+		war._land_strike()
+	await wait(1.6)
+	await sync(1009)
+	ok(war.strike == AstraLand.QUAY and war.strike_on, "a strike on the Sky Quay shows on both")
+	if not host:
+		ok(w.zombies.any(func(z: Zombie) -> bool: return z.is_alive() and z.type_id in ["warden", "lumen", "prism", "cantor"]), "with the guardians who came for it")
+	await sync(1010)
+	if host:
+		war.lose(AstraLand.QUAY)
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await wait(1.2)
+	await sync(1011)
+	ok(not war.owned[AstraLand.QUAY] and war.resolve < AstraWar.RESOLVE_FULL, "a region lost is lost on both, and so is some of the resolve (%.0f)" % war.resolve)
+	# A fall is caught, on the phone of whoever fell.
+	if not host:
+		pl.global_position = Vector3(60, -4, 118)
+	await wait(0.8)
+	await sync(1012)
+	if not host:
+		ok(pl.canopy or pl.global_position.y > 10.0, "falling off the land, a canopy catches you (%s)" % pl.global_position)
+	await sync(1013)
+	# Four regions, and the Orrery.
+	if host:
+		for i: int in [AstraLand.QUAY, AstraLand.LAKE, AstraLand.FOUNDRY]:
+			war.take(i)
+	pl.canopy = false
+	pl.velocity = Vector3.ZERO
+	pl.global_position = war.standard_at(AstraLand.ORRERY) + Vector3(-3.0 if host else 3.0, 0.3, 16.0)
+	await wait(4.5)
+	await sync(1014)
+	ok(war.open(), "four regions open the Orrery on both")
+	var boss := func() -> Zombie:
+		for z: Zombie in w.zombies:
+			if z.type_id == "astrarch" and z.is_alive():
+				return z
+		return null
+	ok(boss.call() != null, "and the Astrarch comes, on both")
+	if host and boss.call() != null:
+		var z: Zombie = boss.call()
+		z.hp = 1.0
+		for k in 40:
+			if not z.is_alive():
+				break
+			z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
+			await wait(0.5)
+	await wait(3.0)
+	await sync(1015)
+	ok(war.phase == AstraWar.Phase.WON, "with it broken, Astravale is taken on both phones")
+	await wait(6.0)
+	ok(w._dawn_done, "and the match is won on both")
+	await sync(1016)
 
 
 func _selvaria() -> void:

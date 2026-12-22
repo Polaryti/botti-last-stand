@@ -1,0 +1,12 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_add, fog_disabled;
+// The light a region's standard stands in, seen from the others: whose it is, by its colour.
+uniform vec3 hue = vec3(1.0, 0.3, 0.4);
+uniform float strong = 1.0;
+
+void fragment() {
+	float up = 1.0 - UV.y;
+	float facing = abs(dot(NORMAL, VIEW));
+	float pulse = 0.75 + 0.25 * sin(up * 40.0 - TIME * 3.0);
+	ALBEDO = hue * pow(1.0 - up, 1.6) * facing * pulse * 0.6 * strong * smoothstep(0.0, 0.04, up);
+}

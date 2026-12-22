@@ -101,6 +101,7 @@ const CARDS := {
 	"corrode": {"name": "Corrode", "icon": "acid", "tag": "rust", "tier": 2, "say": "Every spark that hits an enemy makes it take {per}% more from your sparks, up to {most}%.", "v": {"per": 4, "most": 40}},
 	# --- Mist
 	"gravity": {"name": "Gravity Knot", "icon": "spiral", "tag": "mist", "tier": 3, "feat": "win_bastion", "say": "Every {every}th attack ties a knot where its first spark ends, pulling in everything within {r} m.", "v": {"every": 6, "r": 4.0}},
+	"fallen_star": {"name": "Falling Star", "icon": "region_star", "tag": "mist", "tier": 3, "feat": "win_astravale", "say": "Every {every}th attack calls a star down where its first spark ends: {dmg} damage within {r} m.", "v": {"every": 5, "dmg": 55.0, "r": 3.0}},
 	"reaper": {"name": "Reaper Circuit", "icon": "scythe", "tag": "mist", "tier": 3, "feat": "bosses", "say": "Sparks finish anything under {below}% health. Bosses and minibosses are too strong for it.", "v": {"below": 15}},
 	"harvest": {"name": "Soul Harvest", "icon": "soul", "tag": "mist", "tier": 2, "say": "Each kill adds {per}% damage for the rest of the match, up to {most}%.", "v": {"per": 1, "most": 40}},
 	"wake": {"name": "Wake the Dead", "icon": "bones", "tag": "mist", "tier": 3, "feat": "kills", "say": "One kill in {every} rises to fight for you for {secs} s.", "v": {"every": 7, "secs": 14.0}},
@@ -173,6 +174,7 @@ const FEATS := {
 	"win_thalys": {"name": "Eyes in the Sky", "say": "Win a match on Thalys.", "map": "thalys"},
 	"win_selvaria": {"name": "Rot and Root", "say": "Win a match on Selvaria.", "map": "selvaria"},
 	"win_campanara": {"name": "Every Bell", "say": "Win a match in Campanara.", "map": "campanara"},
+	"win_astravale": {"name": "Starfallen", "say": "Take Astravale.", "map": "astravale"},
 	"kills": {"name": "Gravedigger", "say": "Kill {goal} enemies.", "goal": 1000},
 	"bosses": {"name": "Giant Killer", "say": "Kill {goal} bosses or minibosses.", "goal": 15},
 	"synergies": {"name": "Eureka", "say": "Discover {goal} synergies.", "goal": 8},

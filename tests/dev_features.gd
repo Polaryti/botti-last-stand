@@ -44,6 +44,7 @@ func _ready() -> void:
 	await _fontanova()
 	await _selvaria()
 	await _campanara()
+	await _astravale()
 	await _selva_kept()
 	await _drowned_court()
 	await _coastal_campaign()
@@ -3266,6 +3267,246 @@ func _selva_hunt(isle: World) -> void:
 
 ## Campanara (DEC-030, docs/CAMPANARA.md): offered, its place, its night of ten minutes with no god, its
 ## towers, the Arrival on the merchant ship, ringing and silencing, the Armada, the gunships and Vespers.
+## Astravale and its Conquest (docs/ASTRAVALE.md).
+func _astravale() -> void:
+	check(Game.CONQUEST_MAPS.has("astravale") and not Game.MAPS.has("astravale"), "Astravale is a land to conquer, not one of the night's maps")
+	var place: Dictionary = Places.ALL.get("astravale", {})
+	check("astravale" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 80,
+		"Astravale has its place: icon, lore and three tips")
+	check(PlaceVista.LOOKS.has("astravale") and WorldAtlas.SEA_SPOTS.has("astravale") and WorldAtlas.LINKS.has(["campanara", "astravale", false]), "its painted view and its spot on the chart, flown to from Campanara")
+	check(AstraMind.KINDS.all(func(id: String) -> bool: return ZombieDefs.ALL.has(id) and Icons.exists(str(ZombieDefs.ALL[id]["icon"]).split("+")[0]) and CodexPanel.enemy_group(id) in [9, 11] and Sfx.NAMES.has(Zombie.MESENLLA_VOICES[id]) and Sfx.NAMES.has(Zombie.MESENLLA_HURT[id]) and Sfx.NAMES.has(Zombie.MESENLLA_DEATHS[id])),
+		"each of its keepers has its words, icon, place in the Codex and voices")
+	var was_mode := Game.mode
+	var was := Game.conquest
+	Game.conquest = true
+	Game.mode = Game.Mode.NIGHT
+	check(Game.current_map() == "astravale", "Conquest is played on Astravale")
+	var space := SubViewport.new()
+	space.own_world_3d = true
+	add_child(space)
+	var land := World.new()
+	space.add_child(land)
+	land.setup(Game.Mode.NIGHT)
+	var war := land.astra_war
+	var you := land.player
+	you.guard_left = 99999.0
+	check(war != null and land.light_bridges.size() == 12 and Sfx.music_set == "astravale" and (Sfx.MUSIC_SETS["astravale"] as Array).all(func(n: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % n)),
+		"seven regions, twelve bridges of light, and music of its own")
+	# Every ward-stone, standard and landing is somewhere one can stand, and each region can be walked end to end.
+	var bad: Array[String] = []
+	for i in AstraLand.COUNT:
+		var stand := war.standard_at(i)
+		if absf(land.ground_at(stand + Vector3.UP * 0.5) - stand.y) > 0.4:
+			bad.append("%s's standard" % AstraLand.SHORT[i])
+		if i == AstraLand.ORRERY:
+			continue
+		var from := AstraLand.spot(i, AstraLand.LANDINGS[i].x, AstraLand.LANDINGS[i].y)
+		var way := land.grid.route(from, stand)
+		if way.is_empty() or way[way.size() - 1].distance_to(Vector3(stand.x, way[way.size() - 1].y, stand.z)) > 3.0:
+			bad.append("the way to %s's standard" % AstraLand.SHORT[i])
+	var walls: Array[String] = []
+	for b in land.light_bridges:
+		for far in 2:
+			var end: Vector2 = b.deck["b"] if far else b.deck["a"]
+			var on := (b.deck["along"] as Vector2) * (1.0 if far else -1.0)
+			for k in 6:
+				var q := end + on * 0.5 * k
+				if land.terrain.ground_height(q.x, q.y) > land.terrain.deck_y(b.deck, float(far)) + 0.45:
+					walls.append("%s-%s" % [AstraLand.SHORT[b.ends.x], AstraLand.SHORT[b.ends.y]])
+					break
+	# And walked onto, from the land, at both ends of each.
+	var was_phase := war.phase
+	war.phase = AstraWar.Phase.WAR
+	war.set_physics_process(false)
+	land.director.set_physics_process(false)
+	you.aboard = -1
+	for b in land.light_bridges:
+		b.set_lit(true, true)
+	await frames(2)
+	for b in land.light_bridges:
+		for far in 2:
+			var end: Vector2 = b.deck["b"] if far else b.deck["a"]
+			var out := (b.deck["along"] as Vector2) * (-1.0 if far else 1.0)
+			var from := end - out * 6.0
+			you.canopy = false
+			you.velocity = Vector3.ZERO
+			you.global_position = Vector3(from.x, land.terrain.ground_height(from.x, from.y) + 0.1, from.y)
+			you.yaw = atan2(-out.x, -out.y)
+			you.rotation.y = you.yaw
+			you.input_move = Vector2(0, -1)
+			var gone := 0.0
+			for k in 140:
+				await frames(1)
+				gone = (Vector2(you.global_position.x, you.global_position.z) - end).dot(out)
+				if gone > 3.0:
+					break
+			if gone <= 3.0:
+				walls.append("onto %s-%s at end %d" % [AstraLand.SHORT[b.ends.x], AstraLand.SHORT[b.ends.y], far])
+	you.input_move = Vector2.ZERO
+	for b in land.light_bridges:
+		b.set_lit(false, true)
+	war.phase = was_phase
+	war.set_physics_process(true)
+	land.director.set_physics_process(true)
+	check(walls.is_empty(), "no bridge ends against a bank of earth (%s)" % ", ".join(walls))
+	check(bad.is_empty(), "every region can be walked from its landing to its standard (%s)" % ", ".join(bad))
+	await frames(4)
+	# The flight.
+	check(war.phase == AstraWar.Phase.FLIGHT and you.aboard == war.flagship.index and you.global_position.y > 50.0, "the match starts on the flagship's deck, high over the cloud (%s)" % you.global_position)
+	check(not war.may_leap(you), "nobody leaps before the landing is chosen")
+	you.deck = AstraWar.DECK_GUNS[0]
+	await frames(2)
+	check(war.gun_by(you) == 0 and war.fire_gun(you), "a deck gun fires for whoever stands at it")
+	war.vote(AstraLand.FOUNDRY)
+	land.director.elapsed = AstraWar.CHOOSE_SOON + 0.2
+	await frames(3)
+	check(war.chosen == AstraLand.FOUNDRY, "the landing chosen is the one asked for")
+	land.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.3
+	await frames(90)
+	var under := AstraLand.region_at(you.global_position, 10.0)
+	check(war.may_leap(you) and under == AstraLand.FOUNDRY, "the ship stands over it, and you may leap (over %d)" % under)
+	war.leave(you, true)
+	await frames(3)
+	check(you.canopy and war.phase == AstraWar.Phase.WAR, "a canopy opens, and the war begins")
+	for z: Zombie in land.zombies.duplicate():
+		if z.type_id in ["glasswing", "skyray"]:
+			z.release()
+	# The two weapons of the land.
+	var held: Array = you.slots.duplicate()
+	for id: String in ["warden_glaive", "lumen_hoop"]:
+		check(WeaponDefs.ALL[id]["maps"] == ["astravale"] and WeaponDefs.mesh(id) != null and WeaponDefs.mesh(id).get_surface_count() == 2 and Icons.exists(Icons.weapon(id)) and Icons.weapon(id) == id,
+			"%s is found on Astravale, with its model and icon" % WeaponDefs.ALL[id]["name"])
+	you.canopy = false
+	you.global_position = war.standard_at(AstraLand.FOUNDRY) + Vector3(0, 0.1, 1.0)
+	you.slots = ["warden_glaive", "lumen_hoop"]
+	you.current = 0
+	you._equip()
+	var cut := [0]
+	for k in 3:
+		you._cleave_idle = 0.0
+		you._do_melee_hit()
+		cut[0] = land.find_children("*", "Projectile", true, false).filter(func(s: Projectile) -> bool: return s.visible and s.pierce == 99).size()
+		check(cut[0] == (1 if k == 2 else 0), "the glaive's blow %d lets %s crescent go" % [k + 1, "a" if k == 2 else "no"])
+	you.own_ammo.clear()
+	you.give_weapon("lumen_hoop")
+	check(you.own_ammo.get("lumen_hoop", 0) == 16, "the hoop holds 16 shots")
+	you.slots = held
+	you.current = 0
+	you._equip()
+	# A region: its garrison and its wards, then the standard.
+	you.canopy = false
+	you.global_position = war.standard_at(AstraLand.FOUNDRY) + Vector3(0, 0.1, 1.0)
+	you.velocity = Vector3.ZERO
+	await frames(30)
+	var stones := land.zombies.filter(func(z: Zombie) -> bool: return z.is_alive() and z.type_id == "ward_stone")
+	check(stones.size() >= 3 and war.wards_left(AstraLand.FOUNDRY) == 3 and war.living_in(AstraLand.FOUNDRY) > 3, "three ward-stones and a garrison hold it")
+	var before: float = war.hold[AstraLand.FOUNDRY]
+	await frames(20)
+	check(war.hold[AstraLand.FOUNDRY] <= before, "its standard cannot be raised while a ward-stone stands")
+	for z: Zombie in stones:
+		if AstraLand.region_at(z.position, 4.0) == AstraLand.FOUNDRY:
+			z.take_damage(99999.0, Vector3.FORWARD, 0.0, z.centre())
+	await frames(4)
+	check(war.wards_left(AstraLand.FOUNDRY) == 0, "broken, they are gone")
+	for z: Zombie in land.zombies.duplicate():
+		z.release()
+	var rate: float = war.hold[AstraLand.FOUNDRY]
+	for k in 60:
+		you.global_position = war.standard_at(AstraLand.FOUNDRY) + Vector3(0, 0.1, 1.0)
+		await frames(1)
+	check(war.hold[AstraLand.FOUNDRY] > rate, "standing by it raises it (%.3f)" % (war.hold[AstraLand.FOUNDRY] - rate))
+	var plain := you.m("melee_damage")
+	war.take(AstraLand.FOUNDRY)
+	await frames(3)
+	check(is_equal_approx(you.m("melee_damage") - plain, AstraWar.FOUNDRY_MORE), "the Foundry taken, you hit %d%% harder (%.2f, from %.2f)" % [int(AstraWar.FOUNDRY_MORE * 100.0), you.m("melee_damage"), plain])
+	var lit := land.light_bridges.filter(func(b: LightBridge) -> bool: return b.lit)
+	check(lit.size() == 2 and lit.all(func(b: LightBridge) -> bool: return AstraLand.FOUNDRY in [b.ends.x, b.ends.y] and not AstraLand.ORRERY in [b.ends.x, b.ends.y]), "taken, its two bridges round the ring are lit (%d)" % lit.size())
+	await frames(int(LightBridge.SPREAD * Engine.physics_ticks_per_second) + 10)
+	var over := (lit[0] as LightBridge).deck
+	var middle: Vector2 = (over["a"] as Vector2).lerp(over["b"], 0.5)
+	check(land.ground_at(Vector3(middle.x, 60.0, middle.y)) > 0.0, "a lit bridge can be stood on (%.1f)" % land.ground_at(Vector3(middle.x, 60.0, middle.y)))
+	var next := war.standard_at(AstraLand.QUAY)
+	var path := war.route(war.standard_at(AstraLand.FOUNDRY), next)
+	check(path.size() > 2, "and guardians find their way over it (%d steps)" % path.size())
+	# The Armada comes; a strike; a region lost; the end of its resolve.
+	war._muster = 0.0
+	await frames(20)
+	check(land.allies.any(func(a: Ally) -> bool: return a.kind in Ally.ARMADA), "the Armada's soldiers come down beside you")
+	war.take(AstraLand.QUAY)
+	check(war.home_region(Vector3.ZERO) == AstraLand.QUAY, "with the Sky Quay, that is where you come back")
+	check(war.strike_warning() == AstraWar.STRIKE_WARN, "a strike is seen %d s before" % int(AstraWar.STRIKE_WARN))
+	war.owned[AstraLand.LAKE] = true
+	check(war.strike_warning() == AstraWar.STRIKE_WARN + AstraWar.LAKE_WARN, "and %d s sooner with the Mirror Lake" % int(AstraWar.LAKE_WARN))
+	war.owned[AstraLand.LAKE] = false
+	war.resolve = 60.0
+	war.lose(AstraLand.QUAY)
+	check(is_equal_approx(war.resolve, 60.0 - AstraWar.LOST_COST) and war.wards_left(AstraLand.QUAY) == AstraWar.RETAKE_WARDS, "a region lost costs %d resolve, and %d ward-stone stands there again" % [int(AstraWar.LOST_COST), AstraWar.RETAKE_WARDS])
+	# A fall, and a death: both bring you back.
+	you.global_position = Vector3(-60, -8, 118)
+	await frames(4)
+	check(you.canopy and AstraLand.region_at(you.global_position, 0.0) >= 0, "falling off the land, a canopy sets you over it again")
+	you.canopy = false
+	var had := war.resolve
+	you.guard_left = 0.0
+	you._kill()
+	await frames(2)
+	check(you.dead and is_equal_approx(war.resolve, had - AstraWar.DEATH_COST[0]) and war.respawn_left > 0.0, "a death costs %d resolve, and you are on your way back" % int(AstraWar.DEATH_COST[0]))
+	war.respawn_left = 0.02
+	await frames(6)
+	check(not you.dead and you.hp > 0.0, "and are back")
+	you.guard_left = 99999.0
+	# The Orrery.
+	for i: int in [AstraLand.QUAY, AstraLand.ORCHARD, AstraLand.COURT]:
+		war.take(i)
+	check(war.open(), "four regions open the Orrery")
+	await frames(50)
+	check(land.astra_statues.any(func(s: Dictionary) -> bool: return not s["stands"]), "some of the Court's statues have stepped down from their plinths")
+	check(land.allies.any(func(a: Ally) -> bool: return a.kind == Ally.WOKEN), "guardians of the Sleeping Court have woken for you")
+	you.canopy = false
+	you.global_position = war.standard_at(AstraLand.ORRERY) + Vector3(0, 0.2, 14.0)
+	you.velocity = Vector3.ZERO
+	for k in 300:
+		await frames(1)
+		if war.boss:
+			break
+	check(war.boss != null and war.boss.type_id == "astrarch", "the Astrarch comes to whoever walks in")
+	if war.boss:
+		war.call_planets(war.standard_at(AstraLand.ORRERY), AstraMind.PLANET_FAR)
+		await frames(3)
+		check(war.boss.is_boss(), "and is a boss")
+		war.boss.take_damage(999999.0, Vector3.FORWARD, 0.0, war.boss.centre())
+	for k in 900:
+		await frames(1)
+		if war.phase == AstraWar.Phase.WON:
+			break
+	check(war.phase == AstraWar.Phase.WON and land.director._won, "with it broken, Astravale is taken")
+	space.queue_free()
+	await frames(3)
+	# And the other end: resolve gone.
+	var hall := SubViewport.new()
+	hall.own_world_3d = true
+	add_child(hall)
+	var other := World.new()
+	hall.add_child(other)
+	other.setup(Game.Mode.NIGHT)
+	other.player.guard_left = 99999.0
+	var home := [false]
+	other.astra_lost.connect(func() -> void: home[0] = true)
+	other.astra_war.phase = AstraWar.Phase.WAR
+	other.astra_war.take(AstraLand.QUAY)
+	other.astra_war.resolve = 5.0
+	other.astra_war.lose(AstraLand.QUAY)
+	for k in 600:
+		await frames(1)
+		if home[0]:
+			break
+	check(other.astra_war.phase == AstraWar.Phase.LOST and home[0] and not other.director._won, "with no resolve left, the Armada withdraws and the match is lost")
+	hall.queue_free()
+	await frames(3)
+	Game.conquest = was
+	Game.mode = was_mode
+
+
 func _campanara() -> void:
 	check("campanara" in SpawnRules.ARCHIPELAGO and Game.MAPS.has("campanara") and "campanara" in Game.ARCHIPELAGO_MAPS and not "campanara" in Game.VERSUS_MAPS,
 		"Campanara is an island of the Archipelago, for the night and co-op, never versus")
@@ -3446,7 +3687,7 @@ func _campanara() -> void:
 	var crowded: Array[String] = []
 	for b: String in hud._buttons:
 		var other: Dictionary = hud._buttons[b]
-		if b != "leap" and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
+		if b not in ["leap", "broadside"] and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
 			crowded.append(b)
 	var mini := Rect2(hud.minimap.position, hud.minimap.size)
 	check(crowded.is_empty() and not mini.grow(float(leap["r"])).has_point(leap["pos"]), "the leap button overlaps no other button and not the map (%s)" % ", ".join(crowded))
@@ -5071,7 +5312,7 @@ func _trophy_hall(isle: World) -> void:
 ## and the Hunter's Bolas (the first enemy hit rooted, a charging one stopped; bosses shrug them off).
 func _selva_weapons(isle: World) -> void:
 	var keys := WeaponDefs.ALL.keys()
-	check(keys.slice(keys.size() - 3) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS], "they are added after the older weapons (their numbers travel)")
+	check(keys.slice(keys.size() - 5) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS, "warden_glaive", "lumen_hoop"], "they are added after the older weapons (their numbers travel)")
 	var picks := {}
 	for k in 600:
 		picks[WeaponDefs.pick_random("selvaria")] = true
@@ -5426,7 +5667,7 @@ func _hounds_and_owls(isle: World) -> void:
 	var sounds := ["vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death"]
 	check(sounds.all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
 		and Net.SOUNDS.find("vhound_bay") == Net.SOUNDS.find("dawn_selvaria") + 1 and Net.SOUNDS.find("sarcher_draw") == Net.SOUNDS.find("nightowl_death") + 1, "their sounds are heard, added after the older ones")
-	check(MistSeal.Style.LUNGE == MistSeal.Style.size() - 1 and MistSeal.STRIKE_SOUNDS[MistSeal.Style.LUNGE] == "vhound_bite", "the hound's leap is the newest mark, and lands with a bite")
+	check(MistSeal.Style.LUNGE == MistSeal.Style.WARDWAVE - 1 and MistSeal.STRIKE_SOUNDS[MistSeal.Style.LUNGE] == "vhound_bite", "the hound's leap came before Astravale's marks, and lands with a bite")
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()
 	await get_tree().process_frame

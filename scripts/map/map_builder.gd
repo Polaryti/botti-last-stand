@@ -320,6 +320,11 @@ func ground() -> void:
 		mat.set_shader_parameter("tint", Vector3(0.95, 1.0, 0.94))
 		mat.set_shader_parameter("dirt", Vector3(0.22, 0.17, 0.12))
 		mat.set_shader_parameter("rock_tint", Vector3(0.62, 0.74, 0.6)) # dark northern rock, green with moss
+	elif look == "astravale":
+		mat.set_shader_parameter("tint", Vector3(1.0, 1.0, 1.0)) # each region's own colours (AstraLand.floor_colour)
+		mat.set_shader_parameter("dirt", Vector3(0.4, 0.33, 0.46))
+		mat.set_shader_parameter("rock_tint", Vector3(1.05, 0.9, 1.3))
+		mat.set_shader_parameter("bare", 0.12)
 	elif look == "fontanova":
 		# Dry Mediterranean ground: golden-green grass burnt by the summer, and red-ochre earth.
 		mat.set_shader_parameter("tint", Vector3(0.96, 1.02, 0.86))

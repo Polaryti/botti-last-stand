@@ -53,6 +53,7 @@ static func attack(p: Player, _d: Dictionary) -> void:
 	opts["freeze"] = r.has("deep_freeze") and r.attacks % r.freeze_every() == 0
 	opts["knot"] = r.has("gravity") and r.attacks % int(r.v("gravity", "every")) == 0
 	opts["scorch"] = r.has("scorch") and r.attacks % int(r.v("scorch", "every")) == 0
+	opts["star"] = r.has("fallen_star") and r.attacks % int(r.v("fallen_star", "every")) == 0
 	var dir := p.world.assist_aim(p.camera.global_position, -p.camera.global_basis.z, r.reach)
 	var from := p.camera.global_position + dir * 0.55 + p.camera.global_basis.x * 0.13 + Vector3.DOWN * 0.07
 	volley(field(p), p, from, dir, opts)
@@ -100,6 +101,7 @@ static func volley(f: SparkField, p: Player, from: Vector3, dir: Vector3, opts :
 		s.freeze = opts.get("freeze", false)
 		s.knot = opts.get("knot", false) and i == 0
 		s.scorch = opts.get("scorch", false)
+		s.star = opts.get("star", false) and i == 0
 		s.full = opts.get("full", false)
 		s.foes = not opts.get("helper", false) or ring
 		if opts.has("colour"):
@@ -261,6 +263,30 @@ static func _leap(f: SparkField, s: SparkField.Spark, first: Zombie, dmg: float)
 
 
 ## A blast of the machine's own. `sure`: also strikes the enemy it began on; `lights`: sets fire.
+## Falling Star: a splinter of Astravale's star, down on this place after a moment.
+const STAR_FALLS := 0.45
+static func _star(f: SparkField, p: Player, at: Vector3) -> void:
+	var w := p.world
+	var ground := Vector3(at.x, w.ground_at(at + Vector3.UP * 0.5), at.z)
+	if ground.y < -20.0 or absf(ground.y - at.y) > 6.0:
+		ground = at
+	var star := MeshInstance3D.new()
+	star.mesh = WeaponDefs.light_mesh()
+	star.scale = Vector3(5.0, 5.0, 1.6)
+	star.rotation.x = -PI * 0.5
+	star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.add_child(star)
+	star.global_position = ground + Vector3.UP * 16.0
+	w.sfx_here("stars_fall", ground, -14.0)
+	var fall := star.create_tween()
+	fall.tween_property(star, "global_position", ground + Vector3.UP * 0.6, STAR_FALLS).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	fall.tween_callback(func() -> void:
+		if is_instance_valid(p) and p.rig:
+			burst(f, p, ground + Vector3.UP * 0.9, p.rig.v("fallen_star", "r"), p.rig.v("fallen_star", "dmg") * p.damage_multiplier(), Color(1.0, 0.82, 0.52))
+			w.sfx_here("star_strike", ground, -10.0)
+		star.queue_free())
+
+
 static func burst(f: SparkField, p: Player, at: Vector3, radius: float, dmg: float, col: Color, loud := false, but: Zombie = null, lights := false) -> void:
 	var w := p.world
 	var was := w.begin_act(p)
@@ -339,6 +365,9 @@ static func spark_ends(f: SparkField, s: SparkField.Spark, spent: bool) -> bool:
 	if s.knot:
 		var far := r.v("gravity", "r") * (2.0 if r.alive("black_hole") else 1.0)
 		f.tie_knot(s.at, p, far, 1.0, r.v("black_hole", "dmg") if r.alive("black_hole") else 0.0, r.v("maelstrom", "dmg") if r.alive("maelstrom") else 0.0)
+	if s.star:
+		s.star = false
+		_star(f, p, s.at)
 	if s.scorch:
 		s.scorch = false
 		var was := p.world.begin_act(p)

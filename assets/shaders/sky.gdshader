@@ -17,6 +17,8 @@ uniform float dusk = 0.0; // Mesenlla: a luminous twilight, still glowing where 
 uniform float highland_dusk = 0.0; // twilight carried down from Mesenlla
 uniform float sea = 0.0; // the drowned kingdom of Vael: the Mists glowing green over the sea, and its veil in the sky
 uniform float aurora = 0.0;
+uniform float astra = 0.0; // Astravale: an endless twilight, lit by the broken star
+uniform vec3 star_dir = vec3(0.0, 1.0, 0.0); // where that star is from here
 uniform vec3 sea_dir = vec3(0.0, 0.0, 1.0);
 
 varying vec3 dir;
@@ -72,8 +74,26 @@ void fragment() {
 		vec3 light = mix(vec3(0.09, 0.64, 0.52), vec3(0.28, 0.18, 0.48), smoothstep(0.0, 0.19, height));
 		night += facing * aurora * (light * ribbon * curtains * 0.76 + vec3(0.17, 0.25, 0.52) * echo * (1.0 - curtains) * 0.36);
 	}
+	if (astra > 0.0) {
+		// Violet overhead, rose in the middle, gold all round where the cloud meets it; and from the star,
+		// long broken shafts of its light reaching across the whole sky.
+		float starward = max(dot(d, star_dir), 0.0);
+		vec3 top = vec3(0.12, 0.08, 0.3);
+		vec3 mid = vec3(0.46, 0.25, 0.52);
+		vec3 low = vec3(1.0, 0.63, 0.45);
+		vec3 heavens = mix(low, mid, smoothstep(-0.03, 0.3, h));
+		heavens = mix(heavens, top, smoothstep(0.22, 0.85, h));
+		vec3 east = normalize(cross(star_dir, vec3(0.0, 0.0, 1.0)));
+		vec3 north = cross(east, star_dir);
+		float turn = atan(dot(d, east), dot(d, north));
+		float shafts = pow(0.5 + 0.5 * sin(turn * 11.0 + sin(turn * 4.0) * 1.7 + TIME * 0.02), 5.0) * 0.6
+			+ pow(0.5 + 0.5 * sin(turn * 23.0 - TIME * 0.03), 9.0) * 0.4;
+		heavens += vec3(0.9, 0.6, 0.42) * (pow(starward, 3.0) * 0.16 + pow(starward, 14.0) * 0.4);
+		heavens += vec3(0.85, 0.62, 0.75) * shafts * smoothstep(0.35, 0.95, starward) * 0.24;
+		night = mix(night, heavens, astra);
+	}
 	// The moon: a disc with its seas on it, a tight halo and a wide one.
-	float moon_shown = 1.0 - smoothstep(0.1, 0.55, dawn);
+	float moon_shown = (1.0 - smoothstep(0.1, 0.55, dawn)) * (1.0 - astra);
 	vec3 halo = moon_colour * (pow(moonward, 9.0) * 0.075 + pow(moonward, 160.0) * 0.3);
 	float disc = smoothstep(0.99872, 0.9989, moonward);
 	vec3 across = normalize(cross(moon_dir, vec3(0.0, 1.0, 0.0)));
