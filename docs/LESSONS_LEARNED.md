@@ -197,3 +197,5 @@ Each entry: system · problem · root cause · failed approach · solution · **
 **LL-096 · Net · `World.sfx_at` on the host also plays on the others' phones.** What every phone works out for itself (a strike, a bridge, a boss's act) was heard twice by guests. **Rule:** such sounds go through a local-only call (`AstraBeam.hear`).
 
 **LL-097 · UI · a call that adds a row must not sit in a line that may be replaced.** `_earned_line` returns "" and adds the doubloons to the end screen: writing the line twice paid twice on screen, in Last Light too. **Rule:** build the words first, then call it once.
+
+**LL-098 · Tests · in a two-phone check, look before the step, not after it.** `sync(n)` lets both go, and the faster phone acts (breaks a ward, kills the boss) before the slower one has looked: green here, red on CI twice. Its numbers must also rise in the order they are reached: a phone that has passed a higher number passes every lower one at once. **Rule:** read what is to be checked first, `sync`, then act.

@@ -8,7 +8,7 @@
 - **The expansion's name is not decided** (Mario, 22 Dec: "the name will be decided later"). Put none anywhere; a release needs it (DEC-016: the CHANGELOG headline).
 - **Mario's benchmark** (Pixel 9, `e7b7877`, before DEC-035): 60 fps on all ten maps then there, at Low, Medium and High. Astravale draws fewer pieces and faces than Campanara or Selvaria (216 calls, 233k faces at Medium against 368 and 464k).
 - **The Magitechian**: `docs/ARCHITECTURE.md` "The Magitechian", DEC-036. It now opens by finishing a match in Astravale. Its redeem code is Mario's, given in chat; only the hash is in `Game.CODES`.
-- Latest decision DEC-039. Latest lessons LL-091 to LL-097.
+- Latest decision DEC-039. Latest lessons LL-091 to LL-098.
 
 ## Immediate next task
 1. Mario plays Astravale on `dev`, alone and with friends, and says how it feels: length, difficulty of the first landing, the strikes, the Astrarch, falling off, and the frame rate.

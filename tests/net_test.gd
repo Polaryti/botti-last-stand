@@ -2438,17 +2438,17 @@ func _astravale() -> void:
 	if not host:
 		war.vote(AstraLand.ORCHARD)
 	await wait(0.8)
-	await sync(1001)
+	await sync(1002)
 	ok(war.votes_for(AstraLand.ORCHARD) == 1, "the guest's choice is seen on both phones (%s)" % war.votes)
 	if host:
 		w.director.elapsed = AstraWar.CHOOSE_BY + 0.5
 	await wait(1.4)
-	await sync(1002)
+	await sync(1004)
 	ok(war.chosen == AstraLand.ORCHARD, "and the flagship turns for the Orchard on both (%d)" % war.chosen)
 	if host:
 		w.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.5
 	await wait(2.5)
-	await sync(1003)
+	await sync(1006)
 	ok(war.may_leap(pl), "over it, both may leap")
 	war.leave(pl, true)
 	await wait(1.6)
@@ -2457,7 +2457,7 @@ func _astravale() -> void:
 		a.hp = 0.0
 		a.deactivate()
 		w.allies.erase(a)
-	await sync(1004)
+	await sync(1008)
 	ok(war.phase == AstraWar.Phase.WAR, "with everyone off the ship the war begins on both phones")
 	# On the ground: the three ward-stones, broken by the guest, open the standard.
 	var home := war.standard_at(AstraLand.ORCHARD)
@@ -2465,26 +2465,27 @@ func _astravale() -> void:
 	pl.global_position = home + Vector3(-1.5 if host else 1.5, 0.2, 0.5)
 	pl.velocity = Vector3.ZERO
 	await wait(1.6)
-	await sync(1005)
+	await sync(1010)
 	var wards := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "ward_stone" and z.is_alive() and AstraLand.region_at(z.position, 4.0) == AstraLand.ORCHARD)
 	ok(wards.size() == 3, "the Orchard's three ward-stones stand on both phones (%d)" % wards.size())
+	await sync(1011) # (both have counted before the first is struck)
 	if not host:
 		for z: Zombie in wards:
 			z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
 			await wait(0.2)
 	await wait(1.6)
-	await sync(1006)
+	await sync(1012)
 	ok(war.wards_left(AstraLand.ORCHARD) == 0, "the guest's blows break them on both (%d left)" % war.wards_left(AstraLand.ORCHARD))
 	if host:
 		for z: Zombie in w.zombies.duplicate():
 			z.release()
 		war.hold[AstraLand.ORCHARD] = 0.94
 	await wait(5.0)
-	await sync(1007)
+	await sync(1014)
 	ok(war.owned[AstraLand.ORCHARD], "standing by its standard takes the region on both")
 	var lit := w.light_bridges.filter(func(b: LightBridge) -> bool: return b.lit).size()
 	ok(lit == 2, "its two bridges round the ring are lit, the Orrery's is not (%d lit)" % lit)
-	await sync(1008)
+	await sync(1016)
 	if host:
 		war.take(AstraLand.QUAY)
 		war.strike = AstraLand.QUAY
@@ -2492,26 +2493,26 @@ func _astravale() -> void:
 		war.strike_on = true
 		war._land_strike()
 	await wait(1.6)
-	await sync(1009)
+	await sync(1018)
 	ok(war.strike == AstraLand.QUAY and war.strike_on, "a strike on the Sky Quay shows on both")
 	if not host:
 		ok(w.zombies.any(func(z: Zombie) -> bool: return z.is_alive() and z.type_id in ["warden", "lumen", "prism", "cantor"]), "with the guardians who came for it")
-	await sync(1010)
+	await sync(1020)
 	if host:
 		war.lose(AstraLand.QUAY)
 		for z: Zombie in w.zombies.duplicate():
 			z.release()
 	await wait(1.2)
-	await sync(1011)
+	await sync(1022)
 	ok(not war.owned[AstraLand.QUAY] and war.resolve < AstraWar.RESOLVE_FULL, "a region lost is lost on both, and so is some of the resolve (%.0f)" % war.resolve)
 	# A fall is caught, on the phone of whoever fell.
 	if not host:
 		pl.global_position = Vector3(60, -4, 118)
 	await wait(0.8)
-	await sync(1012)
+	await sync(1024)
 	if not host:
 		ok(pl.canopy or pl.global_position.y > 10.0, "falling off the land, a canopy catches you (%s)" % pl.global_position)
-	await sync(1013)
+	await sync(1026)
 	# Four regions, and the Orrery.
 	if host:
 		for i: int in [AstraLand.QUAY, AstraLand.LAKE, AstraLand.FOUNDRY]:
@@ -2528,9 +2529,10 @@ func _astravale() -> void:
 		await wait(0.5)
 		if war.open() and boss.call() != null:
 			break
-	await sync(1014)
+	var came: bool = boss.call() != null # (before the host may break it)
+	await sync(1028)
 	ok(war.open(), "four regions open the Orrery on both")
-	ok(boss.call() != null, "and the Astrarch comes, on both")
+	ok(came, "and the Astrarch comes, on both")
 	if host and boss.call() != null:
 		var z: Zombie = boss.call()
 		z.hp = 1.0
@@ -2540,11 +2542,11 @@ func _astravale() -> void:
 			z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
 			await wait(0.5)
 	await wait(3.0)
-	await sync(1015)
+	await sync(1030)
 	ok(war.phase == AstraWar.Phase.WON, "with it broken, Astravale is taken on both phones")
 	await wait(6.0)
 	ok(w._dawn_done, "and the match is won on both")
-	await sync(1016)
+	await sync(1032)
 
 
 func _selvaria() -> void:
