@@ -5,6 +5,7 @@ extends Node3D
 enum Kind { WEAPON, FOOD, ARROWS, POWER, WOOD, TROPHY }
 
 const ARROW_BUNDLE := 12
+const SHOWN_TO := [55.0, 70.0, 90.0] # metres, by Game.quality: how far what lies there is drawn
 const WEAPON_LIFE := 60.0
 const ITEM_LIFE := 45.0
 const FAMILIAR_LIFE := 80.0
@@ -113,6 +114,8 @@ func setup(k: int, id: String, bonus := 0) -> void:
 			mi.position = -SelvaGear.TROPHY_MIDDLE * TROPHY_SCALE
 			col = Color(0.95, 0.75, 0.45)
 	_spin.add_child(mi)
+	# A few pixels from this far: its beam still shows where it is.
+	mi.visibility_range_end = SHOWN_TO[clampi(Game.quality, 0, 2)]
 	if _beacon_mesh == null:
 		_beacon_mesh = CylinderMesh.new()
 		_beacon_mesh.top_radius = 0.05

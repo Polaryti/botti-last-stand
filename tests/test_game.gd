@@ -937,7 +937,10 @@ func test_version_18() -> void:
 		var dressed: Node3D = (load("res://assets/characters/%s.glb" % Avatar.MODELS[class_id]) as PackedScene).instantiate()
 		add_child(dressed)
 		ClassDefs.dress(dressed, class_id)
-		ok(dressed.find_children("*", "BoneAttachment3D", true, false).size() >= 2 or class_id == "ranger", "%s has its own gear" % class_id)
+		var worn := dressed.find_children("*", "BoneAttachment3D", true, false).size()
+		for piece: MeshInstance3D in dressed.find_children("Worn*", "MeshInstance3D", true, false):
+			worn += piece.skin.get_bind_count() # (hung from so many bones, and drawn as one: RigFuse)
+		ok(worn >= 2 or class_id == "ranger", "%s has its own gear" % class_id)
 		dressed.queue_free()
 	# Characters have the made attacks, and they exist on every model that can carry a weapon.
 	await _path("infantry", -1)

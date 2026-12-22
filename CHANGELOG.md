@@ -1,5 +1,24 @@
 # Changelog
 
+## Development
+
+A new look for every map by moonlight, with far fewer things for the phone to draw.
+
+### Graphics
+- Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from.
+- Buildings, trees and hills throw moon shadows at every graphics level, and corners and eaves are darker.
+- New night sky: drifting clouds lit by the moon, a halo round it and flickering stars.
+- Water shows the sky and glitters under the moon, with foam along the shore.
+- Moonlight edges every enemy, so they stand out from the dark.
+- A blow lights up the body it strikes. The fallen sink into the ground in a drift of motes.
+- Smoother edges on Medium and High.
+- Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
+
+### Performance
+- Maps, enemies and allies are drawn in far fewer pieces, most of all in Selvaria.
+- Distant trees and undergrowth are simpler.
+- Tap the version on the title screen five times to measure how fast your phone draws every map.
+
 ## 0.23.5 — Archipelagos of the Forgotten Gods (21 December 2026)
 
 The last island, Campanara: a walled mountain city of bells, at war.

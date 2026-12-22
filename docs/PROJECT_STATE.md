@@ -1,11 +1,11 @@
 # Project state
 
-**Verified on:** 14 Dec 2026, Godot 4.7.2, on `dev` `2cf272b` (= `main` `8891650`, 0.23.4): features 2,454, creatures 492, regressions 83, gameplay core 230, world 416, legacy 852, recent 653 and classes 716, rework 1,124, board 69; LAN Selvaria 53/61, bots 28/21, co-op 46/52, Fontanova 25/24, Mists 27/26; Python tests and production packaging passed. CI on `main`: Validate, Android release, iOS build and Leaderboard succeeded; the v0.23.4 Release has the APK, `.sha256` and `.ipa`. Not run this session: LAN modes mesenlla, vael, thalys, fort, botsffa, and renders other than probes. No phone has run 0.23.4 yet.
-**Production:** `main` @ `8891650`, version **0.23.4** (14 Dec 2026, merged from `dev` `2cf272b`), Android and iOS build code 40. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.4). Before it 0.23.3 (`c212101`).
-**Development:** `dev` = 0.23.4 plus **Campanara** (DEC-030), rebuilt as the Bell-Mountain and revised after Mario's second to fifth looks (DEC-031, DEC-032, `docs/CAMPANARA.md`). `Net.PROTOCOL` 95. Polished, checked and optimised 21 Dec (late, DEC-033). Verified on `dev` `b075ddd` (CI Validate and Android dev release passed): features 2,544, creatures 494, regressions 83, rework 1,124, board 69, gameplay core 230, world 419, recent 654, legacy 855, classes 716, network campanara 15/16, co-op 46/52, pytest 15, production check; a whole headless night to dawn without errors (before the last wall rebuild); renders along every road looked at. Other network modes not rerun locally. Not yet on a phone.
+**Verified on:** 22 Dec 2026, Godot 4.7.2, on `dev` with the graphics and speed round (DEC-034): features 2,584, creatures 493, regressions 83, rework 1,124, board 69, gameplay core 230, world 419, recent 654, classes 716, legacy 855; LAN co-op 46/52, Fort 20/20, Mists, Mesenlla 19/23, Vael 30/36, Fontanova 25/24, Thalys 33/27, Selvaria 53/61, Campanara 15/16, bots 28/21; Python tests and production packaging. Rendered on every map in OpenGL and OpenGL ES (software). Not measured on a phone.
+**Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
+**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), not released. `Net.PROTOCOL` 95 (unchanged).
 
 ## Version history
-0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
+0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
 
 ## Verified working (tests or Mario on phones)
 - Modes: solo night, Defend the Fort, Sandbox, co-op, All vs All, Teams, Spectator Mode; LAN and Epic online (Mario on phones, Nov). iOS sideload works.
@@ -17,6 +17,8 @@
 - CI: 0.23.4 passed every workflow on `main` (14 Dec); the suites listed under "Verified on" passed locally.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
+- The graphics and speed round (DEC-034), the benchmark itself included.
+- 0.23.5: Campanara.
 - 0.23.4 as a whole: Selvaria, the minimap on every map and the redrawn map screen (DEC-028), taps on release and the hiding line under the clock (DEC-029).
 - Shared class descriptions, effect colours and revised map warnings. The HUD now colours conditions to match the Codex, shows pulls and control recovery, and gives maintained aura buffs an icon without a flickering countdown.
 - Everything since 0.23.0: Thalys (siege, Pelagros, Adorer of Pelagros), level-10 profession finales (44 professions), the shared level curve, co-op support credit, difficulty healing, combat pacing, encounter tuning, scenery optimisation. Done in sessions without Project notes: Claude has not reviewed their design. (Level-5 fighting styles and weapon trials were added on 2 Dec and removed the same day in 6972049; they are not in the game.)

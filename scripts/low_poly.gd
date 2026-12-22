@@ -4,6 +4,7 @@ extends RefCounted
 ## Tiny flat-shaded mesh builder used for weapons that have no matching free model.
 ## Shapes are convex, so faces get their winding fixed automatically.
 
+static var _body_material: ShaderMaterial
 static var _material: StandardMaterial3D
 
 var base := Transform3D.IDENTITY: # everything added goes through this, so a shape can be placed and turned
@@ -15,7 +16,13 @@ var base := Transform3D.IDENTITY: # everything added goes through this, so a sha
 ## Merged flowers and shrubs carry their root in UV and their height above it in UV2.y.
 ## This lets every face of a plant bend from the same foot in flora_sway.gdshader.
 var rooted := false
-var plant_root := Vector3.ZERO
+var plant_root := Vector3.ZERO:
+	set(at):
+		plant_root = at
+		if _near_st: # (thinned) a little over half of the plants go into the mesh for near by
+			_st = _near_st if posmod(int(at.x * 97.0) + int(at.z * 57.0), 20) < 11 else _all_st
+var _near_st: SurfaceTool
+var _all_st: SurfaceTool
 var _normal_basis := Basis.IDENTITY
 var _mirrored := false
 var _st := SurfaceTool.new()
@@ -33,7 +40,29 @@ static func material() -> StandardMaterial3D:
 	return _material
 
 
+## Plants drawn into this from now on go into two meshes: commit() gives those to be seen from afar, and
+## commit_near() the rest, that only add to a thicket one stands by.
+func thin_out() -> void:
+	_all_st = _st
+	_near_st = SurfaceTool.new()
+	_near_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+
+func commit_near() -> ArrayMesh:
+	return _near_st.commit()
+
+
+## The same, for creatures and what bodies wear: lit at the corners, and with the night's rim of light.
+static func body_material() -> ShaderMaterial:
+	if _body_material == null:
+		_body_material = ShaderMaterial.new()
+		_body_material.shader = load("res://assets/shaders/body.gdshader")
+	return _body_material
+
+
 func commit() -> ArrayMesh:
+	if _all_st:
+		_st = _all_st
 	var m := _st.commit()
 	if m.get_surface_count() > 0: # nothing drawn yet gives a mesh with no surface
 		m.surface_set_material(0, material())

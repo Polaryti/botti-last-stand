@@ -126,6 +126,18 @@ To find places nobody can walk to, such as a yard closed in by fences, run:
 
 A few small corners behind buildings are normal, and so is the islet in the river at the far corner of the village map.
 
+## Light and shadows
+
+A map's moon shadows, and the dark in its corners and under its trees, are worked out beforehand and kept in
+`assets/light/`. After you move, add or remove a building, a tree or a hill, work them out again:
+
+```
+python3 tools/bake_light.py --godot <godot> <map>
+```
+
+It needs `gcc` and takes about a minute. Until then the map shows shadows where things used to stand, and the features
+tests say which maps need it.
+
 ## Sharing your changes
 
 Maps are text files, so Git shows exactly what changed. Save in Godot, then commit and push to GitHub. Each new version is built from what is on GitHub, so your edits stay when other changes are made on top. If two people move things in the same map at the same time, Git may ask you to choose between the two versions, so agree who is working on which map.

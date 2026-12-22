@@ -239,12 +239,102 @@ func show_menu(rebuild := false) -> void:
 	foot.add_child(_button("Settings", show_settings, Vector2(146, UiTheme.BTN)))
 	var version := _soft("v%s" % ProjectSettings.get_setting("application/config/version"), UiTheme.FS_SMALL)
 	version.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# Tapped five times running, it opens the benchmark.
+	version.mouse_filter = Control.MOUSE_FILTER_STOP
+	version.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+			var now := Time.get_ticks_msec()
+			_version_taps = _version_taps + 1 if now - _version_at < 900 else 1
+			_version_at = now
+			if _version_taps >= VERSION_TAPS:
+				_version_taps = 0
+				show_benchmark())
 	foot.add_child(version)
 	panel = root
 	if Board.needs_name() and _asks_for_name():
 		show_name_prompt(true)
 	elif _asks_for_name():
 		_collect_prizes()
+
+
+const VERSION_TAPS := 5
+var _version_taps := 0
+var _version_at := 0
+var bench: Bench
+
+
+## The benchmark (Bench): how fast this phone draws every map. Not in any menu: it is for finding out what
+## to make cheaper, and it is opened by tapping the version on the title screen.
+func show_benchmark(result := {}) -> void:
+	var root := _screen("Benchmark", show_menu)
+	_back = show_menu
+	var box: VBoxContainer = root.get_meta("box")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
+	box.add_child(row)
+	row.add_child(_button("Measure at %s" % Bench.LEVELS[Game.quality], _run_benchmark.bind([Game.quality]), Vector2(250, UiTheme.BTN), true))
+	row.add_child(_button("All three", _run_benchmark.bind([0, 1, 2]), Vector2(170, UiTheme.BTN)))
+	if result.is_empty():
+		result = Bench.saved()
+	if not result.is_empty():
+		row.add_child(_button("Copy results", func() -> void: DisplayServer.clipboard_set(Bench.as_text(result)), Vector2(190, UiTheme.BTN)))
+	var page := UiScreen.page(box)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var inside := VBoxContainer.new()
+	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inside)
+	if result.is_empty():
+		var about := _body("Walks through every map with enemies about and counts the frames. Leave the phone alone until it is done. A hot phone, or one saving battery, measures slow. All three graphics levels take three times as long.", UiTheme.FS_BODY)
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		inside.add_child(about)
+		return
+	inside.add_child(_soft("%s, %s, version %s, %s" % [result.get("phone", "?"), result.get("graphics", "?"), result.get("version", "?"), result.get("when", "")], UiTheme.FS_SMALL))
+	var grid := GridContainer.new()
+	grid.columns = 7
+	grid.add_theme_constant_override("h_separation", 26)
+	inside.add_child(grid)
+	for head: String in ["Map", "Graphics", "Frames a second", "Slowest 1%", "Game", "Draws", "Load"]:
+		grid.add_child(_soft(head, UiTheme.FS_SMALL))
+	for r: Dictionary in result["rows"]:
+		var fps := float(r["fps"])
+		var cells := [Bench.place_name(r["map"]), Bench.LEVELS[int(r["level"])], "%.0f" % fps, "%.0f" % float(r["low"]), "%.1f ms" % float(r["game_ms"]), "%d" % int(r["draws"]), "%.1f s" % float(r["load_s"])]
+		for i in cells.size():
+			var cell := _body(cells[i], UiTheme.FS_BODY)
+			cell.autowrap_mode = TextServer.AUTOWRAP_OFF
+			if i == 2:
+				cell.add_theme_color_override("font_color", Color(0.5, 0.9, 0.5) if fps >= 55.0 else Color(1.0, 0.8, 0.35) if fps >= 38.0 else Color(1.0, 0.45, 0.35))
+			grid.add_child(cell)
+
+
+func _run_benchmark(levels: Array) -> void:
+	_clear_ui()
+	_clear_world()
+	bench = Bench.new()
+	add_child(bench)
+	var cover := Control.new()
+	cover.theme = _theme
+	ui_layer.add_child(cover)
+	_fill(cover)
+	var margin := _screen_margin(64, 26)
+	cover.add_child(margin)
+	var side := VBoxContainer.new()
+	margin.add_child(side)
+	var line := _body("", UiTheme.FS_HEAD)
+	side.add_child(line)
+	var stop := _button("Stop", func() -> void: bench.stopped = true, Vector2(140, UiTheme.BTN))
+	stop.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	side.add_child(stop)
+	panel = cover
+	_back = func() -> void: bench.stopped = true
+	bench.stage.connect(func(text: String) -> void: line.text = text)
+	bench.finished.connect(func(result: Dictionary) -> void:
+		bench.queue_free()
+		bench = null
+		show_menu(true)
+		show_benchmark(result))
+	bench.run(levels)
 
 
 ## Each time the menu shows, a look for games: on the Wi-Fi for a few seconds, and online. Play

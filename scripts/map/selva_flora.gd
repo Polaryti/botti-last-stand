@@ -15,6 +15,7 @@ const VARIANTS := 3
 const TREE_NEAR := [42.0, 54.0, 68.0] # by quality: within this of a square's middle its trees are drawn in full
 const FAR_SIDES := 5
 const FAR_GROW := 1.25 # the far tree's clumps are this much larger, to fill the crown with fewer
+const TREE_FAR := [80.0, 100.0, 130.0] # and beyond this, in their plainest
 const HERB_SIGHT := [36.0, 48.0, 64.0] # by quality: how far the forest floor's plants are drawn
 
 const OAK_BARK := Color(0.22, 0.19, 0.15)
@@ -93,8 +94,9 @@ static func girth(path: String) -> float:
 	return 0.35
 
 
-static func tree_mesh(key: String, far := false) -> Mesh:
-	var kept := key + ("|far" if far else "")
+## `plain`: the far tree again with fewer faces, for beyond TREE_FAR.
+static func tree_mesh(key: String, far := false, plain := false) -> Mesh:
+	var kept := key + ("|plain" if plain else "|far" if far else "")
 	if _meshes.has(kept):
 		return _meshes[kept]
 	var kind := key.get_slice(".", 0)
@@ -102,6 +104,7 @@ static func tree_mesh(key: String, far := false) -> Mesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(key) ^ 9157
 	_far_rng.seed = hash(key) ^ 2711
+	FontaFlora.plain = plain
 	match kind:
 		"oak": _oak(l, r, far)
 		"beech": _beech(l, r, far)
@@ -111,6 +114,7 @@ static func tree_mesh(key: String, far := false) -> Mesh:
 		"pine": _pine(l, r, far)
 		"alder": _alder(l, r, far)
 		"snag": _snag(l, r, far)
+	FontaFlora.plain = false
 	_scratch = LowPoly.new()
 	var m := l.commit()
 	if m.get_surface_count() > 0:

@@ -50,6 +50,7 @@ func _ready() -> void:
 	await _feedback_and_numbers()
 	await _wilds_of_mesenlla()
 	await _attack_pacing()
+	await _graphics_round()
 	_text_audit()
 	Net.leave()
 	w.queue_free()
@@ -1768,7 +1769,7 @@ func _requests_1116() -> void:
 	check(child != null and child.type_id == "child_of_woods", "a Child of the Woods to freeze")
 	if child:
 		var worn := child._parts.filter(func(mi: MeshInstance3D) -> bool: return mi.has_meta("own_material"))
-		check(worn.size() >= 3, "its leaves, bark and eyes are of its body (%d parts)" % worn.size())
+		check(worn.size() >= 2, "its leaves, bark and eyes are of its body (%d parts)" % worn.size())
 		child.freeze(1.0)
 		check(child._parts.all(func(mi: MeshInstance3D) -> bool: return mi.material_override == Zombie.ice_material()), "frozen, every part of it is ice")
 		child._show_frozen(0.0)
@@ -2394,7 +2395,7 @@ func _drowned_court() -> void:
 	# The Press Gang's net holds you where you stand.
 	check(vael.spawn_zombie("press_gang", ground.call(4.0, 20.0)), "a Press Gang man")
 	var press: Zombie = vael.zombies.back()
-	check(press.weapon_id == "boarding_hook" and press._parts.size() >= 5, "dressed for the work, a boarding hook in hand")
+	check(press.weapon_id == "boarding_hook" and press._parts.size() >= 3, "dressed for the work, a boarding hook in hand")
 	ready_you.call()
 	you.global_position = ground.call(0.0, 20.0)
 	strike.call(you.global_position, VaelMind.NET_RADIUS, MistSeal.Style.NET, press)
@@ -3838,7 +3839,7 @@ func _campanara_fifth_look(isle: World, war: CampanaWar) -> void:
 ## without losing any that move; the land baked faster with the same shape; the buildings' floors kept
 ## clear of plants.
 func _campanara_polish(isle: World, war: CampanaWar) -> void:
-	var meshes := isle.get_children().filter(func(n: Node) -> bool: return n.get_class() == "MeshInstance3D" and (n as MeshInstance3D).visibility_range_end == 0.0)
+	var meshes := isle.get_children().filter(func(n: Node) -> bool: return n.get_class() == "MeshInstance3D" and (n as MeshInstance3D).visibility_range_end == 0.0 and (n as MeshInstance3D).visibility_range_begin == 0.0)
 	check(meshes.size() < 300, "the island's pieces are merged into few meshes (%d seen from anywhere, once nearly 600)" % meshes.size())
 	var alive := true
 	for t: Dictionary in isle.campana_towers:
@@ -3985,16 +3986,21 @@ func _selva_kept() -> void:
 		var far := 0
 		var near_tris := 0
 		var far_tris := 0
+		var plain := 0
+		var plain_tris := 0
 		for n: Node in isle.get_children():
 			if n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_end, float(SelvaFlora.HERB_SIGHT[Game.quality])):
 				floor_verts += (n as MeshInstance3D).mesh.surface_get_array_len(0)
-			elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).visibility_range_begin > 0.0:
-				far += (n as MultiMeshInstance3D).multimesh.instance_count
-				far_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
+			elif n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_begin, float(SelvaFlora.TREE_NEAR[Game.quality])):
+				far += 1
+				far_tris += (n as MeshInstance3D).mesh.surface_get_array_len(0)
+			elif n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_begin, float(SelvaFlora.TREE_FAR[Game.quality])):
+				plain += 1
+				plain_tris += (n as MeshInstance3D).mesh.surface_get_array_len(0)
 			elif n is MultiMeshInstance3D and is_equal_approx((n as MultiMeshInstance3D).visibility_range_end, float(SelvaFlora.TREE_NEAR[Game.quality])):
 				near += (n as MultiMeshInstance3D).multimesh.instance_count
 				near_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
-		var out := {"ms": ms, "floor": floor_verts, "near": near, "far": far, "near_tris": near_tris, "far_tris": far_tris, "thickets": isle.thickets.size()}
+		var out := {"ms": ms, "floor": floor_verts, "near": near, "far": far, "near_tris": near_tris, "far_tris": far_tris, "plain": plain, "plain_tris": plain_tris, "thickets": isle.thickets.size()}
 		space.queue_free()
 		return out
 	FontaFlora.forget_planting()
@@ -4005,8 +4011,10 @@ func _selva_kept() -> void:
 	check(first["floor"] > 0 and second["floor"] == first["floor"] and second["thickets"] == first["thickets"],
 		"a second world places the first's forest floor again, thickets and all (%d vertices)" % first["floor"])
 	check(int(second["ms"]) * 2 < int(first["ms"]), "and builds in well under half the time (%d ms, the first %d ms)" % [second["ms"], first["ms"]])
-	check(first["near"] > 100 and first["far"] == first["near"] and second["near"] == first["near"] and float(first["far_tris"]) < float(first["near_tris"]) * 0.35,
-		"each tree has a far version, drawn past %.0f m, with %.0f%% of its triangles" % [SelvaFlora.TREE_NEAR[Game.quality], 100.0 * float(first["far_tris"]) / maxf(1.0, float(first["near_tris"]))])
+	check(first["near"] > 100 and first["far"] > 30 and first["far"] == first["plain"] and second["near"] == first["near"] and second["far_tris"] == first["far_tris"]
+		and float(first["far_tris"]) < float(first["near_tris"]) * 0.35 and float(first["plain_tris"]) < float(first["far_tris"]) * 0.6,
+		"%d trees in %d squares, each one mesh with %.0f%% of their triangles past %.0f m and %.0f%% past %.0f m" % [first["near"], first["far"],
+			100.0 * float(first["far_tris"]) / maxf(1.0, float(first["near_tris"])), SelvaFlora.TREE_NEAR[Game.quality], 100.0 * float(first["plain_tris"]) / maxf(1.0, float(first["near_tris"])), SelvaFlora.TREE_FAR[Game.quality]])
 	# A kept planting expected, but not there (the land changed): the thickets left for it are planted.
 	FontaFlora._memo.clear()
 	var third: Dictionary = built.call()
@@ -6329,14 +6337,15 @@ func _fonta_cult(isle: World) -> void:
 		isle.spawn_zombie(id, at + Vector3(0, 0, -12))
 		var c: Zombie = isle.zombies.back()
 		c.set_physics_process(false)
-		var held: MeshInstance3D = c._parts.filter(func(m: MeshInstance3D) -> bool: return m.get_parent() is BoneAttachment3D and (m.get_parent() as BoneAttachment3D).bone_name == "handslot.r").front()
+		# (What it holds is skinned to its hand with the rest of its gear: RigFuse.)
+		var hand := c._skeleton.find_bone("handslot.r")
 		c._current_anim = ""
 		c._play(c._blow_anim(), 1.0, 0.0)
 		var ahead := -1.0
 		for f: float in [0.3, 0.4, 0.5]:
 			c._anim.seek(c._anim.current_animation_length * f, true)
 			await frames(1)
-			ahead = maxf(ahead, (c.global_transform.basis.inverse() * held.global_transform.basis.y.normalized()).z)
+			ahead = maxf(ahead, (c.global_transform.basis.inverse() * (c._skeleton.global_transform * c._skeleton.get_bone_global_pose(hand)).basis.y.normalized()).z)
 		check(c._blow_anim() != "Unarmed_Melee_Attack_Punch_A" and ahead > 0.4, "%s swings what it holds head first at you (%.1f ahead)" % [id, ahead])
 		c.release()
 	await frames(1)
@@ -6394,6 +6403,10 @@ func _fonta_cult(isle: World) -> void:
 		var bones := {}
 		for n in z._visual.find_children("*", "BoneAttachment3D", true, false):
 			bones[(n as BoneAttachment3D).bone_name] = true
+		for piece in z._parts: # (what hung from the bones is one mesh skinned to them: RigFuse)
+			if piece.name.begins_with("Worn"):
+				for i in piece.skin.get_bind_count():
+					bones[str(piece.skin.get_bind_name(i))] = true
 		var limbs := bones.keys().filter(func(b: String) -> bool: return b.begins_with("upper") or b.begins_with("lower"))
 		check(bones.has("head") and bones.has("chest") and bones.has("hips") and limbs.size() >= 4, "%s wears its gear on its head, chest, hips and %d limbs" % [id, limbs.size()])
 		z.release()
@@ -7639,4 +7652,118 @@ func _attack_pacing() -> void:
 	you.stun_by_creature(1.0)
 	check(you.frozen_left <= 0.0 and you._status_immune > 0.0, "the player gets a recovery window when the root wears off")
 	room.queue_free()
+	await frames(2)
+
+
+## The graphics and speed round after 0.23.5 (22 Dec 2026, DEC-034): each map's baked light belongs to the
+## map as it stands, what stands still is merged, bodies are drawn in few pieces and still flash and
+## freeze whole, and the benchmark measures without leaving a trace.
+func _graphics_round() -> void:
+	var was := [Game.night_map, Game.mode, Game.test_map, Game.fort_map, Game.quality, Game.quality_auto]
+	# Bodies: at most a dozen draws each, however many pieces they are made of.
+	var most := ""
+	var worst := 0
+	var seen := {}
+	for id: String in ZombieDefs.ALL:
+		for model: String in ZombieDefs.ALL[id].get("models", []):
+			if seen.has(model):
+				continue
+			seen[model] = true
+			var z := Zombie.new(w, model)
+			w.add_child(z)
+			z.type_id = id
+			z.def = ZombieDefs.def_of(id)
+			z.visible = true
+			var drawn := 0
+			for piece: MeshInstance3D in z.find_children("*", "MeshInstance3D", true, false):
+				if piece.layers != 0 and piece.is_visible_in_tree():
+					drawn += 1
+			if drawn > worst and model != "hollow_sovereign":
+				worst = drawn
+				most = model
+			z._flash_on()
+			var lit := z._parts.all(func(piece: MeshInstance3D) -> bool: return piece.material_override == Zombie._flash_material)
+			z._restore_materials()
+			var back := z._parts.all(func(piece: MeshInstance3D) -> bool: return piece.material_override != Zombie._flash_material)
+			var covered := true
+			for piece: MeshInstance3D in z._visual.find_children("*", "MeshInstance3D", true, false):
+				if str(piece.name).begins_with("Worn") or str(piece.name).begins_with("Fused"):
+					covered = covered and z._parts.has(piece)
+			if not lit or not back or not covered:
+				check(false, "%s flashes whole when it is struck, and goes back to its own look" % model)
+			z.queue_free()
+	check(seen.size() > 60 and worst <= 12, "%d bodies are drawn in few pieces each (%s has the most, %d)" % [seen.size(), most, worst])
+	await frames(2)
+	# Pieces that follow their pivots: a hound's fused mesh is posed by the bones of its pieces.
+	var hound := Zombie.new(w, "brine_hound")
+	w.add_child(hound)
+	hound.visible = true
+	var fuse: RigFuse = null
+	for n in hound._visual.find_children("*", "", true, false):
+		if n is RigFuse:
+			fuse = n
+	check(fuse != null and fuse._pieces.size() > 10 and fuse.drawn().size() <= 3 and fuse._pieces.all(func(piece: MeshInstance3D) -> bool: return piece.layers == 0),
+		"a hound's %d pieces are drawn as %d" % [fuse._pieces.size() if fuse else 0, fuse.drawn().size() if fuse else 0])
+	hound.queue_free()
+	# The moon: where it hangs, where its light falls from, and where the water shows it, are one place.
+	var falls := Basis.from_euler(World.MOON_TURN * (PI / 180.0)).z
+	check(falls.distance_to(World.MOON_DIR) < 0.002, "the moon hangs where its light comes from")
+	var water := FileAccess.get_file_as_string("res://assets/shaders/water_light.gdshaderinc")
+	check(water.contains("vec3(%.4f, %.4f, %.4f)" % [World.MOON_DIR.x, World.MOON_DIR.y, World.MOON_DIR.z]), "and the water's glitter lies under it")
+	# Every map: its light was baked from the map as it is now, and what stands still is merged.
+	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara"]:
+		var file := "res://maps/%s.tscn" % place
+		Game.quality = 0
+		Game.mode = LightBake.mode_of(file)
+		Game.night_map = place
+		Game.fort_map = place
+		Game.test_map = file
+		var m := World.new()
+		add_child(m)
+		m.setup(Game.mode)
+		var bake: LightBake = load(LightBake.path_of(file)) if ResourceLoader.exists(LightBake.path_of(file)) else null
+		check(bake != null and bake.half == m.terrain.half_extent and bake.stamp == LightBake.stamp_of(m),
+			"%s's baked light is of the map as it stands (else run: python3 tools/bake_light.py %s)" % [place, place])
+		check(float(LightBake._held.size()) == 3.0, "%s's light is in use" % place)
+		var loose := 0
+		var gathered := 0
+		for n in m.get_children():
+			if n is MeshInstance3D and (n as MeshInstance3D).mesh and (n as MeshInstance3D).mesh.get_surface_count() == 1 and (n as MeshInstance3D).mesh.surface_get_material(0) == StaticBatch.still():
+				gathered += 1
+			elif n.get_class() == "MultiMeshInstance3D" and (n as MultiMeshInstance3D).visibility_range_end == 0.0 and (n as MultiMeshInstance3D).visibility_range_begin == 0.0 and n.has_meta(Models.PLACES):
+				loose += 1
+		check(gathered > 0 and loose < 12, "%s's pieces are merged (%d meshes, %d scatters left)" % [place, gathered, loose])
+		m.queue_free()
+		await frames(2)
+	# The benchmark.
+	var times := PackedFloat32Array()
+	for i in 200:
+		times.append(50.0 if i < 2 else 10.0)
+	var sum := Bench.summary("village", 1, 1234, times, 200.0 * 150.0, 200.0 * 90000.0, 200.0 * 4.0)
+	check(is_equal_approx(sum["fps"], 96.2) and is_equal_approx(sum["low"], 20.0) and sum["draws"] == 150 and is_equal_approx(sum["game_ms"], 4.0), "the benchmark's sums are right (%s)" % sum)
+	Game.quality = 2
+	Game.quality_auto = true
+	Game.night_map = "mists"
+	Game.test_map = ""
+	Game.mode = Game.Mode.MENU
+	var kept := FileAccess.get_file_as_bytes(Bench.FILE) if FileAccess.file_exists(Bench.FILE) else PackedByteArray()
+	var gains := [Game.doubloons]
+	var bench := Bench.new()
+	bench.sample = 0.4
+	bench.places = ["village"]
+	add_child(bench)
+	await bench.run([0])
+	var result := Bench.saved()
+	check(result.get("rows", []).size() == 1 and float(result["rows"][0]["fps"]) > 0.0 and Bench.as_text(result).contains("The Village, Low"), "the benchmark measures a map and keeps what it found")
+	check(Game.quality == 2 and Game.quality_auto and Game.night_map == "mists" and Game.test_map == "" and Game.mode == Game.Mode.MENU and gains == [Game.doubloons], "and leaves the settings and the purse as they were")
+	bench.queue_free()
+	if kept.is_empty():
+		DirAccess.remove_absolute(Bench.FILE)
+	Game.night_map = was[0]
+	Game.mode = was[1]
+	Game.test_map = was[2]
+	Game.fort_map = was[3]
+	Game.quality = was[4]
+	Game.quality_auto = was[5]
+	Game.apply_quality()
 	await frames(2)

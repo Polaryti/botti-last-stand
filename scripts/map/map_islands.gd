@@ -737,6 +737,7 @@ func _falls(b: MapBuilder) -> void:
 		b.w.pois.append(at)
 	var water := ShaderMaterial.new()
 	water.shader = load("res://assets/shaders/island_water.gdshader")
+	water.set_shader_parameter("clouds", World.CLOUDS)
 	for w: Array in WATERS:
 		_pool(b, w, water)
 

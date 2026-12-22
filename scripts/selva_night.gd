@@ -8,10 +8,10 @@ extends Node3D
 ##     moonlight and fog (World.shade_*) ease towards it at EASE a second. Dawn lifts it.
 ##   Mist lies over the marsh, the gorge and the Yew Dark; fireflies drift over the marsh and the glades.
 
-const SHADE_AMBIENT := 0.3 # of the night's ambient light left in the deepest dark
-const SHADE_MOON := 0.45
-const SHADE_FOG := 1.9 # times as thick
-const SHADE_FOG_COLOUR := Color(0.015, 0.025, 0.03, 0.75)
+const SHADE_AMBIENT := 0.68 # of the night's ambient light left in the deepest dark
+const SHADE_MOON := 0.72
+const SHADE_FOG := 1.7 # times as thick
+const SHADE_FOG_COLOUR := Color(0.035, 0.058, 0.068, 0.75)
 const OPEN_LIGHT := 0.65 # how much of the dark lifts where no trees stand
 const EASE := 0.45
 const EYES_LIGHT := 0.9 # your own glow this much brighter in the deepest shade (Player.night_eyes)

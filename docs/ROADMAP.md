@@ -3,14 +3,14 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-Mario plays **0.23.4** (released 14 Dec: Selvaria, the minimap, taps on release) on phones and reports. Then his call: tune Selvaria, fix what he finds, or start the next island **(needs Mario)**. Still unchecked on phones from `dev` before Selvaria: pickup text, class-aware loot and Breach Round.
+**0.23.5** (Campanara) is released (21 Dec). On `dev`: the graphics and speed round (DEC-034). Mario runs the benchmark on his phone and looks at the new picture; then his call: tune it, release it, or go on **(needs Mario)**. From the same proposal and not chosen: preparing maps when the game is built (shorter loading), and a smoother automatic quality with a 30 fps choice. Still unchecked on phones from `dev` before Selvaria: pickup text and colours, class-aware arrow loot, the Gunner's Breach Round, the Thief Imp's choices.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.
 
 ## Pending features (no date)
 - Selvaria tuning after Mario plays it: darkness, frame rate, numbers (`docs/SELVARIA.md`).
-- **Campanara**, the expansion's final island (DEC-030, `docs/CAMPANARA.md`): playable on `dev`; map weapons, swivel guns, the Clock Room, bots and phone tuning still to do ("Build state").
+- **Campanara**, the expansion's final island (DEC-030, `docs/CAMPANARA.md`): released in 0.23.5; map weapons, swivel guns, the Clock Room, bots and phone tuning still to do ("Build state").
 - More Archipelago islands and gods (the uncharted islands on the sea chart), each with an Ascendant profession earned by slaying its god.
 - More maps; skins in the Store (cosmetics section exists: White Stag).
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.

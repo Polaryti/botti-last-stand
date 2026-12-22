@@ -1,0 +1,57 @@
+// A map's baked light (scripts/light_bake.gd): how much of the moon and of the open sky reaches each
+// place. The ground reads a picture of it from above; everything standing on the ground, a block of air
+// eight layers deep, thin near the ground and thick higher up. Set for the whole game by LightBake.use.
+global uniform highp sampler3D baked_volume;
+global uniform highp sampler2D baked_land; // the ground every 2 m: its grass's colour, and its height (a)
+global uniform highp sampler2D baked_ground;
+global uniform highp float baked_half; // metres from the middle of the map to its edge; 0 is no baked light
+global uniform highp float baked_moon; // how much of the moon a shadow takes: less and less as dawn comes
+global uniform highp float baked_dark; // and how much the corners darken
+
+const float BAKED_TOP = 14.0; // metres over the ground (LightBake.TOP)
+const float BAKED_LAYERS = 8.0;
+const vec3 NIGHT_SHEEN = vec3(0.018, 0.022, 0.029); // what even the darkest thing gives back, seen by the moon
+
+// Where a point of the world is in the block of air.
+vec3 baked_place(vec3 at) {
+	if (baked_half < 1.0) {
+		return vec3(-1.0);
+	}
+	float side = float(textureSize(baked_land, 0).x);
+	float land = textureLod(baked_land, ((at.xz + baked_half) * 0.5 + 0.5) / side, 0.0).a;
+	return vec3(at.xz / (2.0 * baked_half) + 0.5, sqrt(max(at.y - land, 0.0) / BAKED_TOP));
+}
+
+// The moon (x) and the sky (y) there: 1 is all that a face looking `upward` that much (its normal's y)
+// could have. A wall never sees more than half of the sky, so half of it is no shade.
+vec2 baked_light(vec3 place, float upward) {
+	vec2 rim = abs(place.xy - 0.5);
+	float past = max(smoothstep(0.49, 0.5, max(rim.x, rim.y)), smoothstep(1.0, 1.2, place.z));
+	if (past >= 1.0) {
+		return vec2(1.0);
+	}
+	vec2 light = textureLod(baked_volume, vec3(place.xy, (place.z * (BAKED_LAYERS - 1.0) + 0.5) / BAKED_LAYERS), 0.0).rg;
+	light.y = min(light.y / mix(0.56, 0.94, max(upward, 0.0)), 1.0);
+	light = mix(light, vec2(1.0), past);
+	return vec2(1.0 - (1.0 - light.x) * baked_moon, 1.0 - (1.0 - light.y) * baked_dark);
+}
+
+// Wide, slow patches of deeper and paler grass, so no field is one flat colour.
+float ground_patches(vec2 at) {
+	float a = sin(at.x * 0.071 + sin(at.y * 0.043) * 2.1) * sin(at.y * 0.083 + sin(at.x * 0.037) * 1.7);
+	float b = sin(at.x * 0.23 + at.y * 0.17 + 1.3) * sin(at.y * 0.29 - at.x * 0.11);
+	return 1.0 + a * 0.17 + b * 0.07;
+}
+
+// A plant rooted at a place: the light it stands in (a), and the colour of the ground under it (rgb),
+// which its foot takes. Without a bake, white and nothing to take.
+vec4 baked_root(vec3 root, out vec2 light) {
+	light = vec2(1.0);
+	if (baked_half < 1.0) {
+		return vec4(0.0);
+	}
+	float side = float(textureSize(baked_land, 0).x);
+	vec4 land = textureLod(baked_land, ((root.xz + baked_half) * 0.5 + 0.5) / side, 0.0);
+	light = baked_light(vec3(root.xz / (2.0 * baked_half) + 0.5, sqrt(max(root.y + 0.5 - land.a, 0.0) / BAKED_TOP)), 1.0);
+	return vec4(land.rgb * ground_patches(root.xz), 1.0);
+}

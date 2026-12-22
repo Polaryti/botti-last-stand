@@ -45,6 +45,41 @@ theme/custom_font="res://assets/fonts/FiraSans-Medium.ttf"
 common/max_physics_steps_per_frame=4
 3d/physics_engine="Jolt Physics"
 
+[shader_globals]
+
+baked_volume={
+"type": "sampler3D",
+"value": ""
+}
+baked_land={
+"type": "sampler2D",
+"value": ""
+}
+baked_ground={
+"type": "sampler2D",
+"value": ""
+}
+baked_half={
+"type": "float",
+"value": 0.0
+}
+baked_moon={
+"type": "float",
+"value": 1.0
+}
+baked_dark={
+"type": "float",
+"value": 0.6
+}
+fine_picture={
+"type": "bool",
+"value": true
+}
+rim_light={
+"type": "vec3",
+"value": Vector3(0.3, 0.4, 0.55)
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

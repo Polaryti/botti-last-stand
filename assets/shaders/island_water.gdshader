@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 // World-space ripples stay continuous between round pools and their outflow channels.
+#include "res://assets/shaders/water_light.gdshaderinc"
 uniform vec2 pool_origin = vec2(0.0);
 uniform float pool_radius = 8.0;
 varying vec2 at;
@@ -18,5 +19,5 @@ void fragment() {
 	float facing = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float grazing = facing * facing * facing;
 	vec3 water = mix(vec3(0.025, 0.085, 0.12), vec3(0.08, 0.19, 0.24), 0.4 + wave * 0.12 + grazing * 0.3);
-	ALBEDO = water + vec3(0.12, 0.23, 0.25) * shimmer + vec3(0.1, 0.21, 0.22) * foam;
+	ALBEDO = water_light(water, at, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), vec2(TIME * 0.004), 0.3, 0.0) + vec3(0.12, 0.23, 0.25) * shimmer * 0.5 + vec3(0.1, 0.21, 0.22) * foam;
 }

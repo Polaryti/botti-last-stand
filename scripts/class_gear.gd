@@ -42,6 +42,7 @@ static func wear(body: Node3D, id: String) -> void:
 	if skeleton == null:
 		return
 	var pieces := _pieces(id)
+	var worn: Array[MeshInstance3D] = []
 	for key: String in pieces:
 		var bone := key.get_slice(":", 0)
 		if skeleton.find_bone(bone) < 0:
@@ -56,9 +57,11 @@ static func wear(body: Node3D, id: String) -> void:
 		if key.ends_with(":glow"):
 			part.material_override = MesenllaBuilder.glow_material()
 		at.add_child(part)
+		worn.append(part)
 	if id == "revenant":
 		for mi in body.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = Ally._ghost()
+	RigFuse.wear(skeleton, worn, "class_" + id)
 
 
 static func _tint(body: Node3D, id: String) -> void:

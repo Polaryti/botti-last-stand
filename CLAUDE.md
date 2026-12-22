@@ -27,6 +27,7 @@ The repository is the source of truth. Never assume code from a conversation was
 
 ## Working procedure
 - **Tests:** `python3 tools/run_checks.py --godot <godot> <suite>`. Suites: `features`, `rework`, `creatures`, `regressions`, `board`, `gameplay --group core|recent|legacy|classes|world`, `network --mode <mode>` (one network mode at a time: modes share LAN ports). Also `python3 -m pytest -q tests` and `python3 tools/check_production_build.py`. A run fails on any `^ERROR:` line.
+- **Maps:** after moving, adding or removing anything on a map or its land, run `python3 tools/bake_light.py --godot <godot> <map>` (its baked shadows, DEC-034) and commit `assets/light/`.
 - **Probes:** temporary scenes in `tests/zz_*.gd/.tscn`, deleted afterwards. Run with `timeout`, `--fixed-fps 240`, `XDG_DATA_HOME=<tmp>`. A parse error makes Godot hang, so read the output to a file. New `class_name` scripts or icons need `godot --headless --path . --import`.
 - **Renders:** `xvfb-run` + `--rendering-driver opengl3` + `LIBGL_ALWAYS_SOFTWARE=1`. Look at every image, from the player's camera, before showing it.
 - **CI:** read `gh api repos/Polaryti/botti-last-stand/actions/runs?branch=dev`. The Android release waits for Validate. Rerun a known flake with `POST .../runs/<id>/rerun-failed-jobs` only after reading its log (`docs/LESSONS_LEARNED.md` LL-015, LL-016).

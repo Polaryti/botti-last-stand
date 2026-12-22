@@ -33,6 +33,7 @@ var roughness := 5.5
 var calm_radius := 30.0
 var walk := PackedFloat32Array()
 var visual := PackedFloat32Array()
+var tones := PackedColorArray() # the ground's colour at each vertex drawn so far (patch_mesh)
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
 var _hills: Array[Vector4] = []
@@ -885,7 +886,7 @@ func _tint(x: float, z: float, h: float, steep: float, river_dist: float) -> Col
 	if not isle.is_empty():
 		# An island of the Mediterranean in high summer: grass burnt gold, patches of green where the
 		# ground holds water, red earth showing through, and pale limestone where it is steep.
-		var island := Color(0.36, 0.37, 0.19).lerp(Color(0.24, 0.33, 0.17), n * 0.8).lerp(Color(0.44, 0.39, 0.22), far * 0.5)
+		var island := Color(0.3, 0.35, 0.18).lerp(Color(0.2, 0.31, 0.17), n * 0.8).lerp(Color(0.42, 0.39, 0.23), far * 0.5)
 		island = island.lerp(Color(0.5, 0.31, 0.2), clampf(_noise.get_noise_2d(x * 3.1 + 77.0, z * 3.1) * 1.6 - 0.25, 0.0, 0.55))
 		return island.lerp(Color(0.66, 0.62, 0.55), smoothstep(0.45, 0.8, steep))
 	var col := Color(0.25, 0.4, 0.19).lerp(Color(0.34, 0.44, 0.2), n).lerp(Color(0.2, 0.33, 0.2), far * 0.7)
@@ -916,6 +917,8 @@ func _vertex_steep(i: int, j: int) -> float:
 
 ## One mesh per patch of ground: a light then only costs shading on the patches it touches.
 func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
+	if tones.size() != visual.size():
+		tones.resize(visual.size())
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var w := mini(cells, vertices_per_side - 1 - i0) + 1
@@ -930,7 +933,9 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 			var b := visual[maxi(j - 1, 0) * vertices_per_side + i]
 			var f := visual[mini(j + 1, vertices_per_side - 1) * vertices_per_side + i]
 			st.set_normal(Vector3(l - r, 2.0 * CELL, b - f).normalized())
-			st.set_color(_tint(x, z, h, _vertex_steep(i, j), river_distance(x, z)))
+			var tone := _tint(x, z, h, _vertex_steep(i, j), river_distance(x, z))
+			tones[j * vertices_per_side + i] = tone
+			st.set_color(tone)
 			st.set_uv(Vector2(x, z) / 4.0)
 			var covered := false
 			if has_islands():

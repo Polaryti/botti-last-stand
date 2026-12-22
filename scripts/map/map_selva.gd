@@ -617,6 +617,7 @@ func _stream(b: MapBuilder) -> void:
 static func water_material(w: World, flow: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/selva_water.gdshader")
+	m.set_shader_parameter("clouds", World.CLOUDS)
 	m.set_shader_parameter("flow", flow)
 	if w:
 		w.lit_waters.append(m)

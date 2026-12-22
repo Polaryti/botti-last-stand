@@ -36,6 +36,7 @@ const FLOWERS := [Color(0.85, 0.1, 0.08), Color(0.95, 0.8, 0.15), Color(0.55, 0.
 
 static var _meshes := {}
 static var _tree_material: ShaderMaterial
+static var _far_material: ShaderMaterial
 static var _herb_material: ShaderMaterial
 static var _herbs := {} # 24 m square -> LowPoly of flowers and shrubs
 static var _grass_material: ShaderMaterial
@@ -64,6 +65,15 @@ static func tree_material() -> ShaderMaterial:
 	return _tree_material
 
 
+## Trees far off, a square of them in one mesh: the wind does not show at that distance.
+static func far_material() -> ShaderMaterial:
+	if _far_material == null:
+		_far_material = ShaderMaterial.new()
+		_far_material.shader = load("res://assets/shaders/flora_sway.gdshader")
+		_far_material.set_shader_parameter("rigid", true)
+	return _far_material
+
+
 static func herb_material() -> ShaderMaterial:
 	if _herb_material == null:
 		_herb_material = ShaderMaterial.new()
@@ -75,6 +85,7 @@ static func herb_material() -> ShaderMaterial:
 		_herb_material.set_shader_parameter("gust_sway", 0.07)
 		_herb_material.set_shader_parameter("flutter", 0.006)
 		_herb_material.set_shader_parameter("pace", 1.6)
+		_herb_material.set_shader_parameter("foot", 0.22)
 	return _herb_material
 
 
@@ -88,6 +99,7 @@ static func grass_material() -> ShaderMaterial:
 		_grass_material.set_shader_parameter("gust_sway", 0.08)
 		_grass_material.set_shader_parameter("flutter", 0.004)
 		_grass_material.set_shader_parameter("pace", 1.8)
+		_grass_material.set_shader_parameter("foot", 0.3)
 	return _grass_material
 
 
@@ -104,9 +116,12 @@ static func tree(b: MapBuilder, kind: String, size: float) -> void:
 		b.w.spider_trunks.append({"at": b.xf.origin, "girth": trunk.x * s, "high": trunk.y * s})
 
 
-static func tree_mesh(key: String) -> Mesh:
-	if _meshes.has(key):
-		return _meshes[key]
+## `far`: the same tree with a quarter of the faces, for far off.
+static func tree_mesh(key: String, far := false) -> Mesh:
+	var kept := key + ("|far" if far else "")
+	if _meshes.has(kept):
+		return _meshes[kept]
+	plain = far
 	var kind := key.get_slice(".", 0)
 	var l := LowPoly.new()
 	var r := RandomNumberGenerator.new()
@@ -122,12 +137,15 @@ static func tree_mesh(key: String) -> Mesh:
 		"fig": _fig(l, r)
 		"pomegranate": _pomegranate(l, r)
 		"fan_palm": _fan_palm(l, r)
+	plain = false
 	var m := l.commit()
 	if m.get_surface_count() > 0:
 		m.surface_set_material(0, tree_material())
-	_meshes[key] = m
+	_meshes[kept] = m
 	return m
 
+
+static var plain := false # trees are being made for far off: clump() and limb() draw less
 
 ## A lump of leaves: a squashed, jittered ball, lit from above (lighter on top, darker beneath).
 static func clump(l: LowPoly, at: Vector3, radius: float, squash: float, col: Color, r: RandomNumberGenerator, sides := 7) -> void:
@@ -144,6 +162,16 @@ static func clump(l: LowPoly, at: Vector3, radius: float, squash: float, col: Co
 		ring_lo.append(at + Vector3(cos(a2) * radius * j, -radius * squash * 0.18, sin(a2) * radius * j))
 	var light := col.lightened(0.14)
 	var shade := col.darkened(0.25)
+	if plain:
+		# Seen from far off: a flat top and an underside, four-cornered, out where the clump's edge was.
+		var rim: Array[Vector3] = []
+		for k in 4:
+			var a := turn + TAU * k / 4.0
+			rim.append(at + Vector3(cos(a) * radius * 1.12, 0.0, sin(a) * radius * 1.12))
+		for k in 4:
+			l._tri(top, rim[k], rim[(k + 1) % 4], at, col.lightened(0.07))
+			l._tri(rim[k], bottom, rim[(k + 1) % 4], at, shade.lightened(0.06))
+		return
 	for k in sides:
 		var n := (k + 1) % sides
 		l._tri(top, ring_hi[k], ring_hi[n], at, light)
@@ -154,6 +182,8 @@ static func clump(l: LowPoly, at: Vector3, radius: float, squash: float, col: Co
 
 ## A limb bending along points, thinning as it goes.
 static func limb(l: LowPoly, points: Array[Vector3], r0: float, r1: float, col: Color, sides := 6) -> void:
+	if plain:
+		sides = 3
 	for i in points.size() - 1:
 		var t0 := float(i) / (points.size() - 1)
 		var t1 := float(i + 1) / (points.size() - 1)
@@ -432,11 +462,13 @@ static func maquis(b: MapBuilder, size: float) -> void:
 				l.box(at + Vector3(r.randf_range(-bush, bush) * 0.6, bush * 1.1 + r.randf() * 0.2, r.randf_range(-bush, bush) * 0.6), Vector3(0.09, 0.09, 0.09), FLOWERS[1])
 
 
+const HERB_NEAR := 0.55 # of the way plants are drawn: beyond it a little over half of them are left out
 static func herb_cell(b: MapBuilder) -> LowPoly:
 	var key := Vector2i(int(floor(b.xf.origin.x / 24.0)), int(floor(b.xf.origin.z / 24.0)))
 	if not _herbs.has(key):
 		var l := LowPoly.new()
 		l.rooted = true
+		l.thin_out()
 		_herbs[key] = l
 	return _herbs[key]
 
@@ -451,11 +483,12 @@ static func flush(b: MapBuilder) -> void:
 		reach = [70.0, 95.0, 130.0][b.quality]
 	if _replay_herbs.is_empty():
 		for key: Vector2i in _herbs:
-			var m := (_herbs[key] as LowPoly).commit()
-			if m.get_surface_count() == 0:
-				continue
-			m.surface_set_material(0, herb_material())
-			meshes.append(m)
+			var near := (_herbs[key] as LowPoly).commit_near()
+			near.set_meta("near", true)
+			for m: ArrayMesh in [(_herbs[key] as LowPoly).commit(), near]:
+				if m.get_surface_count() > 0:
+					m.surface_set_material(0, herb_material())
+					meshes.append(m)
 		if _recording != null:
 			_recording["herbs"] = meshes
 			_recording = null
@@ -465,7 +498,7 @@ static func flush(b: MapBuilder) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = reach
+		mi.visibility_range_end = reach * (HERB_NEAR if m.has_meta("near") else 1.0)
 		mi.visibility_range_end_margin = 5.0
 		mi.extra_cull_margin = 0.4 # plant tips travel outside their original mesh bounds
 		b.w.add_child(mi)

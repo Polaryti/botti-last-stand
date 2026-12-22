@@ -707,10 +707,17 @@ func _mesenlla_map() -> void:
 	check(kinds.count("falls") == 2 and kinds.count("arch") == 3 and kinds.count("rift") == 4 and not kinds.has("portal"), "two waterfalls, three arches of rock and four rifts are drawn on the Map: %s" % str(kinds))
 	# The rifts stand above the ground now, not sunk into it.
 	var tall_trees := 0
-	for mm in w.find_children("*", "MultiMeshInstance3D", true, false):
-		var mesh := (mm as MultiMeshInstance3D).multimesh.mesh
-		if mesh == MesenllaBuilder.tree_mesh("giant_fir"):
-			tall_trees += (mm as MultiMeshInstance3D).multimesh.instance_count
+	# (They are merged with everything else that stands still, so they are known by how high they reach.)
+	var tops := {}
+	for n in w.get_children():
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh and (n as MeshInstance3D).mesh.get_surface_count() == 1 and (n as MeshInstance3D).mesh.surface_get_material(0) == StaticBatch.still():
+			for v: Vector3 in (n as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var cell := Vector2i(floori(v.x / 3.0), floori(v.z / 3.0))
+				tops[cell] = maxf(tops.get(cell, -99.0), v.y)
+	var fir := MesenllaBuilder.tree_mesh("giant_fir").get_aabb().size.y * 7.0 # (at size 1; they are planted at 7.5 and up)
+	for spot: Vector3 in w.tree_spots:
+		if float(tops.get(Vector2i(floori(spot.x / 3.0), floori(spot.z / 3.0)), -99.0)) - spot.y > fir:
+			tall_trees += 1
 	check(tall_trees >= 40, "the forest has its giant firs (%d)" % tall_trees)
 	check(w.get_node_or_null("Ambience") != null, "and its own air: wisps of mist, motes and falling leaves")
 	await _mesenlla_south()

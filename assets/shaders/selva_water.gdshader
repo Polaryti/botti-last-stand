@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 // Selvaria's lake and stream: peaty forest water, ripples drawn in world space so the stream runs
 // into the lake without a seam, carried downstream along the stream's run (UV.y, metres) at
 // `flow` metres a second; the sky caught at a low angle, moonlit at night, warm at dawn.
+#include "res://assets/shaders/water_light.gdshaderinc"
 uniform float dawn = 0.0;
 uniform float flow = 0.0;
 varying vec2 at;
@@ -22,5 +23,5 @@ void fragment() {
 	vec3 sky = mix(vec3(0.08, 0.14, 0.22), vec3(0.62, 0.58, 0.52), dawn);
 	vec3 col = mix(deep, sky, clamp(sky_in * mix(0.75, 0.55, dawn) + wave * 0.05, 0.0, 1.0));
 	col += glint * mix(vec3(0.28, 0.4, 0.52), vec3(1.0, 0.82, 0.6), dawn) * 0.55;
-	ALBEDO = col;
+	ALBEDO = water_light(mix(deep, col, 0.45), at, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), vec2(0.0, drift * 0.02) + t * 0.004, 0.32, dawn);
 }

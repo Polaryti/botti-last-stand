@@ -241,6 +241,9 @@ func _build_beast(root: Node3D) -> void:
 	_snake = made.get("snake")
 	_raven = made.get("raven")
 	_serpent = made.get("serpent")
+	var pieces: Array[MeshInstance3D] = []
+	pieces.assign(root.find_children("*", "MeshInstance3D", true, false))
+	RigFuse.follow(root, pieces, "ally_" + kind)
 
 
 static func _part(root: Node3D, mesh: Mesh, at: Vector3) -> MeshInstance3D:

@@ -198,25 +198,7 @@ func flush() -> void:
 		list.assign(_props[path])
 		w.add_child(Models.scatter(Models.merged(path), list))
 	_props.clear()
-	for key: String in _trees:
-		var list: Array[Transform3D] = []
-		list.assign(_trees[key])
-		var source := key.get_slice("|", 0)
-		# "proc:<kind>" are trees drawn by code (MesenllaBuilder.tree_mesh), the rest come from files.
-		# "flora:<kind>" are Fontanova's, drawn by code and moving in the wind (FontaFlora), and
-		# "selva:<kind>" Selvaria's forest (SelvaFlora).
-		var tree_mesh: Mesh = MesenllaBuilder.tree_mesh(source.substr(5)) if source.begins_with("proc:") else FontaFlora.tree_mesh(source.substr(6)) if source.begins_with("flora:") else SelvaFlora.tree_mesh(source.substr(6)) if source.begins_with("selva:") else Models.merged(source)
-		var near := Models.scatter(tree_mesh, list)
-		w.add_child(near)
-		if source.begins_with("selva:") and not is_preview:
-			# Selvaria's forest: the square's trees in full near by, and their far version beyond.
-			var switch: float = SelvaFlora.TREE_NEAR[quality]
-			near.visibility_range_end = switch
-			near.visibility_range_end_margin = 4.0
-			var far := Models.scatter(SelvaFlora.tree_mesh(source.substr(6), true), list)
-			far.visibility_range_begin = switch
-			far.visibility_range_begin_margin = 4.0
-			w.add_child(far)
+	_plant_trees()
 	_trees.clear()
 	for key: Vector2i in _cells:
 		(_cells[key] as LowPoly).base = Transform3D.IDENTITY
@@ -226,10 +208,78 @@ func flush() -> void:
 	_cells.clear()
 
 
+## The trees, by square. "proc:<kind>" are drawn by code (MesenllaBuilder.tree_mesh) and the rest come from
+## files: they stand still, and StaticBatch merges them with everything else. "flora:<kind>" are
+## Fontanova's, moving in the wind (FontaFlora), and "selva:<kind>" Selvaria's forest (SelvaFlora). Of
+## those, a square's trees are drawn in full near by; beyond, all of the square's together in one mesh with
+## fewer faces, and past TREE_FAR with fewer still. All of a square's change at once: the engine measures to
+## the middle of a thing's box, so all are given the same box.
+func _plant_trees() -> void:
+	var squares := {} # "x|z" -> [[source, transforms], ...]
+	for key: String in _trees:
+		var list: Array[Transform3D] = []
+		list.assign(_trees[key])
+		var source := key.get_slice("|", 0)
+		if is_preview or not (source.begins_with("flora:") or source.begins_with("selva:")):
+			w.add_child(Models.scatter(_tree_mesh(source, 0), list))
+			continue
+		var square := key.substr(source.length() + 1)
+		if not squares.has(square):
+			squares[square] = []
+		(squares[square] as Array).append([source, list])
+	for square: String in squares:
+		var box := AABB()
+		var first := true
+		for kind: Array in squares[square]:
+			for at: Transform3D in kind[1]:
+				var one := at * _tree_mesh(kind[0], 0).get_aabb()
+				box = one if first else box.merge(one)
+				first = false
+		box = box.grow(0.5) # (crowns lean out of it in the wind)
+		var near: float = SelvaFlora.TREE_NEAR[quality] * (1.35 if sight > 1.0 else 1.0)
+		var far: float = SelvaFlora.TREE_FAR[quality] * (1.35 if sight > 1.0 else 1.0)
+		for kind: Array in squares[square]:
+			var full := Models.scatter(_tree_mesh(kind[0], 0), kind[1])
+			full.custom_aabb = box
+			full.visibility_range_end = near
+			full.visibility_range_end_margin = 4.0
+			w.add_child(full)
+		for level: int in [1, 2]:
+			var parts := []
+			for kind: Array in squares[square]:
+				parts.append([_tree_mesh(kind[0], level), kind[1]])
+			var mi := MeshInstance3D.new()
+			mi.mesh = StaticBatch.fuse(parts, FontaFlora.far_material())
+			mi.custom_aabb = box
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_begin = near if level == 1 else far
+			mi.visibility_range_begin_margin = 4.0
+			if level == 1:
+				mi.visibility_range_end = far
+				mi.visibility_range_end_margin = 4.0
+			w.add_child(mi)
+
+
+## A tree in full (0), as drawn beyond TREE_NEAR (1), or beyond TREE_FAR (2).
+static func _tree_mesh(source: String, level: int) -> Mesh:
+	var kind := source.get_slice(":", 1)
+	match source.get_slice(":", 0):
+		"proc": return MesenllaBuilder.tree_mesh(kind)
+		"flora": return FontaFlora.tree_mesh(kind, level > 0)
+		"selva": return SelvaFlora.tree_mesh(kind, level > 0, level > 1)
+	return Models.merged(source)
+
+
 func no_fog() -> StandardMaterial3D:
 	var clear := LowPoly.material().duplicate() as StandardMaterial3D
 	clear.disable_fog = true
 	return clear
+
+
+## The colour of this land's grass, over the ground mesh's own (ground.gdshader).
+func ground_tint() -> Vector3:
+	var tint: Variant = _ground_material.get_shader_parameter("tint") if _ground_material else null
+	return tint if tint is Vector3 else Vector3.ONE
 
 
 # --- The land ------------------------------------------------------------------
@@ -242,7 +292,7 @@ func ground() -> void:
 		terrain.isle["forest"] = true # its own ground colours (Terrain._tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/ground.gdshader")
-	mat.set_shader_parameter("tile", load("res://assets/sprites/ground_tile.png"))
+	mat.set_shader_parameter("detail", load("res://assets/sprites/ground_detail.png"))
 	mat.set_shader_parameter("dirt", Vector3(DIRT.r, DIRT.g, DIRT.b))
 	mat.set_shader_parameter("map_half", float(terrain.half_extent))
 	mat.set_shader_parameter("mask_reach", ROAD_REACH)
@@ -251,7 +301,7 @@ func ground() -> void:
 	if look in SpawnRules.MESENLLA:
 		# Mountain meadow in the twilight: cooler grass, and dark heather-coloured earth.
 		mat.set_shader_parameter("tint", Vector3(0.9, 1.0, 1.06))
-		mat.set_shader_parameter("dirt", Vector3(0.24, 0.19, 0.17))
+		mat.set_shader_parameter("dirt", Vector3(0.31, 0.26, 0.215))
 	elif look in SpawnRules.VAEL:
 		# Salt grass by the sea, burnt dun and grey-green by the wind and spray, and grey-brown
 		# cobble-dust on the streets.
@@ -268,7 +318,7 @@ func ground() -> void:
 		mat.set_shader_parameter("rock_tint", Vector3(0.62, 0.74, 0.6)) # dark northern rock, green with moss
 	elif look == "fontanova":
 		# Dry Mediterranean ground: golden-green grass burnt by the summer, and red-ochre earth.
-		mat.set_shader_parameter("tint", Vector3(1.08, 1.0, 0.86))
+		mat.set_shader_parameter("tint", Vector3(0.96, 1.02, 0.86))
 		mat.set_shader_parameter("dirt", Vector3(0.46, 0.33, 0.24))
 	_ground_material = mat
 	var j := 0
@@ -459,6 +509,7 @@ func river() -> void:
 	mi.mesh = terrain.water_mesh()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/water.gdshader")
+	m.set_shader_parameter("clouds", World.CLOUDS)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	w.add_child(mi)

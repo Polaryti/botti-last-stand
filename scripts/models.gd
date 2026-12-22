@@ -2,6 +2,9 @@
 class_name Models
 ## Loads model files once and hands out merged meshes for cheap rendering.
 
+const PLACES := &"places" # on what scatter() makes: where each one stands. Asking the MultiMesh is slow on a
+	# phone (it reads it back from the graphics chip), and with no screen it answers that all are at the origin.
+
 static var _merged := {}
 
 
@@ -44,4 +47,5 @@ static func scatter(mesh: Mesh, xforms: Array[Transform3D]) -> MultiMeshInstance
 		mm.set_instance_transform(i, xforms[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
+	node.set_meta(PLACES, xforms)
 	return node

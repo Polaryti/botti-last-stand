@@ -31,7 +31,7 @@ static var _scenes := {}
 static var _fit := {}
 static var _shader: Shader
 static var _materials := {}
-static var _flash_material: StandardMaterial3D
+static var _flash_material: ShaderMaterial
 static var _ice_material: StandardMaterial3D
 static var _eye_mesh: Mesh
 static var _claw_mesh: Mesh
@@ -298,9 +298,8 @@ static func _setup_static() -> void:
 	if _shader:
 		return
 	_shader = load("res://assets/shaders/rotten.gdshader")
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.albedo_color = Color(1, 0.9, 0.8)
+	_flash_material = ShaderMaterial.new()
+	_flash_material.shader = load("res://assets/shaders/flash.gdshader")
 	_ice_material = StandardMaterial3D.new()
 	_ice_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ice_material.albedo_color = Color(0.62, 0.86, 0.96)
@@ -537,8 +536,45 @@ func _build_visual() -> void:
 				piece.set_meta("own_material", piece.material_override)
 				_parts.append(piece)
 	if model_id == "hollow_sovereign": SovereignRegalia.install(self)
+	_fuse_parts()
 	_shadow = World.make_blob_shadow(1.0)
 	add_child(_shadow)
+
+
+## Its many pieces drawn as one for each material (RigFuse), all but those handled by themselves: eyes
+## (hidden far off), what drops at its death or is put away, and the Mists' few-pieced creatures.
+func _fuse_parts() -> void:
+	var fused: Array[MeshInstance3D] = []
+	if not _custom:
+		if _skeleton == null:
+			return
+		var worn: Array[MeshInstance3D] = []
+		for piece in _parts:
+			if piece != _eyes and piece.has_meta("own_material") and not piece.has_meta("cult_held") and not piece.has_meta("selva_drop"):
+				worn.append(piece)
+		if worn.size() > 1 and model_id != "hollow_sovereign":
+			var kept := _parts.duplicate()
+			fused = RigFuse.wear(_skeleton, worn, model_id)
+			_parts.clear()
+			for piece: Variant in kept:
+				if is_instance_valid(piece):
+					_parts.append(piece)
+	elif not model_id in MistModels.KINDS:
+		var all: Array[MeshInstance3D] = []
+		for mi in _visual.find_children("*", "MeshInstance3D", true, false):
+			if not mi.has_meta("no_flash"):
+				all.append(mi as MeshInstance3D)
+		var fuse := RigFuse.follow(_visual, all, model_id)
+		if fuse:
+			fused = fuse.drawn()
+	for mi in fused:
+		mi.set_meta("own_material", mi.material_override)
+		_parts.append(mi)
+	# What stayed in pieces wears the bodies' look too.
+	for piece in _parts:
+		if piece.layers != 0 and piece.material_override == null and piece.mesh and piece.mesh.get_surface_count() == 1 and piece.mesh.surface_get_material(0) == LowPoly.material():
+			piece.material_override = LowPoly.body_material()
+			piece.set_meta("own_material", piece.material_override)
 
 
 ## A mimic pretends to be a pickup: same spinning item and beacon as real loot.
@@ -1002,14 +1038,19 @@ func _make_bear_mount() -> void:
 	_horse_node.visible = false
 	add_child(_horse_node)
 	MesenllaModels.remember_pose(_horse_node)
-	for mi in _horse_node.find_children("*", "MeshInstance3D", true, false):
-		var piece := mi as MeshInstance3D
+	var pieces: Array[MeshInstance3D] = []
+	pieces.assign(_horse_node.find_children("*", "MeshInstance3D", true, false))
+	var fuse := RigFuse.follow(_horse_node, pieces, "mount_" + str(def.get("mount", "bear")))
+	if fuse:
+		pieces.append_array(fuse.drawn())
+	for piece in pieces:
 		piece.set_meta("own_material", piece.material_override)
 		_parts.append(piece)
 	if _frozen > 0.0 or _flash > 0.0:
 		_restore_materials()
 
 
+const REST_TIME := 0.5 # seconds at the end of a body's fall in which it sinks away
 const MOUNT_FALL_TIME := 1.8 # seconds the cavalry's bear takes to roll over and sink away, brought down
 func _mount_fall_time() -> float:
 	return FontaModels.MOUNT_FALL_TIME if def.get("mount", "") == "ostrich" else MOUNT_FALL_TIME
@@ -2796,6 +2837,13 @@ func _physics_process(delta: float) -> void:
 			_visual.position.x = -0.7 * over * _scale
 			if not bear:
 				HorseModel.set_gait(_horse_node as MeshInstance3D, 0.0)
+		if not _custom and not _mounted:
+			# What held it up leaves it: motes rise from the body as the ground takes it.
+			if _dying < REST_TIME and _dying + delta >= REST_TIME:
+				var skin: Variant = def.get("tint")
+				world.fx_rest(position, (skin as Color).lightened(0.3) if skin is Color else Color(0.6, 0.8, 0.9))
+			if _dying < REST_TIME:
+				_visual.position.y -= delta * 0.9
 		if _dying <= 0.0:
 			release()
 		return

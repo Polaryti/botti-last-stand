@@ -23,7 +23,7 @@ const SKY_EVERY := 0.15
 const BELL_GAP := 0.5
 const NIGHT_BG := Color(0.035, 0.055, 0.1)
 const DAWN_BG := Color(0.78, 0.6, 0.46)
-const NIGHT_AMBIENT := Color(0.34, 0.42, 0.62)
+const NIGHT_AMBIENT := Color(0.43, 0.51, 0.72)
 const DAWN_AMBIENT := Color(0.74, 0.66, 0.68)
 const NIGHT_FOG := Color(0.05, 0.08, 0.13)
 const DAWN_FOG := Color(0.92, 0.66, 0.46)
@@ -102,6 +102,7 @@ var day_fog := 0.006
 var night_sky_shows := true
 var night_moon_colour := Color(0.6, 0.7, 1.0)
 var night_moon := 0.5
+var baked_dark := LightBake.DARK
 const FALL_DEATH := -12.0 # below this on the islands, you have fallen off the world
 var director: Director
 var player: Player
@@ -204,15 +205,22 @@ var _gore: Array[CPUParticles3D] = []
 var _bolt: MeshInstance3D
 var _bolt_life := 0.0
 var _next_impact := 0
+const IMPACT_TIME := 0.13 # seconds a blow's star shows
 var _next_gore := 0
+var _rests: Array[CPUParticles3D] = []
+var _next_rest := 0
+var _mote_mesh: SphereMesh
 var _scan_timer := 0.0
 var _orbit := 0.0
 var _path_budget := 0
 var _env: Environment
 var _moon: DirectionalLight3D
+const CLOUDS := preload("res://assets/sprites/clouds.png") # clouds.gdshaderinc: the sky, the stars and every water
+const MOON_TURN := Vector3(-48.0, -32.0, 0.0) # degrees: the way the moonlight falls
+const MOON_DIR := Vector3(-0.3546, 0.7431, 0.5675) # and where it comes from: there the moon hangs, and shadows are baked by it
 var _sky_root: Node3D
 var _night_dome: MeshInstance3D
-var _star_material: StandardMaterial3D
+var _star_material: ShaderMaterial
 var _burn_lights: Array[OmniLight3D] = []
 var _burning: Array[Zombie] = []
 var _lit_burning: Array[Zombie] = []
@@ -373,8 +381,8 @@ func setup(game_mode: int) -> void:
 	for solid: StaticBody3D in [_body, _barriers, _windows, _enemy_blocks]:
 		add_child(solid)
 	flush_glows()
-	if map_id == "campanara":
-		_batch_statics(built_from)
+	StaticBatch.run(self, built_from)
+	LightBake.use(file, terrain, builder.ground_tint(), baked_dark)
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
 	map.free()
@@ -1231,80 +1239,6 @@ func add_glow(at: Vector3, col: Color, size: float, fade_at := 0.0, own := false
 
 
 ## The halos gathered while the map was built, drawn a batch at a time.
-## Campanara's pieces (houses, towers, camps, lamps) are hundreds of small meshes, each a draw call
-## from anywhere on the mountain. The ones nothing refers to again (nothing moves them, nothing changes
-## them) are merged here, per BATCH_CELL square, material and look: some 400 fewer draw calls a frame.
-const BATCH_CELL := 48.0
-const BATCH_SMALL := 6.0
-const BATCH_SMALL_SIGHT := [70.0, 100.0, 140.0] # by Game.quality
-func _batch_statics(from: int) -> void:
-	var kept := {}
-	for prop: Dictionary in get_property_list():
-		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			_node_refs(get(prop["name"]), kept, 0)
-	var groups := {}
-	var merged: Array[MeshInstance3D] = []
-	for i in range(from, get_child_count()):
-		var n := get_child(i)
-		if n.get_class() != "MeshInstance3D" or n.get_script() != null or n.get_child_count() > 0 or kept.has(n.get_instance_id()):
-			continue
-		var mi := n as MeshInstance3D
-		if mi.mesh == null or not mi.visible or mi.visibility_range_end > 0.0 or mi.visibility_range_begin > 0.0 or not mi.mesh is ArrayMesh:
-			continue
-		var box := mi.transform * mi.mesh.get_aabb()
-		if maxf(box.size.x, box.size.z) > 40.0:
-			continue
-		var c := box.get_center()
-		var cell := Vector2i(int(floor(c.x / BATCH_CELL)), int(floor(c.z / BATCH_CELL)))
-		# Small things (lamps, crates, bells, railings) are not drawn from far off; buildings always are.
-		var small := maxf(box.size.x, maxf(box.size.y, box.size.z)) < BATCH_SMALL
-		for s in mi.mesh.get_surface_count():
-			var mat: Material = mi.material_override if mi.material_override else mi.mesh.surface_get_material(s)
-			const ATTRIBUTES := Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TEX_UV2 | Mesh.ARRAY_FORMAT_INDEX
-			var key := [cell, mat.get_instance_id() if mat else 0, mi.cast_shadow, mi.mesh.surface_get_format(s) & ATTRIBUTES, small]
-			if not groups.has(key):
-				groups[key] = [mat, mi.cast_shadow, [], small]
-			(groups[key][2] as Array).append([mi.mesh, s, mi.transform])
-		merged.append(mi)
-	for key: Array in groups:
-		var g: Array = groups[key]
-		var st := SurfaceTool.new()
-		for part: Array in g[2]:
-			st.append_from(part[0], part[1], part[2])
-		var mesh := st.commit()
-		if mesh.get_surface_count() == 0:
-			continue
-		if g[0]:
-			mesh.surface_set_material(0, g[0])
-		var out := MeshInstance3D.new()
-		out.name = "Batch"
-		out.mesh = mesh
-		out.cast_shadow = g[1]
-		if g[3]:
-			out.visibility_range_end = BATCH_SMALL_SIGHT[clampi(Game.quality, 0, 2)]
-			out.visibility_range_end_margin = 8.0
-			out.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		add_child(out)
-	for mi in merged:
-		remove_child(mi)
-		mi.free()
-
-
-## Every node a value holds, however deep in arrays and dictionaries.
-static func _node_refs(v: Variant, out: Dictionary, depth: int) -> void:
-	if depth > 6:
-		return
-	if v is Node:
-		out[(v as Node).get_instance_id()] = true
-	elif v is Array:
-		for e: Variant in v:
-			_node_refs(e, out, depth + 1)
-	elif v is Dictionary:
-		for k: Variant in v:
-			_node_refs(k, out, depth + 1)
-			_node_refs((v as Dictionary)[k], out, depth + 1)
-
-
 func flush_glows() -> void:
 	_glows_open = false
 	for key: Array in _glow_batches:
@@ -1345,7 +1279,7 @@ func _build_environment() -> void:
 	add_child(we)
 	_moon = DirectionalLight3D.new()
 	_moon.light_cull_mask = 7
-	_moon.rotation_degrees = Vector3(-48, -32, 0)
+	_moon.rotation_degrees = MOON_TURN
 	_moon.shadow_enabled = Game.quality == 2
 	_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_moon.directional_shadow_max_distance = 45.0
@@ -1389,7 +1323,8 @@ func _mesenlla_look() -> void:
 	night_fog_colour = Color(0.26, 0.19, 0.31)
 	night_fog = 0.011 if Game.quality > 0 else 0.014
 	day_fog = 0.004 if Game.quality > 0 else 0.008
-	night_ambient = Color(0.5, 0.45, 0.66)
+	night_ambient = Color(0.6, 0.54, 0.76)
+	baked_dark = 0.42 # deep woods: their own shadows are enough
 	night_sky_shows = true
 	night_moon_colour = Color(1.0, 0.72, 0.6)
 	night_moon = 0.55
@@ -1477,9 +1412,10 @@ func _archipelago_look() -> void:
 		night_bg = Color(0.015, 0.03, 0.045)
 		night_fog_colour = Color(0.09, 0.13, 0.14)
 		night_fog = 0.0105 if Game.quality > 0 else 0.014
-		night_ambient = Color(0.36, 0.44, 0.5)
+		night_ambient = Color(0.86, 1.0, 1.0)
+		baked_dark = 0.28 # the forest is dark enough without it
 		night_moon_colour = Color(0.8, 0.88, 1.0)
-		night_moon = 0.78
+		night_moon = 0.95
 		selva_night = SelvaNight.new(self)
 		add_child(selva_night)
 	if map_id == "campanara":
@@ -1552,19 +1488,18 @@ func _build_sky() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var l := LowPoly.new()
-	# Stars, and a moon placed where the light comes from.
+	# Stars. The moon and the clouds are the dome's own (sky.gdshader).
 	for i in 150:
 		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.08, 1), rng.randf_range(-1, 1)).normalized()
 		var s := rng.randf_range(0.14, 0.36)
 		l.box(d * 90.0, Vector3(s, s, s), Color(0.8, 0.85, 1.0) * rng.randf_range(0.55, 1.0))
-	var moon_dir := Vector3(0.4, 0.68, 0.61).normalized()
-	l.prism(moon_dir * 88.0, moon_dir * 89.0, 4.2, 4.2, 12, Color(0.92, 0.94, 1.0))
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.disable_fog = true
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/stars.gdshader")
 	mat.render_priority = -99
+	for m: ShaderMaterial in [mat, _sky_material]:
+		m.set_shader_parameter("clouds", load("res://assets/sprites/clouds.png"))
+	_sky_material.set_shader_parameter("moon_dir", MOON_DIR)
+	_sky_material.set_shader_parameter("streaks", Game.quality > 0)
 	_star_material = mat
 	var stars := l.commit()
 	stars.surface_set_material(0, mat)
@@ -1595,17 +1530,21 @@ func _apply_sky(dawn: float) -> void:
 	if isle_sea:
 		isle_sea.set_dawn(bright)
 	_sky_material.set_shader_parameter("sun_dir", _sun_direction(dawn))
-	_star_material.albedo_color = Color(1, 1, 1, clampf(1.0 - dawn * 1.8, 0.0, 1.0))
+	_star_material.set_shader_parameter("shown", clampf(1.0 - dawn * 1.8, 0.0, 1.0))
 	_night_dome.visible = dawn < 0.56 and not wet and night_sky_shows
 	_env.background_color = night_bg.lerp(DAWN_BG, bright)
 	_env.ambient_light_color = night_ambient.lerp(DAWN_AMBIENT, warm)
-	_ambient_now = lerpf(0.5, 0.8, bright) * (0.9 if wet else 1.0)
+	_ambient_now = lerpf(0.58, 0.8, bright) * (0.9 if wet else 1.0)
 	_fog_colour_now = night_fog_colour.lerp(DAWN_FOG, warm)
 	_fog_now = lerpf(night_fog, day_fog, bright) * (1.35 if wet else 1.0)
-	_moon.rotation_degrees = Vector3(lerpf(-48.0, -13.0, bright), lerpf(-32.0, -150.0, bright), 0.0)
+	_moon.rotation_degrees = Vector3(lerpf(MOON_TURN.x, -13.0, bright), lerpf(MOON_TURN.y, -150.0, bright), 0.0)
 	_moon_colour = night_moon_colour.lerp(Color(1.0, 0.68, 0.42), warm)
 	_moon.light_color = _moon_colour
 	_moon_now = lerpf(night_moon, 1.35, bright) * (0.55 if wet else 1.0)
+	# The rim of light on bodies: the moon's by night, much fainter by day.
+	var rim := _moon_colour * lerpf(0.7, 0.2, bright) * (0.7 if wet else 1.0)
+	RenderingServer.global_shader_parameter_set("rim_light", Vector3(rim.r, rim.g, rim.b))
+	LightBake.set_moon(LightBake.SHADOW * (1.0 - smoothstep(0.0, 0.3, bright)))
 	apply_shade()
 	for l in _lanterns:
 		l.light_energy = lerpf(2.0, 0.25, bright)
@@ -1729,6 +1668,10 @@ func _tick_fx(delta: float) -> void:
 	for i in _impacts.size():
 		if _impact_life[i] > 0.0:
 			_impact_life[i] -= delta
+			# It bursts open, whitest at the first, and is gone.
+			var k := 1.0 - clampf(_impact_life[i] / IMPACT_TIME, 0.0, 1.0)
+			_impacts[i].pixel_size = lerpf(0.0036, 0.0068, sqrt(k))
+			_impacts[i].modulate = Color(1.0, lerpf(1.0, 0.72, k), lerpf(1.0, 0.4, k), 1.0 - k * k)
 			if _impact_life[i] <= 0.0:
 				_impacts[i].visible = false
 	if _bolt_life > 0.0:
@@ -4825,10 +4768,20 @@ func _build_fx() -> void:
 	gm.vertex_color_use_as_albedo = true
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gore_mesh.material = gm
+	var shades := Gradient.new()
+	shades.set_color(0, Color(1.35, 1.3, 1.25))
+	shades.set_color(1, Color(0.62, 0.6, 0.62))
 	for i in 6:
 		var g := CPUParticles3D.new()
 		g.mesh = gore_mesh
-		g.amount = 8
+		g.amount = 8 if Game.quality == 0 else 14
+		# Chips of every size and shade, tumbling as they fly and gone before they land.
+		g.scale_amount_min = 0.45
+		g.scale_amount_max = 1.25
+		g.scale_amount_curve = _shrinking()
+		g.color_initial_ramp = shades
+		g.particle_flag_rotate_y = true
+		g.angle_max = 180.0
 		g.one_shot = true
 		g.emitting = false
 		g.explosiveness = 1.0
@@ -5186,24 +5139,71 @@ func fx_rise(at: Vector3, col: Color) -> void:
 		fade.set_color(0, Color(1, 1, 1, 1))
 		fade.set_color(1, Color(1, 1, 1, 0))
 		_rise.color_ramp = fade
-		# Small round motes: a low sphere looks round from every side, with no billboard to set up.
-		var mote := SphereMesh.new()
-		mote.radius = 0.5
-		mote.height = 1.0
-		mote.radial_segments = 6
-		mote.rings = 3
-		var look := StandardMaterial3D.new()
-		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		look.vertex_color_use_as_albedo = true
-		mote.material = look
-		_rise.mesh = mote
+		_rise.mesh = _mote()
 		_rise.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_rise)
 	_rise.global_position = at + Vector3.UP * 0.15
 	_rise.color = col
 	_rise.restart()
+
+
+## A fallen body going: a few motes in its own colour, drifting up from where it lies.
+func fx_rest(at: Vector3, col: Color) -> void:
+	if Game.quality == 0 and _rests.size() > 0 and _rests[_next_rest].emitting:
+		return
+	if _rests.size() < 4:
+		var made := CPUParticles3D.new()
+		made.one_shot = true
+		made.emitting = false
+		made.amount = 7 if Game.quality == 0 else 12
+		made.lifetime = 1.3
+		made.explosiveness = 0.55
+		made.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		made.emission_box_extents = Vector3(0.55, 0.1, 0.55)
+		made.direction = Vector3.UP
+		made.spread = 24.0
+		made.initial_velocity_min = 0.5
+		made.initial_velocity_max = 1.5
+		made.gravity = Vector3(0, 0.6, 0)
+		made.scale_amount_min = 0.05
+		made.scale_amount_max = 0.11
+		made.scale_amount_curve = _shrinking()
+		made.mesh = _mote()
+		made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(made)
+		_rests.append(made)
+		_next_rest = _rests.size() - 1
+	var p := _rests[_next_rest]
+	_next_rest = (_next_rest + 1) % _rests.size()
+	p.global_position = at + Vector3.UP * 0.25
+	p.color = Color(col.r, col.g, col.b, 0.8)
+	p.restart()
+
+
+## From full size to nothing, slowly and then quickly.
+func _shrinking() -> Curve:
+	var c := Curve.new()
+	c.add_point(Vector2(0.0, 1.0), 0.0, 0.0)
+	c.add_point(Vector2(0.45, 0.85))
+	c.add_point(Vector2(1.0, 0.0), -2.4, 0.0)
+	return c
+
+
+## A small round mote of light: a low sphere looks round from every side, with no billboard to set up.
+func _mote() -> SphereMesh:
+	if _mote_mesh == null:
+		_mote_mesh = SphereMesh.new()
+		_mote_mesh.radius = 0.5
+		_mote_mesh.height = 1.0
+		_mote_mesh.radial_segments = 6
+		_mote_mesh.rings = 3
+		var look := StandardMaterial3D.new()
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		look.vertex_color_use_as_albedo = true
+		_mote_mesh.material = look
+	return _mote_mesh
 
 
 func fx_blast(at: Vector3, radius: float, col: Color) -> void:
@@ -5216,9 +5216,14 @@ func fx_blast(at: Vector3, radius: float, col: Color) -> void:
 
 func fx_impact(at: Vector3) -> void:
 	var s := _impacts[_next_impact]
-	_impact_life[_next_impact] = 0.09
+	_impact_life[_next_impact] = IMPACT_TIME
 	_next_impact = (_next_impact + 1) % _impacts.size()
 	s.global_position = at
+	s.pixel_size = 0.0036
+	s.modulate = Color.WHITE
+	s.offset = Vector2.ZERO
+	s.flip_h = randf() < 0.5
+	s.flip_v = randf() < 0.5
 	s.visible = true
 
 
