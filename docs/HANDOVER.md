@@ -7,7 +7,7 @@
 - **Mario's benchmark** (Pixel 9, `e7b7877`, before DEC-035): 60 fps on all ten maps at Low, Medium and High. Slowest 1% mostly 30 to 42 fps; low ones the Fort (12 to 15 at every level, LL-083), Campanara High 15 (LL-086), Village High 19 and Bastion Low 8 (once each: the first time each was drawn, not explained further).
 - **The Magitechian**: `docs/ARCHITECTURE.md` "The Magitechian", DEC-036. Checks `tests/magitech_checks.gd` (run by `rework`), network mode `magitechian`. Sounds `tools/make_magitech_audio.py`. Its icons are SVG, drawn by hand.
 - Its redeem code is Mario's, given in chat on 22 Dec; only the hash is in `Game.CODES`.
-- Latest decision DEC-038. Latest lessons LL-083 to LL-088.
+- Latest decision DEC-038. Latest lessons LL-083 to LL-090.
 
 ## Immediate next task
 0. **Astravale** (`docs/ASTRAVALE.md`, DEC-038): Mario reads the brief and says go; then its build order from step 1. Nothing of it is built. Map id `astravale` (`Game.note_game_finished` and `earn_text` already use it).

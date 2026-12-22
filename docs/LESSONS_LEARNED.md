@@ -179,3 +179,7 @@ Each entry: system · problem · root cause · failed approach · solution · **
 **LL-087 · Models · `LowPoly` drops faces under about a tenth of a millimetre squared.** Parts of a few millimetres on a held weapon vanished whole. **Rule:** set `fine` on the builder for anything seen close to the eye (`MagitechLook._fine`).
 
 **LL-088 · Rendering · light drawn additively beside the eye blinds.** Sparks leaving the weapon filled half the view and stacked to white. **Rule:** cap a glow's width by its distance and draw it with a little cover (premultiplied alpha), and look at the frame just after an attack, not only at sparks in flight.
+
+**LL-089 · CI · the render job's limit is for hangs, not for speed.** `ui_shots` took 114 s, then 159 to 174 s, and one slow runner passed the 180 s limit: exit code 124 with no error line. **Rule:** exit 124 is a timeout; compare each scene's start times between runs before looking for a bug (now 420 s). Measured the same day, one frame of DEC-035 against the build before it: Low up to 16% dearer, Medium and High 2 to 7%.
+
+**LL-090 · Tests · a check that shares a world starts by clearing it.** The Magitechian's checks ran after the Ascendant's in the same World, and one run in several measured a blow 15% too strong. **Rule:** empty loot, puddles and marks first, and print the state in the message of any check on an exact number.
