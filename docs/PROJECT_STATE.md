@@ -1,6 +1,6 @@
 # Project state
 
-**Verified on:** 22 Dec 2026, Godot 4.7.2, on `dev`, the Magitechian (DEC-036) over DEC-034 and DEC-035: features 2,603, creatures 492, regressions 83, rework 1,342, board 69, gameplay core 235, world 425, recent 655, classes 717, legacy 863; LAN co-op, fort, mists, campanara, bots, ffa and magitechian; pytest 15; production check. The other LAN modes run in CI.
+**Verified on:** 22 Dec 2026, Godot 4.7.2, on `dev` `caa3373` (CI green), the Magitechian (DEC-036) over DEC-034 and DEC-035: features 2,603, creatures 492, regressions 83, rework 1,342, board 69, gameplay core 235, world 425, recent 655, classes 717, legacy 863; LAN co-op, fort, mists, campanara, bots, ffa and magitechian; pytest 15; production check. The other LAN modes run in CI.
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
 **Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086) and the Magitechian (DEC-036), not released. `Net.PROTOCOL` 96.
 
