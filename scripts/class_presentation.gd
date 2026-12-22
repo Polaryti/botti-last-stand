@@ -63,7 +63,7 @@ const COPY := {
 		"Cross the dark in a ghostly skiff, through them, and specialize in tolls, the ferry itself, or the souls of the dead."
 	],
 	"magitechian": [
-		"Build it yourself: weapon, ability, playstyle and a deck of upgrades, chosen in the Workshop.",
+		"Crystal, gold and drawn light: choose your weapon, ability, playstyle and deck of upgrades in the Workshop.",
 		"Every level fits one of three upgrades drawn from your deck. Some change each other."
 	],
 	"ascendant": [

@@ -6,7 +6,7 @@ extends Control
 
 signal closed
 
-const PAGES := ["Machine", "Deck", "Synergies", "Feats"]
+const PAGES := ["Build", "Deck", "Synergies", "Feats"]
 const TILE := Vector2(104, 114)
 
 static var page := 0

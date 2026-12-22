@@ -20,7 +20,7 @@ const RED := Color(0.75, 0.13, 0.12)
 
 ## Robe colours for the bodies that can be recoloured: how green cloth turns to theirs.
 const ROBES := {"commander": Vector3(0.52, 0.22, 0.72), "infantry": Vector3(1.05, 0.2, 0.16), "monk": Vector3(1.2, 0.62, 0.2), "adept": Vector3(0.3, 0.38, 0.95), "artificer": Vector3(0.68, 0.42, 0.22),
-	"bandit": Vector3(0.36, 0.16, 0.28), "cartographer": Vector3(0.26, 0.56, 1.0), "harpooner": Vector3(0.2, 0.36, 0.64), "tidecaller": Vector3(0.24, 0.8, 0.74), "ferryman": Vector3(0.86, 0.84, 0.76), "ascendant": Vector3(0.7, 0.72, 0.3), "magitechian": Vector3(0.5, 0.34, 0.24),
+	"bandit": Vector3(0.36, 0.16, 0.28), "cartographer": Vector3(0.26, 0.56, 1.0), "harpooner": Vector3(0.2, 0.36, 0.64), "tidecaller": Vector3(0.24, 0.8, 0.74), "ferryman": Vector3(0.86, 0.84, 0.76), "ascendant": Vector3(0.7, 0.72, 0.3),
 	"mist_infantry": Vector3(0.2, 0.74, 0.78), "mist_ranger": Vector3(0.16, 0.42, 0.6), "lodge_hunter": Vector3(0.36, 0.48, 0.22),
 	"armada_musketeer": Vector3(0.24, 0.32, 0.74), "armada_halberdier": Vector3(0.26, 0.34, 0.7), "armada_bellringer": Vector3(0.58, 0.4, 0.24)}
 ## How the bare steel of an armoured body is tinted.
@@ -56,15 +56,24 @@ static func wear(body: Node3D, id: String) -> void:
 		part.extra_cull_margin = 1.0
 		if key.ends_with(":glow"):
 			part.material_override = MesenllaBuilder.glow_material()
+		elif key.ends_with(":crystal"):
+			part.material_override = MagitechLook.crystal_material()
 		at.add_child(part)
 		worn.append(part)
 	if id == "revenant":
 		for mi in body.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = Ally._ghost()
 	RigFuse.wear(skeleton, worn, "class_" + id)
+	if id == Magitech.ID:
+		MagitechLook.wear(skeleton, [])
 
 
 static func _tint(body: Node3D, id: String) -> void:
+	if id == Magitech.ID:
+		for mi in body.find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).mesh and (mi as MeshInstance3D).mesh.get_surface_count() > 0:
+				MagitechLook.colour_body(mi)
+		return
 	var robe: Variant = ROBES.get(id)
 	var plate: Variant = PLATES.get(id)
 	if robe == null and plate == null and id != "plague_doctor":

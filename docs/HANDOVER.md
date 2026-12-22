@@ -1,18 +1,18 @@
 # Handover
 
-**Updated:** 22 Dec 2026: on `dev`, the second graphics round (DEC-035), path-finding fixes and the Magitechian (DEC-036). `main` is 0.23.5.
+**Updated:** 22 Dec 2026: on `dev`, the second graphics round (DEC-035), path-finding fixes, the Magitechian (DEC-036) with its Ringbearer look (DEC-037), and the brief of the next expansion, Astravale (DEC-038). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. `dev` is ahead by both graphics rounds, the path-finding fixes and the Magitechian; nothing is uncommitted and nothing is released.
 - **Mario's benchmark** (Pixel 9, `e7b7877`, before DEC-035): 60 fps on all ten maps at Low, Medium and High. Slowest 1% mostly 30 to 42 fps; low ones the Fort (12 to 15 at every level, LL-083), Campanara High 15 (LL-086), Village High 19 and Bastion Low 8 (once each: the first time each was drawn, not explained further).
 - **The Magitechian**: `docs/ARCHITECTURE.md` "The Magitechian", DEC-036. Checks `tests/magitech_checks.gd` (run by `rework`), network mode `magitechian`. Sounds `tools/make_magitech_audio.py`. Its icons are SVG, drawn by hand.
 - Its redeem code is Mario's, given in chat on 22 Dec; only the hash is in `Game.CODES`.
-- Latest decision DEC-036. Latest lessons LL-083 to LL-088.
+- Latest decision DEC-038. Latest lessons LL-083 to LL-088.
 
 ## Immediate next task
-1. Mario plays the Magitechian on `dev` (finish a match in Campanara, or his code) and says what is too strong, too weak, too dear or unclear. Numbers: `Magitech.CARDS`, `FRAMES`, `COST`, `KIT_COST`, `WIN_POINTS`, `MagitechianKit.RIVAL_MOST`.
+0. **Astravale** (`docs/ASTRAVALE.md`, DEC-038): Mario reads the brief and says go; then its build order from step 1. Nothing of it is built. Map id `astravale` (`Game.note_game_finished` and `earn_text` already use it).
+1. Mario plays the Magitechian on `dev` (only his code opens it until Astravale exists) and says what is too strong, too weak, too dear or unclear. Numbers: `Magitech.CARDS`, `FRAMES`, `COST`, `KIT_COST`, `WIN_POINTS`, `MagitechianKit.RIVAL_MOST`.
 2. He runs the benchmark again and compares with the numbers above: lamplight and wet ground are new costs, path-finding a saving.
-3. The rest of the expansion (name, land, enemies) is his to choose.
 4. Campanara's phone questions still stand, then "Not built yet" in `docs/CAMPANARA.md`.
 
 ## Files to read first for Campanara work

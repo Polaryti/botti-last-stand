@@ -384,7 +384,7 @@ static func tick(p: Player, delta: float) -> void:
 	r.charge += delta
 	r.told -= delta
 	if r.told <= 0.0:
-		if r.drones + r.saws > 0:
+		if r.drones + r.saws > 0 and p.bot_peer == 0:
 			field(p).crew(p, r.drones, r.saws)
 		tell(p)
 	r.overload_left = maxf(0.0, r.overload_left - delta)
@@ -640,11 +640,14 @@ static func tell(p: Player) -> void:
 	p.rig.told = 9.0
 	if Net.active():
 		Net.magi_look(p.net_id(), p.rig.frame, PackedStringArray(p.rig.cards), p.rig.drones, p.rig.saws)
+		if p.bot_peer != 0:
+			Net.show_machine(p.net_id(), p.rig.frame, p.rig.cards, p.rig.drones, p.rig.saws)
 
 
 ## The parts on the weapon and the drones about it.
 static func dress(p: Player) -> void:
-	field(p).crew(p, p.rig.drones, p.rig.saws)
+	if p.bot_peer == 0:
+		field(p).crew(p, p.rig.drones, p.rig.saws) # (a bot's circle the body others see)
 	p.magitech_dress()
 
 

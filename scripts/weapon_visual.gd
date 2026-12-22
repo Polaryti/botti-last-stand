@@ -59,7 +59,7 @@ func arm(id: String, fit: float, owner_body: Node3D) -> void:
 	var d: Dictionary = WeaponDefs.ALL[id]
 	scale = Vector3.ONE * float(d["scale"]) * (0.8 if d["kind"] == WeaponDefs.Kind.RANGED or d.get("swing", "") == "thrust" else 1.6) / fit
 	if d.get("magitech", false):
-		scale *= 1.6 # built to life size, and a body's hands are large
+		scale *= 2.0 # built to life size, and a body's hands are large
 	rotation = WeaponDefs.hand_rotation(id)
 	if id in WeaponDefs.ALIGNED_HELD:
 		hold(owner_body, false, WeaponDefs.held_size(id))

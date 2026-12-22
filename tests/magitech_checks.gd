@@ -87,8 +87,8 @@ func run() -> void:
 
 
 func _data() -> void:
-	t.check(ClassDefs.ALL.has(Magitech.ID) and ClassDefs.ALL[Magitech.ID]["name"] == "Magitechian" and ClassDefs.ALL[Magitech.ID]["earned"] == "campanara" and Game.earn_text(Magitech.ID).contains("Campanara"), "the Magitechian is earned in Campanara")
-	t.check(Avatar.MODELS.has(Magitech.ID) and ClassGear._pieces(Magitech.ID).has("chest:glow") and ClassPresentation.COPY.has(Magitech.ID) and Icons.exists("crest_magitechian"), "dressed, seen by others, and described")
+	t.check(ClassDefs.ALL.has(Magitech.ID) and ClassDefs.ALL[Magitech.ID]["name"] == "Magitechian" and ClassDefs.ALL[Magitech.ID]["earned"] == "astravale" and Game.earn_text(Magitech.ID).contains("Astravale"), "the Magitechian is earned in Astravale")
+	t.check(Avatar.MODELS.has(Magitech.ID) and ClassGear._pieces(Magitech.ID).has("chest:crystal") and ClassPresentation.COPY.has(Magitech.ID) and Icons.exists("crest_magitechian"), "dressed, seen by others, and described")
 	t.check(Magitech.CARDS.size() >= 55 and Magitech.SYNERGIES.size() >= 24, "%d upgrades and %d synergies" % [Magitech.CARDS.size(), Magitech.SYNERGIES.size()])
 	for id: String in Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.CARDS.keys() + Magitech.SYNERGIES.keys() + Magitech.FEATS.keys():
 		var says := Magitech.says(id)
@@ -628,9 +628,11 @@ func _levels() -> void:
 	t.check(r.deck.size() >= 2, "the smallest deck still has something to offer at the end")
 	# The parts it wears grow with it.
 	var parts := MagitechLook.fitted("spark_pistol", r.cards)
-	var pack := MagitechLook.pack(r.cards)
-	print("PARTS ", parts.map(func(m: Mesh) -> int: return m.get_surface_count() if m else -1), pack.map(func(m: Mesh) -> int: return m.get_surface_count() if m else -1))
-	t.check((parts[0] as Mesh).get_surface_count() > 0 and (parts[1] as Mesh).get_surface_count() > 0 and (pack[0] as Mesh).get_surface_count() > 0, "every upgrade is seen on the weapon and the pack")
+	var aura := MagitechAura.new()
+	aura.set_cards(r.cards)
+	var bare := (MagitechAura._hoop(0, [])[0] as Mesh).get_faces().size()
+	t.check((parts[0] as Mesh).get_surface_count() > 0 and (parts[1] as Mesh).get_surface_count() > 0 and (aura._rings[0].get_child(0) as MeshInstance3D).mesh.get_faces().size() > bare and (aura._rings[2].get_child(1) as MeshInstance3D).mesh != null, "every upgrade is seen on the weapon and on the rings")
+	aura.free()
 	t.p.grant_all_points()
 	t.check(t.p.points <= r.deck.size(), "the Sandbox gives what is left")
 
@@ -648,7 +650,7 @@ func _in_a_match() -> void:
 	Game.unlocked.erase(Magitech.ID)
 	Game.night_map = "campanara"
 	Game.note_game_finished()
-	t.check(Game.owns_class(Magitech.ID), "a match in Campanara, played to its end, earns the class")
+	t.check(not Game.owns_class(Magitech.ID), "Campanara no longer earns the class: Astravale will")
 	Game.fresh_unlocks.erase(Magitech.ID)
 	Game.mode = Game.Mode.SANDBOX
 	t.check(not Game.magitech_discover("napalm"), "the Sandbox discovers nothing")
@@ -663,7 +665,7 @@ func _in_a_match() -> void:
 	var a := Avatar.new(t.w, 77, {"name": "Mate", "class": Magitech.ID, "team": 0})
 	t.w.add_child(a)
 	a.set_machine("spark_pistol", ["ember", "rime", "drone"], 1, 2)
-	t.check(a._skeleton.get_node_or_null("MagitechPack") != null and t.w.spark_field().crews.has(a), "a friend's machine is seen: its pack, its drones and its saws")
+	t.check(a._skeleton.get_node_or_null("MagitechAura") != null and (a._skeleton.get_node("MagitechAura") as MagitechAura).cards.size() == 3 and t.w.spark_field().crews.has(a), "a friend's build is seen: on its rings, with its Seekers and its blades")
 	await t.frames(3)
 	t.check(t.w.spark_field()._saw_draw.visible_instance_count >= 2, "drawn")
 	a.queue_free()

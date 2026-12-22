@@ -5,12 +5,12 @@
 A class you build yourself, and a new look for every map by moonlight.
 
 ### New class: the Magitechian
-- No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades. Finish a match in Campanara to unlock it.
+- A bearer of crystal, gold and drawn light. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
 - Six weapons that fire sparks and never run out: Spark Pistol, Thunder Gauntlet, Coil Lance, Scatter Horn, Disc Thrower and Burning Lens.
 - 61 upgrades change how the sparks fly and what they do. Each level offers three from your deck, and there are five more after level 10.
 - 28 synergies to discover between them.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
-- Every upgrade shows on its weapon and on its back.
+- Every upgrade shows on its weapon and on the rings that turn behind its shoulders.
 
 ### Graphics
 - Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from.

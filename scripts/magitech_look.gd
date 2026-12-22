@@ -1,36 +1,109 @@
 class_name MagitechLook
-## What the Magitechian's machines look like: its six weapons, the part every upgrade adds to the one in
-## hand and to the pack on its back, its drones, saws and Sentry Coils. All of it built here from a few
-## shapes, in brass, copper and mist-glass.
+## What the Magitechian looks like (DEC-037): not a tinkerer with tools but a Ringbearer, whose machines are
+## half drawn in light. Ivory, gold and night blue; nothing is bolted, a crystal hangs at the heart of each
+## thing and the gold is only there to hold it. Its six weapons, the setting every upgrade adds to the one
+## in hand and to the rings behind its shoulders (MagitechAura), its Seekers, blades and Sentry Coils.
 
-const BRASS := Color(0.8, 0.58, 0.24)
-const PALE := Color(0.95, 0.78, 0.42)
-const COPPER := Color(0.72, 0.4, 0.22)
-const IRON := Color(0.24, 0.26, 0.31)
-const WALNUT := Color(0.36, 0.2, 0.11)
-const HIDE := Color(0.3, 0.18, 0.11)
-const GLASS := Color(0.45, 0.98, 0.9)
+const GOLD := Color(0.86, 0.66, 0.3)
+const PALE := Color(0.98, 0.86, 0.56)
+const DEEP_GOLD := Color(0.58, 0.4, 0.17)
+const IVORY := Color(0.93, 0.9, 0.84)
+const NIGHT := Color(0.1, 0.16, 0.36)
+const DUSK := Color(0.17, 0.26, 0.54)
+const CRYSTAL := Color(0.32, 0.86, 1.0)
+const VIOLET := Color(0.66, 0.5, 1.0)
 
-## Where a weapon's upgrades sit: along its barrel from `a` to `b` (metres down -Z), this far from its middle.
-const BARRELS := {"spark_pistol": [-0.02, 0.2, 0.04], "thunder_gauntlet": [-0.14, 0.1, 0.085], "coil_lance": [0.0, 0.52, 0.045],
-	"scatter_horn": [-0.02, 0.24, 0.05], "disc_thrower": [-0.06, 0.16, 0.06], "burning_lens": [-0.02, 0.24, 0.05]}
+## The body's colour chart (ringbearer.gdshader): which patch of the model's own is what.
+const CHART := {Vector2i(1, 0): Color(0.86, 0.9, 0.98), Vector2i(1, 1): Color(0.66, 0.73, 0.9), # the hair: silver, blue in its shade
+	Vector2i(0, 2): Color(0.92, 0.89, 0.83), Vector2i(0, 3): Color(0.8, 0.78, 0.76), Vector2i(1, 2): Color(0.17, 0.26, 0.54), Vector2i(1, 3): Color(0.11, 0.17, 0.38), # coat, and its collar and cuffs
+	Vector2i(5, 0): Color(0.17, 0.26, 0.54), Vector2i(5, 1): Color(0.12, 0.19, 0.42), Vector2i(5, 4): Color(0.12, 0.19, 0.42), Vector2i(5, 5): Color(0.1, 0.16, 0.36), # facings and gloves
+	Vector2i(6, 0): Color(0.86, 0.66, 0.3), Vector2i(6, 1): Color(0.62, 0.44, 0.19), Vector2i(3, 0): Color(0.98, 0.86, 0.56), Vector2i(3, 1): Color(0.86, 0.66, 0.3), # the belt
+	Vector2i(7, 3): Color(0.1, 0.13, 0.27), Vector2i(3, 4): Color(0.9, 0.87, 0.8), Vector2i(3, 5): Color(0.86, 0.66, 0.3), # legs and boots
+	Vector2i(2, 0): Color(0.13, 0.36, 0.62)} # its eyes
+
+## Where a weapon's upgrades sit: along it from `a` to `b` (metres down -Z), this far from its middle.
+const BARRELS := {"spark_pistol": [0.0, 0.2, 0.05], "thunder_gauntlet": [-0.16, 0.06, 0.09], "coil_lance": [0.02, 0.5, 0.055],
+	"scatter_horn": [-0.02, 0.2, 0.06], "disc_thrower": [-0.06, 0.14, 0.06], "burning_lens": [-0.04, 0.2, 0.05]}
 
 static var _weapons := {}
 static var _glows := {}
 static var _drone: Mesh
 static var _saw: Mesh
 static var _coil: Mesh
+static var _crystal: ShaderMaterial
+static var _bodies := {}
 
 
-static func _fine() -> LowPoly:
+static func fine() -> LowPoly:
 	var l := LowPoly.new()
 	l.fine = true
 	return l
 
 
+static func crystal_material() -> ShaderMaterial:
+	if _crystal == null:
+		_crystal = ShaderMaterial.new()
+		_crystal.shader = load("res://assets/shaders/crystal.gdshader")
+	return _crystal
+
+
+## The clothes on the model itself.
+static func colour_body(part: MeshInstance3D) -> void:
+	var look := part.mesh.surface_get_material(0) as BaseMaterial3D
+	if look == null:
+		return
+	if not _bodies.has(look):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/ringbearer.gdshader")
+		m.set_shader_parameter("tex", look.albedo_texture)
+		var chart := PackedVector3Array()
+		chart.resize(64)
+		for cell: Vector2i in CHART:
+			var c: Color = CHART[cell]
+			chart[cell.y * 8 + cell.x] = Vector3(c.r, c.g, c.b)
+		m.set_shader_parameter("chart", chart)
+		_bodies[look] = m
+	part.material_override = _bodies[look]
+
+
+# --- Shapes
+
+## A cut crystal along a line: a long point one way, a short one the other.
+static func gem(l: LowPoly, at: Vector3, axis: Vector3, length: float, r: float, col: Color, sides := 6) -> void:
+	var a := axis.normalized()
+	var waist := at - a * length * 0.12
+	l.prism(waist, at + a * length * 0.62, r, 0.0, sides, col)
+	l.prism(at - a * length * 0.38, waist, 0.0, r, sides, col.darkened(0.12))
+
+
+## A ring round an axis, thin and flat-sided. `from` and `to`: only part of the way round, in turns.
+static func ring(l: LowPoly, centre: Vector3, normal: Vector3, r: float, thick: float, col: Color, sides := 18, from := 0.0, to := 1.0) -> void:
+	var n := normal.normalized()
+	var x := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+	var y := n.cross(x)
+	var last := Vector3.INF
+	var steps := maxi(2, roundi(sides * (to - from)))
+	for i in steps + 1:
+		var a := TAU * lerpf(from, to, float(i) / steps)
+		var at := centre + (x * cos(a) + y * sin(a)) * r
+		if last != Vector3.INF:
+			l.prism(last, at, thick, thick, 4, col.lightened(0.06 * (i % 2)))
+		last = at
+
+
+## A swept blade of gold: from a root, along a curve, to a point.
+static func vane(l: LowPoly, points: Array, r: float, col: Color) -> void:
+	for i in points.size() - 1:
+		var a := r * (1.0 - float(i) / (points.size() - 1))
+		var b := r * (1.0 - float(i + 1) / (points.size() - 1))
+		l.prism(points[i], points[i + 1], a, b, 4, col)
+
+
+# --- The weapons: gold and enamel, and a gap in the middle of each where the crystal hangs
+
 static func weapon(id: String) -> Mesh:
 	if not _weapons.has(id):
-		var l := _fine()
+		var l := fine()
 		match id:
 			"spark_pistol": _pistol(l)
 			"thunder_gauntlet": _gauntlet(l)
@@ -42,144 +115,125 @@ static func weapon(id: String) -> Mesh:
 	return _weapons[id]
 
 
-static func _grip(l: LowPoly, lean := 0.0) -> void:
-	l.box(Vector3(0, -0.035, 0.03), Vector3(0.05, 0.055, 0.1), BRASS.darkened(0.15))
-	l.prism(Vector3(0, -0.04, 0.055), Vector3(0, -0.15, 0.115 + lean), 0.031, 0.035, 6, WALNUT)
-	l.prism(Vector3(0, -0.15, 0.115 + lean), Vector3(0, -0.195, 0.14 + lean), 0.035, 0.039, 6, WALNUT.lightened(0.07))
-	l.box(Vector3(0, -0.205, 0.145 + lean), Vector3(0.05, 0.018, 0.06), BRASS)
-	l.prism(Vector3(0, -0.045, -0.02), Vector3(0, -0.095, 0.01), 0.007, 0.007, 4, BRASS)
-	l.prism(Vector3(0, -0.095, 0.01), Vector3(0, -0.075, 0.06), 0.007, 0.007, 4, BRASS)
-
-
-## Copper wound round a line, in `turns` rings.
-static func _winding(l: LowPoly, a: float, b: float, r: float, turns: int, col := COPPER, thick := 0.011) -> void:
-	for i in turns:
-		var z := lerpf(a, b, (i + 0.5) / turns)
-		l.prism(Vector3(0, 0, -z + thick * 0.5), Vector3(0, 0, -z - thick * 0.5), r, r, 10, col.lightened(0.1 * (i % 2)))
+## An ivory grip with a gold spine, curving down and back into a swallow's tail.
+static func _grip(l: LowPoly) -> void:
+	vane(l, [Vector3(0, 0.0, 0.07), Vector3(0, -0.02, 0.12), Vector3(0, 0.02, 0.19), Vector3(0, 0.05, 0.24)], 0.022, GOLD)
+	l.prism(Vector3(0, -0.02, 0.05), Vector3(0, -0.12, 0.085), 0.027, 0.031, 6, IVORY)
+	l.prism(Vector3(0, -0.12, 0.085), Vector3(0, -0.18, 0.125), 0.031, 0.022, 6, IVORY.darkened(0.06))
+	l.prism(Vector3(0, -0.18, 0.125), Vector3(0, -0.205, 0.155), 0.026, 0.004, 5, GOLD)
+	vane(l, [Vector3(0, -0.01, -0.01), Vector3(0, -0.07, -0.02), Vector3(0, -0.09, 0.03), Vector3(0, -0.07, 0.07)], 0.009, PALE)
+	l.box(Vector3(0, -0.012, 0.035), Vector3(0.042, 0.04, 0.08), NIGHT)
+	l.box(Vector3(0, 0.012, 0.035), Vector3(0.046, 0.012, 0.086), GOLD)
 
 
 static func _pistol(l: LowPoly) -> void:
 	_grip(l)
-	l.prism(Vector3(0, 0, 0.03), Vector3(0, 0, -0.05), 0.036, 0.038, 8, BRASS)
-	l.prism(Vector3(0, 0, -0.05), Vector3(0, 0, -0.2), 0.02, 0.018, 8, IRON)
-	_winding(l, 0.065, 0.16, 0.031, 5)
-	l.prism(Vector3(0, 0, -0.2), Vector3(0, 0, -0.225), 0.026, 0.034, 8, PALE)
-	for k in 3: # the prongs the spark jumps from
-		var a := TAU * k / 3.0 + PI * 0.5
-		l.prism(Vector3(cos(a) * 0.028, sin(a) * 0.028, -0.222), Vector3(cos(a) * 0.012, sin(a) * 0.012, -0.262), 0.007, 0.002, 4, PALE)
-	l.prism(Vector3(0, 0.028, 0.0), Vector3(0, 0.064, 0.0), 0.017, 0.017, 8, BRASS.darkened(0.2)) # the cell's cup
-	l.prism(Vector3(0, 0.112, 0.0), Vector3(0, 0.122, 0.0), 0.017, 0.01, 8, BRASS)
+	# Two gold arms, one each side, with nothing between them but the crystal.
+	for s: float in [1.0, -1.0]:
+		vane(l, [Vector3(0.01 * s, 0.006, 0.0), Vector3(0.052 * s, 0.01, -0.05), Vector3(0.056 * s, 0.008, -0.13), Vector3(0.03 * s, 0.004, -0.21), Vector3(0.012 * s, 0, -0.27)], 0.017, GOLD)
+		l.box(Vector3(0.056 * s, 0.01, -0.09), Vector3(0.012, 0.028, 0.07), IVORY)
+	ring(l, Vector3(0, 0, -0.205), Vector3.BACK, 0.036, 0.005, PALE, 12)
 
 
 static func _gauntlet(l: LowPoly) -> void:
-	# A fist in plates, seen from behind: cuff, back of the hand, four knuckles, and the coil under them.
-	l.prism(Vector3(0, -0.02, 0.24), Vector3(0, -0.005, 0.1), 0.078, 0.066, 8, HIDE)
-	l.prism(Vector3(0, -0.012, 0.17), Vector3(0, -0.008, 0.13), 0.083, 0.079, 8, BRASS.darkened(0.1))
-	l.prism(Vector3(0, -0.005, 0.11), Vector3(0, 0.0, 0.085), 0.075, 0.075, 8, PALE)
-	l.box(Vector3(0, 0.0, 0.03), Vector3(0.115, 0.085, 0.12), BRASS.darkened(0.05))
-	l.box(Vector3(0, 0.046, 0.025), Vector3(0.095, 0.014, 0.1), PALE.darkened(0.08))
+	# A hand of gold plates that do not touch, seen from behind.
+	l.prism(Vector3(0, -0.012, 0.27), Vector3(0, -0.006, 0.12), 0.082, 0.062, 8, NIGHT)
+	for i in 3:
+		var z := 0.22 - i * 0.05
+		ring(l, Vector3(0, -0.01, z), Vector3.BACK, 0.086 - i * 0.006, 0.008, GOLD if i != 1 else IVORY, 12)
+	l.box(Vector3(0, 0.04, 0.03), Vector3(0.1, 0.014, 0.1), IVORY)
+	l.box(Vector3(0, 0.05, 0.03), Vector3(0.05, 0.012, 0.11), GOLD)
+	l.box(Vector3(0, -0.012, 0.03), Vector3(0.088, 0.06, 0.085), NIGHT)
 	for i in 4:
 		var x := -0.042 + i * 0.028
-		l.box(Vector3(x, 0.022, -0.05), Vector3(0.025, 0.045, 0.05), BRASS.lightened(0.05 * (i % 2)))
-		l.box(Vector3(x, -0.025, -0.035), Vector3(0.024, 0.042, 0.05), COPPER)
-		l.prism(Vector3(x, 0.024, -0.074), Vector3(x, 0.024, -0.092), 0.011, 0.004, 5, PALE)
-	l.box(Vector3(-0.066, -0.015, 0.0), Vector3(0.026, 0.04, 0.085), COPPER, Vector3(0, 18, 0)) # the thumb
-	for side: float in [-1.0, 1.0]:
-		l.prism(Vector3(side * 0.05, 0.05, 0.075), Vector3(side * 0.05, 0.085, 0.09), 0.012, 0.012, 6, IRON)
+		l.box(Vector3(x, 0.022, -0.048), Vector3(0.022, 0.04, 0.04), GOLD.lightened(0.05 * (i % 2)))
+		l.box(Vector3(x, -0.022, -0.04), Vector3(0.021, 0.034, 0.045), IVORY)
+		l.prism(Vector3(x, 0.03, -0.068), Vector3(x, 0.022, -0.1), 0.009, 0.0, 4, PALE)
+	l.box(Vector3(-0.064, -0.012, 0.0), Vector3(0.022, 0.034, 0.08), GOLD, Vector3(0, 18, 0))
+	for s: float in [-1.0, 1.0]: # wings from the wrist
+		vane(l, [Vector3(s * 0.066, 0.02, 0.1), Vector3(s * 0.1, 0.05, 0.14), Vector3(s * 0.112, 0.09, 0.21)], 0.014, GOLD)
 
 
 static func _lance(l: LowPoly) -> void:
-	_grip(l, 0.01)
-	l.box(Vector3(0, -0.01, 0.16), Vector3(0.042, 0.06, 0.2), WALNUT)
-	l.box(Vector3(0, -0.025, 0.27), Vector3(0.046, 0.1, 0.035), BRASS)
-	l.prism(Vector3(0, 0, 0.05), Vector3(0, 0, -0.08), 0.042, 0.042, 8, BRASS)
-	for side: float in [-1.0, 1.0]: # two rails, the bolt runs between them
-		l.box(Vector3(side * 0.021, 0, -0.33), Vector3(0.012, 0.03, 0.5), IRON)
-		l.box(Vector3(side * 0.021, 0, -0.59), Vector3(0.01, 0.022, 0.03), PALE)
-	for i in 4:
-		var z := -0.13 - i * 0.115
-		l.box(Vector3(0, 0.026, z), Vector3(0.062, 0.012, 0.03), COPPER)
-		l.box(Vector3(0, -0.026, z), Vector3(0.062, 0.012, 0.03), COPPER)
-		for side: float in [-1.0, 1.0]:
-			l.box(Vector3(side * 0.034, 0, z), Vector3(0.012, 0.058, 0.03), COPPER.lightened(0.08))
-	l.prism(Vector3(0, 0.042, 0.02), Vector3(0, 0.042, -0.07), 0.013, 0.013, 6, IRON) # a sight
+	_grip(l)
+	vane(l, [Vector3(0, 0.0, 0.08), Vector3(0, 0.0, 0.2), Vector3(0, -0.04, 0.3)], 0.026, IVORY)
+	for k in 3: # three long blades about the line of the bolt, drawing in to a point
+		var a := TAU * k / 3.0 + PI * 0.5
+		var out := Vector3(cos(a), sin(a), 0)
+		vane(l, [out * 0.02, out * 0.052 + Vector3(0, 0, -0.1), out * 0.042 + Vector3(0, 0, -0.3), out * 0.026 + Vector3(0, 0, -0.5), out * 0.01 + Vector3(0, 0, -0.66)], 0.016, GOLD if k != 0 else IVORY)
+	for z: float in [-0.12, -0.28, -0.42]:
+		ring(l, Vector3(0, 0, z), Vector3.BACK, 0.05 + z * 0.04, 0.006, PALE, 12)
 
 
 static func _horn(l: LowPoly) -> void:
 	_grip(l)
-	l.box(Vector3(0, -0.012, 0.13), Vector3(0.05, 0.06, 0.14), WALNUT)
-	l.box(Vector3(0, -0.02, 0.21), Vector3(0.054, 0.09, 0.03), BRASS)
-	l.prism(Vector3(0, 0, 0.05), Vector3(0, 0, -0.06), 0.042, 0.04, 8, BRASS)
-	l.prism(Vector3(0, 0, -0.06), Vector3(0, 0, -0.17), 0.034, 0.04, 10, COPPER)
-	l.prism(Vector3(0, 0, -0.17), Vector3(0, 0, -0.27), 0.04, 0.088, 10, BRASS.lightened(0.06)) # the bell of the horn
-	l.prism(Vector3(0, 0, -0.27), Vector3(0, 0, -0.282), 0.094, 0.094, 10, PALE)
-	l.prism(Vector3(0, 0, -0.281), Vector3(0, 0, -0.286), 0.076, 0.076, 10, Color(0.05, 0.05, 0.07))
-	_winding(l, 0.075, 0.16, 0.046, 4, COPPER.darkened(0.15), 0.012)
+	vane(l, [Vector3(0, 0.0, 0.08), Vector3(0, 0.0, 0.17), Vector3(0, -0.03, 0.24)], 0.026, IVORY)
+	for k in 6: # a flower of six petals, open
+		var a := TAU * k / 6.0
+		var out := Vector3(cos(a), sin(a), 0)
+		vane(l, [out * 0.02 + Vector3(0, 0, -0.02), out * 0.042 + Vector3(0, 0, -0.1), out * 0.066 + Vector3(0, 0, -0.18), out * 0.115 + Vector3(0, 0, -0.245)], 0.02, GOLD if k % 2 == 0 else IVORY)
+	ring(l, Vector3(0, 0, -0.1), Vector3.BACK, 0.046, 0.007, PALE, 12)
+	ring(l, Vector3(0, 0, -0.17), Vector3.BACK, 0.066, 0.006, GOLD, 12)
 
 
 static func _discs(l: LowPoly) -> void:
 	_grip(l)
-	l.prism(Vector3(0, 0, 0.05), Vector3(0, 0, -0.04), 0.036, 0.036, 8, BRASS)
-	l.box(Vector3(0, 0.0, -0.12), Vector3(0.05, 0.022, 0.2), IRON)
-	for side: float in [-1.0, 1.0]: # the arms that hold the disc by its edge
-		l.box(Vector3(side * 0.075, 0.012, -0.13), Vector3(0.016, 0.028, 0.17), BRASS)
-		l.box(Vector3(side * 0.05, 0.012, -0.05), Vector3(0.06, 0.02, 0.018), BRASS.darkened(0.15))
-		l.prism(Vector3(side * 0.075, 0.0, -0.21), Vector3(side * 0.075, 0.034, -0.21), 0.013, 0.013, 6, PALE)
-	var disc := Vector3(0, 0.03, -0.14)
-	l.prism(disc - Vector3.UP * 0.005, disc + Vector3.UP * 0.005, 0.062, 0.062, 12, IRON.lightened(0.35))
-	l.prism(disc - Vector3.UP * 0.008, disc + Vector3.UP * 0.01, 0.024, 0.02, 8, PALE)
-	for i in 8:
-		var a := TAU * i / 8.0
-		l.box(disc + Vector3(cos(a) * 0.064, 0, sin(a) * 0.064), Vector3(0.016, 0.007, 0.012), IRON.lightened(0.5), Vector3(0, -rad_to_deg(a) + 28.0, 0))
+	for s: float in [-1.0, 1.0]: # a gold crescent, open to the front
+		vane(l, [Vector3(s * 0.014, 0.012, 0.0), Vector3(s * 0.075, 0.018, -0.04), Vector3(s * 0.108, 0.022, -0.12), Vector3(s * 0.088, 0.024, -0.215)], 0.017, GOLD)
+		l.prism(Vector3(s * 0.1, 0.02, -0.09), Vector3(s * 0.108, 0.02, -0.15), 0.019, 0.017, 5, IVORY)
+	ring(l, Vector3(0, 0.024, -0.13), Vector3.UP, 0.024, 0.006, PALE, 10)
 
 
 static func _lens(l: LowPoly) -> void:
 	_grip(l)
-	l.prism(Vector3(0, 0, 0.05), Vector3(0, 0, -0.05), 0.04, 0.034, 8, BRASS)
-	l.prism(Vector3(0, 0, -0.05), Vector3(0, 0, -0.2), 0.024, 0.024, 8, IRON)
-	for i in 3: # three lenses in brass hoops, each larger than the last
-		var z := -0.1 - i * 0.07
-		var r := 0.036 + i * 0.013
-		l.prism(Vector3(0, 0, z), Vector3(0, 0, z - 0.014), r, r, 12, PALE if i == 2 else BRASS)
-		l.prism(Vector3(0, -r, z - 0.007), Vector3(0, -r - 0.018, z - 0.007), 0.008, 0.005, 5, IRON)
-	l.box(Vector3(0, -0.06, -0.15), Vector3(0.014, 0.012, 0.2), BRASS.darkened(0.2)) # the rail they slide on
+	vane(l, [Vector3(0, -0.012, 0.0), Vector3(0, -0.058, -0.08), Vector3(0, -0.07, -0.2)], 0.015, GOLD)
+	for i in 3: # three hoops, each wider, each tilted a little more
+		var r := 0.03 + i * 0.016
+		ring(l, Vector3(0, 0.0, -0.07 - i * 0.075), Vector3(0, 0.18 * (i - 1), 1), r, 0.006, [PALE, IVORY, GOLD][i], 14)
+		l.prism(Vector3(0, -r, -0.07 - i * 0.075), Vector3(0, -0.056 - i * 0.006, -0.08 - i * 0.055), 0.006, 0.006, 4, DEEP_GOLD)
 
 
-## What shines on a weapon, drawn apart so that it glows in the dark.
+## What is crystal or light on a weapon.
 static func weapon_glow(id: String) -> Mesh:
 	if not _glows.has(id):
-		var l := _fine()
+		var l := fine()
 		match id:
 			"spark_pistol":
-				l.prism(Vector3(0, 0.062, 0.0), Vector3(0, 0.113, 0.0), 0.0135, 0.0135, 6, GLASS)
-				l.prism(Vector3(0, 0, -0.226), Vector3(0, 0, -0.236), 0.011, 0.004, 6, Color.WHITE)
+				gem(l, Vector3(0, 0.004, -0.105), Vector3.FORWARD, 0.15, 0.031, CRYSTAL)
+				gem(l, Vector3(0, 0, -0.262), Vector3.FORWARD, 0.03, 0.007, Color.WHITE, 4)
 			"thunder_gauntlet":
-				l.box(Vector3(0, 0.055, 0.025), Vector3(0.05, 0.008, 0.055), GLASS)
+				gem(l, Vector3(0, 0.082, 0.03), Vector3(0, 0.5, -1), 0.09, 0.022, CRYSTAL)
 				for i in 4:
-					l.prism(Vector3(-0.042 + i * 0.028, 0.024, -0.09), Vector3(-0.042 + i * 0.028, 0.024, -0.1), 0.0065, 0.002, 5, Color(0.85, 1.0, 1.0))
+					gem(l, Vector3(-0.042 + i * 0.028, 0.0, -0.066), Vector3.FORWARD, 0.026, 0.006, VIOLET, 4)
+				ring(l, Vector3(0, -0.01, 0.195), Vector3.BACK, 0.09, 0.004, CRYSTAL, 12)
 			"coil_lance":
-				l.box(Vector3(0, 0, -0.33), Vector3(0.008, 0.01, 0.48), GLASS)
-				l.prism(Vector3(0, 0.0, 0.052), Vector3(0, 0, 0.06), 0.026, 0.026, 8, GLASS)
+				gem(l, Vector3(0, 0, -0.2), Vector3.FORWARD, 0.34, 0.024, CRYSTAL)
+				gem(l, Vector3(0, 0, -0.5), Vector3.FORWARD, 0.16, 0.011, VIOLET)
 			"scatter_horn":
-				l.prism(Vector3(0, 0, -0.284), Vector3(0, 0, -0.289), 0.03, 0.03, 8, GLASS)
-				for side: float in [-1.0, 1.0]:
-					l.prism(Vector3(side * 0.04, 0.012, 0.03), Vector3(side * 0.04, 0.012, -0.03), 0.009, 0.009, 6, GLASS)
+				gem(l, Vector3(0, 0, -0.13), Vector3.FORWARD, 0.13, 0.032, VIOLET)
+				for k in 6:
+					var a := TAU * k / 6.0 + PI / 6.0
+					gem(l, Vector3(cos(a) * 0.07, sin(a) * 0.07, -0.225), Vector3(cos(a) * 0.4, sin(a) * 0.4, -1), 0.04, 0.009, CRYSTAL, 4)
 			"disc_thrower":
-				l.prism(Vector3(0, 0.038, -0.14), Vector3(0, 0.044, -0.14), 0.012, 0.008, 6, GLASS)
-				l.box(Vector3(0, 0.013, -0.19), Vector3(0.012, 0.006, 0.05), GLASS)
+				var hub := Vector3(0, 0.024, -0.13)
+				ring(l, hub, Vector3.UP, 0.062, 0.007, CRYSTAL, 16)
+				for k in 6:
+					var a := TAU * k / 6.0
+					gem(l, hub + Vector3(cos(a), 0, sin(a)) * 0.07, Vector3(cos(a + 0.7), 0, sin(a + 0.7)), 0.05, 0.009, VIOLET, 4)
 			"burning_lens":
 				for i in 3:
-					var r := 0.028 + i * 0.013
-					l.prism(Vector3(0, 0, -0.106 - i * 0.07), Vector3(0, 0, -0.109 - i * 0.07), r, r, 10, Color(1.0, 0.78, 0.4).lerp(GLASS, 0.35))
+					var r := 0.024 + i * 0.015
+					l.prism(Vector3(0, 0, -0.068 - i * 0.075), Vector3(0, 0, -0.072 - i * 0.075), r * 0.9, r * 0.9, 10, [Color(1.0, 0.9, 0.62), CRYSTAL, VIOLET][i])
+				gem(l, Vector3(0, 0, -0.02), Vector3.FORWARD, 0.06, 0.016, Color(1.0, 0.86, 0.5))
 		_glows[id] = l.commit()
 	return _glows[id]
 
 
-## The upgrades fitted, as parts: [the solid ones, the ones that shine]. `place` gives where each sits and
-## which way is out.
-static func _parts(cards: Array, place: Callable, big: float) -> Array:
-	var solid := _fine()
-	var bright := _fine()
+## The upgrades fitted, each a crystal cut its family's way in a gold setting: [the gold, the crystal].
+## `place` gives where each sits, which way is out and which way is along.
+static func settings(cards: Array, place: Callable, big: float) -> Array:
+	var gold := fine()
+	var light := fine()
 	for i in cards.size():
 		if not Magitech.CARDS.has(cards[i]):
 			continue
@@ -187,131 +241,147 @@ static func _parts(cards: Array, place: Callable, big: float) -> Array:
 		var spot: Array = place.call(i)
 		var at: Vector3 = spot[0]
 		var out: Vector3 = (spot[1] as Vector3).normalized()
-		var along: Vector3 = spot[2]
+		var along: Vector3 = (spot[2] as Vector3).normalized()
 		var side := out.cross(along).normalized()
 		var s := big * (0.85 + 0.15 * int(c["tier"]))
-		var glow: Color = Magitech.TAG_COLOURS[c["tag"]]
-		solid.prism(at - out * 0.2 * s, at + out * 0.3 * s, 0.42 * s, 0.36 * s, 6, BRASS.darkened(0.25)) # the socket
+		var col: Color = Magitech.TAG_COLOURS[c["tag"]]
+		var heart := at + out * 0.95 * s # it does not touch its setting
+		gold.prism(at - out * 0.15 * s, at + out * 0.18 * s, 0.3 * s, 0.38 * s, 6, GOLD)
+		for k: float in [-1.0, 1.0]:
+			vane(gold, [at + side * k * 0.3 * s, at + side * k * 0.56 * s + out * 0.45 * s, at + side * k * 0.42 * s + out * 0.95 * s], 0.1 * s, PALE)
 		match str(c["tag"]):
-			"shape": # a prong in a brass collar
-				solid.prism(at + out * 0.3 * s, at + out * 0.95 * s + along * 0.3 * s, 0.2 * s, 0.13 * s, 5, PALE)
-				bright.prism(at + out * 0.95 * s + along * 0.3 * s, at + out * 1.35 * s + along * 0.5 * s, 0.13 * s, 0.0, 5, glow)
-			"fire": # a copper burner, alight
-				solid.prism(at + out * 0.3 * s, at + out * 0.9 * s, 0.3 * s, 0.36 * s, 7, COPPER)
-				bright.prism(at + out * 0.85 * s, at + out * 1.6 * s, 0.24 * s, 0.0, 5, glow)
-			"frost": # a crystal
-				bright.prism(at + out * 0.25 * s, at + out * 0.8 * s, 0.14 * s, 0.24 * s, 5, glow.darkened(0.15))
-				bright.prism(at + out * 0.8 * s, at + out * 1.55 * s, 0.24 * s, 0.0, 5, glow)
-			"storm": # a coil with a bead on it
+			"shape": # an arrowhead
+				gem(light, heart, along, 1.5 * s, 0.3 * s, col, 4)
+			"fire": # a flame, standing
+				gem(light, heart + out * 0.15 * s, out, 1.5 * s, 0.32 * s, col, 5)
+				gem(light, heart + along * 0.25 * s, out + along * 0.4, 0.8 * s, 0.16 * s, Color(1.0, 0.8, 0.35), 4)
+			"frost": # three splinters
 				for k in 3:
-					solid.prism(at + out * (0.35 + k * 0.24) * s, at + out * (0.47 + k * 0.24) * s, (0.32 - k * 0.05) * s, (0.32 - k * 0.05) * s, 7, COPPER.lightened(0.1 * (k % 2)))
-				bright.prism(at + out * 1.02 * s, at + out * 1.2 * s, 0.12 * s, 0.2 * s, 6, glow)
-				bright.prism(at + out * 1.2 * s, at + out * 1.38 * s, 0.2 * s, 0.05 * s, 6, glow)
-			"rust": # a corked vial, lying along it
-				bright.prism(at + out * 0.55 * s - along * 0.55 * s, at + out * 0.55 * s + along * 0.4 * s, 0.22 * s, 0.22 * s, 6, glow.darkened(0.1))
-				solid.prism(at + out * 0.55 * s + along * 0.4 * s, at + out * 0.55 * s + along * 0.72 * s, 0.14 * s, 0.12 * s, 6, WALNUT.lightened(0.15))
-			"mist": # a tube of mist held in two clasps
-				bright.prism(at + out * 0.5 * s - along * 0.7 * s, at + out * 0.5 * s + along * 0.7 * s, 0.15 * s, 0.15 * s, 6, glow)
-				for k: float in [-0.7, 0.7]:
-					solid.prism(at + out * 0.5 * s + along * (k - 0.1) * s, at + out * 0.5 * s + along * (k + 0.1) * s, 0.23 * s, 0.23 * s, 6, PALE)
-			"machine": # a gear on its axle
-				solid.prism(at + out * 0.3 * s, at + out * 0.5 * s, 0.4 * s, 0.4 * s, 9, IRON.lightened(0.2))
-				for k in 6:
-					var a := TAU * k / 6.0
-					var tooth := (side * cos(a) + along * sin(a)) * 0.44 * s
-					solid.prism(at + out * 0.33 * s + tooth, at + out * 0.47 * s + tooth, 0.11 * s, 0.11 * s, 4, IRON.lightened(0.3))
-				bright.prism(at + out * 0.5 * s, at + out * 0.62 * s, 0.13 * s, 0.09 * s, 6, glow)
-			"body": # a riveted plate
-				solid.prism(at + out * 0.3 * s, at + out * 0.48 * s, 0.55 * s, 0.48 * s, 6, PALE.darkened(0.1))
-				bright.prism(at + out * 0.48 * s, at + out * 0.66 * s, 0.17 * s, 0.1 * s, 6, glow)
-	return [solid.commit(), bright.commit()]
+					gem(light, heart, out + side * (k - 1) * 0.75, (1.4 if k == 1 else 0.95) * s, 0.18 * s, col, 6)
+			"storm": # a bolt, broken in the middle
+				gem(light, heart - along * 0.3 * s + side * 0.14 * s, along + side * 0.5, 0.8 * s, 0.2 * s, col, 4)
+				gem(light, heart + along * 0.3 * s - side * 0.14 * s, along + side * 0.5, 0.8 * s, 0.2 * s, col, 4)
+			"rust": # a drop
+				light.ovoid(heart, Vector3.ONE * 0.36 * s, col, col.darkened(0.3), 4, 7)
+				light.prism(heart + out * 0.25 * s, heart + out * 0.75 * s, 0.24 * s, 0.0, 6, col)
+			"mist": # a ring of light with a seed in it
+				ring(light, heart, side, 0.46 * s, 0.09 * s, col, 9)
+				gem(light, heart, out, 0.5 * s, 0.14 * s, Color.WHITE, 4)
+			"machine": # an eight-pointed star
+				for k in 4:
+					var a := PI * k / 4.0
+					var ray := side * cos(a) + along * sin(a)
+					light.prism(heart - ray * 0.55 * s, heart, 0.0, 0.13 * s, 4, col)
+					light.prism(heart, heart + ray * 0.55 * s, 0.13 * s, 0.0, 4, col)
+			"body": # a shield-shaped plate
+				light.prism(heart - out * 0.1 * s, heart + out * 0.12 * s, 0.48 * s, 0.36 * s, 6, col)
+	return [gold.commit(), light.commit()]
 
 
 static func fitted(frame: String, cards: Array) -> Array:
 	var barrel: Array = BARRELS[frame]
-	var on_fist := frame == "thunder_gauntlet"
-	return _parts(cards, func(i: int) -> Array:
+	return settings(cards, func(i: int) -> Array:
 		var row := i / 3
-		var a: float = [PI * 0.5, PI * 0.93, PI * 0.07][i % 3] + (0.35 if row % 2 == 1 else -0.1) * (1.0 if i % 3 != 0 else 0.6)
+		var a: float = [PI * 0.5, PI * 0.9, PI * 0.1][i % 3] + (0.3 if row % 2 == 1 else -0.1) * (1.0 if i % 3 != 0 else 0.8)
 		var out := Vector3(cos(a), sin(a), 0)
 		var z := lerpf(float(barrel[0]), float(barrel[1]), clampf((row + 0.5 + (i % 3) * 0.2) / 5.0, 0.0, 1.0))
-		return [Vector3(0, 0, -z if not on_fist else -z + 0.02) + out * float(barrel[2]), out, Vector3.FORWARD], 0.021)
+		return [Vector3(0, 0, -z) + out * float(barrel[2]), out, Vector3.FORWARD], 0.021)
 
 
-## The same upgrades, on the pack its back carries (the chest bone's own coordinates).
-static func pack(cards: Array) -> Array:
-	return _parts(cards, func(i: int) -> Array:
-		var row := i / 4
-		var col := i % 4
-		var a := deg_to_rad(-60.0 + col * 40.0 + (14.0 if row % 2 == 1 else 0.0))
-		var out := Vector3(sin(a), 0.0, -cos(a))
-		return [Vector3(0, -0.28 + row * 0.27, -0.6) + out * 0.42, out, Vector3.UP], 0.14)
+## Its own hand, as it sees it: gold plates over a crystal, and a forearm of light with two gold shells about
+## it. [fist, forearm], in the measure of HeldLook.hand.
+static var _hand: Array = []
 
 
+static func hand() -> Array:
+	if _hand.is_empty():
+		var f := fine()
+		f.box(Vector3(0.016, 0, 0.012), Vector3(0.05, 0.08, 0.06), GOLD)
+		f.box(Vector3(0.048, 0.006, 0.008), Vector3(0.012, 0.074, 0.056), IVORY)
+		for i in 4:
+			var y := 0.036 - i * 0.024
+			f.box(Vector3(-0.004, y, -0.036), Vector3(0.068 - i * 0.004, 0.019, 0.022), PALE if i % 2 == 0 else GOLD, Vector3(0, 6, 0))
+			f.box(Vector3(-0.036, y, -0.014), Vector3(0.018, 0.018, 0.038), IVORY, Vector3(0, -10, 0))
+		f.box(Vector3(-0.018, 0.05, 0.004), Vector3(0.052, 0.022, 0.028), GOLD, Vector3(0, 24, 14))
+		var fc := fine()
+		fc.box(Vector3(0.012, 0, 0.012), Vector3(0.06, 0.088, 0.05), CRYSTAL)
+		gem(fc, Vector3(0.056, 0.006, 0.008), Vector3(0, 1, 0), 0.05, 0.012, VIOLET, 5)
+		var a := fine()
+		ring(a, Vector3(0, 0, 0.05), Vector3.BACK, 0.048, 0.007, PALE, 12)
+		a.prism(Vector3(0, 0, 0.09), Vector3(0, 0, 0.13), 0.054, 0.058, 8, IVORY)
+		a.prism(Vector3(0, 0, 0.17), Vector3(0, 0, 0.27), 0.058, 0.066, 8, GOLD)
+		ring(a, Vector3(0, 0, 0.32), Vector3.BACK, 0.068, 0.007, PALE, 12)
+		a.prism(Vector3(0, 0, 0.37), Vector3(0, 0, 0.62), 0.064, 0.08, 8, NIGHT)
+		vane(a, [Vector3(0, 0.056, 0.14), Vector3(0, 0.085, 0.25), Vector3(0, 0.1, 0.38)], 0.02, GOLD)
+		var ac := fine()
+		ac.prism(Vector3(0, 0, 0.02), Vector3(0, 0, 0.38), 0.034, 0.054, 6, CRYSTAL)
+		_hand = [join(f.commit(), fc.commit()), join(a.commit(), ac.commit())]
+	return _hand
+
+
+# --- What fights beside it
+
+## A Seeker: a crystal in a gold cage with two swept wings, looking down -Z.
 static func drone_mesh() -> Mesh:
 	if _drone == null:
-		var l := _fine()
-		l.ovoid(Vector3.ZERO, Vector3(0.12, 0.1, 0.12), BRASS, COPPER, 5, 9)
-		l.prism(Vector3(0, 0.0, -0.09), Vector3(0, 0.0, -0.14), 0.065, 0.05, 8, IRON)
-		l.prism(Vector3(0, 0.09, 0), Vector3(0, 0.16, 0), 0.02, 0.015, 5, IRON)
-		for k in 4:
-			var a := TAU * k / 4.0 + 0.4
-			l.box(Vector3(cos(a) * 0.1, 0.165, sin(a) * 0.1), Vector3(0.16, 0.008, 0.045), PALE, Vector3(12, -rad_to_deg(a), 0))
-		for side: float in [-1.0, 1.0]:
-			l.prism(Vector3(side * 0.1, -0.04, 0), Vector3(side * 0.13, -0.13, -0.05), 0.012, 0.004, 4, IRON)
-		_drone = l.commit()
-		var eye := _fine()
-		eye.prism(Vector3(0, 0, -0.138), Vector3(0, 0, -0.152), 0.034, 0.024, 8, GLASS)
-		_join(_drone, eye.commit())
+		var l := fine()
+		ring(l, Vector3.ZERO, Vector3(0, 1, 0.25), 0.15, 0.012, GOLD, 14)
+		ring(l, Vector3.ZERO, Vector3(1, 0, 0.2), 0.13, 0.01, PALE, 14, 0.08, 0.92)
+		for s: float in [-1.0, 1.0]:
+			vane(l, [Vector3(s * 0.15, 0.0, 0.0), Vector3(s * 0.24, 0.06, 0.05), Vector3(s * 0.3, 0.16, 0.16)], 0.03, IVORY)
+			vane(l, [Vector3(s * 0.14, -0.02, 0.03), Vector3(s * 0.2, -0.02, 0.1), Vector3(s * 0.22, 0.02, 0.2)], 0.022, GOLD)
+		var c := fine()
+		gem(c, Vector3.ZERO, Vector3.FORWARD, 0.26, 0.07, CRYSTAL)
+		_drone = join(l.commit(), c.commit())
 	return _drone
 
 
+## A blade of light in a gold hoop: the Saw Halo's, and the Disc Thrower's in flight.
 static func saw_mesh() -> Mesh:
 	if _saw == null:
-		var l := _fine()
-		l.prism(Vector3(0, -0.012, 0), Vector3(0, 0.012, 0), 0.25, 0.25, 14, IRON.lightened(0.35))
-		l.prism(Vector3(0, -0.02, 0), Vector3(0, 0.02, 0), 0.09, 0.09, 8, BRASS)
-		for i in 10:
-			var a := TAU * i / 10.0
-			l.box(Vector3(cos(a) * 0.255, 0, sin(a) * 0.255), Vector3(0.075, 0.016, 0.05), IRON.lightened(0.55), Vector3(0, -rad_to_deg(a) + 32.0, 0))
-		_saw = l.commit()
+		var l := fine()
+		ring(l, Vector3.ZERO, Vector3.UP, 0.19, 0.016, GOLD, 16)
+		l.prism(Vector3(0, -0.02, 0), Vector3(0, 0.02, 0), 0.05, 0.05, 8, PALE)
+		for k in 4:
+			var a := TAU * k / 4.0
+			l.prism(Vector3.ZERO, Vector3(cos(a), 0, sin(a)) * 0.19, 0.012, 0.012, 4, IVORY)
+		var c := fine()
+		for k in 8:
+			var a := TAU * k / 8.0
+			gem(c, Vector3(cos(a), 0, sin(a)) * 0.22, Vector3(cos(a + 1.0), 0, sin(a + 1.0)), 0.16, 0.03, CRYSTAL if k % 2 == 0 else VIOLET, 4)
+		_saw = join(l.commit(), c.commit())
 	return _saw
 
 
-## The Sentry Coil: three legs, a wound mast, a ring at its head and the light it fires from.
+## The Sentry Coil: three gold petals rooted in the ground, open round a tall crystal that touches none of them.
 static func coil_mesh() -> Mesh:
 	if _coil == null:
-		var l := _fine()
+		var l := fine()
 		for k in 3:
 			var a := TAU * k / 3.0
-			l.prism(Vector3(0, 0.5, 0), Vector3(cos(a) * 0.42, 0.0, sin(a) * 0.42), 0.04, 0.03, 5, IRON)
-			l.prism(Vector3(cos(a) * 0.42, 0.0, sin(a) * 0.42), Vector3(cos(a) * 0.42, 0.05, sin(a) * 0.42), 0.07, 0.05, 6, BRASS)
-		l.prism(Vector3(0, 0.4, 0), Vector3(0, 0.56, 0), 0.12, 0.1, 8, BRASS)
-		l.prism(Vector3(0, 0.56, 0), Vector3(0, 1.28, 0), 0.05, 0.04, 8, WALNUT)
-		for i in 9:
-			var y := 0.6 + i * 0.07
-			l.prism(Vector3(0, y, 0), Vector3(0, y + 0.04, 0), 0.095 - i * 0.004, 0.095 - i * 0.004, 9, COPPER.lightened(0.1 * (i % 2)))
-		for i in 12:
-			var a0 := TAU * i / 12.0
-			var a1 := TAU * (i + 1) / 12.0
-			l.prism(Vector3(cos(a0) * 0.2, 1.34, sin(a0) * 0.2), Vector3(cos(a1) * 0.2, 1.34, sin(a1) * 0.2), 0.035, 0.035, 5, PALE)
-		for k in 3:
-			var a := TAU * k / 3.0 + 0.5
-			l.prism(Vector3(0, 1.27, 0), Vector3(cos(a) * 0.19, 1.34, sin(a) * 0.19), 0.018, 0.018, 4, BRASS)
-		_coil = l.commit()
-		var g := _fine()
-		g.ovoid(Vector3(0, 1.46, 0), Vector3(0.1, 0.1, 0.1), GLASS, Color(0.8, 1.0, 1.0), 4, 8)
-		_join(_coil, g.commit())
+			var out := Vector3(cos(a), 0, sin(a))
+			vane(l, [out * 0.12 + Vector3(0, 0.02, 0), out * 0.36 + Vector3(0, 0.3, 0), out * 0.34 + Vector3(0, 0.72, 0), out * 0.17 + Vector3(0, 1.12, 0), out * 0.1 + Vector3(0, 1.3, 0)], 0.075, GOLD)
+			l.prism(out * 0.355 + Vector3(0, 0.34, 0), out * 0.34 + Vector3(0, 0.7, 0), 0.085, 0.07, 5, IVORY)
+			l.prism(out * 0.02, out * 0.42 + Vector3(0, 0.03, 0), 0.06, 0.03, 4, DEEP_GOLD)
+		ring(l, Vector3(0, 0.98, 0), Vector3.UP, 0.27, 0.022, PALE, 16)
+		var c := fine()
+		gem(c, Vector3(0, 0.66, 0), Vector3.UP, 0.86, 0.13, CRYSTAL)
+		gem(c, Vector3(0, 1.45, 0), Vector3.UP, 0.26, 0.06, VIOLET)
+		ring(c, Vector3(0, 0.36, 0), Vector3.UP, 0.24, 0.012, CRYSTAL, 14)
+		_coil = join(l.commit(), c.commit())
 	return _coil
 
 
-## A mesh's shining pieces, as a second surface of it.
-static func _join(solid: ArrayMesh, bright: ArrayMesh) -> void:
-	solid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bright.surface_get_arrays(0))
-	solid.surface_set_material(solid.get_surface_count() - 1, MesenllaBuilder.glow_material())
+## A mesh's crystal, as a second surface of it.
+static func join(solid: ArrayMesh, light: ArrayMesh) -> ArrayMesh:
+	solid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, light.surface_get_arrays(0))
+	solid.surface_set_material(solid.get_surface_count() - 1, crystal_material())
+	return solid
 
 
-## The parts, as two nodes under a held weapon or a bone; asked again, they are changed in place.
+# --- Putting them on
+
+## Two meshes (the gold and the crystal) as nodes under something; asked again, they are changed in place.
 static func put_on(under: Node3D, meshes: Array, layers := 1) -> void:
 	for i in 2:
 		var part := under.get_node_or_null("Fitted%d" % i) as MeshInstance3D
@@ -321,97 +391,113 @@ static func put_on(under: Node3D, meshes: Array, layers := 1) -> void:
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			under.add_child(part)
 		part.layers = layers
-		part.mesh = meshes[i] if meshes.size() > i and (meshes[i] as Mesh).get_surface_count() > 0 else null
+		part.mesh = meshes[i] if meshes.size() > i and meshes[i] != null and (meshes[i] as Mesh).get_surface_count() > 0 else null
 		if i == 1:
-			part.material_override = MesenllaBuilder.glow_material()
+			part.material_override = crystal_material()
 
 
-## The upgrades on the pack a body wears.
-static func wear(skeleton: Skeleton3D, cards: Array) -> void:
-	if skeleton == null or skeleton.find_bone("chest") < 0:
-		return
-	var at := skeleton.get_node_or_null("MagitechPack") as BoneAttachment3D
-	if at == null:
-		at = BoneAttachment3D.new()
-		at.name = "MagitechPack"
-		at.bone_name = "chest"
-		skeleton.add_child(at)
-	put_on(at, pack(cards))
-
-
-static func take_off(under: Node3D) -> void:
-	for i in 2:
-		var part := under.get_node_or_null("Fitted%d" % i) as MeshInstance3D
-		if part:
-			part.mesh = null
-
-
-## The weapon's own light and every upgrade on it, for the hand that holds it.
+## The weapon's own crystal and every upgrade on it, for the hand that holds it.
 static func arm(under: Node3D, frame: String, cards: Array, layers := 1) -> void:
 	var glow := under.get_node_or_null("Shine") as MeshInstance3D
 	if glow == null:
 		glow = MeshInstance3D.new()
 		glow.name = "Shine"
 		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		glow.material_override = MesenllaBuilder.glow_material()
+		glow.material_override = crystal_material()
 		under.add_child(glow)
 	glow.layers = layers
-	glow.mesh = weapon_glow(frame) if Magitech.FRAMES.has(frame) else null
-	if Magitech.FRAMES.has(frame):
-		put_on(under, fitted(frame, cards), layers)
-	else:
-		take_off(under)
+	var mine := Magitech.FRAMES.has(frame)
+	glow.mesh = weapon_glow(frame) if mine else null
+	put_on(under, fitted(frame, cards) if mine else [], layers)
 
 
-## The class's clothes (ClassGear): a cap with goggles, a coil on one shoulder, an apron of pockets, and on
-## its back the pack that every upgrade is bolted to.
+## The rings behind its shoulders, with every upgrade set on them. Asked again, they take the new ones.
+static func wear(skeleton: Skeleton3D, cards: Array) -> void:
+	if skeleton == null or skeleton.find_bone("chest") < 0:
+		return
+	var aura := skeleton.get_node_or_null("MagitechAura") as MagitechAura
+	if aura == null:
+		aura = MagitechAura.new()
+		aura.name = "MagitechAura"
+		aura.bone_name = "chest"
+		skeleton.add_child(aura)
+	aura.set_cards(cards)
+
+
+## The class's clothes (ClassGear), in each bone's own metres: a circlet with a crystal at the brow and gold
+## feathers swept back from it, a high collar, half a cape from one shoulder, coat tails, and the right arm,
+## which is not an arm any more: gold shells about a crystal. Pieces named ":crystal" are cut crystal.
 static func clothes() -> Dictionary:
-	var head := _fine()
-	head.prism(Vector3(0, 0.62, -0.02), Vector3(0, 0.95, -0.06), 0.62, 0.5, 10, HIDE)
-	head.prism(Vector3(0, 0.95, -0.06), Vector3(0, 1.08, -0.08), 0.5, 0.26, 10, HIDE.lightened(0.05))
-	head.prism(Vector3(0, 0.6, -0.02), Vector3(0, 0.68, -0.02), 0.635, 0.635, 12, BRASS.darkened(0.2))
-	for side: float in [-1.0, 1.0]:
-		head.prism(Vector3(side * 0.56, 0.6, -0.05), Vector3(side * 0.6, 0.18, -0.05), 0.15, 0.1, 6, HIDE.darkened(0.1)) # ear flaps
-	# One round lens and one long one, over the brow.
-	head.prism(Vector3(-0.23, 0.8, 0.46), Vector3(-0.23, 0.8, 0.66), 0.2, 0.18, 9, BRASS)
-	head.prism(Vector3(0.23, 0.8, 0.46), Vector3(0.23, 0.82, 0.86), 0.17, 0.13, 9, BRASS)
-	head.prism(Vector3(0.23, 0.82, 0.86), Vector3(0.23, 0.82, 0.92), 0.17, 0.17, 9, PALE)
-	head.box(Vector3(0, 0.8, 0.58), Vector3(0.12, 0.06, 0.06), IRON)
-	# An aerial at the back, with a loop to its tip.
-	head.prism(Vector3(-0.42, 0.9, -0.3), Vector3(-0.5, 1.5, -0.42), 0.028, 0.014, 5, IRON)
-	head.prism(Vector3(-0.5, 1.5, -0.42), Vector3(-0.5, 1.56, -0.43), 0.05, 0.05, 6, BRASS)
-	var lenses := _fine()
-	lenses.prism(Vector3(-0.23, 0.8, 0.66), Vector3(-0.23, 0.8, 0.675), 0.14, 0.14, 9, GLASS)
-	lenses.prism(Vector3(0.23, 0.82, 0.92), Vector3(0.23, 0.82, 0.935), 0.12, 0.12, 9, Color(1.0, 0.72, 0.36))
-	lenses.prism(Vector3(-0.5, 1.56, -0.43), Vector3(-0.5, 1.64, -0.44), 0.05, 0.0, 6, GLASS)
-	var chest := _fine()
-	# The pack: a barrel of brass staves about a tube of mist, on two straps.
-	chest.prism(Vector3(0, -0.46, -0.6), Vector3(0, -0.36, -0.6), 0.3, 0.42, 10, IRON)
-	chest.prism(Vector3(0, -0.36, -0.6), Vector3(0, -0.2, -0.6), 0.42, 0.42, 10, COPPER)
-	chest.prism(Vector3(0, 0.42, -0.6), Vector3(0, 0.56, -0.6), 0.42, 0.42, 10, COPPER)
-	chest.prism(Vector3(0, 0.56, -0.6), Vector3(0, 0.7, -0.6), 0.42, 0.2, 10, BRASS)
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.3
-		chest.prism(Vector3(sin(a) * 0.39, -0.22, -0.6 + cos(a) * 0.39), Vector3(sin(a) * 0.39, 0.44, -0.6 + cos(a) * 0.39), 0.045, 0.045, 5, BRASS)
-	for side: float in [-1.0, 1.0]:
-		chest.box(Vector3(side * 0.27, 0.02, 0.35), Vector3(0.1, 0.86, 0.04), HIDE.lightened(0.06), Vector3(0, 0, side * 7.0))
-		chest.box(Vector3(side * 0.27, 0.2, 0.38), Vector3(0.14, 0.1, 0.03), BRASS)
-		chest.prism(Vector3(side * 0.2, 0.6, -0.72), Vector3(side * 0.26, 0.98, -0.8), 0.06, 0.07, 6, IRON) # vents
-	# The coil on the left shoulder, and a hose from it to the pack.
-	chest.prism(Vector3(0.46, 0.2, 0.0), Vector3(0.62, 0.32, 0.0), 0.2, 0.16, 8, BRASS)
+	var head := fine()
+	ring(head, Vector3(0, 0.62, 0.0), Vector3.UP, 0.525, 0.028, GOLD, 20)
+	vane(head, [Vector3(-0.2, 0.62, 0.49), Vector3(0, 0.56, 0.55), Vector3(0.2, 0.62, 0.49)], 0.03, PALE)
+	for s: float in [-1.0, 1.0]:
+		for k in 3: # three feathers over each ear
+			vane(head, [Vector3(s * 0.5, 0.6 + k * 0.05, 0.08 - k * 0.06), Vector3(s * (0.64 + k * 0.02), 0.72 + k * 0.1, -0.14 - k * 0.03), Vector3(s * (0.66 + k * 0.03), 0.86 + k * 0.17, -0.42 - k * 0.06)], 0.055 - k * 0.006, [GOLD, IVORY, PALE][k])
+	var brow := fine()
+	gem(brow, Vector3(0, 0.72, 0.56), Vector3(0, 1, 0.05), 0.3, 0.065, CRYSTAL)
+	for s: float in [-1.0, 1.0]:
+		gem(brow, Vector3(s * 0.56, 0.6, 0.06), Vector3(0, 1, -0.3), 0.18, 0.045, VIOLET)
+		gem(brow, Vector3(s * 0.54, 0.26, 0.04), Vector3.DOWN, 0.17, 0.03, CRYSTAL, 4) # earrings
+	var chest := fine()
+	# The collar: five stiff petals, ivory without and gold along the edge.
+	for k in 5:
+		var a := PI + (k - 2) * 0.62
+		var out := Vector3(sin(a), 0, cos(a))
+		var side := Vector3(cos(a), 0, -sin(a))
+		var foot := out * 0.36 + Vector3(0, 0.17, 0)
+		var tip := out * 0.74 + Vector3(0, 0.44 - absf(k - 2) * 0.05, 0) # clear of the hair
+		chest.prism(foot, tip, 0.14, 0.05, 4, IVORY if k % 2 == 0 else DUSK)
+		vane(chest, [foot + side * 0.13, tip + side * 0.02, tip + Vector3(0, 0.06, 0)], 0.022, GOLD)
+	# Gold drawn over the breast, meeting at the crystal.
+	for s: float in [-1.0, 1.0]:
+		vane(chest, [Vector3(s * 0.3, 0.2, 0.27), Vector3(s * 0.2, 0.06, 0.37), Vector3(s * 0.05, -0.04, 0.4)], 0.03, GOLD)
+		vane(chest, [Vector3(s * 0.05, -0.08, 0.4), Vector3(s * 0.17, -0.2, 0.37), Vector3(s * 0.28, -0.3, 0.3)], 0.022, PALE)
+	ring(chest, Vector3(0, -0.04, 0.39), Vector3(0, 0.1, 1), 0.105, 0.02, GOLD, 12)
+	# Half a cape, night blue with a gold hem, from the left shoulder down the back.
+	var top: Array[Vector3] = [Vector3(0.52, 0.16, 0.16), Vector3(0.56, 0.18, -0.1), Vector3(0.34, 0.2, -0.32), Vector3(0.04, 0.18, -0.37)]
+	var hem: Array[Vector3] = [Vector3(0.74, -0.42, 0.14), Vector3(0.78, -0.66, -0.24), Vector3(0.5, -0.82, -0.58), Vector3(0.1, -0.64, -0.56)]
 	for k in 3:
-		chest.prism(Vector3(0.6 + k * 0.03, 0.33 + k * 0.07, 0), Vector3(0.615 + k * 0.03, 0.37 + k * 0.07, 0), 0.13 - k * 0.025, 0.13 - k * 0.025, 8, COPPER.lightened(0.08 * k))
-	chest.prism(Vector3(0.52, 0.3, -0.14), Vector3(0.38, 0.42, -0.44), 0.04, 0.04, 5, HIDE.darkened(0.2))
-	var core := _fine()
-	core.prism(Vector3(0, -0.2, -0.6), Vector3(0, 0.42, -0.6), 0.27, 0.27, 9, GLASS.darkened(0.12))
-	core.prism(Vector3(0.7, 0.54, 0), Vector3(0.72, 0.62, 0), 0.06, 0.03, 6, Color(0.72, 0.66, 1.0))
-	core.prism(Vector3(0, 0.02, 0.36), Vector3(0, 0.02, 0.4), 0.07, 0.05, 7, GLASS) # a gauge at the breastbone
-	var hips := _fine()
-	hips.box(Vector3(0, -0.08, 0.36), Vector3(0.56, 0.4, 0.04), HIDE.lightened(0.1)) # the apron
-	hips.box(Vector3(0, 0.12, 0.34), Vector3(0.98, 0.1, 0.1), HIDE.darkened(0.2))
-	for side: float in [-1.0, 1.0]:
-		hips.box(Vector3(side * 0.15, -0.08, 0.395), Vector3(0.2, 0.18, 0.03), HIDE)
-	hips.prism(Vector3(-0.15, 0.0, 0.41), Vector3(-0.15, 0.14, 0.41), 0.02, 0.02, 5, IRON.lightened(0.3))
-	hips.box(Vector3(-0.15, 0.16, 0.41), Vector3(0.07, 0.05, 0.03), IRON.lightened(0.3))
-	hips.prism(Vector3(0.46, 0.1, 0.08), Vector3(0.46, -0.16, 0.08), 0.09, 0.09, 7, COPPER)
-	return {"head": head.commit(), "head:glow": lenses.commit(), "chest": chest.commit(), "chest:glow": core.commit(), "hips": hips.commit()}
+		var mid := (top[k] + top[k + 1] + hem[k] + hem[k + 1]) * 0.25 - Vector3(0, 0, -0.3) - Vector3(0.3, 0, 0)
+		chest._tri(top[k], top[k + 1], hem[k + 1], mid, NIGHT if k % 2 == 0 else DUSK)
+		chest._tri(top[k], hem[k + 1], hem[k], mid, NIGHT if k % 2 == 0 else DUSK)
+		chest._tri(top[k + 1], top[k], hem[k + 1], mid + Vector3(2, 0, -3), IVORY.darkened(0.1)) # its lining
+		chest._tri(hem[k + 1], top[k], hem[k], mid + Vector3(2, 0, -3), IVORY.darkened(0.1))
+		chest.prism(hem[k], hem[k + 1], 0.026, 0.026, 4, GOLD)
+		chest.prism(top[k], top[k + 1], 0.03, 0.03, 4, PALE)
+	# The right shoulder: three gold plates fanned over the arm of light.
+	for k in 3:
+		vane(chest, [Vector3(-0.3, 0.2 + k * 0.05, 0.02), Vector3(-0.52, 0.27 + k * 0.08, 0.0), Vector3(-0.74 - k * 0.02, 0.2 + k * 0.14, -0.04 - k * 0.05)], 0.12 - k * 0.02, [GOLD, IVORY, PALE][k])
+	var heart := fine()
+	gem(heart, Vector3(0, -0.04, 0.41), Vector3(0, 1, 0), 0.24, 0.075, CRYSTAL)
+	gem(heart, Vector3(-0.6, 0.52, -0.04), Vector3(-0.3, 1, 0), 0.26, 0.055, VIOLET)
+	var hips := fine()
+	# Coat tails, open in front.
+	for k in 5:
+		var a := PI + (k - 2) * 0.72
+		var out := Vector3(sin(a), 0, cos(a))
+		var foot := out * 0.34 + Vector3(0, 0.14, 0)
+		var end := out * (0.52 + 0.03 * (k % 2)) + Vector3(0, -0.24 - 0.05 * (k % 2), 0)
+		hips.prism(foot, end, 0.17, 0.13, 4, IVORY if k % 2 == 0 else DUSK)
+		hips.prism(end, end + Vector3(0, -0.035, 0) + out * 0.01, 0.135, 0.12, 4, GOLD)
+	ring(hips, Vector3(0, 0.2, 0.02), Vector3.UP, 0.4, 0.035, GOLD, 16)
+	var clasp := fine()
+	gem(clasp, Vector3(0, 0.18, 0.41), Vector3.RIGHT, 0.2, 0.045, VIOLET)
+	# The arm: along each bone's own length, gold shells that stand clear of a core of crystal.
+	var upper := fine()
+	upper.prism(Vector3(0, 0.02, 0), Vector3(0, 0.1, 0), 0.195, 0.21, 7, GOLD)
+	upper.prism(Vector3(0, 0.17, 0), Vector3(0, 0.21, 0), 0.185, 0.195, 7, IVORY)
+	var upper_core := fine()
+	upper_core.prism(Vector3(0, 0.0, 0), Vector3(0, 0.26, 0), 0.165, 0.165, 6, CRYSTAL)
+	var lower := fine()
+	lower.prism(Vector3(0, 0.0, 0), Vector3(0, 0.05, 0), 0.19, 0.2, 7, IVORY)
+	lower.prism(Vector3(0, 0.15, 0), Vector3(0, 0.22, 0), 0.2, 0.225, 7, GOLD)
+	ring(lower, Vector3(0, 0.27, 0), Vector3.UP, 0.2, 0.02, PALE, 12)
+	vane(lower, [Vector3(0, 0.2, -0.17), Vector3(0, 0.08, -0.26), Vector3(0, -0.08, -0.32)], 0.05, GOLD) # a fin from the elbow
+	var lower_core := fine()
+	lower_core.prism(Vector3(0, -0.02, 0), Vector3(0, 0.27, 0), 0.172, 0.182, 6, CRYSTAL)
+	var hand := fine()
+	hand.box(Vector3(0, 0.06, 0), Vector3(0.24, 0.12, 0.25), GOLD)
+	hand.box(Vector3(0, 0.15, 0), Vector3(0.2, 0.07, 0.22), IVORY)
+	return {"head": head.commit(), "head:crystal": brow.commit(), "chest": chest.commit(), "chest:crystal": heart.commit(), "hips": hips.commit(), "hips:crystal": clasp.commit(),
+		"upperarm.r": upper.commit(), "upperarm.r:crystal": upper_core.commit(), "lowerarm.r": lower.commit(), "lowerarm.r:crystal": lower_core.commit(), "hand.r": hand.commit()}

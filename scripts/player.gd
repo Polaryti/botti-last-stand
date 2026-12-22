@@ -1203,7 +1203,7 @@ func _dress_hand(d: Dictionary) -> void:
 	_vm_forearm.visible = grip != null
 	if grip == null:
 		return
-	var hand := HeldLook.hand(ClassDefs.color(class_id))
+	var hand := MagitechLook.hand() if class_id == Magitech.ID else HeldLook.hand(ClassDefs.color(class_id))
 	_vm_fist.mesh = hand[0]
 	_vm_forearm.mesh = hand[1]
 	HeldLook.dress(_vm_fist)

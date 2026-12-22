@@ -1723,7 +1723,7 @@ static func armory_unlock_text(id: String) -> String:
 
 
 func _armory_tabs(detail: VBoxContainer, id: String) -> void:
-	UiScreen.tabs(detail, ["Machine", ARMORY_TABS[1]] if id == Magitech.ID else ARMORY_TABS, _armory_tab, func(i: int) -> void:
+	UiScreen.tabs(detail, ["Build", ARMORY_TABS[1]] if id == Magitech.ID else ARMORY_TABS, _armory_tab, func(i: int) -> void:
 		_armory_tab = i
 		_fill_armory(detail, id))
 

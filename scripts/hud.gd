@@ -1597,7 +1597,7 @@ func _draw_controls() -> void:
 		if id == "tree":
 			# Always marked out from the other buttons, with the level under it.
 			draw_arc(pos, r + 2.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.9), 3.0)
-			_centered(("Machine  Lv %d" if player.rig else "Skills  Lv %d") % player.level, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.points > 0 else UiTheme.BONE)
+			_centered(("Build  Lv %d" if player.rig else "Skills  Lv %d") % player.level, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.points > 0 else UiTheme.BONE)
 			if player.points > 0:
 				_draw_points_badge(pos + Vector2(r * 0.74, -r * 0.62), player.points)
 
@@ -1628,7 +1628,7 @@ func _button_glyph(id: String) -> String:
 		"zoom": return "eye"
 		"take": return "grab"
 		"pause": return "pause"
-		"tree": return "gear" if player.rig else "tree"
+		"tree": return "orb" if player.rig else "tree"
 		"sandbox": return "gear"
 		"leap": return "parachute"
 		"horse":

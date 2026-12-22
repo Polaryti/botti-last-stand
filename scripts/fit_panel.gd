@@ -82,7 +82,7 @@ func _fill() -> void:
 		elif player.level < ClassDefs.MAX_LEVEL:
 			_head.text = "Next upgrade at level %d" % (player.level + 1)
 		else:
-			_head.text = "Next upgrade: keep fighting" if r.extra < Magitech.EXTRA_LEVELS else "Your machine is finished"
+			_head.text = "Next upgrade: keep fighting" if r.extra < Magitech.EXTRA_LEVELS else "Your build is complete"
 		_cards.add_child(_machine())
 	_made.text = "" if r.synergies.is_empty() else "Synergies: " + ", ".join(r.synergies.map(func(s: String) -> String: return Magitech.title(s)))
 	_made.visible = _made.text != ""

@@ -1969,14 +1969,14 @@ func _magitechian() -> void:
 	await wait(0.8)
 	await sync(641)
 	if not host:
-		ok(pl.rig != null and pl.weapon_id() == "spark_pistol" and pl.art_def()["name"] == "Discharge", "this phone plays a Magitechian")
+		ok(pl.rig != null and pl.carries("spark_pistol") and pl.art_def()["name"] == "Discharge", "this phone plays a Magitechian (%s, %s, %s)" % [pl.class_id, pl.weapon_id(), pl.art_def().get("name", "")])
 		for card: String in ["ember", "arc", "drone", "saw_halo"]:
 			MagitechianKit.fit(pl, card)
 	await wait(0.6)
 	await sync(642)
 	if host:
 		var a := _avatar()
-		ok(a.machine.size() > 0 and (a.machine[0] as Array).size() == 4 and a._skeleton.get_node_or_null("MagitechPack") != null, "the other phone's upgrades are on its back here")
+		ok(a.machine.size() > 0 and (a.machine[0] as Array).size() == 4 and a._skeleton.get_node_or_null("MagitechAura") != null, "the other phone's upgrades are on its rings here")
 		ok(w.spark_field().crews.get(a, {}).get("drones", 0) == 1 and w.spark_field().crews[a]["saws"] == 2, "with its drone and its saws")
 	await sync(643)
 	var seen := 0
@@ -2005,18 +2005,19 @@ func _magitechian() -> void:
 	await wait(0.6)
 	await sync(646)
 	ok(w.spark_field().coils.size() == 1, "its Sentry Coil stands on this phone")
-	if host:
+	var kills_before := pl.kills # (its coil may be the one to finish it, as soon as it is weak)
+	await sync(6465)
+	if host and w.zombie_by_id(mine):
 		w.zombie_by_id(mine).hp = 5.0
-	await sync(647)
-	var kills_before := pl.kills
+	await sync(6470)
 	if not host:
 		pl.rig.drones = 0
 		MagitechianKit.attack(pl, pl.weapon_def())
 	await wait(1.0)
-	await sync(648)
+	await sync(6480)
 	if not host:
-		ok(pl.kills == kills_before + 1 and pl.rig.souls >= 1, "a kill on the host's phone is counted on the machine that made it")
-	await sync(649)
+		ok(pl.kills >= kills_before + 1 and pl.rig.souls >= 1, "a kill on the host's phone is counted on the machine that made it")
+	await sync(6490)
 
 
 ## Two Ferrymen: the other phone's skiff glides here too and strikes this phone's creature; a

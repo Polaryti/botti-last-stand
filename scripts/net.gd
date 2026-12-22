@@ -1951,10 +1951,14 @@ func magi_look(owner_peer: int, frame: String, cards: PackedStringArray, drones:
 func _magi_look(owner_peer: int, frame: String, cards: PackedStringArray, drones: int, saws: int) -> void:
 	if not _from_tidecaller(owner_peer) or not Magitech.FRAMES.has(frame) or cards.size() > Magitech.DECK_MAX:
 		return
-	var known := Array(cards).filter(func(c: String) -> bool: return Magitech.CARDS.has(c))
-	for t: Target in world.players:
-		if t is Avatar and world.peer_of(t) == owner_peer:
-			(t as Avatar).set_machine(frame, known, clampi(drones, 0, 6), clampi(saws, 0, 4))
+	show_machine(owner_peer, frame, Array(cards), drones, saws)
+
+
+## On the body others see: a friend's, or on the host a bot's.
+func show_machine(owner_peer: int, frame: String, cards: Array, drones: int, saws: int) -> void:
+	var a: Avatar = _avatars.get(owner_peer)
+	if a != null and is_instance_valid(a):
+		a.set_machine(frame, cards.filter(func(c: String) -> bool: return Magitech.CARDS.has(c)), clampi(drones, 0, 6), clampi(saws, 0, 4))
 
 
 # --- The Tidecaller --------------------------------------------------------------------------------

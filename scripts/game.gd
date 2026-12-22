@@ -261,8 +261,8 @@ func earn_text(id: String) -> String:
 			return "Defeat the Harbourmaster of Port Vael to unlock this class: be in the match when he falls."
 		"archipelago":
 			return "Finish a match on Fontanova, Thalys or Selvaria to unlock this class, win or lose."
-		"campanara":
-			return "Finish a match in Campanara to unlock this class, win or lose."
+		"astravale":
+			return "Finish a match in Astravale to unlock this class, win or lose."
 		"beyond":
 			return "Win %d matches in the Valleys of Mesenlla and %d in Mist Bastion to unlock this class. So far: %d and %d." % [WINS_FOR_CARTOGRAPHER, WINS_FOR_CARTOGRAPHER, mini(mesenlla_wins, WINS_FOR_CARTOGRAPHER), mini(bastion_wins, WINS_FOR_CARTOGRAPHER)]
 	return ""
@@ -390,7 +390,7 @@ func note_game_finished() -> void:
 	if current_map() in ARCHIPELAGO_MAPS and not unlocked.has("ascendant"):
 		# Any match played to its end on an island of the Archipelagos, won or lost.
 		_earn("ascendant")
-	if current_map() == "campanara" and not unlocked.has(Magitech.ID):
+	if current_map() == "astravale" and not unlocked.has(Magitech.ID):
 		_earn(Magitech.ID)
 	save_settings()
 

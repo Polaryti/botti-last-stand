@@ -16,7 +16,7 @@ const PER_MINUTE := 1 # Class Points a match pays
 const KILLS_PER_POINT := 10
 const WIN_POINTS := 15
 
-const TAGS := {"shape": "Shape", "fire": "Fire", "frost": "Frost", "storm": "Storm", "rust": "Rust", "mist": "Mist", "machine": "Machine", "body": "Body"}
+const TAGS := {"shape": "Shape", "fire": "Fire", "frost": "Frost", "storm": "Storm", "rust": "Blight", "mist": "Mist", "machine": "Construct", "body": "Body"}
 const TAG_COLOURS := {"shape": Color(1.0, 0.84, 0.46), "fire": Color(1.0, 0.46, 0.16), "frost": Color(0.55, 0.88, 1.0), "storm": Color(0.72, 0.66, 1.0),
 	"rust": Color(0.64, 0.9, 0.26), "mist": Color(0.36, 0.95, 0.86), "machine": Color(0.86, 0.6, 0.32), "body": Color(1.0, 0.5, 0.56)}
 
@@ -51,7 +51,7 @@ const STYLES := {
 	"steady": {"name": "Steady Hands", "icon": "hand", "say": "You choose from {n} upgrades each time instead of 3.", "v": {"n": 4}},
 	"glass": {"name": "Glass Reactor", "icon": "flask", "say": "Half the health. {dmg}% more damage.", "v": {"dmg": 70, "hp": 50}},
 	"motion": {"name": "Perpetual Motion", "icon": "wind", "say": "Moving winds you up: after {secs} s, {dmg}% more damage. Stand still for a second and it is gone.", "v": {"secs": 3.0, "dmg": 50}},
-	"overseer": {"name": "Overseer", "icon": "crown", "say": "You begin with {n} drones, and drones fire twice as often. Your own weapon does {less}% less damage.", "v": {"n": 2, "less": 40}},
+	"overseer": {"name": "Overseer", "icon": "crown", "say": "You begin with {n} Seekers, and Seekers fire twice as often. Your own weapon does {less}% less damage.", "v": {"n": 2, "less": 40}},
 	"blood": {"name": "Blood Circuit", "icon": "drop", "say": "{dmg}% more damage. Each attack costs {cost} health, never your last, and each kill gives back {heal}.", "v": {"dmg": 45, "cost": 1, "heal": 4}},
 	"wild": {"name": "Wild Current", "icon": "spiral", "say": "No choosing: every level fits {n} upgrades from your deck at random.", "v": {"n": 2}},
 }
@@ -71,7 +71,7 @@ const CARDS := {
 	"satellites": {"name": "Satellites", "icon": "moon", "tag": "shape", "tier": 3, "feat": "win_mists", "say": "Sparks that hit nothing circle you for {secs} s, cutting whatever comes close.", "v": {"secs": 3.0}},
 	"sidewinder": {"name": "Sidewinder", "icon": "snake", "tag": "shape", "tier": 1, "say": "Sparks snake from side to side and are {size}% wider.", "v": {"size": 60}},
 	"slug": {"name": "Heavy Slug", "icon": "hammer", "tag": "shape", "tier": 1, "say": "{dmg}% more damage and a harder knock, but you attack {slow}% slower.", "v": {"dmg": 70, "slow": 25}},
-	"overclock": {"name": "Overclock", "icon": "clock", "tag": "shape", "tier": 1, "say": "Attack {fast}% faster.", "v": {"fast": 25}},
+	"overclock": {"name": "Haste Rune", "icon": "clock", "tag": "shape", "tier": 1, "say": "Attack {fast}% faster.", "v": {"fast": 25}},
 	"long_coil": {"name": "Long Coil", "icon": "target", "tag": "shape", "tier": 1, "say": "Sparks reach {far}% further and fly {fast}% faster.", "v": {"far": 50, "fast": 30}},
 	"big_bore": {"name": "Big Bore", "icon": "orb", "tag": "shape", "tier": 2, "say": "Sparks are twice the size and do {dmg}% more damage.", "v": {"dmg": 20}},
 	"backfire": {"name": "Backfire", "icon": "rope", "tag": "shape", "tier": 1, "say": "Every attack also fires a spark behind you, at full damage.", "v": {}},
@@ -96,7 +96,7 @@ const CARDS := {
 	"storm_kill": {"name": "Overload Kill", "icon": "bolt+skull", "tag": "storm", "tier": 2, "say": "Every {every}th kill strikes everything within {r} m with lightning for {dmg}.", "v": {"every": 10, "r": 8.0, "dmg": 30.0}},
 	"rod": {"name": "Lightning Rod", "icon": "trident", "tag": "storm", "tier": 1, "say": "What you hit takes {more}% more from everyone for {secs} s.", "v": {"more": 15, "secs": 4.0}},
 	# --- Rust
-	"venom": {"name": "Rust Venom", "icon": "poison", "tag": "rust", "tier": 1, "say": "Sparks poison: {dps} damage a second for {secs} s.", "v": {"dps": 6.0, "secs": 4.0}},
+	"venom": {"name": "Blight Shard", "icon": "poison", "tag": "rust", "tier": 1, "say": "Sparks poison: {dps} damage a second for {secs} s.", "v": {"dps": 6.0, "secs": 4.0}},
 	"fumes": {"name": "Fumes", "icon": "status_poisoned", "tag": "rust", "tier": 2, "feat": "win_selvaria", "say": "A poisoned enemy that dies leaves a poison cloud behind.", "v": {}},
 	"corrode": {"name": "Corrode", "icon": "acid", "tag": "rust", "tier": 2, "say": "Every spark that hits an enemy makes it take {per}% more from your sparks, up to {most}%.", "v": {"per": 4, "most": 40}},
 	# --- Mist
@@ -107,25 +107,25 @@ const CARDS := {
 	"ghost": {"name": "Ghost Shells", "icon": "ghost", "tag": "mist", "tier": 3, "feat": "win_vael", "say": "Sparks pass through walls.", "v": {}},
 	"siphon": {"name": "Mist Siphon", "icon": "drop", "tag": "mist", "tier": 1, "say": "Every {every}th spark that hits heals you {heal}.", "v": {"every": 8, "heal": 4}},
 	# --- Machine
-	"drone": {"name": "Drone", "icon": "eye", "tag": "machine", "tier": 2, "say": "A drone circles you and fires your sparks at {share}% of their damage.", "v": {"share": 35}},
-	"twin_drones": {"name": "Twin Drones", "icon": "wings", "tag": "machine", "tier": 3, "feat": "win_thalys", "say": "{n} more drones, each firing your sparks at 35% of their damage.", "v": {"n": 2}},
-	"scrap_coil": {"name": "Scrap Coil", "icon": "turret", "tag": "machine", "tier": 2, "say": "Every {every} kills, a Sentry Coil sets itself down where you stand for {secs} s.", "v": {"every": 20, "secs": 12.0}},
-	"saw_halo": {"name": "Saw Halo", "icon": "gear", "tag": "machine", "tier": 2, "say": "{n} saws circle you, doing {dmg} damage to what they touch.", "v": {"n": 2, "dmg": 14.0}},
-	"kickback": {"name": "Kickback Charge", "icon": "noisebox", "tag": "machine", "tier": 1, "say": "When you are hurt, everything within {r} m takes {dmg}. Once every {rest} s.", "v": {"r": 4.0, "dmg": 45.0, "rest": 4.0}},
-	"spare_fuse": {"name": "Spare Fuse", "icon": "clock+up", "tag": "machine", "tier": 1, "say": "Your ability is ready {less}% sooner.", "v": {"less": 30}},
+	"drone": {"name": "Seeker", "icon": "eye", "tag": "machine", "tier": 2, "say": "A Seeker circles you and fires your sparks at {share}% of their damage.", "v": {"share": 35}},
+	"twin_drones": {"name": "Twin Seekers", "icon": "wings", "tag": "machine", "tier": 3, "feat": "win_thalys", "say": "{n} more Seekers, each firing your sparks at 35% of their damage.", "v": {"n": 2}},
+	"scrap_coil": {"name": "Waking Coil", "icon": "turret", "tag": "machine", "tier": 2, "say": "Every {every} kills, a Sentry Coil sets itself down where you stand for {secs} s.", "v": {"every": 20, "secs": 12.0}},
+	"saw_halo": {"name": "Blade Halo", "icon": "gear", "tag": "machine", "tier": 2, "say": "{n} blades of light circle you, doing {dmg} damage to what they touch.", "v": {"n": 2, "dmg": 14.0}},
+	"kickback": {"name": "Recoil Rune", "icon": "noisebox", "tag": "machine", "tier": 1, "say": "When you are hurt, everything within {r} m takes {dmg}. Once every {rest} s.", "v": {"r": 4.0, "dmg": 45.0, "rest": 4.0}},
+	"spare_fuse": {"name": "Quickened Rune", "icon": "clock+up", "tag": "machine", "tier": 1, "say": "Your ability is ready {less}% sooner.", "v": {"less": 30}},
 	"capacitor": {"name": "Capacitor", "icon": "flask+bolt", "tag": "machine", "tier": 2, "say": "Using your ability makes your next {n} attacks do {dmg}% more damage.", "v": {"n": 5, "dmg": 60}},
 	"recycler": {"name": "Recycler", "icon": "swap+clock", "tag": "machine", "tier": 1, "say": "Each kill makes your ability ready {secs} s sooner.", "v": {"secs": 0.5}},
 	# --- Body
-	"plating": {"name": "Brass Plating", "icon": "shield", "tag": "body", "tier": 1, "say": "Take {less}% less damage.", "v": {"less": 15}},
+	"plating": {"name": "Rune Plating", "icon": "shield", "tag": "body", "tier": 1, "say": "Take {less}% less damage.", "v": {"less": 15}},
 	"second_heart": {"name": "Second Heart", "icon": "heart", "tag": "body", "tier": 1, "say": "{hp} more health.", "v": {"hp": 35}},
 	"spring_heels": {"name": "Spring Heels", "icon": "boot", "tag": "body", "tier": 1, "say": "Move {fast}% faster.", "v": {"fast": 12}},
 	"phoenix": {"name": "Phoenix Cell", "icon": "feather+flame", "tag": "body", "tier": 3, "feat": "win_fontanova", "say": "Once a match, the blow that would kill you leaves you with {hp}% health and burns everything within {r} m.", "v": {"hp": 40, "r": 6.0}},
-	"live_casing": {"name": "Live Casing", "icon": "thornback", "tag": "body", "tier": 1, "say": "What strikes you takes {dmg} damage and is stunned for {secs} s.", "v": {"dmg": 15.0, "secs": 0.6}},
+	"live_casing": {"name": "Live Ward", "icon": "thornback", "tag": "body", "tier": 1, "say": "What strikes you takes {dmg} damage and is stunned for {secs} s.", "v": {"dmg": 15.0, "secs": 0.6}},
 	"adrenal": {"name": "Adrenal Valve", "icon": "heart+up", "tag": "body", "tier": 2, "say": "Under {below}% health you attack {fast}% faster.", "v": {"below": 35, "fast": 40}},
 	"glass_lens": {"name": "Glass Lens", "icon": "eye+up", "tag": "body", "tier": 2, "say": "{dmg}% more damage, and {hp} less health.", "v": {"dmg": 40, "hp": 25}},
 	"precision": {"name": "Precision Lens", "icon": "target+up", "tag": "body", "tier": 2, "say": "{chance}% chance to do double damage.", "v": {"chance": 15}},
 	"titan_drill": {"name": "Titan Drill", "icon": "mountain", "tag": "body", "tier": 2, "feat": "win_mesenlla", "say": "{dmg}% more damage to bosses and minibosses.", "v": {"dmg": 35}},
-	"afterburner": {"name": "Afterburner", "icon": "boot+flame", "tag": "body", "tier": 1, "say": "Using your ability makes you {fast}% faster for {secs} s.", "v": {"fast": 40, "secs": 4.0}},
+	"afterburner": {"name": "Slipstream", "icon": "boot+flame", "tag": "body", "tier": 1, "say": "Using your ability makes you {fast}% faster for {secs} s.", "v": {"fast": 40, "secs": 4.0}},
 	"mist_cell": {"name": "Mist Cell", "icon": "mist", "tag": "body", "tier": 1, "say": "{mana} more Mist, and it comes back {fast}% faster.", "v": {"mana": 40, "fast": 40}},
 }
 
@@ -138,13 +138,13 @@ const SYNERGIES := {
 	"hornets": {"name": "Hornet Swarm", "needs": ["fan", "lodestone"], "say": "{more} more sparks every attack.", "v": {"more": 2}},
 	"death_blossom": {"name": "Death Blossom", "needs": ["splitter", "shatter"], "say": "Split sparks shatter too.", "v": {}},
 	"planets": {"name": "Planets", "needs": ["satellites", "big_bore"], "say": "Sparks that circle you last twice as long and do twice the damage.", "v": {}},
-	"perpetual_saw": {"name": "Perpetual Saw", "needs": ["boomerang", "needle"], "say": "Sparks pass through everything, and do {dmg}% more on the way back.", "v": {"dmg": 50}},
+	"perpetual_saw": {"name": "Unending Arc", "needs": ["boomerang", "needle"], "say": "Sparks pass through everything, and do {dmg}% more on the way back.", "v": {"dmg": 50}},
 	"pinball": {"name": "Pinball", "needs": ["ricochet", "snowball"], "say": "{n} more bounces, and each adds {dmg}% damage.", "v": {"n": 3, "dmg": 30}},
 	"haunting": {"name": "Haunting", "needs": ["ghost", "lodestone"], "say": "Sparks hunt twice as hard and fly {far}% further.", "v": {"far": 50}},
 	"black_hole": {"name": "Black Hole", "needs": ["gravity", "big_bore"], "say": "Knots pull from twice as far, and crush what they catch for {dmg}.", "v": {"dmg": 45.0}},
-	"tesla_swarm": {"name": "Tesla Swarm", "needs": ["drone", "arc"], "say": "Your drones fire at {share}% of your damage instead of 35%.", "v": {"share": 60}},
-	"assembly_line": {"name": "Assembly Line", "needs": ["drone", "scrap_coil"], "say": "A coil sets itself down every {every} kills instead of 20.", "v": {"every": 10}},
-	"necromachine": {"name": "Necromachine", "needs": ["wake", "venom"], "say": "One kill in {every} rises instead of 7, for twice as long.", "v": {"every": 4}},
+	"tesla_swarm": {"name": "Tesla Swarm", "needs": ["drone", "arc"], "say": "Your Seekers fire at {share}% of your damage instead of 35%.", "v": {"share": 60}},
+	"assembly_line": {"name": "Waking Garden", "needs": ["drone", "scrap_coil"], "say": "A coil sets itself down every {every} kills instead of 20.", "v": {"every": 10}},
+	"necromachine": {"name": "Long Vigil", "needs": ["wake", "venom"], "say": "One kill in {every} rises instead of 7, for twice as long.", "v": {"every": 4}},
 	"grim_harvest": {"name": "Grim Harvest", "needs": ["reaper", "harvest"], "say": "The Reaper takes anything under {below}% health, and Soul Harvest goes up to {most}%.", "v": {"below": 25, "most": 70}},
 	"meteorite": {"name": "Meteorite", "needs": ["thirteenth", "slug"], "say": "The great round comes every {every}th attack.", "v": {"every": 7}},
 	"endless_echo": {"name": "Endless Echo", "needs": ["echo", "overclock"], "say": "Echoes sound {n} times instead of once.", "v": {"n": 3}},
@@ -153,7 +153,7 @@ const SYNERGIES := {
 	"acid_rain": {"name": "Acid Rain", "needs": ["venom", "corrode"], "say": "Corrode goes up to {most}%.", "v": {"most": 80}},
 	"permafrost": {"name": "Permafrost", "needs": ["deep_freeze", "icebreaker"], "say": "Every {every}rd attack freezes, and frozen enemies take {dmg}% more.", "v": {"every": 3, "dmg": 80}},
 	"perfect_rhythm": {"name": "Perfect Rhythm", "needs": ["metronome", "precision"], "say": "With the Metronome at its highest, your chance of double damage is {chance}%.", "v": {"chance": 50}},
-	"iron_maiden": {"name": "Iron Maiden", "needs": ["plating", "live_casing"], "say": "Live Casing strikes everything within {r} m, for {dmg}.", "v": {"r": 3.0, "dmg": 30.0}},
+	"iron_maiden": {"name": "Iron Maiden", "needs": ["plating", "live_casing"], "say": "Live Ward strikes everything within {r} m, for {dmg}.", "v": {"r": 3.0, "dmg": 30.0}},
 	"overdrive": {"name": "Overdrive", "needs": ["recycler", "capacitor"], "say": "Each kill also gives back one Capacitor attack, up to {n}.", "v": {"n": 10}},
 	"blood_engine": {"name": "Blood Engine", "needs": ["siphon", "second_heart"], "say": "Mist Siphon heals twice as much.", "v": {}},
 	"the_sun": {"name": "The Sun", "needs": ["ember", "big_bore", "satellites"], "say": "While sparks circle you, everything within {r} m of you burns.", "v": {"r": 4.0}},
