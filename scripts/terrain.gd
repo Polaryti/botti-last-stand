@@ -944,6 +944,7 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 				for rotunda: Array in MapIslands.ROTUNDAS:
 					if Vector2(x, z).distance_to(rotunda[0]) < float(rotunda[1]) + 7.0: covered = true
 			st.add_vertex(Vector3(x, h - (0.24 if covered else 0.0), z))
+	var faces := 0
 	for j in d - 1:
 		for i in w - 1:
 			var a := j * w + i
@@ -955,6 +956,9 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 			st.add_index(a + 1)
 			st.add_index(a + w + 1)
 			st.add_index(a + w)
+			faces += 2
+	if faces == 0:
+		return null # nothing but void: without an index its points would be drawn as slivers (LL-084)
 	return st.commit()
 
 

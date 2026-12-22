@@ -102,6 +102,10 @@ var day_fog := 0.006
 var night_sky_shows := true
 var night_moon_colour := Color(0.6, 0.7, 1.0)
 var night_moon := 0.5
+var hollow_mist := 0.55 # how thick the mist lies in the hollows at night, for each land
+var _wet := -1.0 # (WETNESS in the shaders: not known yet)
+var _beams: Array = [] # lanterns' cones of light, gathered while the map is built (add_beam)
+static var _beam_look: ShaderMaterial
 var baked_dark := LightBake.DARK
 const FALL_DEATH := -12.0 # below this on the islands, you have fallen off the world
 var director: Director
@@ -189,6 +193,7 @@ var _next_pickup_id := 1
 var _warming := false
 var _next_crow_dive := 0.0
 var fires: Array[Dictionary] = [] # {at, radius, heals, light}
+var lamps: Array = [] # every fire and lamp of the map, for the light bake: [where, colour, energy, reach, fall] (add_lamp)
 var _fire_timer := 0.0
 var _mist_pool: Array[CPUParticles3D] = []
 var _next_mist := 0
@@ -209,6 +214,8 @@ const IMPACT_TIME := 0.13 # seconds a blow's star shows
 var _next_gore := 0
 var _rests: Array[CPUParticles3D] = []
 var _next_rest := 0
+var _dusts: Array[CPUParticles3D] = []
+var _next_dust := 0
 var _mote_mesh: SphereMesh
 var _scan_timer := 0.0
 var _orbit := 0.0
@@ -381,8 +388,11 @@ func setup(game_mode: int) -> void:
 	for solid: StaticBody3D in [_body, _barriers, _windows, _enemy_blocks]:
 		add_child(solid)
 	flush_glows()
-	StaticBatch.run(self, built_from)
+	flush_beams()
 	LightBake.use(file, terrain, builder.ground_tint(), baked_dark)
+	_part_lamplight()
+	StaticBatch.run(self, built_from)
+	_stand_in_baked_light(built_from)
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
 	map.free()
@@ -872,6 +882,7 @@ func _map_file() -> String:
 
 func start_fort() -> void:
 	fort = Fort.new(self)
+	grid.sealed = fort.sealed
 	add_child(fort)
 	church_door = Vector3(0, 0, 8)
 
@@ -993,9 +1004,49 @@ func take_dive_turn() -> bool:
 	return true
 
 
+## The live light of a lamp whose light is baked leaves alone what the bake lights already.
+func _part_lamplight() -> void:
+	if not LightBake.lamplit: # (mask 3)
+		for l: OmniLight3D in find_children("*", "OmniLight3D", true, false):
+			if l.light_cull_mask == 3:
+				l.light_cull_mask = 3 | StaticBatch.STILL
+		return
+	var spots := {}
+	for lamp: Array in lamps:
+		spots[(lamp[0] as Vector3).snappedf(0.05)] = true
+	for l: OmniLight3D in find_children("*", "OmniLight3D", true, false):
+		if spots.has(l.position.snappedf(0.05)):
+			l.light_cull_mask = 1 # (and what the player holds, which reads the bake too: HeldLook)
+
+
+## Buildings and plants stand on the layer that baked lamps do not light live (StaticBatch.STILL).
+func _stand_in_baked_light(from: int) -> void:
+	for i in range(from, get_child_count()):
+		var g := get_child(i) as GeometryInstance3D
+		if g == null or g.layers != 1 or g.get_script() != null:
+			continue
+		var mat := g.material_override
+		var mesh: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else (g as MultiMeshInstance3D).multimesh.mesh if g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh else null
+		if mat == null and mesh and mesh.get_surface_count() > 0:
+			mat = (g as MeshInstance3D).get_active_material(0) if g is MeshInstance3D else mesh.surface_get_material(0)
+		if mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["still", "sway", "flora_sway"]:
+			g.layers = StaticBatch.STILL
+
+
 ## Firelight: you can see in it, and you can be seen in it.
 func add_fire(at: Vector3, radius: float, light: OmniLight3D = null, heals := false) -> void:
 	fires.append({"at": at, "radius": radius, "light": light, "heals": heals, "phase": randf() * 6.0})
+
+
+## A lamp or a fire that never goes out: its light on the ground, the buildings and the plants is baked
+## (LightBake), at every graphics level. The live light a map may set beside it only reaches what moves.
+func add_lamp(at: Vector3, col: Color, energy: float, reach: float, fall: float) -> void:
+	lamps.append([at, col, energy, reach, fall])
+
+
+## The sky's own light just now, as a colour.
+func ambient_now() -> Color:
+	return _env.ambient_light_color * _env.ambient_light_energy if _env else Color(0.2, 0.25, 0.35)
 
 
 func in_firelight(p: Vector3) -> bool:
@@ -1028,6 +1079,16 @@ func add_scenery(node: Node3D, reach: float) -> void:
 	_scenery.append([node, node.global_position if node.is_inside_tree() else node.position, reach * reach])
 
 
+## Everything soaks in a quarter of a minute of rain and dries in a minute.
+func _tick_wet() -> void:
+	var to := 1.0 if weather != null and weather.is_wet() else 0.0
+	if _wet == to:
+		return
+	_wet = move_toward(_wet, to, 0.1 / (15.0 if to > 0.0 else 60.0)) if now > 3.0 else to
+	RenderingServer.global_shader_parameter_set("wetness", _wet)
+	HeldLook.set_wet(snappedf(_wet, 0.1))
+
+
 ## Only fires near the player cast light, because a phone can only afford a few.
 func _tick_fires(delta: float) -> void:
 	_fire_timer -= delta
@@ -1037,6 +1098,8 @@ func _tick_fires(delta: float) -> void:
 	var cam := _player_camera_position()
 	var t := Time.get_ticks_msec() * 0.001
 	var bright := smoothstep(0.25, 1.0, _sky_value) if _sky_value > 0.0 else 0.0
+	_tick_wet()
+	LightBake.flicker(0.97 + 0.03 * sin(t * 8.3) * sin(t * 5.1 + 1.7))
 	for item: Array in _scenery:
 		var node: Node3D = item[0]
 		var show: bool = cam.distance_squared_to(item[1]) < float(item[2])
@@ -1238,6 +1301,47 @@ func add_glow(at: Vector3, col: Color, size: float, fade_at := 0.0, own := false
 	return g
 
 
+## A cone of light in the air under a lantern (beam.gdshader). Not on Low.
+func add_beam(at: Vector3, col: Color, long := 2.4, wide := 1.5) -> void:
+	if Game.quality > 0:
+		_beams.append([at, col, long, wide])
+
+
+func flush_beams() -> void:
+	var squares := {}
+	for b: Array in _beams:
+		var key := Vector2i(floori(b[0].x / 48.0), floori(b[0].z / 48.0))
+		if not squares.has(key):
+			squares[key] = []
+		(squares[key] as Array).append(b)
+	_beams.clear()
+	for key: Vector2i in squares:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for b: Array in squares[key]:
+			var top: Vector3 = b[0]
+			var long: float = b[2]
+			var wide: float = b[3]
+			st.set_color(b[1])
+			for k in 14:
+				for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+					var a := TAU * (k + corner.x) / 14.0
+					var out := Vector3(cos(a), 0, sin(a))
+					st.set_uv(Vector2(corner.x, corner.y))
+					st.set_normal((out + Vector3.UP * wide / long).normalized())
+					st.add_vertex(top + out * lerpf(0.1, wide, corner.y) + Vector3.DOWN * long * corner.y)
+		var mi := MeshInstance3D.new()
+		mi.name = "Beams"
+		mi.mesh = st.commit()
+		if _beam_look == null:
+			_beam_look = ShaderMaterial.new()
+			_beam_look.shader = load("res://assets/shaders/beam.gdshader")
+		mi.material_override = _beam_look
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 75.0
+		add_child(mi)
+
+
 ## The halos gathered while the map was built, drawn a batch at a time.
 func flush_glows() -> void:
 	_glows_open = false
@@ -1278,7 +1382,7 @@ func _build_environment() -> void:
 	we.environment = _env
 	add_child(we)
 	_moon = DirectionalLight3D.new()
-	_moon.light_cull_mask = 7
+	_moon.light_cull_mask = 7 | StaticBatch.STILL
 	_moon.rotation_degrees = MOON_TURN
 	_moon.shadow_enabled = Game.quality == 2
 	_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -1534,17 +1638,21 @@ func _apply_sky(dawn: float) -> void:
 	_night_dome.visible = dawn < 0.56 and not wet and night_sky_shows
 	_env.background_color = night_bg.lerp(DAWN_BG, bright)
 	_env.ambient_light_color = night_ambient.lerp(DAWN_AMBIENT, warm)
-	_ambient_now = lerpf(0.58, 0.8, bright) * (0.9 if wet else 1.0)
+	_ambient_now = lerpf(0.58, 0.8, bright) * (1.15 if wet else 1.0) # (cloud spreads what light there is)
 	_fog_colour_now = night_fog_colour.lerp(DAWN_FOG, warm)
 	_fog_now = lerpf(night_fog, day_fog, bright) * (1.35 if wet else 1.0)
 	_moon.rotation_degrees = Vector3(lerpf(MOON_TURN.x, -13.0, bright), lerpf(MOON_TURN.y, -150.0, bright), 0.0)
 	_moon_colour = night_moon_colour.lerp(Color(1.0, 0.68, 0.42), warm)
 	_moon.light_color = _moon_colour
-	_moon_now = lerpf(night_moon, 1.35, bright) * (0.55 if wet else 1.0)
+	_moon_now = lerpf(night_moon, 1.35, bright) * (0.65 if wet else 1.0)
 	# The rim of light on bodies: the moon's by night, much fainter by day.
 	var rim := _moon_colour * lerpf(0.7, 0.2, bright) * (0.7 if wet else 1.0)
 	RenderingServer.global_shader_parameter_set("rim_light", Vector3(rim.r, rim.g, rim.b))
 	LightBake.set_moon(LightBake.SHADOW * (1.0 - smoothstep(0.0, 0.3, bright)))
+	LightBake.set_lamps(lerpf(1.0, 0.14, bright))
+	var haze := _env.fog_light_color.lerp(Color(0.62, 0.7, 0.85) * lerpf(0.2, 0.9, bright), 0.55)
+	var thick := hollow_mist * (0.6 if wet else 1.0) * lerpf(1.0, 1.35, sin(bright * PI)) * (1.0 - smoothstep(0.8, 1.0, bright) * 0.6)
+	RenderingServer.global_shader_parameter_set("mist_colour", Vector4(haze.r, haze.g, haze.b, clampf(thick, 0.0, 0.9)))
 	apply_shade()
 	for l in _lanterns:
 		l.light_energy = lerpf(2.0, 0.25, bright)
@@ -5145,6 +5253,41 @@ func fx_rise(at: Vector3, col: Color) -> void:
 	_rise.global_position = at + Vector3.UP * 0.15
 	_rise.color = col
 	_rise.restart()
+
+
+## A body dropping to the ground after a hard blow: a low puff of dust round it, bigger the harder.
+func fx_dust(at: Vector3, size: float) -> void:
+	if _dusts.size() < 3:
+		var made := CPUParticles3D.new()
+		made.mesh = WyvernRig.puff_mesh()
+		made.one_shot = true
+		made.emitting = false
+		made.explosiveness = 0.95
+		made.amount = 6 if Game.quality == 0 else 11
+		made.lifetime = 0.8
+		made.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		made.emission_ring_axis = Vector3.UP
+		made.emission_ring_radius = 0.35
+		made.emission_ring_inner_radius = 0.1
+		made.emission_ring_height = 0.1
+		made.direction = Vector3.UP
+		made.spread = 80.0
+		made.initial_velocity_min = 0.5
+		made.initial_velocity_max = 1.6
+		made.gravity = Vector3(0, -0.8, 0)
+		made.scale_amount_min = 0.35
+		made.scale_amount_max = 0.8
+		made.scale_amount_curve = _shrinking()
+		made.color = Color(0.42, 0.38, 0.33)
+		made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(made)
+		_dusts.append(made)
+		_next_dust = _dusts.size() - 1
+	var p := _dusts[_next_dust]
+	_next_dust = (_next_dust + 1) % _dusts.size()
+	p.global_position = at + Vector3.UP * 0.1
+	p.scale = Vector3.ONE * clampf(size, 0.5, 1.3)
+	p.restart()
 
 
 ## A fallen body going: a few motes in its own colour, drifting up from where it lies.

@@ -302,6 +302,11 @@ func on_wall(p: Vector3) -> bool:
 	return p.y > floor_y + 3.0
 
 
+## No gate open, and the walls between these two points.
+func sealed(a: Vector3, b: Vector3) -> bool:
+	return not any_open() and inside(a) != inside(b)
+
+
 func any_open() -> bool:
 	for g in gates:
 		if not g["closed"]:

@@ -489,6 +489,8 @@ static func lamp_post(b: MapBuilder) -> void:
 	var flame_at := b.xf * Vector3(0.5, 3.12, 0)
 	b.w.add_glow(flame_at, LAMP, 2.4)
 	b.w.add_fire(b.xf.origin, WorldLight.LANTERN_REACH)
+	b.w.add_lamp(flame_at, LAMP, 2.0, 7.0, 1.4)
+	b.w.add_beam(flame_at + Vector3.DOWN * 0.14, LAMP, 2.9, 1.7)
 	if b.quality > 0 and not b.is_preview:
 		var light := OmniLight3D.new()
 		light.position = flame_at

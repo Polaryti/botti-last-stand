@@ -53,6 +53,7 @@ static func _shine(b: MapBuilder, l: LowPoly, own := false) -> MeshInstance3D:
 
 
 static func _light(b: MapBuilder, local: Vector3, col: Color, energy: float, reach: float) -> void:
+	b.w.add_lamp(b.xf * local, col, energy, reach, 1.3)
 	if b.quality == 0:
 		return
 	var light := OmniLight3D.new()

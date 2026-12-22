@@ -11,10 +11,15 @@ A new look for every map by moonlight, with far fewer things for the phone to dr
 - Water shows the sky and glitters under the moon, with foam along the shore.
 - Moonlight edges every enemy, so they stand out from the dark.
 - A blow lights up the body it strikes. The fallen sink into the ground in a drift of motes.
+- Lamps, torches and fires light the ground, walls and trees around them at every graphics level.
+- Weapons shine, get wet and take the light of the place you are in, held by a proper hand.
+- Rain wets the world: dark shining ground, puddles and ripples. Low mist settles in the hollows.
+- The fallen are thrown the way they were struck, further by a heavy blow.
 - Smoother edges on Medium and High.
 - Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
 
 ### Performance
+- No more freezes at The Fort while its gates are shut.
 - Maps, enemies and allies are drawn in far fewer pieces, most of all in Selvaria.
 - Distant trees and undergrowth are simpler.
 - Tap the version on the title screen five times to measure how fast your phone draws every map.

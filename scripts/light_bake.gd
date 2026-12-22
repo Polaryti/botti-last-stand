@@ -7,6 +7,7 @@ extends Resource
 
 const TOP := 14.0 # metres over the ground that the block of air reaches (BAKED_TOP in the shader)
 const LAYERS := 8
+const FEW := 2 # lamps: a map with fewer keeps them live
 const LAND_MARKS := 24 # heights kept each way, to know the land by
 const FOLDER := "res://assets/light/"
 const SHADOW := 0.82 # how much of the moon a shadow takes: some always comes round from the sky
@@ -18,6 +19,13 @@ const DARK := 0.6 # how much of a corner's dark is shown
 @export var volume_side := 0
 @export var volume := PackedByteArray() # the same, for LAYERS squares of volume_side, the lowest first
 
+@export var lamp_ground: Image # what the map's lamps and fires give the ground, coloured
+@export var lamp_volume := PackedByteArray() # and the air, in squares as many as `volume`
+@export var lamp_mark := PackedFloat32Array() # which lamps those were (lamps_of)
+
+static var lamplit := false # whether the map in use has its lamplight baked
+static var current: LightBake
+static var _level := 1.0
 static var _held: Array = [] # the textures in use: the shaders do not keep them
 
 
@@ -28,6 +36,7 @@ static func use(file: String, terrain: Terrain, tint := Vector3.ONE, dark := DAR
 	if bake == null or bake.half != terrain.half_extent or bake.ground == null:
 		drop()
 		return
+	current = bake
 	var picture := bake.ground.duplicate() as Image
 	picture.generate_mipmaps()
 	var ground_texture := ImageTexture.create_from_image(picture)
@@ -47,16 +56,96 @@ static func use(file: String, terrain: Terrain, tint := Vector3.ONE, dark := DAR
 	land.convert(Image.FORMAT_RGBAH) # (a phone need not be able to blend full floats)
 	var land_texture := ImageTexture.create_from_image(land)
 	_held = [ground_texture, air, land_texture]
+	_lay_mist_floor(terrain)
 	RenderingServer.global_shader_parameter_set("baked_ground", ground_texture.get_rid())
 	RenderingServer.global_shader_parameter_set("baked_volume", air.get_rid())
 	RenderingServer.global_shader_parameter_set("baked_land", land_texture.get_rid())
 	RenderingServer.global_shader_parameter_set("baked_half", float(bake.half))
 	RenderingServer.global_shader_parameter_set("baked_dark", dark)
 	set_moon(SHADOW)
+	lamplit = bake.lamp_ground != null
+	if lamplit:
+		var lamp_layers: Array[Image] = []
+		size = bake.volume_side * bake.volume_side * 3
+		for i in LAYERS:
+			lamp_layers.append(Image.create_from_data(bake.volume_side, bake.volume_side, false, Image.FORMAT_RGB8, bake.lamp_volume.slice(i * size, (i + 1) * size)))
+		var lamp_air := ImageTexture3D.new()
+		lamp_air.create(Image.FORMAT_RGB8, bake.volume_side, bake.volume_side, LAYERS, false, lamp_layers)
+		var lamp_ground_texture := ImageTexture.create_from_image(bake.lamp_ground)
+		_held.append(lamp_air)
+		_held.append(lamp_ground_texture)
+		RenderingServer.global_shader_parameter_set("baked_lamps", lamp_air.get_rid())
+		RenderingServer.global_shader_parameter_set("baked_lamps_ground", lamp_ground_texture.get_rid())
+	set_lamps(1.0)
+
+
+## The height of the land round about each place: where the ground dips under it, mist gathers
+## (hollow_mist.gdshaderinc). The land made small and large again, which the engine does at once.
+static func _lay_mist_floor(terrain: Terrain) -> void:
+	var side := terrain.vertices_per_side
+	var smooth := Image.create_from_data(side, side, false, Image.FORMAT_RF, terrain.visual.to_byte_array())
+	smooth.resize(maxi(8, side / 10), maxi(8, side / 10), Image.INTERPOLATE_BILINEAR)
+	smooth.resize(maxi(8, side / 3), maxi(8, side / 3), Image.INTERPOLATE_CUBIC)
+	smooth.convert(Image.FORMAT_RH)
+	var texture := ImageTexture.create_from_image(smooth)
+	_held.append(texture)
+	RenderingServer.global_shader_parameter_set("mist_floor", texture.get_rid())
 
 
 static func drop() -> void:
+	lamplit = false
+	current = null
 	RenderingServer.global_shader_parameter_set("baked_half", 0.0)
+	RenderingServer.global_shader_parameter_set("lamp_level", 0.0)
+
+
+## How brightly the baked lamps burn: less as day comes. They waver a little together (flicker).
+static func set_lamps(level: float) -> void:
+	_level = level
+	flicker(1.0)
+
+
+static func flicker(by: float) -> void:
+	RenderingServer.global_shader_parameter_set("lamp_level", _level * by if lamplit else 0.0)
+
+
+## The light a place stands in, for what is lit by hand (the weapon in the hands): [how much of the moon,
+## how much of the sky, the lamps' colour]. From the bake itself, square by square, blended along the ground.
+static func at(place: Vector3, land: float) -> Array:
+	if current == null:
+		return [1.0, 1.0, Color.BLACK]
+	var side := current.volume_side
+	var size := side * side
+	var layer := clampi(roundi(sqrt(maxf(place.y - land, 0.0) / TOP) * (LAYERS - 1)), 0, LAYERS - 1)
+	var u := clampf((place.x / (2.0 * current.half) + 0.5) * side - 0.5, 0.0, side - 1.001)
+	var v := clampf((place.z / (2.0 * current.half) + 0.5) * side - 0.5, 0.0, side - 1.001)
+	var i := int(u)
+	var j := int(v)
+	var moon := 0.0
+	var sky := 0.0
+	var lamp := Color.BLACK
+	for k in 4:
+		var share := (u - i if k & 1 else 1.0 - u + i) * (v - j if k & 2 else 1.0 - v + j)
+		var cell := layer * size + (j + (k >> 1)) * side + i + (k & 1)
+		moon += current.volume[cell * 2] / 255.0 * share
+		sky += current.volume[cell * 2 + 1] / 255.0 * share
+		if lamplit:
+			lamp += Color(current.lamp_volume[cell * 3], current.lamp_volume[cell * 3 + 1], current.lamp_volume[cell * 3 + 2]) * (share / 255.0)
+	return [moon, sky, Color(lamp.r * lamp.r, lamp.g * lamp.g, lamp.b * lamp.b) * (4.0 * _level)]
+
+
+static func has(file: String) -> bool:
+	return ResourceLoader.exists(path_of(file))
+
+
+## The lamps a bake was made with: how many, and where and how strong they are, summed up.
+static func lamps_of(w: World) -> PackedFloat32Array:
+	var sum := Vector3.ZERO
+	var strength := 0.0
+	for lamp: Array in w.lamps:
+		sum += lamp[0]
+		strength += float(lamp[2]) * float(lamp[3])
+	return PackedFloat32Array([w.lamps.size(), sum.x, sum.y, sum.z, strength])
 
 
 ## How much of the moon a baked shadow takes away. The sun rises elsewhere, so they go as dawn comes.
@@ -105,5 +194,9 @@ func fits(w: World) -> bool:
 		return false
 	for i in range(1, now.size()):
 		if absf(mark[i] - now[i]) > (0.3 if i < 7 else 0.05):
+			return false
+	var burning := lamps_of(w)
+	for i in lamp_mark.size():
+		if absf(lamp_mark[i] - burning[i]) > 0.3:
 			return false
 	return true

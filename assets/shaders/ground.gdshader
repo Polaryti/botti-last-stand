@@ -5,6 +5,9 @@ render_mode diffuse_lambert, specular_disabled;
 // far each spot is from the nearest road's edge, so a road follows the ground exactly and has a clean
 // edge at any distance. The moon's shadows and the dark under trees and walls are baked (LightBake).
 #include "res://assets/shaders/light_bake.gdshaderinc"
+#include "res://assets/shaders/water_light.gdshaderinc"
+#include "res://assets/shaders/hollow_mist.gdshaderinc"
+global uniform highp float wetness; // how wet the rain has made everything: 0 dry, 1 soaked
 
 // xyz: fire centre; w: inverse squared radius, prepared once by MapBuilder.
 uniform vec4 hearths[8];
@@ -25,12 +28,14 @@ varying vec3 world_at;
 varying float flat_ground;
 varying float patches;
 varying float moonlit;
+varying float mist;
 varying float blotch; // wide soft blotches, read at the corners of the land (2 m apart): fine enough for them
 
 void vertex() {
 	world_at = VERTEX;
 	flat_ground = NORMAL.y;
 	patches = ground_patches(VERTEX.xz);
+	mist = mist_at(VERTEX, CAMERA_POSITION_WORLD);
 	blotch = textureLod(detail, VERTEX.xz * 0.0137, 0.0).b;
 }
 
@@ -78,6 +83,15 @@ void fragment() {
 		bed = mix(bed * shade, vec3(0.11, 0.17, 0.1) * shade, weed * 0.8);
 		land = mix(bed, land, smoothstep(shore - 0.1, shore + 0.5, y));
 	}
+	// Rain: soaked ground is darker, and it stands in puddles where the land is level and worn, but not
+	// under a roof. The puddles have the sky and the lamps in them, and rings where the drops fall.
+	float wet = wetness * smoothstep(0.3, 0.7, open.y);
+	float pool = 0.0;
+	if (wet > 0.0) {
+		land *= 1.0 - 0.28 * wet;
+		float low = blotch * 0.5 + textureLod(detail, at * 0.045 + 0.21, 0.0).b * 0.5 + (0.5 - near.g) * 0.16 + (edge < 0.0 ? 0.07 : 0.0);
+		pool = smoothstep(0.585, 0.625, low) * smoothstep(0.985, 0.996, flat_ground) * smoothstep(0.35, 0.9, wet);
+	}
 	ALBEDO = land + NIGHT_SHEEN;
 	float warmth = 0.0;
 	for (int i = 0; i < hearth_count; i++) {
@@ -86,6 +100,34 @@ void fragment() {
 		warmth += falloff * falloff;
 	}
 	EMISSION = land * vec3(0.9, 0.45, 0.12) * min(warmth, 1.5);
+	if (lamp_level > 0.0 && baked_half > 1.0) {
+		vec3 kept = texture(baked_lamps_ground, at / (2.0 * baked_half) + 0.5).rgb;
+		EMISSION += land * kept * kept * (4.0 * LAMP_GAIN * lamp_level);
+	}
+	if (wet > 0.0) {
+		vec3 to_eye = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		vec3 kept = lamp_level > 0.0 ? texture(baked_lamps_ground, at / (2.0 * baked_half) + 0.5).rgb : vec3(0.0);
+		vec3 lamps = kept * kept * (4.0 * LAMP_GAIN * lamp_level);
+		float glance = pow(1.0 - clamp(to_eye.y, 0.0, 1.0), 3.0);
+		EMISSION += (wet * (1.0 - pool)) * (0.25 + 0.75 * near.g) * glance * (vec3(0.035, 0.05, 0.08) + lamps * 0.3);
+		if (pool > 0.0) {
+			vec2 run = vec2(0.0);
+			if (fine_picture) {
+				// A ring in every square metre, each in its own time.
+				vec2 square = at * 1.6;
+				vec2 own = fract(sin(vec2(dot(floor(square), vec2(127.1, 311.7)), dot(floor(square), vec2(269.5, 183.3)))) * 43758.5);
+				vec2 out_of = fract(square) - 0.3 - own * 0.4;
+				float age = fract(TIME * 1.3 + own.x * 7.0);
+				float away = length(out_of);
+				run = out_of / max(away, 0.01) * sin((away - age * 0.45) * 60.0) * smoothstep(0.07, 0.0, abs(away - age * 0.45)) * (1.0 - age) * 0.05;
+			}
+			vec3 sky_in_it = water_light(land * 0.5, at, to_eye, run + TIME * 0.002, 0.05, 0.0);
+			ALBEDO = mix(ALBEDO, land * 0.35, pool);
+			EMISSION = mix(EMISSION, sky_in_it + lamps * (0.05 + 0.35 * glance), pool);
+		}
+	}
+	ALBEDO *= 1.0 - mist;
+	EMISSION = mix(EMISSION, mist_colour.rgb, mist);
 	moonlit = 1.0 - (1.0 - open.x) * baked_moon;
 	AO = 1.0 - (1.0 - open.y) * baked_dark;
 	AO_LIGHT_AFFECT = 0.25;

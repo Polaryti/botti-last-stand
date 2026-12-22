@@ -345,6 +345,9 @@ var head: Node3D
 var camera: Camera3D
 var _vm_root: Node3D
 var _vm_mesh: WeaponVisual
+var _vm_fist: MeshInstance3D # the hand on the weapon, and the forearm behind it (HeldLook)
+var _vm_forearm: MeshInstance3D
+var _held := HeldLook.new()
 var _shield_node: MeshInstance3D
 var _horse: Node3D
 var _horse_legs: Array[Node3D] = []
@@ -429,6 +432,14 @@ func _init(owner_world: World, as_bot := 0) -> void:
 	_vm_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vm_mesh.layers = 2
 	_vm_root.add_child(_vm_mesh)
+	if as_bot == 0:
+		_vm_fist = MeshInstance3D.new()
+		_vm_forearm = MeshInstance3D.new()
+		for part: MeshInstance3D in [_vm_fist, _vm_forearm]:
+			part.layers = 2
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vm_root.add_child(_vm_fist)
+		camera.add_child(_vm_forearm)
 	if as_bot != 0:
 		set_process_unhandled_input(false)
 		visible = false
@@ -472,11 +483,11 @@ func _add_lights(on: bool) -> void:
 	_light.omni_range = 11.0
 	_light.omni_attenuation = 1.2
 	_light.position = Vector3(0.2, -0.1, 0.1)
-	_light.light_cull_mask = 5 # world and terrain; the held weapon would look burnt out this close
+	_light.light_cull_mask = 5 | StaticBatch.STILL # world and terrain; the held weapon would look burnt out this close
 	head.add_child(_light)
 	var hand_light := OmniLight3D.new()
 	hand_light.light_color = Color(1.0, 0.82, 0.6)
-	hand_light.light_energy = 0.55
+	hand_light.light_energy = 0.12 # (the light of the place does the rest: HeldLook)
 	hand_light.omni_range = 2.5
 	hand_light.light_cull_mask = 2
 	hand_light.position = Vector3(0.05, 0.1, 0.1)
@@ -1155,6 +1166,7 @@ func _equip() -> void:
 		_vm_mesh.equip("", true)
 		return
 	_vm_mesh.equip(weapon_id(), true)
+	_dress_hand(d)
 	_vm_mesh.rotation.y = float(d.get("mesh_yaw", 0.0))
 	_vm_mesh.visible = not (d.get("returning", false) and _axe_out) and not (d.has("tethered") and harpoon_out)
 	_vm_root.scale = Vector3.ONE * float(d["scale"])
@@ -1170,6 +1182,42 @@ func _equip() -> void:
 		_vm_orb.position = Vector3(0, 0.86, 0)
 		_vm_orb.visible = true
 	_refresh_light()
+
+
+## The held weapon in the light of its place, and a hand on its grip. Bare fists and claws are hands.
+func _dress_hand(d: Dictionary) -> void:
+	if _vm_fist == null:
+		return
+	HeldLook.dress(_vm_mesh)
+	if _vm_mesh.chain:
+		HeldLook.dress(_vm_mesh.chain)
+	var grip: Variant = WeaponAnim.grip(weapon_id(), d)
+	_vm_fist.visible = grip != null
+	_vm_forearm.visible = grip != null
+	if grip == null:
+		return
+	var hand := HeldLook.hand(ClassDefs.color(class_id))
+	_vm_fist.mesh = hand[0]
+	_vm_forearm.mesh = hand[1]
+	HeldLook.dress(_vm_fist)
+	HeldLook.dress(_vm_forearm)
+	_vm_fist.position = grip
+	_vm_fist.scale = Vector3.ONE * (WeaponAnim.HAND / float(d["scale"]))
+
+
+## The forearm runs from the wrist to an elbow below the view, wherever the swing takes the hand.
+func _pose_forearm() -> void:
+	if _vm_fist == null or not _vm_forearm.visible:
+		return
+	_vm_forearm.visible = _vm_root.visible and _vm_mesh.visible
+	_vm_fist.visible = _vm_forearm.visible
+	if weapon_id() in WeaponAnim.STOCKED or weapon_id() in WeaponAnim.SLUNG:
+		_vm_fist.position = _vm_root.basis.inverse() * (WeaponAnim.UNDER if weapon_id() in WeaponAnim.STOCKED else WeaponAnim.SLUNG_UNDER)
+	var wrist := _vm_root.transform * _vm_fist.position
+	var elbow := Vector3(wrist.x * 0.45 + 0.2, minf(-0.62, wrist.y - 0.3), wrist.z * 0.35 + 0.12)
+	var back := (elbow - wrist).normalized()
+	var side := Vector3.UP.cross(back).normalized()
+	_vm_forearm.transform = Transform3D(Basis(side, back.cross(side), back) * WeaponAnim.HAND, wrist)
 
 
 ## Under Selvaria's darkest trees your own glow reaches further, as eyes get used to the dark (SelvaNight,
@@ -4898,6 +4946,9 @@ func _process_step(delta: float) -> void:
 	_handle_fire()
 	if bot_peer == 0:
 		_animate_view(delta)
+		if _vm_fist:
+			_held.tick(delta, world, camera.global_position)
+			_pose_forearm()
 	else:
 		# Nobody sees a bot's hands, but its swings still need their timing.
 		if _swing < 1.0:

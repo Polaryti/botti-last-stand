@@ -326,7 +326,7 @@ static func brazier(b: MapBuilder) -> void:
 	flame.prism(Vector3(0, 1.45, 0), Vector3(0, 2.2, 0), 0.24, 0.0, 5, MesenllaBuilder.RUNE.lightened(0.3))
 	MesenllaBuilder._shine(b, flame)
 	b.w.add_glow(b.xf * Vector3(0, 1.8, 0), MesenllaBuilder.MIST_GLOW, 3.0, 150.0)
-	MesenllaBuilder._light(b, Vector3(0, 2.2, 0), MesenllaBuilder.MIST_GLOW, 1.1, 7.0)
+	MesenllaBuilder._light(b, Vector3(0, 2.2, 0), MesenllaBuilder.MIST_GLOW, 3.4, 9.0) # it has a black wall to light
 	MesenllaBuilder._mist(b, Vector3(0, 1.9, 0), Vector3(0.3, 0.2, 0.3), MesenllaBuilder.MIST_GLOW, 5, 0.5)
 
 

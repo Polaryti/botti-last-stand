@@ -59,6 +59,11 @@ func grid_block_turned(_t: Transform3D, _size: Vector3) -> void: pass
 func grid_mark_crops(_t: Transform3D, _size: Vector2) -> void: pass
 func set_water(_m: ShaderMaterial) -> void: pass
 func add_fire(_at: Vector3, _radius: float, _light: OmniLight3D = null, _heals := false) -> void: pass
+func add_lamp(_at: Vector3, _col: Color, _energy: float, _reach: float, _fall: float) -> void:
+	pass # (baked light is the game's: the editor's lights are live)
+
+
+func add_beam(_at: Vector3, _col: Color, _long := 2.4, _wide := 1.5) -> void: pass
 func add_lantern_light(_l: OmniLight3D) -> void: pass
 func add_spinner(_n: Node3D, _axis: Vector3, _speed: float) -> void: pass
 func add_scenery(_node: Node3D, _reach: float) -> void: pass

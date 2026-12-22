@@ -8,6 +8,11 @@ global uniform highp float baked_half; // metres from the middle of the map to i
 global uniform highp float baked_moon; // how much of the moon a shadow takes: less and less as dawn comes
 global uniform highp float baked_dark; // and how much the corners darken
 
+global uniform highp sampler3D baked_lamps; // the light of the map's lamps and fires in that block of air
+global uniform highp sampler2D baked_lamps_ground; // and on the ground
+global uniform highp float lamp_level; // how brightly they burn; 0 is a map without
+
+const float LAMP_GAIN = 2.1; // over what the live light gave, which also had halos of warmth painted round it
 const float BAKED_TOP = 14.0; // metres over the ground (LightBake.TOP)
 const float BAKED_LAYERS = 8.0;
 const vec3 NIGHT_SHEEN = vec3(0.018, 0.022, 0.029); // what even the darkest thing gives back, seen by the moon
@@ -34,6 +39,16 @@ vec2 baked_light(vec3 place, float upward) {
 	light.y = min(light.y / mix(0.56, 0.94, max(upward, 0.0)), 1.0);
 	light = mix(light, vec2(1.0), past);
 	return vec2(1.0 - (1.0 - light.x) * baked_moon, 1.0 - (1.0 - light.y) * baked_dark);
+}
+
+// The lamps' light at a place in the block of air. Kept as the square root of a quarter of it.
+vec3 lamp_light(vec3 place) {
+	if (lamp_level <= 0.0 || place.x < 0.0) {
+		return vec3(0.0);
+	}
+	vec3 kept = textureLod(baked_lamps, vec3(place.xy, (place.z * (BAKED_LAYERS - 1.0) + 0.5) / BAKED_LAYERS), 0.0).rgb;
+	vec3 light = kept * kept * (4.0 * LAMP_GAIN * lamp_level * (1.0 - smoothstep(1.0, 1.2, place.z)));
+	return light * min(1.0, 1.1 / max(max(light.r, max(light.g, light.b)), 0.001)); // the lamp's own glass keeps its colour
 }
 
 // Wide, slow patches of deeper and paler grass, so no field is one flat colour.

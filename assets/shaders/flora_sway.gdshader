@@ -7,6 +7,7 @@ render_mode world_vertex_coords, specular_disabled, cull_disabled, diffuse_lambe
 //   Trees are drawn as instances: the height is measured from the instance's own root.
 //   Merged plants store their root in UV and height above it in UV2.y (LowPoly.rooted).
 #include "res://assets/shaders/light_bake.gdshaderinc"
+#include "res://assets/shaders/hollow_mist.gdshaderinc"
 #include "res://assets/shaders/rim.gdshaderinc"
 
 uniform float foot = 0.0; // how much of a plant takes the ground's colour, from its foot up (metres)
@@ -24,6 +25,8 @@ uniform vec2 wind = vec2(0.95, 0.3);
 uniform vec4 flattened[8];
 
 varying vec3 silver; // the moon along the edges of a crown
+varying float mist;
+varying vec3 lamps; // what the map's lamps give it
 varying vec4 lit; // its colour in the light it stands in; a: how open its place is
 
 void vertex() {
@@ -43,6 +46,8 @@ void vertex() {
 	}
 	// Leaves over leaves: a face looking down sees less of the sky.
 	lit = vec4(tone * mix(0.66, 1.0, light.x), light.y * (0.8 + 0.2 * NORMAL.y));
+	mist = mist_at(VERTEX, CAMERA_POSITION_WORLD);
+	lamps = tone * lamp_light(baked_place(VERTEX + NORMAL * 0.4));
 	for (int i = 0; i < 8; i++) {
 		vec4 f = flattened[i];
 		if (f.w > 0.0 && h > 0.0) {
@@ -78,6 +83,7 @@ void vertex() {
 void fragment() {
 	ALBEDO = lit.rgb + NIGHT_SHEEN * 1.7; // (bark and leaves are the darkest things there are)
 	AO = 0.35 + 0.65 * lit.a;
-	EMISSION = silver;
+	ALBEDO *= 1.0 - mist;
+	EMISSION = mix(silver + lamps, mist_colour.rgb, mist);
 	ROUGHNESS = 1.0;
 }

@@ -145,7 +145,13 @@ var _sees := false
 var _hold := false
 var _alerted_at := -100.0
 var _move_dir := Vector3.ZERO
+const THROW_MOST := 7.0 # how hard a last blow can throw a body, and
+const THROW_SPEED := 0.72 # metres a second for each of it
 var _knock := Vector3.ZERO
+var _blow := Vector3.ZERO
+var _thrown := Vector3.ZERO
+var _lift := 0.0
+var _height := 0.0
 var _think := 0.0
 var _attack_cd := 0.0
 var _attack_left := 0.0
@@ -860,6 +866,10 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_attack_hit_pending = false
 	_groan_cd = randf_range(2.0, 10.0)
 	_dying = 0.0
+	_blow = Vector3.ZERO
+	_thrown = Vector3.ZERO
+	_height = 0.0
+	_lift = 0.0
 	_flash = 0.0
 	_hold = false
 	_sees = false
@@ -883,6 +893,8 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_set_enabled(true)
 	if _anim == null:
 		_visual.rotation = Vector3.ZERO
+	else:
+		_visual.rotation.x = 0.0
 	if mesenlla_mind:
 		mesenlla_mind.start(self)
 
@@ -1567,6 +1579,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		_recover = maxf(_recover, 0.8)
 	if not control_immune() and not def.get("rooted", false): # (a Kraken's Arm stands in the sea floor)
 		_knock += Vector3(from_dir.x, 0, from_dir.z).normalized() * knock / _scale
+	_blow = Vector3(from_dir.x, 0, from_dir.z).normalized() * clampf(knock / _scale + amount / maxf(max_hp, 1.0) * 1.5, 0.0, THROW_MOST)
 	world.fx_gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
 	if Net.is_host():
 		Net.gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
@@ -1574,6 +1587,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		credit_interrupt(last_hitter)
 		_cancel_windup()
 		death_flags = (DEATH_BURN if burn_time > 0.0 or dot == "fire" else 0) | (DEATH_POISON if poison_left > 0.0 else 0) | (DEATH_ALLY if ally_strike else 0)
+		death_flags |= _throw_bits()
 		_die()
 		return
 	if _is_dummy:
@@ -1960,6 +1974,51 @@ func net_die() -> void:
 		_hand_mesh.equip("")
 
 
+## Which way and how hard the last blow threw it, small enough to go with the word of its death (every
+## phone sees the same fall): five bits of direction, three of force.
+func _throw_bits() -> int:
+	var force := clampi(roundi(_blow.length()), 0, 7)
+	return (posmod(roundi(atan2(_blow.x, _blow.z) / TAU * 32.0), 32) << 8) | (force << 13)
+
+
+func _thrown_by_flags() -> void:
+	var force := float((death_flags >> 13) & 7)
+	var way := float((death_flags >> 8) & 31) / 32.0 * TAU
+	_thrown = Vector3(sin(way), 0, cos(way)) * force * THROW_SPEED
+	_lift = maxf(0.0, force - 2.0) * 0.5 # a light blow only turns it; a heavy one takes it off its feet
+	_height = 0.0
+
+
+## The fall goes the way of the blow: the body is turned to face where it came from, carried off by its
+## force until the ground stops it, and tipped by it while in the air. Walls stop it.
+func _tick_throw(delta: float) -> void:
+	if _thrown == Vector3.ZERO and _height <= 0.0 and _lift == 0.0:
+		_visual.rotation.x = move_toward(_visual.rotation.x, 0.0, delta * 1.6)
+		return
+	var speed := _thrown.length()
+	if speed > 0.5:
+		rotation.y = lerp_angle(rotation.y, atan2(-_thrown.x, -_thrown.z), minf(1.0, delta * 11.0))
+	var to := position + _thrown * delta
+	if world.grid.is_free(world.grid.to_cell(to)) and absf(world.ground_at(to) - world.ground_at(position)) < 0.7:
+		position = to
+	else:
+		_thrown = Vector3.ZERO
+	if _lift != 0.0 or _height > 0.0:
+		_lift -= 9.0 * delta
+		_height += _lift * delta
+		if _height <= 0.0:
+			_height = 0.0
+			if _lift < -1.6:
+				world.fx_dust(position, minf(-_lift * 0.3, 1.2))
+			_lift = -_lift * 0.25 if _lift < -2.2 else 0.0
+	else:
+		_thrown = _thrown.lerp(Vector3.ZERO, minf(1.0, delta * 7.0))
+		if _thrown.length_squared() < 0.04:
+			_thrown = Vector3.ZERO
+	_visual.position.y = _height
+	_visual.rotation.x = move_toward(_visual.rotation.x, -0.8 if _height > 0.0 else 0.0, delta * (2.6 if _height > 0.0 else 1.6))
+
+
 func _show_death() -> void:
 	if world and not is_boss():
 		world.note_fall(position)
@@ -1977,8 +2036,11 @@ func _show_death() -> void:
 	_shape.set_deferred("disabled", true)
 	_shadow.visible = false
 	_knock = Vector3.ZERO
+	_thrown = Vector3.ZERO
+	if not _custom and not _mounted and _anim != null:
+		_thrown_by_flags()
 	_current_anim = ""
-	_play("Death_A" if randf() < 0.5 else "Death_B", 1.2, 0.1)
+	_play("Death_A" if randf() < 0.5 else "Death_B", 1.2 + _lift * 0.35, 0.1)
 	if model_id in SelvaGear.GEARED:
 		SelvaGear.drop_on_death(self, _parts)
 	if model_id in MistModels.KINDS:
@@ -2838,6 +2900,7 @@ func _physics_process(delta: float) -> void:
 			if not bear:
 				HorseModel.set_gait(_horse_node as MeshInstance3D, 0.0)
 		if not _custom and not _mounted:
+			_tick_throw(delta)
 			# What held it up leaves it: motes rise from the body as the ground takes it.
 			if _dying < REST_TIME and _dying + delta >= REST_TIME:
 				var skin: Variant = def.get("tint")

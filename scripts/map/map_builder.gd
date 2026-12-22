@@ -221,7 +221,10 @@ func _plant_trees() -> void:
 		list.assign(_trees[key])
 		var source := key.get_slice("|", 0)
 		if is_preview or not (source.begins_with("flora:") or source.begins_with("selva:")):
-			w.add_child(Models.scatter(_tree_mesh(source, 0), list))
+			var stand := Models.scatter(_tree_mesh(source, 0), list)
+			# The bought trees are painted for daylight, near black under the moon.
+			stand.set_meta(StaticBatch.TONE, Color(1.15, 1.3, 1.4) if source.begins_with("proc:") else Color(1.15, 1.6, 1.95))
+			w.add_child(stand)
 			continue
 		var square := key.substr(source.length() + 1)
 		if not squares.has(square):
@@ -292,6 +295,7 @@ func ground() -> void:
 		terrain.isle["forest"] = true # its own ground colours (Terrain._tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/ground.gdshader")
+	mat.set_shader_parameter("clouds", World.CLOUDS) # what the puddles show
 	mat.set_shader_parameter("detail", load("res://assets/sprites/ground_detail.png"))
 	mat.set_shader_parameter("dirt", Vector3(DIRT.r, DIRT.g, DIRT.b))
 	mat.set_shader_parameter("map_half", float(terrain.half_extent))
@@ -334,6 +338,8 @@ func ground() -> void:
 
 
 func _ground_mesh(m: Mesh, mat: Material) -> void:
+	if m == null:
+		return
 	var g := MeshInstance3D.new()
 	g.mesh = m
 	g.material_override = mat
@@ -1129,6 +1135,7 @@ func bonfire() -> void:
 	w.add_glow(at + Vector3.UP * 1.0, Color(1.0, 0.6, 0.22), 4.5, 95.0)
 	flame(at + Vector3.UP * 0.1, 1.0)
 	var light: OmniLight3D = null
+	w.add_lamp(at + Vector3.UP * 1.5, Color(1.0, 0.62, 0.28), 2.5, 8.0, 1.3)
 	if quality > 0:
 		light = OmniLight3D.new()
 		light.light_cull_mask = 3
@@ -1151,6 +1158,7 @@ func torch() -> void:
 	w.add_glow(at + Vector3.UP * 2.6, Color(1.0, 0.64, 0.26), 2.0, 85.0)
 	flame(at + Vector3.UP * 2.38, 0.38)
 	var light: OmniLight3D = null
+	w.add_lamp(at + Vector3.UP * 2.6, Color(1.0, 0.66, 0.32), 2.5, 5.0, 1.4)
 	if quality == 2:
 		light = OmniLight3D.new()
 		light.light_cull_mask = 3
@@ -1193,6 +1201,8 @@ func lantern() -> void:
 	var flame_at := xf * Vector3(0.52, 2.46, 0)
 	w.add_glow(flame_at, Color(1.0, 0.68, 0.3), 2.2)
 	w.add_fire(xf.origin, WorldLight.LANTERN_REACH)
+	w.add_lamp(flame_at, Color(1.0, 0.7, 0.38), 2.0, 6.5, 1.4)
+	w.add_beam(flame_at + Vector3.DOWN * 0.12, Color(1.0, 0.7, 0.38), 2.3, 1.5)
 	if quality > 0:
 		var light := OmniLight3D.new()
 		light.position = flame_at
@@ -1926,7 +1936,7 @@ func _plant_allowed(at: Vector3, margin := 0.0) -> bool:
 
 ## GLES limits point lights per mesh. Consistent ground warmth avoids square light seams between patches.
 func _warm_ground() -> void:
-	if is_preview or w.fires.is_empty():
+	if is_preview or w.fires.is_empty() or w.lamps.size() >= LightBake.FEW and LightBake.has(w._map_file()): # (baked: the fires' light is in it)
 		return
 	var sources: Array[Vector4] = []
 	for fire: Dictionary in w.fires:

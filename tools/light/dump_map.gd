@@ -4,6 +4,7 @@ extends Node
 
 const PIXELS := 4.0 # of the ground's picture to a metre, up to
 const MOST := 1280 # pixels a side
+const AIR_MOST := 512 # squares a side of the block of air: half a metre each on most maps
 
 
 func _ready() -> void:
@@ -23,7 +24,9 @@ func _run() -> void:
 	w.setup(Game.mode)
 	var half := w.terrain.half_extent
 	var side := mini(MOST, int(half * 2 * PIXELS))
-	var volume_side := half * 2
+	var volume_side := mini(AIR_MOST, half * 4)
+	var lamps: Array = w.lamps if w.lamps.size() >= LightBake.FEW else []
+	var lamp_side := mini(768, half * 4) # its light has soft edges: two squares to a metre will do
 	if args[0] == "dump":
 		var points := PackedVector3Array()
 		for n in w.find_children("*", "GeometryInstance3D", true, false):
@@ -31,15 +34,21 @@ func _run() -> void:
 				continue
 			_gather(n as GeometryInstance3D, points, float(half) + 40.0)
 		var out := FileAccess.open(args[2] + "/in.bin", FileAccess.WRITE)
-		for v: int in [half, w.terrain.vertices_per_side, side, volume_side, LightBake.LAYERS, points.size() / 3]:
+		for v: int in [half, w.terrain.vertices_per_side, side, volume_side, LightBake.LAYERS, points.size() / 3, lamps.size(), lamp_side, volume_side]:
 			out.store_32(v)
 		var moon := Basis.from_euler(Vector3(deg_to_rad(-48.0), deg_to_rad(-32.0), 0.0)).z
 		for v: float in [moon.x, moon.y, moon.z, LightBake.TOP]:
 			out.store_float(v)
 		out.store_buffer(w.terrain.visual.to_byte_array())
 		out.store_buffer(points.to_byte_array())
+		for lamp: Array in lamps:
+			var at: Vector3 = lamp[0]
+			# (Between the light's own deep colour and the pale one of its halo, which is the one the eye takes it for.)
+			var col: Color = (lamp[1] as Color).srgb_to_linear().lerp(lamp[1], 0.55) * float(lamp[2])
+			for v: float in [at.x, at.y, at.z, col.r, col.g, col.b, lamp[3], lamp[4]]:
+				out.store_float(v)
 		out.close()
-		print("DUMPED %s: half %d, %d triangles, picture %d" % [file.get_file(), half, points.size() / 3, side])
+		print("DUMPED %s: half %d, %d triangles, %d lamps" % [file.get_file(), half, points.size() / 3, lamps.size()])
 	else:
 		var made := FileAccess.get_file_as_bytes(args[2] + "/out.bin")
 		# 48 steps of light are plenty, blended between, and pack to a third of the size.
@@ -51,7 +60,13 @@ func _run() -> void:
 		var cut := side * side * 2
 		bake.ground = Image.create_from_data(side, side, false, Image.FORMAT_RG8, made.slice(0, cut))
 		bake.volume_side = volume_side
-		bake.volume = made.slice(cut)
+		var air := volume_side * volume_side * LightBake.LAYERS
+		bake.volume = made.slice(cut, cut + air * 2)
+		if not lamps.is_empty():
+			cut += air * 2
+			bake.lamp_ground = Image.create_from_data(lamp_side, lamp_side, false, Image.FORMAT_RGB8, made.slice(cut, cut + lamp_side * lamp_side * 3))
+			bake.lamp_volume = made.slice(cut + lamp_side * lamp_side * 3)
+			bake.lamp_mark = LightBake.lamps_of(w)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LightBake.FOLDER))
 		var err := ResourceSaver.save(bake, LightBake.path_of(file), ResourceSaver.FLAG_COMPRESS)
 		print("KEPT %s: %s, %d kB" % [LightBake.path_of(file), error_string(err), FileAccess.get_file_as_bytes(LightBake.path_of(file)).size() / 1024])
@@ -66,6 +81,9 @@ func _gather(g: GeometryInstance3D, out: PackedVector3Array, reach: float) -> vo
 	if mesh == null or g is MultiMeshInstance3D and g.visibility_range_end > 0.0 and g.visibility_range_end < 50.0:
 		return # tufts of grass
 	for s in mesh.get_surface_count():
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			print("SKIPPED a surface that is not triangles: ", g.name)
+			continue # lines or a strip: its points would shift every triangle and lamp after it (LL-084)
 		var mat: Material = g.material_override if g.material_override else mesh.surface_get_material(s)
 		if mat is BaseMaterial3D:
 			var m := mat as BaseMaterial3D
@@ -83,6 +101,10 @@ func _gather(g: GeometryInstance3D, out: PackedVector3Array, reach: float) -> vo
 			for i: int in a[Mesh.ARRAY_INDEX]:
 				all.append(v[i])
 			v = all
+		if v.size() % 3 != 0:
+			# A point or two over would shift every triangle and every lamp after it (LL-084).
+			print("TRIMMED %s: %d points" % [g.name, v.size()])
+			v.resize(v.size() - v.size() % 3)
 		var places: Array[Transform3D] = []
 		if g is MultiMeshInstance3D:
 			for at: Transform3D in g.get_meta(Models.PLACES, []):

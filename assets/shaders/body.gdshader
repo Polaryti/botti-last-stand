@@ -3,9 +3,18 @@ render_mode diffuse_lambert, specular_disabled, vertex_lighting;
 // Creatures and what bodies wear, in the colours of their meshes (LowPoly.body_material): lit at the
 // corners, which on faces this small looks the same as at every pixel, with the night's rim of light.
 #include "res://assets/shaders/rim.gdshaderinc"
+#include "res://assets/shaders/light_bake.gdshaderinc"
+global uniform bool fine_picture; // on Low no lamp is live, so bodies take their light from the bake
+
+varying vec3 lamps;
+
+void vertex() {
+	lamps = fine_picture ? vec3(0.0) : lamp_light(baked_place((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + normalize(MODEL_NORMAL_MATRIX * NORMAL) * 0.4));
+}
 
 void fragment() {
 	ALBEDO = COLOR.rgb + vec3(0.018, 0.022, 0.029);
 	EMISSION = rim_of(NORMAL, VIEW, (VIEW_MATRIX * vec4(-0.35, 0.85, 0.4, 0.0)).xyz) * (0.95 + COLOR.rgb);
+	EMISSION += ALBEDO * lamps;
 	ROUGHNESS = 1.0;
 }

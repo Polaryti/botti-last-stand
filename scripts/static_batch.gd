@@ -10,11 +10,14 @@ const CELL := 48.0 # metres; cut smaller where many lamps are, since only eight 
 const SMALL := 6.0 # metres: things smaller than this are not drawn from far off
 const SMALL_SIGHT := [70.0, 100.0, 140.0] # by Game.quality
 const MOST_LAMPS := 6 # of the eight: the rest are left for what players carry and set alight
+const TONE := &"tone" # on a thing to be merged: a colour over its own
+const STILL := 8 # the render layer of buildings and plants, whose lamplight is baked (LightBake)
 const GROUND := 4 # the render layer the land is on: torches leave it alone (MapBuilder._warm_ground)
 const HUGE := 40.0 # and bigger than this are left whole
 
 static var _looks := {} # a material -> [the look it is drawn with once merged, its colour, whether it uses vertex colours]
 static var _still: ShaderMaterial
+static var _tones := {}
 static var _palettes := {} # a texture -> its picture, to take each corner's colour from
 
 
@@ -40,7 +43,10 @@ static func run(w: World, from: int) -> void:
 		var looks := []
 		for s in mesh.get_surface_count():
 			var mat: Material = g.material_override if g.material_override else mesh.surface_get_material(s)
-			looks.append(null if mat and kept.has(mat.get_instance_id()) else _look(mat))
+			var look: Variant = null if mat and kept.has(mat.get_instance_id()) else _look(mat)
+			if look != null and look[0] == _still and g.has_meta(TONE):
+				look = _toned(look, g.get_meta(TONE))
+			looks.append(look)
 		if looks.is_empty() or looks.has(null):
 			continue
 		var places: Array[Transform3D] = []
@@ -67,7 +73,7 @@ static func run(w: World, from: int) -> void:
 					groups[key] = []
 				(groups[key] as Array).append([mesh, s, at, look])
 		merged.append(n)
-	var lamps := _lamps(w)
+	var lamps := _lamps(w, STILL)
 	for key: Array in groups.keys():
 		_split(groups, key, CELL, lamps)
 	for key: Array in groups:
@@ -195,6 +201,15 @@ static func _palette(tex: Texture2D) -> Image:
 			picture = null
 		_palettes[tex] = picture
 	return _palettes[tex]
+
+
+static func _toned(look: Array, tone: Color) -> Array:
+	var key := [look, tone]
+	if not _tones.has(key):
+		var out := look.duplicate()
+		out[1] = (look[1] as Color) * tone
+		_tones[key] = out
+	return _tones[key]
 
 
 static func still() -> ShaderMaterial:

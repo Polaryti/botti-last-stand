@@ -7658,6 +7658,10 @@ func _attack_pacing() -> void:
 ## The graphics and speed round after 0.23.5 (22 Dec 2026, DEC-034): each map's baked light belongs to the
 ## map as it stands, what stands still is merged, bodies are drawn in few pieces and still flash and
 ## freeze whole, and the benchmark measures without leaving a trace.
+func z_flags(z: Zombie) -> int:
+	return z.death_flags
+
+
 func _graphics_round() -> void:
 	var was := [Game.night_map, Game.mode, Game.test_map, Game.fort_map, Game.quality, Game.quality_auto]
 	# Bodies: at most a dozen draws each, however many pieces they are made of.
@@ -7729,7 +7733,30 @@ func _graphics_round() -> void:
 			solid.position.x += 1.5
 			check(not bake.fits(m), "and a thing moved a step on the map is noticed")
 			solid.position.x -= 1.5
-		check(float(LightBake._held.size()) == 3.0, "%s's light is in use" % place)
+		check(LightBake._held.size() >= 4 and LightBake.current == bake, "%s's light is in use" % place)
+		if m.lamps.size() >= LightBake.FEW:
+			# Lamplight: baked bright by its lamps and dark away from them, and no live light doubles it.
+			LightBake.set_lamps(1.0)
+			var lit := 0
+			for lamp: Array in m.lamps:
+				var by_it: Vector3 = lamp[0] + Vector3(0.6, -1.0, 0.6)
+				if (LightBake.at(by_it, m.terrain.ground_height(by_it.x, by_it.z))[2] as Color).get_luminance() > 0.03:
+					lit += 1
+			var doubled := m.find_children("*", "OmniLight3D", true, false).any(func(l: OmniLight3D) -> bool:
+				return l.light_cull_mask & StaticBatch.STILL != 0 and m.lamps.any(func(k: Array) -> bool: return (k[0] as Vector3).distance_to(l.global_position) < 0.4))
+			check(LightBake._held.size() >= 6 and lit >= m.lamps.size() * 0.7 and not doubled, "%s's lamps light it from the bake, once (%d of %d)" % [place, lit, m.lamps.size()])
+		if place == "fort":
+			# No way in while the gates are shut: a search must not look over the whole map for one.
+			var out_there := Vector3(Fort.HALF + 9.0, 0, 4.0)
+			var t0 := Time.get_ticks_usec()
+			var way := PackedVector3Array()
+			for i in 5:
+				way = m.grid.path(out_there, Vector3(6, 0, 3))
+			var took := (Time.get_ticks_usec() - t0) / 5000.0
+			check(took < 25.0 and not way.is_empty() and not m.fort.inside(way[-1]), "a walker shut out of the Fort stops at its wall, without searching the map (%.1f ms)" % took)
+			m.fort._set_closed(m.fort.gates[1], false)
+			way = m.grid.path(out_there, Vector3(6, 0, 3))
+			check(not way.is_empty() and m.fort.inside(way[-1]), "and walks in once a gate is open")
 		var loose := 0
 		var gathered := 0
 		for n in m.get_children():
@@ -7740,6 +7767,32 @@ func _graphics_round() -> void:
 		check(gathered > 0 and loose < 12, "%s's pieces are merged (%d meshes, %d scatters left)" % [place, gathered, loose])
 		m.queue_free()
 		await frames(2)
+	# Falls: the way of the blow, further from a heavy one, and the same on every phone.
+	var fallen: Array[Zombie] = []
+	for knock: float in [1.0, 6.0]:
+		var z := Zombie.new(w, "clever")
+		w.add_child(z)
+		z.type_id = "normal"
+		z.def = ZombieDefs.def_of("normal")
+		z._blow = Vector3(1, 0, 0) * knock
+		z.death_flags = z._throw_bits()
+		z._thrown_by_flags()
+		fallen.append(z)
+	check(fallen[1]._thrown.length() > fallen[0]._thrown.length() * 3.0 and fallen[1]._lift > 0.5 and fallen[0]._lift == 0.0, "a heavy blow carries a body off its feet; a light one only turns it")
+	check(fallen[1]._thrown.normalized().dot(Vector3.RIGHT) > 0.98 and (z_flags(fallen[1]) & 0xff) == 0, "and it falls the way it was struck, as told to every phone in the death's own flags")
+	for z in fallen: z.queue_free()
+	# Rain wets the world, slowly.
+	if w.weather:
+		var was_kind := w.weather.kind
+		w.weather.kind = Weather.Kind.RAIN
+		w._wet = 0.0
+		var was_now := w.now
+		w.now = maxf(w.now, 10.0)
+		for i in 30: w._tick_wet()
+		check(w._wet > 0.1 and w._wet < 0.9, "rain wets the ground a little at a time (%.2f)" % w._wet)
+		w.weather.kind = was_kind
+		w.now = was_now
+		w._wet = 0.0
 	# The benchmark.
 	var times := PackedFloat32Array()
 	for i in 200:

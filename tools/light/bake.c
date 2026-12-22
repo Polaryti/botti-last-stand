@@ -2,9 +2,11 @@
 // Run by tools/bake_light.py, which has Godot write the map's triangles (tools/light/dump_map.gd).
 //   gcc -O3 -march=native -ffast-math -fopenmp bake.c -o bake -lm
 //   bake in.bin out.bin
-// in:  int32 half, heights_side, ground_side, volume_side, layers, triangles; float moon[3], top;
-//      float heights[side*side] (2 m apart); float tri[9*n]
-// out: uint8 ground[side*side*2] (moon, sky), uint8 volume[layers*side*side*2]
+// in:  int32 half, heights_side, ground_side, volume_side, layers, triangles, lamps, lamp_ground_side,
+//      lamp_volume_side; float moon[3], top; float heights[side*side] (2 m apart); float tri[9*n];
+//      float lamp[8*m] (place, colour times energy, reach, fall)
+// out: uint8 ground[side*side*2] (moon, sky), uint8 volume[layers*side*side*2], and with any lamps
+//      uint8 lamp_ground[side*side*3], uint8 lamp_volume[layers*side*side*3]: the square root of a quarter
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -148,13 +150,43 @@ static float moonlight(V o, int rays, uint32_t *s) {
 	return (float)lit / rays;
 }
 
+typedef struct { V at; float col[3], reach, fall; } Lamp;
+static Lamp *lamps;
+static int lamp_count, lgside, lvside;
+
+static float keep(float e) { float k = sqrtf(e / 4.0f); return k > 1 ? 1 : k; }
+
+// What the lamps give a place, as Godot's OmniLight3D fades; with a face, by how it is turned to them.
+static void lamplight(V o, const V *face, float *out, uint32_t *s) {
+	out[0] = out[1] = out[2] = 0;
+	for (int i = 0; i < lamp_count; i++) {
+		Lamp *l = &lamps[i];
+		V d = {l->at.x - o.x, l->at.y - o.y, l->at.z - o.z};
+		float far = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+		if (far >= l->reach || far < 1e-3f) continue;
+		float nd = far / l->reach; nd *= nd; nd *= nd; nd = 1 - nd;
+		float e = nd * nd * powf(fmaxf(far, 0.35f), -l->fall);
+		if (face) e *= fmaxf(0.12f, (d.x * face->x + d.y * face->y + d.z * face->z) / far); else e *= 0.6f;
+		int seen = 0; enum { RAYS = 8 };
+		for (int r = 0; r < RAYS; r++) {
+			V t = {l->at.x + (rnd(s) - 0.5f) * 0.5f - o.x, l->at.y + (rnd(s) - 0.5f) * 0.4f - o.y, l->at.z + (rnd(s) - 0.5f) * 0.5f - o.z};
+			float to = sqrtf(t.x * t.x + t.y * t.y + t.z * t.z), stop = to - 0.55f; // (its own post and cage throw none)
+			if (stop <= 0.02f || cast(o, norm(t), stop, 1, 0) >= stop) seen++;
+		}
+		e *= (float)seen / RAYS;
+		for (int k = 0; k < 3; k++) out[k] += l->col[k] * e;
+	}
+}
+
 int main(int argc, char **argv) {
 	FILE *f = fopen(argv[1], "rb");
-	int32_t head[6]; if (fread(head, 4, 6, f) != 6) return 1;
+	int32_t head[9]; if (fread(head, 4, 9, f) != 9) return 1;
+	lamp_count = head[6]; lgside = head[7]; lvside = head[8];
 	half = head[0]; hside = head[1]; gside = head[2]; vside = head[3]; layers = head[4]; count = head[5];
 	if (fread(moon, 4, 3, f) != 3 || fread(&ceiling_m, 4, 1, f) != 1) return 1;
 	heights = malloc(4L * hside * hside); if (fread(heights, 4, (long)hside * hside, f) != (size_t)hside * hside) return 1;
-	float *raw = malloc(36L * count); if (fread(raw, 36, count, f) != (size_t)count) return 1; fclose(f);
+	float *raw = malloc(36L * count); if (fread(raw, 36, count, f) != (size_t)count) return 1;
+	lamps = malloc(sizeof(Lamp) * (lamp_count + 1)); if (fread(lamps, sizeof(Lamp), lamp_count, f) != (size_t)lamp_count) return 1; fclose(f);
 	tris = malloc(sizeof(Tri) * count); mid = malloc(12L * count); blo = malloc(12L * count); bhi = malloc(12L * count); order = malloc(4L * count);
 	for (int i = 0; i < count; i++) {
 		float *t = raw + 9L * i; order[i] = i;
@@ -213,6 +245,81 @@ int main(int argc, char **argv) {
 		}
 		free(was);
 	}
-	f = fopen(argv[2], "wb"); fwrite(ground, 2, (long)gside * gside, f); fwrite(vol, 2, (long)layers * vside * vside, f); fclose(f);
+	// Smoothed a little along the ground: the grain of the squares must not show on a pale wall.
+	uint8_t *soft = malloc(2L * layers * vside * vside); memcpy(soft, vol, 2L * layers * vside * vside);
+	for (int l = 0; l < layers; l++) for (int j = 1; j < vside - 1; j++) for (int i = 1; i < vside - 1; i++) for (int k = 0; k < 2; k++) {
+		static const int w[3] = {1, 2, 1}; int sum = 0; long at = (l * (long)vside + j) * vside + i;
+		for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) sum += soft[2 * (at + dj * vside + di) + k] * w[di + 1] * w[dj + 1];
+		vol[2 * at + k] = (sum + 8) / 16;
+	}
+	f = fopen(argv[2], "wb"); fwrite(ground, 2, (long)gside * gside, f); fwrite(vol, 2, (long)layers * vside * vside, f);
+	if (lamp_count) {
+		long cells = (long)layers * lvside * lvside;
+		uint8_t *lg = calloc(3L * lgside * lgside, 1), *lv = calloc(3 * cells, 1), *shut = calloc(cells, 1);
+		float *first = calloc(3 * cells, 4);
+#pragma omp parallel for schedule(dynamic, 4)
+		for (int j = 0; j < lvside; j++) {
+			uint32_t s = 15485863u * (j + 1) + 5;
+			for (int i = 0; i < lvside; i++) {
+				float x = (i + 0.5f) / lvside * 2 * half - half, z = (j + 0.5f) / lvside * 2 * half - half; int near = 0;
+				for (int q = 0; q < lamp_count && !near; q++) near = hypotf(lamps[q].at.x - x, lamps[q].at.z - z) < lamps[q].reach + 7;
+				if (!near) continue;
+				float y0 = land(x, z, 0);
+				for (int l = 0; l < layers; l++) {
+					float k = (float)l / (layers - 1); long at = (l * (long)lvside + j) * lvside + i; V o = {x, y0 + ceiling_m * k * k + (l == 0 ? 0.2f : 0), z};
+					// (Only what is about it and overhead tells that a place is inside something: a floor may face either way.)
+					int behind = 0; for (int r = 0; r < 10; r++) { int back = 0; float a = r * 2.399963f, up = 1 - 1.15f * (r + 0.5f) / 10, q = sqrtf(1 - up * up); if (cast(o, (V){cosf(a) * q, up, sinf(a) * q}, 3, 0, &back) < 3 && back) behind++; }
+					if (behind > 3) { shut[at] = 1; continue; }
+					lamplight(o, 0, first + 3 * at, &s);
+				}
+			}
+		}
+		// Once round again: what lit walls and floors give back, so that a lamp fills its room.
+#pragma omp parallel for schedule(dynamic, 4)
+		for (int j = 0; j < lvside; j++) {
+			uint32_t s = 32452843u * (j + 1) + 5;
+			for (int i = 0; i < lvside; i++) {
+				float x = (i + 0.5f) / lvside * 2 * half - half, z = (j + 0.5f) / lvside * 2 * half - half; int near = 0;
+				for (int q = 0; q < lamp_count && !near; q++) near = hypotf(lamps[q].at.x - x, lamps[q].at.z - z) < lamps[q].reach + 6;
+				if (!near) continue;
+				float y0 = land(x, z, 0);
+				for (int l = 0; l < layers; l++) {
+					float k = (float)l / (layers - 1); long at = (l * (long)lvside + j) * lvside + i; if (shut[at]) continue;
+					V o = {x, y0 + ceiling_m * k * k + (l == 0 ? 0.2f : 0), z}; float back[3] = {0, 0, 0}; enum { RAYS = 32 };
+					for (int r = 0; r < RAYS; r++) {
+						float a = r * 2.399963f + rnd(&s), up = 1 - 2 * (r + rnd(&s)) / RAYS, q = sqrtf(fmaxf(0, 1 - up * up)); V d = {cosf(a) * q, up, sinf(a) * q};
+						float hit = cast(o, d, 8, 0, 0); if (hit >= 8) continue;
+						hit = fmaxf(0, hit - 0.35f); float px = o.x + d.x * hit, py = o.y + d.y * hit, pz = o.z + d.z * hit;
+						int ci = (px + half) / (2 * half) * lvside, cj = (pz + half) / (2 * half) * lvside; if (ci < 0 || cj < 0 || ci >= lvside || cj >= lvside) continue;
+						float h = sqrtf(fmaxf(0, py - land(px, pz, 0)) / ceiling_m) * (layers - 1); int cl = h + 0.5f; if (cl >= layers) continue;
+						for (int c = 0; c < 3; c++) back[c] += first[3 * ((cl * (long)lvside + cj) * lvside + ci) + c];
+					}
+					static const float tone[3] = {0.55f, 0.46f, 0.36f};
+					for (int c = 0; c < 3; c++) lv[3 * at + c] = (uint8_t)(keep(first[3 * at + c] + back[c] / RAYS * tone[c]) * 255 + 0.5f);
+				}
+			}
+		}
+		for (int pass = 0; pass < 2; pass++) {
+			uint8_t *was = malloc(cells); memcpy(was, shut, cells);
+			for (int l = 0; l < layers; l++) for (int j = 1; j < lvside - 1; j++) for (int i = 1; i < lvside - 1; i++) {
+				long at = (l * (long)lvside + j) * lvside + i; if (!was[at]) continue; int sum[3] = {0, 0, 0}, n = 0;
+				for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) { long o = at + dj * lvside + di; if (was[o]) continue; for (int c = 0; c < 3; c++) sum[c] += lv[3 * o + c]; n++; }
+				if (n) { for (int c = 0; c < 3; c++) lv[3 * at + c] = sum[c] / n; shut[at] = 0; }
+			}
+			free(was);
+		}
+#pragma omp parallel for schedule(dynamic, 8)
+		for (int j = 0; j < lgside; j++) {
+			uint32_t s = 49979687u * (j + 1) + 5;
+			for (int i = 0; i < lgside; i++) {
+				float x = (i + 0.5f) / lgside * 2 * half - half, z = (j + 0.5f) / lgside * 2 * half - half; V n; float y = land(x, z, &n), e[3];
+				lamplight((V){x + n.x * 0.1f, y + n.y * 0.1f, z + n.z * 0.1f}, &n, e, &s);
+				int ci = (x + half) / (2 * half) * lvside, cj = (z + half) / (2 * half) * lvside;
+				for (int c = 0; c < 3; c++) { float round = lv[3 * (((long)lvside + cj) * lvside + ci) + c] / 255.0f; round = round * round * 4 * 0.16f; lg[3 * (j * (long)lgside + i) + c] = (uint8_t)(keep(e[c] + round) * 255 + 0.5f); }
+			}
+		}
+		fwrite(lg, 3, (long)lgside * lgside, f); fwrite(lv, 3, cells, f);
+	}
+	fclose(f);
 	return 0;
 }

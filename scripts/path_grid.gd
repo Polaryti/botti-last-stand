@@ -20,6 +20,10 @@ const LONG_TRIP := 44.0
 const LEG := 32.0
 
 
+## Says whether shut gates stand between two points (Fort.sealed), where a map has any.
+var sealed := Callable()
+
+
 func _init(world_size: int) -> void:
 	size = world_size
 	half = world_size * 0.5
@@ -278,8 +282,22 @@ func _far_nearest(p: Vector3) -> Vector2i:
 	return c
 
 
+## Where a walker with no way in ends up: the open ground nearest what it wants, on its own side of the
+## walls. A search that cannot succeed looks at every cell of the map before it gives up (LL-083).
+func _stop_short(from: Vector3, to: Vector3) -> Vector3:
+	var span := Vector3(from.x - to.x, 0.0, from.z - to.z)
+	var steps := ceili(span.length() / 0.5)
+	for i in steps:
+		var at := to + span * (float(i) / steps)
+		if is_free(to_cell(at)) and not sealed.call(from, at):
+			return at
+	return from
+
+
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	if sealed.is_valid() and sealed.call(from, to):
+		to = _stop_short(from, to)
 	var a := nearest_free(to_cell(from))
 	var b := nearest_free(to_cell(to))
 	if a == b or not is_free(a) or not is_free(b):

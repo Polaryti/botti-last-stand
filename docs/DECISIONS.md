@@ -76,3 +76,11 @@ All decisions are Mario's unless marked "Claude design" (proposed by Claude and 
 - **Trees have three levels** (`TREE_NEAR`, `TREE_FAR`), the two far ones a single mesh for each 40 m square; a little over half of the undergrowth is only drawn near by (`HERB_NEAR`).
 - The Bear, the Wyverns and `BirdRig` stay the bar for models (DEC-012); no other renderer, live reflections or detailed textures (advised against, not asked for).
 Active. Not yet measured on a phone: that is what the benchmark is for.
+
+**DEC-035 · Lamplight, wet, weight and the hand** (22 Dec). From Mario's list of further graphics work he took all but rebuilding the basic zombies: baked lamplight, a weapon that answers its surroundings, rain that wets, deaths with weight, air you can see, and two fixes (the Village's trees too dark, shadows blotchy on pale walls). What was settled:
+- **A lamp that never moves is baked** (`World.add_lamp`, `LightBake` lamp ground and volume, `tools/light/bake.c`: eight soft rays to each lamp and one bounce). Its live light, where a map sets one, reaches only what moves; static scenery sits on layer `StaticBatch.STILL`. Low has lamplight for the first time. A map with fewer than `LightBake.FEW` lamps keeps them live.
+- **The hand** (`HeldLook`, `held.gdshader`): the weapon reads the bake where the player stands and shines, wears at its edges and gets wet; every weapon has a fist and forearm.
+- **Wet** is one number for the whole world (`wetness`, `World._tick_wet`), up in 15 s and down in a minute.
+- **A fall** follows the blow (`Zombie._thrown_by_flags`): its direction and force travel in the death's own flags, so every phone sees the same one. Bosses, mounted and pivot-built bodies keep their own deaths.
+- **Mist** lies in the hollows only (`hollow_mist.gdshaderinc`), and lanterns have a faint beam (`World.add_beam`) from Medium up.
+Active. Benchmark on Mario's Pixel 9 before this round (`e7b7877`): 60 fps on all ten maps at all three levels, slowest 1% mostly 30 to 42 fps, the Fort's 12 to 15 (LL-083).

@@ -109,7 +109,7 @@ void fragment() {
 		c += mix(moon_colour * 0.05 * (0.4 + 1.6 * pow(toward, 4.0)), vec3(0.3, 0.17, 0.12) * toward, smoothstep(0.2, 0.75, dawn)) * high;
 	}
 	// A wet night: one low ceiling of cloud, its folds still to be seen, taking some of the sky's own colour.
-	vec3 overcast = mix(vec3(0.07, 0.085, 0.12), vec3(0.3, 0.32, 0.36), smoothstep(0.1, 0.9, dawn));
+	vec3 overcast = mix(vec3(0.1, 0.125, 0.18), vec3(0.3, 0.32, 0.36), smoothstep(0.1, 0.9, dawn));
 	overcast = mix(overcast, c * 0.8, 0.35) * (0.72 + 0.6 * textureLod(clouds, p * 0.8 + 0.2, 0.0).r) * mix(1.25, 0.8, smoothstep(0.0, 0.5, h));
 	c = mix(c, overcast, cloud * 0.85);
 	c += vec3(0.55, 0.62, 0.8) * flash * (0.35 + 0.65 * (1.0 - h));
