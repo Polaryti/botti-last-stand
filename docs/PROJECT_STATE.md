@@ -1,6 +1,6 @@
 # Project state
 
-**Verified on:** 22 Dec 2026, Godot 4.7.2, on `dev` with the graphics and speed round (DEC-034): features 2,584, creatures 493, regressions 83, rework 1,124, board 69, gameplay core 230, world 419, recent 654, classes 716, legacy 855; LAN co-op 46/52, Fort 20/20, Mists, Mesenlla 19/23, Vael 30/36, Fontanova 25/24, Thalys 33/27, Selvaria 53/61, Campanara 15/16, bots 28/21; Python tests and production packaging. Rendered on every map in OpenGL and OpenGL ES (software). Not measured on a phone.
+**Verified on:** 22 Dec 2026, Godot 4.7.2, on `dev` `665747a`, the graphics and speed round (DEC-034; CI Validate and Android dev release passed): features 2,584, creatures 493, regressions 83, rework 1,124, board 69, gameplay core 230, world 419, recent 654, classes 716, legacy 855; LAN co-op 46/52, Fort 20/20, Mists, Mesenlla 19/23, Vael 30/36, Fontanova 25/24, Thalys 33/27, Selvaria 53/61, Campanara 15/16, bots 28/21; Python tests and production packaging. Rendered on every map in OpenGL and OpenGL ES (software). Not measured on a phone.
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
 **Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), not released. `Net.PROTOCOL` 95 (unchanged).
 
