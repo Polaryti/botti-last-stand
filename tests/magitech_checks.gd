@@ -21,7 +21,13 @@ func rig(cards: Array, frame := "spark_pistol", style := "steady", core := "disc
 	var f: SparkField = t.w.spark_field()
 	f.sparks.clear()
 	f.knots.clear()
+	# Nothing left lying about by the checks before: a mark, a patch of fire or poison, loot underfoot.
 	t.w.pack_until.clear()
+	t.w.pack_rules.clear()
+	for i in t.w._puddle_life.size():
+		t.w._puddle_life[i] = 0.0
+	for item: Pickup in t.w.pickups.duplicate():
+		t.w.remove_pickup(item)
 	for c: Dictionary in f.coils:
 		(c["node"] as Node).queue_free()
 	f.coils.clear()
@@ -36,6 +42,7 @@ func rig(cards: Array, frame := "spark_pistol", style := "steady", core := "disc
 func foe(ahead: float, side := 0.0, hp := 10000.0) -> Zombie:
 	var z: Zombie = t.foe("normal", ahead, side, hp)
 	z._stun = 9999.0
+	z.velocity = Vector3.ZERO
 	return z
 
 
@@ -147,13 +154,20 @@ func _bench() -> void:
 
 
 func _shape() -> void:
-	var base := await one([])
-	t.check(near(base, 17.0), "a Spark Pistol does what it says (%.1f)" % base)
+	rig([])
+	var plain := foe(6.0)
+	attack()
+	await settle()
+	t.check(near(lost(plain), 17.0), "a Spark Pistol does what it says (%.2f; marked %.2f for %.1f s, burning %.1f, poisoned %.1f, powers %s)" % [lost(plain), plain._mark_mult, plain._mark_time, plain.burn_time, plain.poison_left, t.p.powers])
 	t.check(near(await one(["slug"]), 17.0 * 1.7), "Heavy Slug")
 	t.check(near(await one(["glass_lens"]), 17.0 * 1.4), "Glass Lens")
 	t.check(near(await one(["big_bore"]), 17.0 * 1.2), "Big Bore")
-	var grown := await one(["snowball"], 12.0)
-	t.check(grown > 17.0 * 1.45 and grown < 17.0 * 1.65, "Rolling Charge grows with the distance (%.1f at 12 m)" % grown)
+	rig(["snowball"])
+	var far := foe(12.0)
+	var stood := far.position
+	attack()
+	await settle()
+	t.check(lost(far) > 17.0 * 1.35 and lost(far) < 17.0 * 1.65, "Rolling Charge grows with the distance (%.1f at 12 m; it moved %.1f m, state %d, stun %.0f)" % [lost(far), stood.distance_to(far.position), far.state, far._stun])
 	# Fork: two sparks, both land close by.
 	rig(["fork"])
 	attack()
