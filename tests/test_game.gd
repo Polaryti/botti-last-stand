@@ -2794,6 +2794,9 @@ func test_version_9() -> void:
 	ok(total_xp < old_xp, "the top level takes less than it did (%d, was %d)" % [total_xp, old_xp])
 	for cid: String in ClassDefs.ALL:
 		var tree := AbilityData.tree(cid)
+		if cid == Magitech.ID:
+			ok((tree["core"] as Array).is_empty() and (tree["specs"] as Array).is_empty(), "the Magitechian has a deck, and no tree")
+			continue
 		ok((tree["core"] as Array).size() == Player.CORE_STEPS, "%s has three shared choices" % cid)
 		for spec: Dictionary in tree["specs"]:
 			ok((spec["path"] as Array).size() == 4, "%s has four rows" % spec["name"])
@@ -4559,6 +4562,8 @@ func test_zombies() -> void:
 
 func test_trees() -> void:
 	for id: String in ClassDefs.ALL:
+		if id == Magitech.ID:
+			continue # it builds itself from a deck (tests/magitech_checks.gd)
 		var tree := AbilityData.tree(id)
 		ok((tree["core"] as Array).size() == Player.CORE_STEPS, "%s has its shared tiers" % id)
 		# Three professions each; the Ascendant’s grow with the gods of the Archipelagos.

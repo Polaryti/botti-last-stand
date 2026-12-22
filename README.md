@@ -41,7 +41,7 @@ Each match build progresses to **level 10**: three early choices, one of three s
 
 ## Classes and permanent progression
 
-The standard progression includes fourteen classes, available from the start, earned through play or bought in the Store, plus the code-only Commander. Unlocks and purchases are saved on the device; Botti Doubloons are earned in matches and spent in the in-game Store. They are not a real-money checkout implemented by this repository.
+The standard progression includes fifteen classes, available from the start, earned through play or bought in the Store, plus the code-only Commander. Unlocks and purchases are saved on the device; Botti Doubloons are earned in matches and spent in the in-game Store. They are not a real-money checkout implemented by this repository.
 
 | Class | Normal availability | Specializations |
 | --- | --- | --- |

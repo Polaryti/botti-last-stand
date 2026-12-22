@@ -173,3 +173,9 @@ Each entry: system · problem · root cause · failed approach · solution · **
 **LL-084 · Rendering · a mesh with no faces must not be a mesh.** `Terrain.patch_mesh` left out the void's cells, and a patch that was all void kept its points with no index: drawn as slivers in the Mists, merged into the land beside it, and, two points over, it shifted every triangle and lamp after it in the light bake (dark torches, false shadow stripes). **Rule:** return null for an empty patch; the exporter trims to whole triangles and says so. Check a bake by looking for the light, not only that the file fits the map.
 
 **LL-085 · Godot · `Vector3.slerp` complains of two directions almost the same,** once a frame if it is a smoothing. **Rule:** for easing a direction, `lerp` then `normalized()`.
+
+**LL-086 · Performance · jump-point search is slower on this land.** `AStarGrid2D.jumping_enabled` was on for speed. On all ten maps plain A* finds the same or a shorter path 3 to 10 times faster (Campanara's longest: 53 ms against 11; a goal in a closed pocket: 85 against 14), and jump search also ignores cell weights. **Rule:** measure an engine option on our maps before trusting its name; `PathGrid.path` keeps only the turns, so walkers see the same short lists. Confirmed.
+
+**LL-087 · Models · `LowPoly` drops faces under about a tenth of a millimetre squared.** Parts of a few millimetres on a held weapon vanished whole. **Rule:** set `fine` on the builder for anything seen close to the eye (`MagitechLook._fine`).
+
+**LL-088 · Rendering · light drawn additively beside the eye blinds.** Sparks leaving the weapon filled half the view and stacked to white. **Rule:** cap a glow's width by its distance and draw it with a little cover (premultiplied alpha), and look at the frame just after an attack, not only at sparks in flight.

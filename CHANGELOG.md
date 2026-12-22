@@ -2,7 +2,15 @@
 
 ## Development
 
-A new look for every map by moonlight, with far fewer things for the phone to draw.
+A class you build yourself, and a new look for every map by moonlight.
+
+### New class: the Magitechian
+- No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades. Finish a match in Campanara to unlock it.
+- Six weapons that fire sparks and never run out: Spark Pistol, Thunder Gauntlet, Coil Lance, Scatter Horn, Disc Thrower and Burning Lens.
+- 61 upgrades change how the sparks fly and what they do. Each level offers three from your deck, and there are five more after level 10.
+- 28 synergies to discover between them.
+- The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
+- Every upgrade shows on its weapon and on its back.
 
 ### Graphics
 - Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from.
@@ -20,6 +28,7 @@ A new look for every map by moonlight, with far fewer things for the phone to dr
 
 ### Performance
 - No more freezes at The Fort while its gates are shut.
+- Enemies and allies find their way 3 to 10 times faster on every map, most of all in Campanara, Fontanova and the forts.
 - Maps, enemies and allies are drawn in far fewer pieces, most of all in Selvaria.
 - Distant trees and undergrowth are simpler.
 - Tap the version on the title screen five times to measure how fast your phone draws every map.

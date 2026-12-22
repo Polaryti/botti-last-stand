@@ -84,3 +84,11 @@ Active. Not yet measured on a phone: that is what the benchmark is for.
 - **A fall** follows the blow (`Zombie._thrown_by_flags`): its direction and force travel in the death's own flags, so every phone sees the same one. Bosses, mounted and pivot-built bodies keep their own deaths.
 - **Mist** lies in the hollows only (`hollow_mist.gdshaderinc`), and lanterns have a faint beam (`World.add_beam`) from Medium up.
 Active. Benchmark on Mario's Pixel 9 before this round (`e7b7877`): 60 fps on all ten maps at all three levels, slowest 1% mostly 30 to 42 fps, the Fort's 12 to 15 (LL-083).
+
+**DEC-036 · The Magitechian, a class you build** (22 Dec). Mario asked for the next expansion to begin with "a class that works completely differently, one that you can customise however you like", like *The Binding of Isaac*: starting weapon, playstyle and abilities of your choice, upgrades that make synergies, unlocked by winning matches or with class points. He chose: the name **Magitechian** (his spelling), your own deck with one of three at each level, a section in the Armory, points and feats, and only the class for now (no map). Chosen by Claude within that:
+- **One engine.** Everything it does is a spark, and every spark carries the whole build, so upgrades combine by themselves; the 28 named synergies add something neither part has. A weapon it finds throws off sparks at half strength.
+- **Deck** of 16 to 24 (`DECK_MIN`: the last pick still has a choice); an offer always holds something that goes with what is fitted, if the deck has it. After level 10 it goes on fitting, five more times (`EXTRA_XP` 380, within what a night pays).
+- **Unlocks.** Finish a match in Campanara to earn the class (the steampunk island), or its code. Class Points: 1 a minute, 1 per 10 kills, 15 for a win; upgrades 15, 25 or 40, weapons, abilities and playstyles 50. Fourteen feats, ten of them a win on one map each.
+- **Versus.** Only a spark somebody fired counts, and all of an attack together does at most 1.3 times what the bare weapon would (`RIVAL_MOST`, `rival_share`). Bots build a random machine.
+- **Limits.** 96 sparks on a phone, 64 for one player, 14 bursts or leaps a tick: the wildest build cannot stall a phone.
+Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first guesses.

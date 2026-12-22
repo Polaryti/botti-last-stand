@@ -756,6 +756,20 @@ func _toggle(title: String, read: Callable, write: Callable) -> Button:
 	return b
 
 
+## The Magitechian's page in the Armory. `back_to`: where Back goes, if not the Armory.
+func show_workshop(back_to := Callable()) -> void:
+	_clear_ui()
+	var back := back_to if back_to.is_valid() else func() -> void: show_armory(Magitech.ID)
+	var c := WorkshopPanel.new()
+	c.theme = _theme
+	ui_layer.add_child(c)
+	_fill(c)
+	c.build()
+	c.closed.connect(back)
+	_back = back
+	panel = c
+
+
 func show_codex() -> void:
 	_clear_ui()
 	var c := CodexPanel.new()
@@ -1114,6 +1128,11 @@ func _fill_class_detail(detail: VBoxContainer, id: String, mode: int, in_store :
 		var spec_desc := EffectText.label(ClassPresentation.profession(spec) + ("" if Game.owns_spec(spec) else "\n" + Game.spec_earn_text(spec)), UiTheme.FS_BODY, UiTheme.ASH)
 		spec_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(spec_desc)
+	if id == Magitech.ID and not in_store and owned:
+		var bench := _button("Workshop", func() -> void: show_workshop(func() -> void: show_class_picker(mode)), Vector2(240, UiTheme.BTN))
+		bench.name = "OpenWorkshop"
+		bench.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		prose.add_child(bench)
 	if id == "ranger" and not in_store and ShopDefs.PETS.any(func(p: String) -> bool: return Game.owns_item(p)):
 		var pets := HBoxContainer.new()
 		pets.add_theme_constant_override("separation", 6)
@@ -1589,6 +1608,8 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 		return
 	var d: Dictionary = ClassDefs.ALL[id]
 	var start := "Starting weapon: %s" % WeaponDefs.ALL[d["weapon"]]["name"]
+	if id == Magitech.ID:
+		start = "Starting weapon: %s" % Magitech.title(Game.workshop.frame)
 	if d.has("second"):
 		start = "Starting weapons: %s and %s" % [WeaponDefs.ALL[d["weapon"]]["name"], WeaponDefs.ALL[d["second"]]["name"]]
 	words.add_child(_soft("%s\n%s · Starting arrows: %d" % [ClassPresentation.stats_line(id), start, int(d["arrows"])], UiTheme.FS_SMALL))
@@ -1601,6 +1622,10 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 22)
 	scroll.add_child(content)
+	if id == Magitech.ID:
+		_armory_machine(content)
+		_wrap_labels(detail)
+		return
 	var tree := AbilityData.tree(id)
 	var items := ShopDefs.for_class(id)
 	for spec: Dictionary in tree["specs"]:
@@ -1626,6 +1651,29 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 		else:
 			block.add_child(_soft("No Class Upgrades available for this profession.", UiTheme.FS_SMALL))
 	_wrap_labels(detail)
+
+
+## The Magitechian in the Armory: what it takes to a match, and the way into its Workshop.
+func _armory_machine(content: VBoxContainer) -> void:
+	var b := Game.workshop
+	b.mend()
+	var go := _button("Open the Workshop", func() -> void: show_workshop(), Vector2(320, UiTheme.BTN_TALL), true)
+	go.name = "OpenWorkshop"
+	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	content.add_child(go)
+	for id: String in [b.frame, b.core, b.style]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		content.add_child(row)
+		row.add_child(IconView.new(Magitech.icon(id), Magitech.colour(id), 58.0))
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
+		var title := _body(Magitech.title(id), UiTheme.FS_LEAD)
+		title.add_theme_font_override("font", UiTheme.bold_font())
+		words.add_child(title)
+		words.add_child(EffectText.label(Magitech.says(id), UiTheme.FS_BODY))
+	content.add_child(_soft("%d upgrades in your deck. %d of %d synergies discovered. %d Class Points to spend." % [b.deck.size(), b.seen.size(), Magitech.SYNERGIES.size(), b.points], UiTheme.FS_BODY))
 
 
 ## A class you don't own, in the Armory: locked, with nothing of it shown but its name, crest and
@@ -1675,7 +1723,7 @@ static func armory_unlock_text(id: String) -> String:
 
 
 func _armory_tabs(detail: VBoxContainer, id: String) -> void:
-	UiScreen.tabs(detail, ARMORY_TABS, _armory_tab, func(i: int) -> void:
+	UiScreen.tabs(detail, ["Machine", ARMORY_TABS[1]] if id == Magitech.ID else ARMORY_TABS, _armory_tab, func(i: int) -> void:
 		_armory_tab = i
 		_fill_armory(detail, id))
 
@@ -1922,7 +1970,7 @@ func toggle_tree() -> void:
 	hud.release_all()
 	hud.menu_open = true
 	_back = close_tree
-	tree_panel = TreePanel.new()
+	tree_panel = FitPanel.new() if world.player.rig else TreePanel.new()
 	tree_panel.theme = _theme
 	tree_panel.player = world.player
 	ui_layer.add_child(tree_panel)
@@ -2330,6 +2378,12 @@ func _on_fort_lost() -> void:
 func _earned_line(earned: int) -> String:
 	if earned > 0:
 		_rewards.append({"coin": true, "text": "+%d Botti Doubloons" % earned})
+	if Game.workshop.last_earned > 0:
+		_rewards.append({"class": Magitech.ID, "text": "+%d Class Points for the Workshop" % Game.workshop.last_earned})
+		Game.workshop.last_earned = 0
+	for feat: String in Game.workshop.fresh:
+		_rewards.append({"class": Magitech.ID, "text": "Feat: %s. Opened: %s" % [Magitech.title(feat), ", ".join(Magitech.gives(feat).map(func(id: String) -> String: return Magitech.title(id)))]})
+	Game.workshop.fresh.clear()
 	Game.note_game_finished()
 	for id: String in Game.fresh_unlocks:
 		_rewards.append({"class": id, "text": "%s unlocked!" % ClassDefs.ALL[id]["name"]})

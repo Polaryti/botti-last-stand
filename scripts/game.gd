@@ -19,6 +19,7 @@ const CODES := {"c734137a1f7468ebdb5cf20deae67c89b15dc5de26ff06b497548a4a62a3370
 	"b467740d07272196d7ca893ee099a0f27cf2b91ea0c6f5826b3cc12862cba55c": "tidecaller",
 	"198dc481de37e02396478059dbf04e3edbb784f5b86f4e8cbc75989ae71b5c3f": "ferryman",
 	"d9bca845c05c9fef2cc0fddcccfece5da2c8fe91b53ba194bc7675aac36886a9": "ascendant",
+	"231ca96810149c898e3b3fe140bb17c58dda7b826f6eb83f316371fb01e3355a": "magitechian",
 	"0737b22b9c93c1bbf0a043d938dfb28e119d6c542908f2003d191607b5f03275": "revenant",
 	"7d81bbae5f2dc15cbe7ef6021dad08e08235c315458fde23654b3a3fc88e2031": "artificer",
 	"851722ee3f2991091bcf1a11d634ff05ea3ea54ed49811ef83a8b7b4d2026312": "chivalry",
@@ -88,6 +89,7 @@ func roll_random_map() -> void:
 	elif mode == Mode.NIGHT and night_random:
 		night_map = roll_map(MAPS.keys(), night_map)
 var fresh_unlocks: Array[String] = [] # opened just now, for the end screen to announce
+var workshop := MagitechBench.new() # the Magitechian's machine, its deck and what it has earned (DEC-036)
 var support_mastery := {} # lifetime support credit by profession (or class before specializing)
 var earned_specs := {} # professions that have to be earned (AbilityData._spec), once they are
 var fresh_specs: Array[String] = [] # earned just now, for the end screen to announce
@@ -259,6 +261,8 @@ func earn_text(id: String) -> String:
 			return "Defeat the Harbourmaster of Port Vael to unlock this class: be in the match when he falls."
 		"archipelago":
 			return "Finish a match on Fontanova, Thalys or Selvaria to unlock this class, win or lose."
+		"campanara":
+			return "Finish a match in Campanara to unlock this class, win or lose."
 		"beyond":
 			return "Win %d matches in the Valleys of Mesenlla and %d in Mist Bastion to unlock this class. So far: %d and %d." % [WINS_FOR_CARTOGRAPHER, WINS_FOR_CARTOGRAPHER, mini(mesenlla_wins, WINS_FOR_CARTOGRAPHER), mini(bastion_wins, WINS_FOR_CARTOGRAPHER)]
 	return ""
@@ -319,6 +323,9 @@ func note_last_light() -> void:
 func note_beyond_win() -> void:
 	if mode == Mode.SANDBOX:
 		return
+	if player_class == Magitech.ID:
+		workshop.won(current_map(), is_night() and not Net.pvp())
+		save_settings()
 	match current_map():
 		"vael":
 			if not unlocked.has("tidecaller"):
@@ -351,6 +358,19 @@ func note_killed(kind: String) -> void:
 	save_settings()
 
 
+func magitech_killed(big: bool) -> void:
+	if mode != Mode.SANDBOX:
+		workshop.killed(big) # (kept with everything else when the match ends)
+
+
+## A synergy completed. True the first time ever; the Sandbox shows them, but finds nothing.
+func magitech_discover(synergy: String) -> bool:
+	if mode == Mode.SANDBOX or not workshop.discover(synergy):
+		return false
+	save_settings()
+	return true
+
+
 func has_killed(kind: String) -> bool:
 	return killed_kinds.has(kind)
 
@@ -370,6 +390,8 @@ func note_game_finished() -> void:
 	if current_map() in ARCHIPELAGO_MAPS and not unlocked.has("ascendant"):
 		# Any match played to its end on an island of the Archipelagos, won or lost.
 		_earn("ascendant")
+	if current_map() == "campanara" and not unlocked.has(Magitech.ID):
+		_earn(Magitech.ID)
 	save_settings()
 
 
@@ -443,6 +465,9 @@ func award_doubloons(seconds: float, kills: int, reached_dawn: bool, coop: bool)
 	_run_awarded = true
 	var earned := match_doubloons(seconds, kills, reached_dawn, coop)
 	doubloons += earned
+	workshop.last_earned = 0
+	if player_class == Magitech.ID:
+		workshop.pay(seconds, kills, reached_dawn)
 	save_settings()
 	return earned
 
@@ -607,6 +632,8 @@ func load_settings() -> void:
 	unlocked = _saved(c, "progress", "unlocked", {})
 	earned_specs = _saved(c, "progress", "earned_specs", {})
 	support_mastery = _saved(c, "progress", "support_mastery", {})
+	workshop = MagitechBench.new()
+	workshop.from_save(_saved(c, "progress", MagitechBench.FILE_KEY, {}))
 	redeemed = _saved(c, "progress", "redeemed", {})
 	doubloons = maxi(0, _saved(c, "progress", "doubloons", 0))
 	board_prizes = _saved(c, "progress", "board_prizes", {})
@@ -673,6 +700,7 @@ func save_settings() -> void:
 	c.set_value("progress", "unlocked", unlocked)
 	c.set_value("progress", "earned_specs", earned_specs)
 	c.set_value("progress", "support_mastery", support_mastery)
+	c.set_value("progress", MagitechBench.FILE_KEY, workshop.to_save())
 	c.set_value("progress", "redeemed", redeemed)
 	c.set_value("progress", "doubloons", doubloons)
 	c.set_value("progress", "board_prizes", board_prizes)

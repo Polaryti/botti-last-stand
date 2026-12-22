@@ -49,6 +49,7 @@ static func tree(class_id: String) -> Dictionary:
 			"tidecaller": _cache[class_id] = _tidecaller()
 			"ferryman": _cache[class_id] = _ferryman()
 			"ascendant": _cache[class_id] = _ascendant()
+			"magitechian": _cache[class_id] = {"core": [], "specs": []} # it has a deck instead (Magitech, DEC-036)
 	return _cache[class_id]
 
 

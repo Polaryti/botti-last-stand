@@ -30,7 +30,7 @@ func _init(world_size: int) -> void:
 	astar.region = Rect2i(0, 0, size, size)
 	astar.cell_size = Vector2.ONE
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	astar.jumping_enabled = true
+	astar.jumping_enabled = false # (jump search is 3 to 10 times slower on land with this many corners: LL-086)
 	astar.update()
 	crops.resize(size * size)
 
@@ -232,7 +232,7 @@ func build_far_grid() -> void:
 	_far.region = Rect2i(0, 0, n, n)
 	_far.cell_size = Vector2.ONE
 	_far.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_far.jumping_enabled = true
+	_far.jumping_enabled = false
 	_far.update()
 	for y in n:
 		for x in n:
@@ -302,8 +302,11 @@ func path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var b := nearest_free(to_cell(to))
 	if a == b or not is_free(a) or not is_free(b):
 		return out
-	for c: Vector2i in astar.get_id_path(a, b, true):
-		out.append(to_world(c))
+	# Only where it turns: a straight run is one leg, however many cells it crosses.
+	var cells := astar.get_id_path(a, b, true)
+	for i in cells.size():
+		if i == 0 or i == cells.size() - 1 or cells[i] - cells[i - 1] != cells[i + 1] - cells[i]:
+			out.append(to_world(cells[i]))
 	return out
 
 

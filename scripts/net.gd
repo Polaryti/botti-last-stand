@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 95 # (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
+const PROTOCOL := 96 # (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -1891,6 +1891,70 @@ func _souls(owner_peer: int, count: int) -> void:
 	var a := avatar(owner_peer)
 	if a:
 		a.set_souls(clampi(count, 0, 12))
+
+
+# --- The Magitechian ---------------------------------------------------------------------------------
+
+## A volley of sparks, so every phone sees it fly. What it strikes is its owner's to say.
+func magi_volley(owner_peer: int, from: Vector3, dirs: Array[Vector3], speed: float, reach: float, size: float, col: Color, through: bool, disc: bool) -> void:
+	var ways := PackedVector3Array(dirs)
+	_magi_volley.rpc(owner_peer, from, ways.slice(0, 16), speed, reach, size, col, through, disc)
+
+
+@rpc("any_peer", "unreliable", "call_remote")
+func _magi_volley(owner_peer: int, from: Vector3, dirs: PackedVector3Array, speed: float, reach: float, size: float, col: Color, through: bool, disc: bool) -> void:
+	if not _from_tidecaller(owner_peer) or not from.is_finite() or dirs.size() > 16:
+		return
+	var good := []
+	for d: Vector3 in dirs:
+		if d.is_finite() and d.length() < 1.6:
+			good.append(d)
+	world.spark_field().show_volley(from, good, clampf(speed, 1.0, 160.0), clampf(reach, 0.5, 140.0), clampf(size, 0.03, 3.0), col, through, disc)
+
+
+func magi_arc(owner_peer: int, a: Vector3, b: Vector3) -> void:
+	_magi_arc.rpc(owner_peer, a, b)
+
+
+@rpc("any_peer", "unreliable", "call_remote")
+func _magi_arc(owner_peer: int, a: Vector3, b: Vector3) -> void:
+	if _from_tidecaller(owner_peer) and a.is_finite() and b.is_finite() and a.distance_to(b) < 40.0:
+		world.spark_field().arc(a, b, Magitech.TAG_COLOURS["storm"])
+
+
+func magi_burst(owner_peer: int, at: Vector3, radius: float, col: Color) -> void:
+	_magi_burst.rpc(owner_peer, at, radius, col)
+
+
+@rpc("any_peer", "unreliable", "call_remote")
+func _magi_burst(owner_peer: int, at: Vector3, radius: float, col: Color) -> void:
+	if _from_tidecaller(owner_peer) and at.is_finite():
+		world.spark_field().flash(at, clampf(radius, 0.2, 12.0), col)
+
+
+func magi_coil(owner_peer: int, at: Vector3, seconds: float) -> void:
+	_magi_coil.rpc(owner_peer, at, seconds)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _magi_coil(owner_peer: int, at: Vector3, seconds: float) -> void:
+	if _from_tidecaller(owner_peer) and at.is_finite():
+		world.spark_field().set_coil(null, at, clampf(seconds, 0.5, 60.0), 0.0)
+
+
+## A machine as it is now: told each time something is fitted, and again now and then for whoever joined since.
+func magi_look(owner_peer: int, frame: String, cards: PackedStringArray, drones: int, saws: int) -> void:
+	_magi_look.rpc(owner_peer, frame, cards, drones, saws)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _magi_look(owner_peer: int, frame: String, cards: PackedStringArray, drones: int, saws: int) -> void:
+	if not _from_tidecaller(owner_peer) or not Magitech.FRAMES.has(frame) or cards.size() > Magitech.DECK_MAX:
+		return
+	var known := Array(cards).filter(func(c: String) -> bool: return Magitech.CARDS.has(c))
+	for t: Target in world.players:
+		if t is Avatar and world.peer_of(t) == owner_peer:
+			(t as Avatar).set_machine(frame, known, clampi(drones, 0, 6), clampi(saws, 0, 4))
 
 
 # --- The Tidecaller --------------------------------------------------------------------------------

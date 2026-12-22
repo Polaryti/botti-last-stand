@@ -96,6 +96,8 @@ jobs:
           - suite: network
             mode: campanara
           - suite: network
+            mode: magitechian
+          - suite: network
             mode: coop
           - suite: network
             mode: ffa

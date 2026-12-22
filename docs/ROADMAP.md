@@ -3,7 +3,7 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-**0.23.5** (Campanara) is released (21 Dec). On `dev`: the graphics and speed round (DEC-034). Mario runs the benchmark on his phone and looks at the new picture; then his call: tune it, release it, or go on **(needs Mario)**. From the same proposal and not chosen: preparing maps when the game is built (shorter loading), and a smoother automatic quality with a 30 fps choice. Still unchecked on phones from `dev` before Selvaria: pickup text and colours, class-aware arrow loot, the Gunner's Breach Round, the Thief Imp's choices.
+**0.23.5** (Campanara) is released (21 Dec). On `dev`: two graphics rounds (DEC-034, DEC-035), path-finding fixes, and the **Magitechian** (DEC-036), the start of the next expansion, which has no map or name yet **(needs Mario)**. He plays it and judges: balance, prices, the Workshop. From the graphics proposals and not chosen: preparing maps when the game is built, a smoother automatic quality, rebuilding the basic zombies.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.

@@ -62,6 +62,10 @@ const COPY := {
 		"Every soul pays for its passage.",
 		"Cross the dark in a ghostly skiff, through them, and specialize in tolls, the ferry itself, or the souls of the dead."
 	],
+	"magitechian": [
+		"Build it yourself: weapon, ability, playstyle and a deck of upgrades, chosen in the Workshop.",
+		"Every level fits one of three upgrades drawn from your deck. Some change each other."
+	],
 	"ascendant": [
 		"Ascend lands in a shockwave that stuns nearby enemies.",
 		"Deal more damage to bosses, minibosses and Fontanova's mutants."

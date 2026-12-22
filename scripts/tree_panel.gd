@@ -423,7 +423,7 @@ class XpBar:
 		var r := Rect2(Vector2.ZERO, size)
 		draw_style_box(UiTheme.flat(Color(UiTheme.STEEL, 0.8), Color.TRANSPARENT, 5, 0.0), r)
 		var f := 1.0
-		if player.level < ClassDefs.MAX_LEVEL:
+		if not player.at_top():
 			f = clampf(float(player.xp) / float(player.xp_needed()), 0.0, 1.0)
 		if f > 0.0:
 			draw_style_box(UiTheme.flat(UiTheme.EMBER, Color.TRANSPARENT, 5, 0.0), Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * f), r.size.y)))

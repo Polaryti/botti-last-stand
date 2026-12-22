@@ -194,7 +194,7 @@ static var _mist: Material
 ## Weapons with a right and a left: one strikes while the other waits.
 ## Where on a held weapon's mesh the hand closes, or null for what is a hand already.
 static func grip(id: String, d: Dictionary) -> Variant:
-	if both_hands(d) or id in ["", "fists", "claws"]:
+	if both_hands(d) or id in ["", "fists", "claws", "thunder_gauntlet"]:
 		return null
 	if id in ["flail", "censer_flail"]:
 		return Vector3(0, -0.12, 0)
@@ -202,7 +202,7 @@ static func grip(id: String, d: Dictionary) -> Variant:
 
 
 ## Held from below, by a stock or a tube: the hand closes this far under it, as the eye sees it.
-const STOCKED := ["crossbow", "resin_repeater", "blowgun", "flare_pistol", "musket"]
+const STOCKED := ["crossbow", "resin_repeater", "blowgun", "flare_pistol", "musket", "spark_pistol", "coil_lance", "scatter_horn", "disc_thrower", "burning_lens"]
 const UNDER := Vector3(0.012, -0.062, 0.05)
 const SLUNG := ["bolas", "hunter_bolas", "axes"] # and these hang from it
 const SLUNG_UNDER := Vector3(0.01, -0.05, 0.02)

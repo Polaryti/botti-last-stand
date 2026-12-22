@@ -81,6 +81,8 @@ func _classes() -> void:
 		for spec: Dictionary in AbilityData.tree(id)["specs"]:
 			paths.append(spec["name"])
 		var note := "%s. Paths: %s." % [ClassPresentation.stats_line(id), ", ".join(paths)]
+		if paths.is_empty():
+			note = "%s. No paths: %d upgrades and %d synergies to build with." % [ClassPresentation.stats_line(id), Magitech.CARDS.size(), Magitech.SYNERGIES.size()]
 		if not Game.owns_class(id):
 			note += " " + acquisition(id)
 		_row(ClassDefs.icon(id), ClassDefs.color(id), d["name"], ClassPresentation.description(id), note)

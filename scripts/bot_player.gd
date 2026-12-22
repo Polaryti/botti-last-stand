@@ -215,6 +215,11 @@ func _live(delta: float) -> void:
 
 ## Each level brings a choice, as for a person: one of the options on its path, its branch included.
 func _spend_points() -> void:
+	if pawn.rig:
+		while pawn.points > 0 and not pawn.rig.deal().is_empty():
+			if not pawn.choose_upgrade(pawn.rig.deal().pick_random()):
+				return
+		return
 	var tries := 0
 	while pawn.points > 0 and tries < 12:
 		tries += 1
@@ -798,6 +803,23 @@ func _bandit_skills(p: Player, has_target: bool, dist: float) -> void:
 		p.use_art()
 
 
+## A Magitechian bot: the ability its machine has, when it would do something.
+func _magitech_skills(p: Player, has_target: bool, dist: float) -> void:
+	if p._cast_kind != "" or p.art_cd_left > 0.0 or p.mana < p.art_cost() or not has_target:
+		return
+	var use := false
+	match p.rig.core:
+		"discharge": use = _enemies_within(6.0) >= 3
+		"relay": use = p.hp < p.max_hp() * 0.5 and dist < 4.0
+		"overload": use = dist < p.rig.reach
+		"coil": use = _enemies_within(14.0) >= 2
+		"well": use = _enemies_within(12.0) >= 3
+		"aegis": use = _enemies_within(3.0) >= 2 and p.hp < p.max_hp() * 0.7
+	if use:
+		_face(_target_point(), false)
+		p.use_art()
+
+
 ## An Ascendant bot: Ascend into a crowd a few steps off; as a Godslayer, Deicide on what it fights,
 ## soonest when that is readying an attack or is a boss; as an Adorer, the Elixir when the fight is on it.
 func _ascendant_skills(p: Player, has_target: bool, dist: float) -> void:
@@ -921,6 +943,9 @@ func _use_skills() -> void:
 		return
 	if p.class_id == "ascendant":
 		_ascendant_skills(p, has_target, dist)
+		return
+	if p.rig:
+		_magitech_skills(p, has_target, dist)
 		return
 	if p.ability_input_allowed() and ProfessionCapstone.on_extra_button(p):
 		if not ProfessionCapstone.follow_up(p, true).is_empty():

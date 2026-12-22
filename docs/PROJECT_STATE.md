@@ -1,8 +1,8 @@
 # Project state
 
-**Verified on:** 22 Dec 2026, Godot 4.7.2, on `dev` `665747a`, the graphics and speed round (DEC-034; CI Validate and Android dev release passed): features 2,584, creatures 493, regressions 83, rework 1,124, board 69, gameplay core 230, world 419, recent 654, classes 716, legacy 855; LAN co-op 46/52, Fort 20/20, Mists, Mesenlla 19/23, Vael 30/36, Fontanova 25/24, Thalys 33/27, Selvaria 53/61, Campanara 15/16, bots 28/21; Python tests and production packaging. Rendered on every map in OpenGL and OpenGL ES (software). Not measured on a phone.
+**Verified on:** 22 Dec 2026, Godot 4.7.2, on `dev`, the Magitechian (DEC-036) over DEC-034 and DEC-035: features 2,603, creatures 492, regressions 83, rework 1,342, board 69, gameplay core 235, world 425, recent 655, classes 717, legacy 863; LAN co-op, fort, mists, campanara, bots, ffa and magitechian; pytest 15; production check. The other LAN modes run in CI.
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
-**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), not released. `Net.PROTOCOL` 95 (unchanged).
+**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086) and the Magitechian (DEC-036), not released. `Net.PROTOCOL` 96.
 
 ## Version history
 0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
@@ -10,14 +10,16 @@
 ## Verified working (tests or Mario on phones)
 - Modes: solo night, Defend the Fort, Sandbox, co-op, All vs All, Teams, Spectator Mode; LAN and Epic online (Mario on phones, Nov). iOS sideload works.
 - Maps: village, fort, mists, mesenlla, bastion, vael, fontanova, thalys, plus the atlas with two charts and Random place.
-- Classes: Infantry, Ranger, Heavy Infantry, Chivalry, Magician, Revenant, Artificer, Monk, Plague Doctor, Adept, Commander, Bandit, Cartographer, Tidecaller, Ascendant. Store, Armory, Class and Map Upgrades, cosmetics.
+- Classes: Infantry, Ranger, Heavy Infantry, Chivalry, Magician, Revenant, Artificer, Monk, Plague Doctor, Adept, Commander, Bandit, Cartographer, Tidecaller, Ascendant, Magitechian (tests only). Store, Armory, Class and Map Upgrades, cosmetics.
 - Leaderboard: dev and production boards, admin page, weekly prizes.
 - Mario confirmed the level-10 ability controls and Rain of Arrows phone checks on Android dev build `dev-155-4f9516a`.
 - 4 Dec: Mario reported that every open 0.23.3 phone check passed: Pelagros interruption as guest and host, the late four-player Mist Bastion run, the Armory emblems and the Rat King Fetch.
 - CI: 0.23.4 passed every workflow on `main` (14 Dec); the suites listed under "Verified on" passed locally.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
-- The graphics and speed round (DEC-034), the benchmark itself included.
+- The Magitechian (DEC-036): balance, prices, reading three cards mid-fight, the weapons in the hand.
+- DEC-035's lamplight, rain, falls and mist, and the path-finding fixes: the benchmark has not been run since them.
+- The graphics and speed round (DEC-034). Its speed is confirmed: Mario's Pixel 9 ran `e7b7877` at 60 fps on all ten maps at every level (22 Dec); its look is not yet judged.
 - 0.23.5: Campanara.
 - 0.23.4 as a whole: Selvaria, the minimap on every map and the redrawn map screen (DEC-028), taps on release and the hiding line under the clock (DEC-029).
 - Shared class descriptions, effect colours and revised map warnings. The HUD now colours conditions to match the Codex, shows pulls and control recovery, and gives maintained aura buffs an icon without a flickering countdown.

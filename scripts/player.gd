@@ -108,6 +108,7 @@ var _shared_xp_waiting := 0.0
 var _shared_xp_paid := 0
 var points := 0
 var chosen := {} # step index -> ability id
+var rig: MagitechRig # a Magitechian's machine; null for everyone else (DEC-036)
 ## Every modifier at its starting value; the tree, items and buffs move them from here.
 const BASE_MODS := {"melee_damage": 1.0, "melee_rate": 1.0, "melee_reach": 0.0, "melee_cone": 0.0, "melee_hits": 0.0,
 	"knock": 1.0, "ranged_damage": 1.0, "ranged_rate": 1.0, "ranged_power": 1.0, "speed": 1.0, "max_hp": 0.0,
@@ -501,6 +502,10 @@ func setup_class(id: String) -> void:
 	class_id = id
 	var c: Dictionary = ClassDefs.ALL[id]
 	slots = [c["weapon"], c.get("second", null)]
+	rig = null
+	if id == Magitech.ID:
+		MagitechianKit.begin(self)
+		slots[0] = rig.frame
 	current = 0
 	arrows = int(c["arrows"])
 	own_ammo.clear()
@@ -1167,6 +1172,8 @@ func _equip() -> void:
 		return
 	_vm_mesh.equip(weapon_id(), true)
 	_dress_hand(d)
+	if rig:
+		magitech_dress()
 	_vm_mesh.rotation.y = float(d.get("mesh_yaw", 0.0))
 	_vm_mesh.visible = not (d.get("returning", false) and _axe_out) and not (d.has("tethered") and harpoon_out)
 	_vm_root.scale = Vector3.ONE * float(d["scale"])
@@ -1274,6 +1281,8 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 	if stone_ward:
 		_ward_breaks(attacker)
 		return
+	if rig and MagitechianKit.stops(self, attacker):
+		return
 	var dmg := amount * (1.0 - WorldLight.DOME_REDUCTION if dome_left > 0.0 else 1.0) * m("damage_taken") * (0.3 if mirror_guard_left > 0.0 else 1.0) * (POISON_HURT if poison_left > 0.0 else 1.0) * FerrymanKit.ward(self) * AscendantKit.hurt_scale(self)
 	var guardian := 0
 	var share := 0.0
@@ -1360,6 +1369,8 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 		if dead:
 			return
 	fire("hurt", {"attacker": attacker})
+	if rig:
+		MagitechianKit.on_hurt(self, attacker)
 	_check_low()
 
 
@@ -1736,6 +1747,8 @@ func _on_fatal() -> void:
 		return
 	if class_id == "ferryman" and FerrymanKit.gate_of_the_dead(self):
 		return
+	if rig and MagitechianKit.phoenix(self):
+		return
 	_kill()
 
 
@@ -2007,11 +2020,16 @@ func _kill() -> void:
 # --- Levels and abilities ----------------------------------------------------
 
 func xp_needed() -> int:
-	return ClassDefs.xp_for_level(level)
+	return Magitech.EXTRA_XP if rig and level >= ClassDefs.MAX_LEVEL else ClassDefs.xp_for_level(level)
+
+
+## Nothing more to gain: level 10, and for a Magitechian the upgrades it goes on fitting after that.
+func at_top() -> bool:
+	return level >= ClassDefs.MAX_LEVEL and (rig == null or rig.extra >= Magitech.EXTRA_LEVELS or rig.deck.is_empty())
 
 
 func record_combat_xp(credit: float, shared := false) -> void:
-	if dead or level >= ClassDefs.MAX_LEVEL or world.director == null:
+	if dead or at_top() or world.director == null:
 		return
 	var elapsed := world.director.elapsed
 	if shared:
@@ -2041,12 +2059,15 @@ func _award_match_xp(elapsed: float, include_survival := true) -> void:
 
 
 func add_xp(n: int, combat_guard := true) -> void:
-	if level >= ClassDefs.MAX_LEVEL:
+	if at_top():
 		return
 	xp += n
-	while xp >= xp_needed() and level < ClassDefs.MAX_LEVEL:
+	while xp >= xp_needed() and not at_top():
 		xp -= xp_needed()
-		level += 1
+		if level >= ClassDefs.MAX_LEVEL:
+			rig.extra += 1
+		else:
+			level += 1
 		points += 1
 		level_flash = 1.0
 		# A kill can grant breathing room. A timer or a teammate's kill cannot interrupt incoming damage.
@@ -2056,8 +2077,10 @@ func add_xp(n: int, combat_guard := true) -> void:
 		# Everyone sees someone grow stronger: a golden ring, and motes rising around them.
 		world.fx_ring(global_position, 3.4, LEVEL_GOLD)
 		world.fx_rise(global_position, LEVEL_GOLD)
-		say("Level 10! Finish your skill tree" if level == ClassDefs.MAX_LEVEL else "Level %d! Choose an ability" % level)
-	if level >= ClassDefs.MAX_LEVEL:
+		say(_fit_call() if rig else "Level 10! Finish your skill tree" if level == ClassDefs.MAX_LEVEL else "Level %d! Choose an ability" % level)
+	if rig and rig.style == "wild":
+		fit_wild()
+	if at_top():
 		xp = 0
 
 
@@ -2066,6 +2089,11 @@ func grant_all_points() -> void:
 	level = ClassDefs.MAX_LEVEL
 	xp = 0
 	points = ClassDefs.MAX_LEVEL - 1 - chosen.size()
+	if rig:
+		points = maxi(0, mini(rig.deck.size(), ClassDefs.MAX_LEVEL - 1 + Magitech.EXTRA_LEVELS - chosen.size()))
+		rig.extra = Magitech.EXTRA_LEVELS
+		if rig.style == "wild":
+			fit_wild()
 
 
 func tree_data() -> Dictionary:
@@ -2079,6 +2107,8 @@ func next_step() -> int:
 ## The options of each step of this character's path, in order. After the shared steps comes the
 ## choice of specialization, and its branch only appears here once one has been taken.
 func steps() -> Array:
+	if rig:
+		return []
 	var t := tree_data()
 	var out: Array = (t["core"] as Array).duplicate()
 	var entries: Array = []
@@ -2090,6 +2120,90 @@ func steps() -> Array:
 		out.append_array(spec["path"])
 		out.append([spec["final"]])
 	return out
+
+
+# --- The Magitechian's machine (MagitechianKit) ------------------------------------------------------
+
+## Fits one of the upgrades on offer. False if there is nothing to fit it with, or it is not on offer.
+func choose_upgrade(card: String) -> bool:
+	if rig == null or points <= 0 or not rig.deal().has(card):
+		return false
+	points -= 1
+	chosen[chosen.size()] = card
+	sfx("fit", -2.0)
+	MagitechianKit.fit(self, card)
+	return true
+
+
+func _fit_call() -> String:
+	return "Level %d! Fit an upgrade" % level if rig.extra == 0 else "Fit another upgrade"
+
+
+## Wild Current: the deck fits itself.
+func fit_wild() -> void:
+	while points > 0:
+		points -= 1
+		chosen[chosen.size()] = "wild"
+		var got: Array[String] = []
+		for i in int(rig.v("wild", "n")):
+			if rig.deck.is_empty():
+				break
+			var card: String = rig.deck.pick_random()
+			MagitechianKit.fit(self, card)
+			got.append(Magitech.title(card))
+		if not got.is_empty():
+			sfx("fit", -2.0)
+			say(" and ".join(got))
+
+
+func fit_ability(a: Dictionary) -> void:
+	_apply_ability(a)
+
+
+## The parts on the weapon in hand, and on the pack others see.
+func magitech_dress() -> void:
+	if _vm_mesh == null or bot_peer != 0:
+		return
+	if weapon_def().get("magitech", false):
+		MagitechLook.arm(_vm_mesh, weapon_id(), rig.cards, 2)
+		for part in _vm_mesh.get_children():
+			if part is MeshInstance3D and str(part.name) == "Fitted0" and (part as MeshInstance3D).mesh:
+				HeldLook.dress(part)
+	else:
+		MagitechLook.arm(_vm_mesh, "", [], 2)
+
+
+func magitech_recoil(kick: float) -> void:
+	_kick = kick
+	invis_left = 0.0
+
+
+func magitech_noise(radius: float) -> void:
+	_noise(radius)
+
+
+func note_magitech_poison(dps: float) -> void:
+	_note_poison(dps)
+
+
+func add_magitech_buff(stat: String, val: float, secs: float) -> void:
+	_buffs["magitech_" + stat] = {"stat": stat, "val": val, "left": secs, "stacks": 1}
+
+
+## Blink Relay: as far ahead as there is room, over low things but never through a wall.
+func magitech_blink(far: float) -> void:
+	var dir := -global_basis.z
+	dir.y = 0.0
+	dir = dir.normalized()
+	for i in ceili(far / 0.5):
+		if test_move(global_transform, dir * 0.5):
+			if test_move(global_transform.translated(Vector3.UP * 0.7), dir * 0.5):
+				break
+			global_position += Vector3.UP * 0.7
+		global_position += dir * 0.5
+		if world.terrain.has_islands() and not world.terrain.is_walkable(global_position.x + dir.x * 0.6, global_position.z + dir.z * 0.6):
+			break
+	reset_physics_interpolation()
 
 
 ## Whether this character can take a profession: one that has to be earned is open only to a person
@@ -2464,6 +2578,8 @@ func _on_kill(z: Zombie) -> void:
 	if class_id == "ascendant":
 		AscendantKit.on_kill(self, z)
 	fire("kill", {"z": z})
+	if rig:
+		MagitechianKit.on_kill(self, z)
 	if class_id == "ferryman":
 		FerrymanKit.on_kill(self, z)
 	if _assassin_kill:
@@ -3195,6 +3311,8 @@ func art_def() -> Dictionary:
 		return FerrymanKit.art(self)
 	if class_id == "ascendant":
 		return AscendantKit.art(self)
+	if rig:
+		return MagitechianKit.art(self)
 	if class_id == "adept":
 		return WorldLight.ARTS["stance"]
 	if class_id == "monk" and spec_id == "":
@@ -3398,7 +3516,7 @@ func use_burst() -> void:
 
 const CLASS_ART_CAST := {
 	"commander": "command", "bandit": "bandit", "cartographer": "cartographer", "harpooner": "harpooner",
-	"tidecaller": "tidecaller", "ferryman": "ferryman", "ascendant": "ascendant", "adept": "stance",
+	"tidecaller": "tidecaller", "ferryman": "ferryman", "ascendant": "ascendant", "adept": "stance", "magitechian": "magitechian",
 }
 
 
@@ -3848,6 +3966,8 @@ func _tick_mist(delta: float) -> void:
 	CrownUpgrades.tick(self, delta)
 	TidecallerKit.tick(self, delta)
 	AscendantKit.tick(self, delta)
+	if rig:
+		MagitechianKit.tick(self, delta)
 	if _cast_kind == "":
 		return
 	if _cast_kind == "sharpshooter":
@@ -3887,6 +4007,7 @@ func _tick_mist(delta: float) -> void:
 		"tidecaller": TidecallerKit.cast(self)
 		"ferryman": FerrymanKit.cast(self)
 		"ascendant": AscendantKit.cast(self)
+		"magitechian": MagitechianKit.cast(self)
 		"apothecary": _healing_tonic()
 		"trapper":
 			trap_charges -= 1
@@ -4882,7 +5003,7 @@ func _process_step(delta: float) -> void:
 	_cooldown -= delta
 	if dead:
 		return
-	if level < ClassDefs.MAX_LEVEL and world.director and world.director.is_processing() and world.director.running and not world.director._won:
+	if not at_top() and world.director and world.director.is_processing() and world.director.running and not world.director._won:
 		_award_match_xp(world.director.elapsed)
 	if poison_left > 0.0 or bleed_left > 0.0:
 		poison_left -= delta
@@ -4973,6 +5094,8 @@ func attack_interval(d: Dictionary) -> float:
 		rate /= m("spell_rate")
 	else:
 		rate /= m("ranged_rate")
+	if rig and d.get("magitech", false):
+		rate /= rig.pace(self)
 	return rate
 
 
@@ -5011,6 +5134,9 @@ func _handle_fire() -> void:
 	_cooldown = attack_interval(d)
 	attack_count += 1
 	_vm_mesh.attack()
+	if d.get("magitech", false) and rig:
+		MagitechianKit.attack(self, d)
+		return
 	match d["kind"]:
 		WeaponDefs.Kind.MELEE:
 			if weapon_id() == "war_staff":
@@ -5422,6 +5548,8 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 	if class_id == "harpooner":
 		HarpoonerKit.on_blow(self)
 	fire("hit", {"z": z, "was_soaked": was_soaked})
+	if rig:
+		MagitechianKit.on_found_weapon(self, z.centre(), z)
 
 
 ## A melee blow that lands on another player brings its rules along.
@@ -5462,6 +5590,8 @@ func on_shot_rival(peer: int, fire_shot: bool, frost_shot: bool) -> void:
 
 ## Rules for arrows and bolts that reach a zombie.
 func on_shot_connect(z: Zombie) -> void:
+	if rig:
+		MagitechianKit.on_found_weapon(self, z.centre(), z)
 	gain_ki(KI_PER_SHOT)
 	_comb_mark = z
 	if class_id == "harpooner":
@@ -5578,6 +5708,19 @@ func _pose_shot(d: Dictionary, pos: Vector3, q: Quaternion) -> void:
 	var loosed := 1.0 - smoothstep(0.0, 0.32, r)
 	var drawing := smoothstep(0.3, 0.72, r) * (1.0 - smoothstep(0.8, 1.0, r))
 	var aim := Quaternion.IDENTITY
+	if d.get("punch", false):
+		# Straight out from the shoulder, and back.
+		var out := sin(clampf(r * 2.6, 0.0, 1.0) * PI)
+		_vm_root.position = pos + Vector3(-0.09 * out, 0.06 * out, -0.24 * out)
+		_vm_root.basis = Basis(q * Quaternion(Vector3(0, 0, 1), -0.5 * out) * Quaternion(Vector3(1, 0, 0), 0.12)).scaled(Vector3.ONE * float(d["scale"]))
+		_vm_arrow.visible = false
+		return
+	if d.get("magitech", false):
+		var buck := loosed * clampf(_kick, 0.15, 1.8)
+		_vm_root.position = pos + Vector3(0, buck * 0.02, buck * 0.05)
+		_vm_root.basis = Basis(q * Quaternion(Vector3(0, 1, 0), -0.17) * Quaternion(Vector3(1, 0, 0), buck * 0.24 - 0.03)).scaled(Vector3.ONE * float(d["scale"]))
+		_vm_arrow.visible = false
+		return
 	if d.get("gun", false):
 		# A pistol bucks up when it fires, then dips as the next cartridge goes in.
 		pos += Vector3(0, loosed * 0.03 - drawing * 0.08, loosed * 0.025)

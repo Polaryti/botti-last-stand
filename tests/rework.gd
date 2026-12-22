@@ -56,6 +56,8 @@ func _ready() -> void:
 	print("REWORK ascendant")
 	await _ascendant()
 	await _adorer_venadora()
+	print("REWORK magitechian")
+	await preload("res://tests/magitech_checks.gd").new(self).run()
 	print("REWORK fontanova finds")
 	await _fonta_finds()
 	print("REWORK ferryman")

@@ -90,7 +90,7 @@ func _ready() -> void:
 	Game.difficulty = 1
 	Game.player_class = "infantry"
 	# Lobby tests exercise these classes; a fresh isolated save has not earned them yet.
-	for id: String in ["magician", "chivalry", "artificer", "commander", "bandit", "cartographer", "harpooner", "tidecaller", "ferryman"]:
+	for id: String in ["magician", "chivalry", "artificer", "commander", "bandit", "cartographer", "harpooner", "tidecaller", "ferryman", "magitechian"]:
 		Game.unlocked[id] = true
 	if rules == "mesenlla":
 		# Both phones bring the Trappers' Guild into the Valleys: Level 2.
@@ -156,7 +156,7 @@ func _as_host() -> void:
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -242,6 +242,8 @@ func _as_client() -> void:
 		Net.set_my_class("harpooner")
 	if rules == "tidecaller":
 		Net.set_my_class("tidecaller")
+	if rules == "magitechian":
+		Net.set_my_class("magitechian")
 	if rules == "ferryman":
 		Net.set_my_class("ferryman")
 	t = 0.0
@@ -249,7 +251,7 @@ func _as_client() -> void:
 		await wait(0.1)
 		t += 0.1
 	ok(Net.in_game, "the host's start reaches this phone")
-	ok(Game.player_class == {"commander": "commander", "bandit": "bandit", "cartographer": "cartographer", "tidecaller": "tidecaller", "ferryman": "ferryman"}.get(rules, "infantry"), "with the class I picked")
+	ok(Game.player_class == {"commander": "commander", "bandit": "bandit", "cartographer": "cartographer", "tidecaller": "tidecaller", "ferryman": "ferryman", "magitechian": "magitechian"}.get(rules, "infantry"), "with the class I picked")
 	await _play()
 
 
@@ -317,6 +319,8 @@ func _play() -> void:
 		await _harpooner()
 	elif rules == "tidecaller":
 		await _tidecaller()
+	elif rules == "magitechian":
+		await _magitechian()
 	elif rules == "ferryman":
 		await _ferryman()
 	elif rules == "mesenlla":
@@ -1931,6 +1935,88 @@ func _tidecaller() -> void:
 	if host:
 		ok(w.allies.any(func(a: Ally) -> bool: return a.kind == "sea_serpent" and a.remote_owner == _other()), "and rises on this phone too")
 	await sync(632)
+
+
+## The other phone's Magitechian: its machine is seen here, its sparks fly here, and what they strike,
+## burn and kill is this phone's creature.
+func _magitechian() -> void:
+	w.director.running = false
+	w.director.set_process(false)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	var base := Vector3(0, 0, 40)
+	var spot := Vector3(base.x + (-6.0 if host else 0.0), 0, base.z + 6.0)
+	pl.global_position = Vector3(spot.x, w.ground_at(spot) + 0.05, spot.z)
+	pl.input_move = Vector2.ZERO
+	pl.guard_left = 999.0
+	pl.yaw = 0.0
+	pl.rotation.y = 0.0
+	pl.pitch = 0.0
+	pl.camera.rotation = Vector3.ZERO
+	await wait(0.6)
+	await sync(640)
+	var mine := -1
+	if host:
+		for k in 2:
+			var there := Vector3(base.x + k * 2.6, 0, base.z - 1.0)
+			w.spawn_zombie("normal", Vector3(there.x, w.ground_at(there), there.z))
+			var z: Zombie = w.zombies.back()
+			z.hp = 2000.0
+			z.max_hp = 2000.0
+			z.stun(60.0)
+			if k == 0: mine = z.net_id
+	await wait(0.8)
+	await sync(641)
+	if not host:
+		ok(pl.rig != null and pl.weapon_id() == "spark_pistol" and pl.art_def()["name"] == "Discharge", "this phone plays a Magitechian")
+		for card: String in ["ember", "arc", "drone", "saw_halo"]:
+			MagitechianKit.fit(pl, card)
+	await wait(0.6)
+	await sync(642)
+	if host:
+		var a := _avatar()
+		ok(a.machine.size() > 0 and (a.machine[0] as Array).size() == 4 and a._skeleton.get_node_or_null("MagitechPack") != null, "the other phone's upgrades are on its back here")
+		ok(w.spark_field().crews.get(a, {}).get("drones", 0) == 1 and w.spark_field().crews[a]["saws"] == 2, "with its drone and its saws")
+	await sync(643)
+	var seen := 0
+	if not host:
+		pl.rig.drones = 0
+		for i in 4:
+			MagitechianKit.attack(pl, pl.weapon_def())
+			await wait(0.12)
+	else:
+		for i in 40:
+			seen = maxi(seen, w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.p == null).size())
+			await wait(0.02)
+		ok(seen > 0, "its sparks fly here (%d)" % seen)
+	await wait(0.8)
+	await sync(644)
+	if host:
+		var z: Zombie = w.zombie_by_id(mine)
+		ok(z != null and z.hp < 1960.0 and z.burn_time > 0.0, "and strike and burn this phone's creature (%.0f)" % (2000.0 - z.hp if z else 0.0))
+		var other: Zombie = w.zombies.filter(func(o: Zombie) -> bool: return o.is_alive() and o.net_id != mine)[0]
+		ok(other.hp < 2000.0, "leaping to the one beside it (%.0f)" % (2000.0 - other.hp))
+	await sync(645)
+	if not host:
+		pl.rig.core = "coil"
+		pl.mana = 100.0
+		MagitechianKit.cast(pl)
+	await wait(0.6)
+	await sync(646)
+	ok(w.spark_field().coils.size() == 1, "its Sentry Coil stands on this phone")
+	if host:
+		w.zombie_by_id(mine).hp = 5.0
+	await sync(647)
+	var kills_before := pl.kills
+	if not host:
+		pl.rig.drones = 0
+		MagitechianKit.attack(pl, pl.weapon_def())
+	await wait(1.0)
+	await sync(648)
+	if not host:
+		ok(pl.kills == kills_before + 1 and pl.rig.souls >= 1, "a kill on the host's phone is counted on the machine that made it")
+	await sync(649)
 
 
 ## Two Ferrymen: the other phone's skiff glides here too and strikes this phone's creature; a

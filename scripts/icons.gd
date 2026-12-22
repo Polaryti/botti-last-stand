@@ -58,7 +58,8 @@ static func weapon(id: String) -> String:
 		"blowgun": "blowgun", "war_staff": "staff", "musket": "crossbow", "staff": "staff", "claws": "claw",
 		"greatsword": "greatsword", "battleaxe": "battleaxe", "chakram": "chakram", "machete": "machete", "bolas": "bolas",
 		"cutlass": "cutlass", "boarding_hook": "boarding_hook", "harpoon": "harpoon", "flare_pistol": "flare_pistol", "anchor": "anchor", "oar": "oar", "trident": "trident",
-		"censer_flail": "censer_flail", "resin_repeater": "resin_repeater", "ruin_greataxe": "ruin_greataxe", "venadora_recurve": "venadora_recurve", "boar_spear": "boar_spear", "hunter_bolas": "hunter_bolas"}.get(id, "sword")
+		"censer_flail": "censer_flail", "resin_repeater": "resin_repeater", "ruin_greataxe": "ruin_greataxe", "venadora_recurve": "venadora_recurve", "boar_spear": "boar_spear", "hunter_bolas": "hunter_bolas",
+		"spark_pistol": "spark_pistol", "thunder_gauntlet": "thunder_gauntlet", "coil_lance": "coil_lance", "scatter_horn": "scatter_horn", "disc_thrower": "disc_thrower", "burning_lens": "burning_lens"}.get(id, "sword")
 
 
 static func power(id: String) -> String:

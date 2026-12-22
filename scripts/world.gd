@@ -2409,6 +2409,17 @@ func tide_wave(owner_peer: int, from: Vector3, dir: Vector3, width: float, lengt
 
 
 ## The Stormspear's flight and every leap of its lightning, through these points in turn.
+var _spark_field: SparkField
+
+
+## Where the Magitechians' sparks fly, made when the first one needs it.
+func spark_field() -> SparkField:
+	if _spark_field == null:
+		_spark_field = SparkField.new(self)
+		add_child(_spark_field)
+	return _spark_field
+
+
 func storm_arcs(points: PackedVector3Array) -> void:
 	if points.size() < 2:
 		return

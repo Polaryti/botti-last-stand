@@ -24,6 +24,7 @@ var plant_root := Vector3.ZERO:
 var _near_st: SurfaceTool
 var _all_st: SurfaceTool
 var _normal_basis := Basis.IDENTITY
+var fine := false # keeps the smallest faces: for things held close to the eye, with parts of a few millimetres
 var _mirrored := false
 var _st := SurfaceTool.new()
 
@@ -71,7 +72,7 @@ func commit() -> ArrayMesh:
 
 func _tri(a: Vector3, b: Vector3, c: Vector3, centre: Vector3, col: Color) -> void:
 	var n := (c - a).cross(b - a)
-	if n.length_squared() < 0.0000001:
+	if n.length_squared() < (0.0000000000001 if fine else 0.0000001):
 		return
 	if n.dot((a + b + c) / 3.0 - centre) < 0.0:
 		var t := b
