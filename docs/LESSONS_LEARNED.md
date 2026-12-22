@@ -166,3 +166,4 @@ Each entry: system · problem · root cause · failed approach · solution · **
 
 **LL-081 · CI · GitHub can run out of macOS machines.** 0.23.5's iOS job was cancelled after 15 minutes with "The job was not acquired by Runner of type hosted": no log, no steps run. The Release then has no `.ipa`. **Rule:** read the job's annotations (`check-runs/<job id>/annotations`); rerun the failed job later, and confirm the `.ipa` before calling a release complete. Outside our control.
 
+**LL-082 · Tests · never compare floats by hash across machines.** The check that a map's baked light is of the map as it stands hashed the land's heights. It passed here and failed in CI for three maps of eleven: another processor rounds the noise's last digit differently. **Rule:** data made on one machine and checked on another is compared with a tolerance (`LightBake.fits`), and the test also proves that a real change is noticed. Confirmed.

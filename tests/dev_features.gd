@@ -7722,8 +7722,13 @@ func _graphics_round() -> void:
 		add_child(m)
 		m.setup(Game.mode)
 		var bake: LightBake = load(LightBake.path_of(file)) if ResourceLoader.exists(LightBake.path_of(file)) else null
-		check(bake != null and bake.half == m.terrain.half_extent and bake.stamp == LightBake.stamp_of(m),
+		check(bake != null and bake.fits(m),
 			"%s's baked light is of the map as it stands (else run: python3 tools/bake_light.py %s)" % [place, place])
+		if bake and place == "village":
+			var solid := m._body.get_child(m._body.get_child_count() / 2) as Node3D
+			solid.position.x += 1.5
+			check(not bake.fits(m), "and a thing moved a step on the map is noticed")
+			solid.position.x -= 1.5
 		check(float(LightBake._held.size()) == 3.0, "%s's light is in use" % place)
 		var loose := 0
 		var gathered := 0

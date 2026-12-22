@@ -47,7 +47,7 @@ func _run() -> void:
 			made[i] = roundi(roundi(made[i] / 255.0 * 48.0) / 48.0 * 255.0)
 		var bake := LightBake.new()
 		bake.half = half
-		bake.stamp = LightBake.stamp_of(w)
+		bake.mark = LightBake.mark_of(w)
 		var cut := side * side * 2
 		bake.ground = Image.create_from_data(side, side, false, Image.FORMAT_RG8, made.slice(0, cut))
 		bake.volume_side = volume_side
