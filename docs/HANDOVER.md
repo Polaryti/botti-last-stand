@@ -1,19 +1,24 @@
 # Handover
 
-**Updated:** 22 Dec 2026: on `dev`, the second graphics round (DEC-035), path-finding fixes, the Magitechian (DEC-036) with its Ringbearer look (DEC-037), and the brief of the next expansion, Astravale (DEC-038). `main` is 0.23.5.
+**Updated:** 22 Dec 2026: on `dev`, the whole of **Astravale and its Conquest** (DEC-039), after the two graphics rounds (DEC-034, DEC-035), the path-finding fixes and the Magitechian (DEC-036, DEC-037). `main` is 0.23.5.
 
 ## State
-- `main` is **0.23.5** (`45cc05d`), Release complete. `dev` is ahead by both graphics rounds, the path-finding fixes and the Magitechian; nothing is uncommitted and nothing is released.
-- **Mario's benchmark** (Pixel 9, `e7b7877`, before DEC-035): 60 fps on all ten maps at Low, Medium and High. Slowest 1% mostly 30 to 42 fps; low ones the Fort (12 to 15 at every level, LL-083), Campanara High 15 (LL-086), Village High 19 and Bastion Low 8 (once each: the first time each was drawn, not explained further).
-- **The Magitechian**: `docs/ARCHITECTURE.md` "The Magitechian", DEC-036. Checks `tests/magitech_checks.gd` (run by `rework`), network mode `magitechian`. Sounds `tools/make_magitech_audio.py`. Its icons are SVG, drawn by hand.
-- Its redeem code is Mario's, given in chat on 22 Dec; only the hash is in `Game.CODES`.
-- Latest decision DEC-038. Latest lessons LL-083 to LL-090.
+- `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released, and nothing is uncommitted.
+- **Astravale**: `docs/ASTRAVALE.md` "Build state" (what is built, where, its pace and its levers). Checks: `dev_features` `_astravale`, network mode `astravale`. Verified by tests, simulated matches and software renders only: **nobody has played it, and it has not been on a phone**.
+- **The expansion's name is not decided** (Mario, 22 Dec: "the name will be decided later"). Put none anywhere; a release needs it (DEC-016: the CHANGELOG headline).
+- **Mario's benchmark** (Pixel 9, `e7b7877`, before DEC-035): 60 fps on all ten maps then there, at Low, Medium and High. Astravale draws fewer pieces and faces than Campanara or Selvaria (216 calls, 233k faces at Medium against 368 and 464k).
+- **The Magitechian**: `docs/ARCHITECTURE.md` "The Magitechian", DEC-036. It now opens by finishing a match in Astravale. Its redeem code is Mario's, given in chat; only the hash is in `Game.CODES`.
+- Latest decision DEC-039. Latest lessons LL-091 to LL-097.
 
 ## Immediate next task
-0. **Astravale** (`docs/ASTRAVALE.md`, DEC-038): Mario reads the brief and says go; then its build order from step 1. Nothing of it is built. Map id `astravale` (`Game.note_game_finished` and `earn_text` already use it).
-1. Mario plays the Magitechian on `dev` (only his code opens it until Astravale exists) and says what is too strong, too weak, too dear or unclear. Numbers: `Magitech.CARDS`, `FRAMES`, `COST`, `KIT_COST`, `WIN_POINTS`, `MagitechianKit.RIVAL_MOST`.
-2. He runs the benchmark again and compares with the numbers above: lamplight and wet ground are new costs, path-finding a saving.
-4. Campanara's phone questions still stand, then "Not built yet" in `docs/CAMPANARA.md`.
+1. Mario plays Astravale on `dev`, alone and with friends, and says how it feels: length, difficulty of the first landing, the strikes, the Astrarch, falling off, and the frame rate.
+2. He names the expansion, and says whether versus modes should come to Astravale.
+3. He plays the Magitechian and says what is too strong, too weak, too dear or unclear. Numbers: `Magitech.CARDS`, `FRAMES`, `COST`, `KIT_COST`, `WIN_POINTS`, `MagitechianKit.RIVAL_MOST`.
+4. He runs the benchmark again (it has Astravale now).
+5. Campanara's phone questions still stand, then "Not built yet" in `docs/CAMPANARA.md`.
+
+## Files to read first for Astravale work
+`docs/ASTRAVALE.md`; `scripts/astra_land.gd` (the layout), `astra_war.gd`, `astra_mind.gd`, `map/map_astra.gd`, `light_bridge.gd`. After moving anything, `tools/bake_light.py astravale`.
 
 ## Files to read first for Campanara work
 `docs/CAMPANARA.md`; `scripts/campana_war.gd`, `airship.gd`, `far_battle.gd`, `campana_mind.gd`, `campana_gear.gd`, `campana_models.gd`; `scripts/map/campana_builder.gd`, `campana_city.gd`, `map_campana.gd`; `tools/make_campanara_map.py`, `tools/make_campanara_audio.py`; tests `tests/dev_features.gd` `_campanara`, `_campanara_mountain`, `_campanara_lift`, `_campanara_third_look`, `_campanara_fourth_look`, `_campanara_fifth_look`, `_campanara_polish`, `tests/net_test.gd` mode `campanara`; `scripts/armada_arms.gd`, `class_gear.gd` (`_armada_*`).

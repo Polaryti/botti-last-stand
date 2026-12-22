@@ -76,6 +76,15 @@ func _measure(place: String, level: int) -> Dictionary:
 	world.director.elapsed = 240.0
 	var p := world.player
 	p.guard_left = 9999.0
+	if world.astra_war: # past the flight, on the ground, with every bridge lit
+		world.astra_war.phase = AstraWar.Phase.WAR
+		p.aboard = -1
+		p.canopy = false
+		p.global_position = world.astra_war.standard_at(AstraLand.QUAY) + Vector3.UP * 0.2
+		for i: int in [AstraLand.QUAY, AstraLand.LAKE, AstraLand.COURT]:
+			world.astra_war.owned[i] = true
+		for bridge in world.light_bridges:
+			bridge.set_lit(true, true)
 	var eye := Camera3D.new()
 	eye.fov = p.camera.fov
 	eye.far = p.camera.far

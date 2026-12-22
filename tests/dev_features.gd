@@ -3438,6 +3438,15 @@ func _astravale() -> void:
 	war.owned[AstraLand.LAKE] = true
 	check(war.strike_warning() == AstraWar.STRIKE_WARN + AstraWar.LAKE_WARN, "and %d s sooner with the Mirror Lake" % int(AstraWar.LAKE_WARN))
 	war.owned[AstraLand.LAKE] = false
+	# One of a strike that is lost somewhere does not keep it going for ever.
+	war.strike = AstraLand.QUAY
+	war.strike_on = true
+	war.strike_lands = war.elapsed() - AstraWar.STRIKE_STRAY - 1.0
+	land.spawn_zombie("warden", war.standard_at(AstraLand.FOUNDRY) + Vector3(3, 0, 0))
+	var astray: Zombie = land.zombies.back()
+	astray.astra_march = AstraLand.QUAY
+	await frames(6)
+	check(not astray.is_alive() and war.strike < 0 and war.owned[AstraLand.QUAY], "a strike ends when all that is left of it has lost its way")
 	war.resolve = 60.0
 	war.lose(AstraLand.QUAY)
 	check(is_equal_approx(war.resolve, 60.0 - AstraWar.LOST_COST) and war.wards_left(AstraLand.QUAY) == AstraWar.RETAKE_WARDS, "a region lost costs %d resolve, and %d ward-stone stands there again" % [int(AstraWar.LOST_COST), AstraWar.RETAKE_WARDS])

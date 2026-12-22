@@ -101,7 +101,7 @@ static func draw_marks(h: Hud) -> void:
 	if war == null or p.dead:
 		return
 	if war.phase == AstraWar.Phase.FLIGHT:
-		if p.aboard == 0:
+		if p.aboard == 0 and not choosing(p) and war.gun_by(p) < 0:
 			for g in AstraWar.DECK_GUNS.size():
 				var at := war.flagship.deck_transform() * (AstraWar.DECK_GUNS[g] + Vector3(0, 1.0, 0))
 				if at.distance_to(p.global_position) > 2.2:

@@ -32,6 +32,8 @@ const RETAKE_WARDS := 1 # ward-stones that stand again in a region lost
 const STRIKE_EVERY := 130.0
 const STRIKE_FIRST := 45.0 # after the second region is taken
 const STRIKE_WARN := 25.0
+const STRIKE_STRAY := 20.0 # seconds before one of them that is nowhere near is let go
+const STRIKE_LASTS := 150.0 # and before they all are
 const LAKE_WARN := 20.0 # sooner, with the Mirror Lake
 const FOUNDRY_MORE := 0.15
 const ORCHARD_FASTER := 0.25
@@ -804,9 +806,19 @@ func _tick_strikes(delta: float) -> void:
 		return
 	var i := strike
 	var alive := 0
-	for z: Zombie in world.zombies:
-		if z.is_alive() and z.astra_march == i:
-			alive += 1
+	var g := AstraLand.REGIONS[i]
+	var since := t - strike_lands
+	for z: Zombie in world.zombies.duplicate():
+		if not z.is_alive() or z.astra_march != i:
+			continue
+		# One that has lost its way (knocked off the land, or after somebody over a bridge) must not keep the
+		# strike going for ever: its light goes out. So does everyone's, in the end.
+		var astray := Vector2(z.position.x - g.x, z.position.z - g.y).length() > g.z + 5.0 or absf(z.position.y - g.w) > 16.0
+		if since > STRIKE_LASTS or (astray and since > STRIKE_STRAY):
+			z.next_hitter = -1
+			z.take_damage(99999.0, Vector3.UP, 0.0, z.centre())
+			continue
+		alive += 1
 	if alive == 0:
 		strike = -1
 		strike_on = false

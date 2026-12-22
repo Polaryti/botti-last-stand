@@ -10,7 +10,7 @@ A land in the sky to conquer, a class you build yourself, and a new look for eve
 - Each region gives something of its own: supplies, faster abilities, harder blows, earlier warnings, a broadside to call or guardians to fight for you.
 - They strike back. Hold what you take: falls and lost regions wear down the Armada's resolve, and with none left it sails home.
 - Four regions open the Orrery, where the Astrarch waits.
-- Eight new guardians of porcelain, glass and light.
+- Seven new guardians of porcelain, glass and light.
 - Two new weapons: the Warden's Glaive and the Lumen's Hoop.
 - Alone or in Co-op, with bots if you like. Matches last about a quarter of an hour.
 

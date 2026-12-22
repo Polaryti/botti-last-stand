@@ -2488,6 +2488,7 @@ func _astravale() -> void:
 	if host:
 		war.take(AstraLand.QUAY)
 		war.strike = AstraLand.QUAY
+		war.strike_lands = war.elapsed()
 		war.strike_on = true
 		war._land_strike()
 	await wait(1.6)
@@ -2518,14 +2519,17 @@ func _astravale() -> void:
 	pl.canopy = false
 	pl.velocity = Vector3.ZERO
 	pl.global_position = war.standard_at(AstraLand.ORRERY) + Vector3(-3.0 if host else 3.0, 0.3, 16.0)
-	await wait(4.5)
-	await sync(1014)
-	ok(war.open(), "four regions open the Orrery on both")
 	var boss := func() -> Zombie:
 		for z: Zombie in w.zombies:
 			if z.type_id == "astrarch" and z.is_alive():
 				return z
 		return null
+	for k in 30: # (a slow machine takes its time)
+		await wait(0.5)
+		if war.open() and boss.call() != null:
+			break
+	await sync(1014)
+	ok(war.open(), "four regions open the Orrery on both")
 	ok(boss.call() != null, "and the Astrarch comes, on both")
 	if host and boss.call() != null:
 		var z: Zombie = boss.call()
