@@ -47,32 +47,41 @@ func _process(delta: float) -> void:
 	if w == null or w.mode == Game.Mode.MENU or w.player == null or not w.is_inside_tree():
 		return
 	var p := w.player
-	var line := "%s %d:%02d · %s l%d · foes %d friends %d · %d fps q%d · mem %d tex %d buf %d · nodes %d objects %d" % [w.map_id, int(w.director.elapsed) / 60, int(w.director.elapsed) % 60,
-		Game.player_class, p.level, w.count_living(), w.allies.size(), Engine.get_frames_per_second(), Game.quality, OS.get_static_memory_usage() / 1048576,
+	var line := "%s %d:%02d · %s l%d · foes %d friends %d · %d fps q%d · %s · tex %d buf %d · nodes %d objects %d" % [w.map_id, int(w.director.elapsed) / 60, int(w.director.elapsed) % 60,
+		Game.player_class, p.level, w.count_living(), w.allies.size(), Engine.get_frames_per_second(), Game.quality, _phone_memory(),
 		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) / 1048576, int(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)) / 1048576,
 		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.OBJECT_COUNT))]
-	line += " · %s · shared %d" % [_phone_memory(), SharedLook.writes]
 	if p.rig:
 		line += " · %s/%s/%s %s" % [p.rig.frame, p.rig.core, p.rig.style, ",".join(p.rig.cards)]
 	note(line)
 
 
-## What the whole app holds, as Linux counts it: memory in use, and how many pieces it is mapped in (Android allows an
-## app some 65,000, and past that no memory is given at all: LL-108).
+## What the whole app holds: what it has asked the system for (heap), and what is in use (rss), in MB. On Android both
+## come through Java, because the engine may not read /proc there; the engine's own count is 0 in a released game.
 static func _phone_memory() -> String:
+	var status := ""
 	var out := ""
-	var status := FileAccess.open("/proc/self/status", FileAccess.READ)
-	if status:
-		for line in status.get_buffer(4096).get_string_from_ascii().split("\n"):
-			if line.begins_with("VmRSS:"):
-				out = "rss %d" % (int(line) / 1024)
-	var maps := FileAccess.open("/proc/self/maps", FileAccess.READ)
-	if maps:
-		var n := 0
-		while true:
-			var some := maps.get_buffer(65536)
-			if some.is_empty():
-				break
-			n += some.count(10)
-		out += " maps %d" % n
-	return out
+	if OS.get_name() == "Android":
+		var debug: Variant = JavaClassWrapper.wrap("android.os.Debug")
+		if debug:
+			out = "heap %d " % (int(debug.getNativeHeapAllocatedSize()) / 1048576)
+		var streams: Variant = JavaClassWrapper.wrap("java.io.FileInputStream")
+		var stream: Variant = streams.FileInputStream("/proc/self/status") if streams else null
+		if stream:
+			var bytes: Variant = stream.readAllBytes()
+			stream.close()
+			if bytes is PackedByteArray:
+				status = (bytes as PackedByteArray).get_string_from_ascii()
+	else:
+		var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+		if f:
+			status = f.get_buffer(4096).get_string_from_ascii()
+	return out + in_use(status)
+
+
+## The memory in use out of Linux's own words about a process.
+static func in_use(status: String) -> String:
+	for line in status.split("\n"):
+		if line.begins_with("VmRSS:"):
+			return "rss %d" % (int(line) / 1024)
+	return "rss ?"

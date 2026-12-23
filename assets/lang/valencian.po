@@ -12465,8 +12465,8 @@ msgstr "La pluja mulla el món: terra fosca i brillant, tolls i ones. La boira b
 msgid "The fallen are thrown the way they were struck, further by a heavy blow."
 msgstr "Els caiguts ixen llançats cap on els han pegat, més lluny amb un colp fort."
 
-msgid "Smoother edges on Medium and High."
-msgstr "Vores més suaus en Mitjana i Alta."
+msgid "Smoother edges on Medium and High, on iPhone."
+msgstr "Vores més suaus en Mitjana i Alta, a l'iPhone."
 
 msgid "Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone."
 msgstr "A Selvaria s'hi veu millor, Fontanova és més verda, i ja no hi ha ratlles als tossals de Mesenlla i Port Vael."

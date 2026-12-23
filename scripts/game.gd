@@ -624,9 +624,16 @@ func apply_quality() -> void:
 	var vp := get_viewport()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = [0.65, 0.85, 1.0][quality]
-	# Edges smoothed twofold: next to nothing on a phone, whose chip draws the picture tile by tile.
 	SharedLook.set_now("fine_picture", quality > 0)
-	vp.msaa_3d = Viewport.MSAA_2X if quality > 0 else Viewport.MSAA_DISABLED
+	vp.msaa_3d = smooth_edges(quality, OS.get_name())
+
+
+## Edges smoothed twofold from Medium up, but never on Android. There Godot 4.7 makes a new framebuffer every frame,
+## and frees none, for a view that has both this and either a scale or a glow or a grade, as ours has: 3 to 6 MB a
+## second, and after eight minutes the phone had no memory left and the game closed (LL-110, godotengine/godot#124258
+## and #126228; mended in 4.8 by #124643).
+static func smooth_edges(level: int, system: String) -> Viewport.MSAA:
+	return Viewport.MSAA_2X if level > 0 and system != "Android" else Viewport.MSAA_DISABLED
 
 
 ## A valid ConfigFile can still contain values of the wrong type. Reject those before assigning

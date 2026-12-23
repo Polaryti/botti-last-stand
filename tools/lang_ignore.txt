@@ -134,3 +134,4 @@ SailR
 IslandAid
 CloudSea
 graphics down to %d
+Android

@@ -1,11 +1,10 @@
 class_name SharedLook
 extends RefCounted
 ## What every shader of the world reads: how the lamps burn, how wet it is, the mist and the edge of moonlight on
-## bodies (project.godot, shader_globals). They all live in one block of the graphics chip's memory, 64 KB, and a Pixel
-## 9's driver keeps a copy of the whole block each time it is written while a picture that uses it is being drawn. The
-## light on the weapon in the hand wrote it every frame: 2 GB in ten minutes, and then the game was gone (LL-108).
-## So nothing writes it but this, once a second at most, and only when something has changed enough to be seen. What
-## moves every frame goes to its own material (HeldLook), or is worked out in the shader from TIME (the lamps' waver).
+## bodies (project.godot, shader_globals). They all live in one block of the graphics chip's memory, and writing it while a
+## picture that uses it is being drawn makes the driver copy the whole of it (LL-108). So nothing writes it but this,
+## once a second at most, and only when something has changed enough to be seen. What moves every frame goes to its own
+## material (HeldLook), or is worked out in the shader from TIME (the lamps' waver).
 
 const EVERY := 1000 # ms
 const SEEN := 0.012 # less of a change than this waits

@@ -2,9 +2,8 @@ class_name Ink
 extends RefCounted
 ## Circles, arcs, lines, shapes and boxes for whatever is drawn again and again (the HUD, the minimap), called as the
 ## engine's own draw_* are, with the thing drawn on first. The engine gives each of those a graphics buffer of its own
-## and throws it away when the item is next drawn: the HUD made 90 to 300 a frame, 5,000 to 18,000 a second, and after
-## some eight minutes a Pixel 9 had no memory left and closed the game (LL-108). What is used here (textures, and
-## shapes of up to four corners) goes in one shared buffer and leaves nothing behind.
+## and throws it away when the item is next drawn: the HUD made 90 to 300 a frame, 5,000 to 18,000 a second (LL-108).
+## What is used here (textures, and shapes of up to four corners) goes in one shared buffer.
 
 const SIZES := [16, 32, 64, 128, 256]
 const SHARP := 2.2 # texels for each unit of the 1280-wide canvas: a phone's screen is about twice that

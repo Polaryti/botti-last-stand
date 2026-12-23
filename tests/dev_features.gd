@@ -8225,7 +8225,21 @@ func _after_a_crash() -> void:
 				if "AudioStreamPlayer3D" in code or "set_volume_linear" in code:
 					odd.append(file)
 	check(odd.is_empty(), "no sound that moves its own volume while it plays: %s" % ", ".join(odd))
-	# What closed the game after eight minutes (LL-108): the block all shaders share, written every frame, and shapes
+	# What closed the game on Mario's phone after eight minutes (LL-110): smoothed edges, on Android, in a view that is
+	# scaled, glows or is graded. Only two places may ask for them: the game's own view, and the models on their stands.
+	check(Game.smooth_edges(1, "Android") == Viewport.MSAA_DISABLED and Game.smooth_edges(2, "Android") == Viewport.MSAA_DISABLED and Game.smooth_edges(2, "iOS") == Viewport.MSAA_2X and Game.smooth_edges(0, "iOS") == Viewport.MSAA_DISABLED,
+		"edges are never smoothed on Android, where Godot 4.7 loses memory by it")
+	odd.clear()
+	for file in DirAccess.get_files_at("res://scripts"):
+		if file.ends_with(".gd") and not file in ["game.gd", "model_view.gd"] and "msaa_3d" in FileAccess.get_file_as_string("res://scripts/" + file):
+			odd.append(file)
+	var stand := ModelView.new(Vector2(64, 64))
+	var stand_view := stand.find_children("*", "SubViewport", true, false)[0] as SubViewport
+	var stand_air := (stand_view.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
+	check(odd.is_empty() and stand_view.scaling_3d_scale == 1.0 and not stand_air.glow_enabled and not stand_air.adjustment_enabled and not stand_air.ssao_enabled,
+		"and the models' stands ask for them with no scale, glow or grade: %s" % ", ".join(odd))
+	stand.free()
+	# Two costs found on the way (LL-108): the block all shaders share, written every frame, and shapes
 	# that take a graphics buffer each time they are drawn, in what is drawn again every frame.
 	odd.clear()
 	for file in DirAccess.get_files_at("res://scripts"):

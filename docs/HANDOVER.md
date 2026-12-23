@@ -1,18 +1,18 @@
 # Handover
 
-**Updated:** 23 Dec 2026: on `dev`, Mario's third round of that day, **Times of Conquest** (DEC-044 to DEC-048): the title over Astravale with its fleet, icon, splash and theme; Conquest winnable alone; the Magitechian with only its own weapon; the Navy's soldiers, ships and standard; a Map Upgrade for each island; and the crash at the eighth minute (LL-108); then his fourth: cut-off words (LL-109), the Machine with its synergies apart, a new icon for Survive the Night. `main` is 0.23.5.
+**Updated:** 23 Dec 2026: on `dev`, Mario's third round of that day, **Times of Conquest** (DEC-044 to DEC-048): the title over Astravale with its fleet, icon, splash and theme; Conquest winnable alone; the Magitechian with only its own weapon; the Navy's soldiers, ships and standard; a Map Upgrade for each island; and the crash at the eighth minute (LL-110); then his fourth: cut-off words (LL-109), the Machine with its synergies apart, a new icon for Survive the Night. `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
-- **The crash at the eighth minute: cause found from Mario's report and removed (LL-108), not yet confirmed by a long match on his phone.** The light on the weapon in the hand wrote a block shared by all shaders every frame; his graphics driver kept a copy each time until no memory was left.
+- **The crash at the eighth minute: a bug of Godot 4.7 with 3D MSAA on Android (LL-110), switched off there.** Two earlier causes (LL-105, LL-108) were wrong. Not yet confirmed by a long match on his phone.
 - **Everything of 23 Dec is verified by tests, simulated players and software renders only, not on a phone.** `CrashReport` works on his Pixel 9.
 - **Alone on Astravale**, simulated players now win or stand before the Astrarch (`docs/ASTRAVALE.md`). The Magitechian wins in under ten minutes: it may be too strong.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-048. Latest lesson LL-109.
+- Latest decision DEC-048. Latest lesson LL-110.
 
 ## Immediate next task
-1. **Mario plays past ten minutes on the new build** (two maps, one of them Astravale). If it closes, the title's report now has the last minutes with `rss` and `maps`: `maps` near 65,000 or `rss` climbing steadily says something still leaks.
-2. If it does not, mark LL-108 confirmed.
+1. **Mario plays past ten minutes on the new build.** `FlightLog` now has `heap` and `rss` in MB, read through Java: flat is right, 3 to 6 MB a second is the leak.
+2. If it does not close, mark LL-110 confirmed.
 3. He chooses the next two maps from `docs/NEXT_MAPS.md` (proposed, nothing approved).
 4. He judges Times of Conquest: the title, the soldiers, the standard, Conquest alone, the four upgrades and their price.
 5. He gives the release its number.

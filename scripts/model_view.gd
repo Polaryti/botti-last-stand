@@ -20,7 +20,7 @@ func _init(size_wanted: Vector2) -> void:
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_2X
+	view.msaa_3d = Viewport.MSAA_2X # (safe on Android only without a scale, a glow or a grade: LL-110)
 	view.size = Vector2i(size_wanted)
 	add_child(view)
 	var env := Environment.new()

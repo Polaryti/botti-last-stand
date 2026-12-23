@@ -36,7 +36,7 @@
 - The rest of the Archipelago: "uncharted" islands on the chart, with professions planned from slaying their gods.
 
 ## Known bugs and technical debt
-- The game closed about eight minutes into a match on Mario's phone (dev builds of 22 and 23 Dec): cause removed (LL-108), to be confirmed on the phone.
+- The game closed about eight minutes into a match on Mario's phone (dev builds of 22 and 23 Dec): Godot 4.7's MSAA leak on Android (LL-110), switched off; to be confirmed on the phone.
 - LL-015: the rework Mists shrine-walk check fails on some CI runs (unresolved).
 - Flaky two-phone network checks occasionally need a rerun (mists storm island, chariot "null texture", spectate leak at exit).
 - On quit, the Epic plugin can corrupt memory during shutdown (valgrind; exit only).
