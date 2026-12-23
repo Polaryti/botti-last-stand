@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 99 # (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
+const PROTOCOL := 100 # (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -94,7 +94,9 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	# Campanara (DEC-030): its bells, the Armada's guns and ships, the tribes' new fighters.
 	"campana_toll", "campana_peal", "campana_muffled", "campana_ring_rope", "great_peal", "dawn_campanara", "broadside_fire", "campana_shell", "airship_drone", "armada_volley", "armada_muster", "grenade_burst", "ship_crash", "flagship_horn", "swivel_shot", "canopy_open", "ladder_grab", "silencer_climb", "silencer_thud", "silencer_voice", "silencer_hurt", "silencer_death", "raider_glide", "raider_voice", "raider_hurt", "raider_death", "ram_roll", "ram_crash", "ram_hurt", "ram_death", "ram_voice", "blunderbuss_shot", "rocket_launch", "rocket_burst", "handbell_ring", "halberd_ring", "clockroom_open",
 	# Astravale: its guardians, its star and its war.
-	"beam_draw", "beam_burn", "astra_bridge", "astra_bridge_out", "porcelain_tick", "porcelain_hurt", "porcelain_break", "warden_voice", "guardian_wake", "ward_hit", "ward_break", "ward_wave", "wardstone_hurt", "wardstone_break", "ward_hum", "lumen_voice", "glasswing_call", "glasswing_break", "prism_split", "prism_voice", "cantor_song", "cantor_voice", "colossus_rise", "colossus_groan", "colossus_hurt", "colossus_break", "skyray_call", "skyray_hurt", "skyray_death", "rune_hammer", "crystal_burst", "war_horn", "region_taken", "region_lost", "astra_won", "astrarch_voice", "astrarch_hurt", "astrarch_dash", "astrarch_end", "stars_fall", "star_strike", "star_nova", "planet_fall", "sky_lean", "boss_bells_astrarch", "glaive_swing", "glaive_crescent", "hoop_shot"]
+	"beam_draw", "beam_burn", "astra_bridge", "astra_bridge_out", "porcelain_tick", "porcelain_hurt", "porcelain_break", "warden_voice", "guardian_wake", "ward_hit", "ward_break", "ward_wave", "wardstone_hurt", "wardstone_break", "ward_hum", "lumen_voice", "glasswing_call", "glasswing_break", "prism_split", "prism_voice", "cantor_song", "cantor_voice", "colossus_rise", "colossus_groan", "colossus_hurt", "colossus_break", "skyray_call", "skyray_hurt", "skyray_death", "rune_hammer", "crystal_burst", "war_horn", "region_taken", "region_lost", "astra_won", "astrarch_voice", "astrarch_hurt", "astrarch_dash", "astrarch_end", "stars_fall", "star_strike", "star_nova", "planet_fall", "sky_lean", "boss_bells_astrarch", "glaive_swing", "glaive_crescent", "hoop_shot",
+	# Gelmar and Alhora.
+	"great_gun", "ice_crack", "ice_break", "ice_knit", "ice_splash", "ice_hit", "ice_shatter", "frozen_voice", "frozen_hurt", "frozen_death", "steppe_voice", "draugr_voice", "horn_legion", "horn_steppe", "horn_north", "horn_winter", "rope_throw", "rope_cut", "blizzard", "mammoth_call", "mammoth_step", "mammoth_hurt", "mammoth_death", "giant_grunt", "giant_hurt", "giant_death", "borer_rise", "borer_drill", "borer_hurt", "borer_death", "winter_king_voice", "winter_king_call", "winter_king_hurt", "winter_king_death", "dawn_gelmar", "clock_turn", "clock_warning", "deed_done", "deed_work", "sluice_open", "crypt_bar", "mirror_burn", "sand_voice", "sand_hurt", "sand_fall", "sand_rise", "scorpion_click", "scorpion_strike", "scorpion_hurt", "scorpion_death", "mirage_voice", "mirage_split", "mirage_hurt", "mirage_death", "lampguard_voice", "lampguard_alarm", "lampguard_hurt", "lampguard_death", "astrologer_voice", "astrologer_ring", "astrologer_death", "hour_eater_voice", "hour_eater_bite", "hour_eater_hurt", "hour_eater_death", "queen_voice", "queen_hurt", "queen_dash", "queen_rise", "queen_slam", "queen_break", "queen_death", "dawn_alhora", "boss_bells_queen"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -116,7 +118,11 @@ const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_
 	# A Trophy Thrall throwing its head back to bugle (BodyAnim).
 	"Bugle",
 	# An Archer of the Hunt drawing its longbow, and loosing (BodyAnim).
-	"BowDraw", "BowLoose"]
+	"BowDraw", "BowLoose",
+	# A Steppe Rider loosing from the saddle (BodyAnim).
+	"HorseBow",
+	# A Sandbound fallen to a heap (BodyAnim).
+	"Heap"]
 
 var role: int = Role.OFFLINE
 var way: int = Way.LOCAL
@@ -2541,6 +2547,37 @@ func _astra_state(seq: int, s: Array) -> void:
 @rpc("authority", "reliable")
 func _astra_state_sure(seq: int, s: Array) -> void:
 	_astra_state(seq, s)
+
+
+## A land's own rules (LandRule): how it stands, what happens in it, and what a phone asks of it.
+func land_state(s: Array) -> void:
+	_land_state.rpc(next_seq("land"), s)
+
+
+@rpc("authority", "unreliable")
+func _land_state(seq: int, s: Array) -> void:
+	if world and is_instance_valid(world) and world.land and fresh(["land"], seq):
+		world.land.follow(s)
+
+
+func land_said(what: String, args: Array) -> void:
+	_land_said.rpc(what, args)
+
+
+@rpc("authority", "reliable")
+func _land_said(what: String, args: Array) -> void:
+	if world and is_instance_valid(world) and world.land:
+		world.land.said(what, args)
+
+
+func land_asked(what: String, args: Array) -> void:
+	_land_asked.rpc_id(1, what, args)
+
+
+@rpc("any_peer", "reliable")
+func _land_asked(what: String, args: Array) -> void:
+	if is_host() and world and is_instance_valid(world) and world.land and roster.has(multiplayer.get_remote_sender_id()):
+		world.land.asked(what, args, multiplayer.get_remote_sender_id())
 
 
 ## A vote for where to land, to the host.

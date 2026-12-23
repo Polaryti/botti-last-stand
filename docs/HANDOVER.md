@@ -1,21 +1,22 @@
 # Handover
 
-**Updated:** 23 Dec 2026: on `dev`, Mario's third round of that day, **Times of Conquest** (DEC-044 to DEC-048): the title over Astravale with its fleet, icon, splash and theme; Conquest winnable alone; the Magitechian with only its own weapon; the Navy's soldiers, ships and standard; a Map Upgrade for each island; and the crash at the eighth minute (LL-110); then his fourth: cut-off words (LL-109), the Machine with its synergies apart, a new icon for Survive the Night. `main` is 0.23.5.
+**Updated:** 23 Dec 2026: on `dev`, Godot 4.8 (DEC-049) and the two maps Mario asked for after it, **Gelmar** (DEC-050) and **Alhora** (DEC-051). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
-- **The crash at the eighth minute: a bug of Godot 4.7 with 3D MSAA on Android (LL-110), switched off there.** Two earlier causes (LL-105, LL-108) were wrong. Confirmed on his phone on 23 Dec. The engine is now **Godot 4.8** (DEC-049).
-- **Everything of 23 Dec is verified by tests, simulated players and software renders only, not on a phone.** `CrashReport` works on his Pixel 9.
-- **Alone on Astravale**, simulated players now win or stand before the Astrarch (`docs/ASTRAVALE.md`). The Magitechian wins in under ten minutes: it may be too strong.
+- **The crash at the eighth minute is gone, confirmed by Mario on his phone** (LL-110: 3D MSAA on Android with Godot 4.7). MSAA stays off there on 4.8 until a phone has tried it (DEC-049).
+- **Gelmar and Alhora are whole and playable, and nobody has played them.** Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
+- Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-048. Latest lesson LL-110.
+- Latest decision DEC-052. Latest lesson LL-115.
 
 ## Immediate next task
-1. **Mario plays past ten minutes on the new build.** `FlightLog` now has `heap` and `rss` in MB, read through Java: flat is right, 3 to 6 MB a second is the leak.
-2. If it does not close, mark LL-110 confirmed.
-3. He chooses the next two maps from `docs/NEXT_MAPS.md` (proposed, nothing approved).
-4. He judges Times of Conquest: the title, the soldiers, the standard, Conquest alone, the four upgrades and their price.
-5. He gives the release its number.
+1. **Mario plays both maps** on the development build and says how they look, run and feel: first the turn of Alhora's clock (a hitch?), the living city's frame rate, the ice breaking on Gelmar and its third and fourth armies.
+2. He judges Times of Conquest as a whole and gives the release its number.
+3. Then, if he wants it, 3D MSAA on Android tried again on 4.8, on his phone, before it is switched on for anyone.
+
+## Files to read first for Gelmar and Alhora
+`docs/GELMAR.md`, `docs/ALHORA.md` ("Where things are"); `scripts/land_rule.gd`; `tests/two_lands_checks.gd` (`ONLY=lands` runs only it in `tests/dev_features.tscn`); `MAP=alhora ... tests/bot_watch.tscn -- coop 3 900` to see bots play one whole; `tests/sim.tscn -- map=gelmar mode=fort class=...`.
 
 ## Files to read first for Astravale work
 `docs/ASTRAVALE.md`; `scripts/astra_land.gd` (the layout), `astra_war.gd`, `astra_mind.gd`, `map/map_astra.gd`, `light_bridge.gd`, `title_fleet.gd`. After moving anything, `tools/bake_light.py astravale`.
@@ -40,8 +41,8 @@
 - Bots now take ring attacks on every map (LL-042); they may fall more in god fights.
 - Static bodies join the scene after a map is built (LL-048). Anything that looks for walls during the build would break.
 - A map painting runs on a worker thread; its owner must wait for it when leaving the tree (LL-055).
-- Never add Selvaria to `Game.VERSUS_MAPS` (DEC-022). `Net.SOUNDS`, `Sfx.NAMES` and `Net.ANIMS` are append-only (`Net.ANIMS` has 59 of 63).
-- Not run here on 23 Dec: LAN modes other than coop, astravale, campanara, magitechian and selvaria (CI runs them).
+- Never add Selvaria to `Game.VERSUS_MAPS` (DEC-022). `Net.SOUNDS`, `Sfx.NAMES` and `Net.ANIMS` are append-only (`Net.ANIMS` has 61 of 63: two places left).
+- Not run here on 23 Dec: LAN modes other than coop, fort, gelmar, alhora, astravale, campanara, magitechian, bots, thalys and selvaria (CI runs them).
 - `maps/campanara.tscn` holds 54 `fills` (raised points of land) that `tools/make_campanara_map.py` carries over but does not make.
 - A list longer than what fits is likelier in Valencian: look at a new screen in both languages.
 

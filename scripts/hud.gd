@@ -54,7 +54,7 @@ const MINI_SIDE := 168.0
 ## Buttons that act when the finger lifts, still on them (Mario, 14 Dec 2026): the menus, the minimap and
 ## the tap-to-toggle ones. A thumb that lands on one and slides away looks around instead, and nothing
 ## opens. Fighting buttons (attack, jump, the arts) still act the moment they are touched.
-const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse", "leap", "broadside"]
+const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse", "leap", "broadside", "land"]
 const SLIDE_OFF := 1.35 # of a button's reach: a finger further than this has left it
 var _taps := {} # finger -> where it went down, for a button that acts on release
 var _drop_held := 0.0 # how long the drop button has been held, or -1 once it has dropped
@@ -110,6 +110,7 @@ func _layout() -> void:
 		# left of the minimap (the class's abilities keep their places while you ride).
 		"leap": {"pos": Vector2(right - 300, bottom - 392), "r": 58.0},
 		"broadside": {"pos": Vector2(right - 300, bottom - 392), "r": 50.0}, # Astravale's Observatory
+		"land": {"pos": Vector2(right - 300, bottom - 392), "r": 58.0}, # what a land has to do here (LandRule.button)
 		"burst": {"pos": Vector2(right - 372, bottom - 110), "r": 60.0},
 		"art": {"pos": Vector2(right - 352, bottom - 260), "r": 56.0},
 		# A path's own ability beside the class's (the Bandit's Steal, Nightfall or Dagger Fan).
@@ -152,6 +153,8 @@ func _button_visible(id: String) -> bool:
 			return _can_leap()
 		"broadside":
 			return player.world != null and player.world.astra_war != null and player.world.astra_war.owned[AstraLand.OBSERVATORY] and player.world.astra_war.phase == AstraWar.Phase.WAR
+		"land":
+			return not player.dead and player.world != null and player.world.land != null and not player.world.land.button(player).is_empty()
 		"burst":
 			return player.has_burst()
 		"art":
@@ -180,6 +183,8 @@ func _input(event: InputEvent) -> void:
 			player.world.astra_war.vote(AstraLand.LANDFALL[pick])
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_B and _button_visible("broadside"):
 		player.world.astra_war.call_broadside(player)
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_B and _button_visible("land"):
+		player.world.land.press(player)
 	if event is InputEventKey and (event as InputEventKey).pressed and player.world.last_light and not player.world.last_light.offer.is_empty():
 		var k := (event as InputEventKey).keycode - KEY_1
 		if k >= 0 and k < player.world.last_light.offer.size():
@@ -329,6 +334,8 @@ func _tap(id: String) -> void:
 		"leap":
 			if _can_leap():
 				(player.world.campana_war if player.world.campana_war else player.world.astra_war).leave(player, true) # over the side, the canopy opening (Campanara)
+		"land":
+			player.world.land.press(player)
 		"broadside":
 			player.world.astra_war.call_broadside(player)
 		"horse":
@@ -1032,6 +1039,8 @@ func _draw_chips(s: Vector2) -> void:
 			chips.append_array(war.hud_chips(player))
 		if player.world.astra_war and director.running:
 			chips.append_array(AstraHud.chips(player))
+		if player.world.land:
+			chips.append_array(player.world.land.chips(player))
 		var hunt := player.world.selva_hunt
 		if hunt:
 			if not hunt.kindled() and not hunt.lit_lodge().is_empty() and director.running:
@@ -1077,6 +1086,8 @@ func _draw_chips(s: Vector2) -> void:
 	_centre_y = 64.0
 	if player.world.astra_war:
 		_centre_y = AstraHud.draw_state(self, s, 66.0)
+	elif player.world.land and director and director.running:
+		_centre_y = player.world.land.draw_state(self, s, 66.0)
 	if chips.is_empty():
 		return
 	# In rows centred under the clock, each kept clear of the minimap (top right) and the left edge: a row
@@ -1626,6 +1637,7 @@ func _draw_controls() -> void:
 			"take": tint = UiTheme.EMBER
 			"horse": tint = UiTheme.EMBER
 			"leap": tint = Color(0.62, 0.82, 1.0)
+			"land": tint = Color(1.0, 0.82, 0.45) if player.world.land.button_ready(player) else Color(0.6, 0.6, 0.6)
 			"broadside": tint = Color(1.0, 0.78, 0.45) if player.world.astra_war.can_broadside() else Color(0.6, 0.6, 0.6)
 			"burst":
 				tint = UiTheme.MIST if can_press and not player._is_moved_by_mist() and player.burst_cd_left <= 0.0 and player.mana >= player.burst_cost() else Color(0.6, 0.6, 0.6)
@@ -1746,6 +1758,7 @@ func _button_glyph(id: String) -> String:
 		"tree": return "orb" if player.rig else "tree"
 		"sandbox": return "gear"
 		"leap": return "parachute"
+		"land": return str(player.world.land.button(player)[0])
 		"broadside": return "broadside"
 		"horse":
 			var chariot := player.ride_kind() == "chariot"

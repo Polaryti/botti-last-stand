@@ -425,7 +425,7 @@ func _init(owner_world: World, as_bot := 0) -> void:
 	camera.fov = BASE_FOV
 	camera.near = 0.06
 	# The Mists and Mesenlla have islands far off in the sky; elsewhere the fog ends the view.
-	camera.far = 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 100.0
+	camera.far = 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 100.0
 	head.add_child(camera)
 	_vm_root = Node3D.new()
 	camera.add_child(_vm_root)
@@ -2256,7 +2256,7 @@ func choose_ability(step: int, index: int) -> bool:
 		spec_chosen()
 		for item: String in ShopDefs.for_class(class_id):
 			if has_item(item) and ShopDefs.ITEMS[item].has("effect"):
-				_apply_ability({"on": [ShopDefs.ITEMS[item]["effect"].duplicate(true)]})
+				_apply_ability({"id": item, "name": ShopDefs.ITEMS[item]["name"], "icon": ShopDefs.ITEMS[item]["icon"], "on": [ShopDefs.ITEMS[item]["effect"].duplicate(true)]})
 	if class_id == "cartographer":
 		CartographerKit.retune(self)
 	sfx("ui_choose", -3.0)

@@ -1,6 +1,6 @@
 extends Node
 ## Bots playing a match while the player stands safely aside, at high speed, to see how they do.
-## godot --headless --path . res://tests/bot_watch.tscn -- coop 3 300
+## MAP=village godot --headless --path . res://tests/bot_watch.tscn -- coop 3 300
 var m: Main
 
 
@@ -20,6 +20,10 @@ func _ready() -> void:
 		for peer: int in Net.roster:
 			if Net.is_bot(peer):
 				Net.roster[peer]["class"] = args[3]
+	if OS.get_environment("MAP") != "": # (a map of the Night or of the Fort)
+		Net.night_map = OS.get_environment("MAP")
+		Net.fort_map = OS.get_environment("MAP")
+		Net.map_random = false
 	Net.start_match()
 	while not m._net_go:
 		await get_tree().create_timer(0.2).timeout
@@ -39,7 +43,7 @@ func _ready() -> void:
 			w.player.global_position = w.fog.centre3() + Vector3.UP * 0.1
 		var line := "t=%d zombies=%d" % [int(w.director.elapsed), w.zombies.size()]
 		for b: BotPlayer in Net.bot_players():
-			line += " | %s k%d d%d hp%d down%s g%.1f in%s at(%d,%d)" % [Net.roster[b.peer]["class"].substr(0, 3), int(Net.roster[b.peer]["score"]), int(Net.roster[b.peer]["deaths"]), int(b.hp), b.down, b._guard, (w.fog.contains(b.at) if w.fog else true), int(b.at.x), int(b.at.z)]
+			line += " | %s k%d d%d hp%d down%s in%s at(%d,%d)" % [Net.roster[b.peer]["class"].substr(0, 3), int(Net.roster[b.peer]["score"]), int(Net.roster[b.peer]["deaths"]), int(b.hp), b.down, (w.fog.contains(b.at) if w.fog else true), int(b.at.x), int(b.at.z)]
 		if w.fog:
 			line += " fog r=%d" % int(w.fog.radius)
 		print(line)

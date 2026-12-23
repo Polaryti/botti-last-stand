@@ -21,15 +21,16 @@ static var _tones := {}
 static var _palettes := {} # a texture -> its picture, to take each corner's colour from
 
 
-## Merges the world's children from number `from` on.
-static func run(w: World, from: int) -> void:
+## Merges the children of `under` (the world itself, or one of Alhora's times) from number `from` on.
+static func run(w: World, from: int, under: Node3D = null) -> void:
+	var h: Node3D = under if under else w
 	var kept := {}
 	_refs(w, kept, 0, {})
 	var groups := {}
 	var merged: Array[Node] = []
 	var flat := {}
-	for i in range(from, w.get_child_count()):
-		var n := w.get_child(i)
+	for i in range(from, h.get_child_count()):
+		var n := h.get_child(i)
 		var many := n.get_class() == "MultiMeshInstance3D"
 		if not many and n.get_class() != "MeshInstance3D" or n.get_script() != null or n.get_child_count() > 0 or kept.has(n.get_instance_id()) or not str(n.name).begins_with("@"):
 			continue
@@ -85,10 +86,11 @@ static func run(w: World, from: int) -> void:
 			out.visibility_range_end = SMALL_SIGHT[clampi(Game.quality, 0, 2)]
 			out.visibility_range_end_margin = 8.0
 			out.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		w.add_child(out)
-	_lay_ground(w, from, merged)
+		h.add_child(out)
+	if h == w:
+		_lay_ground(w, from, merged)
 	for n in merged:
-		w.remove_child(n)
+		h.remove_child(n)
 		n.free()
 
 

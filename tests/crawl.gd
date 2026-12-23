@@ -77,6 +77,9 @@ func _run() -> void:
 	Game.conquest = Game.CONQUEST_MAPS.has(Game.night_map)
 	Game.mode = Game.Mode.FORT if Game.FORT_MAPS.has(Game.night_map) and not Game.MAPS.has(Game.night_map) else Game.Mode.NIGHT
 	w = World.new(); add_child(w); w.setup(Game.mode)
+	if w.times: # (Alhora: TIME 0 is the city now, 1 the city then)
+		w.land.set_process(false)
+		w.times.stand(int(OS.get_environment("TIME")))
 	w.director.elapsed = 100.0
 	print("pits filled ", w.terrain.fills.size())
 	for i in 30: await get_tree().physics_frame

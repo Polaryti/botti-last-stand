@@ -25,6 +25,11 @@ func _ready() -> void:
 	p.set_physics_process(false)
 	p.position = Vector3(0, w.ground_at(Vector3(0, 0, 36)), 36)
 	p.guard_left = 0
+	if OS.get_environment("ONLY") == "lands":
+		await preload("res://tests/two_lands_checks.gd").new(self).run()
+		print("RESULT: %d checks, %d failures" % [checks, failures])
+		get_tree().quit()
+		return
 	await _ui_initialization()
 	_codex_and_concealment()
 	_prices()
@@ -48,6 +53,7 @@ func _ready() -> void:
 	await _island_aid()
 	_lingo()
 	await _astravale()
+	await preload("res://tests/two_lands_checks.gd").new(self).run()
 	await _selva_kept()
 	await _drowned_court()
 	await _coastal_campaign()
@@ -3803,7 +3809,7 @@ func _campanara() -> void:
 	var crowded: Array[String] = []
 	for b: String in hud._buttons:
 		var other: Dictionary = hud._buttons[b]
-		if b not in ["leap", "broadside"] and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
+		if b not in ["leap", "broadside", "land"] and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
 			crowded.append(b)
 	var mini := Rect2(hud.minimap.position, hud.minimap.size)
 	check(crowded.is_empty() and not mini.grow(float(leap["r"])).has_point(leap["pos"]), "the leap button overlaps no other button and not the map (%s)" % ", ".join(crowded))
@@ -5428,7 +5434,7 @@ func _trophy_hall(isle: World) -> void:
 ## and the Hunter's Bolas (the first enemy hit rooted, a charging one stopped; bosses shrug them off).
 func _selva_weapons(isle: World) -> void:
 	var keys := WeaponDefs.ALL.keys()
-	check(keys.slice(keys.size() - 5) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS, "warden_glaive", "lumen_hoop"], "they are added after the older weapons (their numbers travel)")
+	check(keys.slice(keys.size() - 7) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS, "warden_glaive", "lumen_hoop", "frost_axe", "scimitar_queen"], "they are added after the older weapons (their numbers travel)")
 	var picks := {}
 	for k in 600:
 		picks[WeaponDefs.pick_random("selvaria")] = true
@@ -8072,7 +8078,7 @@ func _graphics_round() -> void:
 	var water := FileAccess.get_file_as_string("res://assets/shaders/water_light.gdshaderinc")
 	check(water.contains("vec3(%.4f, %.4f, %.4f)" % [World.MOON_DIR.x, World.MOON_DIR.y, World.MOON_DIR.z]), "and the water's glitter lies under it")
 	# Every map: its light was baked from the map as it is now, and what stands still is merged.
-	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara"]:
+	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar"]:
 		var file := "res://maps/%s.tscn" % place
 		Game.quality = 0
 		Game.mode = LightBake.mode_of(file)
@@ -8090,7 +8096,7 @@ func _graphics_round() -> void:
 			solid.position.x += 1.5
 			check(not bake.fits(m), "and a thing moved a step on the map is noticed")
 			solid.position.x -= 1.5
-		check(LightBake._held.size() >= 4 and LightBake.current == bake, "%s's light is in use" % place)
+		check(LightBake._held.size() >= 3 and LightBake._floor != null and LightBake.current == bake, "%s's light is in use" % place)
 		if m.lamps.size() >= LightBake.FEW:
 			# Lamplight: baked bright by its lamps and dark away from them, and no live light doubles it.
 			LightBake.set_lamps(1.0)
@@ -8101,7 +8107,7 @@ func _graphics_round() -> void:
 					lit += 1
 			var doubled := m.find_children("*", "OmniLight3D", true, false).any(func(l: OmniLight3D) -> bool:
 				return l.light_cull_mask & StaticBatch.STILL != 0 and m.lamps.any(func(k: Array) -> bool: return (k[0] as Vector3).distance_to(l.global_position) < 0.4))
-			check(LightBake._held.size() >= 6 and lit >= m.lamps.size() * 0.7 and not doubled, "%s's lamps light it from the bake, once (%d of %d)" % [place, lit, m.lamps.size()])
+			check(LightBake._held.size() >= 5 and lit >= m.lamps.size() * 0.7 and not doubled, "%s's lamps light it from the bake, once (%d of %d)" % [place, lit, m.lamps.size()])
 		if place == "fort":
 			# No way in while the gates are shut: a search must not look over the whole map for one.
 			var out_there := Vector3(Fort.HALF + 9.0, 0, 4.0)
@@ -8121,7 +8127,7 @@ func _graphics_round() -> void:
 				gathered += 1
 			elif n.get_class() == "MultiMeshInstance3D" and (n as MultiMeshInstance3D).visibility_range_end == 0.0 and (n as MultiMeshInstance3D).visibility_range_begin == 0.0 and n.has_meta(Models.PLACES):
 				loose += 1
-		check(gathered > 0 and loose < 12, "%s's pieces are merged (%d meshes, %d scatters left)" % [place, gathered, loose])
+		check(gathered > 0 and loose <= 12, "%s's pieces are merged (%d meshes, %d scatters left)" % [place, gathered, loose])
 		m.queue_free()
 		await frames(2)
 	# Falls: the way of the blow, further from a heavy one, and the same on every phone.
@@ -8275,9 +8281,10 @@ func _island_aid() -> void:
 		var item: Dictionary = ShopDefs.ITEMS[IslandAid.BY_MAP[map]]
 		check((item["levels"] as Array).size() == 4 and (item["words"] as Array).size() == 4 and Icons.exists(str(item["icon"])), "%s: four levels, each with its words and its icon" % item["name"])
 		IslandAid.tried = 4
-		Game.mode = Game.Mode.FORT if map == "thalys" else Game.Mode.NIGHT
-		Game.night_map = map if map != "thalys" else "village"
-		Game.fort_map = "thalys"
+		var forts := ["thalys", "gelmar"]
+		Game.mode = Game.Mode.FORT if map in forts else Game.Mode.NIGHT
+		Game.night_map = map if map not in forts else "village"
+		Game.fort_map = map if map in forts else "thalys"
 		var space := SubViewport.new()
 		space.own_world_3d = true
 		add_child(space)

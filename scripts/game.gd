@@ -63,16 +63,20 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 	"vael": {"name": "Port Vael", "desc": "A drowned harbour. Survive fifteen minutes of Mist Tide."},
 	"fontanova": {"name": "Fontanova", "desc": "An island of forgotten gods. Survive twelve minutes."},
 	"selvaria": {"name": "Selvaria", "desc": "Venadora's forest. Hide and survive twelve minutes."},
-	"campanara": {"name": "Campanara", "desc": "The island of bells at war. Hold out twelve minutes."}}
+	"campanara": {"name": "Campanara", "desc": "The island of bells at war. Hold out twelve minutes."},
+	"alhora": {"name": "Alhora", "desc": "One city, two times. Survive until its last night ends."}}
 ## Where a land can be conquered (Conquest, AstraWar), with the Armada: not places to survive a night.
 ## The maps of Times of Conquest, the expansion after the Archipelagos. Any of them, played to the end, earns the Magitechian.
 const CONQUEST_MAPS := {"astravale": {"name": "Astravale", "desc": "Seven floating regions under a broken star. Take them."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
+## All of the expansion: any of them, played to the end, earns the Magitechian.
+const EXPANSION_MAPS := ["astravale", "gelmar", "alhora"]
 const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
 const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a keep, and the portal inside."},
 	"bastion": {"name": "Mist Bastion", "desc": "A Great Portal on a mountaintop, and three lanes up."},
-	"thalys": {"name": "Thalys", "desc": "Hold three harvest roads and defend the Golden Cornucopia from Pelagros."}}
+	"thalys": {"name": "Thalys", "desc": "Hold three harvest roads and defend the Golden Cornucopia from Pelagros."},
+	"gelmar": {"name": "Gelmar", "desc": "A star fort in a frozen sea. Break the ice under four armies."}}
 ## The maps All vs All and Teams can be played on: the Mists have no room to run.
 const VERSUS_MAPS := ["village", "mesenlla", "vael", "fontanova"]
 
@@ -199,6 +203,8 @@ func night_length() -> float:
 		"selvaria": return 720.0
 		"campanara": return 720.0 # twelve minutes (Mario, 21 Dec), and no god to wait for (DEC-030)
 		"thalys": return 600.0
+		"gelmar": return 600.0 # four armies of 150 s (GelmarSiege)
+		"alhora": return 600.0 # and until the Queen falls
 		"astravale": return 900.0 # (no clock ends it: what a match there is measured against)
 	return NIGHT_LENGTH
 
@@ -414,7 +420,7 @@ func note_game_finished() -> void:
 	if current_map() in ARCHIPELAGO_MAPS and not unlocked.has("ascendant"):
 		# Any match played to its end on an island of the Archipelagos, won or lost.
 		_earn("ascendant")
-	if CONQUEST_MAPS.has(current_map()) and not unlocked.has(Magitech.ID):
+	if current_map() in EXPANSION_MAPS and not unlocked.has(Magitech.ID):
 		_earn(Magitech.ID)
 	save_settings()
 
@@ -549,6 +555,10 @@ const CAMPANA_POOLS := {"drowned": 18, "press_gang": 5, "barnacle_brute": 3, "br
 	"kite_raider": 4, "godsbreaker_ram": 1}
 ## Astravale: its guardians, the ward-stones of as many regions as are near at once, and the Astrarch.
 const ASTRA_POOLS := {"warden": 18, "lumen": 9, "glasswing": 14, "prism": 6, "cantor": 3, "colossus": 2, "skyray": 1, "ward_stone": 18, "astrarch": 1}
+## Gelmar: the four armies under the ice, their captains, and what the last of them brings.
+const GELMAR_POOLS := {"legionary": 26, "legate": 1, "steppe_rider": 12, "steppe_khan": 1, "draugr": 22, "jarl": 1, "frost_thrall": 16, "frost_giant": 3, "mammoth": 2, "ice_borer": 5, "winter_king": 1}
+## Alhora: the city now, the city then, and those who are in both.
+const ALHORA_POOLS := {"sandbound": 24, "tile_scorpion": 6, "mirage": 6, "lamp_guard": 14, "astrologer": 5, "hour_eater": 1, "last_queen": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -556,6 +566,10 @@ const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest"
 
 
 func zombie_pool_plan() -> Dictionary:
+	if mode == Mode.FORT and current_map() == "gelmar":
+		return GELMAR_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "alhora":
+		return ALHORA_POOLS.duplicate()
 	if mode == Mode.FORT and current_map() == "thalys":
 		return THALYS_POOLS.duplicate()
 	if mode == Mode.FORT and current_map() == "bastion":
@@ -598,6 +612,9 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
 		for model: String in ASTRA_POOLS:
 			plan[model] = mini(int(ASTRA_POOLS[model]), 3)
+		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS]:
+			for model: String in pools:
+				plan[model] = mini(int(pools[model]), 3)
 		plan["leviathan"] = 1
 		plan["pelagros"] = 1
 		for model: String in HarvestMind.KINDS:

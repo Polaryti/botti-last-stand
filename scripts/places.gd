@@ -3,7 +3,7 @@ class_name Places
 ## screen and the world atlas. Each has a name, an icon, a colour, its goal (what to do there, in a line or
 ## two: the pickers and the loading screen), its lore (the Codex), what is played there and a few short hints.
 
-const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale"]
+const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora"]
 
 const ALL := {
 	"village": {"name": "The Village", "icon": "map_village", "color": Color("efe8d8"), "plays": "Survive the Night, Co-op, All vs All and Teams",
@@ -75,6 +75,22 @@ const ALL := {
 			"Get round a Warden's shield, or break it.",
 			"Only the Prism that casts a shadow is real.",
 			"Silence a Cantor first: it raises the others."]},
+	"gelmar": {"name": "Gelmar", "icon": "map_gelmar", "color": Color("8fd8f0"), "plays": "Defend the Fort, alone or in Co-op",
+		"goal": "Keep the Star Splinter until dawn. Break the ice under the armies that come for it.",
+		"lore": "The Navy carried a splinter of Astravale's star north, to its winter harbour: a star-shaped fort on a rock in a frozen sea. Others tried to conquer that sea before, and every one of their armies is still under the ice. The splinter is warm. They are waking, in the order they came.",
+		"tips": ["Stand by a loaded great gun and fire: the ice before that gate breaks.",
+			"Open water stays 40 s, and they go round to another gate.",
+			"Break the ice late, with an army on it.",
+			"Stand by a rope to cut it: whoever is on it falls.",
+			"Bring the Legate down first: he shelters his legion."]},
+	"alhora": {"name": "Alhora", "icon": "map_alhora", "color": Color("f0c15e"), "plays": "Survive the Night and Co-op",
+		"goal": "Survive in a city of two times, and break the Last Queen before her night begins again.",
+		"lore": "A fleet came once to conquer Alhora. On the last night its Queen stopped the great water clock, so that the city would never fall. The desert buried it. Inside the clock that night still goes on, and the Navy, looking for more of the broken star, has wound it up again.",
+		"tips": ["The clock turns the whole city: ruins now, streets and lamps then.",
+			"What you do then stays done: each deed takes a weapon from the Queen.",
+			"Break a Sandbound's mask, or it gathers itself up again.",
+			"Keep out of the light of a Lamp Guard's lantern.",
+			"The great clock's hands show what is about to be there."]},
 	"lantern_road": {"name": "The Lantern Road", "icon": "map_lantern_road", "color": Color("ffd36e"), "plays": "Last Light, alone or in Co-op",
 		"goal": "Walk the Lantern Barge to the lighthouse. Stay inside its light.",
 		"lore": "Beyond Port Vael an old causeway runs out across the drowned Sound to the Isle of Lamps, where the ferrymen once rowed the dead. Its lanterns went out when the Mists rose. Only the Lantern Barge still carries a light along it, and the Mist Tide never goes out.",

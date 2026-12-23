@@ -335,7 +335,7 @@ func _fly(delta: float) -> void:
 	if not _is_friendly() and c is Target:
 		var t := c as Target
 		if t is Player and source != "":
-			(t as Player).hit_by = source
+			(t as Player).hit_by = str(ZombieDefs.ALL[source]["name"]) if ZombieDefs.ALL.has(source) else source
 		t.hurt(damage, position)
 		if kind == Kind.FIREBALL or fire:
 			t.ignite(ZombieDefs.BURN_SECONDS)

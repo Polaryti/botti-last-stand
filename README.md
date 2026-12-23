@@ -1,6 +1,6 @@
 # Botti's Last Stand
 
-**In development: Times of Conquest**, a fleet, a broken continent to take region by region, and a class you build yourself.
+**In development: Times of Conquest**, a fleet, a broken continent to take region by region, a fort on the ice, a city in two times, and a class you build yourself.
 
 **0.23.5 — Archipelagos of the Forgotten Gods** brings Campanara, a walled mountain city of bells at war, with bell towers to ring, airships to board and the Brass Armada at your side. Read the [release notes](CHANGELOG.md).
 

@@ -13,24 +13,31 @@ func _ready() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	var file: String = args[1]
+	var file: String = args[1] # (a map with two times is baked twice: alhora, and alhora_then)
+	var scene := file.replace("_then.tscn", ".tscn")
 	Game.quality_auto = false
 	Game.quality = 2
 	Game.mode = LightBake.mode_of(file)
 	Game.fort_map = file.get_file().get_basename()
-	Game.test_map = file
+	Game.test_map = scene
 	var w := World.new()
 	add_child(w)
 	w.setup(Game.mode)
+	var time := -1
+	if w.times:
+		time = AlhoraLand.THEN if scene != file else AlhoraLand.NOW
+		w.times.stand(time)
 	var half := w.terrain.half_extent
 	var side := mini(MOST, int(half * 2 * PIXELS))
 	var volume_side := mini(AIR_MOST, half * 4)
-	var lamps: Array = w.lamps if w.lamps.size() >= LightBake.FEW else []
+	var lamps: Array = w.lamps + (w.times.sets[time]["lamps"] as Array if time >= 0 else [])
+	if lamps.size() < LightBake.FEW:
+		lamps = []
 	var lamp_side := mini(768, half * 4) # its light has soft edges: two squares to a metre will do
 	if args[0] == "dump":
 		var points := PackedVector3Array()
 		for n in w.find_children("*", "GeometryInstance3D", true, false):
-			if n.get_parent() != w or not (n as GeometryInstance3D).visible or n.get_script() != null:
+			if n.get_parent() != w and (time < 0 or n.get_parent() != w.times.sets[time]["node"]) or not (n as GeometryInstance3D).visible or n.get_script() != null:
 				continue
 			_gather(n as GeometryInstance3D, points, float(half) + 40.0)
 		var out := FileAccess.open(args[2] + "/in.bin", FileAccess.WRITE)
@@ -56,7 +63,7 @@ func _run() -> void:
 			made[i] = roundi(roundi(made[i] / 255.0 * 48.0) / 48.0 * 255.0)
 		var bake := LightBake.new()
 		bake.half = half
-		bake.mark = LightBake.mark_of(w)
+		bake.mark = LightBake.mark_of(w, time)
 		var cut := side * side * 2
 		bake.ground = Image.create_from_data(side, side, false, Image.FORMAT_RG8, made.slice(0, cut))
 		bake.volume_side = volume_side
@@ -66,7 +73,7 @@ func _run() -> void:
 			cut += air * 2
 			bake.lamp_ground = Image.create_from_data(lamp_side, lamp_side, false, Image.FORMAT_RGB8, made.slice(cut, cut + lamp_side * lamp_side * 3))
 			bake.lamp_volume = made.slice(cut + lamp_side * lamp_side * 3)
-			bake.lamp_mark = LightBake.lamps_of(w)
+			bake.lamp_mark = LightBake.lamps_of(w, time)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LightBake.FOLDER))
 		var err := ResourceSaver.save(bake, LightBake.path_of(file), ResourceSaver.FLAG_COMPRESS)
 		print("KEPT %s: %s, %d kB" % [LightBake.path_of(file), error_string(err), FileAccess.get_file_as_bytes(LightBake.path_of(file)).size() / 1024])

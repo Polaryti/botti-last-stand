@@ -135,3 +135,9 @@ IslandAid
 CloudSea
 graphics down to %d
 Android
+Heap
+Times
+SeaIce
+HorseBow
+Longship%d
+Land

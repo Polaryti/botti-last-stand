@@ -21,10 +21,11 @@ const SPOTS := {"village": Vector2(0.16, 0.7), "fort": Vector2(0.37, 0.82), "mis
 ## the first island out, its beach (where the crossing lands) on its south side.
 const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79), "campanara": Vector2(0.78, 0.3)}
 ## And the Navy's chart of the sky, which shows only what it means to take.
-const SKY_SPOTS := {"astravale": Vector2(0.62, 0.4)}
+const SKY_SPOTS := {"astravale": Vector2(0.55, 0.4), "gelmar": Vector2(0.85, 0.2), "alhora": Vector2(0.82, 0.7)}
 const WORLD := "world"
 const ARCHIPELAGO := "archipelago"
 const CONQUESTS := "conquests"
+const VIEWS := [WORLD, ARCHIPELAGO, CONQUESTS]
 ## The gods' other islands, not yet charted: where they lie, and how big.
 ## Roads walk; portals open. Each link is [from, to, through a portal].
 const LINKS := [["village", "fort", false], ["fort", "mists", true], ["mists", "bastion", true], ["bastion", "mesenlla", false], ["mesenlla", "vael", false], ["vael", "fontanova", false], ["fontanova", "thalys", false], ["thalys", "selvaria", false], ["selvaria", "campanara", false]]
@@ -364,7 +365,7 @@ func _crossing(a: Vector2, b: Vector2) -> void:
 ## south) is a dashed coast under mist, waiting for its turn. Its fleet is on the way to the land chosen.
 const GILT := Color(0.93, 0.76, 0.42)
 ## Lands sighted: middle, reach (shares of the chart), what is on them.
-const SIGHTED := [[Vector2(0.23, 0.2), Vector2(0.19, 0.17), "peaks", 3], [Vector2(0.9, 0.82), Vector2(0.14, 0.18), "fire", 8], [Vector2(0.43, 0.95), Vector2(0.2, 0.17), "dunes", 5]]
+const SIGHTED := [[Vector2(0.23, 0.2), Vector2(0.19, 0.17), "peaks", 3], [Vector2(0.43, 0.97), Vector2(0.17, 0.15), "fire", 8]]
 
 
 func _conquests(w: float, h: float) -> void:
@@ -394,11 +395,19 @@ func _conquests(w: float, h: float) -> void:
 	for land: Array in SIGHTED:
 		_sighted((land[0] as Vector2) * size, (land[1] as Vector2) * size, land[2], land[3])
 	_home_port(Vector2(w * 0.09, h * 0.56))
+	_gelmar(spot("gelmar"), minf(h * 0.2, w * 0.13))
+	_alhora(spot("alhora"), minf(h * 0.2, w * 0.14))
 	_astravale(spot("astravale"), minf(h * 0.215, w * 0.135))
 	# The course laid for it, and the fleet along it.
 	var from := Vector2(w * 0.13, h * 0.55)
 	var land := spot("astravale") + Vector2(-minf(h * 0.215, w * 0.135) * 1.5, h * 0.06)
 	var bend := Vector2(w * 0.27, h * 0.68)
+	if selected == "gelmar":
+		land = spot("gelmar") + Vector2(-w * 0.15, h * 0.0)
+		bend = Vector2(w * 0.3, h * 0.02)
+	elif selected == "alhora":
+		land = spot("alhora") + Vector2(-w * 0.16, h * 0.06)
+		bend = Vector2(w * 0.42, h * 0.95)
 	var course := PackedVector2Array()
 	for i in 41:
 		var f := i / 40.0
@@ -504,6 +513,66 @@ func _astravale(c: Vector2, ar: float) -> void:
 		var a := _t * 0.12 + TAU * k / 7.0
 		var at := c + Vector2(cos(a) * ar * 0.72, sin(a) * ar * 0.44 - ar * 0.1)
 		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(0, -7), at + Vector2(3.5, 0), at + Vector2(0, 7), at + Vector2(-3.5, 0)]), Color(1.0, 0.9, 0.62))
+
+
+## Gelmar: a white sea, cracked, with the star of the fort in it, and what lies frozen round it.
+func _gelmar(c: Vector2, ar: float) -> void:
+	var shelf := PackedVector2Array()
+	const SIDES := 34
+	for i in SIDES:
+		var a := TAU * i / SIDES
+		shelf.append(c + Vector2(cos(a) * ar * 1.7, sin(a) * ar * 1.02) * (1.0 + 0.08 * sin(a * 5.0 + 1.0) + 0.07 * (float(i * 7 % 5) / 5.0 - 0.5)))
+	var under := PackedVector2Array()
+	for p in shelf:
+		under.append(p + Vector2(0, ar * 0.09))
+	Ink.colored_polygon(self, under, Color(0.24, 0.46, 0.6))
+	Ink.colored_polygon(self, shelf, Color(0.76, 0.88, 0.95))
+	for k in 9:
+		var a := TAU * k / 9.0 + 0.3
+		var from := c + Vector2(cos(a) * ar * 0.75, sin(a) * ar * 0.46)
+		var mid := c + Vector2(cos(a + 0.1) * ar * 1.15, sin(a + 0.1) * ar * 0.7)
+		var to := c + Vector2(cos(a - 0.04) * ar * 1.55, sin(a - 0.04) * ar * 0.92)
+		Ink.polyline(self, PackedVector2Array([from, mid, to]), Color(0.34, 0.58, 0.72, 0.85), 1.6, true)
+	for k in 5: # bergs at its rim, and a ship held in it
+		var a := TAU * k / 5.0 + 0.75
+		var p := c + Vector2(cos(a) * ar * 1.42, sin(a) * ar * 0.82)
+		var s := ar * (0.13 + 0.04 * (k % 2))
+		Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s, s * 0.5), p + Vector2(-s * 0.2, -s), p + Vector2(s * 0.3, -s * 0.5), p + Vector2(s, s * 0.5)]), Color(0.5, 0.74, 0.86))
+		Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s, s * 0.5), p + Vector2(-s * 0.2, -s), p + Vector2(0, s * 0.5)]), Color(0.9, 0.97, 1.0))
+	var star := PackedVector2Array()
+	for k in 12:
+		var a := -PI * 0.5 + TAU * k / 12.0
+		star.append(c + Vector2(cos(a), sin(a) * 0.62) * ar * (0.92 if k % 2 == 0 else 0.62))
+	Ink.colored_polygon(self, star, Color(0.36, 0.38, 0.48))
+	Ink.polyline(self, star + PackedVector2Array([star[0]]), Color(0.95, 0.9, 0.8), 2.2, true)
+	_glow(c, ar * 0.8, Color(1.0, 0.8, 0.45), 0.3 + 0.06 * sin(_t * 1.3))
+
+
+## Alhora: the sand, and the city in it, half of it standing.
+func _alhora(c: Vector2, ar: float) -> void:
+	var coast := PackedVector2Array()
+	const SIDES := 40
+	for i in SIDES:
+		var a := TAU * i / SIDES
+		coast.append(c + Vector2(cos(a) * ar * 1.6, sin(a) * ar * 1.04) * (1.0 + 0.08 * sin(a * 3.0 + 2.0) + 0.05 * cos(a * 7.0)))
+	Ink.colored_polygon(self, coast, Color("c79a5c"))
+	Ink.polyline(self, coast + PackedVector2Array([coast[0]]), Color("f3dcae"), 1.8, true)
+	for k in 16:
+		var a := k * 2.39996
+		var p := c + Vector2(cos(a) * ar * 1.45, sin(a) * ar * 0.9) * sqrt((k + 3.0) / 19.0)
+		Ink.arc(self, p, ar * 0.16, PI * 1.08, PI * 1.8, 10, Color("8f6636"), 1.7, true)
+		Ink.arc(self, p + Vector2(ar * 0.12, 3), ar * 0.12, PI * 1.08, PI * 1.8, 8, Color("eccb91"), 1.4, true)
+	for k in 9: # white houses on one side, stumps on the other
+		var x := (k - 4) * ar * 0.24
+		var foot := c + Vector2(x, ar * -0.22 + ar * 0.1 * cos(k * 1.4))
+		if k < 5:
+			var tall := ar * (0.34 + 0.1 * (k * 3 % 4))
+			draw_rect(Rect2(foot - Vector2(ar * 0.1, tall), Vector2(ar * 0.2, tall)), Color("f6ecd8"))
+			draw_rect(Rect2(foot - Vector2(ar * 0.1, tall), Vector2(ar * 0.2, ar * 0.05)), Color("2a7ea8"))
+			Ink.circle(self, foot - Vector2(0, tall * 0.5), 2.4, Color(1.0, 0.72, 0.3))
+		else:
+			var tall := ar * (0.12 + 0.07 * (k % 3))
+			Ink.colored_polygon(self, PackedVector2Array([foot + Vector2(-ar * 0.1, 0), foot + Vector2(-ar * 0.1, -tall), foot + Vector2(0, -tall * 0.55), foot + Vector2(ar * 0.05, -tall * 1.3), foot + Vector2(ar * 0.1, 0)]), Color("a97a45"))
 
 
 ## A compass rose, eight points.

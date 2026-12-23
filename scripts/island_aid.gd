@@ -11,13 +11,19 @@ extends Node3D
 ##       watch the lit lodge; 3 a fire that catches leaves twice as much; 4 nobody is seen for a while after a horn.
 ##   Campanara, the Founders' Guild     1 bells are rung sooner and bless farther; 2 more muster at a bell rung; 3 the
 ##       gunships fire oftener; 4 all five bells ring as the battle opens (all of it in CampanaWar).
+##   Gelmar, the Harbour Watch          1 the great guns load faster; 2 a musketeer on the wall over each gate; 3 broken
+##       ice stays open longer; 4 a longship gets one rope up instead of two (GelmarSiege).
+##   Alhora, the Keepers of the Hours   1 the living city lasts longer; 2 deeds are done faster; 3 two musketeers hold
+##       the square; 4 the sluices are open from the start (AlhoraNight).
 ## The host (or a phone alone) sends the archers and leaves the supplies; every phone mends its own players.
 
 const KEEPERS := "altar_keepers"
 const MILITIA := "harvest_militia"
 const WARDENS := "lodge_wardens"
 const GUILD := "founders_guild"
-const BY_MAP := {"fontanova": KEEPERS, "thalys": MILITIA, "selvaria": WARDENS, "campanara": GUILD}
+const WATCH := "harbour_watch"
+const HOURS := "keepers_of_hours"
+const BY_MAP := {"fontanova": KEEPERS, "thalys": MILITIA, "selvaria": WARDENS, "campanara": GUILD, "gelmar": WATCH, "alhora": HOURS}
 
 const SPRINGS := ["The Landing", "Olive Terraces", "Ilyria's Grove"]
 const DRY := 1.6 # a spring stands at least this far over the sea
@@ -39,6 +45,11 @@ const HEARTH_MORE := 2.0 # health a second, over what a lit lodge mends
 const LODGE_HUNTERS := 2
 const HIDE := 20.0
 
+const GUN_LOADED := 50.0
+const ICE_OPEN := 55.0
+const CITY_LONGER := 15.0
+const DEED_FASTER := 2.0
+
 const RING_SECONDS := 5.0
 const BLESS_FARTHER := 8.0
 const MORE_MUSTER := 2
@@ -47,6 +58,7 @@ const BROADSIDE := 15.0
 const BACK_IN := 40.0 # seconds before an archer struck down is replaced
 const COLOUR := Color(1.0, 0.86, 0.5)
 const ARCHER := "lodge_hunter"
+const MUSKETEER := "armada_musketeer" # on the maps the Navy holds
 
 var world: World
 var level := 0
@@ -169,8 +181,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _announced:
 		_announced = true
-		if world.map_id == "thalys" and level >= 2:
+		if world.map_id == "thalys" and level >= 2 or world.map_id == "gelmar" and level >= 2:
 			_man_the_gates()
+		if world.map_id == "alhora" and level >= 3:
+			for side: float in [-1.0, 1.0]:
+				_post(AlhoraLand.SQUARE + Vector3(side * 6.0, 0, 3.0))
 		if world.map_id == "thalys" and level >= 4:
 			for k in HORN_ARCHERS:
 				var a := TAU * k / HORN_ARCHERS + 0.5
@@ -300,6 +315,10 @@ func hides(horn: int, elapsed: float) -> bool:
 	return level >= 4 and horn >= 1 and elapsed - horn * SelvaHunt.HORN_EVERY < HIDE
 
 
+static func kind_for(map: String) -> String:
+	return MUSKETEER if map in ["gelmar", "alhora"] else ARCHER
+
+
 # --- Who comes to help ------------------------------------------------------------------------------------
 
 func _post(post: Vector3, perch := Vector3.INF, out := Vector3.ZERO) -> void:
@@ -311,13 +330,14 @@ func _post(post: Vector3, perch := Vector3.INF, out := Vector3.ZERO) -> void:
 func _send(a: Dictionary) -> void:
 	var perched: bool = a["perch"] != Vector3.INF
 	var at: Vector3 = a["perch"] if perched else a["post"]
-	var ally := world.spawn_garrison(ARCHER, -1, at, at)
+	var ally := world.spawn_garrison(kind_for(world.map_id), -1, at, at)
 	ally.post = at if perched else ally.global_position
 	if perched:
 		ally.perch = at
 		ally.perch_out = a["out"]
 		ally.global_position = at
-	ally.arm("longbow" if perched else "bow")
+	if ally.kind == ARCHER:
+		ally.arm("longbow" if perched else "bow")
 	a["ally"] = ally
 	world.fx_blast(ally.global_position + Vector3.UP, 1.0, Color(COLOUR, 0.5))
 
@@ -333,7 +353,7 @@ func _move(a: Dictionary, post: Vector3) -> void:
 func _tend() -> void:
 	for a: Dictionary in archers:
 		var ally: Variant = a["ally"]
-		if ally != null and is_instance_valid(ally) and not (ally as Ally).dead and (ally as Ally).kind == ARCHER:
+		if ally != null and is_instance_valid(ally) and not (ally as Ally).dead and (ally as Ally).kind == kind_for(world.map_id):
 			continue
 		if float(a["back_at"]) <= 0.0:
 			a["back_at"] = world.now + BACK_IN

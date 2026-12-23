@@ -97,6 +97,10 @@ var portals: MistPortals
 ## the Orchard's trees ({"at", "high", "hue", "seed"}), the Court's plinths ({"at", "yaw"}), the middle of the
 ## Mirror Lake's water and the foot of the Observatory's well.
 var astra_war: AstraWar
+var land: LandRule # what makes Gelmar or Alhora its own (LandRule), or null
+var gelmar_ice: GelmarIce
+var times: AlhoraTimes # Alhora's two times
+var air: Ambience # Gelmar's and Alhora's: their storms
 var astra_sights: AstraSights
 var light_bridges: Array[LightBridge] = []
 var astra_trees: Array[Dictionary] = []
@@ -353,7 +357,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "astravale" if file.contains("astravale") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	aid_level = IslandAid.level_for(map_id, mode)
@@ -409,6 +413,8 @@ func setup(game_mode: int) -> void:
 	_part_lamplight()
 	StaticBatch.run(self, built_from)
 	_stand_in_baked_light(built_from)
+	if times:
+		times.settle(file, builder.ground_tint())
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
 	map.free()
@@ -426,6 +432,8 @@ func setup(game_mode: int) -> void:
 			grid.block_chasms(terrain)
 			grid.block_off_decks(terrain)
 			grid.fine_only = true
+		if map_id in ["gelmar", "alhora"]:
+			grid.fine_only = true # (its ways open and shut)
 		if map_id == "astravale":
 			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
 		grid.astar.update()
@@ -435,6 +443,10 @@ func setup(game_mode: int) -> void:
 	prepare_forest_wood()
 	if map_id == "astravale":
 		_astra_look()
+	elif map_id == "gelmar":
+		_gelmar_look()
+	elif map_id == "alhora":
+		_alhora_look()
 	elif terrain.has_islands():
 		_mists_look()
 	elif map_id in SpawnRules.MESENLLA:
@@ -463,6 +475,10 @@ func setup(game_mode: int) -> void:
 	if map_id == "astravale" and mode != Game.Mode.MENU:
 		astra_war = AstraWar.new(self)
 		add_child(astra_war)
+	if mode != Game.Mode.MENU:
+		land = LandRule.make(self)
+		if land:
+			add_child(land)
 	if map_id == "selvaria" and mode != Game.Mode.MENU:
 		selva_hunt = SelvaHunt.new(self)
 		add_child(selva_hunt)
@@ -498,7 +514,7 @@ func setup(game_mode: int) -> void:
 		aid = IslandAid.new(self)
 		add_child(aid)
 		if map_id != "campanara" and aid_level >= 2:
-			prepare_allies(IslandAid.ARCHER, 3)
+			prepare_allies(IslandAid.kind_for(map_id), 3)
 	if TrappersGuild.wanted(self):
 		guild = TrappersGuild.new(self, ShopDefs.map_upgrade_level(TrappersGuild.ID))
 		add_child(guild)
@@ -875,6 +891,8 @@ func _map_file() -> String:
 				return "res://maps/campanara.tscn"
 			if Game.current_map() == "astravale":
 				return "res://maps/astravale.tscn"
+			if Game.current_map() == "alhora":
+				return "res://maps/alhora.tscn"
 	return "res://maps/village.tscn"
 
 
@@ -1021,9 +1039,9 @@ func _part_lamplight() -> void:
 
 
 ## Buildings and plants stand on the layer that baked lamps do not light live (StaticBatch.STILL).
-func _stand_in_baked_light(from: int) -> void:
-	for i in range(from, get_child_count()):
-		var g := get_child(i) as GeometryInstance3D
+func _stand_in_baked_light(from: int, under: Node3D = self) -> void:
+	for i in range(from, under.get_child_count()):
+		var g := under.get_child(i) as GeometryInstance3D
 		if g == null or g.layers != 1 or g.get_script() != null:
 			continue
 		var mat := g.material_override
@@ -1577,6 +1595,47 @@ func _astra_look() -> void:
 		for sea in find_children("CloudSea", "MeshInstance3D", true, false):
 			((sea as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("first_light", 1.0)
 	add_child(Ambience.new(self))
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
+## Gelmar: a clear night of frost, bright with snow under a high small moon; the fog white and far.
+func _gelmar_look() -> void:
+	night_bg = Color(0.045, 0.075, 0.14)
+	night_fog_colour = Color(0.2, 0.27, 0.37)
+	night_fog = 0.0062 if Game.quality > 0 else 0.0085
+	day_fog = 0.003
+	night_ambient = Color(0.5, 0.57, 0.72)
+	night_sky_shows = true
+	night_moon_colour = Color(0.78, 0.88, 1.0)
+	night_moon = 1.0
+	baked_dark = 0.5
+	_sky_root.scale = Vector3.ONE * 3.0
+	_sky_material.set_shader_parameter("aurora", 1.25)
+	_sky_material.set_shader_parameter("aurora_round", 1.0)
+	_sky_material.set_shader_parameter("tint", Vector3(0.85, 1.05, 1.25))
+	air = Ambience.new(self)
+	add_child(air)
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
+## Alhora: a warm night on the desert's edge, the sand pale under a gold moon (and then, the city's lamps:
+## AlhoraNight changes the light with the time).
+func _alhora_look() -> void:
+	night_bg = Color(0.04, 0.05, 0.11)
+	night_fog_colour = Color(0.27, 0.21, 0.2)
+	night_fog = 0.0072 if Game.quality > 0 else 0.0098
+	day_fog = 0.0035
+	night_ambient = Color(0.62, 0.55, 0.62)
+	night_sky_shows = true
+	night_moon_colour = Color(1.0, 0.87, 0.66)
+	night_moon = 0.95
+	baked_dark = 0.5
+	_sky_root.scale = Vector3.ONE * 3.0
+	_sky_material.set_shader_parameter("tint", Vector3(1.12, 0.96, 1.05))
+	air = Ambience.new(self)
+	add_child(air)
 	_sky_value = -1.0
 	_apply_sky(_last_dawn)
 
@@ -2247,7 +2306,14 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 				blow *= float(d["breaker"])
 		if d.has("tide") and attacker.class_id == "tidecaller":
 			blow *= TidecallerKit.trident_scale(attacker, z) # the Trident's own tree: Skewer, Brine, Charged Tines
+		if d.has("shatter") and z._slow > 0.0:
+			blow *= float(d["shatter"]) # the Frost Axe, on what is already slowed
 		damage_zombie(z, blow, push, knock, centre, false)
+		if d.has("chill"):
+			z.slow(float(d["chill"]))
+			fx_mist(centre, 0.7)
+		if d.has("again"):
+			_cut_again(attacker, z, blow, d["again"])
 		last_melee.append(z)
 		attacker.on_melee_connect(z, d)
 		ProfessionCapstone.melee(attacker, z, true)
@@ -2264,6 +2330,19 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 	if Net.pvp():
 		hits += _melee_rivals(attacker, origin, flat_forward, range_m, cos_limit, float(stats["damage"]))
 	return hits
+
+
+## The Queen's Scimitar: the same cut, from the other time, a moment later.
+func _cut_again(attacker: Player, z: Zombie, blow: float, again: Vector2) -> void:
+	var life := z.spawn_generation
+	get_tree().create_timer(again.x).timeout.connect(func() -> void:
+		if not is_instance_valid(z) or not z.is_alive() or z.spawn_generation != life or not is_instance_valid(attacker):
+			return
+		var was := begin_act(attacker)
+		var at := z.centre()
+		fx_ring(at, 0.9, Color(0.4, 0.88, 1.0))
+		damage_zombie(z, blow * again.y, (at - attacker.global_position).normalized(), 0.6, at, false)
+		end_act(was))
 
 
 func _melee_rivals(attacker: Player, origin: Vector3, flat_forward: Vector3, range_m: float, cos_limit: float, damage: float) -> int:
@@ -2789,7 +2868,8 @@ func spawn_enemy_arrow(at: Vector3, target: Vector3, damage: float, max_range: f
 		Net.enemy_shot(false, at, target, damage, max_range, burning, source)
 	var stinger := source == "mutant_wasp"
 	var hunt := source == "selva_archer"
-	var shot := _launch(Projectile.Kind.ENEMY_ARROW, _stinger_mesh() if stinger else _hunt_arrow_mesh() if hunt else _arrow_mesh, at, (target - at).normalized() * (22.0 if stinger else 26.0), 0.0, max_range + 4.0, damage, 0.0, burning)
+	var star := source == "astrologer"
+	var shot := _launch(Projectile.Kind.ENEMY_ARROW, _stinger_mesh() if stinger else _hunt_arrow_mesh() if hunt else WeaponDefs.light_mesh() if star else _arrow_mesh, at, (target - at).normalized() * (22.0 if stinger else 15.0 if star else 26.0), 0.0, max_range + 4.0, damage, 0.0, burning)
 	if shot:
 		shot.source = source
 		if stinger:
@@ -2797,7 +2877,9 @@ func spawn_enemy_arrow(at: Vector3, target: Vector3, damage: float, max_range: f
 			shot.spins = true
 			shot.spin_axis = Vector3.BACK
 			shot.poison_trail = true
-	if not stinger and not hunt:
+	if star:
+		sfx_at("spell", at, -8.0)
+	elif not stinger and not hunt:
 		sfx_at("bow", at, -6.0) # (an Archer of the Hunt's has its own, SelvaMind)
 
 
@@ -3770,6 +3852,8 @@ func on_dawn() -> void:
 		campana_war.dawn() # the Great Peal (Campanara)
 	if astra_war:
 		astra_war.dawn()
+	if land:
+		land.dawn()
 	for p: Player in local_players():
 		p.guard_left = 999.0
 		p.burn_time = 0.0
@@ -3861,6 +3945,8 @@ func spawn_pickup_random(kind: int, id: String) -> Pickup:
 		if player and at.distance_to(player.global_position) < 4.0:
 			continue
 		if fog and not fog.contains(at, -3.0):
+			continue
+		if land and not land.may_lie(at):
 			continue
 		# Things to find lie apart, not in heaps.
 		at += Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))

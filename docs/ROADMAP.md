@@ -3,7 +3,7 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-**0.23.5** (Campanara) is released (21 Dec). On `dev`: two graphics rounds (DEC-034, DEC-035), path-finding fixes, the **Magitechian** (DEC-036, DEC-042, DEC-046), **Times of Conquest** (title, icon, music; DEC-044) with **Astravale** and **Conquest** (DEC-038 to DEC-040, `docs/ASTRAVALE.md`), a Map Upgrade for each island (DEC-047), minimaps and messages (DEC-041) and the game in **Valencian** (DEC-043). First, a long match on his phone to confirm the end of the crash (LL-110); then he plays them, gives a number and asks for the release.
+**0.23.5** (Campanara) is released (21 Dec). On `dev`: two graphics rounds (DEC-034, DEC-035), path-finding fixes, the **Magitechian** (DEC-036, DEC-042, DEC-046), **Times of Conquest** (title, icon, music; DEC-044) with **Astravale** and **Conquest** (DEC-038 to DEC-040, `docs/ASTRAVALE.md`), its maps **Gelmar** and **Alhora** (DEC-050, DEC-051), a Map Upgrade for each island (DEC-047), minimaps and messages (DEC-041) and the game in **Valencian** (DEC-043). The crash is gone (LL-110, confirmed on his phone). He plays them, gives a number and asks for the release.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.
@@ -12,7 +12,7 @@ Mario sets priorities request by request. There is no long-term plan beyond what
 - Selvaria tuning after Mario plays it: darkness, frame rate, numbers (`docs/SELVARIA.md`).
 - **Campanara**, the expansion's final island (DEC-030, `docs/CAMPANARA.md`): released in 0.23.5; map weapons, swivel guns, the Clock Room, bots and phone tuning still to do ("Build state").
 - More Archipelago islands and gods (the uncharted islands on the sea chart), each with an Ascendant profession earned by slaying its god.
-- **Two more maps for Times of Conquest (needs Mario):** a Survive the Night with a boss and a Defend the Fort, proposed in `docs/NEXT_MAPS.md` on 23 Dec (Alhora and Gelmar recommended). He chooses before anything is built.
+- **Gelmar and Alhora** (DEC-050, DEC-051): built on `dev` on 23 Dec; tuning after Mario plays them.
 - More maps; skins in the Store (cosmetics section exists: White Stag).
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.
 

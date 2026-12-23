@@ -44,12 +44,11 @@ func _tour(how: String) -> void:
 	m.show_settings(); await _look(how, "settings")
 	m.show_map_picker()
 	var atlas := m.panel.find_child("WorldAtlas", true, false) as WorldAtlas
-	for view: String in ["", "archipelago"]:
-		if view != "":
-			atlas.show_view(view)
+	for view: String in WorldAtlas.VIEWS:
+		atlas.show_view(view)
 		await _look(how, "atlas " + view)
-		for id: String in Places.ORDER:
-			if (view == "archipelago") == (id in SpawnRules.ARCHIPELAGO) and Game.MAPS.has(id):
+		for id: String in WorldAtlas.spots_of(view):
+			if Game.MAPS.has(id):
 				atlas.picked.emit(id); await _look(how, "atlas, " + id)
 	m.show_conquest_picker(); await _look(how, "conquest")
 	m.show_fort_picker(); await _look(how, "forts")
@@ -105,6 +104,26 @@ func _tour(how: String) -> void:
 	m.show_pause(); await _look(how, "pause"); m._resume()
 	m.hud.map_requested.emit(); await _look(how, "map"); m._resume()
 	_key(how)
+	# The two lands of Times of Conquest: their screens in play, and their maps.
+	for land: Array in [["gelmar", Game.Mode.FORT], ["alhora", Game.Mode.NIGHT]]:
+		m.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		Game.night_map = land[0] if land[1] == Game.Mode.NIGHT else "village"
+		Game.fort_map = land[0] if land[1] == Game.Mode.FORT else "fort"
+		Game.player_class = "infantry"
+		m = load("res://scenes/main.tscn").instantiate()
+		add_child(m)
+		m.start_game(land[1])
+		for i in 3000:
+			await get_tree().process_frame
+			if m.world and m.world.player and m.world.now > 0.4 and m.world.mode == land[1]:
+				break
+		m.world.player.guard_left = 99999.0
+		await _look(how, "playing " + land[0])
+		m.hud.map_requested.emit(); await _look(how, "map of " + land[0]); m._resume()
+	Game.night_map = "village"
+	Game.fort_map = "fort"
 	m.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

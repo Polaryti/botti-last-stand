@@ -216,6 +216,8 @@ func _live(delta: float) -> void:
 		_decide()
 		_use_skills()
 	_act(delta)
+	if world.land and world.land.leap(pawn):
+		pawn.input_jump = true
 
 
 ## Each level brings a choice, as for a person: one of the options on its path, its branch included.
@@ -329,6 +331,8 @@ func _decide_goal() -> void:
 		pass
 	elif world.astra_war and _astra_errand():
 		pass
+	elif world.land and _land_errand():
+		pass
 	else:
 		var friend := _leader()
 		_errand = "follow"
@@ -368,6 +372,17 @@ func _out_of_ring() -> Vector3:
 			if world.terrain.is_walkable(at.x, at.z) and not world.mist_seals.any(func(other: MistSeal) -> bool: return not other.struck and other.contains(at)):
 				return at
 	return Vector3.INF
+
+
+## What its land asks of a bot with nothing to fight (LandRule.errand).
+func _land_errand() -> bool:
+	var at := world.land.errand(pawn)
+	if at == Vector3.INF:
+		return false
+	_goal = at
+	_errand = "hold"
+	_has_goal = pawn.global_position.distance_to(at) > 1.6
+	return true
 
 
 ## Astravale, with nothing to fight: on the region it is on, the standard to hold or the next ward-stone to

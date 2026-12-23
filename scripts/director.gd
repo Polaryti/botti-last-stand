@@ -23,7 +23,7 @@ const FIRST_AMBUSH := 90.0
 const AMBUSH_EVERY := 35.0
 const DAWN_GLOW := 120.0 # seconds before dawn when the sky starts to change
 ## What each land sounds like when the dead sense the dawn. The Village and the Fort keep the wolf.
-const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara"}
+const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara", "gelmar": "dawn_gelmar", "alhora": "dawn_alhora"}
 const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you
 const LAST_STAND_CALL := 18.0
 const FAR_AWAY := 92.0
@@ -196,6 +196,8 @@ func opening_line() -> String:
 		opening = "Walk with the Lantern Barge to the Isle of Lamps"
 	elif world.map_id == "thalys":
 		opening = "Defend the Golden Cornucopia. Stop Pelagros."
+	elif world.land:
+		opening = world.land.opening_line()
 	elif world.map_id == "bastion":
 		opening = "Defend the Great Portal until the dawn"
 	elif world.fort:
@@ -219,6 +221,7 @@ const BOSS_CARDS := {
 	VenaMind.ID: {"name": "Venadora", "line": "the Huntress comes out of the forest", "color": Color(0.78, 1.0, 0.55), "glow": Color(0.25, 0.4, 0.12), "bells": "boss_bells_venadora", "strikes": [0.0, 0.5, 1.0, 1.25, 1.5, 2.4]},
 	ALQUIMELEA: {"name": "Al'quimelea", "line": "the god of change comes down from its temple", "color": Color(0.86, 0.6, 1.0), "glow": Color(0.2, 0.5, 0.18), "bells": "boss_bells_alquimelea", "strikes": [0.0, 0.4, 0.8, 1.4, 2.06, 2.6]},
 	"astrarch": {"name": "Astrarch", "line": "the order still stands", "color": Color(1.0, 0.88, 0.62), "glow": Color(0.42, 0.22, 0.7), "bells": "boss_bells_astrarch", "strikes": [0.0, 0.9, 1.8, 2.4, 3.0, 3.6]},
+	"last_queen": {"name": "The Last Queen", "line": "the night she would not let end", "color": Color(1.0, 0.8, 0.46), "glow": Color(0.05, 0.36, 0.52), "bells": "boss_bells_queen", "strikes": [0.0, 0.6, 1.2, 1.8, 2.4, 3.2]},
 	KRAKEN: {"name": "The Kraken", "line": "the last of Vael rises from the deep", "color": Color(0.45, 1.0, 0.8), "glow": Color(0.32, 0.06, 0.2), "bells": "boss_bells_kraken", "strikes": [0.0, 0.32, 1.2, 1.86, 2.3, 3.3]},
 }
 const BOSS_CARD_TIME := 7.0 # long enough to read what it says
@@ -333,6 +336,8 @@ func dawn_amount() -> float:
 		# No clock on the Lantern Road: the sky pales a little as the Isle of Lamps comes near.
 		return 1.0 if world.last_light.lit else clampf(world.last_light.progress / world.last_light.length, 0.0, 1.0) * 0.3
 	var dawn := clampf(1.0 - night_left() / DAWN_GLOW, 0.0, 1.0)
+	if world.land and not world.land.over():
+		return minf(dawn, 0.35)
 	return minf(dawn, 0.45) if requires_regent() and not _mist_boss_defeated else dawn
 
 
@@ -345,6 +350,8 @@ func target_population() -> int:
 	if bastion:
 		# Three lanes to fill: Mist Bastion is fought against far bigger numbers.
 		cap = int(round(cap * BASTION_CROWD))
+	if world.land:
+		cap = int(round(cap * world.land.crowd()))
 	if world.campana_war:
 		# Campanara is a war: the island full of the tribes, at the bells as well as round you.
 		cap = int(round(cap * CAMPANA_CROWD))
@@ -424,7 +431,7 @@ func _process(delta: float) -> void:
 			world.vael_sites.maintain_pressure(_pick_roamer(), budget, _spawn_timer)
 		elif world.count_living() < budget:
 			_spawn_roamer()
-	if world.map_id not in ["thalys", "astravale"] and elapsed >= _next_beast:
+	if world.map_id not in ["thalys", "astravale"] and world.land == null and elapsed >= _next_beast:
 		_next_beast = elapsed + (LAST_STAND_BEAST_EVERY if _last_stand else BEAST_EVERY)
 		if world.count_type("beast") < (LAST_STAND_BEASTS if _last_stand else MAX_BEASTS) and world.spawn_zombie("beast"):
 			_sound("howl", 0.0)
@@ -434,7 +441,7 @@ func _process(delta: float) -> void:
 		_far_timer = 4.0
 		if world.fort == null:
 			_clear_far_zombies()
-	var dawned := world.astra_war.phase == AstraWar.Phase.WON if world.astra_war else world.last_light.lit if world.last_light else elapsed >= match_length() and not Net.fog_rules() and (not requires_regent() or (_mist_boss_defeated and (world.map_id != "vael" or _kraken_fallen)))
+	var dawned := world.astra_war.phase == AstraWar.Phase.WON if world.astra_war else world.last_light.lit if world.last_light else elapsed >= match_length() and not Net.fog_rules() and (world.land == null or world.land.over()) and (not requires_regent() or (_mist_boss_defeated and (world.map_id != "vael" or _kraken_fallen)))
 	if dawned:
 		_won = true
 		if world.astra_war == null: # (nothing crows on Astravale: AstraWar.dawn)
@@ -664,6 +671,11 @@ func boss_fallen(_z: Zombie) -> void:
 		MistSeal.break_from(world, _z.net_id)
 		if world.astra_war:
 			world.astra_war.planets_home()
+	elif _z.type_id == "last_queen":
+		_mist_boss_defeated = true
+		MistSeal.break_from(world, _z.net_id)
+		if world.land:
+			world.land.asked("fallen", [], 0)
 	elif _z.type_id == KRAKEN:
 		_kraken_fallen = true
 		show_banner("The Kraken is down. Port Vael is clear.", 6.0)
@@ -1194,7 +1206,7 @@ func _tick_specials() -> void:
 	if world.campana_war:
 		_tick_campanara()
 		return
-	if world.astra_war:
+	if world.astra_war or world.land:
 		return # (its guardians come when the war sends them)
 	if elapsed >= _next_rider and SpawnRules.allows(ZombieDefs.ALL["rider"], world.spawn_map()):
 		_next_rider = elapsed + RIDER_EVERY
@@ -1263,6 +1275,13 @@ func _spawn_roamer() -> void:
 		var at := war.spawn_point(kind)
 		if at != Vector3.INF:
 			world.spawn_zombie(kind, at)
+		return
+	if world.land:
+		var kind := world.land.roamer()
+		if kind != "":
+			var at := world.land.spawn_point(kind)
+			if at != Vector3.INF:
+				world.spawn_zombie(kind, at)
 		return
 	if world.astra_war:
 		return # Astravale's guardians come when the war sends them (AstraWar)

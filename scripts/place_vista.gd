@@ -25,6 +25,8 @@ const LOOKS := {
 	"selvaria": {"top": Color(0.02, 0.05, 0.06), "low": Color(0.16, 0.28, 0.24), "far": Color(0.07, 0.14, 0.12), "near": Color(0.02, 0.05, 0.04), "glow": Color(0.9, 0.95, 0.82), "accent": Color(0.6, 0.9, 0.45)},
 	"campanara": {"top": Color(0.04, 0.04, 0.09), "low": Color(0.5, 0.26, 0.16), "far": Color(0.16, 0.12, 0.14), "near": Color(0.05, 0.04, 0.05), "glow": Color(1.0, 0.78, 0.5), "accent": Color(1.0, 0.62, 0.3)},
 	"astravale": {"top": Color(0.05, 0.24, 0.54), "low": Color(0.8, 0.88, 0.93), "far": Color(0.68, 0.68, 0.66), "near": Color(0.52, 0.36, 0.24), "glow": Color(1.0, 0.86, 0.58), "accent": Color(0.98, 0.93, 0.8)},
+	"gelmar": {"top": Color(0.02, 0.05, 0.14), "low": Color(0.18, 0.34, 0.46), "far": Color(0.34, 0.52, 0.66), "near": Color(0.12, 0.2, 0.3), "glow": Color(1.0, 0.8, 0.46), "accent": Color(0.75, 0.92, 1.0)},
+	"alhora": {"top": Color(0.05, 0.05, 0.16), "low": Color(0.66, 0.4, 0.28), "far": Color(0.52, 0.34, 0.26), "near": Color(0.2, 0.12, 0.1), "glow": Color(1.0, 0.84, 0.56), "accent": Color(1.0, 0.8, 0.5)},
 	"vael": {"top": Color(0.03, 0.07, 0.11), "low": Color(0.3, 0.42, 0.44), "far": Color(0.14, 0.2, 0.24), "near": Color(0.05, 0.08, 0.1), "glow": Color(0.96, 0.87, 0.65), "accent": Color(0.5, 0.84, 0.76)},
 }
 
@@ -52,7 +54,7 @@ func _plan() -> void:
 	_stars = PackedVector2Array()
 	for i in 90:
 		_stars.append(Vector2(r.randf() * size.x, r.randf() * size.y * 0.55))
-	var layers := 0 if place in ["mists", "lantern_road", "astravale"] else 1 if place in ["vael", "fontanova"] else 3
+	var layers := 0 if place in ["mists", "lantern_road", "astravale", "gelmar", "alhora"] else 1 if place in ["vael", "fontanova"] else 3
 	for k in layers:
 		var line := PackedVector2Array()
 		var base := size.y * (0.56 + 0.1 * k)
@@ -131,11 +133,13 @@ func _draw() -> void:
 		"selvaria": _selvaria(w, h)
 		"campanara": _campanara(w, h)
 		"astravale": _astravale(w, h)
+		"gelmar": _gelmar(w, h)
+		"alhora": _alhora(w, h)
 		"lantern_road": _lantern_road(w, h)
 	# Mist drifting across the bottom of the view (Fontanova's sea is clear).
 	if place == "fontanova":
 		return
-	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale"] else Color(0.7, 0.75, 0.85)
+	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale", "gelmar", "alhora"] else Color(0.7, 0.75, 0.85)
 	if place == "selvaria":
 		mist = Color(mist, 0.5) # a faint green breath over the grass
 	for i in 6:
@@ -415,6 +419,145 @@ func _campanara(w: float, h: float) -> void:
 	draw_line(Vector2(c.x, base_y - h * 0.16), Vector2(c.x - tw * 0.15, base_y - h * 0.16 + tw * 0.5), near, 1.6, true)
 	draw_rect(Rect2(c.x - tw * 3.2, base_y - h * 0.07, tw * 2.4, h * 0.07 + 1.0), near)
 	draw_rect(Rect2(0, ground, w, h - ground), near)
+
+
+## Gelmar: the aurora over a frozen sea with bergs at its edge; the star fort on its rock with its guns run out,
+## its lamps and the splinter's glow, an airship moored over it; and in the ice below, the armies.
+func _gelmar(w: float, h: float) -> void:
+	for band in 2:
+		var pts: Array[Vector2] = []
+		for k in 41:
+			var f := k / 40.0
+			pts.append(Vector2(w * f, h * (0.2 + band * 0.1 + 0.05 * sin(f * 7.0 + band * 2.0 + _t * 0.12) + 0.025 * sin(f * 17.0 - _t * 0.2))))
+		for k in 40:
+			var tall := h * (0.13 + 0.07 * sin(k * 1.7 + _t * 0.5 + band))
+			var lit := Color(0.16, 0.86, 0.72, 0.34 - band * 0.14)
+			draw_primitive(PackedVector2Array([pts[k], pts[k + 1], pts[k + 1] - Vector2(0, tall), pts[k] - Vector2(0, tall)]), PackedColorArray([lit, lit, Color(0.3, 0.3, 0.8, 0.0), Color(0.3, 0.3, 0.8, 0.0)]), PackedVector2Array())
+	# Bergs on the horizon.
+	var sea := h * 0.6
+	for k in 11:
+		var x := w * (0.02 + 0.098 * k)
+		var s := h * (0.045 + 0.035 * (k * 5 % 4) / 3.0)
+		Ink.colored_polygon(self, PackedVector2Array([Vector2(x - s * 1.4, sea), Vector2(x - s * 0.4, sea - s * 1.5), Vector2(x + s * 0.4, sea - s * 0.9), Vector2(x + s * 1.3, sea)]), Color(0.3, 0.52, 0.66))
+		Ink.colored_polygon(self, PackedVector2Array([Vector2(x - s * 1.4, sea), Vector2(x - s * 0.4, sea - s * 1.5), Vector2(x - s * 0.1, sea)]), Color(0.55, 0.77, 0.88))
+	Ink.polygon(self, PackedVector2Array([Vector2(0, sea), Vector2(w, sea), Vector2(w, h), Vector2(0, h)]), PackedColorArray([Color(0.46, 0.66, 0.78), Color(0.46, 0.66, 0.78), Color(0.1, 0.24, 0.36), Color(0.1, 0.24, 0.36)]))
+	# The armies in the ice: ranks of dark shapes, spears up, fainter the deeper.
+	for row in 3:
+		for k in 17:
+			var x := w * (0.03 + 0.06 * k) + row * w * 0.02
+			var y := h * (0.8 + row * 0.075)
+			var s := h * (0.018 + row * 0.008)
+			var dark := Color(0.03, 0.1, 0.18, 0.55)
+			Ink.circle(self, Vector2(x, y - s * 1.6), s * 0.55, dark)
+			draw_rect(Rect2(x - s * 0.55, y - s * 1.1, s * 1.1, s * 1.9), dark)
+			draw_line(Vector2(x + s * 0.9, y + s * 0.6), Vector2(x + s * 0.9, y - s * 3.0), dark, 1.6, true)
+			if k % 3 == 0:
+				Ink.circle(self, Vector2(x - s * 0.2, y - s * 1.65), s * 0.12, Color(0.5, 0.95, 1.0, 0.5 + 0.4 * sin(_t * 1.1 + k + row)))
+	for k in 12: # cracks, running out from the rock
+		var a := PI * (0.06 + 0.88 * k / 11.0)
+		var line := PackedVector2Array()
+		for n in 6:
+			var r := h * (0.12 + 0.1 * n)
+			line.append(Vector2(w * 0.5 + cos(a + 0.06 * sin(n * 2.3 + k)) * r * 1.9, h * 0.665 + sin(a + 0.06 * sin(n * 2.3 + k)) * r * 0.62))
+		Ink.polyline(self, line, Color(0.86, 0.97, 1.0, 0.5), 1.6, true)
+	# The rock and the fort.
+	var c := Vector2(w * 0.5, h * 0.66)
+	Ink.colored_polygon(self, PackedVector2Array([c + Vector2(-h * 0.46, h * 0.02), c + Vector2(-h * 0.36, -h * 0.05), c + Vector2(h * 0.36, -h * 0.05), c + Vector2(h * 0.46, h * 0.02), c + Vector2(h * 0.2, h * 0.05), c + Vector2(-h * 0.2, h * 0.05)]), Color(0.86, 0.93, 0.98))
+	_glow(c + Vector2(0, -h * 0.17), h * 0.3, _look("glow"), 0.42)
+	var wall := Color(0.2, 0.22, 0.32)
+	for part: Array in [[-0.34, -0.12, 0.13], [0.12, 0.34, 0.13], [-0.16, 0.16, 0.115]]:
+		var tone := wall.lightened(0.1) if part[0] == -0.16 else wall
+		draw_rect(Rect2(c + Vector2(h * part[0], -h * (0.03 + part[2])), Vector2(h * (part[1] - part[0]), h * (part[2] + 0.02))), tone)
+		var teeth := int((part[1] - part[0]) * 34.0)
+		for k in teeth:
+			draw_rect(Rect2(c + Vector2(h * (part[0] + (part[1] - part[0]) * (k + 0.2) / teeth), -h * (0.045 + part[2])), Vector2(h * 0.016, h * 0.02)), Color(0.9, 0.95, 1.0))
+	draw_rect(Rect2(c + Vector2(-h * 0.034, -h * 0.085), Vector2(h * 0.068, h * 0.075)), Color(0.36, 0.22, 0.12))
+	for side: float in [-1.0, 1.0]:
+		Ink.circle(self, c + Vector2(side * h * 0.052, -h * 0.075), h * 0.008, _look("glow"))
+	draw_line(c + Vector2(0, -h * 0.16), c + Vector2(h * 0.075, -h * 0.185), Color(0.86, 0.66, 0.34), h * 0.017, true)
+	draw_line(c + Vector2(-h * 0.24, -h * 0.17), c + Vector2(-h * 0.32, -h * 0.19), Color(0.86, 0.66, 0.34), h * 0.013, true)
+	var heart := c + Vector2(0, -h * 0.24)
+	Ink.colored_polygon(self, PackedVector2Array([heart + Vector2(0, -h * 0.05), heart + Vector2(h * 0.018, 0), heart + Vector2(0, h * 0.05), heart + Vector2(-h * 0.018, 0)]), Color(1.0, 0.94, 0.78))
+	# The ship that brought it.
+	var ship := c + Vector2(h * 0.28, -h * 0.3 + sin(_t * 0.5) * h * 0.004)
+	var skin := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		skin.append(ship + Vector2(cos(a) * h * 0.13, sin(a) * h * 0.042))
+	Ink.colored_polygon(self, skin, Color(0.18, 0.28, 0.5))
+	draw_line(ship + Vector2(-h * 0.12, 0), ship + Vector2(h * 0.12, 0), Color(0.86, 0.66, 0.34), 2.4, true)
+	draw_rect(Rect2(ship + Vector2(-h * 0.05, h * 0.045), Vector2(h * 0.1, h * 0.022)), Color(0.34, 0.2, 0.12))
+	draw_line(ship + Vector2(-h * 0.03, h * 0.05), c + Vector2(h * 0.2, -h * 0.16), Color(0.1, 0.12, 0.18), 1.4, true)
+	for k in 60: # snow
+		var at := Vector2(fposmod(k * 0.6180339 * w + _t * (9.0 + k % 5 * 3.0), w), fposmod(k * 0.7548776 * h + _t * (14.0 + k % 7 * 3.0), h))
+		Ink.circle(self, at, 1.0 + (k % 3) * 0.5, Color(0.95, 0.98, 1.0, 0.6))
+
+
+## Alhora: one skyline, half of it the city with its lamps lit and half the ruin of the same houses in the
+## sand, and where they meet, the tower of the water clock with its great face.
+func _alhora(w: float, h: float) -> void:
+	_glow(Vector2(w * 0.24, h * 0.2), h * 0.22, _look("glow"), 0.34)
+	Ink.circle(self, Vector2(w * 0.24, h * 0.2), h * 0.05, _look("glow"))
+	var line := h * 0.66
+	for k in 4: # dunes, far to near
+		var dune := PackedVector2Array()
+		for i in 49:
+			var u := i / 48.0
+			dune.append(Vector2(w * u, h * (0.6 + k * 0.085) - h * 0.045 * sin(u * (5.0 + k * 1.7) + k * 2.1) - h * 0.012 * sin(u * 19.0 + k)))
+		dune.append(Vector2(w, h))
+		dune.append(Vector2(0, h))
+		var col := Color("a8714a").lerp(Color("5c3826"), k / 3.0)
+		if k == 1:
+			_skyline(w, h, line)
+		Ink.colored_polygon(self, dune, col)
+	for k in 26: # sand on the wind, on the ruined side
+		var at := Vector2(w * 0.5 + fposmod(k * 0.6180339 * w * 0.5 + _t * (20.0 + k % 5 * 7.0), w * 0.5), h * (0.5 + 0.45 * fposmod(k * 0.7548776, 1.0)))
+		draw_line(at, at + Vector2(h * 0.03, -h * 0.004), Color(1.0, 0.86, 0.6, 0.35), 1.4, true)
+
+
+func _skyline(w: float, h: float, line: float) -> void:
+	for k in 15:
+		var x := w * (0.04 + 0.066 * k)
+		if absf(x - w * 0.5) < h * 0.1:
+			continue
+		var wide := h * (0.075 + 0.02 * (k * 3 % 4))
+		var tall := h * (0.12 + 0.05 * (k * 7 % 5) / 2.0)
+		if x < w * 0.5:
+			var white := Color("e9d9bd").darkened(0.16 * (k % 3))
+			draw_rect(Rect2(x - wide * 0.5, line - tall, wide, tall + h * 0.1), white)
+			draw_rect(Rect2(x - wide * 0.55, line - tall, wide * 1.1, h * 0.014), Color("2a7ea8"))
+			if k % 4 == 1:
+				var dome := PackedVector2Array()
+				for i in 13:
+					var a := PI + PI * i / 12.0
+					dome.append(Vector2(x + cos(a) * wide * 0.42, line - tall + sin(a) * wide * 0.46))
+				Ink.colored_polygon(self, dome, Color("2f8fb8"))
+				draw_line(Vector2(x, line - tall - wide * 0.45), Vector2(x, line - tall - wide * 0.72), _look("glow"), 2.0, true)
+			for i in 2:
+				var lamp := Vector2(x + wide * (0.22 if i else -0.22), line - tall * (0.62 - 0.2 * i))
+				_glow(lamp, h * 0.03, _look("glow"), 0.5)
+				draw_rect(Rect2(lamp - Vector2(h * 0.006, h * 0.011), Vector2(h * 0.012, h * 0.022)), Color(1.0, 0.84, 0.46))
+		else:
+			var stone := Color("8a5f42").darkened(0.12 * (k % 3))
+			var up := tall * (0.45 + 0.4 * (k * 5 % 3) / 2.0)
+			Ink.colored_polygon(self, PackedVector2Array([Vector2(x - wide * 0.5, line + h * 0.1), Vector2(x - wide * 0.5, line - up), Vector2(x - wide * 0.2, line - up * 0.72), Vector2(x, line - up * 0.95), Vector2(x + wide * 0.24, line - up * 0.4), Vector2(x + wide * 0.5, line - up * 0.5), Vector2(x + wide * 0.5, line + h * 0.1)]), stone)
+			if k % 3 == 0: # an arch with nothing behind it
+				Ink.arc(self, Vector2(x + wide * 0.9, line - up * 0.3), wide * 0.36, PI, TAU, 14, stone, h * 0.018, true)
+	# The clock.
+	var c := Vector2(w * 0.5, line - h * 0.3)
+	var r := h * 0.085
+	draw_rect(Rect2(c.x - r * 1.05, c.y, r * 1.05, h * 0.42), Color("efe0c4"))
+	draw_rect(Rect2(c.x, c.y, r * 1.05, h * 0.42), Color("9a6c48"))
+	Ink.colored_polygon(self, PackedVector2Array([c + Vector2(-r * 1.2, -r * 0.7), c + Vector2(0, -r * 2.1), c + Vector2(0, -r * 0.7)]), Color("2f8fb8"))
+	Ink.colored_polygon(self, PackedVector2Array([c + Vector2(0, -r * 2.1), c + Vector2(r * 0.55, -r * 1.3), c + Vector2(r * 0.7, -r * 0.7), c + Vector2(0, -r * 0.7)]), Color("7d563b"))
+	_glow(c, r * 2.4, _look("glow"), 0.5)
+	Ink.circle(self, c, r * 1.12, Color("c9974c"))
+	Ink.circle(self, c, r, Color("123e58"))
+	for k in 12:
+		var a := TAU * k / 12.0
+		draw_line(c + Vector2(sin(a), -cos(a)) * r * 0.78, c + Vector2(sin(a), -cos(a)) * r * 0.94, _look("glow"), 2.4, true)
+	for hand: Array in [[-_t * 0.5, 0.72, 3.0], [-_t * 0.05 - 0.9, 0.48, 4.2]]: # backwards
+		draw_line(c, c + Vector2(sin(hand[0]), -cos(hand[0])) * r * hand[1], Color(1.0, 0.94, 0.78), hand[2], true)
 
 
 ## Astravale: the broken star, its halves apart and its shards still falling round it; the floating regions

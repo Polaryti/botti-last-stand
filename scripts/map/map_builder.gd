@@ -325,6 +325,18 @@ func ground() -> void:
 		mat.set_shader_parameter("dirt", Vector3(0.52, 0.42, 0.28))
 		mat.set_shader_parameter("rock_tint", Vector3(1.62, 1.3, 0.94))
 		mat.set_shader_parameter("bare", 0.12)
+	elif look == "gelmar":
+		mat.set_shader_parameter("smooth_land", 1.0) # snow over a grey rock
+		mat.set_shader_parameter("bare", -2.0)
+		mat.set_shader_parameter("dirt", Vector3(0.42, 0.42, 0.46)) # trodden snow
+		mat.set_shader_parameter("cliffs", 1.0)
+		mat.set_shader_parameter("rock_tint", Vector3(0.86, 0.94, 1.08))
+	elif look == "alhora":
+		mat.set_shader_parameter("smooth_land", 1.0) # sand
+		mat.set_shader_parameter("bare", -2.0)
+		mat.set_shader_parameter("dirt", Vector3(0.5, 0.39, 0.27))
+		mat.set_shader_parameter("cliffs", 1.0)
+		mat.set_shader_parameter("rock_tint", Vector3(1.5, 1.12, 0.78))
 	elif look == "fontanova":
 		# Dry Mediterranean ground: golden-green grass burnt by the summer, and red-ochre earth.
 		mat.set_shader_parameter("tint", Vector3(0.96, 1.02, 0.86))
@@ -337,7 +349,7 @@ func ground() -> void:
 			_ground_mesh(terrain.patch_mesh(i, j, CELLS), mat)
 			i += CELLS
 		j += CELLS
-	if not terrain.has_islands():
+	if not terrain.has_islands() and look != "gelmar": # (its sea goes on: GelmarIce)
 		for sector in 4:
 			_ground_mesh(terrain.skirt_mesh(sector), mat)
 

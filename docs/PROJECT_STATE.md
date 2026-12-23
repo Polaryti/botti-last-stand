@@ -1,8 +1,8 @@
 # Project state
 
-**Verified on:** 23 Dec 2026, Godot 4.8 (DEC-049), on `dev` as of the commit that says "Times of Conquest" (DEC-044 to DEC-048): features 2,720, fit, creatures 495, regressions 83, rework 1,500, board 69, gameplay core, recent, legacy, classes and world; LAN co-op, astravale, campanara, magitechian and selvaria; pytest 16 (it checks the Valencian); production check. The other LAN modes run in CI.
+**Verified on:** 23 Dec 2026, Godot 4.8 (DEC-049), on `dev` as of the commit that says "Gelmar and Alhora" (DEC-050 to DEC-052): features 2,830, fit 828, creatures 497, regressions 83, rework 1,512, board 69, gameplay core, recent, legacy, classes and world; LAN co-op, fort, gelmar, alhora, and (before the last touches to the two maps) astravale, campanara, magitechian, bots and thalys; pytest 16 (it checks the Valencian); production check. The other LAN modes run in CI.
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
-**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043) and Times of Conquest (DEC-044 to DEC-048), not released. `Net.PROTOCOL` 99.
+**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043), Times of Conquest (DEC-044 to DEC-048), Godot 4.8 (DEC-049) and its maps Gelmar and Alhora (DEC-050 to DEC-052), not released. `Net.PROTOCOL` 100.
 
 ## Version history
 0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
@@ -17,6 +17,7 @@
 - CI: 0.23.4 passed every workflow on `main` (14 Dec); the suites listed under "Verified on" passed locally.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
+- 23 Dec: Gelmar and Alhora whole: their looks, frame rate, memory (Alhora holds two cities and two lights) and difficulty.
 - 23 Dec, Times of Conquest: the title and its fleet (frame rate unmeasured on a phone), Conquest alone, the four island upgrades, the Navy's new look, `CrashReport`.
 - 23 Dec: Astravale by day and its difficulty, the title screen and Conquest chart, every minimap, 53 new upgrades, attunements, and the game in Valencian (4,099 texts, not read by anyone else yet).
 - Astravale, Conquest, its seven guardians, the Astrarch, two weapons and three pieces of music (DEC-039): never played by a person.
@@ -36,7 +37,7 @@
 - The rest of the Archipelago: "uncharted" islands on the chart, with professions planned from slaying their gods.
 
 ## Known bugs and technical debt
-- The game closed about eight minutes into a match on Mario's phone (dev builds of 22 and 23 Dec): Godot 4.7's MSAA leak on Android (LL-110), switched off, and confirmed by Mario on his phone. The engine is now 4.8, where it is mended.
+- The game closed about eight minutes into a match on Mario's phone (dev builds of 22 and 23 Dec): Godot 4.7's MSAA leak on Android (LL-110), switched off, and confirmed by Mario on his phone. The engine is now 4.8, where it is mended; still off on Android until tried there.
 - LL-015: the rework Mists shrine-walk check fails on some CI runs (unresolved).
 - Flaky two-phone network checks occasionally need a rerun (mists storm island, chariot "null texture", spectate leak at exit).
 - On quit, the Epic plugin can corrupt memory during shutdown (valgrind; exit only).

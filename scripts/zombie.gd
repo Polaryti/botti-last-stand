@@ -23,7 +23,9 @@ const BODY_FILES := {"woods_child": "normal_b", "fallen_revenant": "clever", # a
 	"press_gang": "normal_b", "tide_witch": "magic", "harbourmaster": "normal_a", "lighthouse_keeper": "clever", "hollow_sovereign": "normal_a",
 	"cult_worshipper": "normal_b", "cult_priest": "normal_a", "cult_guardian": "normal_a", "hierophant": "normal_a", "polemarch": "normal_a", # the cult of Fontanova, dressed by CultGear
 	"selva_beater": "normal_b", "selva_master": "normal_a", "trophy_thrall": "normal_b", "selva_archer": "normal_b", # Selvaria's hunt, dressed by SelvaGear
-	"bell_silencer": "normal_b", "kite_raider": "normal_b"} # Campanara's, dressed by CampanaGear (through SelvaGear)
+	"bell_silencer": "normal_b", "kite_raider": "normal_b", # Campanara's, dressed by CampanaGear (through SelvaGear)
+	"legionary": "normal_a", "legate": "normal_a", "steppe_rider": "normal_b", "steppe_khan": "normal_a", "draugr": "normal_a", "jarl": "normal_a", "frost_thrall": "normal_b", # Gelmar's (GelmarGear)
+	"sandbound": "normal_b", "mirage": "normal_b", "lamp_guard": "normal_a", "astrologer": "normal_b"} # and Alhora's (AlhoraGear)
 const FAR := 34.0
 const DUMMY_WINDOW := 5.0
 
@@ -93,6 +95,8 @@ const DEATH_ALLY := 4
 var death_flags := 0
 var last_hitter := 0 # which player gets the kill
 var next_hitter := 0
+var _sabre: MeshInstance3D # a Horse Lord's two hands (GelmarGear.steppe)
+var _bow: MeshInstance3D
 var harried := 0 # Venadora's Pack: marks of Harried (AscendantKit.harry), whose the last, and when
 var harried_by := 0
 var harried_at := -99.0
@@ -346,6 +350,8 @@ static func _skin(model: String, id: String, source: Material) -> ShaderMaterial
 ## {"node", "anim", "parts"}.
 static func show_body(model: String, id := "normal") -> Dictionary:
 	_setup_static()
+	if id == "normal" and ZombieDefs.ALL.has(model):
+		id = model
 	if not _scenes.has(model):
 		_scenes[model] = load("res://assets/characters/%s.glb" % BODY_FILES.get(model, model))
 	var visual: Node3D = (_scenes[model] as PackedScene).instantiate()
@@ -373,6 +379,20 @@ static func show_body(model: String, id := "normal") -> Dictionary:
 	eyes.position = Vector3(0, 0.42, 0.49)
 	eyes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.add_child(eyes)
+	if model in SelvaGear.GEARED: # and what it wears
+		eyes.visible = false
+		var gear := SelvaGear.gear_for(model)
+		for key: String in gear:
+			var a := BoneAttachment3D.new()
+			a.bone_name = key.get_slice(":", 0)
+			skeleton.add_child(a)
+			var piece := MeshInstance3D.new()
+			piece.mesh = gear[key]
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if key.ends_with(":glow"):
+				piece.material_override = MesenllaModels.glow_material()
+			a.add_child(piece)
+			parts.append(piece)
 	return {"node": visual, "anim": anim, "parts": parts}
 
 
@@ -520,6 +540,10 @@ func _build_visual() -> void:
 					piece.material_override = MesenllaModels.glow_material()
 					if bone == "head":
 						_eyes = piece
+				if model_id.begins_with("steppe_") and bone == "handslot.r":
+					_sabre = piece
+				elif model_id.begins_with("steppe_") and bone == "handslot.l":
+					_bow = piece
 				worn.append(piece)
 			for piece in worn:
 				piece.set_meta("own_material", piece.material_override)
@@ -678,13 +702,17 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	astra_march = -1
 	if model_id in AstraModels.KINDS:
 		AstraModels.restore(_visual)
+	elif model_id in GelmarModels.KINDS:
+		GelmarModels.restore(_visual)
+	elif model_id in AlhoraModels.KINDS:
+		AlhoraModels.restore(_visual)
 	if elite:
 		elite = false
 		_visual.scale /= ELITE_SCALE
 		if _elite_glow:
 			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -1048,14 +1076,14 @@ func _tick_rider(target: Target, to: Vector3, dist: float, delta: float) -> void
 ## The Woodland Cavalry's bear, the first time this body rides one.
 ## Mounts with joints of their own, that a rider sits astride (def "mount"), and how big each is beside
 ## its rider, and where its saddle is.
-const RIGGED_MOUNTS := ["bear", "ostrich"]
+const RIGGED_MOUNTS := ["bear", "ostrich", "pony"]
 const MOUNT_SADDLES := {"bear": "Rig/Hind/Torso/Saddle", "ostrich": "Rig/Saddle"}
 func _mount_size() -> float:
-	return FontaModels.MOUNT_SIZE if def.get("mount", "") == "ostrich" else MesenllaModels.CAVALRY_SIZE
+	return FontaModels.MOUNT_SIZE if def.get("mount", "") == "ostrich" else GelmarModels.PONY_SIZE if def.get("mount", "") == "pony" else MesenllaModels.CAVALRY_SIZE
 
 
 func _make_bear_mount() -> void:
-	_horse_node = FontaModels.mount_ostrich() if def.get("mount", "") == "ostrich" else MesenllaModels.cavalry_bear()
+	_horse_node = FontaModels.mount_ostrich() if def.get("mount", "") == "ostrich" else GelmarModels.pony() if def.get("mount", "") == "pony" else MesenllaModels.cavalry_bear()
 	_horse_node.visible = false
 	add_child(_horse_node)
 	MesenllaModels.remember_pose(_horse_node)
@@ -1222,6 +1250,9 @@ func _play(anim_name: String, speed := 1.0, blend := 0.2) -> void:
 	_current_anim = anim_name
 	_anim.speed_scale = speed
 	_anim.play(anim_name, blend)
+	if _sabre: # a Horse Lord: the bow in the saddle, the sabre at the charge and on foot
+		_sabre.visible = not anim_name in ["Ride", "HorseBow"]
+		_bow.visible = not _sabre.visible
 
 
 ## One of an elite assault (Campanara): its health and blows raised, its body bigger, a gold light over it.
@@ -1572,6 +1603,10 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 			world.sfx_at("block", position, -6.0)
 	if mesenlla_mind is AstraMind:
 		amount = (mesenlla_mind as AstraMind).absorb(self, amount, from_dir, hit_pos)
+	elif mesenlla_mind is GelmarMind:
+		amount = GelmarMind.guarded(self, amount)
+	elif mesenlla_mind is AlhoraMind:
+		amount = (mesenlla_mind as AlhoraMind).absorb(self, amount, hit_pos)
 	if dot != "":
 		_show_dot(amount, dot)
 	elif ours:
@@ -1614,7 +1649,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 
 
 ## The voices of Mesenlla: for an alert, an idle sound, and a death.
-const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", "mist_bear": "bear_roar", "eagle": "eagle_cry", "mist_eagle": "eagle_cry",
+const MESENLLA_VOICES := {"legionary": "frozen_voice", "legate": "frozen_voice", "steppe_rider": "steppe_voice", "steppe_khan": "steppe_voice", "draugr": "draugr_voice", "jarl": "draugr_voice", "frost_thrall": "frozen_voice", "frost_giant": "giant_grunt", "mammoth": "mammoth_call", "ice_borer": "borer_drill", "winter_king": "winter_king_voice", "sandbound": "sand_voice", "tile_scorpion": "scorpion_click", "mirage": "mirage_voice", "lamp_guard": "lampguard_voice", "astrologer": "astrologer_voice", "hour_eater": "hour_eater_voice", "last_queen": "queen_voice",
+	"wyvern_rider": "woods_chatter", "bear": "bear_roar", "mist_bear": "bear_roar", "eagle": "eagle_cry", "mist_eagle": "eagle_cry",
 	"shapeshifter": "shapeshift", "child_of_woods": "woods_chatter", "woodland_cavalry": "woods_chatter", "earth_elemental": "stone_grind",
 	"mist_elemental": "mist_blink", "storm_elemental": "storm_call", "wyvern": "wyvern_roar", "great_revenant_elemental": "stone_grind",
 	"war_wyvern": "wyvern_roar",
@@ -1630,7 +1666,8 @@ const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", 
 
 
 ## How each of them sounds when struck, and when it dies.
-const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist_bear": "bear_hurt", "eagle": "eagle_hurt", "mist_eagle": "eagle_hurt",
+const MESENLLA_HURT := {"legionary": "frozen_hurt", "legate": "frozen_hurt", "steppe_rider": "frozen_hurt", "steppe_khan": "frozen_hurt", "draugr": "frozen_hurt", "jarl": "frozen_hurt", "frost_thrall": "ice_hit", "frost_giant": "giant_hurt", "mammoth": "mammoth_hurt", "ice_borer": "borer_hurt", "winter_king": "winter_king_hurt", "sandbound": "sand_hurt", "tile_scorpion": "scorpion_hurt", "mirage": "mirage_hurt", "lamp_guard": "lampguard_hurt", "astrologer": "lampguard_hurt", "hour_eater": "hour_eater_hurt", "last_queen": "queen_hurt",
+	"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist_bear": "bear_hurt", "eagle": "eagle_hurt", "mist_eagle": "eagle_hurt",
 	"child_of_woods": "woods_hurt", "woodland_cavalry": "woods_hurt", "earth_elemental": "stone_hit", "great_revenant_elemental": "stone_hit",
 	"mist_elemental": "mist_hurt", "storm_elemental": "storm_hurt", "wyvern": "wyvern_hurt", "war_wyvern": "wyvern_hurt",
 	"wreck_gull": "wreck_gull_hurt", "storm_ray": "storm_ray_hurt", "bell_wraith": "bell_wraith_hurt",
@@ -1642,7 +1679,8 @@ const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist
 	"warden": "porcelain_hurt", "lumen": "porcelain_hurt", "glasswing": "glasswing_break", "prism": "ward_hit", "cantor": "porcelain_hurt", "colossus": "colossus_hurt", "skyray": "skyray_hurt", "ward_stone": "wardstone_hurt", "astrarch": "astrarch_hurt",
 	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
-const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
+const MESENLLA_DEATHS := {"legionary": "frozen_death", "legate": "frozen_death", "steppe_rider": "frozen_death", "steppe_khan": "frozen_death", "draugr": "frozen_death", "jarl": "frozen_death", "frost_thrall": "ice_shatter", "frost_giant": "giant_death", "mammoth": "mammoth_death", "ice_borer": "borer_death", "winter_king": "winter_king_death", "sandbound": "sand_fall", "tile_scorpion": "scorpion_death", "mirage": "mirage_death", "lamp_guard": "lampguard_death", "astrologer": "astrologer_death", "hour_eater": "hour_eater_death", "last_queen": "queen_death",
+	"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
 	"great_revenant_elemental": "revenant_death", "mist_elemental": "mist_dissipate", "storm_elemental": "storm_burst", "wyvern": "wyvern_death",
 	"war_wyvern": "wyvern_death",
@@ -2962,7 +3000,7 @@ func _physics_process(delta: float) -> void:
 	var target := world.nearest_target(position)
 	if is_warning() and is_instance_valid(attack_target) and not attack_target.dead and not is_boss():
 		target = attack_target
-	if target == null and ((mesenlla_mind is CampanaMind and mesenlla_mind.phase != "") or campana_rope >= 0 or world.astra_war):
+	if target == null and ((mesenlla_mind is CampanaMind and mesenlla_mind.phase != "") or campana_rope >= 0 or world.astra_war or world.land):
 		target = world.nearest_player(position) # (Campanara's sappers, raiders and ram have somewhere to be, seen or not)
 	if target == null:
 		return

@@ -130,6 +130,15 @@ const ALL := {
 		"desc": "A hoop of gold that draws a line of light. It flies straight and at once, out to 60 m, and burns through two enemies into a third. Needs no arrows: each Lumen's Hoop picked up holds 16 shots, up to 32. When the last is gone, so is the hoop.",
 		"lore": "There is no string. You pull, and something agrees to be pulled.", "kind": Kind.RANGED, "rate": 0.95, "range": 60.0, "speed": 120.0, "gravity": 0.0,
 		"knock": 2.0, "weight": 1.1, "pos": Vector3(0.17, -0.1, -0.5), "scale": 0.62, "tilt": -0.3},
+	# Gelmar's: a jarl's axe. And Alhora's: the sword of its Queen, which is in two times at once.
+	"frost_axe": {"maps": ["gelmar"], "power": 1.45, "name": "Frost Axe", "chill": 2.0, "shatter": 1.5,
+		"desc": "A jarl's axe, its blade of ice older than the sea. Heavy cuts through up to two. Each slows what it hits for 2 s, and an enemy already slowed takes 50% more from it.",
+		"lore": "It never melted in his hand. By the end, nothing did.", "kind": Kind.MELEE, "rate": 0.82, "range": 3.2, "cone": 95.0, "max_hits": 2,
+		"knock": 3.0, "swing": "slash", "weight": 1.2, "pos": Vector3(0.28, -0.4, -0.5), "scale": 0.52},
+	"scimitar_queen": {"maps": ["alhora"], "power": 0.95, "name": "Queen's Scimitar", "again": Vector2(0.7, 0.5),
+		"desc": "The Last Queen's sword, there and here at the same time. Quick cuts through up to two. What it cuts is cut again 0.7 s later by the same blow in the other time, for 50% of the damage.",
+		"lore": "Her guard swore they always heard it twice.", "kind": Kind.MELEE, "rate": 0.5, "range": 3.0, "cone": 100.0, "max_hits": 2,
+		"knock": 1.4, "swing": "slash", "weight": 1.2, "pos": Vector3(0.27, -0.36, -0.5), "scale": 0.52},
 }
 
 const STEEL := Color(0.62, 0.66, 0.72)
@@ -286,6 +295,8 @@ static func mesh(id: String) -> Mesh:
 		"resin_repeater": m = _resin_repeater()
 		"ruin_greataxe": m = _ruin_greataxe()
 		"warden_glaive": m = _warden_glaive()
+		"frost_axe": m = _frost_axe()
+		"scimitar_queen": m = _scimitar_queen()
 		"lumen_hoop": m = _lumen_hoop()
 	_meshes[id] = m
 	return m
@@ -637,6 +648,72 @@ static func _warden_glaive() -> Mesh:
 			var pale := Color(0.92, 0.98, 1.0)
 			_leaf(c, rim[k], rim[k + 1], mid1, mid0, pale, side)
 			_leaf(c, mid0, mid1, spine[k + 1], spine[k], light, side)
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## The Frost Axe: a haft of black sea-oak wound in hide, an iron eye with knotwork, and a bearded blade of clear
+## ice with the light in it, icicles under the beard.
+static func _frost_axe() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var oak := Color(0.2, 0.15, 0.13)
+	var hide := Color(0.5, 0.4, 0.31)
+	var iron := Color(0.3, 0.34, 0.4)
+	l.prism(Vector3(0, -0.9, 0), Vector3(0, -0.25, 0), 0.026, 0.03, 8, oak)
+	l.prism(Vector3(0, -0.25, 0), Vector3(0, 0.96, 0), 0.03, 0.026, 8, oak)
+	for k in 8:
+		l.prism(Vector3(0, -0.5 + k * 0.07, 0), Vector3(0, -0.45 + k * 0.07, 0), 0.036, 0.034, 8, hide.darkened(0.12 * (k % 2)))
+	l.prism(Vector3(0, -0.9, 0), Vector3(0, -1.0, 0), 0.036, 0.018, 8, iron)
+	l.box(Vector3(0.02, 0.74, 0), Vector3(0.17, 0.3, 0.085), iron)
+	l.box(Vector3(0.12, 0.74, 0), Vector3(0.08, 0.38, 0.055), iron.lightened(0.12))
+	for y: float in [0.62, 0.74, 0.86]:
+		l.box(Vector3(0.02, y, 0), Vector3(0.18, 0.025, 0.1), Color(0.76, 0.62, 0.34))
+	l.prism(Vector3(-0.06, 0.74, 0), Vector3(-0.24, 0.8, 0), 0.05, 0.0, 5, iron)
+	# The blade, as its outline from the eye round the edge, in three depths of ice.
+	var edge: Array[Vector3] = [Vector3(0.3, 1.16, 0), Vector3(0.46, 1.04, 0), Vector3(0.54, 0.86, 0), Vector3(0.55, 0.66, 0), Vector3(0.49, 0.46, 0), Vector3(0.38, 0.32, 0)]
+	var root: Array[Vector3] = [Vector3(0.14, 0.92, 0), Vector3(0.15, 0.88, 0), Vector3(0.15, 0.8, 0), Vector3(0.15, 0.7, 0), Vector3(0.15, 0.62, 0), Vector3(0.24, 0.52, 0)]
+	for k in 5:
+		for side: float in [-1.0, 1.0]:
+			var z := Vector3(0, 0, 0.03 * side)
+			var a := root[k].lerp(edge[k], 0.62) + z
+			var b := root[k + 1].lerp(edge[k + 1], 0.62) + z
+			_leaf(c, edge[k], edge[k + 1], b, a, Color(0.9, 0.98, 1.0), side)
+			_leaf(c, a, b, root[k + 1] + z * 0.8, root[k] + z * 0.8, Color(0.42, 0.76, 0.95) if k % 2 else Color(0.5, 0.82, 0.98), side)
+	for k in 3:
+		var at := root[5].lerp(edge[5], 0.2 + k * 0.32)
+		c.prism(at, at + Vector3(0.0, -0.1 - 0.05 * (k % 2), 0), 0.018, 0.0, 5, Color(0.8, 0.95, 1.0))
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## The Queen's scimitar: a grip of blue enamel wound in gold, a guard like a crescent, and a long curved blade
+## damascened in gold; along its back, a hand's breadth off, the same blade again, in light.
+static func _scimitar_queen() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var gold := Color(0.92, 0.7, 0.32)
+	var blue := Color(0.1, 0.34, 0.52)
+	l.prism(Vector3(0, -0.34, 0), Vector3(0, 0.0, 0), 0.026, 0.03, 8, blue)
+	for k in 5:
+		l.prism(Vector3(0, -0.3 + k * 0.065, 0), Vector3(0, -0.28 + k * 0.065, 0), 0.034, 0.034, 8, gold)
+	l.ovoid(Vector3(0.012, -0.38, 0), Vector3(0.05, 0.045, 0.04), gold, gold.darkened(0.25), 4, 8)
+	MagitechLook.gem(c, Vector3(0.012, -0.44, 0), Vector3.DOWN, 0.09, 0.022, Color(0.3, 0.9, 1.0))
+	for s: float in [-1.0, 1.0]:
+		MagitechLook.vane(l, [Vector3(0, 0.02, 0), Vector3(s * 0.08, 0.02, 0), Vector3(s * 0.15, 0.07, 0), Vector3(s * 0.17, 0.14, 0)], 0.03, gold)
+	var back: Array[Vector3] = []
+	var edge: Array[Vector3] = []
+	for k in 11:
+		var t := k / 10.0
+		var bend := 0.26 * pow(t, 1.8)
+		back.append(Vector3(-bend - 0.028, 0.04 + t * 1.12, 0))
+		edge.append(Vector3(-bend + 0.034 + 0.05 * sin(clampf((t - 0.35) / 0.65, 0.0, 1.0) * PI) - 0.06 * smoothstep(0.86, 1.0, t), 0.04 + t * 1.1, 0))
+	for k in 10:
+		for side: float in [-1.0, 1.0]:
+			var z := Vector3(0, 0, 0.011 * side)
+			_leaf(l, edge[k], edge[k + 1], back[k + 1].lerp(edge[k + 1], 0.4) + z, back[k].lerp(edge[k], 0.4) + z, Color(0.93, 0.95, 0.98), side)
+			_leaf(l, back[k].lerp(edge[k], 0.4) + z, back[k + 1].lerp(edge[k + 1], 0.4) + z, back[k + 1] + z, back[k] + z, gold if k % 3 == 1 else Color(0.6, 0.66, 0.74), side)
+			if k < 9:
+				var off := Vector3(-0.13, 0.03, 0)
+				_leaf(c, edge[k].lerp(back[k], 0.4) + off, edge[k + 1].lerp(back[k + 1], 0.4) + off, back[k + 1] + off, back[k] + off, Color(0.45, 0.88, 1.0), side)
 	return MagitechLook.join(l.commit(), c.commit())
 
 

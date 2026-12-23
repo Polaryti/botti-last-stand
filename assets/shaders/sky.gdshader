@@ -17,6 +17,7 @@ uniform float dusk = 0.0; // Mesenlla: a luminous twilight, still glowing where 
 uniform float highland_dusk = 0.0; // twilight carried down from Mesenlla
 uniform float sea = 0.0; // the drowned kingdom of Vael: the Mists glowing green over the sea, and its veil in the sky
 uniform float aurora = 0.0;
+uniform float aurora_round = 0.0; // over Gelmar: all round the sky, and lower
 uniform float first_light = 0.0; // the title over Astravale: the sun just up behind the land
 uniform float astra = 0.0; // Astravale: high noon for ever, lit by the broken star
 uniform vec3 star_dir = vec3(0.0, 1.0, 0.0); // where that star is from here
@@ -65,8 +66,8 @@ void fragment() {
 	if (aurora > 0.0) {
 		float az = atan(d.x, d.z);
 		float drift = TIME * 0.06;
-		float facing = smoothstep(-0.45, 0.7, d.z);
-		float arc = 0.24 + 0.10 * sin(az * 2.0 + drift) + 0.035 * sin(az * 6.0 - drift);
+		float facing = max(smoothstep(-0.45, 0.7, d.z), aurora_round * (0.62 + 0.38 * sin(az * 2.0 + 0.8)));
+		float arc = 0.24 - 0.09 * aurora_round + 0.10 * sin(az * 2.0 + drift) + 0.035 * sin(az * 6.0 - drift);
 		float height = h - arc;
 		float curtains = 0.54 + 0.28 * sin(az * 26.0 + sin(az * 8.0 + drift) * 2.7) + 0.18 * sin(az * 43.0 - drift);
 		float ribbon = smoothstep(-0.018, 0.006, height) * (1.0 - smoothstep(0.018, 0.2, height));

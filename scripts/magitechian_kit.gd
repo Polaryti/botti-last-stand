@@ -508,6 +508,30 @@ static func _leap(f: SparkField, s: SparkField.Spark, first: Zombie, dmg: float)
 
 
 ## A blast of the machine's own. `sure`: also strikes the enemy it began on; `lights`: sets fire.
+## Thin Ice: it breaks under whoever has the most company round it.
+static func _thin_ice(p: Player, r: MagitechRig) -> void:
+	var w := p.world
+	var best: Zombie = null
+	var most := 0
+	for z: Zombie in w.zombies_near(p.global_position, r.v("thin_ice", "reach"), 24):
+		var here := w.zombies_near(z.position, r.v("thin_ice", "r"), 24).size()
+		if here > most:
+			most = here
+			best = z
+	if best == null:
+		return
+	var at := best.position
+	var was := w.begin_act(p)
+	for z: Zombie in w.zombies_near(at, r.v("thin_ice", "r"), 24):
+		w.damage_zombie(z, r.v("thin_ice", "dmg") * p.damage_multiplier(), Vector3.ZERO, 0.0, z.centre(), false)
+		if z.is_alive():
+			freeze(p, z, r.v("thin_ice", "secs"))
+	w.end_act(was)
+	w.fx_ring(at, r.v("thin_ice", "r"), Magitech.TAG_COLOURS["frost"])
+	w.fx_water(at, 1.6)
+	w.sfx_here("ice_break", at, -10.0)
+
+
 ## Falling Star: a splinter of Astravale's star, down on this place after a moment.
 const STAR_FALLS := 0.45
 static func _star(f: SparkField, p: Player, at: Vector3, card := "fallen_star") -> void:
@@ -740,6 +764,15 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 			chill(p, z, r.v("winter", "secs"))
 		w.end_act(was)
 		w.fx_ring(p.global_position, reach, Magitech.TAG_COLOURS["frost"])
+	if r.has("thin_ice") and r.due("thin_ice", r.v("thin_ice", "every"), delta):
+		_thin_ice(p, r)
+	if r.has("stopped_clock") and r.due("stopped_clock", r.v("stopped_clock", "every"), delta):
+		var was := w.begin_act(p)
+		for z: Zombie in w.zombies_near(p.global_position, r.v("stopped_clock", "r"), 24):
+			z.stun(r.v("stopped_clock", "secs"))
+		w.end_act(was)
+		w.fx_ring(p.global_position, r.v("stopped_clock", "r"), Color(1.0, 0.86, 0.5))
+		w.sfx_here("clock_turn", p.global_position, -16.0)
 	if r.attuned("form_fire") and r.due("flame", 1.0, delta):
 		var was := w.begin_act(p)
 		for z: Zombie in w.zombies_near(p.global_position, r.v("form_fire", "r"), 12):

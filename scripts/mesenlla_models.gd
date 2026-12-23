@@ -19,7 +19,9 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# Campanara's Godsbreaker Ram (CampanaModels).
 	"godsbreaker_ram",
 	# Those who hold Astravale (AstraModels).
-	"warden", "lumen", "glasswing", "prism", "cantor", "colossus", "skyray", "ward_stone", "astrarch"]
+	"warden", "lumen", "glasswing", "prism", "cantor", "colossus", "skyray", "ward_stone", "astrarch",
+	# Under Gelmar's ice (GelmarModels), and in Alhora (AlhoraModels).
+	"mammoth", "frost_giant", "ice_borer", "winter_king", "tile_scorpion", "hour_eater", "last_queen"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern", "night_owl"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
@@ -680,6 +682,10 @@ static func steed_gait(root: Node3D, gait: float) -> void:
 static func build(id: String) -> Node3D:
 	if id in AstraModels.KINDS:
 		return AstraModels.build(id)
+	if id in GelmarModels.KINDS:
+		return GelmarModels.build(id)
+	if id in AlhoraModels.KINDS:
+		return AlhoraModels.build(id)
 	if id in CampanaModels.KINDS:
 		return CampanaModels.build(id)
 	if id in HarvestMind.KINDS:
@@ -861,6 +867,12 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 		return
 	if z.model_id in AstraModels.KINDS:
 		AstraModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in GelmarModels.KINDS:
+		GelmarModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in AlhoraModels.KINDS:
+		AlhoraModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
 		return
 	if z.model_id in CampanaModels.KINDS:
 		CampanaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
@@ -1520,6 +1532,10 @@ static func reset_pose(root: Node3D) -> void:
 static func death_time(id: String) -> float:
 	if id in AstraModels.KINDS:
 		return AstraModels.death_time(id)
+	if id in GelmarModels.KINDS:
+		return GelmarModels.death_time(id)
+	if id in AlhoraModels.KINDS:
+		return AlhoraModels.death_time(id)
 	if id in CampanaModels.KINDS:
 		return CampanaModels.DEATH_TIME
 	if id in HarvestModels.DEATH_TIMES:
@@ -1557,6 +1573,12 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 	root.set_meta("side", -1.0 if randf() < 0.5 else 1.0)
 	if z.model_id in AstraModels.KINDS:
 		AstraModels.begin_death(z, root)
+		return
+	if z.model_id in GelmarModels.KINDS:
+		GelmarModels.begin_death(z, root)
+		return
+	if z.model_id in AlhoraModels.KINDS:
+		AlhoraModels.begin_death(z, root)
 		return
 	if z.model_id in SelvaModels.KINDS:
 		SelvaModels.begin_death(z, root)
@@ -1617,6 +1639,12 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> void:
 	if z.model_id in AstraModels.KINDS:
 		AstraModels.fall(z, root, k, delta)
+		return
+	if z.model_id in GelmarModels.KINDS:
+		GelmarModels.fall(z, root, k, delta)
+		return
+	if z.model_id in AlhoraModels.KINDS:
+		AlhoraModels.fall(z, root, k, delta)
 		return
 	if z.model_id in CampanaModels.KINDS:
 		CampanaModels.fall(z, root, k)

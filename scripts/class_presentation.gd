@@ -99,6 +99,8 @@ const TAG_STYLES := {
 	"map_fontanova": [Color("1f1a33"), Color("b98cf0"), Color("f2d79a")], # the island's night and the god's violet
 	"map_selvaria": [Color("16281a"), Color("9fd07a"), Color("e2f2c8")], # the forest's dark and the green of the Heart Oak
 	"map_astravale": [Color("251a3d"), Color("d9a2ff"), Color("ffe6b8")], # its violet, and the gold of the star
+	"map_gelmar": [Color("14283a"), Color("8fd8f0"), Color("e4f6ff")], # the sea under the ice, and the ice
+	"map_alhora": [Color("2a1a12"), Color("f0c15e"), Color("ffe9bd")], # lamplight on sand
 	"map_campanara": [Color("2a1d14"), Color("e0a24a"), Color("f6e2bc")], # smoke over the battle and the bells' bronze
 }
 

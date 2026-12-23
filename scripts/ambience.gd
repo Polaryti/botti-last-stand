@@ -16,6 +16,8 @@ var world: World
 var _wisps: Array[MeshInstance3D] = []
 var _motes: CPUParticles3D
 var _falling: CPUParticles3D
+var _storm: CPUParticles3D # a blizzard over Gelmar, a sandstorm over Alhora: only while `wild`
+var wild := false
 var _sea := false
 var _isle := false
 static var _wisp_material: ShaderMaterial
@@ -103,6 +105,25 @@ func _ready() -> void:
 		_falling.angular_velocity_min = -200.0
 		_falling.angular_velocity_max = 200.0
 		_falling.angle_max = 360.0
+	elif world.map_id == "gelmar":
+		# Snow, falling slowly out of a clear sky; and a blizzard's, driven flat along the wind.
+		_falling = _particles(60 if quiet else 190, Vector3(20, 4, 20), 0.11, 8.0)
+		_falling.color = Color(0.92, 0.96, 1.0, 0.85)
+		_falling.gravity = Vector3(0.12, -0.35, 0.06)
+		_falling.initial_velocity_min = 0.2
+		_falling.initial_velocity_max = 0.7
+		_storm = _driven(Color(0.92, 0.97, 1.0, 0.75), 0.07, 0.75, quiet)
+		for wisp in _wisps:
+			(wisp.material_override as ShaderMaterial).set_shader_parameter("mist", Vector3(0.72, 0.85, 1.0))
+	elif world.map_id == "alhora":
+		# Dust hanging gold in the lamplight; and a sandstorm's, driven.
+		_motes.color = Color(1.0, 0.8, 0.5, 0.8)
+		_falling = _particles(30 if quiet else 90, Vector3(20, 3, 20), 0.05, 8.0)
+		_falling.color = Color(1.0, 0.84, 0.6, 0.6)
+		_falling.gravity = Vector3(0.5, -0.12, 0.2)
+		_storm = _driven(Color(0.98, 0.78, 0.5, 0.6), 0.055, 0.6, quiet)
+		for wisp in _wisps:
+			(wisp.material_override as ShaderMaterial).set_shader_parameter("mist", Vector3(1.0, 0.8, 0.56))
 	elif bastion:
 		# Fine mist sifting down on the mountaintop.
 		_falling = _particles(40 if quiet else 110, Vector3(18, 2, 18), 0.09, 9.0)
@@ -119,6 +140,28 @@ func _ready() -> void:
 		_falling.angle_max = 360.0
 	_falling.position.y = 9.0
 	add_child(_falling)
+
+
+## A storm's grains: streaks along the wind, all round the eye, waiting until it is `wild`.
+func _driven(col: Color, thick: float, long: float, quiet: bool) -> CPUParticles3D:
+	var p := _particles(90 if quiet else 300, Vector3(17, 6, 17), thick, 1.6)
+	var streak := QuadMesh.new()
+	streak.size = Vector2(long, thick * 0.5)
+	streak.material = (p.mesh as QuadMesh).material.duplicate()
+	(streak.material as BaseMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	(streak.material as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	p.mesh = streak
+	p.color = col
+	p.direction = Vector3(1.0, -0.12, 0.38)
+	p.spread = 5.0
+	p.gravity = Vector3(3.0, -1.2, 1.0)
+	p.initial_velocity_min = 13.0
+	p.initial_velocity_max = 20.0
+	p.rotation.y = 0.0
+	p.particle_flag_align_y = false
+	p.emitting = false
+	add_child(p)
+	return p
 
 
 ## Particles in a box round the camera that glow without light, coming and going softly.
@@ -243,6 +286,10 @@ func _process(delta: float) -> void:
 	if _sea and world.tide:
 		_motes.global_position.y = maxf(world.ground_at(eye), world.tide.level) + 1.6
 	_falling.global_position = eye + Vector3.UP * 7.0
+	if _storm:
+		_storm.global_position = eye + Vector3(-9.0, 1.5, -3.5)
+		if _storm.emitting != wild:
+			_storm.emitting = wild
 	var t := world.now
 	for wisp in _wisps:
 		var drift: float = wisp.get_meta("drift")

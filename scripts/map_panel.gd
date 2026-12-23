@@ -281,6 +281,11 @@ func _to_map(x: float, z: float) -> Vector2:
 	return (Vector2(x, z) - _view.position) * _ppm
 
 
+## A place of the world, on the panel (LandRule.draw_map).
+func spot(at: Vector3) -> Vector2:
+	return _to_map(at.x, at.z)
+
+
 func _from_map(at: Vector2) -> Vector3:
 	var p := at / _ppm + _view.position
 	return Vector3(p.x, 0.0, p.y)
@@ -323,6 +328,8 @@ func _draw() -> void:
 				draw_texture_rect_region(b.flood_tex, Rect2(_to_map(land.position.x, land.position.y), land.size * _ppm), src, Color(1, 1, 1, high * 0.92))
 	_draw_roads(b)
 	_draw_buildings()
+	if world.land:
+		world.land.draw_land(self)
 	if follow: # (its letter keeps its place: nothing is written under it)
 		_reserve(Vector2(size.x * 0.5, 10.0), 10.0)
 	_draw_features()
@@ -336,6 +343,8 @@ func _draw() -> void:
 	_draw_selvaria()
 	_draw_campanara()
 	_draw_astravale()
+	if world.land:
+		world.land.draw_map(self)
 	_draw_goals()
 	_draw_players()
 	_draw_names()
@@ -911,7 +920,7 @@ func _draw_compass(c: Vector2) -> void:
 
 
 ## What each mark of the key says. The box is as wide as the longest of them in the language spoken.
-const KEY := {"you": "You", "ally": "Ally", "lodge": "Lodge", "lit": "Lodge to run for", "hall": "Trophy Hall", "thicket": "Thicket: hide", "hunted": "Hunted", "bell_silent": "Silent or cut: go!", "bell_ringing": "Ringing: heals you", "lift": "Bell-lift", "vespers": "Ferry airship", "boarding": "Board an airship", "gate": "Gate", "gate_hurt": "Gate damaged: mend it", "gate_open": "Gate broken", "portal": "Open portal", "altar": "Altar awake: hold it", "chest": "Wreck chest, dry", "boss": "Boss", "region_ours": "Region of yours", "region_theirs": "To be taken", "region_struck": "Under attack", "ward": "Ward-stone: break it", "light_bridge": "Bridge", "sanctuary": "Sanctuary: heals"}
+const KEY := {"you": "You", "ally": "Ally", "lodge": "Lodge", "lit": "Lodge to run for", "hall": "Trophy Hall", "thicket": "Thicket: hide", "hunted": "Hunted", "bell_silent": "Silent or cut: go!", "bell_ringing": "Ringing: heals you", "lift": "Bell-lift", "vespers": "Ferry airship", "boarding": "Board an airship", "gate": "Gate", "gate_hurt": "Gate damaged: mend it", "gate_open": "Gate broken", "portal": "Open portal", "altar": "Altar awake: hold it", "chest": "Wreck chest, dry", "boss": "Boss", "region_ours": "Region of yours", "region_theirs": "To be taken", "region_struck": "Under attack", "ward": "Ward-stone: break it", "light_bridge": "Bridge", "sanctuary": "Sanctuary: heals", "great_gun": "Loaded gun: fire it", "open_water": "Open water", "longship": "Longship", "deed": "To do here", "fountain": "Fountain: heals"}
 const KEY_SIZE := 14
 
 
@@ -950,6 +959,8 @@ func _draw_legend() -> void:
 		rows.append("boss")
 	if world.astra_war:
 		rows.append_array(["region_ours", "region_theirs", "region_struck", "ward", "light_bridge"])
+	if world.land:
+		rows.append_array(world.land.keys())
 	const ROW := 22.0
 	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, key_width(rows), rows.size() * ROW + 6.0)
 	draw_rect(box, Color(0.03, 0.04, 0.05, 0.72))
@@ -1007,6 +1018,17 @@ func _draw_legend() -> void:
 				_ward_icon(p, 6.0)
 			"light_bridge":
 				draw_line(p - Vector2(8, 0), p + Vector2(8, 0), Color(0.93, 0.86, 0.72), 4.0, true)
+			"great_gun":
+				Ink.circle(self, p, 5.0, Color(1.0, 0.8, 0.36))
+			"open_water":
+				draw_rect(Rect2(p - Vector2(7, 6), Vector2(14, 12)), Color(0.46, 0.64, 0.78))
+				draw_rect(Rect2(p - Vector2(5, 4), Vector2(10, 8)), Color(0.02, 0.1, 0.2))
+			"longship":
+				Ink.circle(self, p, 5.5, Color(1.0, 0.5, 0.3))
+			"deed":
+				_token(p, 6.5, "sluice", Color(1.0, 0.8, 0.42))
+			"fountain":
+				Ink.circle(self, p, 5.5, Color(0.35, 0.85, 1.0))
 			"sanctuary":
 				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
 		draw_string(font, p + Vector2(16, 5), Lingo.say(KEY[row]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, KEY_SIZE, UiTheme.BONE)

@@ -122,6 +122,7 @@ const CARDS := {
 	"brittle": {"name": "Brittle", "icon": "snow+axe", "tag": "frost", "tier": 2, "say": "Hitting a slowed or frozen enemy breaks {n} splinters off it, each with {share}% of the damage.", "v": {"n": 2, "share": 30}},
 	"numb": {"name": "Numbing Cold", "icon": "snow+clock", "tag": "frost", "tier": 2, "say": "Hit a slowed enemy {n} times and it freezes for {secs} s.", "v": {"n": 4, "secs": 1.2}},
 	"snow_globe": {"name": "Snow Globe", "icon": "orb+snow", "tag": "frost", "tier": 2, "say": "Stand still for {secs} s and a globe of cold closes round you: you take {less}% less damage, and everything within {r} m is slowed.", "v": {"secs": 1.0, "less": 35, "r": 4.0}},
+	"thin_ice": {"name": "Thin Ice", "icon": "map_gelmar", "tag": "frost", "tier": 3, "feat": "win_gelmar", "say": "Every {every} s, the ground gives way under the thickest crowd within {reach} m: {dmg} damage and {secs} s frozen for everything within {r} m of its middle.", "v": {"every": 8.0, "reach": 18.0, "dmg": 45.0, "secs": 1.0, "r": 3.5}},
 	# --- Storm
 	"arc": {"name": "Arc Chain", "icon": "link", "tag": "storm", "tier": 1, "say": "Lightning leaps from what you hit to {n} enemies within {r} m, for {share}% of the damage.", "v": {"n": 2, "r": 6.0, "share": 45}},
 	"conductor": {"name": "Conductor", "icon": "storm", "tag": "storm", "tier": 2, "say": "Lightning leaps to {n} more enemies, and {r} m further. On its own it makes your sparks leap.", "v": {"n": 2, "r": 2.0}},
@@ -143,6 +144,7 @@ const CARDS := {
 	# --- Mist
 	"gravity": {"name": "Gravity Knot", "icon": "spiral", "tag": "mist", "tier": 3, "feat": "win_bastion", "say": "Every {every}th attack ties a knot where its first spark ends, pulling in everything within {r} m.", "v": {"every": 6, "r": 4.0}},
 	"fallen_star": {"name": "Falling Star", "icon": "region_star", "tag": "mist", "tier": 3, "feat": "win_astravale", "say": "Every {every}th attack calls a star down where its first spark ends: {dmg} damage within {r} m.", "v": {"every": 5, "dmg": 55.0, "r": 3.0}},
+	"stopped_clock": {"name": "Stopped Clock", "icon": "two_times", "tag": "mist", "tier": 3, "feat": "win_alhora", "say": "Every {every} s, time stops for {secs} s for every enemy within {r} m of you.", "v": {"every": 9.0, "secs": 1.5, "r": 8.0}},
 	"reaper": {"name": "Reaper Circuit", "icon": "scythe", "tag": "mist", "tier": 3, "feat": "bosses", "say": "Sparks finish anything under {below}% health. Bosses and minibosses are too strong for it.", "v": {"below": 15}},
 	"harvest": {"name": "Soul Harvest", "icon": "soul", "tag": "mist", "tier": 2, "say": "Each kill adds {per}% damage for the rest of the match, up to {most}%.", "v": {"per": 1, "most": 40}},
 	"wake": {"name": "Wake the Dead", "icon": "bones", "tag": "mist", "tier": 3, "feat": "kills", "say": "One kill in {every} rises to fight for you for {secs} s.", "v": {"every": 7, "secs": 14.0}},
@@ -299,6 +301,8 @@ const FEATS := {
 	"win_selvaria": {"name": "Rot and Root", "say": "Win a match on Selvaria.", "map": "selvaria"},
 	"win_campanara": {"name": "Every Bell", "say": "Win a match in Campanara.", "map": "campanara"},
 	"win_astravale": {"name": "Starfallen", "say": "Take Astravale.", "map": "astravale"},
+	"win_gelmar": {"name": "Cold Welcome", "say": "Hold Gelmar until dawn.", "map": "gelmar"},
+	"win_alhora": {"name": "High Time", "say": "Win a match in Alhora.", "map": "alhora"},
 	"kills": {"name": "Gravedigger", "say": "Kill {goal} enemies.", "goal": 1000},
 	"bosses": {"name": "Giant Killer", "say": "Kill {goal} bosses or minibosses.", "goal": 15},
 	"synergies": {"name": "Eureka", "say": "Discover {goal} synergies.", "goal": 8},

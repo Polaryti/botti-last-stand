@@ -87,7 +87,7 @@ func _ready() -> void:
 		var map := Game.test_map
 		if map.get_file() == "thalys.tscn":
 			Game.fort_map = "thalys"
-		start_game(Game.Mode.SANDBOX if map.contains("sandbox") else (Game.Mode.FORT if map.contains("fort") or map.contains("bastion") or map.contains("thalys") else Game.Mode.NIGHT))
+		start_game(Game.Mode.SANDBOX if map.contains("sandbox") else (Game.Mode.FORT if map.contains("fort") or map.contains("bastion") or map.contains("thalys") or map.contains("gelmar") else Game.Mode.NIGHT))
 		return
 	show_menu()
 
@@ -989,7 +989,7 @@ func _show_atlas(mode: int) -> void:
 	# A random place: its own page, and the night rolls where it is each time it begins.
 	var chips := {} # the view tabs by view, and "random": shared by the lambdas below
 	var mark := func(random_on: bool) -> void:
-		for v: String in [WorldAtlas.WORLD, WorldAtlas.ARCHIPELAGO]:
+		for v: String in WorldAtlas.VIEWS:
 			if atlas.view == v: UiTheme.selected(chips[v])
 			else: UiTheme.plain(chips[v])
 		if random_on: UiTheme.selected(chips["random"])
@@ -1017,9 +1017,9 @@ func _show_atlas(mode: int) -> void:
 			show_class_picker(mode), Vector2(0, UiTheme.BTN_TALL), true)
 		go.name = "PlayHere"
 		detail.add_child(go)
-	for v: String in [WorldAtlas.WORLD, WorldAtlas.ARCHIPELAGO]:
+	for v: String in WorldAtlas.VIEWS:
 		var which := v
-		var tab := _button("The Known World" if v == WorldAtlas.WORLD else "The Archipelago", func() -> void: atlas.show_view(which), Vector2(0, UiTheme.BTN_SHORT))
+		var tab := _button("The Known World" if v == WorldAtlas.WORLD else "The Archipelago" if v == WorldAtlas.ARCHIPELAGO else "The Navy's Chart", func() -> void: atlas.show_view(which), Vector2(0, UiTheme.BTN_SHORT))
 		tab.name = "View_" + v
 		chips[v] = tab
 		tabs.add_child(tab)
@@ -3527,7 +3527,7 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "alhora": "Alhora"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",

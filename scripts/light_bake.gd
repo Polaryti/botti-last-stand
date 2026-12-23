@@ -26,17 +26,23 @@ const DARK := 0.6 # how much of a corner's dark is shown
 static var lamplit := false # whether the map in use has its lamplight baked
 static var current: LightBake
 static var _level := 1.0
+static var _floor: ImageTexture
 static var _held: Array = [] # the textures in use: the shaders do not keep them
 
 
 ## The light of this map, for every shader that reads it. A map without a bake has none.
 static func use(file: String, terrain: Terrain, tint := Vector3.ONE, dark := DARK) -> void:
+	wear(prepare(file, terrain, tint, dark))
+	if current:
+		_lay_mist_floor(terrain)
+
+
+## A map's light made ready to be worn at once: {bake, held, set}, or empty without a bake. Alhora has two.
+static func prepare(file: String, terrain: Terrain, tint := Vector3.ONE, dark := DARK) -> Dictionary:
 	var path := path_of(file)
 	var bake: LightBake = load(path) if ResourceLoader.exists(path) else null
 	if bake == null or bake.half != terrain.half_extent or bake.ground == null:
-		drop()
-		return
-	current = bake
+		return {}
 	var picture := bake.ground.duplicate() as Image
 	picture.generate_mipmaps()
 	var ground_texture := ImageTexture.create_from_image(picture)
@@ -55,16 +61,9 @@ static func use(file: String, terrain: Terrain, tint := Vector3.ONE, dark := DAR
 	var land := Image.create_from_data(side, side, false, Image.FORMAT_RGBAF, ground_colours.to_byte_array())
 	land.convert(Image.FORMAT_RGBAH) # (a phone need not be able to blend full floats)
 	var land_texture := ImageTexture.create_from_image(land)
-	_held = [ground_texture, air, land_texture]
-	_lay_mist_floor(terrain)
-	SharedLook.set_now("baked_ground", ground_texture.get_rid())
-	SharedLook.set_now("baked_volume", air.get_rid())
-	SharedLook.set_now("baked_land", land_texture.get_rid())
-	SharedLook.set_now("baked_half", float(bake.half))
-	SharedLook.set_now("baked_dark", dark)
-	set_moon(SHADOW)
-	lamplit = bake.lamp_ground != null
-	if lamplit:
+	var out := {"bake": bake, "held": [ground_texture, air, land_texture], "set": [["baked_ground", ground_texture.get_rid()], ["baked_volume", air.get_rid()],
+		["baked_land", land_texture.get_rid()], ["baked_half", float(bake.half)], ["baked_dark", dark]]}
+	if bake.lamp_ground != null:
 		var lamp_layers: Array[Image] = []
 		size = bake.volume_side * bake.volume_side * 3
 		for i in LAYERS:
@@ -72,10 +71,22 @@ static func use(file: String, terrain: Terrain, tint := Vector3.ONE, dark := DAR
 		var lamp_air := ImageTexture3D.new()
 		lamp_air.create(Image.FORMAT_RGB8, bake.volume_side, bake.volume_side, LAYERS, false, lamp_layers)
 		var lamp_ground_texture := ImageTexture.create_from_image(bake.lamp_ground)
-		_held.append(lamp_air)
-		_held.append(lamp_ground_texture)
-		SharedLook.set_now("baked_lamps", lamp_air.get_rid())
-		SharedLook.set_now("baked_lamps_ground", lamp_ground_texture.get_rid())
+		out["held"].append_array([lamp_air, lamp_ground_texture])
+		out["set"].append_array([["baked_lamps", lamp_air.get_rid()], ["baked_lamps_ground", lamp_ground_texture.get_rid()]])
+	return out
+
+
+## Puts a prepared light on. The mist's floor, which is the land's, stays.
+static func wear(ready: Dictionary) -> void:
+	if ready.is_empty():
+		drop()
+		return
+	current = ready["bake"]
+	_held = ready["held"]
+	for one: Array in ready["set"]:
+		SharedLook.set_now(one[0], one[1])
+	set_moon(SHADOW)
+	lamplit = current.lamp_ground != null
 	set_lamps(1.0)
 
 
@@ -88,7 +99,7 @@ static func _lay_mist_floor(terrain: Terrain) -> void:
 	smooth.resize(maxi(8, side / 3), maxi(8, side / 3), Image.INTERPOLATE_CUBIC)
 	smooth.convert(Image.FORMAT_RH)
 	var texture := ImageTexture.create_from_image(smooth)
-	_held.append(texture)
+	_floor = texture
 	SharedLook.set_now("mist_floor", texture.get_rid())
 
 
@@ -135,13 +146,14 @@ static func has(file: String) -> bool:
 
 
 ## The lamps a bake was made with: how many, and where and how strong they are, summed up.
-static func lamps_of(w: World) -> PackedFloat32Array:
+static func lamps_of(w: World, time := -1) -> PackedFloat32Array:
 	var sum := Vector3.ZERO
 	var strength := 0.0
-	for lamp: Array in w.lamps:
+	var all := w.lamps + (w.times.sets[time]["lamps"] as Array if time >= 0 else [])
+	for lamp: Array in all:
 		sum += lamp[0]
 		strength += float(lamp[2]) * float(lamp[3])
-	return PackedFloat32Array([w.lamps.size(), sum.x, sum.y, sum.z, strength])
+	return PackedFloat32Array([all.size(), sum.x, sum.y, sum.z, strength])
 
 
 ## How much of the moon a baked shadow takes away. The sun rises elsewhere, so they go as dawn comes.
@@ -151,7 +163,7 @@ static func set_moon(amount: float) -> void:
 
 ## The mode a map is baked in, which is the one it is played in: a fort has its gates and walls up.
 static func mode_of(file: String) -> int:
-	return Game.Mode.FORT if file.get_file().get_basename() in ["fort", "bastion", "thalys"] else Game.Mode.NIGHT
+	return Game.Mode.FORT if file.get_file().get_basename() in ["fort", "bastion", "thalys", "gelmar"] else Game.Mode.NIGHT
 
 
 static func path_of(file: String) -> String:
@@ -161,11 +173,11 @@ static func path_of(file: String) -> String:
 ## What the bake was made from: the land's height every so often, and how many things stand where one can
 ## walk that can be bumped into, and where they are, summed up (how thick the trees stand round the edge
 ## depends on the graphics setting, so they are left out).
-static func mark_of(w: World) -> PackedFloat32Array:
+static func mark_of(w: World, time := -1) -> PackedFloat32Array:
 	var count := 0.0
 	var sum := Vector3.ZERO
 	var spread := Vector3.ZERO
-	for body: StaticBody3D in [w._body, w._barriers, w._windows]:
+	for body: StaticBody3D in [w._body, w._barriers, w._windows] + ([w.times.sets[time]["body"]] if time >= 0 else []):
 		for shape in body.get_children():
 			if shape is CollisionShape3D:
 				var at := (shape as CollisionShape3D).position
@@ -184,14 +196,14 @@ static func mark_of(w: World) -> PackedFloat32Array:
 
 ## Whether this bake is of the map as it stands. Not to the last digit: processors round differently, so
 ## a bake made on one machine must still be known on another (LL-082).
-func fits(w: World) -> bool:
-	var now := mark_of(w)
+func fits(w: World, time := -1) -> bool:
+	var now := mark_of(w, time)
 	if half != w.terrain.half_extent or mark.size() != now.size() or mark[0] != now[0]:
 		return false
 	for i in range(1, now.size()):
 		if absf(mark[i] - now[i]) > (0.3 if i < 7 else 0.05):
 			return false
-	var burning := lamps_of(w)
+	var burning := lamps_of(w, time)
 	for i in lamp_mark.size():
 		if absf(lamp_mark[i] - burning[i]) > 0.3:
 			return false

@@ -3642,6 +3642,121 @@ msgstr "Porta dels morts"
 msgid "Falling with 6 souls about you, you come back at half health instead and they are spent. Once a minute"
 msgstr "Si caus amb 6 ànimes al voltant, tornes amb la mitat de la vida i elles es gasten. Una vegada per minut"
 
+# --- scripts/alhora_land.gd
+
+msgid "the Palace"
+msgstr "el Palau"
+
+msgid "the House of Water"
+msgstr "la Casa de l'Aigua"
+
+msgid "the Caravanserai"
+msgstr "el Caravanserrall"
+
+msgid "the Square"
+msgstr "la Plaça"
+
+msgid "the Crypts"
+msgstr "les Criptes"
+
+# --- scripts/alhora_night.gd
+
+msgid "The sluices"
+msgstr "Les comportes"
+
+msgid "Open the sluices"
+msgstr "Obri les comportes"
+
+msgid "The sluices are open: the fountains run"
+msgstr "Les comportes estan obertes: les fonts ragen"
+
+msgid "The crypts"
+msgstr "Les criptes"
+
+msgid "Bar the crypts"
+msgstr "Barra les criptes"
+
+msgid "The crypts are barred: fewer will come"
+msgstr "Les criptes estan barrades: en vindran menys"
+
+msgid "The caravan's chest"
+msgstr "El cofre de la caravana"
+
+msgid "Hide the caravan's chest"
+msgstr "Amaga el cofre de la caravana"
+
+msgid "The chest is down the well: it will be there now"
+msgstr "El cofre és dins del pou: ara també hi serà"
+
+msgid "The great mirror"
+msgstr "El gran espill"
+
+msgid "Light the great mirror"
+msgstr "Encén el gran espill"
+
+msgid "The great mirror burns: its beam guards the square"
+msgstr "El gran espill crema: el seu raig guarda la plaça"
+
+msgid "The clock is calling: to the Palace!"
+msgstr "El rellotge crida: al Palau!"
+
+msgid "Something is gnawing at the clock"
+msgstr "Alguna cosa rosega el rellotge"
+
+msgid "One sluice is open: now the other"
+msgstr "Una comporta està oberta: ara l'altra"
+
+msgid "The sand remembers her"
+msgstr "L'arena la recorda"
+
+msgid "Both times at once: jump the clock's hand!"
+msgstr "Els dos temps alhora: bota l'agulla del rellotge!"
+
+msgid "The city lives again"
+msgstr "La ciutat torna a viure"
+
+msgid "The sand comes back"
+msgstr "Torna l'arena"
+
+msgid "Survive until her last night ends"
+msgstr "Sobreviu fins que acabe la seua última nit"
+
+msgid "Take the chest"
+msgstr "Agarra el cofre"
+
+msgid "Hide it"
+msgstr "Amaga'l"
+
+msgid "Open it"
+msgstr "Obri'l"
+
+msgid "Then"
+msgstr "Abans"
+
+msgid "Now"
+msgstr "Ara"
+
+msgid "Her shield holds: half damage"
+msgstr "El seu escut aguanta: mig dany"
+
+msgid "Sandstorm"
+msgstr "Tempesta d'arena"
+
+msgid "Jump the hand"
+msgstr "Bota l'agulla"
+
+msgid "A wall is about to stand here"
+msgstr "Ací està a punt d'alçar-se una paret"
+
+msgid "Take it to the well"
+msgstr "Porta'l al pou"
+
+msgid "Too close: clear them away"
+msgstr "Massa prop: lleva-te'ls de damunt"
+
+msgid "HIDE IT"
+msgstr "AMAGA'L"
+
 # --- scripts/ascendant_kit.gd
 
 msgid "Ascend"
@@ -3948,6 +4063,9 @@ msgstr "Bastió de la Boira"
 
 msgid "Thalys"
 msgstr "Thalys"
+
+msgid "Gelmar"
+msgstr "Gelmar"
 
 # --- scripts/boar_spear.gd
 
@@ -4612,6 +4730,12 @@ msgstr "La guerra per Campanara"
 msgid "The keepers of Astravale"
 msgstr "Els guardians d'Astravale"
 
+msgid "The armies under Gelmar"
+msgstr "Els exèrcits de davall de Gelmar"
+
+msgid "The two times of Alhora"
+msgstr "Els dos temps d'Alhora"
+
 msgid "The Mists"
 msgstr "Les Boires"
 
@@ -4800,6 +4924,12 @@ msgstr "Astrarca"
 
 msgid "the order still stands"
 msgstr "l'orde encara es manté"
+
+msgid "The Last Queen"
+msgstr "L'Última Reina"
+
+msgid "the night she would not let end"
+msgstr "la nit que no va deixar acabar"
 
 msgid "The Kraken"
 msgstr "El Kraken"
@@ -5138,6 +5268,12 @@ msgstr "Cornucòpia"
 msgid "The Golden Cornucopia is under attack!"
 msgstr "Ataquen la Cornucòpia d'Or!"
 
+msgid "Star Splinter"
+msgstr "Estella d'Estel"
+
+msgid "The Star Splinter is under attack!"
+msgstr "Ataquen l'Estella d'Estel!"
+
 msgid "They are at the portal!"
 msgstr "Són al portal!"
 
@@ -5167,6 +5303,12 @@ msgstr "El bosc de Venadora. Amaga't i sobreviu dotze minuts."
 msgid "The island of bells at war. Hold out twelve minutes."
 msgstr "L'illa de les campanes, en guerra. Resistix dotze minuts."
 
+msgid "Alhora"
+msgstr "Alhora"
+
+msgid "One city, two times. Survive until its last night ends."
+msgstr "Una ciutat, dos temps. Sobreviu fins que acabe la seua última nit."
+
 msgid "Seven floating regions under a broken star. Take them."
 msgstr "Set regions flotants davall d'un estel trencat. Conquerix-les."
 
@@ -5178,6 +5320,9 @@ msgstr "Un Gran Portal al cim d'una muntanya, i tres camins per a pujar."
 
 msgid "Hold three harvest roads and defend the Golden Cornucopia from Pelagros."
 msgstr "Aguanta tres camins de collita i defén la Cornucòpia d'Or de Pelagros."
+
+msgid "A star fort in a frozen sea. Break the ice under four armies."
+msgstr "Un fort en forma d'estel en un mar gelat. Trenca el gel davall de quatre exèrcits."
 
 msgid "Aldric"
 msgstr "Aldric"
@@ -5273,6 +5418,65 @@ msgstr "Els Exploradors de la Boira ara disparen Fletxes de Foc i de Verí."
 
 msgid "Mist Heavies now guard the Great Portal."
 msgstr "Els Pesants de la Boira ara guarden el Gran Portal."
+
+# --- scripts/gelmar_siege.gd
+
+msgid "The Bronze Legion"
+msgstr "La Legió de Bronze"
+
+msgid "The Bronze Legion comes out of the ice"
+msgstr "La Legió de Bronze ix del gel"
+
+msgid "The Horse Lords"
+msgstr "Els Senyors dels Cavalls"
+
+msgid "The Horse Lords ride"
+msgstr "Els Senyors dels Cavalls cavalquen"
+
+msgid "The Longships"
+msgstr "Els drakkars"
+
+msgid "The longships are coming over the ice"
+msgstr "Els drakkars venen per damunt del gel"
+
+msgid "The Winter King"
+msgstr "El Rei de l'Hivern"
+
+msgid "The Winter King has woken"
+msgstr "El Rei de l'Hivern s'ha despertat"
+
+msgid "%s is on the ice"
+msgstr "%s és damunt del gel"
+
+msgid "A mammoth is coming for a gate"
+msgstr "Un mamut ve cap a una porta"
+
+msgid "Ropes on the wall by the %s gate"
+msgstr "Cordes al mur, al costat de la porta %s"
+
+msgid "Something is coming up inside the walls"
+msgstr "Alguna cosa puja dins dels murs"
+
+msgid "A blizzard comes down"
+msgstr "Cau un torb de neu"
+
+msgid "Keep the Star Splinter until the dawn"
+msgstr "Guarda l'Estella d'Estel fins a l'alba"
+
+msgid "Break the ice"
+msgstr "Trenca el gel"
+
+msgid "Cutting the rope: %d%%"
+msgstr "Tallant la corda: %d%%"
+
+msgid "Blizzard"
+msgstr "Torb"
+
+msgid "Open water: %d s"
+msgstr "Aigua oberta: %d s"
+
+msgid "Loading: %d s"
+msgstr "Carregant: %d s"
 
 # --- scripts/god_mind.gd
 
@@ -5983,6 +6187,12 @@ msgstr "Bola de Neu"
 msgid "Stand still for {secs} s and a globe of cold closes round you: you take {less}% less damage, and everything within {r} m is slowed."
 msgstr "Queda't quiet {secs} s i una bola de fred es tanca al teu voltant: reps un {less}% menys de dany, i tot el que hi ha a menys de {r} m queda alentit."
 
+msgid "Thin Ice"
+msgstr "Gel Fi"
+
+msgid "Every {every} s, the ground gives way under the thickest crowd within {reach} m: {dmg} damage and {secs} s frozen for everything within {r} m of its middle."
+msgstr "Cada {every} s, el terra cedix davall del grup més atapeït a menys de {reach} m: {dmg} de dany i {secs} s de congelació per a tot el que siga a menys de {r} m del centre."
+
 msgid "Arc Chain"
 msgstr "Cadena d'Arcs"
 
@@ -6081,6 +6291,12 @@ msgstr "Cada {every} atacs, un fa un nuc on acaba la primera espurna i atrau tot
 
 msgid "Every {every}th attack calls a star down where its first spark ends: {dmg} damage within {r} m."
 msgstr "Cada {every} atacs, un fa caure un estel on acaba la primera espurna: {dmg} de dany a menys de {r} m."
+
+msgid "Stopped Clock"
+msgstr "Rellotge Parat"
+
+msgid "Every {every} s, time stops for {secs} s for every enemy within {r} m of you."
+msgstr "Cada {every} s, el temps es para {secs} s per a cada enemic a menys de {r} m de tu."
 
 msgid "Reaper Circuit"
 msgstr "Circuit Segador"
@@ -6619,9 +6835,6 @@ msgstr "Obridor de Senders"
 msgid "The fire behind you lasts {secs} s, and you do {dmg}% more damage while you move."
 msgstr "El foc que deixes dura {secs} s, i fas un {dmg}% més de dany mentre et mous."
 
-msgid "Blizzard"
-msgstr "Torb"
-
 msgid "Winter's Breath comes every {every} s and reaches {r} m."
 msgstr "L'Alé d'Hivern ix cada {every} s i arriba a {r} m."
 
@@ -6915,6 +7128,18 @@ msgstr "Caigut dels Estels"
 
 msgid "Take Astravale."
 msgstr "Conquerix Astravale."
+
+msgid "Cold Welcome"
+msgstr "Benvinguda Freda"
+
+msgid "Hold Gelmar until dawn."
+msgstr "Aguanta Gelmar fins a l'alba."
+
+msgid "High Time"
+msgstr "Ja era Hora"
+
+msgid "Win a match in Alhora."
+msgstr "Guanya una partida a Alhora."
 
 msgid "Gravedigger"
 msgstr "Fosser"
@@ -7327,6 +7552,9 @@ msgstr "El Món Conegut"
 
 msgid "The Archipelago"
 msgstr "L'Arxipèlag"
+
+msgid "The Navy's Chart"
+msgstr "La Carta de l'Armada"
 
 msgid "Random place"
 msgstr "Lloc a l'atzar"
@@ -8075,6 +8303,23 @@ msgstr "Orvane, el de les dos cares"
 msgid "Kerys, the huntress"
 msgstr "Kerys, la caçadora"
 
+# --- scripts/map/map_alhora.gd
+
+msgid "The Square"
+msgstr "La Plaça"
+
+msgid "House of Water"
+msgstr "Casa de l'Aigua"
+
+msgid "Caravanserai"
+msgstr "Caravanserrall"
+
+msgid "Palace of the Clock"
+msgstr "Palau del Rellotge"
+
+msgid "Crypts"
+msgstr "Criptes"
+
 # --- scripts/map/map_builder.gd
 
 msgid "Beyond"
@@ -8225,6 +8470,21 @@ msgstr "Pont"
 
 msgid "Sanctuary: heals"
 msgstr "Santuari: cura"
+
+msgid "Loaded gun: fire it"
+msgstr "Canó carregat: dispara'l"
+
+msgid "Open water"
+msgstr "Aigua oberta"
+
+msgid "Longship"
+msgstr "Drakkar"
+
+msgid "To do here"
+msgstr "Per fer ací"
+
+msgid "Fountain: heals"
+msgstr "Font: cura"
 
 # --- scripts/mastery_barrage.gd
 
@@ -8427,6 +8687,9 @@ msgstr "La corona del Regent es trenca. La boira respon"
 
 msgid "Dazzled!"
 msgstr "Enlluernat!"
+
+msgid "Held back in time!"
+msgstr "Retingut en el temps!"
 
 msgid "Ink in your eyes!"
 msgstr "Tinta als ulls!"
@@ -8847,6 +9110,51 @@ msgstr "Només el Prisma que fa ombra és de veres."
 
 msgid "Silence a Cantor first: it raises the others."
 msgstr "Fes callar primer el Cantor: alça els altres."
+
+msgid "Defend the Fort, alone or in Co-op"
+msgstr "Defén el Fort, a soles o en cooperatiu"
+
+msgid "Keep the Star Splinter until dawn. Break the ice under the armies that come for it."
+msgstr "Guarda l'Estella d'Estel fins a l'alba. Trenca el gel davall dels exèrcits que venen a per ella."
+
+msgid "The Navy carried a splinter of Astravale's star north, to its winter harbour: a star-shaped fort on a rock in a frozen sea. Others tried to conquer that sea before, and every one of their armies is still under the ice. The splinter is warm. They are waking, in the order they came."
+msgstr "L'Armada va dur una estella de l'estel d'Astravale al nord, al seu port d'hivern: un fort en forma d'estel sobre una roca, en un mar gelat. Uns altres van voler conquerir abans eixe mar, i tots els seus exèrcits encara són davall del gel. L'estella està calenta. Es desperten, en l'orde en què van arribar."
+
+msgid "Stand by a loaded great gun and fire: the ice before that gate breaks."
+msgstr "Posa't al costat d'un gran canó carregat i dispara: es trenca el gel de davant d'eixa porta."
+
+msgid "Open water stays 40 s, and they go round to another gate."
+msgstr "L'aigua oberta dura 40 s, i ells fan la volta cap a una altra porta."
+
+msgid "Break the ice late, with an army on it."
+msgstr "Trenca el gel tard, amb un exèrcit damunt."
+
+msgid "Stand by a rope to cut it: whoever is on it falls."
+msgstr "Posa't al costat d'una corda per a tallar-la: cau qui hi estiga pujant."
+
+msgid "Bring the Legate down first: he shelters his legion."
+msgstr "Abat primer el Llegat: protegix la seua legió."
+
+msgid "Survive in a city of two times, and break the Last Queen before her night begins again."
+msgstr "Sobreviu en una ciutat de dos temps i venç l'Última Reina abans que la seua nit torne a començar."
+
+msgid "A fleet came once to conquer Alhora. On the last night its Queen stopped the great water clock, so that the city would never fall. The desert buried it. Inside the clock that night still goes on, and the Navy, looking for more of the broken star, has wound it up again."
+msgstr "Una flota va vindre una vegada a conquerir Alhora. L'última nit, la seua Reina va parar el gran rellotge d'aigua perquè la ciutat no caiguera mai. El desert la va soterrar. Dins del rellotge aquella nit encara dura, i l'Armada, que busca més trossos de l'estel trencat, li ha tornat a donar corda."
+
+msgid "The clock turns the whole city: ruins now, streets and lamps then."
+msgstr "El rellotge gira la ciutat sencera: ara ruïnes, abans carrers i llums."
+
+msgid "What you do then stays done: each deed takes a weapon from the Queen."
+msgstr "El que fas abans es queda fet: cada faena li lleva una arma a la Reina."
+
+msgid "Break a Sandbound's mask, or it gathers itself up again."
+msgstr "Trenca la màscara d'un Lligat d'Arena, o es tornarà a ajuntar."
+
+msgid "Keep out of the light of a Lamp Guard's lantern."
+msgstr "No entres en la llum del fanal d'un Guarda del Fanal."
+
+msgid "The great clock's hands show what is about to be there."
+msgstr "Les agulles del gran rellotge mostren què està a punt d'haver-hi."
 
 msgid "Last Light, alone or in Co-op"
 msgstr "Última Llum, a soles o en cooperatiu"
@@ -10230,6 +10538,66 @@ msgstr "El Gremi de Fonedors carrega les canoneres."
 msgid "The Founders' Guild has set every bell ringing."
 msgstr "El Gremi de Fonedors ha fet sonar totes les campanes."
 
+msgid "Harbour Watch"
+msgstr "Guàrdia del Port"
+
+msgid "On Gelmar, the gun crews of the winter harbour stay at their posts. A great gun is loaded again in 50 s instead of 75. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: a musketeer of the Navy stands on the wall over each gate. Level 3: the ice you break stays open 55 s instead of 40. Level 4: a longship gets only one rope up the wall instead of two."
+msgstr "A Gelmar, els artillers del port d'hivern es queden al seu lloc. Un gran canó es torna a carregar en 50 s en lloc de 75. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: un mosqueter de l'Armada vigila des del mur damunt de cada porta. Nivell 3: el gel que trenques queda obert 55 s en lloc de 40. Nivell 4: un drakkar només aconseguix llançar una corda al mur en lloc de dos."
+
+msgid "A great gun is loaded again in 50 s"
+msgstr "Un gran canó es torna a carregar en 50 s"
+
+msgid "A musketeer on the wall over each gate"
+msgstr "Un mosqueter al mur damunt de cada porta"
+
+msgid "Broken ice stays open 55 s"
+msgstr "El gel trencat queda obert 55 s"
+
+msgid "A longship gets only one rope up the wall"
+msgstr "Un drakkar només llança una corda al mur"
+
+msgid "The Harbour Watch is at the great guns."
+msgstr "La Guàrdia del Port és als grans canons."
+
+msgid "The Harbour Watch stands on the walls."
+msgstr "La Guàrdia del Port és dalt dels murs."
+
+msgid "The Harbour Watch has salted the ice."
+msgstr "La Guàrdia del Port ha salat el gel."
+
+msgid "The Harbour Watch is cutting ropes for you."
+msgstr "La Guàrdia del Port talla cordes per tu."
+
+msgid "Keepers of the Hours"
+msgstr "Guardians de les Hores"
+
+msgid "On Alhora, the old clock's keepers wind it for you. The living city lasts 15 s longer each time. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: a deed is done twice as fast. Level 3: two musketeers of the Navy hold the square with you. Level 4: the sluices are open as the night begins."
+msgstr "A Alhora, els guardians del vell rellotge li donen corda per tu. La ciutat viva dura 15 s més cada vegada. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: les faenes es fan el doble de ràpid. Nivell 3: dos mosqueters de l'Armada aguanten la plaça amb tu. Nivell 4: les comportes estan obertes des que comença la nit."
+
+msgid "The living city lasts 15 s longer"
+msgstr "La ciutat viva dura 15 s més"
+
+msgid "Deeds are done twice as fast"
+msgstr "Les faenes es fan el doble de ràpid"
+
+msgid "Two musketeers hold the square with you"
+msgstr "Dos mosqueters aguanten la plaça amb tu"
+
+msgid "The sluices are open as the night begins"
+msgstr "Les comportes estan obertes des que comença la nit"
+
+msgid "The Keepers of the Hours hold the clock back for you."
+msgstr "Els Guardians de les Hores retenen el rellotge per tu."
+
+msgid "The Keepers of the Hours show you how each deed is done."
+msgstr "Els Guardians de les Hores t'ensenyen a fer cada faena."
+
+msgid "The Keepers of the Hours have brought two musketeers."
+msgstr "Els Guardians de les Hores han portat dos mosqueters."
+
+msgid "The Keepers of the Hours have opened the sluices."
+msgstr "Els Guardians de les Hores han obert les comportes."
+
 msgid "Your horse comes as a white stag of the Valleys, the shape the Shapeshifter takes, antlers and all. It rides exactly as the horse does; only its look changes, for you and everyone you play with."
 msgstr "El teu cavall ve com un cérvol blanc de les Valls, la forma que pren el Canviaformes, amb banyes i tot. Es cavalca igual que el cavall; només en canvia l'aspecte, per a tu i per a tots els que juguen amb tu."
 
@@ -10983,6 +11351,24 @@ msgstr "Un cércol d'or que dibuixa una línia de llum. Vola recta i a l'instant
 msgid "There is no string. You pull, and something agrees to be pulled."
 msgstr "No hi ha corda. Tu estires, i alguna cosa accepta ser estirada."
 
+msgid "Frost Axe"
+msgstr "Destral de Gebre"
+
+msgid "A jarl's axe, its blade of ice older than the sea. Heavy cuts through up to two. Each slows what it hits for 2 s, and an enemy already slowed takes 50% more from it."
+msgstr "La destral d'un jarl, amb la fulla d'un gel més antic que el mar. Talls pesants que en travessen fins a dos. Cada un alentix 2 s el que toca, i un enemic que ja estava alentit en rep un 50% més."
+
+msgid "It never melted in his hand. By the end, nothing did."
+msgstr "No se li va fondre mai a la mà. Al final, no s'hi fonia res."
+
+msgid "Queen's Scimitar"
+msgstr "Simitarra de la Reina"
+
+msgid "The Last Queen's sword, there and here at the same time. Quick cuts through up to two. What it cuts is cut again 0.7 s later by the same blow in the other time, for 50% of the damage."
+msgstr "L'espasa de l'Última Reina, allà i ací al mateix temps. Talls ràpids que en travessen fins a dos. El que talla rep un altre tall 0,7 s després, del mateix colp en l'altre temps, amb el 50% del dany."
+
+msgid "Her guard swore they always heard it twice."
+msgstr "La seua guàrdia jurava que la sentia sempre dos vegades."
+
 msgid "Melee"
 msgstr "Cos a cos"
 
@@ -11407,6 +11793,168 @@ msgstr "L'ariet de setge de les tribus: un gran tronc davall d'un sostre de pell
 
 msgid "Each tribe carved its own god into the bronze, and none of them carved the others'. It is the only thing the tribes of the Archipelago have ever made together."
 msgstr "Cada tribu va tallar el seu déu al bronze, i cap va tallar els dels altres. És l'única cosa que les tribus de l'Arxipèlag han fet mai juntes."
+
+msgid "Drowned Legionary"
+msgstr "Legionari Ofegat"
+
+msgid "A soldier of the Bronze Legion, drowned in ranks. They march on a gate in a square, slow, shut behind shields as tall as a man: blows from in front do half. Get behind them, break the ice under them, or wait until they reach the gate and the square opens."
+msgstr "Un soldat de la Legió de Bronze, ofegat en formació. Marxen cap a una porta en quadre, a poc a poc, tancats darrere d'escuts tan alts com un home: els colps de cara fan la mitat. Posa't darrere, trenca'ls el gel davall dels peus, o espera que arriben a la porta i el quadre s'òbriga."
+
+msgid "They were the first. Their maps said the sea ended here, so they marched onto it."
+msgstr "Van ser els primers. Els seus mapes deien que el mar acabava ací, i hi van entrar marxant."
+
+msgid "The Legate"
+msgstr "El Llegat"
+
+msgid "He carries the eagle of the Bronze Legion. While he stands, legionaries near him take half of every blow. He walks behind them, so go round, or take the ice from under him."
+msgstr "Porta l'àguila de la Legió de Bronze. Mentres està dret, els legionaris que té prop reben la mitat de cada colp. Camina darrere d'ells: fes la volta, o lleva-li el gel de davall."
+
+msgid "He gave the order to go on. He is still waiting for the report."
+msgstr "Va donar l'orde de continuar. Encara espera l'informe."
+
+msgid "Horse Lord"
+msgstr "Senyor dels Cavalls"
+
+msgid "An archer of the steppe on a shaggy horse. It rides to and fro along the shore before its gate and shoots whoever is on the walls, or the gate itself. Keep behind a merlon between its arrows, or bring down the horse."
+msgstr "Un arquer de l'estepa sobre un cavall llanut. Va i ve per la vora, davant de la seua porta, i dispara a qui és dalt dels murs, o a la porta mateixa. Amaga't darrere d'un merlet entre fletxa i fletxa, o abat el cavall."
+
+msgid "They crossed the sea in one winter's ride, forty thousand of them. It thawed for an afternoon."
+msgstr "Van travessar el mar cavalcant un sol hivern, quaranta mil. Es va desgelar una vesprada."
+
+msgid "The Khan"
+msgstr "El Kan"
+
+msgid "Lord of the Horse Lords, under a wolf's pelt. He shoots faster than his riders, and charges with the sabre whoever is outside the walls. Unhorsed, he fights on foot."
+msgstr "Cap dels Senyors dels Cavalls, davall d'una pell de llop. Dispara més ràpid que els seus genets, i carrega amb el sabre contra qui siga fora dels murs. Sense cavall, lluita a peu."
+
+msgid "He had never seen a thing he could not ride across."
+msgstr "No havia vist mai res que no poguera travessar a cavall."
+
+msgid "Draugr"
+msgstr "Draugr"
+
+msgid "A raider of the longships, a round shield on one arm and an axe in the other hand. Their ships are hauled over the ice to the wall, and they climb it by rope: stand by a rope's top to cut it, and whoever hangs from it falls."
+msgstr "Un saquejador dels drakkars, amb un escut redó en un braç i una destral en l'altra mà. Arrosseguen els drakkars per damunt del gel fins al mur, i hi pugen per cordes: posa't on acaba una corda per a tallar-la, i cau qui hi penja."
+
+msgid "They knew the ice, and came for it with runners on their keels. It knew them too."
+msgstr "Coneixien el gel, i hi van vindre amb patins a la quilla. El gel també els coneixia."
+
+msgid "The Jarl"
+msgstr "El Jarl"
+
+msgid "He leads the longships under a bear's skull, with an axe in both hands. He is quick for his size, and gates mean little to him."
+msgstr "Mana els drakkars davall d'un crani d'os, amb una destral a dos mans. És ràpid per a la talla que té, i les portes li importen poc."
+
+msgid "He promised his men a harbour that never freezes. They found one that never thaws."
+msgstr "Va prometre als seus un port que no es gela mai. En van trobar un que no es desgela mai."
+
+msgid "Frost Thrall"
+msgstr "Serf de Gebre"
+
+msgid "One of the Winter King's own, more ice than man. A moment after it falls the cold bursts out of it in a ring: stand clear, or it slows you."
+msgstr "Un dels del Rei de l'Hivern, més gel que home. Un moment després de caure, el fred li esclata en un cercle: aparta't, o t'alentirà."
+
+msgid "Whose men they were before, nobody can tell. Not even they."
+msgstr "De qui eren abans, no ho sap ningú. Ni tan sols ells."
+
+msgid "Frost Giant"
+msgstr "Gegant de Gebre"
+
+msgid "Five metres of the first ice. It stands off and throws boulders of it at whoever is on the walls, or at the gate: leave the ring before it lands. Come close and it brings both fists down."
+msgstr "Cinc metres del primer gel. Es queda lluny i en llança roques a qui és dalt dels murs, o a la porta: ix del cercle abans que caiguen. Si t'acostes, descarrega els dos punys."
+
+msgid "It was here before the sea was."
+msgstr "Era ací abans que el mar."
+
+msgid "War Mammoth"
+msgstr "Mamut de Guerra"
+
+msgid "The Winter King's ram. It walks to a gate, lowers its head and drives its iron brow into it. Whoever stands under it, it tramples. The ice does not kill it, but the sea hurts it badly and it has to start again."
+msgstr "L'ariet del Rei de l'Hivern. Camina fins a una porta, abaixa el cap i hi clava el front de ferro. A qui és davall, el xafa. Caure al mar no el mata, però li fa molt de mal i ha de tornar a començar."
+
+msgid "On its back it still carries the tower, and in the tower the last three kings who faced him."
+msgstr "Encara porta la torre a l'esquena, i en la torre els tres últims reis que li van plantar cara."
+
+msgid "Ice Borer"
+msgstr "Barrinador del Gel"
+
+msgid "A worm of the deep sea with a drill for a mouth. It comes up inside the walls: watch for the ring in the snow. Badly hurt, it goes under and comes up beside somebody."
+msgstr "Un cuc del mar fondo amb un trepant per boca. Ix dins dels murs: vigila el cercle en la neu. Malferit, s'afona i torna a eixir al costat d'algú."
+
+msgid "It eats what the sea keeps. Of late there has been nothing left down there to eat."
+msgstr "Menja el que guarda el mar. Últimament ja no hi quedava res per a menjar."
+
+msgid "The last who came for this sea, and the only one it did not kill. His sword sweeps wide; he closes rings of cold on whoever he sees; and he calls the fallen up again round him. He is not here for the splinter. He wants it out."
+msgstr "L'últim que va vindre a per este mar, i l'únic que el mar no va matar. La seua espasa fa escombrats amplis; tanca cercles de fred sobre qui veu; i torna a alçar els caiguts al seu voltant. No ve a per l'estella. La vol apagada."
+
+msgid "The others wanted the harbour. He wanted the winter, and he has kept it."
+msgstr "Els altres volien el port. Ell volia l'hivern, i se l'ha quedat."
+
+msgid "Sandbound"
+msgstr "Lligat d'Arena"
+
+msgid "One of the city's dead, held together by a mask of blue tile. Struck down, it falls to a heap of sand, and after 5 s gathers itself up once more. Strike the heap, or shoot the mask off its face, and it stays down."
+msgstr "Un dels morts de la ciutat, que s'aguanta per una màscara de taulell blau. Quan l'abats es desfà en un munt d'arena, i al cap de 5 s es torna a ajuntar una vegada més. Pega al munt, o fes-li saltar la màscara d'un tret, i ja no s'alça."
+
+msgid "The tilers of Alhora signed every wall. When the walls fell, the signatures got up."
+msgstr "Els taulellers d'Alhora firmaven cada paret. Quan les parets van caure, les firmes es van alçar."
+
+msgid "Tile Scorpion"
+msgstr "Escorpí de Taulell"
+
+msgid "A scorpion of glazed tile, as long as a cart. It hunts under the sand, where little hurts it: watch for the ripple. Then it stands up beside you and strikes with its sting. Leave the ring, and hit it while it is out."
+msgstr "Un escorpí de taulell vidrat, llarg com un carro. Caça davall de l'arena, on quasi res li fa mal: vigila l'ona. Després s'alça al teu costat i pica amb el fibló. Ix del cercle, i pega-li mentres és fora."
+
+msgid "It was the floor of the bath-house. Something walked over it once too often."
+msgstr "Era el sòl dels banys. Alguna cosa el va xafar una vegada de més."
+
+msgid "Mirage"
+msgstr "Miratge"
+
+msgid "What you see of it is not where it is. The rider in the blue robe is a picture: the one with the knife is a shimmer in the air beside it. Strike the shimmer, and for a moment it cannot hide."
+msgstr "El que en veus no és on és. El genet de la túnica blava és una imatge: el del ganivet és una tremolor de l'aire al seu costat. Pega a la tremolor, i per un moment no es pot amagar."
+
+msgid "The caravans that never arrived are still arriving."
+msgstr "Les caravanes que no van arribar mai encara estan arribant."
+
+msgid "Lamp Guard"
+msgstr "Guarda del Fanal"
+
+msgid "The city's watch, on its last night. A Lamp Guard sees only what its lantern lights: keep out of the circle, and it walks by. Step into it, or strike one, and it shouts for every guard near."
+msgstr "La guàrdia de la ciutat, en la seua última nit. Un Guarda del Fanal només veu el que il·lumina el seu fanal: queda't fora del cercle, i passarà de llarg. Si hi entres, o en ferixes un, crida tots els guardes que hi haja prop."
+
+msgid "Their orders were to watch until morning."
+msgstr "Tenien orde de vigilar fins al matí."
+
+msgid "Astrologer"
+msgstr "Astròleg"
+
+msgid "It keeps its distance and turns the hour against you: a gold ring under your feet, and whoever is still in it when it closes is held back to half their pace for 4 s. Its stars follow after. Close with it, or find a wall."
+msgstr "Es manté lluny i gira l'hora contra tu: un cercle d'or davall dels teus peus, i qui encara hi siga quan es tanca va a mitat de pas durant 4 s. Darrere venen els seus estels. Acosta't, o busca una paret."
+
+msgid "They told the Queen how the night would end. She asked them for another."
+msgstr "Li van dir a la Reina com acabaria la nit. Ella els en va demanar una altra."
+
+msgid "Hour-Eater"
+msgstr "Menjahores"
+
+msgid "A hound of brass, big as a horse, that lives on what the clock lets fall. It is in both times, and keeps in one the wounds it took in the other. It crouches and charges in a straight line, bites whoever is near, and coughs up hours that burst where they land."
+msgstr "Un gos de llautó, gran com un cavall, que viu del que deixa caure el rellotge. És en els dos temps, i conserva en un les ferides de l'altre. S'ajup i carrega en línia recta, mossega qui té prop, i escup hores que esclaten on cauen."
+
+msgid "It has eaten the same evening four hundred thousand times, and it is still hungry."
+msgstr "S'ha menjat la mateixa vesprada quatre-centes mil vegades, i encara té fam."
+
+msgid "She stopped the great clock so that her city would never fall, and the night she would not let end is all that is left of her. She fights three times: with her sword, in the city as it was; as a colossus of sand and tile, in what it is; and with both times at once, parted by the clock's own hand. What you did for the city before she came is what she comes without."
+msgstr "Va parar el gran rellotge perquè la seua ciutat no caiguera mai, i la nit que no va deixar acabar és tot el que queda d'ella. Lluita tres vegades: amb l'espasa, en la ciutat com era; com un colós d'arena i taulell, en el que n'ha quedat; i amb els dos temps alhora, partits per l'agulla del mateix rellotge. El que has fet per la ciutat abans que vinguera és el que a ella li falta."
+
+msgid "It is not morning. It will not be."
+msgstr "No és de matí. No ho serà."
+
+msgid "Oh. There it is."
+msgstr "Ah. Ja és ací."
+
+msgid "Ask her what time it is. She has been waiting for somebody to ask."
+msgstr "Pregunta-li quina hora és. Fa molt que espera que algú li ho pregunte."
 
 msgid "Warden"
 msgstr "Guarda"
@@ -12375,6 +12923,45 @@ msgstr "Una marxa pròpia, amb tres estats d'ànim."
 msgid "Alone or in Co-op, with bots if you like."
 msgstr "A soles o en cooperatiu, amb bots si vols."
 
+msgid "New map: Gelmar, for Defend the Fort"
+msgstr "Mapa nou: Gelmar, per a Defén el Fort"
+
+msgid "A fort on a rock in a frozen sea, with ice for a moat. Four armies come across it in one night: the legion that marched in, the riders of the steppe, the longships of a jarl and what lives under the ice."
+msgstr "Un fort sobre una roca en un mar gelat, amb gel per fossat. Quatre exèrcits el travessen en una nit: la legió que hi va entrar marxant, els genets de l'estepa, els drakkars d'un jarl i el que viu davall del gel."
+
+msgid "Fire a great gun and the ice before its gate breaks, with whoever is on it. Then it freezes again."
+msgstr "Dispara un gran canó i es trenca el gel de davant de la seua porta, amb tots els que hi ha damunt. Després es torna a gelar."
+
+msgid "Longships throw ropes up the wall. Stand by a rope to cut it."
+msgstr "Els drakkars llancen cordes al mur. Posa't al costat d'una corda per a tallar-la."
+
+msgid "Eleven new enemies, four of them captains, and a new weapon: the Frost Axe."
+msgstr "Onze enemics nous, quatre dels quals capitans, i una arma nova: la Destral de Gebre."
+
+msgid "New map: Alhora, for Survive the Night"
+msgstr "Mapa nou: Alhora, per a Sobreviu a la Nit"
+
+msgid "A city in the desert that is in two times. The clock turns it, while you play, from the ruin under the sand to its last living night, and back."
+msgstr "Una ciutat del desert que és en dos temps. El rellotge la gira, mentres jugues, de la ruïna davall de l'arena a la seua última nit viva, i tornar."
+
+msgid "What you do in one time is so in the other: open the sluices, bar the crypts, hide a chest, light the great mirror."
+msgstr "El que fas en un temps val en l'altre: obri les comportes, barra les criptes, amaga un cofre, encén el gran espill."
+
+msgid "Seven new enemies and a new weapon: the Queen's Scimitar."
+msgstr "Set enemics nous i una arma nova: la Simitarra de la Reina."
+
+msgid "At the end the clock calls you to the Palace, where the Last Queen fights in both times at once."
+msgstr "Al final el rellotge et crida al Palau, on l'Última Reina lluita en els dos temps alhora."
+
+msgid "Both new maps"
+msgstr "Els dos mapes nous"
+
+msgid "Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and both earn the Magitechian."
+msgstr "A soles o en cooperatiu, amb bots si vols. Cada un té música pròpia amb tres estats d'ànim, i tots dos donen el Magitechià."
+
+msgid "A Map Upgrade each: the Harbour Watch and the Keepers of the Hours."
+msgstr "Una Millora de Mapa per a cada un: la Guàrdia del Port i els Guardians de les Hores."
+
 msgid "Menus"
 msgstr "Menús"
 
@@ -12384,8 +12971,8 @@ msgstr "Una pantalla de títol nova: la flota de l'Armada volant sobre Astravale
 msgid "It fits every phone: the ways to play down the side, everything else along the foot."
 msgstr "Cap en tots els mòbils: les maneres de jugar al costat, i la resta al peu."
 
-msgid "Conquest has its own chart: Conquests of the Magitechian Navy."
-msgstr "La Conquesta té la seua pròpia carta: Conquestes de l'Armada Magitechiana."
+msgid "The expansion has its own chart: Conquests of the Magitechian Navy."
+msgstr "L'expansió té la seua pròpia carta: Conquestes de l'Armada Magitechiana."
 
 msgid "Each place says what to do there in a line or two, when you choose it and while it loads."
 msgstr "Cada lloc diu què s'hi ha de fer en una línia o dos, quan el tries i mentre es carrega."
@@ -12402,8 +12989,8 @@ msgstr "Un portador de cristall, or i llum dibuixada, que es desbloqueja en acab
 msgid "It fights with its own weapon and no other: nine to choose from, that fire sparks and never run out. Nine abilities and nine playstyles."
 msgstr "Lluita amb la seua arma i amb cap altra: n'hi ha nou per a triar, que llancen espurnes i no s'acaben mai. Nou habilitats i nou estils de joc."
 
-msgid "115 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
-msgstr "115 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
+msgid "117 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
+msgstr "117 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
 
 msgid "Each level offers three from your deck, and there are five more after level 10."
 msgstr "Cada nivell n'oferix tres de la baralla, i n'hi ha cinc més després del nivell 10."
@@ -12479,6 +13066,9 @@ msgstr "Els enemics que tornen per a una segona vida ja no ho fan invisibles: el
 
 msgid "Picking up a weapon in place of another never costs a Magitechian its own."
 msgstr "Agafar una arma en lloc d'una altra ja no li costa mai al Magitechià la seua."
+
+msgid "Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say."
+msgstr "Infanteria Pesada: Últims sagraments i Falla, de la Botiga, ara fan el que diuen."
 
 msgid "Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed."
 msgstr "Campanara: estan tancats els forats entre bancals, darrere de les parets i davall del sostre del temple on podies caure i quedar-te."

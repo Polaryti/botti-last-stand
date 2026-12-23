@@ -4,11 +4,11 @@ extends RefCounted
 ## stands with somebody and shoots at what comes, by the thing its island is known for. The springs, the hearth and
 ## the bell are the ones a night has.
 
-const LOOP := {"altar_keepers": 4.0, "harvest_militia": 4.0, "lodge_wardens": 4.2, "founders_guild": 4.0}
-const ARCHER := {"altar_keepers": Vector2(1.35, -0.55), "harvest_militia": Vector2(0.0, -0.95), "lodge_wardens": Vector2(1.45, -0.6), "founders_guild": Vector2(1.45, -0.35)}
+const LOOP := {"altar_keepers": 4.0, "harvest_militia": 4.0, "lodge_wardens": 4.2, "founders_guild": 4.0, "harbour_watch": 4.0, "keepers_of_hours": 4.0}
+const ARCHER := {"altar_keepers": Vector2(1.35, -0.55), "harvest_militia": Vector2(0.0, -0.95), "lodge_wardens": Vector2(1.45, -0.6), "founders_guild": Vector2(1.45, -0.35), "harbour_watch": Vector2(1.45, -0.2), "keepers_of_hours": Vector2(1.45, -0.35)}
 const FOE_FROM := Vector2(-2.5, 1.5)
 const FOE_TO := Vector2(-0.75, 0.95)
-const PROP := {"altar_keepers": Vector2(-0.75, -0.75), "harvest_militia": Vector2(0.0, -0.95), "lodge_wardens": Vector2(-0.7, -0.75), "founders_guild": Vector2(-0.55, -0.85)}
+const PROP := {"altar_keepers": Vector2(-0.75, -0.75), "harvest_militia": Vector2(0.0, -0.95), "lodge_wardens": Vector2(-0.7, -0.75), "founders_guild": Vector2(-0.55, -0.85), "harbour_watch": Vector2(0.1, -1.35), "keepers_of_hours": Vector2(-0.45, -0.95)}
 const SHOTS := [0.7, 1.5, 2.3, 3.1]
 const WALL := 2.2
 const HEAL := Color(0.45, 0.95, 0.55)
@@ -21,7 +21,7 @@ static func stage_height(id: String) -> float:
 
 static func build(s: UpgradeShowcase, id: String) -> void:
 	s._ground_shadow(0.7)
-	var navy := id == "founders_guild"
+	var navy := id in ["founders_guild", "harbour_watch", "keepers_of_hours"]
 	var archer := PathScenes._person_at(s, "armada_musketeer" if navy else "lodge_hunter", "bow" if not navy else "", ARCHER[id], FOE_TO)
 	if navy:
 		var gun := MeshInstance3D.new()
@@ -30,7 +30,7 @@ static func build(s: UpgradeShowcase, id: String) -> void:
 		gun.scale = Vector3.ONE * 0.8 / (archer["node"] as Node3D).scale.x
 		(archer["hand"] as Node3D).get_parent().add_child(gun)
 	s._person = archer
-	s._parts["foe"] = PathScenes._zombie_at(s, FOE_FROM, "normal_a", ARCHER[id])
+	s._parts["foe"] = PathScenes._zombie_at(s, FOE_FROM, {"harbour_watch": "draugr", "keepers_of_hours": "sandbound"}.get(id, "normal_a"), ARCHER[id])
 	var arrows: Array[MeshInstance3D] = []
 	for i in SHOTS.size():
 		arrows.append(PathScenes._bar(s, MagitechLook.CRYSTAL if navy else Color(0.85, 0.78, 0.6), 0.05 if navy else 0.035))
@@ -101,6 +101,52 @@ static func build(s: UpgradeShowcase, id: String) -> void:
 				waves.append(s._ring(Color(1.0, 0.82, 0.4), 0.7, 0.03))
 			s._parts["waves"] = waves
 			s._parts["stars"] = PathScenes._stars(s)
+		"harbour_watch":
+			# A great gun on its ring, run out over a piece of the wall.
+			var gun_node := Node3D.new()
+			s.add_child(gun_node)
+			gun_node.position = at
+			gun_node.rotation.y = -s.rotation.y - 0.35
+			gun_node.scale = Vector3.ONE * 0.62
+			var gun_mesh := MeshInstance3D.new()
+			gun_mesh.mesh = s._mesh(func(l: LowPoly) -> void:
+				l.box(Vector3(0, 0.22, 0), Vector3(3.0, 0.44, 2.4), Color(0.5, 0.52, 0.6))
+				for x: float in [-1.15, 1.15]:
+					l.box(Vector3(x, 0.72, 1.05), Vector3(0.6, 0.56, 0.3), Color(0.42, 0.44, 0.52))
+					l.box(Vector3(x, 1.04, 1.05), Vector3(0.66, 0.1, 0.36), Color(0.92, 0.96, 1.0))
+				MapGelmar._great_gun(l, Vector3(0, 0.44, -0.3)))
+			gun_node.add_child(gun_mesh)
+			s._parts["gun"] = gun_node
+			s._parts["fire"] = s._puff(Color(1.0, 0.8, 0.45), 9)
+			s._parts["ice"] = s._puff(Color(0.7, 0.93, 1.0), 10)
+		"keepers_of_hours":
+			# The water clock: a face of blue tile in a brass ring, its hands going back.
+			var clock := Node3D.new()
+			s.add_child(clock)
+			clock.position = at + Vector3.UP * 1.75
+			clock.rotation.y = -s.rotation.y + 0.2
+			var face := MeshInstance3D.new()
+			face.mesh = s._mesh(func(l: LowPoly) -> void:
+				# the tower it is set in, behind the face: a shaft, a band of tile, a foot
+				l.box(Vector3(0, -0.85, -0.47), Vector3(1.4, 1.6, 0.5), Color(0.64, 0.56, 0.44))
+				l.box(Vector3(0, -1.36, -0.45), Vector3(1.5, 0.12, 0.56), Color(0.1, 0.32, 0.48))
+				l.box(Vector3(0, -1.65, -0.42), Vector3(1.75, 0.2, 0.7), Color(0.5, 0.43, 0.34))
+				l.prism(Vector3(0, 0, -0.2), Vector3(0, 0, 0.0), 1.18, 1.18, 24, Color(0.8, 0.6, 0.28))
+				l.prism(Vector3(0, 0, 0.0), Vector3(0, 0, 0.05), 1.02, 1.02, 24, Color(0.1, 0.32, 0.48))
+				for k in 12:
+					var a := TAU * k / 12.0
+					l.box(Vector3(sin(a) * 0.86, cos(a) * 0.86, 0.07), Vector3(0.07, 0.07 if k % 3 else 0.2, 0.04), Color(1.0, 0.86, 0.55), Vector3(0, 0, -rad_to_deg(a))))
+			clock.add_child(face)
+			var hands: Array[MeshInstance3D] = []
+			for k in 2:
+				var hand := MeshInstance3D.new()
+				hand.mesh = s._mesh(func(l: LowPoly) -> void:
+					l.box(Vector3(0, 0.3 if k else 0.4, 0.1 + 0.03 * k), Vector3(0.09 if k else 0.06, 0.6 if k else 0.8, 0.03), Color(1.0, 0.95, 0.8)))
+				clock.add_child(hand)
+				hands.append(hand)
+			s._parts["hands"] = hands
+			_motes(s)
+			s._parts["friend"] = archer
 
 
 static func _motes(s: UpgradeShowcase) -> void:
@@ -162,6 +208,17 @@ static func play(s: UpgradeShowcase, id: String, t: float) -> void:
 				wave.scale = Vector3.ONE * (0.4 + age * 2.6)
 				(wave.material_override as StandardMaterial3D).albedo_color.a = 0.7 * (1.0 - age)
 			PathScenes._show_stars(s._parts["stars"], fh.position, t, held)
+		"harbour_watch":
+			var kick := UpgradeShowcase._window(t, 1.2, 1.26) * (1.0 - UpgradeShowcase._window(t, 1.3, 2.1))
+			var gun := s._parts["gun"] as Node3D
+			gun.position = at - gun.basis.z.normalized() * 0.16 * kick
+			s._show_puff(s._parts["fire"], t - 1.2, 0.7, 0.9)
+			(s._parts["fire"] as Node3D).position = at + gun.basis.z.normalized() * 1.9 + Vector3.UP * 1.35
+			s._show_puff(s._parts["ice"], t - 1.55, 0.9, 1.1)
+			(s._parts["ice"] as Node3D).position = to + Vector3(0.0, 0.3, 0.5)
+		"keepers_of_hours":
+			for k in 2:
+				(s._parts["hands"][k] as Node3D).rotation.z = t * (TAU / 4.0 if k == 0 else TAU / 4.0 * 0.0) + (1.9 if k else 0.0) + (sin(t * TAU / 4.0) * 0.12 if k else 0.0)
 	if s._parts.has("motes"):
 		var who: Vector3 = (s._parts["friend"]["holder"] as Node3D).position
 		for i in 6:

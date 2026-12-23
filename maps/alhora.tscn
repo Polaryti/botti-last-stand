@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://scripts/map/map_alhora.gd" id="2_alhora"]
+
+[node name="Alhora" type="Node3D"]
+script = ExtResource("1_root")
+play_half = 88.0
+land_half = 96
+forest_wall = false
+grass = 0.0
+look = "alhora"
+
+[node name="City" type="Node3D" parent="."]
+script = ExtResource("2_alhora")

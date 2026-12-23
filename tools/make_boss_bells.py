@@ -141,11 +141,22 @@ def alquimelea():
     return mix(7.2, parts)
 
 
+def queen():
+    # The Last Queen, in the palace of the water clock: Alhora's mode. The clock strikes six, each a little
+    # slower than the last, on D; between them her song's four notes; and the seventh, that never came.
+    toll = [(0.0, "D4", 0.7), (0.6, "D4", 0.74), (1.2, "D4", 0.78), (1.8, "D4", 0.82), (2.4, "D4", 0.86), (3.2, "D4", 1.0),
+        (1.5, "A4", 0.6), (2.1, "A#4", 0.62), (2.8, "D#5", 0.7), (3.2, "D5", 0.84), (3.2, "F#4", 0.6)]
+    parts = [(at, tube(note, 5.0), gain) for at, note, gain in toll]
+    parts.append((3.2, one("Percussion/gongHit_f.wav"), 0.5))
+    parts.append((3.24, one("Percussion/BellTree_Stroke3_*.wav"), 0.34))
+    return mix(7.2, parts)
+
+
 if __name__ == "__main__":
     if not SAMPLES or not glob.glob(os.path.join(SAMPLES, "Percussion/TB_hit_*.wav")):
         raise SystemExit("Give the VSCO-2 CE folder (the soundtrack's samples) as the first argument.")
     only = [s for s in os.environ.get("ONLY", "").split(",") if s]
-    for name, make in (("revenant", revenant), ("wyvern", wyvern), ("regent", regent), ("sovereign", sovereign), ("leviathan", leviathan), ("kraken", kraken), ("alquimelea", alquimelea)):
+    for name, make in (("revenant", revenant), ("wyvern", wyvern), ("regent", regent), ("sovereign", sovereign), ("leviathan", leviathan), ("kraken", kraken), ("alquimelea", alquimelea), ("queen", queen)):
         if not only or name in only:
             write("assets/sounds/boss_bells_%s.ogg" % name, make(), 0.8, q=4)
     print("boss bells done")

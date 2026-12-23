@@ -35,6 +35,11 @@ var roughness := 5.5
 var calm_radius := 30.0
 var walk := PackedFloat32Array()
 var visual := PackedFloat32Array()
+## A land drawn wholly by its own rule (Gelmar, Alhora): its height, given the noise there; how it looks from
+## above where that is not its height (under the sea's ice); and its colour.
+var shape := Callable() # (x, z, noise -1..1) -> height
+var seen := Callable() # (x, z, height) -> the height it is drawn at
+var paint := Callable() # (x, z, height, fine 0..1, broad 0..1, steep) -> Color
 var tones := PackedColorArray() # the ground's colour at each vertex drawn so far (patch_mesh)
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -321,6 +326,10 @@ func bake() -> void:
 			visual[j * vertices_per_side + i] = h
 			walk[j * vertices_per_side + i] = h
 	_fill_trenches()
+	if seen.is_valid():
+		for j in vertices_per_side:
+			for i in vertices_per_side:
+				visual[j * vertices_per_side + i] = seen.call(i * CELL - half_extent, j * CELL - half_extent, walk[j * vertices_per_side + i])
 	for b: Dictionary in _bridges:
 		if ledge_bridges():
 			var from: Vector2 = b["a"]
@@ -352,6 +361,8 @@ func _fill_trenches() -> void:
 
 ## The land before anything is set down on it: hills, roughness, and the map's own platforms.
 func _natural(x: float, z: float) -> float:
+	if shape.is_valid():
+		return shape.call(x, z, _noise.get_noise_2d(x, z))
 	var d := Vector2(x, z).length()
 	var h := (_noise.get_noise_2d(x, z) * roughness + _detail.get_noise_2d(x, z) * 0.5) * smoothstep(calm_radius, calm_radius + 48.0, d)
 	if not sea.is_empty():
@@ -930,6 +941,8 @@ func blocked_rects() -> Array[Rect2i]:
 func _tint(x: float, z: float, h: float, steep: float, river_dist: float) -> Color:
 	var n := _detail.get_noise_2d(x * 1.7, z * 1.7) * 0.5 + 0.5
 	var far := _noise.get_noise_2d(z, x) * 0.5 + 0.5
+	if paint.is_valid():
+		return paint.call(x, z, h, n, far, steep)
 	if isle.get("forest", false):
 		# Selvaria's old forest: moss and shade-grass in deep greens, brown leaf litter in drifts, and
 		# dark, mossy rock where it is steep.
@@ -1072,7 +1085,9 @@ func skirt_mesh(sector: int) -> ArrayMesh:
 			var near := Vector2(clampf(p.x, -half_extent, half_extent), clampf(p.y, -half_extent, half_extent))
 			var out := p.distance_to(near)
 			var y := ground_height(near.x, near.y) + out * 0.16 + (_noise.get_noise_2d(p.x, p.y) + 0.5) * minf(out * 0.2, 14.0)
-			if not sea.is_empty():
+			if paint.is_valid(): # sand: long dunes, no hills
+				y = ground_height(near.x, near.y) + out * 0.045 + (1.0 - absf(sin(p.x * 0.021 + p.y * 0.013 + sin(p.y * 0.017) * 1.3))) * minf(out * 0.14, 9.0)
+			elif not sea.is_empty():
 				# Out to sea the world goes on as open water, not as hills: the seabed stays deep.
 				y = SEA_Y - 2.0
 			elif not isle.is_empty():
@@ -1092,7 +1107,7 @@ func skirt_mesh(sector: int) -> ArrayMesh:
 					n = -n
 				for q: Vector3 in tri:
 					st.set_normal(n)
-					st.set_color(Color(0.17, 0.27, 0.16).lerp(Color(0.28, 0.33, 0.24), clampf(q.y / 30.0, 0.0, 1.0)))
+					st.set_color(paint.call(q.x, q.z, q.y, 0.5, 0.5, 0.0) if paint.is_valid() else Color(0.17, 0.27, 0.16).lerp(Color(0.28, 0.33, 0.24), clampf(q.y / 30.0, 0.0, 1.0)))
 					st.set_uv(Vector2(q.x, q.z) / 4.0)
 					st.add_vertex(q)
 	return st.commit()

@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAPS = ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale"]
+MAPS = ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "alhora_then"]
 
 
 def godot(binary: str, folder: str, step: str, name: str) -> None:
@@ -35,7 +35,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as folder:
         baker = f"{folder}/bake"
         subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-fopenmp", str(ROOT / "tools/light/bake.c"), "-o", baker, "-lm"], check=True)
-        for name in args.maps:
+        for name in [n for m in args.maps for n in (["alhora", "alhora_then"] if m == "alhora" and args.maps is not MAPS else [m])]:
             godot(args.godot, folder, "dump", name)
             subprocess.run([baker, f"{folder}/in.bin", f"{folder}/out.bin"], check=True)
             godot(args.godot, folder, "keep", name)

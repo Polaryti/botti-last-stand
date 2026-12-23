@@ -1,0 +1,91 @@
+// Everything built that stands still: walls, roofs, rocks, trunks, props (StaticBatch). Matt, with the
+// moon's shadows and the dark of corners and eaves from the map's baked light.
+#include "res://assets/shaders/light_bake.gdshaderinc"
+#include "res://assets/shaders/rim.gdshaderinc"
+#include "res://assets/shaders/hollow_mist.gdshaderinc"
+global uniform highp float wetness; // how wet the rain has made everything: 0 dry, 1 soaked
+global uniform bool fine_picture; // on Low the light is read at the corners
+
+varying vec3 baked_at;
+varying vec2 at_corner;
+varying vec3 lamp_corner;
+varying vec3 further_out;
+varying float moonlit;
+varying float mist;
+varying float upward;
+varying float faces_up;
+#ifdef TURNING
+// A turn of Alhora's clock (AlhoraTimes): what belongs to one time is there on its side of the line only,
+// and burns along it. A round one spreading from `turn_at`, or the hand of a clock sweeping the hall.
+uniform vec2 turn_at = vec2(0.0);
+uniform float turn_reach = 0.0; // of the ring; or, with a hand, of the hall
+uniform vec2 turn_hand = vec2(0.0); // across the hand; none is a ring
+uniform float turn_side = 1.0; // 1: there where the new time has come; -1: where it has not
+varying highp vec3 turn_place;
+
+float turn_line(vec3 p) {
+	vec2 off = p.xz - turn_at;
+	float rough = sin(p.x * 1.7 + p.y * 2.3) * 0.22 + sin(p.z * 2.1 - p.y * 1.4) * 0.22;
+	float line = turn_reach - length(off) + rough * 2.0;
+	if (dot(turn_hand, turn_hand) > 0.1) {
+		line = min(turn_reach - length(off), dot(off, turn_hand) + rough);
+	}
+	return line * turn_side;
+}
+#endif
+
+void vertex() {
+#ifdef TURNING
+	turn_place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#endif
+	vec3 out_of = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	faces_up = out_of.y;
+	upward = 0.88 + 0.12 * out_of.y; // the sky lights a roof more than a wall, and a wall more than an eave
+	// Read a little off the face, in the air in front of it.
+	baked_at = baked_place((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + out_of * 0.6);
+	mist = mist_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
+	further_out = baked_place((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + out_of * 1.5);
+	lamp_corner = fine_picture ? vec3(0.0) : lamp_light(baked_at) * 0.8;
+	at_corner = fine_picture ? vec2(1.0) : baked_light(baked_at, faces_up);
+}
+
+void fragment() {
+#ifdef TURNING
+	float line = turn_line(turn_place);
+	if (line < 0.0) {
+		discard;
+	}
+#endif
+	vec2 light = fine_picture ? baked_light(baked_at, faces_up) : at_corner;
+	moonlit = light.x;
+	ALBEDO = COLOR.rgb + NIGHT_SHEEN;
+	vec3 lamps = lamp_corner;
+	if (fine_picture && lamp_level > 0.0) {
+		// Brighter further out: the lamp is in front of this face; darker: behind it.
+		lamps = lamp_light(baked_at);
+		float here = dot(lamps, vec3(0.34));
+		if (here > 0.004) {
+			lamps *= clamp(0.72 + (dot(lamp_light(further_out), vec3(0.34)) / here - 1.0) * 0.9, 0.18, 1.35);
+		}
+	}
+	EMISSION = ALBEDO * lamps * LAMP_WAVER;
+	// Moonlight along the edges of crowns and roofs, as on the forest's leaves.
+	EMISSION += rim_of(NORMAL, VIEW, (VIEW_MATRIX * vec4(-0.35, 0.85, 0.4, 0.0)).xyz) * (0.05 + COLOR.rgb * 0.5) * light.x;
+	// Rain darkens what it can reach, and leaves a shine on it.
+	float wet = wetness * smoothstep(0.35, 0.75, light.y) * (0.35 + 0.65 * max(faces_up, 0.0));
+	ALBEDO *= 1.0 - 0.25 * wet;
+	float glance = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	EMISSION += wet * glance * glance * (vec3(0.03, 0.042, 0.065) + lamps * 0.12);
+	ALBEDO *= 1.0 - mist;
+	EMISSION = mix(EMISSION, mist_colour.rgb, mist);
+	AO = light.y * upward;
+	AO_LIGHT_AFFECT = 0.3;
+	ROUGHNESS = 1.0;
+#ifdef TURNING
+	EMISSION += vec3(1.0, 0.72, 0.3) * (pow(clamp(1.0 - line / 1.3, 0.0, 1.0), 2.0) * 2.4 + clamp(1.0 - line / 6.0, 0.0, 1.0) * 0.12);
+#endif
+}
+
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * (max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? moonlit : 1.0) / PI);
+}

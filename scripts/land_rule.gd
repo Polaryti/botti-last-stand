@@ -1,0 +1,171 @@
+class_name LandRule
+extends Node3D
+## What makes a land of Times of Conquest its own, beyond its map: Gelmar's ice and armies (GelmarSiege),
+## Alhora's two times (AlhoraNight). One of these at most in a World (World.land). The rest of the game asks
+## it, and never which land it is. The host decides; `state` goes to the other phones a few times a second and
+## `follow` reads it there. `say` is for what happens once, `ask` for what a phone wants done.
+
+const SEND_EVERY := 0.25
+
+var world: World
+var _send_left := 0.0
+
+
+func _init(w: World) -> void:
+	world = w
+	name = "Land"
+
+
+static func make(w: World) -> LandRule:
+	match w.map_id:
+		"gelmar": return GelmarSiege.new(w)
+		"alhora": return AlhoraNight.new(w)
+	return null
+
+
+func elapsed() -> float:
+	return world.director.elapsed if world.director else 0.0
+
+
+## Whether this phone decides: alone, or the host.
+func rules() -> bool:
+	return not Net.is_client()
+
+
+func _process(delta: float) -> void:
+	tick(delta)
+	if rules() and world.director and world.director.running:
+		direct(delta)
+	if Net.is_host():
+		_send_left -= delta
+		if _send_left <= 0.0:
+			_send_left = SEND_EVERY
+			Net.land_state(state())
+
+
+## On every phone, every frame.
+func tick(_delta: float) -> void:
+	pass
+
+
+## On the phone that decides, while the match runs.
+func direct(_delta: float) -> void:
+	pass
+
+
+## Everything a phone that joined needs to see it as it is.
+func state() -> Array:
+	return []
+
+
+func follow(_s: Array) -> void:
+	pass
+
+
+## Something that happens once, seen everywhere: said here and sent.
+func say(what: String, args: Array = []) -> void:
+	said(what, args)
+	if Net.is_host():
+		Net.land_said(what, args)
+
+
+func said(_what: String, _args: Array) -> void:
+	pass
+
+
+## Something this phone wants: done here if it decides, else asked of the host.
+func ask(what: String, args: Array = []) -> void:
+	if rules():
+		asked(what, args, Net.my_id())
+	else:
+		Net.land_asked(what, args)
+
+
+func asked(_what: String, _args: Array, _peer: int) -> void:
+	pass
+
+
+# --- What the rest of the game asks it ----------------------------------------------------------------
+
+## What roams here now, and where it comes from ("" for nothing: it sends its own).
+func roamer() -> String:
+	return ""
+
+
+func spawn_point(_kind: String) -> Vector3:
+	return Vector3.INF
+
+
+## How many may be about, of the usual budget.
+func crowd() -> float:
+	return 1.0
+
+
+func opening_line() -> String:
+	return ""
+
+
+func dawn() -> void:
+	pass
+
+
+## Whether the match may end at dawn yet.
+func over() -> bool:
+	return true
+
+
+## The button beside the minimap: [icon, words] when there is something to do here, or empty.
+func button(_p: Player) -> Array:
+	return []
+
+
+## Whether pressing it would do something now.
+func button_ready(_p: Player) -> bool:
+	return true
+
+
+func press(_p: Player) -> void:
+	pass
+
+
+## Whether supplies may lie here.
+func may_lie(_at: Vector3) -> bool:
+	return true
+
+
+## The marks of its own that the map screen's key explains (MapPanel.KEY).
+func keys() -> Array[String]:
+	return []
+
+
+## Under the clock: returns where the next thing goes.
+func draw_state(_h: Hud, _s: Vector2, top: float) -> float:
+	return top
+
+
+func chips(_p: Player) -> Array:
+	return []
+
+
+## Marks in the world itself, drawn by the HUD.
+func draw_marks(_h: Hud) -> void:
+	pass
+
+
+## The chart's land and buildings, under every mark on it.
+func draw_land(_panel: MapPanel) -> void:
+	pass
+
+
+func draw_map(_panel: MapPanel) -> void:
+	pass
+
+
+## A bot's errand here: where to go, or INF.
+func errand(_bot: Player) -> Vector3:
+	return Vector3.INF
+
+
+## Whether whoever plays this body should jump now (bots).
+func leap(_body: Player) -> bool:
+	return false

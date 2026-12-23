@@ -49,6 +49,7 @@ func _ready() -> void:
 	await _crown_upgrades()
 	await _trappers_guild()
 	_class_codes()
+	_store_effects()
 	print("REWORK harpooner")
 	await _harpooner()
 	print("REWORK tidecaller")
@@ -83,6 +84,20 @@ func _ready() -> void:
 	await get_tree().create_timer(0.1, true, false, true).timeout
 	print("RESULT: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+## A Class Upgrade with an effect of its own (the Heavy's) is really there once its path is chosen.
+func _store_effects() -> void:
+	for id: String in ShopDefs.ITEMS:
+		var item: Dictionary = ShopDefs.ITEMS[id]
+		if not item.has("effect"):
+			continue
+		Game.owned_items[id] = true
+		Game.switched_off.erase(id)
+		var specs: Array = AbilityData.tree(item["class"])["specs"]
+		pawn(item["class"], specs.find_custom(func(one: Dictionary) -> bool: return one["id"] == item["spec"]))
+		var kept: Array = p._triggers.get(item["effect"]["when"], []).filter(func(e: Dictionary) -> bool: return e["do"] == item["effect"]["do"])
+		check(kept.size() == 1 and kept[0]["from_name"] == item["name"], "%s works once %s is chosen" % [item["name"], item["spec"]])
 
 
 func pawn(cls: String, spec := -1, final := false) -> void:

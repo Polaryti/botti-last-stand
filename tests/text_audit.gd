@@ -290,10 +290,13 @@ static func facts() -> Dictionary:
 		"item:harvest_militia": [IslandAid.MEND_EVERY, IslandAid.MEND, IslandAid.BASKET_EVERY, IslandAid.HORN_REACH, IslandAid.HORN_HEAL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:lodge_wardens": [IslandAid.HEARTH_MORE, IslandAid.HIDE] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:founders_guild": [IslandAid.RING_SECONDS, IslandAid.BLESS_FARTHER, IslandAid.BROADSIDE] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:harbour_watch": [IslandAid.GUN_LOADED, GelmarSiege.RELOAD, IslandAid.ICE_OPEN, GelmarSiege.OPEN] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:keepers_of_hours": [IslandAid.CITY_LONGER] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:trappers_guild": [TrappersGuild.SNARE_HOLD, TrappersGuild.SNARE_DAMAGE, TrappersGuild.SNARE_REARM, TrappersGuild.CACHE_EVERY, TrappersGuild.FIRE_REACH, TrappersGuild.FIRE_HEAL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		# Weapons whose rules are written in code
 		"weapon:flare_pistol": [Flare.BURN_RADIUS, Flare.TIME, Flare.REVEAL_RADIUS],
 		"weapon:blowgun": [pct(Player.POISON_HURT - 1.0)],
+		"weapon:scimitar_queen": [(WeaponDefs.ALL["scimitar_queen"]["again"] as Vector2).x, pct((WeaponDefs.ALL["scimitar_queen"]["again"] as Vector2).y)],
 		"weapon:boar_spear": [BoarSpear.POWER],
 		"weapon:venadora_recurve": [pct((WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x - 1.0), (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).y],
 		# Port Vael's foes (their special moves are VaelMind's), and the clock times they come at,
@@ -328,6 +331,7 @@ static func facts() -> Dictionary:
 		# The places' tips: the Great Revenant Elemental at about 8:30 (Director._mist_boss_at, 505 to 515 s)
 		"place:mesenlla": _clock(510.0),
 		# Campanara (Places tips)
+		"place:gelmar": [GelmarSiege.OPEN],
 		"place:astravale": [AstraWar.HOLD_TIME],
 		"enemy:warden": [AstraMind.REEL_TIME],
 		"enemy:lumen": [AstraMind.LUMEN_TELL],

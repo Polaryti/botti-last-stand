@@ -20,17 +20,33 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - A marching song of its own, in three moods.
 - Alone or in Co-op, with bots if you like.
 
+### New map: Gelmar, for Defend the Fort
+- A fort on a rock in a frozen sea, with ice for a moat. Four armies come across it in one night: the legion that marched in, the riders of the steppe, the longships of a jarl and what lives under the ice.
+- Fire a great gun and the ice before its gate breaks, with whoever is on it. Then it freezes again.
+- Longships throw ropes up the wall. Stand by a rope to cut it.
+- Eleven new enemies, four of them captains, and a new weapon: the Frost Axe.
+
+### New map: Alhora, for Survive the Night
+- A city in the desert that is in two times. The clock turns it, while you play, from the ruin under the sand to its last living night, and back.
+- What you do in one time is so in the other: open the sluices, bar the crypts, hide a chest, light the great mirror.
+- Seven new enemies and a new weapon: the Queen's Scimitar.
+- At the end the clock calls you to the Palace, where the Last Queen fights in both times at once.
+
+### Both new maps
+- Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and both earn the Magitechian.
+- A Map Upgrade each: the Harbour Watch and the Keepers of the Hours.
+
 ### Menus
 - A new title screen: the Navy's fleet flying over Astravale at first light, with music, an icon and a loading picture of its own.
 - It fits every phone: the ways to play down the side, everything else along the foot.
-- Conquest has its own chart: Conquests of the Magitechian Navy.
+- The expansion has its own chart: Conquests of the Magitechian Navy.
 - Each place says what to do there in a line or two, when you choose it and while it loads.
 - Minimaps drawn again on every map: finer land, no words on them, and marks for where to go now (gates and their state, altars, bells, standards, the tide, friends and bosses you have seen), with an arrow at the edge for what is further off.
 
 ### New class: the Magitechian
 - A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
 - It fights with its own weapon and no other: nine to choose from, that fire sparks and never run out. Nine abilities and nine playstyles.
-- 115 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
+- 117 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
 - Each level offers three from your deck, and there are five more after level 10.
 - 72 synergies to discover between them, and nine attunements: fit four upgrades of one family and you become something else.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
@@ -61,6 +77,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - If the game ever closes by itself, the title screen offers a report to copy.
 - Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.
 - Picking up a weapon in place of another never costs a Magitechian its own.
+- Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say.
 - Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.
 - No message, name or mark covers the minimap any more, on any map.
 

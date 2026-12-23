@@ -389,6 +389,9 @@ func hit_heart(damage: float) -> void:
 		elif heart_name == "Cornucopia":
 			world.banner("The Golden Cornucopia is under attack!", 3.0)
 			world.sfx_at("pelagros_crash", heart_at, -7.0)
+		elif heart_name == "Star Splinter":
+			world.banner("The Star Splinter is under attack!", 3.0)
+			world.sfx_at("wardstone_hurt", heart_at, 2.0)
 		else:
 			world.banner("They are at the portal!", 3.0)
 			world.sfx_at("banshee", heart_at, -6.0)
