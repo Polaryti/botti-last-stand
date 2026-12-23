@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
-// The Mirror Lake: still water with the wrong sky in it, a deep night full of stars where the one overhead
-// is a twilight, and a whole star where the one overhead is broken. Read by the way the eye's line turns
+// The Mirror Lake: still water with the wrong sky in it. The day overhead is in it at a glance; look down into
+// it and there is a deep night full of stars, and a whole star where the one overhead is broken. Read by the way the eye's line turns
 // off the water, so it moves as a mirror does.
 uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;
 uniform vec3 centre;
@@ -37,6 +37,9 @@ void fragment() {
 	float r = length(at.xz - centre.xz);
 	float ring = pow(0.5 + 0.5 * sin(r * 1.7 - TIME * 0.7), 24.0) * 0.12;
 	float shore = smoothstep(reach - 2.4, reach + 0.4, r);
-	vec3 col = mix(sky, vec3(0.75, 0.62, 0.85), glance * 0.18) + vec3(0.4, 0.8, 1.0) * ring;
+	vec3 day = mix(vec3(0.72, 0.86, 0.95), vec3(0.16, 0.5, 0.82), clamp(up.y * 1.7, 0.0, 1.0));
+	day = mix(day, vec3(0.97, 0.97, 0.95), smoothstep(0.45, 0.72, cloud) * 0.8);
+	vec3 col = mix(sky, day, smoothstep(0.86, 0.38, abs(look.y))) + vec3(0.4, 0.8, 1.0) * ring;
+	col = mix(col, vec3(0.86, 0.93, 0.97), glance * 0.3);
 	ALBEDO = mix(col, vec3(0.62, 0.82, 0.92), shore * 0.35);
 }

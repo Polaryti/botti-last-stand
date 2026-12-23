@@ -5,14 +5,21 @@
 A land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight.
 
 ### New mode and map: Conquest, on Astravale
-- Fly with the Armada to a continent of seven floating regions under a broken star. Man the deck guns, choose where to land, and leap.
-- Break a region's three ward-stones, then stand by its standard to raise it. Bridges of light open to its neighbours.
+- Sail with the Navy to a broken continent of seven regions, hung over a sea of cloud in full daylight. Choose where to land and leap: you are ashore within 20 s.
+- Break a region's three ward-stones, then hold the ring at its standard while they come for you. Stone bridges rise to its neighbours.
 - Each region gives something of its own: supplies, faster abilities, harder blows, earlier warnings, a broadside to call or guardians to fight for you.
-- They strike back. Hold what you take: falls and lost regions wear down the Armada's resolve, and with none left it sails home.
+- Every region you take makes the rest stronger, and they strike back. Falls and lost regions wear down the Navy's resolve; with none left it sails home.
 - Four regions open the Orrery, where the Astrarch waits.
 - Seven new guardians of porcelain, glass and light.
 - Two new weapons: the Warden's Glaive and the Lumen's Hoop.
-- Alone or in Co-op, with bots if you like. Matches last about a quarter of an hour.
+- A marching song of its own, in three moods.
+- Alone or in Co-op, with bots if you like.
+
+### Menus
+- The title screen fits every phone: the ways to play down the side, everything else along the foot.
+- Conquest has its own chart: Conquests of the Magitechian Navy.
+- Each place says what to do there in a line or two, when you choose it and while it loads.
+- Minimaps drawn again on every map: finer land, no words on them, and marks for where to go now (gates and their state, altars, bells, standards, the tide, friends and bosses you have seen), with an arrow at the edge for what is further off.
 
 ### New class: the Magitechian
 - A bearer of crystal, gold and drawn light, unlocked by finishing a match in Astravale. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
@@ -35,6 +42,12 @@ A land in the sky to conquer, a class you build yourself, and a new look for eve
 - The fallen are thrown the way they were struck, further by a heavy blow.
 - Smoother edges on Medium and High.
 - Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
+
+### Fixes
+- Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.
+- Picking up a weapon in place of another never costs a Magitechian its own.
+- Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.
+- No message, name or mark covers the minimap any more, on any map.
 
 ### Performance
 - No more freezes at The Fort while its gates are shut.

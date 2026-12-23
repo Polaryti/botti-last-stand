@@ -756,6 +756,11 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		hp *= might
 		_damage *= might
 		_armed_damage *= might
+	if world.astra_war and type_id in AstraMind.KINDS and type_id != "astrarch":
+		# Astravale: every region taken wakes the rest of it further.
+		var might := world.astra_war.might()
+		hp *= might.x
+		_damage *= might.y
 	_hero_extra = (hero_minute * 0.8) * Game.enemy_damage()
 	_speed *= Game.enemy_speed()
 	max_hp = hp

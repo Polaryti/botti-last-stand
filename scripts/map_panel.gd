@@ -33,7 +33,7 @@ const PALETTE_NIGHT := {"tint": Color(0.62, 0.68, 0.78), "lift": 1.32, "water": 
 ## The lands beyond the Mists are drawn in their twilight.
 const PALETTE_TWILIGHT := {"tint": Color(0.72, 0.6, 0.82), "lift": 1.3, "water": Color(0.32, 0.42, 0.66), "deep": Color(0.16, 0.2, 0.4), "foam": Color(0.8, 0.76, 0.92), "road": Color(0.9, 0.66, 0.44), "void": Color(0.06, 0.04, 0.12)}
 ## Astravale's pale floors, under its bright star, are kept from burning white.
-const PALETTE_STAR := {"tint": Color(0.6, 0.5, 0.86), "lift": 0.84, "water": Color(0.3, 0.44, 0.66), "deep": Color(0.16, 0.2, 0.42), "foam": Color(0.8, 0.76, 0.92), "road": Color(0.9, 0.7, 0.5), "void": Color(0.06, 0.04, 0.12)}
+const PALETTE_STAR := {"tint": Color(0.96, 0.92, 0.82), "lift": 0.92, "water": Color(0.3, 0.6, 0.82), "deep": Color(0.14, 0.34, 0.62), "foam": Color(0.94, 0.97, 1.0), "road": Color(0.95, 0.84, 0.6), "void": Color(0.1, 0.2, 0.33)}
 const LIGHT := Vector3(-0.55, 0.8, -0.55) # from the north-west and above, as maps are lit
 const TREE_CROWN := 3.2 # metres: how far round each tree its crown darkens the map
 const PAPER := Color(0.06, 0.07, 0.09)
@@ -63,6 +63,8 @@ class Bake extends RefCounted:
 	var palette: Dictionary
 	var canopy := PackedFloat32Array() # 0 to 1 a pixel: how much tree crown covers it
 	var cover := PackedFloat32Array() # Selvaria: how deep in a thicket
+	var flood: Image # where a tide comes and goes: how deep it is at its highest, in the picture's alpha
+	var flood_tex: ImageTexture
 	var wet := PackedByteArray() # 1 water, 2 nothing (the Mists' void), 0 land
 
 
@@ -74,10 +76,12 @@ static func bake_of(w: World) -> Bake:
 	_bakes[key] = b
 	var t := w.terrain
 	b.half = float(t.half_extent)
-	b.side = clampi(int(b.half * 2.0 / 1.1), 192, 320)
+	b.side = clampi(int(b.half * 2.0 / 0.85), 224, 420)
 	b.mpp = b.half * 2.0 / b.side
 	b.palette = PALETTE_STAR if w.map_id == "astravale" else PALETTE_TWILIGHT if w.map_id in SpawnRules.MESENLLA else PALETTE_NIGHT
 	b.img = Image.create(b.side, b.side, false, Image.FORMAT_RGBA8)
+	if not t.coast.is_empty() or not t.isle.is_empty():
+		b.flood = Image.create(b.side, b.side, false, Image.FORMAT_RGBA8)
 	# How high the land runs (above any sea), for its relief and its contour lines.
 	var lo := INF
 	var hi := -INF
@@ -120,6 +124,8 @@ static func ready_now(b: Bake, wait := false) -> bool:
 	b.task = -1
 	b.terrain = null
 	b.tex = ImageTexture.create_from_image(b.img)
+	if b.flood:
+		b.flood_tex = ImageTexture.create_from_image(b.flood)
 	return true
 
 
@@ -173,6 +179,10 @@ static func step(b: Bake, t: Terrain) -> void:
 			elif not t.isle.is_empty() and h < Terrain.ISLE_SEA_Y:
 				water = true
 				depth = Terrain.ISLE_SEA_Y - h
+			if b.flood and not water:
+				var over := (MistTide.HIGH_Y if not t.coast.is_empty() else Terrain.ISLE_SEA_Y + FontaRites.TIDE_RISE) - h
+				if over > 0.0:
+					b.flood.set_pixel(px, py, Color(pal["water"].lerp(pal["deep"], 0.35), clampf(over / 0.7, 0.0, 1.0)))
 			if water:
 				b.wet[k] = 1
 				col = (pal["water"] as Color).lerp(pal["deep"], clampf(depth / 4.0, 0.0, 1.0))
@@ -198,7 +208,7 @@ static func step(b: Bake, t: Terrain) -> void:
 					col = col.darkened(0.3)
 			# Relief: lit from the north-west.
 			var n := Vector3(-gx, 1.0, -gz).normalized()
-			col = col * clampf(0.35 + 0.8 * n.dot(light) / light.y, 0.45, 1.4)
+			col = col * clampf(0.35 + 0.8 * n.dot(light) / light.y, 0.58, 1.2) # (a cliff is a dark line or a pale one, not black or white)
 			col.a = 1.0
 			# Contour lines.
 			var level := floorf((h - b.lowest) / b.contour)
@@ -307,8 +317,14 @@ func _draw() -> void:
 	if land.has_area():
 		var src := Rect2((land.position + Vector2.ONE * b.half) / b.mpp, land.size / b.mpp)
 		draw_texture_rect_region(b.tex, Rect2(_to_map(land.position.x, land.position.y), land.size * _ppm), src)
+		if b.flood_tex:
+			var high := _tide()
+			if high > 0.02:
+				draw_texture_rect_region(b.flood_tex, Rect2(_to_map(land.position.x, land.position.y), land.size * _ppm), src, Color(1, 1, 1, high * 0.92))
 	_draw_roads(b)
 	_draw_buildings()
+	if follow: # (its letter keeps its place: nothing is written under it)
+		_reserve(Vector2(size.x * 0.5, 10.0), 10.0)
 	_draw_features()
 	_draw_stronghold()
 	if targeting:
@@ -320,6 +336,7 @@ func _draw() -> void:
 	_draw_selvaria()
 	_draw_campanara()
 	_draw_astravale()
+	_draw_goals()
 	_draw_players()
 	_draw_names()
 	if follow:
@@ -329,6 +346,97 @@ func _draw() -> void:
 		draw_rect(whole, UiTheme.STEEL, false, 2.0)
 		if legend:
 			_draw_legend()
+
+
+## How far in the sea is, 0 to 1, where there is a tide (Port Vael's flats, the islands' beaches).
+func _tide() -> float:
+	if world.tide:
+		return clampf(inverse_lerp(MistTide.LOW_Y, MistTide.HIGH_Y, world.tide.level), 0.0, 1.0)
+	if world.isle_sea:
+		return clampf((world.isle_sea.level - Terrain.ISLE_SEA_Y) / FontaRites.TIDE_RISE, 0.0, 1.0)
+	return 0.0
+
+
+## What there is to go to, or to keep away from, just now, whatever the map: [place, icon, colour, name, and
+## whether the minimap points the way to it from its edge]. The marks a war or a hunt draws for itself
+## (Selvaria, Campanara, Astravale) are not here.
+func _goals() -> Array:
+	var out := []
+	var me := world.player.global_position if world.player else Vector3.ZERO
+	for z: Zombie in world.zombies:
+		if z.is_alive() and not z.dormant and (z.is_boss() or z.is_miniboss()) and (z._sees or z.hp < z.max_hp): # (one still waiting is not given away)
+			out.append([z.position, "skull", BOSS, z.display_name(), z.is_boss()])
+	var rites := world.fonta_rites
+	if rites:
+		var awake := rites._altar_at(rites.altar_god) if rites.altar_god > 0 else Vector3.INF
+		if awake != Vector3.INF:
+			out.append([awake, "hand", ALTAR, "Altar awake: hold it", true])
+		if not rites.door_open and rites.lit > 0: # (someone has begun: the braziers still to light)
+			for i in rites._braziers.size():
+				if rites.lit & (1 << i) == 0:
+					out.append([rites._braziers[i]["at"], "torch", ALTAR, "Brazier to light", false])
+	if world.tide:
+		var dry := world.tide.salvage().filter(func(c: Dictionary) -> bool: return world.tide.salvage_open(c))
+		for c: Dictionary in dry:
+			out.append([c["at"], "anchor", SALVAGE, "Wreck chest", false])
+	if world.fort:
+		for g: Dictionary in world.fort.gates:
+			if not g["closed"]:
+				out.append([g["at"], "", Color(1.0, 0.3, 0.22), "", true])
+	if world.portals and not world.mist_storms.is_empty():
+		# A storm on your island: the way out of it.
+		var here := world.portals.island_of(me)
+		var best := INF
+		var way := Vector3.INF
+		for link: Dictionary in world.portals.links:
+			if link["open"]:
+				for end: String in ["a", "b"]:
+					var d := (link[end] as Vector3).distance_to(me)
+					if d < best and (here < 0 or int(link["i" + end]) == here):
+						best = d
+						way = link[end]
+		if way != Vector3.INF:
+			out.append([way, "waygate", PORTAL, "", true])
+	return out
+
+
+const BOSS := Color(0.95, 0.24, 0.2)
+const ALTAR := Color(0.86, 0.66, 1.0)
+const SALVAGE := Color(0.98, 0.8, 0.4)
+const PORTAL := Color(0.72, 0.5, 1.0)
+
+
+func _draw_goals() -> void:
+	var r := _icon_r()
+	for g: Array in _goals():
+		var at := Vector2((g[0] as Vector3).x, (g[0] as Vector3).z)
+		if follow and not _view.grow(-r / _ppm).has_point(at):
+			if g[4]:
+				_edge_arrow(at, g[2])
+			continue
+		if g[1] == "":
+			continue # (drawn with the stronghold)
+		var p := _to_map(at.x, at.y)
+		_token(p, r, g[1], g[2], g[4])
+		if not follow and g[3] != "":
+			_place_label(g[3], p, clampi(int(size.x / 46.0), 12, 16), (g[2] as Color).lightened(0.25), false, r + 4.0)
+	# Friends beyond the minimap's edge.
+	if follow:
+		for t in world.players:
+			if t is Avatar and not t.dead and not Net.is_foe((t as Avatar).peer):
+				var at := Vector2(t.global_position.x, t.global_position.z)
+				if not _view.has_point(at):
+					_edge_arrow(at, Net.team_colour((t as Avatar).team))
+
+
+## A mark that means one thing everywhere: a disc in its colour with its sign on it, breathing if it calls you.
+func _token(p: Vector2, r: float, icon: String, col: Color, calls := false) -> void:
+	if calls:
+		draw_circle(p, r * (1.5 + 0.25 * sin(_t * 4.0)), Color(col, 0.22))
+	draw_circle(p, r + 1.5, Color(0.04, 0.04, 0.06))
+	draw_circle(p, r, col)
+	draw_texture_rect(Icons.glyph(icon), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.06, 0.05, 0.08))
+	_reserve(p, r + 1.5)
 
 
 ## Roads and paths: a dark edge, then the pale track, as wide as they are (never thinner than a line).
@@ -462,7 +570,8 @@ func _draw_campanara() -> void:
 		draw_circle(p, r, Color(0.62, 0.82, 1.0))
 		draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
 		_reserve(p, r)
-		_place_label("Board" if follow else ("Airships board (beach)" if stop == "cove" else "Boarding Stage"), p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
+		if not follow:
+			_place_label("Airships board (beach)" if stop == "cove" else "Boarding Stage", p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
 	for ferry: Airship in war.ferries:
 		if not ferry.visible:
 			continue
@@ -491,8 +600,8 @@ func _draw_campanara() -> void:
 				nearest = i
 		_bell_icon(p, r * 1.15, silent or cut, war.progress[i])
 		_reserve(p, r * 1.15)
-		var title := str(CampanaWar.TOWER_NAMES[i])
-		_place_label(title.replace("Bell of ", "") if follow else title, p, fs, Color(1.0, 0.5, 0.42) if silent else CampanaWar.BRASS, false, r * 1.15 + 2.0)
+		if not follow:
+			_place_label(str(CampanaWar.TOWER_NAMES[i]), p, fs, Color(1.0, 0.5, 0.42) if silent else CampanaWar.BRASS, false, r * 1.15 + 2.0)
 	if follow and nearest >= 0:
 		var at: Vector3 = war.tower(nearest)["rope_at"]
 		if not _view.has_point(Vector2(at.x, at.z)):
@@ -513,31 +622,37 @@ func _draw_astravale() -> void:
 		var pb := _to_map(b.deck["b"].x, b.deck["b"].y)
 		var wide := maxf(AstraLand.BRIDGE_HALF * 2.0 * _ppm, 3.0)
 		if b.lit:
-			draw_line(pa, pb, Color(1.0, 0.8, 0.6, 0.35), wide + 3.0, true)
-			draw_line(pa, pb, Color(0.95, 0.85, 1.0), wide * 0.6, true)
+			draw_line(pa, pb, Color(0.12, 0.1, 0.08), wide + 2.5, true)
+			draw_line(pa, pb, Color(0.93, 0.86, 0.72), wide, true)
 		else:
-			draw_dashed_line(pa, pb, Color(0.62, 0.58, 0.78, 0.4), 1.5, 6.0)
+			draw_dashed_line(pa, pb, Color(0.8, 0.78, 0.7, 0.45), 1.5, 6.0)
 	for i in AstraLand.COUNT:
 		var land := AstraLand.REGIONS[i]
 		var c := _to_map(land.x, land.y)
-		var reach := land.z * _ppm
+		var edge := PackedVector2Array() # the plate's own rim, a little in
+		for k in 48:
+			var a := TAU * k / 48.0
+			edge.append(c + Vector2(cos(a), sin(a)) * (AstraLand.rim(i, a) - 1.6) * _ppm)
+		var ring := edge + PackedVector2Array([edge[0]])
 		var col := AstraHud.colour(war, i)
 		var open := war.owned[i] or war.reachable(i)
 		if not open:
-			draw_circle(c, reach, Color(0.04, 0.03, 0.09, 0.5))
+			draw_colored_polygon(edge, Color(0.04, 0.05, 0.12, 0.5))
 		if war.strike == i:
-			var a := _t * 1.6
-			for k in 6:
-				draw_arc(c, reach + 2.0, a + TAU * k / 6.0, a + TAU * (k + 0.55) / 6.0, 8, Color(1.0, 0.6, 0.25), 4.0, true)
-			draw_circle(c, reach, Color(1.0, 0.45, 0.2, 0.1 + 0.07 * sin(_t * 5.0)))
+			var struck := Color(1.0, 0.6, 0.25)
+			draw_colored_polygon(edge, Color(1.0, 0.45, 0.2, 0.14 + 0.1 * sin(_t * 5.0)))
+			draw_polyline(ring, Color(struck, 0.65 + 0.35 * sin(_t * 5.0)), 4.0, true)
 		else:
-			draw_arc(c, reach + 1.0, 0.0, TAU, 56, Color(col, 0.95 if open else 0.3), 3.0 if war.owned[i] else 2.0, true)
+			if war.owned[i]:
+				draw_colored_polygon(edge, Color(col, 0.13))
+			draw_polyline(ring, Color(col, 0.95 if open else 0.3), 3.0 if war.owned[i] else 2.0, true)
 	var aloft := follow and war.phase == AstraWar.Phase.FLIGHT # (small on the minimap: the regions and the ship, no more)
 	for i in AstraLand.COUNT:
 		if aloft and i not in AstraLand.LANDFALL:
 			continue
 		if i == AstraLand.ORRERY and not war.open():
-			_place_label(AstraLand.SHORT[i], _to_map(0, 0), fs, Color(0.75, 0.72, 0.85, 0.8), true)
+			if not follow:
+				_place_label(AstraLand.SHORT[i], _to_map(0, 0), fs, Color(0.85, 0.84, 0.8, 0.85), true)
 			continue
 		var at := war.standard_at(i)
 		var p := _to_map(at.x, at.z)
@@ -555,7 +670,7 @@ func _draw_astravale() -> void:
 		if war.hold[i] > 0.0 and war.hold[i] < 1.0:
 			draw_arc(p, r + 3.5, -PI * 0.5, -PI * 0.5 + TAU * war.hold[i], 24, AstraHud.GOLD, 3.0, true)
 		_reserve(p, r + 2.0)
-		if not aloft:
+		if not follow:
 			_place_label(AstraLand.SHORT[i], p, fs, col.lightened(0.25), false, r + 4.0)
 	if war.phase == AstraWar.Phase.FLIGHT and war.flagship:
 		var at := war.flagship.global_position
@@ -565,10 +680,18 @@ func _draw_astravale() -> void:
 		var hull := PackedVector2Array([p + fwd * r * 1.8, p + side * r * 0.7, p - fwd * r * 1.4 + side * r * 0.5, p - fwd * r * 1.4 - side * r * 0.5, p - side * r * 0.7])
 		draw_colored_polygon(hull, Color(0.7, 0.82, 1.0))
 		draw_polyline(hull + PackedVector2Array([hull[0]]), Color(0.05, 0.06, 0.1), 1.5, true)
-	if follow and war.phase == AstraWar.Phase.WAR and war.strike >= 0:
-		var to := war.standard_at(war.strike)
-		if not _view.has_point(Vector2(to.x, to.z)):
-			_edge_arrow(Vector2(to.x, to.z), Color(1.0, 0.6, 0.25))
+	if follow and war.phase == AstraWar.Phase.WAR and world.player:
+		# Where to go: the region struck, and the nearest thing to do for the next one.
+		if war.strike >= 0:
+			_edge_arrow_if_far(war.standard_at(war.strike), Color(1.0, 0.6, 0.25))
+		var next := war.next_step(world.player.global_position)
+		if next != Vector3.INF:
+			_edge_arrow_if_far(next, AstraHud.GOLD)
+
+
+func _edge_arrow_if_far(at: Vector3, col: Color) -> void:
+	if not _view.has_point(Vector2(at.x, at.z)):
+		_edge_arrow(Vector2(at.x, at.z), col)
 
 
 ## A ward-stone: a cut gem.
@@ -645,7 +768,9 @@ func _edge_arrow(to: Vector2, col: Color) -> void:
 	var dir := (_to_map(to.x, to.y) - c).normalized()
 	var tip := c + dir * (minf(size.x, size.y) * 0.5 - 6.0)
 	var side := dir.orthogonal()
-	draw_colored_polygon(PackedVector2Array([tip, tip - dir * 11.0 + side * 6.0, tip - dir * 11.0 - side * 6.0]), col)
+	var head := PackedVector2Array([tip, tip - dir * 12.0 + side * 7.0, tip - dir * 8.5, tip - dir * 12.0 - side * 7.0])
+	draw_colored_polygon(head, col)
+	draw_polyline(head + PackedVector2Array([head[0]]), Color(0.04, 0.03, 0.05, 0.9), 1.5, true)
 
 
 func _draw_players() -> void:
@@ -679,6 +804,8 @@ func _draw_players() -> void:
 func _draw_names() -> void:
 	if world.astra_war:
 		return # (its regions are named with whose they are, _draw_astravale)
+	if follow:
+		return # The minimap has marks and no words: they covered it, and each other (DEC-041).
 	var fs := 12 if follow else clampi(int(size.x / 42.0), 13, 18)
 	var lodges := {}
 	for s: Dictionary in world.sanctuary_spots:
@@ -767,9 +894,9 @@ func _draw_mini_frame() -> void:
 	frame.set_border_width_all(2)
 	frame.border_color = Color(UiTheme.BONE, 0.75)
 	draw_style_box(frame, Rect2(Vector2.ZERO, size))
-	var n := Vector2(size.x * 0.5, 2.0)
-	draw_circle(n + Vector2(0, 9), 9.0, Color(0.04, 0.05, 0.07, 0.9))
-	draw_string(font, n + Vector2(-5, 14), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, UiTheme.BONE)
+	var n := Vector2(size.x * 0.5, 1.0)
+	draw_circle(n + Vector2(0, 8), 8.0, Color(0.04, 0.05, 0.07, 0.75))
+	draw_string(font, n + Vector2(-5, 13), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, UiTheme.BONE)
 
 
 func _draw_compass(c: Vector2) -> void:
@@ -798,6 +925,16 @@ func _draw_legend() -> void:
 		rows.append("hunted")
 	if world.campana_war:
 		rows.append_array(["bell_silent", "bell_ringing", "lift", "boarding", "vespers", "sanctuary"])
+	if world.fort:
+		rows.append_array(["gate", "gate_hurt", "gate_open"])
+	if world.portals:
+		rows.append("portal")
+	if world.fonta_rites:
+		rows.append("altar")
+	if world.tide and not world.tide.salvage().is_empty():
+		rows.append("chest")
+	if _goals().any(func(g: Array) -> bool: return g[1] == "skull"):
+		rows.append("boss")
 	if world.astra_war:
 		rows.append_array(["region_ours", "region_theirs", "region_struck", "ward", "light_bridge"])
 	const FS := 14
@@ -849,6 +986,23 @@ func _draw_legend() -> void:
 				draw_circle(p, 7.0, Color(0.62, 0.82, 1.0))
 				draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * 5.0, Vector2.ONE * 10.0), false, Color(0.04, 0.06, 0.1))
 				text = "Board an airship"
+			"gate", "gate_hurt", "gate_open":
+				var tone := Color(0.72, 0.5, 0.26) if row == "gate" else Color(0.95, 0.65, 0.25) if row == "gate_hurt" else Color(1.0, 0.3, 0.22)
+				draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), tone)
+				draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), UiTheme.NIGHT, false, 1.5)
+				text = "Gate" if row == "gate" else "Gate damaged: mend it" if row == "gate_hurt" else "Gate broken"
+			"portal":
+				draw_circle(p, 5.0, PORTAL)
+				text = "Open portal"
+			"altar":
+				_token(p, 6.5, "hand", ALTAR)
+				text = "Altar awake: hold it"
+			"chest":
+				_token(p, 6.5, "anchor", SALVAGE)
+				text = "Wreck chest, dry"
+			"boss":
+				_token(p, 6.5, "skull", BOSS)
+				text = "Boss"
 			"region_ours":
 				draw_circle(p, 6.5, AstraWar.FLAG_BLUE)
 				text = "Region of yours"
@@ -862,8 +1016,8 @@ func _draw_legend() -> void:
 				_ward_icon(p, 6.0)
 				text = "Ward-stone: break it"
 			"light_bridge":
-				draw_line(p - Vector2(8, 0), p + Vector2(8, 0), Color(0.85, 0.75, 1.0), 3.5, true)
-				text = "Bridge of light"
+				draw_line(p - Vector2(8, 0), p + Vector2(8, 0), Color(0.93, 0.86, 0.72), 4.0, true)
+				text = "Bridge"
 			"sanctuary":
 				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
 				text = "Sanctuary: heals"
@@ -961,6 +1115,11 @@ func _draw_stronghold() -> void:
 			col = Color(0.95, 0.65, 0.25)
 		draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), col)
 		draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), UiTheme.NIGHT, false, 1.5)
+		_reserve(p, 6.0)
+		if follow:
+			if not g["closed"]:
+				draw_arc(p, 9.0 + sin(_t * 6.0) * 2.0, 0.0, TAU, 20, Color(col, 0.9), 2.0, true)
+			continue
 		var out: Vector3 = g["dir"]
 		var label_at := p + Vector2(out.x, out.z) * 14.0 + Vector2(-5, 6)
 		draw_string_outline(font, label_at, str(g["short"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, 4, Color(UiTheme.NIGHT, 0.8))

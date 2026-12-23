@@ -2140,7 +2140,7 @@ func test_version_15() -> void:
 		await frames(2)
 		ok(atlas.selected == "bastion" and Game.fort_map == saved_fort and m.panel.find_child("WorldAtlas", true, false) == atlas, "tapping Mist Bastion shows it without starting anything")
 		var shown := (m.panel.find_child("PlaceDetail", true, false) as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-		ok(shown.has("Mist Bastion") and shown.has(Places.ALL["bastion"]["lore"]), "and tells its story")
+		ok(shown.has("Mist Bastion") and shown.has(Places.ALL["bastion"]["goal"]), "and says what to do there")
 		(m.panel.find_child("PlayHere", true, false) as Button).pressed.emit()
 		await frames(2)
 	ok(Game.fort_map == "bastion", "Play here remembers Mist Bastion")

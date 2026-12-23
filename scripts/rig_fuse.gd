@@ -125,6 +125,10 @@ static func follow(root: Node3D, pieces: Array[MeshInstance3D], key: String) -> 
 			_shapes[id] = mesh
 		var mi := MeshInstance3D.new()
 		mi.name = "Fused"
+		# It is drawn where its pieces are: nothing may move, hide or shrink it by itself (LL-101).
+		mi.set_meta("fused", true)
+		mi.set_meta("rest", Transform3D.IDENTITY)
+		mi.set_meta("shown", true)
 		mi.mesh = _shapes[id]
 		mi.material_override = _body((list[0] as MeshInstance3D).material_override)
 		mi.cast_shadow = g[1]

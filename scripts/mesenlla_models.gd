@@ -1480,6 +1480,7 @@ static func remember_pose(root: Node3D) -> void:
 	root.set_meta("rest", root.transform)
 	for n in root.find_children("*", "Node3D", true, false):
 		(n as Node3D).set_meta("rest", (n as Node3D).transform)
+		(n as Node3D).set_meta("shown", (n as Node3D).visible)
 
 
 static func reset_pose(root: Node3D) -> void:
@@ -1491,6 +1492,8 @@ static func reset_pose(root: Node3D) -> void:
 		node.remove_meta("fall")
 		if node is MeshInstance3D or node is Label3D:
 			node.visible = true
+		elif node.has_meta("shown"):
+			node.visible = node.get_meta("shown") # (a body whose fall put its whole rig away: LL-101)
 	root.remove_meta("side")
 	# A Fontanova mutant's death beats (FontaModels.fall) start over.
 	for key: StringName in root.get_meta_list():

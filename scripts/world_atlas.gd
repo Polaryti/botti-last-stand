@@ -5,9 +5,10 @@ extends Control
 ## Bastion on its peak in the twilight lands beyond, the road down from the Bastion to the Valleys
 ## of Mesenlla, the road from the Valleys of Mesenlla down to the coast of Port Vael, and the sea
 ## crossing from Port Vael to Fontanova, the first island of the archipelago.
-## Two views: the Known World, and a sea chart of the Archipelago of the Forgotten Gods off Port Vael's
+## Three views: the Known World, and a sea chart of the Archipelago of the Forgotten Gods off Port Vael's
 ## coast (Port Vael in its corner, Fontanova the nearest island, the gods' other islands uncharted
-## beyond). A sea road off the edge of each leads to the other.
+## beyond). A sea road off the edge of each leads to the other. The third is the Navy's:
+## what it goes out to take (Conquest), and no road leads there.
 ## Each place is a medal you can tap. Places that cannot be played in the mode being chosen for are
 ## drawn dimmed and cannot be picked.
 
@@ -18,12 +19,15 @@ signal viewed(view: String)
 const SPOTS := {"village": Vector2(0.16, 0.7), "fort": Vector2(0.37, 0.82), "mists": Vector2(0.5, 0.42), "mesenlla": Vector2(0.85, 0.78), "bastion": Vector2(0.8, 0.36), "vael": Vector2(0.66, 0.81), "lantern_road": Vector2(0.51, 0.76)}
 ## And on the sea chart of the Archipelago: Port Vael on the coast in the north-west corner, Fontanova
 ## the first island out, its beach (where the crossing lands) on its south side.
-const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79), "campanara": Vector2(0.78, 0.3), "astravale": Vector2(0.46, 0.2)}
+const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79), "campanara": Vector2(0.78, 0.3)}
+## And the Navy's chart of the sky, which shows only what it means to take.
+const SKY_SPOTS := {"astravale": Vector2(0.62, 0.4)}
 const WORLD := "world"
 const ARCHIPELAGO := "archipelago"
+const CONQUESTS := "conquests"
 ## The gods' other islands, not yet charted: where they lie, and how big.
 ## Roads walk; portals open. Each link is [from, to, through a portal].
-const LINKS := [["village", "fort", false], ["fort", "mists", true], ["mists", "bastion", true], ["bastion", "mesenlla", false], ["mesenlla", "vael", false], ["vael", "fontanova", false], ["fontanova", "thalys", false], ["thalys", "selvaria", false], ["selvaria", "campanara", false], ["campanara", "astravale", false]]
+const LINKS := [["village", "fort", false], ["fort", "mists", true], ["mists", "bastion", true], ["bastion", "mesenlla", false], ["mesenlla", "vael", false], ["vael", "fontanova", false], ["fontanova", "thalys", false], ["thalys", "selvaria", false], ["selvaria", "campanara", false]]
 const MEDAL := 92.0
 
 var allowed: Array = []
@@ -106,11 +110,11 @@ var _road: Button
 
 ## Which view a place is drawn in: Fontanova only on the sea chart, the rest in the Known World.
 static func view_of(id: String) -> String:
-	return ARCHIPELAGO if id != "" and not SPOTS.has(id) and SEA_SPOTS.has(id) else WORLD
+	return CONQUESTS if SKY_SPOTS.has(id) else ARCHIPELAGO if id != "" and not SPOTS.has(id) and SEA_SPOTS.has(id) else WORLD
 
 
 static func spots_of(which: String) -> Dictionary:
-	return SEA_SPOTS if which == ARCHIPELAGO else SPOTS
+	return SEA_SPOTS if which == ARCHIPELAGO else SKY_SPOTS if which == CONQUESTS else SPOTS
 
 
 func show_view(which: String) -> void:
@@ -129,6 +133,7 @@ func _place_medals() -> void:
 		if b.visible:
 			b.position = spot(id) - Vector2(b.size.x * 0.5, MEDAL * 0.5)
 	if _road:
+		_road.visible = view != CONQUESTS # (nobody sails there)
 		# In a corner nothing else is in: the Known World's south-east sea, the chart's north-west coast.
 		_road.text = "To the Archipelago" if view == WORLD else "To the Known World"
 		_road.size = _road.get_combined_minimum_size()
@@ -157,7 +162,9 @@ func _draw() -> void:
 	var h := size.y
 	if w < 4.0 or h < 4.0:
 		return
-	if view == ARCHIPELAGO:
+	if view == CONQUESTS:
+		_conquests(w, h)
+	elif view == ARCHIPELAGO:
 		_archipelago(w, h)
 	else:
 		_known_world(w, h)
@@ -165,10 +172,11 @@ func _draw() -> void:
 	for link: Array in LINKS:
 		if here.has(link[0]) and here.has(link[1]):
 			if view == ARCHIPELAGO:
-				_crossing(spot(link[0]), spot(link[1]), link[1] == "astravale")
+				_crossing(spot(link[0]), spot(link[1]))
 			else:
 				_link(spot(link[0]), spot(link[1]), link[2])
-	_sea_road(w, h)
+	if view != CONQUESTS:
+		_sea_road(w, h)
 	for id: String in Places.ORDER:
 		if not here.has(id):
 			continue
@@ -331,7 +339,7 @@ func _sea_road(w: float, h: float) -> void:
 
 
 ## The crossing on the sea chart: a ship's dotted course from the harbour, round to the island's beach.
-func _crossing(a: Vector2, b: Vector2, by_air := false) -> void:
+func _crossing(a: Vector2, b: Vector2) -> void:
 	var land := b + Vector2(0, MEDAL * 0.95) # the beach, on the island's south side
 	var bend := Vector2(a.x + (land.x - a.x) * 0.2, land.y + MEDAL * 0.5)
 	var pts := PackedVector2Array()
@@ -347,17 +355,206 @@ func _crossing(a: Vector2, b: Vector2, by_air := false) -> void:
 	# A sail on the way.
 	var k := 0.55 + 0.03 * sin(_t * 0.7)
 	var boat := a.lerp(bend, k).lerp(bend.lerp(land, k), k)
-	if by_air: # (there is no sea road there: an airship)
-		var skin := PackedVector2Array()
-		for i in 16:
-			var turn := TAU * i / 16.0
-			skin.append(boat + Vector2(cos(turn) * 13.0, sin(turn) * 5.0 - 8.0))
-		draw_colored_polygon(skin, Color(0.86, 0.82, 0.72))
-		draw_line(boat + Vector2(-8, -8), boat + Vector2(8, -8), Color(0.25, 0.38, 0.66), 2.5)
-		draw_colored_polygon(PackedVector2Array([boat + Vector2(-8, 0), boat + Vector2(8, 0), boat + Vector2(5, 4), boat + Vector2(-5, 4)]), Color(0.36, 0.24, 0.16))
-		return
 	draw_colored_polygon(PackedVector2Array([boat + Vector2(-9, 0), boat + Vector2(9, 0), boat + Vector2(6, 4), boat + Vector2(-6, 4)]), Color(0.36, 0.24, 0.16))
 	draw_colored_polygon(PackedVector2Array([boat + Vector2(0, -1), boat + Vector2(0, -16), boat + Vector2(8, -2)]), Color(0.92, 0.86, 0.74))
+
+
+## The Navy's own chart: dark blue vellum ruled in gold, as its navigators engrave them. What it has sailed
+## over is drawn and coloured; what it has only sighted (peaks in the north, a burning isle, the dunes of the
+## south) is a dashed coast under mist, waiting for its turn. Its fleet is on the way to the land chosen.
+const GILT := Color(0.93, 0.76, 0.42)
+## Lands sighted: middle, reach (shares of the chart), what is on them.
+const SIGHTED := [[Vector2(0.23, 0.2), Vector2(0.19, 0.17), "peaks", 3], [Vector2(0.9, 0.82), Vector2(0.14, 0.18), "fire", 8], [Vector2(0.43, 0.95), Vector2(0.2, 0.17), "dunes", 5]]
+
+
+func _conquests(w: float, h: float) -> void:
+	for i in 24:
+		var f := i / 23.0
+		draw_rect(Rect2(0, h * f - 1.0, w, h / 23.0 + 2.0), Color(0.05, 0.1, 0.2).lerp(Color(0.08, 0.19, 0.3), sin(f * PI)))
+	# Ruled lines, curved as on a globe, and the winds from the rose.
+	for k in 9:
+		var pts := PackedVector2Array()
+		for i in 25:
+			var f := i / 24.0
+			pts.append(Vector2(w * f, h * (0.04 + k * 0.115) + sin(f * PI) * h * 0.05))
+		draw_polyline(pts, Color(GILT, 0.09), 1.0, true)
+	for k in 13:
+		var x := w * (k / 12.0)
+		draw_line(Vector2(x, 0), Vector2(lerpf(x, w * 0.5, 0.12), h), Color(GILT, 0.07), 1.0, true)
+	var rose := Vector2(w * 0.1, h * 0.84)
+	for k in 16:
+		var a := TAU * k / 16.0
+		draw_line(rose, rose + Vector2(cos(a), sin(a)) * w * 1.2, Color(GILT, 0.045), 1.0, true)
+	# The swell, in short engraved strokes.
+	for k in 70:
+		var at := Vector2(fposmod(k * 0.6180339, 1.0) * w, fposmod(k * 0.7548776, 1.0) * h)
+		var s := 7.0 + (k % 3) * 3.0
+		var rise := sin(_t * 0.8 + k) * 1.2
+		draw_arc(at + Vector2(0, rise), s, PI * 1.15, PI * 1.85, 6, Color(0.6, 0.8, 0.92, 0.14), 1.2, true)
+	for land: Array in SIGHTED:
+		_sighted((land[0] as Vector2) * size, (land[1] as Vector2) * size, land[2], land[3])
+	_home_port(Vector2(w * 0.09, h * 0.56))
+	_astravale(spot("astravale"), minf(h * 0.215, w * 0.135))
+	# The course laid for it, and the fleet along it.
+	var from := Vector2(w * 0.13, h * 0.55)
+	var land := spot("astravale") + Vector2(-minf(h * 0.215, w * 0.135) * 1.5, h * 0.06)
+	var bend := Vector2(w * 0.27, h * 0.68)
+	var course := PackedVector2Array()
+	for i in 41:
+		var f := i / 40.0
+		course.append(from.lerp(bend, f).lerp(bend.lerp(land, f), f))
+	for i in course.size() - 1:
+		if (i + int(_t * 2.0)) % 2 == 0:
+			draw_line(course[i], course[i + 1], Color(GILT, 0.95), 2.2, true)
+	for ship in 3:
+		var f := 0.38 + ship * 0.18 + 0.015 * sin(_t * 0.5 + ship)
+		var at := from.lerp(bend, f).lerp(bend.lerp(land, f), f) + Vector2(0, (ship % 2) * 20.0 - 14.0)
+		_airship(at, 1.7 if ship == 1 else 1.2)
+	_wind_rose(rose, h * 0.075)
+	# The frame: two gold rules and a corner at each end.
+	draw_rect(Rect2(Vector2.ONE * 8.0, size - Vector2.ONE * 16.0), Color(GILT, 0.7), false, 1.5)
+	draw_rect(Rect2(Vector2.ONE * 13.0, size - Vector2.ONE * 26.0), Color(GILT, 0.35), false, 1.0)
+	for k in 4:
+		var c := Vector2(13.0 if k % 2 == 0 else w - 13.0, 13.0 if k < 2 else h - 13.0)
+		var d := Vector2(1.0 if k % 2 == 0 else -1.0, 1.0 if k < 2 else -1.0)
+		draw_colored_polygon(PackedVector2Array([c, c + Vector2(d.x * 18.0, 0), c + Vector2(0, d.y * 18.0)]), Color(GILT, 0.8))
+
+
+## A coast sighted from the air and not yet landed on.
+func _sighted(at: Vector2, reach: Vector2, what: String, seed: int) -> void:
+	var coast := PackedVector2Array()
+	const SIDES := 44
+	for i in SIDES:
+		var a := TAU * i / SIDES
+		coast.append(at + Vector2(cos(a), sin(a)) * reach * (1.0 + 0.16 * sin(a * 3.0 + seed) + 0.1 * cos(a * 5.0 + seed * 2.0) + 0.05 * sin(a * 9.0 + seed)))
+	draw_colored_polygon(coast, Color(0.16, 0.25, 0.34))
+	for i in SIDES:
+		if i % 2 == 0:
+			draw_line(coast[i], coast[(i + 1) % SIDES], Color(GILT, 0.55), 1.8, true)
+	var ink := Color(GILT, 0.42)
+	for k in 9:
+		var a := k * 2.39996 + seed
+		var p := at + Vector2(cos(a), sin(a)) * reach * 0.62 * sqrt((k + 0.5) / 9.0)
+		match what:
+			"peaks":
+				var s := 10.0 + (k * 7) % 9
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-s, s * 0.6), p + Vector2(0, -s), p + Vector2(s, s * 0.6)]), Color(0.22, 0.34, 0.44))
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-s * 0.35, -s * 0.44), p + Vector2(0, -s), p + Vector2(s * 0.35, -s * 0.44), p + Vector2(0, -s * 0.25)]), Color(0.86, 0.93, 0.97, 0.75))
+				draw_polyline(PackedVector2Array([p + Vector2(-s, s * 0.6), p + Vector2(0, -s), p + Vector2(s, s * 0.6)]), ink, 1.4, true)
+			"dunes":
+				var s := 12.0 + (k * 5) % 8
+				draw_arc(p, s, PI * 1.1, PI * 1.75, 10, ink, 1.6, true)
+				draw_arc(p + Vector2(s * 0.8, 3), s * 0.7, PI * 1.1, PI * 1.8, 8, ink, 1.4, true)
+			"fire":
+				if k > 0:
+					draw_line(p + Vector2(-5, 3), p + Vector2(5, -2), ink, 1.4, true)
+	if what == "fire":
+		var s := reach.y * 0.5
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-s, s * 0.6), at + Vector2(-s * 0.22, -s * 0.7), at + Vector2(s * 0.22, -s * 0.7), at + Vector2(s, s * 0.6)]), Color(0.24, 0.2, 0.26))
+		draw_polyline(PackedVector2Array([at + Vector2(-s, s * 0.6), at + Vector2(-s * 0.22, -s * 0.7), at + Vector2(s * 0.22, -s * 0.7), at + Vector2(s, s * 0.6)]), Color(GILT, 0.6), 1.6, true)
+		_glow(at + Vector2(0, -s * 0.75), s * 0.8, Color(1.0, 0.45, 0.2), 0.3 + 0.1 * sin(_t * 2.2))
+	# The mist it was seen through.
+	for k in 7:
+		var p := at + Vector2((fposmod(k * 0.37 + _t * 0.008, 1.0) - 0.5) * reach.x * 2.3, (fposmod(k * 0.61, 1.0) - 0.5) * reach.y * 1.7)
+		_glow(p, reach.y * 0.62, Color(0.62, 0.76, 0.88), 0.13)
+
+
+## Where the fleet sails from: Campanara's bell tower on its rock, and its masts.
+func _home_port(at: Vector2) -> void:
+	_glow(at, 70.0, GILT, 0.16)
+	var rock := PackedVector2Array()
+	for i in 22:
+		var a := TAU * i / 22.0
+		rock.append(at + Vector2(cos(a) * 46.0, sin(a) * 24.0) * (1.0 + 0.12 * sin(a * 4.0 + 1.0)))
+	draw_colored_polygon(rock, Color("b79c68"))
+	draw_polyline(rock + PackedVector2Array([rock[0]]), Color(GILT, 0.9), 1.6, true)
+	for k in 5:
+		draw_rect(Rect2(at + Vector2(-30 + k * 12, -2 - (k % 2) * 5), Vector2(9, 9)), Color("e9dcc0"))
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-32 + k * 12, -2 - (k % 2) * 5), at + Vector2(-25.5 + k * 12, -8 - (k % 2) * 5), at + Vector2(-19 + k * 12, -2 - (k % 2) * 5)]), Color("a8553a"))
+	draw_rect(Rect2(at + Vector2(-5, -34), Vector2(10, 34)), Color("efe4cb"))
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-7, -34), at + Vector2(0, -48), at + Vector2(7, -34)]), Color("5f9a86"))
+	draw_circle(at + Vector2(0, -26), 3.2, GILT)
+
+
+## Astravale: seven plates of a broken continent round their star, over a hole in the chart's sea.
+func _astravale(c: Vector2, ar: float) -> void:
+	# The bank of cloud it hangs over: two layers of the same round heads, the far one in shade.
+	for layer in 3:
+		var tone: Color = [Color(0.36, 0.5, 0.64), Color(0.64, 0.77, 0.87), Color(0.9, 0.95, 0.98)][layer]
+		var drop := ar * (0.62 - layer * 0.1)
+		for k in 17:
+			var f := k / 16.0
+			var x := (f * 2.0 - 1.0) * ar * (2.0 - layer * 0.16)
+			var tall := sqrt(maxf(0.0, 1.0 - pow(absf(f * 2.0 - 1.0), 2.2)))
+			var r := ar * (0.2 + 0.26 * tall + 0.06 * sin(k * 2.7 + layer * 1.3))
+			draw_circle(c + Vector2(x + sin(_t * 0.25 + k + layer) * 2.0, drop + ar * 0.62 * tall * (0.55 + 0.45 * sin(k * 1.9 + layer))), r, tone)
+	_glow(c, ar * 1.5, Color(1.0, 0.86, 0.55), 0.3 + 0.05 * sin(_t * 0.9))
+	var tops: Array[Vector2] = []
+	for k in 6:
+		var a := TAU * k / 6.0 + PI / 6.0
+		tops.append(c + Vector2(cos(a) * ar * 1.22, sin(a) * ar * 0.86 + sin(_t * 0.6 + k * 1.4) * 2.0))
+	for k in 6:
+		draw_line(tops[k], tops[(k + 1) % 6], Color(0.96, 0.92, 0.82, 0.9), 3.5, true)
+		draw_line(tops[k], c, Color(0.96, 0.92, 0.82, 0.7), 3.5, true)
+	const GROUND: Array[Color] = [Color("e59db6"), Color("d9c08c"), Color("c98a3e"), Color("5f9a49"), Color("9caa52"), Color("6bb6b0")] # the Orchard, the Quay, the Foundry, the Court, the Observatory, the Lake
+	for k: int in [4, 3, 5, 0, 2, 1]:
+		_plate(tops[k], ar * 0.43, GROUND[k], k)
+	_plate(c, ar * 0.52, Color("d9cdb2"), 6)
+	for k in 7: # what the star broke into, hung round the middle
+		var a := _t * 0.12 + TAU * k / 7.0
+		var at := c + Vector2(cos(a) * ar * 0.72, sin(a) * ar * 0.44 - ar * 0.1)
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7), at + Vector2(3.5, 0), at + Vector2(0, 7), at + Vector2(-3.5, 0)]), Color(1.0, 0.9, 0.62))
+
+
+## A compass rose, eight points.
+func _wind_rose(at: Vector2, r: float) -> void:
+	draw_circle(at, r * 1.25, Color(0.05, 0.1, 0.2, 0.85))
+	draw_arc(at, r * 1.25, 0.0, TAU, 48, Color(GILT, 0.8), 1.5, true)
+	draw_arc(at, r * 1.05, 0.0, TAU, 48, Color(GILT, 0.35), 1.0, true)
+	for k in 8:
+		var a := -PI * 0.5 + TAU * k / 8.0
+		var far := r * (1.2 if k % 2 == 0 else 0.72)
+		var tip := at + Vector2(cos(a), sin(a)) * far
+		var side := Vector2(-sin(a), cos(a)) * r * (0.17 if k % 2 == 0 else 0.11)
+		draw_colored_polygon(PackedVector2Array([tip, at + side, at]), GILT)
+		draw_colored_polygon(PackedVector2Array([tip, at, at - side]), GILT.darkened(0.45))
+	draw_string(UiTheme.bold_font(), at + Vector2(-6, -r * 1.36), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GILT)
+
+
+## One plate of the broken land: its turf, its pale cliff, and the torn root under it.
+func _plate(at: Vector2, wide: float, turf: Color, seed: int) -> void:
+	var top := PackedVector2Array()
+	const SIDES := 24
+	for i in SIDES:
+		var a := TAU * i / SIDES
+		var r := wide * (1.0 + 0.09 * sin(a * 3.0 + seed * 1.7) + 0.05 * cos(a * 5.0 + seed))
+		top.append(at + Vector2(cos(a) * r, sin(a) * r * 0.56))
+	# Under the near half of its rim: a bed of pale stone, and the root, a facet to each side of the rim.
+	for i in SIDES / 2:
+		var p := top[i]
+		var q := top[i + 1]
+		var x0 := (p.x - at.x) / wide
+		var x1 := (q.x - at.x) / wide
+		var low0 := Vector2(at.x + (p.x - at.x) * 0.92, p.y + wide * (0.14 + 0.72 * maxf(0.0, 1.0 - absf(x0)) * (0.8 + 0.25 * sin(i * 2.4 + seed))))
+		var low1 := Vector2(at.x + (q.x - at.x) * 0.92, q.y + wide * (0.14 + 0.72 * maxf(0.0, 1.0 - absf(x1)) * (0.8 + 0.25 * sin((i + 1) * 2.4 + seed))))
+		var tone := Color("b98f66").darkened(0.1 * (i % 2) + 0.1 * maxf(0.0, x0))
+		draw_primitive(PackedVector2Array([p, q, low1, low0]), PackedColorArray([tone, tone, tone, tone]), PackedVector2Array())
+		var bed := Vector2(0, wide * 0.14)
+		var pale := Color("e6cfa4").darkened(0.06 * (i % 2))
+		draw_primitive(PackedVector2Array([p, q, q + bed, p + bed]), PackedColorArray([pale, pale, pale, pale]), PackedVector2Array())
+	draw_colored_polygon(top, turf)
+	draw_polyline(top + PackedVector2Array([top[0]]), Color(1.0, 0.97, 0.88, 0.8), 1.8, true)
+
+
+func _airship(at: Vector2, s: float) -> void:
+	var skin := PackedVector2Array()
+	for i in 18:
+		var turn := TAU * i / 18.0
+		skin.append(at + Vector2(cos(turn) * 17.0, sin(turn) * 6.5 - 10.0) * s)
+	draw_colored_polygon(skin, Color(0.94, 0.89, 0.78))
+	draw_line(at + Vector2(-14, -10) * s, at + Vector2(14, -10) * s, Color(0.16, 0.3, 0.62), 2.6 * s)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -1) * s, at + Vector2(10, -1) * s, at + Vector2(6, 4) * s, at + Vector2(-6, 4) * s]), Color(0.4, 0.25, 0.15))
+	draw_line(at + Vector2(-9, -1) * s, at + Vector2(10, -1) * s, Color(0.93, 0.72, 0.32), 1.4 * s)
 
 
 ## The Archipelago of the Forgotten Gods, charted at night: the open sea, Port Vael's coast in its
@@ -479,37 +676,6 @@ func _archipelago(w: float, h: float) -> void:
 		_glow(ship + Vector2(0, 4), 6.0, Color(1.0, 0.8, 0.45), 0.4)
 	draw_polyline(bell_coast + PackedVector2Array([bell_coast[0]]), Color(0.9, 0.85, 0.7, 0.4), 2.0, true)
 	_glow(spire + Vector2(0, -20), br * 0.4, Color(1.0, 0.72, 0.35), 0.18 + 0.08 * sin(_t * 2.0))
-	# Astravale, the land that does not touch the sea: seven pieces of it over a bank of cloud, joined by
-	# light, under the star that broke it.
-	var sky := spot("astravale")
-	var ar := MEDAL * 1.02
-	for k in 9:
-		var a := TAU * k / 9.0
-		draw_circle(sky + Vector2(cos(a) * ar * 1.15 + sin(_t * 0.2 + k) * 4.0, ar * 0.62 + sin(a) * ar * 0.16), ar * (0.3 + 0.06 * (k % 3)), Color(0.62, 0.56, 0.86, 0.2))
-	var isles: Array[Vector2] = [Vector2.ZERO]
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.5
-		isles.append(Vector2(cos(a) * ar * 0.92, sin(a) * ar * 0.42))
-	for k in range(1, 7):
-		draw_line(sky + isles[k], sky + isles[k % 6 + 1], Color(0.95, 0.8, 1.0, 0.5), 2.0, true)
-		draw_line(sky + isles[k], sky, Color(1.0, 0.88, 0.7, 0.35), 1.5, true)
-	for k: int in [5, 4, 6, 0, 3, 1, 2]:
-		var at := sky + isles[k] + Vector2(0, sin(_t * 0.7 + k * 1.3) * 1.5)
-		var wide := ar * (0.34 if k == 0 else 0.26)
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-wide, 0), at + Vector2(-wide * 0.45, wide * 0.6), at + Vector2(wide * 0.1, wide * 1.15), at + Vector2(wide * 0.5, wide * 0.5), at + Vector2(wide, 0)]), Color("4a3c66"))
-		var turf := PackedVector2Array()
-		for i in 16:
-			var b := TAU * i / 16.0
-			turf.append(at + Vector2(cos(b) * wide, sin(b) * wide * 0.42))
-		draw_colored_polygon(turf, Color("7d8a63") if k % 2 else Color("b9a9c9"))
-		draw_polyline(turf + PackedVector2Array([turf[0]]), Color(1.0, 0.9, 0.8, 0.4), 1.2, true)
-	var star := sky + Vector2(ar * 0.98, -ar * 0.5)
-	_glow(star, ar * 0.5, Color(1.0, 0.74, 0.45), 0.4 + 0.1 * sin(_t * 1.1))
-	for k in 5:
-		var a := TAU * k / 5.0 + _t * 0.06
-		var out := Vector2(cos(a), sin(a) * 0.8)
-		var side := out.orthogonal() * 3.0
-		draw_colored_polygon(PackedVector2Array([star + out * 3.0 + side, star + out * 13.0, star + out * 3.0 - side, star + out * 1.5]), Color(1.0, 0.92, 0.8))
 	# A mist bank on the horizon, where the chart runs out.
 	for i in 10:
 		var f := i / 10.0

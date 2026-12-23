@@ -379,7 +379,8 @@ func _process(delta: float) -> void:
 ## A boss of Beyond the Mists entering: the screen's edges take its colour, a band darkens across the
 ## upper third, its name comes in large and closing up letter by letter in its colour and glow, the
 ## line under it, and every stroke of its bells flashes the glow and the band's edges.
-static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String, t: float, left: float) -> void:
+static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String, t: float, left: float, room := -1.0) -> void:
+	var wide := (room if room > 0.0 else s.x) - 80.0 # what its words may fill, in the middle of the screen
 	var card: Dictionary = Director.BOSS_CARDS[kind]
 	var col: Color = card["color"]
 	var glow: Color = card["glow"]
@@ -411,8 +412,8 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	var spread := 26.0 * (1.0 - clampf(t / 0.9, 0.0, 1.0))
 	var plain_w := title.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var full_w := plain_w + spread * float(name_text.length() - 1)
-	if full_w > s.x - 80.0:
-		fs = maxi(28, int(fs * (s.x - 80.0) / full_w))
+	if full_w > wide:
+		fs = maxi(28, int(fs * wide / full_w))
 		plain_w = title.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		full_w = plain_w + spread * float(name_text.length() - 1)
 	var x := s.x * 0.5 - full_w * 0.5
@@ -428,6 +429,9 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	var line: String = card["line"]
 	var lfs := 32
 	var lw := title.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
+	if lw > wide:
+		lfs = maxi(18, int(lfs * wide / lw))
+		lw = title.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
 	var lat := Vector2(s.x * 0.5 - lw * 0.5, mid + band_h * 0.34)
 	ci.draw_string_outline(title, lat, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, lfs, 6, Color(0, 0, 0, 0.7 * line_a))
 	ci.draw_string(title, lat, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, lfs, Color(UiTheme.BONE, line_a))
@@ -439,8 +443,8 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	var quote_a := a * clampf((t - 1.4) / 0.6, 0.0, 1.0)
 	var qfs := 34
 	var qw := title.get_string_size(quote, HORIZONTAL_ALIGNMENT_LEFT, -1, qfs).x
-	if qw > s.x - 80.0:
-		qfs = maxi(18, int(qfs * (s.x - 80.0) / qw))
+	if qw > wide:
+		qfs = maxi(18, int(qfs * wide / qw))
 		qw = title.get_string_size(quote, HORIZONTAL_ALIGNMENT_LEFT, -1, qfs).x
 	var qat := Vector2(s.x * 0.5 - qw * 0.5, mid + band_h * 0.5 + qfs * 1.3)
 	ci.draw_rect(Rect2(qat.x - 24.0, qat.y - qfs * 1.05, qw + 48.0, qfs * 1.55), Color(0.02, 0.02, 0.05, 0.5 * quote_a))
@@ -448,8 +452,57 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	ci.draw_string(title, qat, quote, HORIZONTAL_ALIGNMENT_LEFT, -1.0, qfs, Color(col.lerp(UiTheme.BONE, 0.55), quote_a))
 
 
+## What messages may not cover, on any map: the minimap, the buttons over it, and the panel of who you are and
+## what you carry (top left). Everything written in the middle of the screen asks `room` how wide it may be at
+## its height, and wraps to that; everything pinned to a place in the world asks `clear` where it may be drawn.
+## Nothing else decides where a message goes (DEC-041).
+func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = [Rect2(0.0, 0.0, _pad + 268.0, _status_bottom)]
+	out.append(Rect2(size.x - _pad - 270.0, 0.0, _pad + 270.0, 118.0))
+	if minimap and minimap.visible:
+		out.append(Rect2(minimap.position, minimap.size))
+	return out
+
+
+## How wide something centred on the screen may be between two heights.
+func room(top: float, bottom: float) -> float:
+	var mid := size.x * 0.5
+	var half := mid - 16.0
+	for r in taken():
+		if r.end.y + 6.0 < top or r.position.y - 6.0 > bottom:
+			continue
+		half = minf(half, (r.position.x - mid if r.position.x > mid else mid - r.end.x) - 14.0)
+	return maxf(220.0, half * 2.0)
+
+
+## Where something `reach` wide may be drawn if it wants to be at `at`: there, or beside the minimap.
+func clear(at: Vector2, reach := 20.0) -> Vector2:
+	if minimap == null or not minimap.visible:
+		return at
+	var r := Rect2(minimap.position, minimap.size).grow(reach)
+	if not r.has_point(at):
+		return at
+	return Vector2(r.position.x, at.y) if at.x - r.position.x < r.end.y - at.y else Vector2(at.x, r.end.y)
+
+
+var _banner_bottom := 0.0
+
+
 func _banner_text(t: String, centre: Vector2, a: float) -> void:
-	draw_banner(self, title, t, centre, a, size.x)
+	# (two passes: how wide it may be depends on how tall it is)
+	var wide := room(centre.y - 40.0, centre.y + 40.0)
+	var tall := banner_height(title, t, wide)
+	centre.y = maxf(centre.y, _centre_y + 14.0 + tall * 0.5)
+	wide = room(centre.y - tall * 0.5, centre.y + tall * 0.5)
+	draw_banner(self, title, t, centre, a, wide)
+	_banner_bottom = centre.y + banner_height(title, t, wide) * 0.5
+
+
+static func banner_height(face: Font, t: String, width: float) -> float:
+	var tall := 0.0
+	for line: Array in _banner_lines(face, t, width):
+		tall += float(line[1]) * 1.25
+	return tall
 
 
 ## The night's banners, across the screen in the title face, centred on `centre`: the headline, and
@@ -462,12 +515,7 @@ static var _banner_laid := {}
 
 
 static func draw_banner(ci: CanvasItem, title: Font, t: String, centre: Vector2, a: float, width: float) -> void:
-	var key := "%s|%d" % [t, int(width)]
-	if not _banner_laid.has(key):
-		if _banner_laid.size() >= 32:
-			_banner_laid.clear()
-		_banner_laid[key] = lay_banner(title, t, width - 100.0)
-	var lines: Array = _banner_laid[key]
+	var lines := _banner_lines(title, t, width)
 	var height := 0.0
 	for line: Array in lines:
 		height += float(line[1]) * 1.25
@@ -477,6 +525,15 @@ static func draw_banner(ci: CanvasItem, title: Font, t: String, centre: Vector2,
 		y += fs * 0.625
 		_draw_effect_line(ci, title, line[0], Vector2(centre.x, y), fs, Color(UiTheme.BONE, a * (1.0 if fs >= lines[0][1] else 0.92)), 7 if fs >= 30 else 5)
 		y += fs * 0.625
+
+
+static func _banner_lines(face: Font, t: String, width: float) -> Array:
+	var key := "%s|%d" % [t, int(width)]
+	if not _banner_laid.has(key):
+		if _banner_laid.size() >= 32:
+			_banner_laid.clear()
+		_banner_laid[key] = lay_banner(face, t, width - 40.0)
+	return _banner_laid[key]
 
 
 ## A banner's lines, each [text, font size], wrapped to `room`.
@@ -534,14 +591,17 @@ var _detail_width := 0.0
 var _toast_detail_text := ""
 var _toast_detail_width := 0.0
 var _toast_detail_lines := PackedStringArray()
+var _toast_head_text := ""
+var _toast_head_width := 0.0
+var _toast_head_lines := PackedStringArray()
 
 
-func _wrap_detail(text: String, width: float) -> PackedStringArray:
+func _wrap_detail(text: String, width: float, fs := HUD_SMALL) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
 	for word: String in EffectText.per_word(text).split(" ", false):
 		var next := word if line.is_empty() else line + " " + word
-		if not line.is_empty() and font.get_string_size(EffectText.plain(next), HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x > width:
+		if not line.is_empty() and font.get_string_size(EffectText.plain(next), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
 			lines.append(line)
 			line = word
 		else:
@@ -630,12 +690,20 @@ func _draw() -> void:
 		var tint := UiTheme.MOSS if "DODGE" in player.toast else UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE
 		var at := Vector2(centre.x, s.y * 0.38)
 		if director and director.banner_time > 0.0 and director.boss_card_time <= 0.0:
-			at.y = maxf(at.y, maxf(s.y * 0.32, _centre_y + 40.0) + 84.0) # under the banner, never across it
+			at.y = maxf(at.y, _banner_bottom + 26.0) # under the banner, never across it
 		var base := Color(tint, minf(1.0, player.toast_time * 2.0))
 		var headline := player.toast.get_slice("\n", 0)
-		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4, UiTheme.bold_font())
+		var across := room(at.y - 20.0, at.y + 60.0)
+		if headline != _toast_head_text or across != _toast_head_width:
+			_toast_head_text = headline
+			_toast_head_width = across
+			_toast_head_lines = _wrap_detail(headline, across, HUD_TOAST)
+		for k in _toast_head_lines.size():
+			if k > 0:
+				at.y += HUD_TOAST + 6.0
+			_draw_effect_line(self, font, _toast_head_lines[k], at, HUD_TOAST, base, 4, UiTheme.bold_font())
 		var detail := toast_detail(player.toast)
-		var width := minf(480.0, s.x - 24.0)
+		var width := minf(480.0, room(at.y, at.y + 80.0))
 		if detail != _toast_detail_text or width != _toast_detail_width:
 			_toast_detail_text = detail
 			_toast_detail_width = width
@@ -646,7 +714,7 @@ func _draw() -> void:
 	if player.support_left > 0.0:
 		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
-		draw_boss_card(self, title, s, director.boss_card, Director.BOSS_CARD_TIME - director.boss_card_time, director.boss_card_time)
+		draw_boss_card(self, title, s, director.boss_card, Director.BOSS_CARD_TIME - director.boss_card_time, director.boss_card_time, room(s.y * 0.3 - 40.0, s.y * 0.3 + 130.0))
 	elif director and director.banner_time > 0.0:
 		_banner_text(director.banner, Vector2(centre.x, maxf(s.y * 0.32, _centre_y + 40.0)), minf(1.0, director.banner_time))
 
@@ -1007,8 +1075,12 @@ func _draw_chips(s: Vector2) -> void:
 	# that would run under the minimap goes on to the next (Mario: messages hidden under the minimap).
 	var left := _pad
 	var right := s.x - _pad
-	if minimap and minimap.visible:
-		right = minimap.position.x - 8.0
+	for r in taken():
+		if r.end.y > _centre_y + 4.0 and r.position.y < _centre_y + 4.0 + CHIP_H:
+			if r.position.x > s.x * 0.5:
+				right = minf(right, r.position.x - 8.0)
+			else:
+				left = maxf(left, r.end.x + 8.0)
 	var mid := s.x * 0.5
 	var rows: Array[Array] = [[]]
 	var row_w: Array[float] = [0.0]
@@ -1264,7 +1336,7 @@ func _draw_bell_marks() -> void:
 			if i == nearest:
 				_edge_bell(top, col)
 			continue
-		var at := cam.unproject_position(top) * to_hud
+		var at := clear(cam.unproject_position(top) * to_hud)
 		if not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(at):
 			if i == nearest:
 				_edge_bell(top, col)
@@ -1318,7 +1390,7 @@ func _anchor_mark(mark: Vector3, words: String, lit: bool, edge: bool) -> void:
 		if edge:
 			_edge_bell(mark, col, "anchor")
 		return
-	var at := cam.unproject_position(mark) * to_hud
+	var at := clear(cam.unproject_position(mark) * to_hud)
 	var r := 14.0 + (sin(Time.get_ticks_msec() * 0.006) * 2.0 if lit else 0.0)
 	draw_circle(at, r + 2.0, Color(0.03, 0.04, 0.06, 0.8))
 	draw_circle(at, r, Color(col, 0.95 if lit else 0.7))
@@ -1338,7 +1410,7 @@ func _edge_bell(to: Vector3, col: Color, glyph := "bell") -> void:
 	var c := size * 0.5
 	var reach := Vector2(size.x * 0.5 - 40.0, size.y * 0.5 - 70.0)
 	var k := minf(reach.x / maxf(absf(dir.x), 0.001), reach.y / maxf(absf(dir.y), 0.001))
-	var tip := c + dir * k
+	var tip := clear(c + dir * k, 26.0)
 	var side := dir.orthogonal()
 	draw_colored_polygon(PackedVector2Array([tip + dir * 14.0, tip + side * 10.0, tip - side * 10.0]), col)
 	var at := tip - dir * 18.0

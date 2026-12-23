@@ -29,7 +29,9 @@ bell-lifts climb the walls (MapCampana "bell_lift"). Every road is checked here 
 running into another road; every house for standing on its tier and off the roads.
 """
 import math
+import os
 import random
+import re
 import sys
 
 OUT = "maps/campanara.tscn"
@@ -594,8 +596,14 @@ def write():
     for n in nodes:
         out.append(n)
         out.append("")
+    # The hollows tests/crawl.gd found and filled are not written here: carried over from the scene as it is.
+    text = "\n".join(out)
+    if os.path.exists(OUT):
+        was = re.search(r"\nfills = PackedVector3Array\([^)]*\)", open(OUT).read())
+        if was:
+            text = text.replace('script = ExtResource("root")', 'script = ExtResource("root")' + was.group(0), 1)
     with open(OUT, "w") as f:
-        f.write("\n".join(out))
+        f.write(text)
     print("wrote", OUT, len(nodes), "nodes,", len(houses), "houses")
 
 

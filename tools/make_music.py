@@ -2568,122 +2568,148 @@ def compose_menu_campanara(o):
     return s
 
 
-# --- Astravale: the land in the air (docs/ASTRAVALE.md). In E, bright, and never quite settling: every phrase
-# steps out to C major, a third away, and has to find its way home. Harp, glockenspiel and choir are the land;
-# the horns and the side drum are the Armada, come to take it.
-ASTRA_CHORDS = ["E", "C#m", "A", "Bsus", "E", "C#m", "C", "B",
-    "A", "E", "F#m", "C#m", "A", "E", "C", "B",
-    "E", "C#m", "A", "Bsus", "E", "G", "C", "B",
-    "C#m", "A", "E", "B", "F#m", "A", "Bsus", "B"]
-ASTRA_A = "B4:2 E5:1 F#5:1 | G#5:3 E5:1 | C#5:2 A4:1 B4:1 | F#5:4 | B4:2 E5:1 G#5:1 | B5:2 G#5:1 E5:1 | G5:3 E5:1 | F#5:4"
-ASTRA_B = "A5:2 C#6:1 B5:1 | G#5:3 E5:1 | F#5:2 A5:1 G#5:1 | E5:4 | A5:2 B5:1 C#6:1 | B5:2 G#5:1 E5:1 | G5:1 C6:2 B5:1 | B5:4"
-ASTRA_C = "C#5:2 E5:1 G#5:1 | F#5:2 E5:1 C#5:1 | B4:2 E5:1 G#5:1 | F#5:4 | C#5:1 F#5:1 A5:2 | C#6:2 A5:1 E5:1 | F#5:2 E5:2 | F#5:4"
-ASTRA_MARCH = "B3:1 E4:.5 E4:.5 G#4:1 E4:1 | C#4:1 E4:.5 E4:.5 G#4:2 | A4:1 C#5:1 B4:1 A4:1 | F#4:4 | B3:1 E4:.5 E4:.5 G#4:1 B4:1 | C#5:1 B4:.5 G#4:.5 E4:2 | G4:1 C5:1 B4:1 G4:1 | F#4:4"
-E_LYDIAN = (4, 6, 8, 10, 11, 1, 3)
+# --- Astravale: a conquest from the air (docs/ASTRAVALE.md). By day, and in arms: a marching song of the
+# fleet, quicker and longer than the night maps' music, in B minor and out into D. The tune is the brass's and
+# the drums never let go of it; a hornpipe for the piccolo and the fiddle in the middle. No choir, no harp
+# and no bells: those belong to the Mists and to Campanara.
+TEMPOS["astra"] = (132.0, 48)
+CHORDS["F#"] = (6, 10, 1)
+ASTRA_CHORDS = (["Bm", "Bm", "G", "A"]                       # 1-4 the call
+    + ["Bm", "Bm", "G", "A", "Bm", "D", "G", "F#"]           # 5-12 the song
+    + ["D", "A", "Bm", "G", "D", "A", "G", "A"]              # 13-20 the open sky
+    + ["Bm", "G", "D", "A", "Bm", "G", "Em", "F#"]           # 21-28 the song, climbing
+    + ["D", "G", "D", "A", "Bm", "G", "F#", "F#"]            # 29-36 the hornpipe
+    + ["Bm", "Bm", "G", "A", "Bm", "D", "G", "F#"]           # 37-44 all of it
+    + ["Em", "G", "F#", "F#"])                               # 45-48 and round
+ASTRA_CALL = "B3:.75 B3:.25 F#4:1 B4:2 | C#5:.5 D5:.5 C#5:.5 A4:.5 F#4:2 | G4:.75 G4:.25 B4:1 D5:2 | C#5:.5 B4:.5 A4:.5 B4:.5 C#5:2"
+ASTRA_SONG = ("B4:1.5 F#4:.5 B4:1 C#5:1 | D5:1.5 C#5:.5 B4:2 | D5:1.5 B4:.5 G4:1 B4:1 | C#5:1 D5:1 E5:2 | "
+    "F#5:1.5 E5:.5 D5:1 C#5:1 | D5:1 A4:1 F#5:2 | G5:1.5 F#5:.5 E5:1 D5:1 | C#5:1 A#4:1 F#4:2")
+ASTRA_SKY = ("A5:3 F#5:1 | E5:1.5 C#5:.5 A4:2 | D5:1.5 E5:.5 F#5:2 | B5:1 A5:1 G5:1 D5:1 | "
+    "A5:2 F#5:1 D5:1 | E5:1 A5:1 C#6:2 | B5:1.5 A5:.5 G5:1 F#5:1 | E5:4")
+ASTRA_CLIMB = ("B4:1.5 F#4:.5 B4:1 C#5:1 | D5:1.5 C#5:.5 B4:1 G4:1 | A4:1.5 D5:.5 F#5:2 | E5:1 C#5:1 A4:2 | "
+    "B4:1 D5:1 F#5:1 B5:1 | B5:1.5 A5:.5 G5:2 | G5:1 F#5:1 E5:1 G5:1 | F#5:2 A#4:1 C#5:1")
+ASTRA_PIPE = ("D5:.5 F#5:.5 A5:.5 F#5:.5 D5:.5 E5:.5 F#5:1 | G5:.5 F#5:.5 E5:.5 D5:.5 B4:1 D5:1 | A4:.5 D5:.5 F#5:.5 A5:.5 F#5:1 D5:1 | E5:.5 C#5:.5 A4:.5 C#5:.5 E5:2 | "
+    "F#5:.5 E5:.5 D5:.5 C#5:.5 B4:1 F#5:1 | G5:.5 A5:.5 B5:.5 A5:.5 G5:1 D5:1 | C#5:1 F#5:1 A#5:1 C#6:1 | F#5:1 C#5:1 A#4:1 F#4:1")
 
 
-def astra_air(s, o, ch, first_bar, vel):
-    """The land itself: the harp turning over each chord, glockenspiel high above it, the choir under."""
-    lyre(s, o.harp, ch, first_bar, vel)
-    sparkle(s, o.glock, ch, first_bar, 1, vel * 0.62, lo=83, hi=95)
+def deck_drums(s, d, ch, bar, vel, hard):
+    """The side drum of a ship's band in a quick march: two bars that answer each other, with a roll into every
+    eighth; under fire the big drum and the timpani come in on the off beats."""
+    beat = (bar - 1) * 4.0
+    odd = bar % 2 == 1
+    hits = {0: 1.0, 3: 0.5, 4: 0.75, 6: 0.55, 7: 0.5, 8: 0.95, 10: 0.5, 12: 0.8, 14: 0.55, 15: 0.5} if odd else {0: 1.0, 2: 0.5, 3: 0.55, 4: 0.8, 8: 0.95, 9: 0.45, 10: 0.55, 11: 0.5, 12: 0.85, 13: 0.5, 14: 0.6, 15: 0.65}
+    for k, a in hits.items():
+        d.snare(s, beat + k * 0.25, vel * a * (0.9 if hard else 0.7))
+    if bar % 8 == 4:
+        d.snare_roll(s, beat + 2.0, 2.0, vel * 0.3, vel * 0.85)
+    d.boom(s, beat, vel)
+    d.boom(s, beat + 2.0, vel * 0.7)
+    if hard:
+        d.boom(s, beat + 1.5, vel * 0.7)
+        d.boom(s, beat + 3.5, vel * 0.66)
+        for k, a in ((0, 0.95), (1.5, 0.7), (2.0, 0.8), (3.0, 0.62), (3.5, 0.7)):
+            d.timp(s, root_in(ch, 38), beat + k, vel * a)
+
+
+def oom_pah(s, o, chords, first_bar, vel):
+    """Low, high, low, high: basses and cellos plucked on the beat, the violas and second fiddles off it."""
+    for i, c in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        root = root_in(c, 38)
+        fifth = root + 7 if root + 7 <= 50 else root - 5
+        for k in range(4):
+            s.note(o.cel_pizz, root if k % 2 == 0 else fifth, beat + k, 0.5, vel * (1.0 if k == 0 else 0.8))
+            s.note(o.bas_short, root_in(c, 33), beat + k, 0.4, vel * (0.7 if k % 2 == 0 else 0.3))
+            for m in tones(c, 57, 70)[:3]:
+                s.note(o.vln_pizz, m, beat + k + 0.5, 0.4, vel * 0.62)
+
+
+def astra_score(name, seed, o, fierce, dawn=False):
+    """The three stems share this shape and differ by how hard they fight: `fierce` 0 while nobody is near, 1
+    hunted. The dawn stem is the fleet home: slower to burn, all the brass, and a last phrase that ends in D."""
+    s = Score(name, seed)
+    d = o.drums
+    hard = fierce > 0.5
+    if hard:
+        s.dynamics = [(1, 0.9), (4, 0.94), (5, 0.9), (12, 0.96), (13, 1.0), (20, 0.98), (21, 0.94), (28, 1.0), (29, 0.88), (36, 0.98), (37, 1.0), (48, 0.94), (49, 0.9)]
+    else:
+        s.dynamics = [(1, 0.7), (4, 0.74), (5, 0.7), (12, 0.78), (13, 0.86), (20, 0.84), (21, 0.76), (28, 0.86), (29, 0.66), (36, 0.76), (37, 0.92), (44, 0.94), (48, 0.72), (49, 0.7)]
+    ch = list(ASTRA_CHORDS)
+    if dawn:
+        ch[44:] = ["G", "A", "D", "D"]
+    if hard:
+        drive_strings(s, o, ch, 1, 0.8, violins=True)
+        pulse_low(s, o, ch, 1, 0.7)
+    else:
+        oom_pah(s, o, ch, 1, 0.6)
+    for i, c in enumerate(ch):
+        deck_drums(s, d, c, i + 1, 0.84 if hard else 0.52, hard)
+    for bar in (5, 13, 21, 29, 37):
+        d.crash(s, (bar - 1) * 4.0, 0.62 if hard else 0.36)
+    for bar in (4, 12, 20, 28, 36, 44):
+        if hard:
+            drum_fill(s, d, ch[bar - 1], bar, 0.85)
+        else:
+            d.swell(s, bar * 4.0, 0.36, "Short")
+    # 1-4. The call: trombones and horns, and the trumpets an octave up on its second half.
+    s.play_line(o.horns, ASTRA_CALL, 1, vel=0.84 if hard else 0.7, players=3)
+    s.play_line(o.trombones, ASTRA_CALL, 1, shift=-12, vel=0.74 if hard else 0.5, players=2)
+    # 5-12. The song. Horns alone when it is quiet; hunted, trombones under them.
+    s.play_line(o.horns, ASTRA_SONG, 5, vel=0.88 if hard else 0.76, players=3)
+    s.play_line(o.bassoon, ASTRA_SONG, 5, shift=-12, vel=0.5)
+    if hard:
+        s.play_line(o.trombones, ASTRA_SONG, 5, shift=-12, vel=0.74, players=2)
+        for bar in (6, 8, 10, 12):
+            brass_stabs(s, o, ch[bar - 1], bar, 0.5)
+    # 13-20. The open sky: violins and trumpets, the horns answering a sixth below.
+    s.play_line(o.violins, ASTRA_SKY, 13, vel=0.96 if hard else 0.84, players=3)
+    s.play_line(o.trumpets, ASTRA_SKY, 13, vel=0.74 if hard else 0.5, players=2)
+    s.play_line(o.piccolo, ASTRA_SKY, 13, shift=12, vel=0.4)
+    play_pad(s, o.horns, ch[12:20], 13, 3, 54, 68, 0.54 if hard else 0.42)
+    # 21-28. The song climbing, on the trumpets, the low strings and trombones walking up after it.
+    s.play_line(o.trumpets, ASTRA_CLIMB, 21, vel=0.82 if hard else 0.62, players=2)
+    s.play_line(o.violas, ASTRA_CLIMB, 21, vel=0.7, players=2)
+    low_strings(s, o, ch[20:28], 21, 0.62)
+    if hard:
+        s.play_line(o.trombones, ASTRA_CLIMB, 21, shift=-12, vel=0.76, players=2)
+    # 29-36. The hornpipe, piccolo and fiddle, the horns calling across it.
+    s.play_line(o.piccolo, ASTRA_PIPE, 29, shift=12, vel=0.62, swell=False)
+    s.play_line(o.solo_violin, ASTRA_PIPE, 29, vel=0.9, swell=False)
+    s.play_line(o.flute, ASTRA_PIPE, 29, vel=0.5, swell=False)
+    if hard:
+        s.play_line(o.trombones, "D3:2 F#3:2 | G3:2 B3:2 | A3:2 F#3:2 | E3:2 A3:2 | B3:2 F#3:2 | G3:2 B3:2 | A#3:2 C#4:2 | F#3:4", 29, vel=0.86, players=3)
+    # 37-44. All of it: the song in every octave.
+    s.play_line(o.trumpets, ASTRA_SONG, 37, vel=0.86 if hard else 0.66, players=2)
+    s.play_line(o.violins, ASTRA_SONG, 37, shift=12, vel=0.98 if hard else 0.86, players=3)
+    s.play_line(o.horns, ASTRA_SONG, 37, vel=0.88 if hard else 0.74, players=3)
+    s.play_line(o.trombones, ASTRA_SONG, 37, shift=-12, vel=0.8 if hard else 0.56, players=2)
+    # 45-48. Round again; or, with the land taken, home.
+    if dawn:
+        end = "B4:1 D5:1 G5:2 | A5:1.5 G5:.5 E5:1 C#5:1 | D5:1 F#5:1 A5:2 | D6:3 r:1"
+        for inst, shift, vel, players in ((o.violins, 0, 0.94, 3), (o.trumpets, -12, 0.74, 2), (o.horns, -12, 0.8, 3), (o.trombones, -24, 0.66, 2)):
+            s.play_line(inst, end, 45, shift=shift, vel=vel, players=players)
+        d.crash(s, 46 * 4.0, 0.7)
+    else:
+        end = "E4:1 G4:1 B4:2 | D5:1 B4:1 G4:2 | F#4:1 A#4:1 C#5:1 E5:1 | F#5:2 F#4:2"
+        s.play_line(o.horns, end, 45, vel=0.84 if hard else 0.66, players=3)
+        s.play_line(o.cellos, end, 45, shift=-12, vel=0.7, players=2)
+        if hard:
+            s.play_line(o.trumpets, end, 45, vel=0.7, players=2)
+            for bar in (47, 48):
+                brass_stabs(s, o, "F#", bar, 0.8)
+    return s
 
 
 def compose_astra_night(o):
-    s = Score("astra_night", 811)
-    d = o.drums
-    s.dynamics = [(1, 0.52), (8, 0.6), (9, 0.66), (16, 0.76), (17, 0.86), (24, 0.92), (25, 0.7), (32, 0.54), (33, 0.52)]
-    ch = ASTRA_CHORDS
-    astra_air(s, o, ch, 1, 0.6)
-    choir_chords(s, o.choir, ch, 1, 0.26, lo=59, hi=76, count=3)
-    play_pad(s, o.vln_trem, ch, 1, 2, 71, 86, 0.2)
-    play_pad(s, o.cellos, ch, 1, 2, 40, 55, 0.3)
-    # I. The land alone, turning.
-    s.play_line(o.flute, ASTRA_A, 1, vel=0.72)
-    # II. The answer, on the solo violin, with the horns far off.
-    s.play_line(o.solo_violin, ASTRA_B, 9, vel=0.7)
-    s.play_line(o.horns, ASTRA_A, 9, shift=-12, vel=0.24, players=2)
-    guitars(s, o.vln_pizz, ch[8:16], 9, 0.36)
-    harp_run(s, o.harp, 62.0, 2.0, 52, 90, 0.5, E_LYDIAN)
-    d.belltree(s, 64.0, 0.4)
-    # III. All of it, wide open.
-    s.play_line(o.violins, ASTRA_A, 17, shift=0, vel=0.78, players=3)
-    s.play_line(o.flute, ASTRA_A, 17, shift=12, vel=0.42)
-    s.play_line(o.horns, ASTRA_A, 17, shift=-12, vel=0.5, players=3)
-    low_strings(s, o, ch[16:24], 17, 0.5)
-    for bar in range(17, 25):
-        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0, 0.34)
-    d.swell(s, 96.0, 0.4, "Median")
-    # IV. What is missing from it.
-    s.play_line(o.oboe, ASTRA_C, 25, vel=0.7)
-    s.play_line(o.cellos, ASTRA_C, 25, shift=-12, vel=0.4)
-    d.bowed(s, 112.0, 0.34)
-    return s
+    return astra_score("astra_night", 911, o, 0.0)
 
 
 def compose_astra_hunted(o):
-    s = Score("astra_hunted", 812)
-    d = o.drums
-    s.dynamics = [(1, 0.84), (8, 0.88), (9, 0.9), (16, 0.95), (17, 1.0), (24, 1.0), (25, 0.92), (32, 0.96), (33, 0.84)]
-    ch = ASTRA_CHORDS
-    drive_strings(s, o, ch[:8], 1, 0.76)
-    drive_strings(s, o, ch[8:], 9, 0.84, violins=True)
-    astra_air(s, o, ch, 1, 0.52)
-    pulse_low(s, o, ch, 1, 0.6)
-    for i, c in enumerate(ch):
-        march_bar(s, d, i + 1, 0.74, busy=i % 4 == 3)
-        d.timp(s, root_in(c, 38), i * 4.0, 0.62)
-    for bar in (8, 16, 24, 32):
-        drum_fill(s, d, ch[bar - 1], bar, 0.8)
-    for bar in (1, 9, 17, 25):
-        d.crash(s, (bar - 1) * 4.0, 0.56)
-    # I. The Armada's march, low and square, against the land's own chords.
-    s.play_line(o.horns, ASTRA_MARCH, 1, vel=0.86, players=3)
-    s.play_line(o.trombones, ASTRA_MARCH, 1, shift=-12, vel=0.62, players=2)
-    # II. The land answers.
-    s.play_line(o.violins, ASTRA_B, 9, vel=0.94, players=3)
-    s.play_line(o.piccolo, ASTRA_B, 9, shift=12, vel=0.34)
-    choir_chords(s, o.choir, ch[8:16], 9, 0.44, lo=61, hi=79, count=4)
-    # III. Both at once: the theme in the strings, the march under it in the brass.
-    s.play_line(o.violins, ASTRA_A, 17, shift=12, vel=1.0, players=3)
-    s.play_line(o.trumpets, ASTRA_MARCH, 17, shift=12, vel=0.62, players=2)
-    s.play_line(o.horns, ASTRA_MARCH, 17, vel=0.8, players=3)
-    choir_chords(s, o.choir, ch[16:24], 17, 0.5, lo=61, hi=81, count=4)
-    # IV.
-    s.play_line(o.violins, ASTRA_C, 25, shift=12, vel=0.9, players=3)
-    s.play_line(o.trombones, ASTRA_C, 25, shift=-12, vel=0.74, players=2)
-    for i in range(24, 32):
-        brass_stabs(s, o, ch[i], i + 1, 0.8)
-    d.gong(s, 96.0, 0.5)
-    return s
+    return astra_score("astra_hunted", 912, o, 1.0)
 
 
 def compose_astra_dawn(o):
-    """The star still at last: the theme whole, in the major all the way through, the Armada's horns with it."""
-    s = Score("astra_dawn", 813)
-    d = o.drums
-    s.dynamics = [(1, 0.82), (16, 0.92), (17, 0.74), (24, 0.84), (25, 1.0), (33, 0.86)]
-    ch = [("E" if c == "C" else "A" if c == "G" else c) for c in ASTRA_CHORDS]
-    top = ASTRA_A.replace("G5:3 E5:1 | F#5:4", "G#5:3 F#5:1 | E5:4")
-    low_strings(s, o, ch, 1, 0.66)
-    astra_air(s, o, ch, 1, 0.68)
-    for bar in (1, 9, 17, 25):
-        harp_run(s, o.harp, (bar - 1) * 4.0 - 2.0, 2.0, 52, 92, 0.56, E_LYDIAN)
-        d.belltree(s, (bar - 1) * 4.0, 0.6)
-    s.play_line(o.violins, top, 1, vel=0.86, players=3)
-    s.play_line(o.horns, top, 1, shift=-12, vel=0.62, players=3)
-    s.play_line(o.violins, ASTRA_B.replace("G5:1 C6:2 B5:1", "G#5:1 B5:2 E5:1"), 9, vel=0.88, players=3)
-    s.play_line(o.flute, ASTRA_B.replace("G5:1 C6:2 B5:1", "G#5:1 B5:2 E5:1"), 9, vel=0.5)
-    choir_chords(s, o.choir, ch, 1, 0.36, lo=59, hi=78, count=4)
-    s.play_line(o.solo_violin, top, 17, vel=0.72)
-    play_pad(s, o.vln_trem, ch[16:24], 17, 3, 69, 85, 0.26)
-    d.swell(s, 96.0, 0.56, "Median")
-    s.play_line(o.violins, top, 25, shift=12, vel=0.96, players=3)
-    s.play_line(o.trumpets, top, 25, vel=0.7, players=2)
-    s.play_line(o.trombones, top, 25, shift=-12, vel=0.66, players=2)
-    pulse_low(s, o, ch[24:32], 25, 0.62)
-    for bar in range(25, 33):
-        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0, 0.5)
-    return s
+    return astra_score("astra_dawn", 913, o, 0.4, dawn=True)
 
 
 COMPOSERS = {"night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,

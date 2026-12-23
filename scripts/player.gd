@@ -971,10 +971,15 @@ func give_weapon(id: String, throws := -1) -> void:
 	_equip()
 
 
-## A Magician never loses the staff, so swaps replace the other slot.
+## A class's own weapon is never given up for one that was found (a Magician's staff, a Magitechian's
+## frame): it cannot lie on the ground, so it would be gone for good. What is swapped is the other slot.
 func _swap_slot_index() -> void:
-	if slots[current] == "staff":
+	if keeps(slots[current]) and not keeps(slots[1 - current]):
 		current = 1 - current
+
+
+func keeps(id: Variant) -> bool:
+	return id != null and str(id) != "fists" and (str(id) == "staff" or not WeaponDefs.lies_around(str(id)))
 
 
 func add_arrows(n: int) -> void:
@@ -4798,7 +4803,7 @@ func _physics_step(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 		if canopy:
-			velocity.y = maxf(velocity.y, -CampanaWar.CANOPY_FALL) # under a drop-canopy (Campanara)
+			velocity.y = maxf(velocity.y, -(AstraWar.canopy_fall(global_position.y - world.ground_at(global_position)) if world.astra_war else CampanaWar.CANOPY_FALL)) # under a drop-canopy (Campanara)
 	input_jump = false
 	if world.astra_war:
 		world.astra_war.hazards.move(self, delta)

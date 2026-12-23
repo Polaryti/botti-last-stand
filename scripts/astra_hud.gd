@@ -17,7 +17,7 @@ static func clock_words(w: World) -> String:
 			var left := war.chosen_at + AstraWar.TURN_IN - war.elapsed()
 			return "Over %s in %d" % [AstraLand.SHORT[war.chosen], ceili(left)] if left > 0.0 else "Leap!"
 		AstraWar.Phase.WON: return "Astravale is taken"
-		AstraWar.Phase.LOST: return "The Armada withdraws"
+		AstraWar.Phase.LOST: return "The Navy withdraws"
 	return Game.clock(war.elapsed())
 
 
@@ -153,6 +153,7 @@ static func _mark(h: Hud, at3: Vector3, glyph: String, col: Color, words: String
 		if edge:
 			h._edge_bell(at3, col, glyph)
 		return
+	at = h.clear(at, 24.0)
 	var r := 13.0 + (1.5 * sin(Time.get_ticks_msec() * 0.006) if edge else 0.0)
 	h.draw_circle(at, r + 2.0, Color(0.05, 0.04, 0.07, 0.75))
 	h.draw_circle(at, r, Color(col, 0.9))

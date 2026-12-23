@@ -2,11 +2,11 @@ class_name AstraWar
 extends Node
 ## The conquest of Astravale (docs/ASTRAVALE.md), on the host or a phone alone; the others follow the state
 ## it sends (Net.astra_state) and work out from it what to show.
-##   The flight     everyone starts aboard the flagship, which goes round the land while Glasswings and a
-##                  Skyray come at it. Whoever is aboard votes for one of three regions to land on
-##                  (AstraLand.LANDFALL); it turns in over the one chosen, and they leap.
+##   The flight     everyone starts aboard the flagship, which comes in along the land while Glasswings go for
+##                  it. Whoever is aboard votes at once for one of three regions to land on (AstraLand.LANDFALL);
+##                  it turns in over the one chosen, and they leap: ashore within 20 s.
 ##   A region       is held by three ward-stones and its guardians. With the stones broken, its standard can
-##                  be raised: stand by it HOLD_TIME in all. Then it is yours, with what it gives (GIFTS),
+##                  be raised: stand by it HOLD_TIME in all, while they come for it (PUSHES). Then it is yours, with what it gives (GIFTS),
 ##                  and its bridges light.
 ##   They strike    from the second region on, every STRIKE_EVERY or so, a party goes for one of yours. If it
 ##                  holds the standard LOSE_TIME with nobody by, the region is lost.
@@ -17,21 +17,22 @@ extends Node
 enum Phase { FLIGHT, WAR, WON, LOST }
 
 const RESOLVE_FULL := 100.0
-const DEATH_COST: Array[float] = [10.0, 7.0, 6.0, 5.0] # by how many are playing, 1 to 4
-const LOST_COST := 15.0
-const TAKEN_MENDS := 10.0
+const DEATH_COST: Array[float] = [10.0, 8.0, 7.0, 6.0] # by how many are playing, 1 to 4
+const LOST_COST := 20.0
+const TAKEN_MENDS := 15.0
 const OPEN_AT := 4
-const HOLD_TIME := 30.0
+const HOLD_TIME := 40.0
+const PUSHES: Array[float] = [0.05, 0.4, 0.75] # how far up a standard is as they come for it, all at once
 const HOLD_MORE := 0.15 # faster, for each player by the standard besides the first
 const HOLD_FADE := 0.012 # of it a second, with nobody there
 const HOLD_REACH := 6.5
 const CONTEST_REACH := 6.0
 const CONTEST_SLOW := 0.4 # of the pace, with a guardian by the standard too
-const LOSE_TIME := 50.0
-const RETAKE_WARDS := 1 # ward-stones that stand again in a region lost
-const STRIKE_EVERY := 130.0
-const STRIKE_FIRST := 45.0 # after the second region is taken
-const STRIKE_WARN := 25.0
+const LOSE_TIME := 40.0
+const RETAKE_WARDS := 2 # ward-stones that stand again in a region lost
+const STRIKE_EVERY := 120.0
+const STRIKE_FIRST := 30.0 # after the second region is taken
+const STRIKE_WARN := 20.0
 const STRIKE_STRAY := 20.0 # seconds before one of them that is nowhere near is let go
 const STRIKE_LASTS := 150.0 # and before they all are
 const LAKE_WARN := 20.0 # sooner, with the Mirror Lake
@@ -40,6 +41,10 @@ const ORCHARD_FASTER := 0.25
 const COURT_WAKES := 4
 const COURT_AGAIN := 40.0
 const QUAY_SUPPLY := 60.0
+## How much stronger its guardians are for each region you hold: the land wakes as it is taken.
+const MIGHT_HP := 0.05
+const MIGHT_DAMAGE := 0.03
+const CROWD_MORE := 5 # guardians at once, over what a night holds
 const BROADSIDE_EVERY := 60.0
 const BROADSIDE_REACH := 110.0
 const TAKEN_XP := 120
@@ -50,12 +55,14 @@ const DROP_HIGH := 28.0
 const FALL_DEPTH := 15.0 # this far under a region's ground, a canopy catches whoever fell
 const FALL_HURT := 25.0
 ## The flight.
-const CHOOSE_FROM := 14.0
-const CHOOSE_SOON := 34.0 # no landing before this, even with every vote in
-const CHOOSE_BY := 64.0
-const TURN_IN := 14.0 # seconds from the choice to being over it
-const LEAP_WAIT := 7.0
-const DECK_HIGH := 34.0 # over the region it lets them down on
+const CHOOSE_FROM := 2.0
+const CHOOSE_SOON := 3.0 # no landing before this, even with every vote in
+const CHOOSE_BY := 15.0
+const TURN_IN := 8.0 # seconds from the choice to being over it
+const LEAP_WAIT := 3.0
+const CANOPY_FALL := 11.0 # a canopy's pace, high up
+const CANOPY_BRAKE := 7.0 # and from this far over the ground it slows to CampanaWar's
+const DECK_HIGH := 26.0 # over the region it lets them down on
 const GUN_EVERY := 0.42
 const GUN_SHOT := 2.4 # of a weapon blow
 const GUN_REACH := 1.9
@@ -63,8 +70,9 @@ const DECK_GUNS: Array[Vector3] = [Vector3(3.3, 0, 9.5), Vector3(-3.3, 0, 9.5), 
 ## Who stands on its deck: kind, where, facing.
 const CREW := [["armada_bellringer", Vector3(1.6, 0, 15.5), 0.5], ["steam_grenadier", Vector3(-0.6, 0, 16.5), 0.0],
 	["armada_musketeer", Vector3(3.5, 0, 3.0), PI * 0.5], ["armada_musketeer", Vector3(-3.5, 0, 5.5), -PI * 0.5], ["armada_halberdier", Vector3(-2.6, 0, -8.0), -0.6]]
-const SKY_WAVES := [[6.0, 4], [19.0, 5], [31.0, 4], [45.0, 6], [57.0, 5]]
-const SKYRAY_AT := 24.0
+const SKY_WAVES := [[1.0, 4], [6.0, 4], [11.0, 5]]
+const SKYRAY_AT := 8.0
+const SKYRAY_FROM := 3 # with this many regions yours, one comes with every other strike
 
 const GIFTS := ["You come back here, and supplies land every %d s" % int(QUAY_SUPPLY), "Mist and abilities come back %d%% faster" % int(ORCHARD_FASTER * 100.0),
 	"Their strikes are seen %d s sooner" % int(LAKE_WARN), "Call a broadside where you look, every %d s" % int(BROADSIDE_EVERY), "%d of its guardians wake and fight for you" % COURT_WAKES,
@@ -72,12 +80,12 @@ const GIFTS := ["You come back here, and supplies land every %d s" % int(QUAY_SU
 const SUNG_BACK := ["warden", "lumen", "prism"]
 ## Who holds each region as you come to it: [kind, how many alone].
 const GARRISONS := [
-	[["warden", 4], ["lumen", 1], ["glasswing", 4]],
-	[["warden", 3], ["lumen", 2], ["cantor", 1]],
-	[["lumen", 3], ["prism", 2], ["glasswing", 4]],
-	[["lumen", 3], ["warden", 2], ["prism", 1], ["glasswing", 4]],
-	[["warden", 5], ["cantor", 1], ["lumen", 1]],
-	[["warden", 4], ["prism", 1], ["lumen", 1]],
+	[["warden", 6], ["lumen", 2], ["glasswing", 5]],
+	[["warden", 5], ["lumen", 3], ["cantor", 1], ["prism", 1]],
+	[["lumen", 4], ["prism", 3], ["glasswing", 5]],
+	[["lumen", 4], ["warden", 4], ["prism", 1], ["glasswing", 5]],
+	[["warden", 8], ["cantor", 1], ["lumen", 3]],
+	[["warden", 7], ["prism", 2], ["lumen", 2]],
 	[],
 ]
 const ARMADA_SQUAD: Array[String] = ["armada_musketeer", "armada_halberdier", "armada_musketeer", "steam_grenadier", "armada_halberdier"]
@@ -120,6 +128,8 @@ var _next_strike := INF
 var _wave := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
 var _quiet := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
 var _champions := 0
+var _pushes := PackedInt32Array([0, 0, 0, 0, 0, 0, 0]) # how many of PUSHES each region has made
+var _strikes := 0
 var _muster := 4.0
 var _muster_turn := 0
 var _woken_at := 0.0
@@ -185,6 +195,21 @@ func owned_count() -> int:
 	return n
 
 
+## How strong its guardians are by now, in health and in blows (Zombie, as it comes).
+func might() -> Vector2:
+	return Vector2(1.0 + MIGHT_HP * owned_count(), 1.0 + MIGHT_DAMAGE * owned_count())
+
+
+## How many of them there may be at once.
+func crowd() -> int:
+	return Game.max_live_zombies() + CROWD_MORE
+
+
+## How fast a canopy comes down from a height over the ground.
+static func canopy_fall(high: float) -> float:
+	return lerpf(CampanaWar.CANOPY_FALL, CANOPY_FALL, smoothstep(1.5, CANOPY_BRAKE, high))
+
+
 func open() -> bool:
 	return owned_count() >= OPEN_AT
 
@@ -206,6 +231,27 @@ func reachable(i: int) -> bool:
 	if owned_count() == 0:
 		return i == chosen
 	return AstraLand.neighbours(i).any(func(n: int) -> bool: return owned[n] and n != AstraLand.ORRERY)
+
+
+## The nearest thing that brings the next region closer, from here: a ward-stone still standing where you are,
+## its standard, else the nearest region that can be gone for, or the Orrery once it is open. (The map's arrow.)
+func next_step(from: Vector3) -> Vector3:
+	var here := AstraLand.region_at(from, 4.0)
+	if here >= 0 and here != AstraLand.ORRERY and not owned[here]:
+		if wards_left(here) == 0:
+			return standard_at(here)
+		var best := Vector3.INF
+		for k in 3:
+			if broken[here] & (1 << k) == 0 and ward_at(here, k).distance_to(from) < best.distance_to(from):
+				best = ward_at(here, k)
+		return best
+	if open():
+		return standard_at(AstraLand.ORRERY)
+	var near := Vector3.INF
+	for i in AstraLand.RING:
+		if not owned[i] and reachable(i) and standard_at(i).distance_to(from) < near.distance_to(from):
+			near = standard_at(i)
+	return near
 
 
 # --- The way from one region to another ----------------------------------------------------------------
@@ -286,8 +332,8 @@ func ship_clock() -> float:
 ## region chosen, where it waits; then up and off, to circle high.
 func flagship_at(t: float) -> Transform3D:
 	var tour := func(s: float) -> Vector3:
-		var a := -PI * 0.62 + s * 0.043
-		return Vector3(cos(a) * 236.0, 74.0 + sin(s * 0.05) * 7.0, sin(a) * 236.0)
+		var a := -PI * 0.62 + s * 0.06
+		return Vector3(cos(a) * 214.0, 62.0 + sin(s * 0.09) * 5.0, sin(a) * 214.0)
 	var at: Vector3 = tour.call(minf(t, 90.0))
 	var ahead: Vector3 = tour.call(minf(t, 90.0) + 1.0)
 	if chosen >= 0:
@@ -375,6 +421,7 @@ func leave(p: Player, _jumped: bool) -> void:
 	p.global_position = xf * Vector3(side * (Airship.BEAM[Airship.KIND_FLAG] * 0.5 + 1.2), 0.4, p.deck.z)
 	p.velocity = out.normalized() * 3.0 + Vector3.UP * 2.0
 	p.canopy = true
+	p.guard_left = maxf(p.guard_left, 5.0) # (down, and a breath to look round)
 	if p == world.player:
 		p.sfx("canopy_open", 0.0)
 		p.say("Your canopy opens")
@@ -452,7 +499,7 @@ func _tick_flight(delta: float) -> void:
 		for k in int(SKY_WAVES[_sky_wave][1]) + (world.players.size() - 1):
 			_send_flyer("glasswing", k)
 		_sky_wave += 1
-	if not _skyray_sent and t >= SKYRAY_AT:
+	if not _skyray_sent and t >= SKYRAY_AT and chosen < 0:
 		_skyray_sent = true
 		_send_flyer("skyray", 0)
 		world.director.show_banner("[danger]A Skyray[/danger]\nStep off the line it draws, then bring it down", 3.5)
@@ -503,6 +550,7 @@ func _begin_war() -> void:
 	phase = Phase.WAR
 	_left_at = elapsed()
 	_muster = 0.0 # your squad leaps with you
+	world.director.show_banner("[objective]Break its three ward-stones[/objective]\nThen hold the ring at its standard", 4.0)
 	# And a weapon comes down where you do: nobody takes a region with what they boarded with.
 	var ashore := AstraLand.spot(chosen, AstraLand.LANDINGS[chosen].x, AstraLand.LANDINGS[chosen].y)
 	for k in world.players.size():
@@ -535,16 +583,15 @@ func _near(i: int, margin: float) -> int:
 	var n := 0
 	var g := AstraLand.REGIONS[i]
 	for p: Target in world.players:
-		if not p.dead and Vector2(p.global_position.x - g.x, p.global_position.z - g.y).length() < g.z + margin and p.global_position.y > g.w - 12.0:
+		if not p.dead and AstraLand.past_rim(i, p.global_position.x, p.global_position.z) < margin and p.global_position.y > g.w - 12.0:
 			n += 1
 	return n
 
 
 func living_in(i: int) -> int:
 	var n := 0
-	var g := AstraLand.REGIONS[i]
 	for z: Zombie in world.zombies:
-		if z.is_alive() and z.type_id != "ward_stone" and Vector2(z.position.x - g.x, z.position.z - g.y).length() < g.z + 8.0:
+		if z.is_alive() and z.type_id != "ward_stone" and AstraLand.past_rim(i, z.position.x, z.position.z) < 4.0:
 			n += 1
 	return n
 
@@ -553,17 +600,18 @@ func _tick_regions(delta: float) -> void:
 	for i in AstraLand.RING:
 		if owned[i]:
 			continue
-		if reachable(i) and not _wards_up[i] and _near(i, 60.0) > 0:
+		if reachable(i) and not _wards_up[i] and _near(i, 45.0) > 0:
 			_raise_wards(i)
 		if not stirred[i]:
-			if reachable(i) and _near(i, 6.0) > 0:
+			if reachable(i) and _near(i, 2.0) > 0:
 				_stir(i)
 			continue
-		if _near(i, 26.0) == 0:
+		if _near(i, 14.0) == 0:
 			_quiet[i] += delta
 			if _quiet[i] > 20.0: # nobody left there: its guardians go back to their places
 				stirred[i] = false
 				_quiet[i] = 0.0
+				_pushes[i] = 0
 				for z: Zombie in world.zombies.duplicate():
 					if z.is_alive() and z.type_id != "ward_stone" and z.astra_march < 0 and AstraLand.region_at(z.position, 6.0) == i:
 						z.release()
@@ -571,22 +619,22 @@ func _tick_regions(delta: float) -> void:
 		_quiet[i] = 0.0
 		_wave[i] -= delta
 		if _wave[i] <= 0.0:
-			_wave[i] = maxf(6.0, 13.0 - owned_count() * 0.8 - world.players.size() * 0.8)
-			var want := 3 + owned_count() + world.players.size() * 2 + (2 if wards_left(i) == 0 else 0)
-			if living_in(i) < want:
-				_arrive(i, 2 if living_in(i) < want - 2 else 1)
+			_wave[i] = maxf(6.0, 11.0 - owned_count() * 0.6 - world.players.size() * 0.5)
+			var short := 3 + owned_count() + world.players.size() * 3 + (2 if wards_left(i) == 0 else 0) - living_in(i)
+			if short > 0:
+				_arrive(i, clampi(short, 1, 3))
 		_tick_standard(i, delta)
 
 
 ## The first of you sets foot there: whoever holds it comes out.
 func _stir(i: int) -> void:
 	stirred[i] = true
-	_wave[i] = 14.0
+	_wave[i] = 10.0
 	_quiet[i] = 0.0
-	var more := 1.0 + 0.4 * (world.players.size() - 1) + 0.08 * owned_count()
+	var more := 1.0 + 0.35 * (world.players.size() - 1) + 0.08 * owned_count()
 	for entry: Array in GARRISONS[i]:
-		for k in roundi(float(entry[1]) * more * (0.6 if owned_count() == 0 else 0.85 if owned_count() == 1 else 1.0)):
-			if world.count_living() >= Game.max_live_zombies():
+		for k in roundi(float(entry[1]) * more * (0.6 if owned_count() == 0 else 0.8 if owned_count() == 1 else 1.0)):
+			if world.count_living() >= crowd():
 				break
 			_send(str(entry[0]), i)
 
@@ -595,7 +643,7 @@ func _stir(i: int) -> void:
 func _arrive(i: int, many: int) -> void:
 	var kinds: Array = GARRISONS[i]
 	for k in many:
-		if world.count_living() >= Game.max_live_zombies() or kinds.is_empty():
+		if world.count_living() >= crowd() or kinds.is_empty():
 			return
 		var kind := str(kinds[randi() % kinds.size()][0])
 		if kind == "cantor" and world.count_type("cantor") > 0:
@@ -607,7 +655,7 @@ func _send(kind: String, i: int, march := -1) -> Zombie:
 	var g := AstraLand.REGIONS[i]
 	for tries in 30:
 		var a := randf() * TAU
-		var d := randf_range(0.3, 0.86) * g.z
+		var d := randf_range(0.26, 0.86) * minf(AstraLand.rim(i, a), 46.0)
 		var at := Vector3(g.x + cos(a) * d, g.w, g.y + sin(a) * d)
 		if not world.grid.is_free(world.grid.to_cell(at)) or not world.terrain.is_walkable(at.x, at.z):
 			continue
@@ -670,9 +718,11 @@ func ward_broken(z: Zombie) -> void:
 	var left := wards_left(w.x)
 	if left > 0:
 		world.director.show_banner("[objective]A ward-stone breaks[/objective]\n%d left" % left, 2.5)
-		if left == 1 and owned_count() >= 2 and owned_count() % 2 == 0 and _champions < owned_count():
+		if left == 1 and owned_count() >= 2 and owned_count() > _champions: # from the third region on, each has its champion
 			_champions = owned_count()
 			_send_colossus(w.x, -1)
+		else:
+			_arrive(w.x, 2)
 	else:
 		world.director.show_banner("[objective]Its wards are down: raise the standard[/objective]\nHold the ring %d s" % int(HOLD_TIME), 4.0)
 		_arrive(w.x, 3)
@@ -706,10 +756,28 @@ func _tick_standard(i: int, delta: float) -> void:
 	var there := by_standard(i)
 	if there.x > 0:
 		hold[i] += delta / HOLD_TIME * (1.0 + HOLD_MORE * (there.x - 1)) * (CONTEST_SLOW if there.y > 0 else 1.0)
+		if _pushes[i] < PUSHES.size() and hold[i] >= PUSHES[_pushes[i]]:
+			_pushes[i] += 1
+			_push(i)
 	else:
 		hold[i] = maxf(0.0, hold[i] - HOLD_FADE * delta)
 	if hold[i] >= 1.0:
 		take(i)
+
+
+## They come for a standard going up, several at once and straight at it.
+func _push(i: int) -> void:
+	var kinds: Array = GARRISONS[i]
+	if kinds.is_empty():
+		return
+	for k in 1 + owned_count() / 2 + world.players.size():
+		if world.count_living() >= crowd() + 2:
+			break
+		var kind := str(kinds[randi() % kinds.size()][0])
+		var z := _send("warden" if kind == "cantor" else kind, i)
+		if z:
+			z._set_goal(standard_at(i))
+	world.sfx_at("war_horn", standard_at(i), 3.0)
 
 
 ## A region won.
@@ -746,6 +814,7 @@ func lose(i: int) -> void:
 	owned[i] = false
 	hold[i] = 0.0
 	broken[i] = 7 & ~((1 << RETAKE_WARDS) - 1)
+	_pushes[i] = 0
 	_wards_up[i] = false
 	stirred[i] = false
 	resolve -= LOST_COST
@@ -813,7 +882,7 @@ func _tick_strikes(delta: float) -> void:
 			continue
 		# One that has lost its way (knocked off the land, or after somebody over a bridge) must not keep the
 		# strike going for ever: its light goes out. So does everyone's, in the end.
-		var astray := Vector2(z.position.x - g.x, z.position.z - g.y).length() > g.z + 5.0 or absf(z.position.y - g.w) > 16.0
+		var astray := z.type_id != "skyray" and (AstraLand.past_rim(i, z.position.x, z.position.z) > 3.0 or absf(z.position.y - g.w) > 18.0)
 		if since > STRIKE_LASTS or (astray and since > STRIKE_STRAY):
 			z.next_hitter = -1
 			z.take_damage(99999.0, Vector3.UP, 0.0, z.centre())
@@ -840,7 +909,7 @@ func _tick_strikes(delta: float) -> void:
 
 func _land_strike() -> void:
 	var i := strike
-	var many := mini(3 + owned_count() / 2 + int(elapsed() / 270.0) + (world.players.size() - 1) * 2, 11)
+	var many := mini(2 + owned_count() + int(elapsed() / 240.0) + (world.players.size() - 1) * 2, 14)
 	var landed := 0
 	for k in many:
 		var kind: String = ["warden", "warden", "lumen", "prism", "warden", "lumen", "glasswing"][randi() % 7]
@@ -848,7 +917,12 @@ func _land_strike() -> void:
 			kind = "cantor"
 		if _send(kind, i, i):
 			landed += 1
-	if owned_count() >= 4 and randf() < 0.5:
+	_strikes += 1
+	if owned_count() >= SKYRAY_FROM and _strikes % 2 == 0 and world.count_type("skyray") == 0:
+		if _send("skyray", i, i):
+			landed += 1
+			world.director.show_banner("[danger]A Skyray comes with them[/danger]\nStep off the line it draws", 3.5)
+	elif owned_count() >= 4:
 		_send_colossus(i, i)
 	for k in GUARDS:
 		_drop_soldier(i, ARMADA_SQUAD[k], true)
@@ -891,7 +965,7 @@ func on_fallen(_p: Target) -> void:
 func _check_resolve() -> void:
 	if resolve > 0.0:
 		if resolve <= 30.0:
-			_say_once("low", true, "[danger]The Armada is losing heart[/danger]\nTake a region to mend it")
+			_say_once("low", true, "[danger]The Navy is losing heart[/danger]\nTake a region to mend it")
 		return
 	resolve = 0.0
 	if phase != Phase.WAR and phase != Phase.FLIGHT:
@@ -899,7 +973,7 @@ func _check_resolve() -> void:
 	phase = Phase.LOST
 	_changed()
 	_end_wait = 1.6
-	world.director.show_banner("[danger]The Armada turns for home[/danger]", 4.0)
+	world.director.show_banner("[danger]The Navy turns for home[/danger]", 4.0)
 
 
 ## Where you come down as you come back: the Quay if it is yours, else the region of yours nearest where you
@@ -944,7 +1018,7 @@ func catch(p: Player) -> void:
 		return
 	var here := AstraLand.nearest_region(p.global_position)
 	drop(p, -1 if owned_count() > 0 or here == AstraLand.ORRERY else here)
-	p.say("The Armada's canopy catches you")
+	p.say("The Navy's canopy catches you")
 
 
 func _tick_respawn(delta: float) -> void:

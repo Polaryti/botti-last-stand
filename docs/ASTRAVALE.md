@@ -1,21 +1,21 @@
 # Astravale: design and build state
 
-**Status:** built on `dev` (22 Dec 2026), not released, never tried on a phone. Mario chose the territory, the mode (Conquest) and the story from four options each, and approved the defaults: matches of 12 to 16 minutes, and losing by the shared resolve. **The expansion's name is his and not decided: no text in the game, the changelog or the README may give it one** ("Astravale" is the land's name, and is fine).
+**Status:** built on `dev` (22 Dec 2026), rebuilt in its look, music, difficulty and landing after Mario's first match (23 Dec, DEC-040), not released. Mario chose the territory, the mode (Conquest) and the story from four options each. **The expansion's name is his and not decided.** "Astravale" is the land's name; "Conquests of the Magitechian Navy" is his title for the screen where a land to conquer is chosen. Neither is the expansion's.
 
 ## Build state
-- **Built:** the land (steps 1 to 5 below) and step 6: music (three stems), 48 sounds, two weapons (Warden's Glaive, Lumen's Hoop), the Magitech upgrade Falling Star (feat: take Astravale), Codex, end screens, atlas, loading view, map screen, minimap, bots, co-op, Spectator, baked light.
-- **Where:** layout `scripts/astra_land.gd` (all of it, as data); land and buildings `scripts/map/map_astra.gd`; what moves `astra_sights.gd`; bridges `light_bridge.gd`; the war `astra_war.gd`; its numbers are the constants at the top; hazards `astra_hazards.gd`; HUD `astra_hud.gd`; guardians `astra_models.gd`, `astrarch_model.gd` (looks), `astra_mind.gd` (behaviour), `astra_beam.gd`. Sounds `tools/make_astravale_audio.py`. Icons are SVG, drawn by hand.
-- **Differs from the brief:** a region lost comes back with **one** ward-stone, not three; the flight is 48 to 78 s (a choice from second 14, made by second 64); the garrison is three soldiers dropped as a strike lands.
-- **Pace, by a simulated middling player** (`LL-092`; it aims late, dodges by chance and walks the war's own routes), alone: six final matches, five of them on Normal, of 13 to 23 minutes; four won, two lost to the Astrarch, 5 to 11 falls each. With three bots, 9 min. A person should be quicker; nobody has played it yet. Levers, in order: `GARRISONS`, `STRIKE_EVERY`, `HOLD_TIME`, `DEATH_COST` (`AstraWar`), the Astrarch's `hp`.
+- **Built:** the land, the war, the flight, seven guardians, the Astrarch, music (three stems), 48 sounds, two weapons (Warden's Glaive, Lumen's Hoop), the Magitech upgrade Falling Star (feat: take Astravale), Codex, end screens, its own chart (`WorldAtlas.CONQUESTS`), loading view, map screen, minimap, bots, co-op, Spectator, baked light.
+- **Where:** layout `scripts/astra_land.gd` (all of it, as data: `rim` cuts the plates, `relief` raises the hills, `off_the_ways` keeps the bridges' mouths level); land and buildings `scripts/map/map_astra.gd` (groves `grown`, ruins, thirteen falls); what moves `astra_sights.gd`; bridges `light_bridge.gd` with `slab_bridge.gdshader`; the war `astra_war.gd`, its numbers the constants at the top; hazards `astra_hazards.gd`; HUD `astra_hud.gd`; guardians `astra_models.gd`, `astrarch_model.gd` (looks), `astra_mind.gd` (behaviour), `astra_beam.gd`. Daylight: `World.daylight`, `_astra_look`, the `astra` branch of `sky.gdshader`, `cloud_sea.gdshader`. Sounds `tools/make_astravale_audio.py`; music `tools/make_music.py` (`astra_score`, 132 BPM). Icons are SVG, drawn by hand.
+- **The landing:** the choice opens at second 2 and is made as soon as everyone has voted (from second 3), by second 15 at the latest; 8 s to turn in; the leap within 3 s; the canopy drops at 11 m/s and brakes near the ground. A test phone that voted at second 4 stood on the ground at 15.4 s; it used to be past 50.
+- **Difficulty** (Mario: "far too easy"): each region taken gives the rest `MIGHT_HP` and `MIGHT_DAMAGE`; larger garrisons; guardians come in pushes at `PUSHES` of a standard's raising; two answer each ward-stone broken, and a Colossus the last one from the third region on; strikes sooner, larger, and with a Colossus or a Skyray. **By simulated players** (LL-092), alone on Normal: with the numbers as they are, players of skill 0.9 took two to four regions and fell 7 to 12 times; one in four reached the Astrarch and none won inside 24 minutes (the version before: four in six won). They have no friends, never call the broadside well and walk into the same strike twice, so a good person does better, but how much better nobody knows yet. Levers, in order: `GARRISONS`, `MIGHT_*`, the strikes' `many`, `STRIKE_EVERY`, `HOLD_TIME`, `DEATH_COST`, the Astrarch's `hp`.
 - **Not built:** versus modes here (not asked for).
 
 ## The pitch
-The Brass Armada has held Campanara and now flies on, past the edge of the chart, to a continent nobody has sailed to because it does not touch the sea. Long ago a star fell on Astravale and never finished falling: it hangs broken over the land, and the land broke with it into pieces that float. The people who lived there learned to build with its light. They are gone; what they built still obeys its last order, and lets nobody land. The Armada means to take the continent. So do you.
+The Magitechian Navy (the Brass Armada of Campanara) flies on, past the edge of the chart, to a continent nobody has sailed to because it does not touch the sea. Long ago a star fell on Astravale and never finished falling: it hangs broken over the land, and the land broke with it into pieces that float. The people who lived there learned to build with its light. They are gone; what they built still obeys its last order, and lets nobody land. The Armada means to take the continent. So do you.
 
 It is where the Magitechian's craft comes from: finishing a match there, won or lost, opens the class.
 
 ## The land
-A ring of six floating regions round a seventh, about 360 m across, over a sea of cloud. Bridges of light join them, and light only when both ends are awake. Violet and gold twilight from the broken star, so it is the brightest map so far; no other place in the game has that light. Falling costs you: you are caught by an Armada canopy and set down at the nearest region that is yours, hurt.
+One continent, broken: six plates round a seventh, about 380 m across, their torn faces set close over a rift, on a sea of cloud. It is noon, the only day in the game: blue sky combed with cirrus, green hills, pale stone, pink and gold groves, water falling off the edges into the cloud, and the broken star burning overhead. That is what keeps it from looking like The Mists (dark islands, violet, bridges of light): **do not bring violet, night or glowing bridges back here**. Bridges are stone slabs that hang loose under the rift until the regions they join are taken, then rise and lock. Falling costs you: a canopy catches you and sets you down at the nearest region that is yours, hurt.
 
 | Region | What it is | What it gives while it is yours |
 |---|---|---|
@@ -28,13 +28,13 @@ A ring of six floating regions round a seventh, about 360 m across, over a sea o
 | **The Orrery** | The capital: a palace inside a turning model of the heavens | Opens when four of the six are yours. Take it and Astravale is taken |
 
 ## Conquest, the mode
-Alone with an Armada squad, or in co-op. 12 to 16 minutes.
+Alone with a squad of the Navy, or in co-op.
 
-1. **The flight (90 s).** Aboard the flagship with the crew. Glasswings and a sky-ray attack: man the deck guns or fight at the rail. The captain unrolls the map; you choose one of three regions to drop on (in co-op, a vote).
-2. **Taking a region.** Break its three ward-stones, each in a place of its own, then raise the Armada's standard and hold it for 30 s. Its guardians fight differently in every region, using what is there.
+1. **The flight (about 15 s).** Aboard the flagship with the crew, Glasswings at the rail. You choose one of three regions to drop on (in co-op, a vote).
+2. **Taking a region.** Break its three ward-stones, each in a place of its own, then raise the standard and hold it for 40 s. Its guardians fight differently in every region, using what is there.
 3. **The war map.** From a region you own you may cross to any neighbour. Which order, is the strategy: the Foundry early hits harder, the Lake early keeps what you take.
-4. **They strike back.** From the second region on, an attack falls on one you own about every two minutes. A garrison holds it for a while; go back and help, or lose it and what it gave.
-5. **Resolve.** The Armada's will to fight, 100 at the start. A fallen player costs 10, a lost region 15; taking one gives back 10. At 0 it withdraws and the match is lost. There is no clock to sit out, but the star grows brighter each minute, and so do they.
+4. **They strike back.** From the second region on, an attack falls on one you own every two minutes or so. A garrison holds it for a while; go back and help, or lose it and what it gave.
+5. **Resolve.** The Armada's will to fight, 100 at the start. A fallen player costs 10, a lost region 20; taking one gives back 15. At 0 it withdraws and the match is lost. There is no clock to sit out, but every region taken makes the others stronger.
 6. **The Orrery.** Four regions open it. Inside is the Astrarch.
 
 ## Who holds it

@@ -16,15 +16,15 @@ extends MesenllaMind
 ##   astrarch  the boss, in three acts (ACT_TWO, ACT_THREE of its health).
 
 const KINDS := ["warden", "lumen", "glasswing", "prism", "cantor", "colossus", "skyray", "ward_stone", "astrarch"]
-const SHIELD_HP := 55.0
+const SHIELD_HP := 70.0
 const SHIELD_KEEPS := 0.9
 const SHIELD_FRONT := 0.35 # how square to its front a blow must come to meet the shield
 const REEL_TIME := 1.5
-const WAVE_EVERY := 10.0
+const WAVE_EVERY := 8.0
 const WAVE_TELL := 0.75
 const WAVE_STEP := 2.3
 const WAVE_COUNT := 5
-const LUMEN_EVERY := 3.6
+const LUMEN_EVERY := 3.1
 const LUMEN_TELL := 1.0
 const LUMEN_KEEP := Vector2(11.0, 24.0)
 const LUMEN_REACH := 34.0
@@ -51,15 +51,16 @@ const HURL_TELL := 1.25
 const ARM_RADIUS := 4.4
 const ARM_TELL := 0.75
 const SKYRAY_ORBIT := 24.0
+const SKYRAY_LAND := Vector2(11.0, 4.5) # over the land: how far round whoever it hunts, and how high
 const SKYRAY_EVERY := 4.2
 const SKYRAY_TELL := 1.35
 ## The Astrarch.
 const ACT_TWO := 0.66
 const ACT_THREE := 0.33
-const STARS_EVERY := 6.5
+const STARS_EVERY := 5.4
 const STARS_TELL := 1.25
 const STARS_RADIUS := 2.5
-const SWEEP_EVERY := 15.0
+const SWEEP_EVERY := 13.0
 const SWEEP_TIME := 5.2
 const SWEEP_SPEED := 0.62 # radians a second
 const NOVA_EVERY := 26.0
@@ -67,9 +68,9 @@ const NOVA_TELL := 4.6
 const NOVA_REACH := 40.0
 const NOVA_POWER := 2.6 # of its damage, to whoever has no planet between them and it
 const PLANET_FAR := 13.0
-const FAN_EVERY := 5.0
+const FAN_EVERY := 4.2
 const FAN_TELL := 1.0
-const DASH_EVERY := 6.0
+const DASH_EVERY := 5.0
 const DASH_TELL := 0.85
 const DASH_SPEED := 26.0
 const DASH_FAR := 22.0
@@ -137,7 +138,7 @@ static func sign_shown(z: Zombie, what: String, at: Vector3) -> void:
 	match what:
 		"rise":
 			for n in root.find_children("*", "MeshInstance3D", true, false):
-				if not n.has_meta("at"):
+				if not n.has_meta("at") and not n.has_meta("fused"):
 					n.set_meta("at", (n as MeshInstance3D).position)
 			root.set_meta("rise", 0.0)
 			AstraBeam.hear(z.world, "colossus_rise", z.position, 6.0)
@@ -452,18 +453,28 @@ func _colossus(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 	return true
 
 
-## Round the flagship, a little above its deck, burning a line across it each time it steadies.
+## Round the flagship, a little above its deck, burning a line across it each time it steadies; or, come
+## with a strike, round whoever it hunts on the land.
 func _skyray(z: Zombie, delta: float) -> bool:
 	var war := z.world.astra_war
 	if war == null or war.flagship == null:
 		return true
 	var ship := war.flagship.deck_transform()
 	_orbit += delta * (0.34 if phase == "" else 0.1)
-	var goal := ship.origin + Vector3(cos(_orbit), 0, sin(_orbit)) * SKYRAY_ORBIT + Vector3.UP * (5.0 + sin(_orbit * 1.7) * 3.0)
-	var to := goal - z.position
-	z.velocity = to.limit_length(maxf(z._speed, war.flagship.velocity.length() + 6.0))
-	z.position += z.velocity * delta
 	var prey := z.world.nearest_player(z.position)
+	var ashore := war.phase != AstraWar.Phase.FLIGHT
+	var carried := Vector3.ZERO if ashore else war.flagship.velocity
+	var goal := ship.origin + Vector3(cos(_orbit), 0, sin(_orbit)) * SKYRAY_ORBIT + Vector3.UP * (5.0 + sin(_orbit * 1.7) * 3.0)
+	if ashore:
+		var hunted := prey != null and z.astra_march >= 0 and prey.global_position.distance_to(war.standard_at(z.astra_march)) < 60.0
+		var round_what := prey.global_position if hunted or (prey and z.astra_march < 0) else war.standard_at(maxi(z.astra_march, 0))
+		goal = round_what + Vector3(cos(_orbit), 0, sin(_orbit)) * SKYRAY_LAND.x
+		goal.y = maxf(round_what.y, z.world.ground_at(goal)) + SKYRAY_LAND.y + sin(_orbit * 1.7) * 2.0
+		if not hunted and z.astra_march >= 0:
+			prey = null
+	var to := goal - z.position
+	z.velocity = to.limit_length(maxf(z._speed, carried.length() + 6.0))
+	z.position += z.velocity * delta
 	if phase == "draw":
 		left -= delta
 		_face(z, aim, delta, 4.0)
@@ -480,7 +491,7 @@ func _skyray(z: Zombie, delta: float) -> bool:
 		aim = prey.global_position
 		_show(z, "m_cast", true)
 		# The ship carries deck and mark along together, so the line is laid where the deck will be.
-		var lead := war.flagship.velocity * SKYRAY_TELL
+		var lead := carried * SKYRAY_TELL
 		var goal_at := aim + lead + Vector3.UP * 0.6
 		var from := z.position + Vector3.DOWN * 0.4 + lead * 0.6
 		AstraBeam.shoot(z, from, goal_at + (goal_at - from).normalized() * 3.0, SKYRAY_TELL, 0.9, z._damage)

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
-// The sea of cloud under Astravale: banks lit gold from the broken star above, violet in their hollows,
-// thin enough in places to see the dark a long way under them.
+// The sea of cloud under Astravale: banks white and cream under the broken star, blue in their hollows, thin
+// enough in places to see the real sea a long way under them.
 uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;
 uniform vec3 star = vec3(0.0, 168.0, 0.0);
 varying vec3 at;
@@ -23,11 +23,11 @@ void fragment() {
 	float toward = texture(clouds, (p - lean) * 0.0042 + vec2(TIME * 0.0011, TIME * 0.0005)).r;
 	float lit = clamp((bank - toward) * 3.2 + 0.45, 0.0, 1.0);
 	float near = exp(-dot(p, p) * 0.000022);
-	vec3 deep = vec3(0.13, 0.08, 0.27);
-	vec3 hollow = vec3(0.4, 0.27, 0.56);
-	vec3 crest = mix(vec3(0.78, 0.55, 0.72), vec3(1.0, 0.78, 0.55), near * 0.7 + lit * 0.3);
-	vec3 col = mix(deep, hollow, smoothstep(0.28, 0.5, high));
-	col = mix(col, crest, smoothstep(0.42, 0.78, high) * (0.35 + 0.65 * lit));
-	float far = smoothstep(260.0, 700.0, length(p));
-	ALBEDO = mix(col, vec3(0.86, 0.55, 0.55), far * 0.85);
+	vec3 deep = vec3(0.3, 0.55, 0.76);
+	vec3 hollow = vec3(0.66, 0.79, 0.91);
+	vec3 crest = mix(vec3(0.86, 0.9, 0.95), vec3(1.0, 0.95, 0.84), near * 0.5 + lit * 0.5);
+	vec3 col = mix(deep, hollow, smoothstep(0.24, 0.42, high));
+	col = mix(col, crest, smoothstep(0.36, 0.66, high) * (0.45 + 0.55 * lit));
+	float far = smoothstep(260.0, 1150.0, length(p));
+	ALBEDO = mix(col, vec3(0.8, 0.88, 0.93), far * 0.94);
 }

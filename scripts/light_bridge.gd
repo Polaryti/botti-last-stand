@@ -1,13 +1,14 @@
 class_name LightBridge
 extends Node3D
-## A bridge of light between two of Astravale's regions (docs/ASTRAVALE.md). Dark, there is nothing there:
-## no floor, no way over it for anything that walks (PathGrid) and no height to stand on (Terrain "dark").
-## Lit, it is laid from both ends to the middle (SPREAD seconds), and holds. Who lights it is the war's
-## business (AstraWar.bridges_wanted).
+## A bridge over a rift between two of Astravale's regions (docs/ASTRAVALE.md): the slabs of a road that broke.
+## Shut, they hang loose far under the way: no floor, no way over for anything that walks (PathGrid) and no
+## height to stand on (Terrain "dark"). Opened, they rise from both ends to the middle and lock (SPREAD
+## seconds), light in their seams. Who opens it is the war's business (AstraWar.bridge_lit).
 
-const SPREAD := 2.2
+const SPREAD := 2.0
 const STEP := 1.5
 const RAIL := 0.6 # how high its curbs stop a walk
+const CLEAR := 0.75 # how far inside its curbs a way over keeps: a body and a bit (LL-099)
 
 var world: World
 var deck: Dictionary
@@ -41,9 +42,11 @@ func _ready() -> void:
 	_body.collision_layer = 0
 	_body.collision_mask = 0
 	add_child(_body)
-	var parts := int(long / STEP)
+	var parts := maxi(4, int(long / STEP))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 900 + index
 	var last := Vector3.ZERO
 	for n in parts + 1:
 		var s := float(n) / parts
@@ -65,29 +68,15 @@ func _ready() -> void:
 				rs.shape = rail
 				rs.transform = cs.transform.translated_local(Vector3(edge * (half + 0.1), 0.2 + RAIL * 0.5, 0))
 				_body.add_child(rs)
-			# The light: its tread, and a low curb each side. UV: x across (-1 to 1), y metres along; UV2.x how
-			# far from the nearer end, 0 to 1; UV2.y whether it is a curb.
-			for band: Array in [[-half, half, 0.0, 0.0, 0.0], [-half, -half - 0.12, 0.0, 0.42, 1.0], [half, half + 0.12, 0.0, 0.42, 1.0]]:
-				var corners: Array[Vector3] = [last + side * band[0] + Vector3.UP * band[2], last + side * band[1] + Vector3.UP * band[3],
-					at + side * band[1] + Vector3.UP * band[3], at + side * band[0] + Vector3.UP * band[2]]
-				var s0 := float(n - 1) / parts
-				var marks := [Vector2(-1.0, s0), Vector2(1.0, s0), Vector2(1.0, s), Vector2(-1.0, s)]
-				for k: int in [0, 1, 2, 0, 2, 3]:
-					var m: Vector2 = marks[k]
-					st.set_normal(Vector3.UP)
-					st.set_uv(Vector2(m.x, m.y * long))
-					st.set_uv2(Vector2(1.0 - absf(m.y * 2.0 - 1.0), band[4]))
-					st.add_vertex(corners[k] + Vector3.UP * 0.02)
+			_slab(st, cs.transform, half, run.length(), 1.0 - absf((s - 0.5 / parts) * 2.0 - 1.0), r)
 		last = at
 	_mesh = MeshInstance3D.new()
 	_mesh.mesh = st.commit()
 	_look = ShaderMaterial.new()
-	_look.shader = load("res://assets/shaders/light_bridge.gdshader")
-	_look.set_shader_parameter("hue", Vector3(1.0, 0.86, 0.6))
-	_look.set_shader_parameter("other", Vector3(0.62, 0.55, 1.0))
+	_look.shader = load("res://assets/shaders/slab_bridge.gdshader")
 	_mesh.material_override = _look
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mesh.visible = false
+	_mesh.extra_cull_margin = 16.0
 	add_child(_mesh)
 	deck["dark"] = false
 	var bounds := Rect2(deck["bounds"])
@@ -99,7 +88,48 @@ func _ready() -> void:
 			var q := world.terrain._deck_place(deck, at.x, at.z)
 			if q.x > 0.0 and q.x < long and q.y < half + 1.0 and world.terrain.island_at(at.x, at.z, -1.4) < 0:
 				_cells.append(Vector2i(x, y))
+			# Its curbs start on the land: no way is planned along them there or across their ends.
+			elif q.x > -0.8 and q.x < long + 0.8 and q.y > half - CLEAR and q.y < half + 0.95:
+				world.grid.astar.set_point_solid(Vector2i(x, y), true)
 	_set_way(false)
+
+
+## One slab: a tread of two pale stones, a raised curb each side, a gold band, and the seam it locks with. Two
+## metres of rough rock hang under it, that it broke from.
+static func _slab(st: SurfaceTool, xf: Transform3D, half: float, long: float, far: float, r: RandomNumberGenerator) -> void:
+	var own := r.randf()
+	var tone := MapAstra.IVORY.darkened(r.randf() * 0.12)
+	var seam := Color(1, 1, 1, 0.0)
+	var gap := 0.055
+	var z := long * 0.5
+	var top := 0.215
+	var put := func(q: Array, col: Color) -> void: # a quad, anticlockwise from outside
+		var nrm := ((q[2] as Vector3) - (q[0] as Vector3)).cross((q[1] as Vector3) - (q[0] as Vector3)).normalized()
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			var v: Vector3 = q[k]
+			st.set_color(col)
+			st.set_uv(Vector2(v.x, v.y))
+			st.set_uv2(Vector2(far, own))
+			st.set_normal(xf.basis * nrm)
+			st.add_vertex(xf * v)
+	var box := func(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, col: Color, shrink: float) -> void:
+		var hi := [Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1)]
+		var low := []
+		for v: Vector3 in hi:
+			low.append(Vector3(v.x * shrink, y0, v.z * shrink))
+		put.call(hi, col)
+		for k in 4:
+			var n := (k + 1) % 4
+			put.call([hi[n], hi[k], low[k], low[n]], col.darkened(0.16 + 0.1 * (k % 2)))
+	box.call(-half * 0.62, half * 0.62, -0.12, top, -z + gap, z - gap, tone, 1.0)
+	box.call(-half, -half * 0.62 - gap, -0.12, top, -z + gap, z - gap, MapAstra.SHADE.lightened(0.12), 1.0)
+	box.call(half * 0.62 + gap, half, -0.12, top, -z + gap, z - gap, MapAstra.SHADE.lightened(0.12), 1.0)
+	for side: float in [-1.0, 1.0]:
+		var x := side * (half + 0.12)
+		box.call(x - 0.17, x + 0.17, -0.1, 0.62, -z + gap, z - gap, MapAstra.PORCELAIN, 1.0)
+		box.call(x - 0.2, x + 0.2, 0.62, 0.7, -z + gap * 2.0, z - gap * 2.0, MapAstra.GOLD, 1.0)
+	put.call([Vector3(-half, top - 0.05, -z), Vector3(half, top - 0.05, -z), Vector3(half, top - 0.05, z), Vector3(-half, top - 0.05, z)], seam)
+	box.call(-half * 0.9, half * 0.9, -1.5 - own, -0.12, -z * 0.95, z * 0.95, MapAstra.ROCK.darkened(0.1 + own * 0.12), 0.45)
 
 
 ## Whether it can be walked: its cells, its floor, its height.
@@ -110,7 +140,7 @@ func _set_way(open: bool) -> void:
 	for c in _cells:
 		var at := world.grid.to_world(c)
 		var q := world.terrain._deck_place(deck, at.x, at.z)
-		world.grid.astar.set_point_solid(c, not open or q.y > half - PathGrid.KEEP_IN)
+		world.grid.astar.set_point_solid(c, not open or q.y > half - CLEAR)
 
 
 func set_lit(on: bool, at_once := false) -> void:
@@ -119,7 +149,6 @@ func set_lit(on: bool, at_once := false) -> void:
 	lit = on
 	if on:
 		_set_way(true)
-		_mesh.visible = true
 		if at_once:
 			_shown = 1.0
 		elif world.player:
@@ -128,7 +157,6 @@ func set_lit(on: bool, at_once := false) -> void:
 		_set_way(false)
 		if at_once:
 			_shown = 0.0
-			_mesh.visible = false
 		elif world.player:
 			AstraBeam.hear(world, "astra_bridge_out", middle(), 4.0)
 	_look.set_shader_parameter("lit", _shown)
@@ -145,5 +173,3 @@ func _process(delta: float) -> void:
 		return
 	_shown = move_toward(_shown, want, delta / SPREAD)
 	_look.set_shader_parameter("lit", _shown)
-	if _shown <= 0.0:
-		_mesh.visible = false

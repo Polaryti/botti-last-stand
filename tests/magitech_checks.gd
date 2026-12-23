@@ -77,6 +77,7 @@ func near(a: float, b: float, slack := 0.03) -> bool:
 
 
 func run() -> void:
+	await _keeps_its_weapon()
 	var kept := Game.workshop
 	Game.workshop = MagitechBench.new()
 	_data()
@@ -757,3 +758,22 @@ func _screens() -> void:
 	WorkshopPanel.page = 0
 	shop.queue_free()
 	await t.frames(1)
+
+
+## Its own weapon is never given up for one it finds, whichever hand it holds: it cannot lie on the ground, so
+## it was gone for the rest of the match.
+func _keeps_its_weapon() -> void:
+	rig([], "coil_lance")
+	var p: Player = t.p
+	for found: String in ["sword", "bow", "mace"]:
+		p.current = p.slots.find("coil_lance")
+		p._equip()
+		var at := p.global_position + Vector3(0.4, 0, 0)
+		t.w.drop_weapon(at, found)
+		p.nearby_weapon = t.w.pickups.filter(func(k: Pickup) -> bool: return k.weapon_id == found).back()
+		p.take_nearby_weapon()
+		t.check(p.slots.has("coil_lance") and p.slots.has(found), "taking a %s, the Magitechian keeps its own weapon (%s)" % [found, p.slots])
+	p.give_weapon("dagger")
+	t.check(p.slots.has("coil_lance") and p.slots.has("dagger"), "and when one is given to it (%s)" % [p.slots])
+	for k: Pickup in t.w.pickups.duplicate():
+		t.w.remove_pickup(k)

@@ -5,20 +5,20 @@ extends MapPiece
 ## its vanished people built on them out of porcelain, gold and light. Where everything is comes from
 ## AstraLand; what turns, floats and shines moves in AstraSights; the bridges of light are LightBridge's.
 
-const PORCELAIN := Color(0.76, 0.73, 0.8)
-const IVORY := Color(0.74, 0.68, 0.64)
-const SHADE := Color(0.5, 0.46, 0.6)
-const GOLD := Color(0.88, 0.66, 0.3)
-const DEEP_GOLD := Color(0.6, 0.42, 0.2)
-const NIGHT := Color(0.13, 0.15, 0.36)
-const DUSK := Color(0.24, 0.24, 0.52)
-const ROCK := Color(0.42, 0.36, 0.52)
-const DEEP_ROCK := Color(0.2, 0.15, 0.32)
-const BASALT := Color(0.24, 0.21, 0.29)
-const GLOW := Color(1.0, 0.8, 0.45)
-const VIOLET := Color(0.74, 0.55, 1.0)
-const CYAN := Color(0.5, 0.88, 1.0)
-const ROSE := Color(1.0, 0.62, 0.85)
+const PORCELAIN := Color(0.78, 0.76, 0.71)
+const IVORY := Color(0.76, 0.7, 0.59)
+const SHADE := Color(0.55, 0.5, 0.44)
+const GOLD := Color(0.9, 0.64, 0.22)
+const DEEP_GOLD := Color(0.6, 0.38, 0.14)
+const NIGHT := Color(0.07, 0.19, 0.42)
+const DUSK := Color(0.13, 0.36, 0.6)
+const ROCK := Color(0.66, 0.57, 0.44)
+const DEEP_ROCK := Color(0.42, 0.31, 0.24)
+const BASALT := Color(0.25, 0.22, 0.22)
+const GLOW := Color(1.0, 0.8, 0.4)
+const AMBER := Color(1.0, 0.62, 0.36)
+const CYAN := Color(0.36, 0.86, 0.95)
+const ROSE := Color(1.0, 0.5, 0.56)
 
 var _rng := RandomNumberGenerator.new()
 var _r := 0 # the region being built
@@ -76,6 +76,9 @@ func build(b: MapBuilder) -> void:
 	_foundry(b)
 	_orrery(b)
 	_bridges(b)
+	_ruins(b)
+	_groves(b)
+	_waters(b)
 	_meadows(b)
 	_scatter_loot(b)
 
@@ -223,9 +226,9 @@ func _signs(b: MapBuilder, l: LowPoly, c: Vector3, r: float, count: int, col: Co
 ## The cloud below.
 func _sea(w: World) -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(1500, 1500)
-	plane.subdivide_width = 30
-	plane.subdivide_depth = 30
+	plane.size = Vector2(3600, 3600)
+	plane.subdivide_width = 40
+	plane.subdivide_depth = 40
 	var mi := MeshInstance3D.new()
 	mi.mesh = plane
 	mi.position.y = AstraLand.VOID_SEA
@@ -239,14 +242,14 @@ func _sea(w: World) -> void:
 	w.add_child(mi)
 
 
-## The rock a region hangs by: a torn root under its rim, crystal grown in the wounds.
+## The broken face of a plate: a cliff of pale stone in beds, as tall as a cathedral, and under it the torn root.
 func _underside(b: MapBuilder, i: int) -> void:
 	var g := AstraLand.REGIONS[i]
 	var l := LowPoly.new()
 	var glass := LowPoly.new()
-	const SIDES := 30
-	var depth := g.z * 1.25
-	var rows := [[1.0, 0.0], [1.025, 0.05], [0.97, 0.13], [0.84, 0.24], [0.62, 0.42], [0.4, 0.64], [0.17, 0.86], [0.0, 1.0]]
+	const SIDES := 60
+	var depth := 74.0
+	var rows := [[1.0, 0.0], [1.012, 0.03], [0.985, 0.045], [1.0, 0.12], [0.965, 0.135], [0.985, 0.23], [0.93, 0.25], [0.93, 0.36], [0.76, 0.46], [0.5, 0.66], [0.22, 0.88], [0.0, 1.0]]
 	var rings: Array = []
 	for r in rows.size():
 		var ring: Array[Vector3] = []
@@ -256,9 +259,9 @@ func _underside(b: MapBuilder, i: int) -> void:
 			var reach: float = edge * float(rows[r][0])
 			var y: float = -depth * float(rows[r][1])
 			if r > 1 and r < rows.size() - 1:
-				var tear := sin(s * 2.4 + i * 1.7) * 0.6 + sin(s * 5.1 + r * 2.0) * 0.4
-				reach *= 1.0 + tear * 0.09
-				y += tear * depth * 0.045 + _rng.randf_range(-0.5, 0.5)
+				var tear := sin(s * 1.2 + i * 1.7) * 0.6 + sin(s * 2.6 + (r / 2) * 2.0) * 0.4
+				reach *= 1.0 + tear * (0.018 if r < 7 else 0.09)
+				y += tear * depth * (0.008 if r < 7 else 0.04) + _rng.randf_range(-0.4, 0.4)
 			var at := Vector3(g.x + cos(a) * reach, 0, g.y + sin(a) * reach)
 			var inside := Vector2(g.x + cos(a) * (edge - 3.0), g.y + sin(a) * (edge - 3.0))
 			at.y = (b.terrain.ground_height(inside.x, inside.y) - 0.25 if r == 0 else g.w - 0.4) + y
@@ -272,30 +275,30 @@ func _underside(b: MapBuilder, i: int) -> void:
 			var d: Vector3 = rings[r + 1][n]
 			var e: Vector3 = rings[r + 1][s]
 			var middle := Vector3(g.x, a.y + (2.0 if r < 2 else 6.0), g.y)
-			var tone := ROCK.lerp(DEEP_ROCK, clampf(float(rows[r + 1][1]) * 1.3, 0.0, 1.0)).lightened(_rng.randf() * 0.09)
+			var tone := (ROCK if r % 4 < 2 else ROCK.lerp(Color(0.74, 0.5, 0.32), 0.55)).lerp(DEEP_ROCK, clampf(float(rows[r + 1][1]) * 1.25 - 0.12, 0.0, 1.0)).lightened(_rng.randf() * 0.08)
 			if r == 0:
-				tone = b.terrain._tint(a.x, a.z, 0.0, 0.0, INF).lerp(ROCK, 0.35)
+				tone = b.terrain._tint(a.x, a.z, 0.0, 0.0, INF).lerp(ROCK, 0.25)
 			l._tri(a, c, d, middle, tone)
 			l._tri(a, d, e, middle, tone.darkened(0.05))
 	# Crystal in the wounds, all pointing the way the land is being pulled.
 	var light: Color = AstraLand.LIGHTS[i]
-	for n in 16:
+	for n in 12:
 		var a := _rng.randf() * TAU
-		var k := _rng.randf_range(0.14, 0.7)
-		var reach := g.z * lerpf(0.95, 0.4, k)
-		var at := Vector3(g.x + cos(a) * reach, g.w - depth * k * 0.78, g.y + sin(a) * reach)
+		var k := _rng.randf_range(0.3, 0.8)
+		var reach := b.terrain.island_edge(i, a) * lerpf(0.98, 0.42, k)
+		var at := Vector3(g.x + cos(a) * reach, g.w - depth * k * 0.8, g.y + sin(a) * reach)
 		var out := Vector3(cos(a), -0.7 - k, sin(a)).normalized()
 		var long := _rng.randf_range(2.5, 7.0)
-		MagitechLook.gem(glass, at + out * long * 0.2, out, long, long * 0.13, light.lerp(VIOLET, _rng.randf_range(0.2, 0.8)))
-	MagitechLook.gem(glass, Vector3(g.x, g.w - depth * 0.98, g.y), Vector3.DOWN, 12.0, 1.5, light.lerp(VIOLET, 0.4))
+		MagitechLook.gem(glass, at + out * long * 0.2, out, long, long * 0.13, light.lerp(AMBER, _rng.randf_range(0.2, 0.8)))
+	MagitechLook.gem(glass, Vector3(g.x, g.w - depth * 0.98, g.y), Vector3.DOWN, 12.0, 1.5, light.lerp(AMBER, 0.4))
 	b.add(l).name = "Root%d" % i
 	_crystal(b, glass).name = "RootCrystal%d" % i
 	# Stones that broke off the rim and stayed near it.
 	var loose := LowPoly.new()
 	for n in 13:
 		var a := _rng.randf() * TAU
-		var reach := g.z * _rng.randf_range(1.12, 1.4)
-		var at := Vector3(g.x + cos(a) * reach, g.w + _rng.randf_range(-9.0, 2.0), g.y + sin(a) * reach)
+		var reach := b.terrain.island_edge(i, a) + _rng.randf_range(3.0, 9.0)
+		var at := Vector3(g.x + cos(a) * reach, g.w + _rng.randf_range(-16.0, -2.0), g.y + sin(a) * reach)
 		if _near_way(at, 7.0):
 			continue
 		var r := _rng.randf_range(0.6, 2.4)
@@ -324,15 +327,16 @@ func _far_lands(b: MapBuilder) -> void:
 		var r := _rng.randf_range(12.0, 36.0)
 		var at := Vector3(cos(a) * far, _rng.randf_range(-22.0, 58.0), sin(a) * far)
 		var l := LowPoly.new()
-		var tone := Color(0.5, 0.4, 0.62).lerp(Color(0.7, 0.5, 0.6), _rng.randf())
+		var tone := Color(0.46, 0.55, 0.36).lerp(Color(0.62, 0.62, 0.42), _rng.randf())
 		l.prism(at, at + Vector3.UP * r * 0.08, r, r * 0.9, 9, tone.lightened(0.12))
-		l.prism(at, at - Vector3.UP * r * 0.5, r, r * 0.62, 9, tone.darkened(0.2))
-		l.prism(at - Vector3.UP * r * 0.5, at - Vector3(r * 0.1, r * 1.5, 0), r * 0.62, 0.3, 9, tone.darkened(0.38))
+		var stone := ROCK.lerp(Color(0.7, 0.74, 0.78), clampf((far - 235.0) / 220.0, 0.1, 0.7))
+		l.prism(at, at - Vector3.UP * r * 0.8, r, r * 0.9, 9, stone)
+		l.prism(at - Vector3.UP * r * 0.8, at - Vector3(r * 0.1, r * 2.0, 0), r * 0.9, 0.3, 9, stone.darkened(0.2))
 		for k in _rng.randi_range(1, 4):
 			var foot := at + Vector3(_rng.randf_range(-0.5, 0.5), 0.06, _rng.randf_range(-0.5, 0.5)) * r
 			var high := r * _rng.randf_range(0.5, 1.5)
 			l.prism(foot, foot + Vector3.UP * high, r * 0.075, r * 0.045, 6, PORCELAIN.lerp(tone, 0.4))
-			l.prism(foot + Vector3.UP * high, foot + Vector3.UP * high * 1.35, r * 0.09, 0.0, 6, GOLD.lerp(tone, 0.3))
+			l.prism(foot + Vector3.UP * high, foot + Vector3.UP * high * 1.35, r * 0.09, 0.0, 6, (GOLD if k % 2 else DUSK).lerp(tone, 0.2))
 		if n % 3 == 0: # half an arch that no longer goes anywhere
 			l.base = Transform3D.IDENTITY
 			rib(l, bend(at + Vector3(-r * 0.6, 0, 0), at + Vector3(-r * 0.5, r * 1.5, 0), at + Vector3(r * 0.7, r * 1.4, r * 0.2), 7), r * 0.09, r * 0.03, PORCELAIN.lerp(tone, 0.4), GOLD)
@@ -362,17 +366,36 @@ func _bridges(b: MapBuilder) -> void:
 			# edge stood a hand's breadth clear of the ground, and nobody could walk up onto it (LL-091).
 			var low := at + inward * 2.5
 			low.y = b.terrain.ground_height(low.x, low.z) - 0.03
-			var high := at - inward * 0.5 + Vector3.UP * 0.01
+			var high := at - inward * 0.05 + Vector3.UP * 0.01
 			var run := (low - high).normalized()
 			var lie := Transform3D(Basis(side, run.cross(side) if run.cross(side).y > 0.0 else side.cross(run), run), (low + high) * 0.5)
 			lie.basis = Basis(lie.basis.y.cross(run), lie.basis.y, run)
 			l.turned_box(lie.origin - lie.basis.y * 0.17, Vector3(AstraLand.BRIDGE_HALF * 2.0 + 0.6, 0.4, low.distance_to(high)), IVORY.darkened(0.12), lie.basis)
 			for s: float in [-1.0, 1.0]:
-				var foot := at + side * s * (AstraLand.BRIDGE_HALF + 0.75) + inward * 0.9
+				var foot := at + side * s * (AstraLand.BRIDGE_HALF + 2.5) + inward * 2.95
 				foot.y = b.terrain.ground_height(foot.x, foot.z)
-				rib(l, bend(foot, foot + Vector3.UP * 3.2 + side * s * 1.1, foot + Vector3.UP * 5.0 - inward * 1.7 - side * s * 0.5, 6), 0.34, 0.05, PORCELAIN)
+				rib(l, bend(foot, foot + Vector3.UP * 3.6 + side * s * 0.9, foot + Vector3.UP * 5.6 - inward * 2.4 - side * s * 1.9, 7), 0.36, 0.05, PORCELAIN)
 				l.prism(foot - Vector3.UP * 0.4, foot + Vector3.UP * 0.4, 0.62, 0.46, 6, SHADE)
 				_solid(b, foot, 0.4, 3.0)
+				# A curb splays out from the bridge's own to past the horn, so that whoever comes at the way from the
+				# side slides on to it: the curb's bare end caught them, and held them there (LL-099).
+				var near := at + side * s * (AstraLand.BRIDGE_HALF - 0.3) - inward * 0.35
+				var wide := at + side * s * (AstraLand.BRIDGE_HALF + 2.3) + inward * 2.7
+				wide.y = maxf(b.terrain.ground_height(wide.x, wide.z), at.y - 0.6)
+				var way := (wide - near).normalized()
+				var wing := Basis(way.cross(Vector3.UP).normalized(), Vector3.UP, Vector3.ZERO)
+				wing.z = wing.x.cross(wing.y)
+				var box := Vector3(0.34, 1.0, near.distance_to(wide))
+				var mid := (near + wide) * 0.5 + Vector3.UP * 0.12
+				l.turned_box(mid, box, PORCELAIN, wing)
+				l.turned_box(mid + Vector3.UP * 0.53, Vector3(0.42, 0.08, box.z + 0.04), GOLD, wing)
+				b.w.add_ledge(Transform3D(wing, mid), box)
+				b.w.grid.block_turned(Transform3D(wing, mid), box)
+			# And an apron the width of the splay, so that nobody inside it stands lower than the step.
+			var apron := lie.origin + (low - high) * 0.14
+			var wide := Vector3(AstraLand.BRIDGE_HALF * 2.0 + 3.0, 0.4, low.distance_to(high) * 0.72)
+			l.turned_box(apron - lie.basis.y * 0.19, wide, IVORY.darkened(0.2), lie.basis)
+			b.w.add_ledge(Transform3D(lie.basis, apron - lie.basis.y * 0.21), wide)
 			b.add(l)
 			b.w.add_ledge(Transform3D(lie.basis, lie.origin - lie.basis.y * 0.2), Vector3(AstraLand.BRIDGE_HALF * 2.0, 0.4, low.distance_to(high)))
 
@@ -382,12 +405,12 @@ func _scatter_loot(b: MapBuilder) -> void:
 	var w: World = b.w
 	for i in AstraLand.COUNT:
 		var g := AstraLand.REGIONS[i]
-		var wanted := 9
-		for tries in 120:
+		var wanted := 12
+		for tries in 160:
 			if wanted <= 0:
 				break
 			var a := _rng.randf() * TAU
-			var d := sqrt(_rng.randf()) * g.z * 0.84
+			var d := sqrt(_rng.randf()) * (b.terrain.island_edge(i, a) - 6.0)
 			var at := Vector3(g.x + cos(a) * d, 0, g.y + sin(a) * d)
 			if not w.grid.is_free(w.grid.to_cell(at)) or b.terrain.ground_height(at.x, at.z) <= 0.0:
 				continue
@@ -408,15 +431,15 @@ func _meadows(b: MapBuilder) -> void:
 	var blades := tuft.commit()
 	var flowers := LowPoly.new()
 	var share: float = [0.4, 0.8, 1.0][clampi(b.quality, 0, 2)]
-	for kind: Array in [[AstraLand.ORCHARD, 620, Color(0.36, 0.62, 0.62), Color(0.72, 0.5, 0.86), ROSE], [AstraLand.LAKE, 330, Color(0.62, 0.78, 0.86), Color(0.8, 0.78, 0.92), CYAN],
-			[AstraLand.OBSERVATORY, 460, Color(0.28, 0.42, 0.74), Color(0.5, 0.46, 0.86), CYAN], [AstraLand.COURT, 520, Color(0.46, 0.68, 0.58), Color(0.7, 0.84, 0.74), GLOW],
-			[AstraLand.QUAY, 90, Color(0.7, 0.62, 0.46), Color(0.84, 0.72, 0.52), GLOW]]:
+	for kind: Array in [[AstraLand.ORCHARD, 1000, Color(0.34, 0.54, 0.16), Color(0.62, 0.62, 0.2), ROSE], [AstraLand.LAKE, 800, Color(0.26, 0.52, 0.24), Color(0.5, 0.62, 0.28), Color(0.96, 0.96, 1.0)],
+			[AstraLand.OBSERVATORY, 900, Color(0.5, 0.52, 0.22), Color(0.68, 0.6, 0.3), CYAN], [AstraLand.COURT, 900, Color(0.22, 0.48, 0.18), Color(0.4, 0.6, 0.26), Color(1.0, 0.95, 0.8)],
+			[AstraLand.QUAY, 460, Color(0.44, 0.52, 0.22), Color(0.66, 0.6, 0.32), GLOW], [AstraLand.FOUNDRY, 420, Color(0.5, 0.42, 0.2), Color(0.62, 0.5, 0.26), AMBER]]:
 		_begin(kind[0])
 		var g := AstraLand.REGIONS[_r]
 		var patches := {}
 		for n in int(float(kind[1]) * share):
 			var a := _rng.randf() * TAU
-			var d := sqrt(_rng.randf()) * (g.z - 1.2)
+			var d := sqrt(_rng.randf()) * (b.terrain.island_edge(_r, a) - 1.6)
 			var at := Vector3(g.x + cos(a) * d, 0, g.y + sin(a) * d)
 			if not b.w.grid.is_free(b.w.grid.to_cell(at)) or b._is_indoors(at):
 				continue
@@ -452,7 +475,188 @@ func _grows(u: float, v: float) -> bool:
 		AstraLand.LAKE: return Vector2(u - AstraLand.LAKE_AT.x, v).length() > AstraLand.LAKE_R + 1.4
 		AstraLand.OBSERVATORY: return Vector2(u - AstraLand.TOWER.x, v).length() > AstraLand.TOWER_R + 3.0
 		AstraLand.COURT: return absf(v) > 3.2 or u < -9.5
+		AstraLand.FOUNDRY: return Vector2(u, v).length() > 32.0
 	return false
+
+
+## What time and the wild have done with the open land: pieces of wall and arch, columns lying where they fell,
+## and the pale bones of the rock coming through. Cover, to whoever fights there.
+func _ruins(b: MapBuilder) -> void:
+	for i in AstraLand.RING:
+		_begin(i)
+		var l := LowPoly.new()
+		var g := AstraLand.REGIONS[i]
+		var placed: Array[Vector3] = []
+		for tries in 260:
+			if placed.size() >= 15:
+				break
+			var a := _rng.randf() * TAU
+			var edge := b.terrain.island_edge(i, a)
+			var d := _rng.randf_range(31.0, edge - 5.0) if edge > 37.0 else 0.0
+			var at := Vector3(g.x + cos(a) * d, 0, g.y + sin(a) * d)
+			var local := _f.affine_inverse() * at
+			if d <= 0.0 or AstraLand.in_the_way(i, local.z, local.x, 2.6) or not b.w.grid.is_free(b.w.grid.to_cell(at)):
+				continue
+			if placed.any(func(o: Vector3) -> bool: return Vector2(o.x - at.x, o.z - at.z).length() < 9.0):
+				continue
+			at = _ground(b, at)
+			placed.append(at)
+			var turn := Basis(Vector3.UP, _rng.randf() * TAU)
+			match placed.size() % 5:
+				0: # an arch still up
+					arch(l, _ground(b, at + turn.x * 2.6), _ground(b, at - turn.x * 2.6), _rng.randf_range(5.0, 7.5), 0.36)
+					for s: float in [-1.0, 1.0]:
+						_solid(b, _ground(b, at + turn.x * 2.6 * s), 0.5, 4.0)
+				1: # a column down, its drums apart
+					for k in 4:
+						var p := _ground(b, at + turn.z * (k * 1.75 - 2.6) + turn.x * 0.2 * (k % 2))
+						l.prism(p + turn.z * -0.72 + Vector3.UP * 0.5, p + turn.z * 0.72 + Vector3.UP * (0.5 - 0.06 * (k % 2)), 0.62, 0.6, 9, PORCELAIN.darkened(0.06 * (k % 2)))
+					b.w.add_solid_xf(Transform3D(turn, at + Vector3.UP * 0.6), Vector3(1.4, 1.2, 7.0))
+				2, 3: # the rock itself
+					for k in _rng.randi_range(2, 4):
+						var p := _ground(b, at + Vector3(_rng.randf_range(-1.6, 1.6), 0, _rng.randf_range(-1.6, 1.6)))
+						var r := _rng.randf_range(0.9, 2.1)
+						var lean := Vector3(_rng.randf_range(-0.4, 0.4), 1, _rng.randf_range(-0.4, 0.4))
+						l.prism(p - Vector3.UP * 0.8, p + lean * r * _rng.randf_range(0.7, 1.5), r * 1.15, r * 0.66, 6, ROCK.lightened(_rng.randf() * 0.12))
+					_solid(b, at, 1.9, 2.6)
+				4: # a corner of a wall, to stand behind
+					for s: Array in [[turn.x, turn.z, 5.0, 2.1], [turn.z, turn.x, 3.4, 1.3]]:
+						var along: Vector3 = s[0]
+						var p := _ground(b, at + along * float(s[2]) * 0.5)
+						var wall := Basis(along, Vector3.UP, along.cross(Vector3.UP))
+						l.turned_box(p + Vector3.UP * float(s[3]) * 0.5, Vector3(s[2], float(s[3]) + 0.6, 0.7), IVORY.darkened(0.05), wall)
+						l.turned_box(p + Vector3.UP * (float(s[3]) + 0.36) - along * 0.5, Vector3(float(s[2]) * 0.7, 0.22, 0.86), DUSK, wall)
+						b.w.add_solid_xf(Transform3D(wall, p + Vector3.UP * float(s[3]) * 0.5), Vector3(s[2], float(s[3]) + 0.4, 0.8))
+		b.add(l).name = "Ruins%d" % i
+
+
+static var _grown := {}
+
+## The trees that came back: `gold`, a white birch whose leaves are always turning; `bloom`, a low tree under a
+## weight of blossom; `spire`, a cypress.
+static func grown(kind: String) -> ArrayMesh:
+	if _grown.has(kind):
+		return _grown[kind]
+	var l := LowPoly.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(kind)
+	var bark := Color(0.82, 0.78, 0.7) if kind == "gold" else Color(0.36, 0.25, 0.2)
+	match kind:
+		"spire":
+			l.prism(Vector3(0, -0.3, 0), Vector3(0, 0.8, 0), 0.16, 0.13, 6, bark)
+			var rings := [[0.25, 0.3], [0.7, 0.62], [1.9, 0.74], [3.3, 0.66], [4.8, 0.5], [6.2, 0.29], [7.7, 0.0]]
+			for k in rings.size() - 1: # each length of it a little out of line with the last
+				var bow := Vector3(sin(k * 2.1), 0, cos(k * 1.7)) * 0.06
+				l.prism(Vector3(0, rings[k][0], 0) + bow, Vector3(0, rings[k + 1][0], 0) - bow, rings[k][1], rings[k + 1][1], 8, Color(0.07, 0.2, 0.11).lerp(Color(0.2, 0.38, 0.17), k / 5.0).darkened(0.12 * (k % 2)))
+		"gold":
+			l.prism(Vector3(0, -0.3, 0), Vector3(0.15, 2.8, 0.1), 0.19, 0.13, 6, bark)
+			l.prism(Vector3(0.15, 2.8, 0.1), Vector3(0.0, 5.0, 0.0), 0.13, 0.05, 6, bark.darkened(0.08))
+			for k in 6:
+				var a := TAU * k / 6.0
+				var high := 3.0 + (k % 3) * 0.95
+				var out := 1.15 - (k % 3) * 0.24
+				var tone := Color(0.9, 0.62, 0.14).lerp(Color(0.94, 0.78, 0.3), r.randf())
+				l.ovoid(Vector3(cos(a) * out, high, sin(a) * out), Vector3(1.1, 0.8, 1.1) * r.randf_range(0.8, 1.1), tone, tone.darkened(0.28), 4, 7)
+			l.ovoid(Vector3(0, 5.3, 0), Vector3(0.95, 0.95, 0.95), Color(0.97, 0.82, 0.36), Color(0.8, 0.55, 0.14), 4, 7)
+		_:
+			l.prism(Vector3(0, -0.3, 0), Vector3(-0.2, 1.5, 0.1), 0.26, 0.17, 6, bark)
+			for k in 3:
+				var a := TAU * k / 3.0 + 0.4
+				l.prism(Vector3(-0.2, 1.4, 0.1), Vector3(cos(a) * 1.3, 2.7, sin(a) * 1.3), 0.14, 0.07, 5, bark)
+			for k in 7:
+				var a := TAU * k / 6.0
+				var out := 1.5 if k < 6 else 0.0
+				var tone := Color(0.98, 0.72, 0.74).lerp(Color(1.0, 0.9, 0.86), r.randf())
+				l.ovoid(Vector3(cos(a) * out, 3.0 + 0.35 * (k % 2) + (0.6 if k == 6 else 0.0), sin(a) * out), Vector3(1.25, 0.82, 1.25) * r.randf_range(0.85, 1.12), tone, tone.darkened(0.22), 4, 7)
+	_grown[kind] = l.commit()
+	return _grown[kind]
+
+
+## Groves over the open land, each region's own.
+func _groves(b: MapBuilder) -> void:
+	const GROWS := {AstraLand.QUAY: [["spire", 20], ["gold", 6]], AstraLand.ORCHARD: [["bloom", 40], ["gold", 10]], AstraLand.LAKE: [["bloom", 14], ["gold", 26]],
+		AstraLand.OBSERVATORY: [["spire", 42]], AstraLand.COURT: [["bloom", 18], ["spire", 26]], AstraLand.FOUNDRY: [["gold", 20], ["spire", 5]]}
+	for i: int in GROWS:
+		_begin(i)
+		var g := AstraLand.REGIONS[i]
+		var taken: Array[Vector2] = []
+		for kind: Array in GROWS[i]:
+			var list: Array[Transform3D] = []
+			var tints := PackedColorArray()
+			var clump := Vector2.INF
+			for tries in int(kind[1]) * 14:
+				if list.size() >= int(kind[1]):
+					break
+				var at2: Vector2
+				if clump == Vector2.INF or list.size() % 5 == 0:
+					var a := _rng.randf() * TAU
+					at2 = Vector2(g.x, g.y) + Vector2(cos(a), sin(a)) * _rng.randf_range(27.0, b.terrain.island_edge(i, a) - 2.5)
+				else:
+					at2 = clump + Vector2(_rng.randf_range(-6.5, 6.5), _rng.randf_range(-6.5, 6.5))
+				var at := Vector3(at2.x, 0, at2.y)
+				var local := _f.affine_inverse() * at
+				if AstraLand.past_rim(i, at.x, at.z) > -2.2 or Vector2(local.z, local.x).length() < 25.0 or AstraLand.in_the_way(i, local.z, local.x, 2.2):
+					continue
+				if not b.w.grid.is_free(b.w.grid.to_cell(at)) or b._is_indoors(at) or taken.any(func(o: Vector2) -> bool: return o.distance_to(at2) < 3.1):
+					continue
+				taken.append(at2)
+				clump = at2
+				at = _ground(b, at)
+				var s := _rng.randf_range(0.85, 1.4)
+				list.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.9, 1.2), s)), at))
+				tints.append(Color.WHITE.darkened(_rng.randf() * 0.14))
+				_solid(b, at, 0.42, 3.4)
+			var node := Crops.plant(grown(kind[0]), list, tints, true)
+			node.name = "Grove_%s_%d" % [kind[0], i]
+			node.set_meta(Models.PLACES, list)
+			b.w.add_child(node)
+
+
+## The springs still run: off the hills, over the grass and down the broken faces into the cloud.
+const FALLS := [[AstraLand.ORCHARD, 28.0, 2.6], [AstraLand.ORCHARD, 152.0, 1.7], [AstraLand.LAKE, 152.0, 4.2], [AstraLand.LAKE, 205.0, 2.6], [AstraLand.LAKE, -14.0, 3.0],
+	[AstraLand.OBSERVATORY, 150.0, 3.2], [AstraLand.OBSERVATORY, 208.0, 2.0], [AstraLand.OBSERVATORY, 52.0, 2.4], [AstraLand.COURT, 209.0, 3.4], [AstraLand.COURT, 20.0, 2.4],
+	[AstraLand.FOUNDRY, 151.0, 2.0], [AstraLand.QUAY, 208.0, 3.4], [AstraLand.QUAY, 152.0, 2.2]] # region, degrees round from straight out, width
+func _waters(b: MapBuilder) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var banks := LowPoly.new()
+	for f: Array in FALLS:
+		_begin(f[0])
+		var out := (_f.basis * Vector3(sin(deg_to_rad(f[1])), 0, cos(deg_to_rad(f[1])))).normalized()
+		var side := Vector3(out.z, 0, -out.x)
+		var c := Vector3(AstraLand.REGIONS[_r].x, 0, AstraLand.REGIONS[_r].y)
+		var edge := b.terrain.island_edge(_r, atan2(out.z, out.x))
+		var wide: float = f[2]
+		var rows: Array = [] # middle, half width, metres along, falling, left
+		for k in 9:
+			var at := _ground(b, c + out * (edge - 11.0 + k * 1.35))
+			at.y += 0.07
+			rows.append([at + side * sin(k * 0.8) * 0.5, wide * lerpf(0.28, 0.5, k / 8.0), k * 1.35, 0.0, smoothstep(0.0, 0.25, k / 8.0)])
+		var brink: Vector3 = rows[8][0]
+		for k in 9:
+			var t := (k + 1) / 9.0
+			rows.append([brink + out * (0.9 + 2.6 * sqrt(t)) + Vector3.DOWN * (0.25 + 62.0 * t * t), wide * lerpf(0.52, 1.25, t), 12.0 + 62.0 * t, minf(1.0, t * 5.0), 1.0 - smoothstep(0.45, 1.0, t)])
+		for k in rows.size() - 1:
+			var q := [[rows[k], 0.0], [rows[k], 1.0], [rows[k + 1], 1.0], [rows[k + 1], 0.0]]
+			for n: int in [0, 1, 2, 0, 2, 3]:
+				var row: Array = q[n][0]
+				st.set_color(Color(row[3], 0, 0, row[4]))
+				st.set_uv(Vector2(q[n][1], row[2]))
+				st.add_vertex((row[0] as Vector3) + side * (float(q[n][1]) * 2.0 - 1.0) * float(row[1]))
+		for k in 10: # stones it runs between
+			var at := _ground(b, c + out * (edge - 11.0 + _rng.randf_range(0.0, 9.5)) + side * (wide * 0.5 + _rng.randf_range(0.1, 0.6)) * (1.0 if k % 2 else -1.0))
+			var r := _rng.randf_range(0.18, 0.5)
+			banks.prism(at - Vector3.UP * 0.2, at + Vector3.UP * r * 0.8, r, r * 0.6, 6, ROCK.lightened(_rng.randf() * 0.15))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var look := ShaderMaterial.new()
+	look.shader = load("res://assets/shaders/skyfall.gdshader")
+	look.set_shader_parameter("clouds", World.CLOUDS)
+	mi.material_override = look
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.name = "Skyfalls"
+	b.w.add_child(mi)
+	b.add(banks)
 
 
 # --- The Sky Quay: docks for ships that sailed the air -----------------------------------------------
@@ -639,8 +843,8 @@ func _sky_ship(b: MapBuilder, at: Vector3, along: Vector3, size: float) -> void:
 			var foot := Vector3(0, 1.4, mast.x)
 			var tip := Vector3(0, mast.y, mast.x - 1.0)
 			var out := Vector3(g * mast.y * 0.42, mast.y * 0.62, mast.x - 3.4)
-			glass.gable(foot, out, tip, CYAN.lerp(VIOLET, 0.35))
-			glass.gable(foot, Vector3(g * mast.y * 0.2, 1.8, mast.x - 3.0), out, VIOLET.darkened(0.1))
+			glass.gable(foot, out, tip, CYAN.lerp(AMBER, 0.35))
+			glass.gable(foot, Vector3(g * mast.y * 0.2, 1.8, mast.x - 3.0), out, AMBER.darkened(0.1))
 	MagitechLook.gem(glass, Vector3(0, 1.9, -10.5), Vector3(0, 0.4, -1), 3.0, 0.6, GLOW)
 	b.add(l).name = "SkyShip"
 	_crystal(b, glass).name = "SkyShipSails"
@@ -689,7 +893,7 @@ func _orchard(b: MapBuilder) -> void:
 				continue
 			var at := _p(b, u, v)
 			var high := _rng.randf_range(4.4, 6.6)
-			var hue := VIOLET.lerp(CYAN, _rng.randf()) if n % 3 else ROSE
+			var hue := AMBER.lerp(CYAN, _rng.randf()) if n % 3 else ROSE
 			var crown := LowPoly.new()
 			crown.base = Transform3D(Basis.IDENTITY, -at)
 			tree(l, crown, at, high, hue, _rng)
@@ -705,8 +909,8 @@ func _orchard(b: MapBuilder) -> void:
 			_solid(b, at, 0.4, 3.4)
 	# The pavilion: a ring of ribs leaning in to hold a bell of glass that nobody rings.
 	_paving(b, l, mid, 0.0, 6.0, IVORY, PORCELAIN.darkened(0.08), 24, 0.07)
-	_inlay_ring(b, s, mid, 6.2, 0.16, VIOLET, 0.0, 1.0, 0.12)
-	_signs(b, s, mid, 4.9, 12, VIOLET, 0.6)
+	_inlay_ring(b, s, mid, 6.2, 0.16, AMBER, 0.0, 1.0, 0.12)
+	_signs(b, s, mid, 4.9, 12, AMBER, 0.6)
 	for k in 8:
 		var a := TAU * k / 8.0 + 0.2
 		var foot := mid + Vector3(cos(a) * 5.4, 0, sin(a) * 5.4)
@@ -719,16 +923,16 @@ func _orchard(b: MapBuilder) -> void:
 		var a := TAU * k / 9.0
 		var hang := mid + Vector3(cos(a) * 0.9, 8.2, sin(a) * 0.9)
 		var long := 1.2 + 0.5 * sin(k * 2.1)
-		MagitechLook.gem(glass, hang + Vector3.DOWN * long * 0.7, Vector3.DOWN, long, 0.13, VIOLET.lerp(CYAN, k / 9.0))
+		MagitechLook.gem(glass, hang + Vector3.DOWN * long * 0.7, Vector3.DOWN, long, 0.13, AMBER.lerp(CYAN, k / 9.0))
 	# Runnels of light between the rows, as water would have run.
 	for k in 5:
 		var a := -1.15 + k * 0.575
-		_inlay(b, s, [_f * Vector3(sin(a) * 6.6, 0, 4.0 + cos(a) * 6.6), _f * Vector3(sin(a * 1.15) * 28.0, 0, 3.0 + cos(a * 1.15) * 27.0)], 0.2, VIOLET.darkened(0.1))
+		_inlay(b, s, [_f * Vector3(sin(a) * 6.6, 0, 4.0 + cos(a) * 6.6), _f * Vector3(sin(a * 1.15) * 28.0, 0, 3.0 + cos(a * 1.15) * 27.0)], 0.2, AMBER.darkened(0.1))
 	b.add(l)
 	b.shine(s)
 	_crystal(b, glass)
 	w.pois.append(mid)
-	_lamps(b, [Vector2(-7, 6.5), Vector2(-7, -6.5), Vector2(14, 8.0), Vector2(20, -11.0), Vector2(-3, 20), Vector2(-3, -20)], VIOLET, 2.6)
+	_lamps(b, [Vector2(-7, 6.5), Vector2(-7, -6.5), Vector2(14, 8.0), Vector2(20, -11.0), Vector2(-3, 20), Vector2(-3, -20)], AMBER, 2.6)
 
 
 # --- The Mirror Lake ----------------------------------------------------------------------------------
@@ -805,7 +1009,7 @@ func _lake(b: MapBuilder) -> void:
 			continue
 		var at := _p(b, u, v)
 		var way := Vector3(_rng.randf_range(-0.25, 0.25), 1, _rng.randf_range(-0.25, 0.25))
-		MagitechLook.gem(glass, at + Vector3.UP * 0.4, way, _rng.randf_range(0.9, 1.9), 0.06, CYAN.lerp(VIOLET, _rng.randf() * 0.6), 4)
+		MagitechLook.gem(glass, at + Vector3.UP * 0.4, way, _rng.randf_range(0.9, 1.9), 0.06, CYAN.lerp(AMBER, _rng.randf() * 0.6), 4)
 	_inlay_ring(b, s, _p(b, -22, 0), 3.4, 0.14, CYAN)
 	b.add(l)
 	b.add(bottom)

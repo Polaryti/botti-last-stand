@@ -818,6 +818,8 @@ static func pose_colossus(root: Node3D, state: String, warning: bool, act_t: flo
 		var n := 0
 		for piece in root.find_children("*", "MeshInstance3D", true, false):
 			var mi := piece as MeshInstance3D
+			if mi.has_meta("fused"):
+				continue
 			var own := clampf(rise * 1.7 - fmod(n * 0.37, 0.7), 0.0, 1.0)
 			own = own * own * (3.0 - 2.0 * own)
 			var way := Vector3(sin(n * 2.4), 0.2, cos(n * 2.4)) * 3.4
@@ -986,6 +988,8 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 	var size := 3.0 if z.model_id in ["colossus", "skyray"] else 1.5 if z.model_id == "ward_stone" else 1.0
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
+		if mi.has_meta("fused"):
+			continue # (drawn from the pieces: thrown as a piece itself, it was gone for good, LL-101)
 		if mi.has_meta("no_flash") or not mi.is_visible_in_tree():
 			mi.visible = false
 			continue

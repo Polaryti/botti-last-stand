@@ -8,10 +8,10 @@ const GOLD := MapAstra.GOLD
 const PLANETS := [
 	{"r": 8.0, "size": 1.3, "speed": 0.34, "tilt": 0.1, "col": Color(0.95, 0.56, 0.38), "ring": false},
 	{"r": 11.5, "size": 1.9, "speed": -0.25, "tilt": 0.24, "col": Color(0.42, 0.72, 0.95), "ring": false},
-	{"r": 15.5, "size": 2.6, "speed": 0.19, "tilt": -0.16, "col": Color(0.6, 0.45, 0.9), "ring": true},
+	{"r": 15.5, "size": 2.6, "speed": 0.19, "tilt": -0.16, "col": Color(0.24, 0.42, 0.72), "ring": true},
 	{"r": 19.5, "size": 2.1, "speed": 0.15, "tilt": 0.3, "col": Color(0.55, 0.85, 0.66), "ring": false},
 	{"r": 23.0, "size": 3.2, "speed": -0.11, "tilt": -0.1, "col": Color(0.92, 0.78, 0.52), "ring": true},
-	{"r": 27.0, "size": 1.6, "speed": 0.09, "tilt": 0.2, "col": Color(0.86, 0.5, 0.72), "ring": false},
+	{"r": 27.0, "size": 1.6, "speed": 0.09, "tilt": 0.2, "col": Color(0.8, 0.36, 0.26), "ring": false},
 ]
 
 var world: World
@@ -83,7 +83,7 @@ func _build_star() -> void:
 		var a := TAU * k / 16.0 + r.randf_range(-0.2, 0.2)
 		var way := Vector3(cos(a), r.randf_range(-0.42, 0.34), sin(a)).normalized()
 		var size := r.randf_range(4.0, 11.0)
-		var hue := Color(1.0, 0.8, 0.55).lerp(Color(0.72, 0.5, 1.0), clampf(r.randf() * 1.3, 0.0, 1.0))
+		var hue := Color(1.0, 0.8, 0.55).lerp(Color(1.0, 0.62, 0.3), clampf(r.randf() * 1.3, 0.0, 1.0))
 		var holder := _node(_star, Vector3.ZERO)
 		var seed := r.randi()
 		_hang(holder, _mesh("shard%d" % k, func(l: LowPoly) -> void:
@@ -94,10 +94,9 @@ func _build_star() -> void:
 				MagitechLook.gem(l, Vector3(q.randf_range(-1, 1), q.randf_range(-1, 1), q.randf_range(-1, 1)) * size * 0.6, Vector3(q.randf_range(-1, 1), 1, q.randf_range(-1, 1)), size * 1.2, size * 0.22, hue.darkened(0.1), 5)
 			pass), Vector3.ZERO, true)
 		_shards.append({"node": holder, "way": way, "far": r.randf_range(24.0, 62.0), "spin": r.randf_range(-0.12, 0.12), "phase": r.randf() * TAU})
-	_star_glow = world.add_glow(AstraLand.STAR, Color(1.0, 0.82, 0.6), 74.0, 0.0, true)
+	_star_glow = world.add_glow(AstraLand.STAR, Color(0.72, 0.55, 0.36), 64.0, 0.0, true)
 	if _star_glow:
 		_star_glow.reparent(self)
-	world.add_glow(AstraLand.STAR, Color(0.7, 0.5, 1.0), 120.0, 0.0, true)
 
 
 # --- Pieces the map hangs here ------------------------------------------------------------------------
@@ -151,7 +150,7 @@ func add_telescope(at: Vector3) -> void:
 			l.prism(Vector3(cos(a), sin(a), 0) * 1.1, Vector3(cos(a), sin(a), 0) * 4.6, 0.12, 0.12, 5, MapAstra.PORCELAIN)
 		pass))
 	_hang(_glass, _mesh("telescope_lens", func(l: LowPoly) -> void:
-		l.ovoid(Vector3(0, 0, -10.1), Vector3(1.6, 1.6, 0.5), MapAstra.CYAN, MapAstra.VIOLET, 5, 14)), Vector3.ZERO, true)
+		l.ovoid(Vector3(0, 0, -10.1), Vector3(1.6, 1.6, 0.5), MapAstra.CYAN, MapAstra.AMBER, 5, 14)), Vector3.ZERO, true)
 	spin_rings(at, [[5.6, 0.14, 0.12], [6.4, 0.14, -0.08]], GOLD)
 
 

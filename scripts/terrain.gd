@@ -111,7 +111,10 @@ func _island_shape(x: float, z: float) -> float:
 		var past := Vector2(x - g.x, z - g.y).length() - edge
 		if past >= ISLAND_RIM:
 			continue
-		var top := g.w + (_detail.get_noise_2d(x, z) * 0.5 + _noise.get_noise_2d(x * 2.0, z * 2.0)) * _island_rough[i] * clampf(-past / 6.0, 0.0, 1.0)
+		var uneven := (_detail.get_noise_2d(x, z) * 0.5 + _noise.get_noise_2d(x * 2.0, z * 2.0)) * _island_rough[i] * clampf(-past / 6.0, 0.0, 1.0)
+		var top := g.w + (uneven * AstraLand.off_the_ways(i, Vector2(x - g.x, z - g.y), 8.0) if floating else uneven)
+		if floating:
+			top += AstraLand.relief(i, x, z, _noise.get_noise_2d(x * 1.7 + 40.0, z * 1.7), _detail.get_noise_2d(x * 1.4, z * 1.4))
 		for t: Dictionary in _terraces:
 			var d := Vector2(x, z).distance_to(t["c"])
 			if d < float(t["r1"]):
@@ -134,6 +137,8 @@ func _island_shape(x: float, z: float) -> float:
 
 ## How far an island's rim lies from its middle, that way.
 func island_edge(i: int, bearing: float) -> float:
+	if floating:
+		return AstraLand.rim(i, bearing)
 	var g := islands[i]
 	return g.z * (1.0 + _noise.get_noise_2d(cos(bearing) * 60.0 + g.x, sin(bearing) * 60.0 + g.y) * _island_wobble[i] * 2.0)
 
@@ -315,6 +320,7 @@ func bake() -> void:
 			var h := _shape(i * CELL - half_extent, j * CELL - half_extent)
 			visual[j * vertices_per_side + i] = h
 			walk[j * vertices_per_side + i] = h
+	_fill_trenches()
 	for b: Dictionary in _bridges:
 		if ledge_bridges():
 			var from: Vector2 = b["a"]
@@ -328,6 +334,20 @@ func bake() -> void:
 	for f: Dictionary in _fords:
 		_lay_ford(f)
 	bake_revision += 1
+
+
+## Trenches left where two pieces of a map's land are laid against each other (Campanara's tiers, roads and
+## banks), which a body slid into and could not climb out of: [x, the height it is filled to, z] for each point
+## of the land. Found by walking the whole map (tests/crawl.gd), kept with it (MapRoot.fills), LL-102.
+var fills := PackedVector3Array()
+
+
+func _fill_trenches() -> void:
+	for f in fills:
+		var k := roundi((f.z + half_extent) / CELL) * vertices_per_side + roundi((f.x + half_extent) / CELL)
+		if k >= 0 and k < visual.size() and visual[k] < f.y:
+			visual[k] = f.y
+			walk[k] = f.y
 
 
 ## The land before anything is set down on it: hills, roughness, and the map's own platforms.

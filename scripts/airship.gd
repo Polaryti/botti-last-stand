@@ -232,6 +232,10 @@ func _aim_beam(delta: float) -> void:
 	if w and w.has_method("ground_at") and _hold_left <= 0.0:
 		want.y = w.ground_at(want)
 	_aim = want if _aim == Vector3.INF else _aim.lerp(want, minf(1.0, delta * 1.6))
+	if w and w.get("daylight"):
+		_beam_pivot.visible = false # nobody lights a lamp at noon
+		_pool.visible = false
+		return
 	var from := _beam_pivot.global_position
 	var to := _aim - from
 	var reach := to.length()

@@ -220,6 +220,8 @@ static func fall(z: Zombie, root: Node3D, k: float, delta: float) -> void:
 	var i := 0
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
+		if mi.has_meta("fused"):
+			continue
 		var due := 1.2 + fmod(i * 0.61, 2.4)
 		i += 1
 		if mi.name in ["Core", "FaceLight", "Flame"]:

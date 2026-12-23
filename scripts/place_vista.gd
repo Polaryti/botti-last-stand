@@ -24,7 +24,7 @@ const LOOKS := {
 	"fontanova": {"top": Color(0.02, 0.03, 0.1), "low": Color(0.42, 0.26, 0.32), "far": Color(0.1, 0.08, 0.18), "near": Color(0.05, 0.04, 0.1), "glow": Color(0.98, 0.84, 0.55), "accent": Color(0.72, 0.45, 1.0)},
 	"selvaria": {"top": Color(0.02, 0.05, 0.06), "low": Color(0.16, 0.28, 0.24), "far": Color(0.07, 0.14, 0.12), "near": Color(0.02, 0.05, 0.04), "glow": Color(0.9, 0.95, 0.82), "accent": Color(0.6, 0.9, 0.45)},
 	"campanara": {"top": Color(0.04, 0.04, 0.09), "low": Color(0.5, 0.26, 0.16), "far": Color(0.16, 0.12, 0.14), "near": Color(0.05, 0.04, 0.05), "glow": Color(1.0, 0.78, 0.5), "accent": Color(1.0, 0.62, 0.3)},
-	"astravale": {"top": Color(0.09, 0.05, 0.22), "low": Color(0.86, 0.5, 0.52), "far": Color(0.4, 0.28, 0.5), "near": Color(0.13, 0.08, 0.2), "glow": Color(1.0, 0.8, 0.56), "accent": Color(0.86, 0.6, 1.0)},
+	"astravale": {"top": Color(0.05, 0.24, 0.54), "low": Color(0.8, 0.88, 0.93), "far": Color(0.68, 0.68, 0.66), "near": Color(0.52, 0.36, 0.24), "glow": Color(1.0, 0.86, 0.58), "accent": Color(0.98, 0.93, 0.8)},
 	"vael": {"top": Color(0.03, 0.07, 0.11), "low": Color(0.3, 0.42, 0.44), "far": Color(0.14, 0.2, 0.24), "near": Color(0.05, 0.08, 0.1), "glow": Color(0.96, 0.87, 0.65), "accent": Color(0.5, 0.84, 0.76)},
 }
 
@@ -442,7 +442,7 @@ func _astravale(w: float, h: float) -> void:
 	# A sea of cloud, lit along its tops.
 	for row in 4:
 		var y := h * (0.74 + row * 0.075)
-		var col := _look("low").lerp(_look("near"), 0.25 + row * 0.22)
+		var col := Color(0.78, 0.87, 0.93).lerp(Color(0.97, 0.97, 0.95), row / 3.0)
 		for k in 15:
 			var x := fposmod(w * (k / 13.0) + row * w * 0.031 + _t * (3.0 + row * 2.0), w * 1.16) - w * 0.08
 			draw_circle(Vector2(x, y + h * 0.035 * sin(k * 1.9 + row)), h * (0.07 + 0.02 * ((k + row) % 3)), col)
@@ -472,8 +472,15 @@ func _astravale(w: float, h: float) -> void:
 			var f := (k + 1) / 8.0
 			under.append(at + Vector2(lerpf(half, -half, f), -half * 0.09 * sin(f * PI) * (1.0 + 0.4 * sin(k * 2.0 + i))))
 		draw_colored_polygon(under, col)
-		draw_line(at + Vector2(-half, 0), at + Vector2(half, 0), Color(warm, 0.25), 1.5, true)
-		var ink := col.darkened(0.12)
+		var green := Color(0.52, 0.64, 0.5).lerp(Color(0.3, 0.52, 0.2), isles[i][3])
+		for k in 20:
+			var f := k / 20.0
+			var g := (k + 1) / 20.0
+			var rise0 := half * 0.1 * sin(f * PI) * (1.0 + 0.4 * sin(k * 0.7 + i))
+			var rise1 := half * 0.1 * sin(g * PI) * (1.0 + 0.4 * sin((k + 1) * 0.7 + i))
+			draw_primitive(PackedVector2Array([at + Vector2(lerpf(-half, half, f), -rise0), at + Vector2(lerpf(-half, half, g), -rise1),
+				at + Vector2(lerpf(-half, half, g), rise1 * 0.8 + 1.0), at + Vector2(lerpf(-half, half, f), rise0 * 0.8 + 1.0)]), PackedColorArray([green, green, green, green]), PackedVector2Array())
+		var ink := Color(0.9, 0.88, 0.84).lerp(Color(0.8, 0.77, 0.74), isles[i][3])
 		var ground := at.y - half * 0.05
 		match i:
 			0: # the Observatory
@@ -516,7 +523,7 @@ func _astravale(w: float, h: float) -> void:
 				draw_line(Vector2(at.x - half * 0.55, ground - half * 0.75), Vector2(at.x + half * 0.5, ground - half * 1.0), ink, 4.0, true)
 				draw_line(Vector2(at.x + half * 0.5, ground - half * 1.0), Vector2(at.x + half * 0.5, ground - half * 0.55), ink, 1.5, true)
 				draw_rect(Rect2(at.x + half * 0.3, ground - half * 0.05, half * 1.0, half * 0.07), ink)
-	# The Armada, coming in.
+	# The Navy, coming in.
 	for k in 4:
 		var at := Vector2(w * (0.07 + 0.055 * k) + sin(_t * 0.2 + k) * 3.0 + _t * 0.6, h * (0.24 + 0.05 * ((k * 2) % 3)))
 		var s := h * (0.05 - 0.007 * k)
@@ -524,7 +531,8 @@ func _astravale(w: float, h: float) -> void:
 		for i in 18:
 			var a := TAU * i / 18.0
 			env.append(at + Vector2(cos(a) * s * 1.2, sin(a) * s * 0.42))
-		draw_colored_polygon(env, _look("near"))
+		draw_colored_polygon(env, Color(0.95, 0.91, 0.8))
+		draw_line(at + Vector2(-s, 0), at + Vector2(s, 0), Color(0.16, 0.3, 0.62), s * 0.16)
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-s * 0.75, s * 0.5), at + Vector2(s * 0.85, s * 0.5), at + Vector2(s * 0.6, s * 0.8), at + Vector2(-s * 0.6, s * 0.8)]), _look("near"))
 		draw_circle(at + Vector2(0, s * 0.65), 1.6, warm)
 

@@ -112,6 +112,7 @@ var night_fog_colour := NIGHT_FOG
 var night_fog := 0.03
 var day_fog := 0.006
 var night_sky_shows := true
+var daylight := false # a land where it is never night (Astravale)
 var night_moon_colour := Color(0.6, 0.7, 1.0)
 var night_moon := 0.5
 var hollow_mist := 0.55 # how thick the mist lies in the hollows at night, for each land
@@ -1573,18 +1574,19 @@ func _archipelago_look() -> void:
 	_apply_sky(_last_dawn)
 
 
-## Astravale: a twilight that never ends, violet overhead and gold where the cloud meets it, all of it
-## coming from the broken star over the middle of the land.
+## Astravale: noon, the one day in the game (DEC-040). Blue overhead, a warm haze where the cloud meets it, all
+## of it lit by the broken star over the middle; no lamp or searchlight is lit.
 func _astra_look() -> void:
-	night_bg = Color(0.3, 0.2, 0.4)
-	night_fog_colour = Color(0.56, 0.38, 0.55)
-	night_fog = 0.0026 if Game.quality > 0 else 0.0032
-	day_fog = 0.002
-	night_ambient = Color(0.74, 0.64, 0.86)
-	night_sky_shows = true
-	night_moon_colour = Color(1.0, 0.8, 0.56)
-	night_moon = 0.85
-	baked_dark = 0.5
+	night_bg = Color(0.45, 0.62, 0.8)
+	night_fog_colour = Color(0.66, 0.79, 0.88)
+	night_fog = 0.0011 if Game.quality > 0 else 0.0015
+	day_fog = 0.0011
+	night_ambient = Color(0.72, 0.8, 0.92)
+	night_sky_shows = false # (there are no stars by day but the one)
+	night_moon_colour = Color(1.0, 0.93, 0.76)
+	night_moon = 1.25
+	daylight = true
+	baked_dark = 0.55
 	_sky_root.scale = Vector3.ONE * 4.6
 	_sky_material.set_shader_parameter("astra", 1.0)
 	add_child(Ambience.new(self))
@@ -1694,11 +1696,13 @@ func _apply_sky(dawn: float) -> void:
 	var haze := _env.fog_light_color.lerp(Color(0.62, 0.7, 0.85) * lerpf(0.2, 0.9, bright), 0.55)
 	var thick := hollow_mist * (0.6 if wet else 1.0) * lerpf(1.0, 1.35, sin(bright * PI)) * (1.0 - smoothstep(0.8, 1.0, bright) * 0.6)
 	RenderingServer.global_shader_parameter_set("mist_colour", Vector4(haze.r, haze.g, haze.b, clampf(thick, 0.0, 0.9)))
+	if daylight: # (Astravale: lamps are only for show, and nobody needs a light of their own)
+		LightBake.set_lamps(0.12)
 	apply_shade()
 	for l in _lanterns:
-		l.light_energy = lerpf(2.0, 0.25, bright)
+		l.light_energy = lerpf(2.0, 0.25, 1.0 if daylight else bright)
 	if player:
-		player.set_dawn_light(bright)
+		player.set_dawn_light(1.0 if daylight else bright)
 
 
 func _sun_direction(dawn: float) -> Vector3:

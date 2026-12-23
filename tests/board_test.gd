@@ -248,7 +248,7 @@ func _screens() -> void:
 	var texts := func() -> Array:
 		return m.ui_layer.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	check(not texts.call().has("Olaf the Bold"), "the menu no longer shows your name on a button: %s" % str(texts.call()))
-	check(m.ui_layer.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == "Leaderboard"), "but has the leaderboard")
+	check(texts.call().has("Leaderboard"), "but has the leaderboard")
 	m.show_settings()
 	await get_tree().process_frame
 	check(texts.call().has("Olaf the Bold"), "Settings shows your name, to change it: %s" % str(texts.call()))

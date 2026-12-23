@@ -324,14 +324,14 @@ static func facts() -> Dictionary:
 		# The places' tips: the Great Revenant Elemental at about 8:30 (Director._mist_boss_at, 505 to 515 s)
 		"place:mesenlla": _clock(510.0),
 		# Campanara (Places tips)
-		"place:astravale": [AstraWar.HOLD_TIME, AstraWar.LAKE_WARN],
+		"place:astravale": [AstraWar.HOLD_TIME],
 		"enemy:warden": [AstraMind.REEL_TIME],
 		"enemy:lumen": [AstraMind.LUMEN_TELL],
 		"enemy:prism": [AstraMind.SPLIT_TIME],
 		"enemy:cantor": [float(AstraMind.SONG_RAISES), AstraMind.SONG_REACH],
 		"enemy:colossus": [AstraMind.RISE_TIME],
 		"enemy:astrarch": [pct(AstraMind.ACT_TWO), pct(AstraMind.ACT_THREE)],
-		"place:campanara": [float(CampanaWar.RING_DOUBLOONS), pct(CampanaWar.BLESS_DAMAGE), pct(CampanaWar.SILENT_MIGHT), CampanaWar.FERRY_GAP],
+		"place:campanara": [pct(CampanaWar.BLESS_DAMAGE), CampanaWar.FERRY_GAP],
 	}
 
 
@@ -417,7 +417,7 @@ func run() -> Array[String]:
 		_audit("boon:" + bid, str(Boons.ALL[bid]["desc"]), [Boons.ALL[bid].get("add", {})])
 	# The places' tips (the map screens): Campanara's quote its bells' worth.
 	for pid: String in Places.ALL:
-		_audit("place:" + pid, " ".join(PackedStringArray(Places.ALL[pid].get("tips", []))), [])
+		_audit("place:" + pid, str(Places.ALL[pid]["goal"]) + " " + " ".join(PackedStringArray(Places.ALL[pid].get("tips", []))), [])
 	# Weapons: every number a weapon's words quote (Codex, Armory) is one of its own, or a fact.
 	for wid: String in WeaponDefs.ALL:
 		var wd: Dictionary = WeaponDefs.ALL[wid]

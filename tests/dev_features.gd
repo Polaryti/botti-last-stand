@@ -377,6 +377,21 @@ func _after_0212() -> void:
 	p.slots = ["mace", "sword"]
 	p.current = 1
 	p._equip()
+	# Messages keep off the minimap and the panels in the corners, on every shape of screen (DEC-041).
+	for shape: Vector2 in [Vector2(1280, 720), Vector2(1600, 720), Vector2(960, 720)]:
+		hud.size = shape
+		hud._layout()
+		var covered := 0
+		for top in range(60, 420, 20):
+			for tall: int in [30, 90, 160]:
+				var wide := hud.room(top, top + tall)
+				var spot := Rect2(shape.x * 0.5 - wide * 0.5, top, wide, tall)
+				if wide > 220.0 and hud.taken().any(func(r: Rect2) -> bool: return r.intersects(spot)): covered += 1
+		check(covered == 0 and hud.room(300.0, 340.0) >= 320.0, "no message covers the minimap at %d by %d (%d)" % [int(shape.x), int(shape.y), covered])
+		var mini := Rect2(hud.minimap.position, hud.minimap.size)
+		check(not mini.has_point(hud.clear(mini.get_center())), "nor does a mark pinned to a place")
+	hud.size = Vector2(1280, 720)
+	hud._layout()
 	var can_drop := p.can_drop_weapon()
 	hud._touch_down(5, drop)
 	hud._process(0.2)
@@ -1510,6 +1525,21 @@ func _changelog_and_atlas() -> void:
 	var m := Main.new()
 	add_child(m)
 	await frames(2)
+	# The title screen fits, down to its foot; what to do at each place is said in a line or two.
+	var tall := get_viewport().get_visible_rect().size
+	m.show_menu()
+	await frames(3)
+	var foot := m.panel.find_child("Foot", true, false) as Control
+	check(foot != null and foot.get_child_count() >= 7 and foot.get_global_rect().end.y <= tall.y and foot.get_global_rect().end.x <= tall.x + 1.0 and foot.get_children().all(func(c: Control) -> bool: return c.get_global_rect().end.y <= tall.y),
+		"every button of the title screen is on the screen (%s in %s)" % [foot.get_global_rect() if foot else Rect2(), tall])
+	check(Places.ALL.values().all(func(p: Dictionary) -> bool: return str(p.get("goal", "")).length() in range(30, 111) and (p["tips"] as Array).all(func(t: String) -> bool: return t.length() <= 90)),
+		"each place says what to do there in at most 110 characters, and its hints in 90")
+	m.show_conquest_picker()
+	await frames(3)
+	var sky := m.panel.find_child("WorldAtlas", true, false) as WorldAtlas
+	var titles := m.panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(sky.view == WorldAtlas.CONQUESTS and titles.has(Main.CONQUESTS) and titles.has(Places.ALL["astravale"]["goal"]) and not (m.panel.find_child("View_" + WorldAtlas.WORLD, true, false) as Control).is_visible_in_tree(), "Conquest has a chart of its own, under the Navy's name")
+	Game.conquest = false
 	m.show_changelog()
 	await frames(3)
 	var page := m.panel as ChangelogPanel
@@ -3271,9 +3301,9 @@ func _selva_hunt(isle: World) -> void:
 func _astravale() -> void:
 	check(Game.CONQUEST_MAPS.has("astravale") and not Game.MAPS.has("astravale"), "Astravale is a land to conquer, not one of the night's maps")
 	var place: Dictionary = Places.ALL.get("astravale", {})
-	check("astravale" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 80,
-		"Astravale has its place: icon, lore and three tips")
-	check(PlaceVista.LOOKS.has("astravale") and WorldAtlas.SEA_SPOTS.has("astravale") and WorldAtlas.LINKS.has(["campanara", "astravale", false]), "its painted view and its spot on the chart, flown to from Campanara")
+	check("astravale" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() >= 3 and str(place.get("lore", "")).length() > 80,
+		"Astravale has its place: icon, lore and tips")
+	check(PlaceVista.LOOKS.has("astravale") and WorldAtlas.view_of("astravale") == WorldAtlas.CONQUESTS and not WorldAtlas.SEA_SPOTS.has("astravale") and not WorldAtlas.LINKS.any(func(l: Array) -> bool: return "astravale" in l), "its painted view, and a chart of the Navy's own, apart from the Archipelago's")
 	check(AstraMind.KINDS.all(func(id: String) -> bool: return ZombieDefs.ALL.has(id) and Icons.exists(str(ZombieDefs.ALL[id]["icon"]).split("+")[0]) and CodexPanel.enemy_group(id) in [9, 11] and Sfx.NAMES.has(Zombie.MESENLLA_VOICES[id]) and Sfx.NAMES.has(Zombie.MESENLLA_HURT[id]) and Sfx.NAMES.has(Zombie.MESENLLA_DEATHS[id])),
 		"each of its keepers has its words, icon, place in the Codex and voices")
 	var was_mode := Game.mode
@@ -3291,7 +3321,7 @@ func _astravale() -> void:
 	var you := land.player
 	you.guard_left = 99999.0
 	check(war != null and land.light_bridges.size() == 12 and Sfx.music_set == "astravale" and (Sfx.MUSIC_SETS["astravale"] as Array).all(func(n: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % n)),
-		"seven regions, twelve bridges of light, and music of its own")
+		"seven regions, twelve bridges, and music of its own")
 	# Every ward-stone, standard and landing is somewhere one can stand, and each region can be walked end to end.
 	var bad: Array[String] = []
 	for i in AstraLand.COUNT:
@@ -3327,21 +3357,23 @@ func _astravale() -> void:
 		for far in 2:
 			var end: Vector2 = b.deck["b"] if far else b.deck["a"]
 			var out := (b.deck["along"] as Vector2) * (-1.0 if far else 1.0)
-			var from := end - out * 6.0
-			you.canopy = false
-			you.velocity = Vector3.ZERO
-			you.global_position = Vector3(from.x, land.terrain.ground_height(from.x, from.y) + 0.1, from.y)
-			you.yaw = atan2(-out.x, -out.y)
-			you.rotation.y = you.yaw
-			you.input_move = Vector2(0, -1)
-			var gone := 0.0
-			for k in 140:
-				await frames(1)
-				gone = (Vector2(you.global_position.x, you.global_position.z) - end).dot(out)
-				if gone > 3.0:
-					break
-			if gone <= 3.0:
-				walls.append("onto %s-%s at end %d" % [AstraLand.SHORT[b.ends.x], AstraLand.SHORT[b.ends.y], far])
+			# Straight at it, and from either side, where the end of its curb used to hold whoever came (LL-099).
+			for aside: float in [0.0, 3.4, -3.4]:
+				var from := end - out * (6.0 if aside == 0.0 else 3.0) + out.orthogonal() * aside
+				you.canopy = false
+				you.velocity = Vector3.ZERO
+				you.global_position = Vector3(from.x, land.terrain.ground_height(from.x, from.y) + 0.1, from.y)
+				you.yaw = atan2(-out.x, -out.y)
+				you.rotation.y = you.yaw
+				you.input_move = Vector2(0, -1)
+				var gone := 0.0
+				for k in 140:
+					await frames(1)
+					gone = (Vector2(you.global_position.x, you.global_position.z) - end).dot(out)
+					if gone > 3.0:
+						break
+				if gone <= 3.0:
+					walls.append("onto %s-%s at end %d, from %.0f aside" % [AstraLand.SHORT[b.ends.x], AstraLand.SHORT[b.ends.y], far, aside])
 	you.input_move = Vector2.ZERO
 	for b in land.light_bridges:
 		b.set_lit(false, true)
@@ -3350,6 +3382,8 @@ func _astravale() -> void:
 	land.director.set_physics_process(true)
 	check(walls.is_empty(), "no bridge ends against a bank of earth (%s)" % ", ".join(walls))
 	check(bad.is_empty(), "every region can be walked from its landing to its standard (%s)" % ", ".join(bad))
+	land.director.elapsed = 0.5
+	war.chosen = -1
 	await frames(4)
 	# The flight.
 	check(war.phase == AstraWar.Phase.FLIGHT and you.aboard == war.flagship.index and you.global_position.y > 50.0, "the match starts on the flagship's deck, high over the cloud (%s)" % you.global_position)
@@ -3364,6 +3398,7 @@ func _astravale() -> void:
 	land.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.3
 	await frames(90)
 	var under := AstraLand.region_at(you.global_position, 10.0)
+	check(AstraWar.CHOOSE_SOON + AstraWar.TURN_IN + AstraWar.LEAP_WAIT < 15.0 and AstraWar.CHOOSE_BY + AstraWar.TURN_IN + AstraWar.LEAP_WAIT < 27.0, "nobody waits long to land: within 15 s of choosing at once, 27 s at the most")
 	check(war.may_leap(you) and under == AstraLand.FOUNDRY, "the ship stands over it, and you may leap (over %d)" % under)
 	war.leave(you, true)
 	await frames(3)
@@ -3434,6 +3469,8 @@ func _astravale() -> void:
 	check(land.allies.any(func(a: Ally) -> bool: return a.kind in Ally.ARMADA), "the Armada's soldiers come down beside you")
 	war.take(AstraLand.QUAY)
 	check(war.home_region(Vector3.ZERO) == AstraLand.QUAY, "with the Sky Quay, that is where you come back")
+	var raw := war.might()
+	check(raw.x > 1.0 and raw.y > 1.0 and is_equal_approx(raw.x, 1.0 + AstraWar.MIGHT_HP * war.owned_count()), "each region taken wakes the rest further (%.2f, %.2f)" % [raw.x, raw.y])
 	check(war.strike_warning() == AstraWar.STRIKE_WARN, "a strike is seen %d s before" % int(AstraWar.STRIKE_WARN))
 	war.owned[AstraLand.LAKE] = true
 	check(war.strike_warning() == AstraWar.STRIKE_WARN + AstraWar.LAKE_WARN, "and %d s sooner with the Mirror Lake" % int(AstraWar.LAKE_WARN))
@@ -3520,8 +3557,8 @@ func _campanara() -> void:
 	check("campanara" in SpawnRules.ARCHIPELAGO and Game.MAPS.has("campanara") and "campanara" in Game.ARCHIPELAGO_MAPS and not "campanara" in Game.VERSUS_MAPS,
 		"Campanara is an island of the Archipelago, for the night and co-op, never versus")
 	var place: Dictionary = Places.ALL.get("campanara", {})
-	check("campanara" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 80,
-		"Campanara has its place: icon, lore and three tips")
+	check("campanara" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() >= 3 and str(place.get("lore", "")).length() > 80,
+		"Campanara has its place: icon, lore and tips")
 	check(PlaceVista.LOOKS.has("campanara") and WorldAtlas.SEA_SPOTS.has("campanara") and WorldAtlas.LINKS.has(["selvaria", "campanara", false]) and not (load("res://scripts/world_atlas.gd") as Script).get_script_constant_map().has("UNCHARTED"),
 		"its painted view and its spot on the sea chart, sailed to from Selvaria, and no uncharted island left")
 	check(Director.DAWN_SOUNDS.get("campanara", "") == "dawn_campanara" and Sfx.NAMES.has("dawn_campanara") and Net.SOUNDS.has("dawn_campanara"), "the dawn sensed on Campanara has its own bells")

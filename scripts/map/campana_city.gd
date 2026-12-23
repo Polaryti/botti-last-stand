@@ -60,9 +60,22 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 	rng.seed = 9090
 	var openings := _rim_openings(b)
 	var gaps: Array = b._plant_rooms.filter(func(r: Dictionary) -> bool: return str(r.get("kind", "")) == "temple_face")
+	var walks := PackedVector3Array()
 	for line: PackedVector2Array in _wall_lines(t, radius):
 		for run: Array in _wall_runs(t, line, gaps):
-			_lay_wall(t, run, openings, chunks, glows, rng)
+			_lay_wall(t, run, openings, chunks, glows, rng, walks)
+	if not b.is_preview and not walks.is_empty():
+		# What closes the ground behind the walls can be stood on.
+		var floor := ConcavePolygonShape3D.new()
+		floor.set_faces(walks)
+		var cs := CollisionShape3D.new()
+		cs.shape = floor
+		var body := StaticBody3D.new()
+		body.name = "WallWalks"
+		body.collision_layer = Terrain.LAYER
+		body.collision_mask = 0
+		body.add_child(cs)
+		b.w.add_child(body)
 	for key: Vector2i in chunks:
 		var wall := b.add(chunks[key])
 		wall.name = "Ramparts"
@@ -287,7 +300,7 @@ static func _on_wall(s: Dictionary, y: float, proud := 0.0) -> Vector3:
 	return Vector3(at.x, y, at.y)
 
 
-static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary, glows: Dictionary, rng: RandomNumberGenerator) -> void:
+static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary, glows: Dictionary, rng: RandomNumberGenerator, walks: PackedVector3Array) -> void:
 	var n := r.size()
 	var parapet := PackedByteArray()
 	parapet.resize(n)
@@ -349,9 +362,13 @@ static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary,
 		# The rim's coping, back over the ground's edge.
 		var ta := _on_wall(a, hi_a + 0.05)
 		var te := _on_wall(e, hi_e + 0.05)
-		var ba := ta - Vector3((a["out"] as Vector2).x, 0, (a["out"] as Vector2).y) * 1.5
-		var be := te - Vector3((e["out"] as Vector2).x, 0, (e["out"] as Vector2).y) * 1.5
-		_face4(l, ta, te, be - Vector3(0, 0.12, 0), ba - Vector3(0, 0.12, 0), up.call(minf(hi_a, hi_e)), COPING.darkened(0.12))
+		# As far back as it takes to reach ground as high: a wall set out clear of a slope left a slit behind its rim
+		# that a body slid into (LL-102).
+		var ba := _wall_back(t, ta, a["out"])
+		var be := _wall_back(t, te, e["out"])
+		_face4(l, ta, te, be, ba, up.call(minf(hi_a, hi_e)), COPING.darkened(0.12))
+		if ta.distance_to(ba) + te.distance_to(be) > 3.6:
+			walks.append_array([ta, te, be, ta, be, ba])
 		# A stretch's own ends return into the hill.
 		for end: Array in [[k == 0, a, e], [k == n - 2, e, a]]:
 			if end[0]:
@@ -392,6 +409,14 @@ static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary,
 			var at := (w0 + w1) * 0.5
 			l.turned_box(at, Vector3(1.0, 1.6, 0.24), ASHLAR_DARK.darkened(0.2), lean)
 			g.turned_box(at + facing * 0.1, Vector3(0.6, 1.1, 0.12), WINDOW_LIT if rng.randf() < 0.7 else WINDOW_LIT_COOL, lean)
+
+
+## Where a wall's coping meets the ground behind it.
+static func _wall_back(t: Terrain, rim: Vector3, out: Vector2) -> Vector3:
+	var s := 1.5
+	while s < 5.0 and t.mesh_height(rim.x - out.x * s, rim.z - out.y * s) < rim.y - 0.2:
+		s += 0.25
+	return Vector3(rim.x - out.x * s, rim.y - 0.12, rim.z - out.y * s)
 
 
 ## Four points, two triangles, facing away from `within`.
@@ -841,9 +866,12 @@ static func temple_face(b: MapBuilder, width: float, deep: float) -> void:
 	var stone_dark := stone.darkened(0.2)
 	var hall_half := width * 0.32 - 0.3
 	var hall_high := 9.0
-	# The rock over the hall: as high as the land behind it.
-	var behind := b.xf * Vector3(0, 0, -deep - 8.0)
-	var top := t.ground_height(behind.x, behind.z)
+	# The rock over the hall: level with the terrace either side of it. (It was once as high as the next tier behind,
+	# and stood over the terrace as a lid with a hole under it.)
+	var top := INF
+	for sx: float in [-1.0, 1.0]:
+		var beside := b.xf * Vector3(sx * (hw + 6.0), 0, -deep * 0.7)
+		top = minf(top, t.ground_height(beside.x, beside.z) - b.xf.origin.y)
 	# --- The front, lower order: steps, six columns, the door.
 	for k in 3:
 		l.box(Vector3(0, 0.15 + k * 0.3, 1.6 - k * 0.5), Vector3(width - k * 0.6, 0.3, 1.0), stone.lightened(0.04 * k))
@@ -915,9 +943,11 @@ static func temple_face(b: MapBuilder, width: float, deep: float) -> void:
 			l.box(Vector3(rx, rock + tall * 0.5, -0.9 + rng.randf_range(-0.3, 0.2)), Vector3((width + 2.0) / 6.0 + 0.8, tall, 2.4), ROCK.darkened(rng.randf_range(0.0, 0.12)), Vector3(0, rng.randf_range(-4, 4), rng.randf_range(-3, 3)))
 		rock += tall
 	# The rock that stays whole over the hall: solid up to the terrace, its top paved like the terrace.
-	var plug_z := -(deep + 2.6) * 0.5 - 0.4
-	var plug_len := deep + 2.6
-	var plug_w := hall_half * 2.0 + 3.2
+	# As wide and as deep as the way cut in the land for the hall, whose banks fall away for some metres past it:
+	# a narrower plug left a shaft either side and behind, down to the hall's foot (LL-102).
+	var plug_len := deep + 6.0
+	var plug_z := -plug_len * 0.5 - 0.4
+	var plug_w := width + 1.4
 	var plug_mid_y := (hall_high + top) * 0.5
 	b.solid(Vector3(0, plug_mid_y, plug_z), Vector3(plug_w, top - hall_high, plug_len))
 	l.box(Vector3(0, top - 0.06, plug_z), Vector3(plug_w + 0.2, 0.14, plug_len + 0.2), ASHLAR_DARK)
