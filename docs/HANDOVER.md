@@ -45,6 +45,7 @@
 - A list longer than what fits is likelier in Valencian: look at a new screen in both languages.
 
 ## Open problems
+- Network mode `bots`, "a defeated bot falls on this phone", failed once in CI (`8bc753e`) and then passed there and five times here: the bot's class is drawn at random, and some can live through one blow (a dodge, a Tinkerer's Guardian Disc or Phoenix Cell). Give that bot a fixed class if it comes back.
 - `creatures` `_shapeshifter` ("as the Beast it moves at its own pace") failed once in four local runs: a timing check, sensitive to load.
 - In a headless night with an idle player (no bell rung by hand) the Armada was gone by 7:00 and every bell silent to dawn: expected without players, worth watching on Hard with few of them.
 - `dev_features` `_selva_kept` ("builds in well under half the time") failed once in three local runs (2.9 s against 4.1 s): a timing check, sensitive to load.
