@@ -1,5 +1,7 @@
 # Botti's Last Stand
 
+**In development: Times of Conquest**, a fleet, a broken continent to take region by region, and a class you build yourself.
+
 **0.23.5 — Archipelagos of the Forgotten Gods** brings Campanara, a walled mountain city of bells at war, with bell towers to ring, airships to board and the Brass Armada at your side. Read the [release notes](CHANGELOG.md).
 
 A first-person, low-poly medieval zombie survival game built with **Godot 4.7.2**, designed for landscape play on Android phones. Fight through a ten-minute night, defend a fort, or compete with friends while the undead hunt everyone. Touch controls support moving, looking and attacking at the same time; keyboard and mouse are available for desktop development.

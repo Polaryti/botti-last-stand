@@ -296,6 +296,8 @@ var view_at := Vector3.ZERO
 var view_forward := Vector3.ZERO
 var surveys := {} # Cartographer's peer -> SurveyNet
 var map_id := "village" # which map: village, mists, fort, mesenlla
+var aid_level := 0 # the level of an Archipelago island's Map Upgrade in this match (IslandAid), or 0
+var aid: IslandAid
 var now := 0.0 # game seconds: unlike the system clock, these stop during a pause
 
 
@@ -354,6 +356,7 @@ func setup(game_mode: int) -> void:
 	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "astravale" if file.contains("astravale") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
+	aid_level = IslandAid.level_for(map_id, mode)
 	Terrain.use_half(map.land_half)
 	half_size = float(map.land_half)
 	HALF_SIZE = half_size
@@ -472,8 +475,10 @@ func setup(game_mode: int) -> void:
 		menu_camera.far = 340.0
 		menu_camera.fov = 58.0
 		add_child(menu_camera)
-		if map_id == "campanara":
-			_menu_airships()
+		if map_id == "astravale":
+			menu_camera.far = 1500.0
+			title_fleet = TitleFleet.new(self)
+			add_child(title_fleet)
 		_menu_view()
 		director.set_process(false)
 		_apply_sky(0.0)
@@ -489,6 +494,11 @@ func setup(game_mode: int) -> void:
 		garrison = Garrison.new(self)
 		for kind: String in Garrison.ORDER:
 			prepare_allies(kind, 3)
+	if aid_level > 0:
+		aid = IslandAid.new(self)
+		add_child(aid)
+		if map_id != "campanara" and aid_level >= 2:
+			prepare_allies(IslandAid.ARCHER, 3)
 	if TrappersGuild.wanted(self):
 		guild = TrappersGuild.new(self, ShopDefs.map_upgrade_level(TrappersGuild.ID))
 		add_child(guild)
@@ -794,45 +804,14 @@ const MENU_TOUR_SELVARIA := [
 	[Vector3(-100, 44, 40), Vector3(-40, 14, 18)],
 	[Vector3(-36, 36, 50), Vector3(0, 24, -2)],
 ]
-## Campanara by night, the bell-founders' mountain (Mario, 21 Dec 2026: "change the main menu scene and
-## music to the new map"): in from the sea over the merchant ship's cove, up past the Founders' Bell
-## and the Kings' Stair, round the north of the mountain under the airships, over the Crown and the
-## Carillon, out east over the Bell of Thaleon, along the Bell Bridge to the Hermitage Crag and back
-## south over the harbour. Its tiers climb to 64 m, so the camera keeps high round the mountain.
-const MENU_TOUR_CAMPANARA := [
-	[Vector3(-150, 16, 150), Vector3(-60, 26, 40)],
-	[Vector3(-96, 22, 96), Vector3(-80, 30, -20)],
-	[Vector3(-132, 48, 4), Vector3(-30, 40, -20)],
-	[Vector3(-66, 80, -104), Vector3(20, 60, -10)],
-	[Vector3(60, 96, -84), Vector3(22, 64, -12)],
-	[Vector3(130, 58, -10), Vector3(60, 30, 20)],
-	[Vector3(76, 44, 140), Vector3(30, 22, 96)],
-	[Vector3(-14, 30, 150), Vector3(-40, 30, 20)],
-]
 const MENU_LEG := 22.0 # seconds from one point of the tour to the next
-var _menu_ships: Array[Airship] = []
+var title_fleet: TitleFleet
 
 
-## The title screen over Campanara: the Armada's airships out, on slow rounds of the mountain.
-func _menu_airships() -> void:
-	var rounds := [[Airship.KIND_GUN, "Matins", CampanaWar.MATINS_ORBIT, 56.0, 64.0, 0.012, 0.0],
-		[Airship.KIND_GUN, "Compline", CampanaWar.COMPLINE_ORBIT, 48.0, 58.0, -0.01, 2.0],
-		[Airship.KIND_FERRY, "Vespers", Vector3(-10, 74, 10), 110.0, 96.0, 0.008, 4.0],
-		[Airship.KIND_FERRY, "Nones", Vector3(-20, 58, 30), 92.0, 110.0, -0.009, 1.0]]
-	for r: Array in rounds:
-		var ship := Airship.new(int(r[0]), str(r[1]), _menu_ships.size())
-		var centre: Vector3 = r[2]
-		var rx: float = r[3]
-		var rz: float = r[4]
-		var speed: float = r[5]
-		var phase: float = r[6]
-		ship.route = func(t: float) -> Transform3D: return CampanaWar.orbit(t, centre, rx, rz, speed, phase)
-		add_child(ship)
-		_menu_ships.append(ship)
-		ship.place_at(0.0, 0.0)
-
-
-func _menu_view() -> void:
+func _menu_view(delta := 0.0) -> void:
+	if title_fleet:
+		title_fleet.fly(delta, menu_camera)
+		return
 	var tour := _menu_tour()
 	if tour.is_empty():
 		menu_camera.position = Vector3(cos(_orbit) * 38.0, 24.0, sin(_orbit) * 38.0)
@@ -855,7 +834,6 @@ func _menu_tour() -> Array:
 		"vael": return MENU_TOUR_VAEL
 		"fontanova": return MENU_TOUR_FONTANOVA
 		"selvaria": return MENU_TOUR_SELVARIA
-		"campanara": return MENU_TOUR_CAMPANARA
 	return []
 
 
@@ -875,7 +853,7 @@ func _map_file() -> String:
 	if Game.test_map != "":
 		return Game.test_map
 	match mode:
-		Game.Mode.MENU: return "res://maps/campanara.tscn" # the title screen: Campanara, the newest land (Mario, 21 Dec 2026)
+		Game.Mode.MENU: return "res://maps/astravale.tscn" # the title screen: the Navy's fleet over Astravale (TitleFleet)
 		Game.Mode.FORT:
 			var stronghold := Net.fort_map if Net.active() else Game.fort_map
 			return "res://maps/%s.tscn" % (stronghold if Game.FORT_MAPS.has(stronghold) else "fort")
@@ -1589,6 +1567,15 @@ func _astra_look() -> void:
 	baked_dark = 0.55
 	_sky_root.scale = Vector3.ONE * 4.6
 	_sky_material.set_shader_parameter("astra", 1.0)
+	if mode == Game.Mode.MENU: # first light, for the title: the same sky, with the sun just up
+		night_fog_colour = Color(0.93, 0.72, 0.56)
+		night_fog = 0.0009
+		night_ambient = Color(0.62, 0.6, 0.78)
+		night_moon_colour = Color(1.0, 0.74, 0.48)
+		night_moon = 1.7
+		_sky_material.set_shader_parameter("first_light", 1.0)
+		for sea in find_children("CloudSea", "MeshInstance3D", true, false):
+			((sea as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("first_light", 1.0)
 	add_child(Ambience.new(self))
 	_sky_value = -1.0
 	_apply_sky(_last_dawn)
@@ -1790,9 +1777,7 @@ func _process(delta: float) -> void:
 		_sky_material.set_shader_parameter("star_dir", (AstraLand.STAR - view_at).normalized())
 	if mode == Game.Mode.MENU:
 		_orbit += delta * 0.05
-		_menu_view()
-		for k in _menu_ships.size():
-			_menu_ships[k].place_at(_orbit / 0.05, delta)
+		_menu_view(delta)
 		return
 	if player and not player.dead:
 		player.poll_keyboard()
@@ -3803,6 +3788,16 @@ func _burn_all() -> void:
 		if z.is_alive():
 			z.next_hitter = -1
 			z.take_damage(99999.0, Vector3.UP, 0.0, z.centre())
+
+
+## Whether an island's Map Upgrade is in this match, at this level at least (IslandAid).
+func aided(id: String, level := 1) -> bool:
+	return aid_level >= level and IslandAid.BY_MAP.get(map_id, "") == id
+
+
+## Whether anybody here takes up the weapons that lie about: not a Magitechian or a Revenant alone.
+func arms_wanted() -> bool:
+	return Net.active() or player == null or not (player.class_def().get("own_weapon", false) or player.class_def().get("no_weapons", false))
 
 
 func spawn_pickup_near_player(kind: int, id: String, near: float, far: float, around: Target = null) -> Pickup:

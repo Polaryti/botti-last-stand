@@ -520,17 +520,12 @@ func _falls(b: MapBuilder) -> void:
 		b.w.add_child(spray)
 		spray.global_position = rows[STEPS] + Vector3.UP * 0.4
 	# The roar, heard from 45 m, louder the nearer.
-	var roar := AudioStreamPlayer3D.new()
 	var stream := load("res://assets/sounds/falls_roar.ogg") as AudioStreamOggVorbis
 	if stream:
 		stream = stream.duplicate() as AudioStreamOggVorbis
 		stream.loop = true
+		var roar := FarSound.new()
 		roar.stream = stream
-		roar.bus = "Sounds"
-		roar.unit_size = 8.0
-		roar.max_distance = 45.0
-		roar.volume_db = -4.0
-		roar.autoplay = true
 		b.w.add_child(roar)
 		roar.global_position = lip.lerp(foot, 0.6)
 

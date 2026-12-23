@@ -3796,6 +3796,9 @@ msgstr "%d dels seus guardians es desperten i lluiten per tu"
 msgid "Everyone hits %d%% harder"
 msgstr "Tots peguen un %d%% més fort"
 
+msgid "A fall costs the Navy %d%% less heart"
+msgstr "Una caiguda li costa a l'Armada un %d%% menys d'ànim"
+
 msgid "Lauds"
 msgstr "Laudes"
 
@@ -3828,6 +3831,9 @@ msgstr "[objective]Trenca les seues tres pedres de guarda[/objective]\nDesprés 
 
 msgid "[objective]A ward-stone breaks[/objective]\n%d left"
 msgstr "[objective]Una pedra de guarda es trenca[/objective]\nEn queden %d"
+
+msgid "[danger]A Skyray comes[/danger]\nStep off the line it draws"
+msgstr "[danger]Ve un Raig Celest[/danger]\nAparta't de la línia que dibuixa"
 
 msgid "[objective]Its wards are down: raise the standard[/objective]\nHold the ring %d s"
 msgstr "[objective]Ja no té guardes: alça l'estendard[/objective]\nAguanta el cercle %d s"
@@ -4387,8 +4393,8 @@ msgstr "Puja cap al que van ser els déus, per a fer-los caure. Comença amb una
 msgid "Magitechian"
 msgstr "Magitechià"
 
-msgid "Builds itself. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades in the Workshop, and each level fits one of three drawn from it. Upgrades change how your sparks fly and what they do, and some change each other. Any other weapon it picks up throws off sparks too."
-msgstr "Es construïx a si mateix. Sense professions: tries l'arma, l'habilitat, l'estil de joc i una baralla de millores al Taller, i cada nivell munta una de les tres que en trau. Les millores canvien com volen les espurnes i què fan, i algunes es canvien entre elles. Qualsevol altra arma que agafe també llança espurnes."
+msgid "Builds itself. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades in the Workshop, and each level fits one of three drawn from it. Upgrades change how your sparks fly and what they do, and some change each other. It fights with its own weapon and no other."
+msgstr "Es construïx a si mateix. Sense professions: tries l'arma, l'habilitat, l'estil de joc i una baralla de millores al Taller, i cada nivell munta una de les tres que en trau. Les millores canvien com volen les espurnes i què fan, i algunes es canvien entre elles. Lluita amb la seua arma i amb cap altra."
 
 msgid "Commander"
 msgstr "Comandant"
@@ -4941,6 +4947,11 @@ msgstr "No s'ha pogut llegir eixa sala (%d)."
 msgid "Could not open the connection (%d)."
 msgstr "No s'ha pogut obrir la connexió (%d)."
 
+# --- scripts/far_sound.gd
+
+msgid "Falls"
+msgstr "Cascada"
+
 # --- scripts/feast_mind.gd
 
 msgid "Pelagros is draining the Golden Cornucopia. Strike him to interrupt."
@@ -5207,8 +5218,8 @@ msgstr "Derrota el Capità del Port de Port Vael per a desbloquejar esta classe:
 msgid "Finish a match on Fontanova, Thalys or Selvaria to unlock this class, win or lose."
 msgstr "Acaba una partida a Fontanova, Thalys o Selvaria per a desbloquejar esta classe, guanyes o perdes."
 
-msgid "Finish a match in Astravale to unlock this class, win or lose."
-msgstr "Acaba una partida a Astravale per a desbloquejar esta classe, guanyes o perdes."
+msgid "Finish a match on any map of Times of Conquest to unlock this class, win or lose."
+msgstr "Acaba una partida en qualsevol mapa de Temps de Conquesta per a desbloquejar esta classe, guanyes o perdes."
 
 msgid "Win %d matches in the Valleys of Mesenlla and %d in Mist Bastion to unlock this class. So far: %d and %d."
 msgstr "Guanya %d partides a les Valls de Mesenlla i %d al Bastió de la Boira per a desbloquejar esta classe. De moment: %d i %d."
@@ -6946,8 +6957,8 @@ msgstr "Guanya una partida amb {goal} millores maleïdes muntades."
 
 # --- scripts/magitechian_kit.gd
 
-msgid "◆ Half here"
-msgstr "◆ Mig ací"
+msgid "Half here"
+msgstr "Mig ací"
 
 msgid "The Phoenix Cell burns!"
 msgstr "La Cèl·lula del Fènix crema!"
@@ -7062,8 +7073,8 @@ msgstr "En Tots contra Tots la boira ve a per tots. Mira el mapa i estigues dins
 msgid "Graphics lowered to %s to keep the game smooth"
 msgstr "Gràfics abaixats a %s perquè el joc vaja fluid"
 
-msgid "Archipelagos of the Forgotten Gods"
-msgstr "Arxipèlags dels Déus Oblidats"
+msgid "Times of Conquest"
+msgstr "Temps de Conquesta"
 
 msgid "Survive the Night"
 msgstr "Sobreviu a la Nit"
@@ -7109,6 +7120,9 @@ msgstr "Totes tres"
 
 msgid "Copy results"
 msgstr "Copia els resultats"
+
+msgid "Copy crash report"
+msgstr "Copia l'informe d'errada"
 
 msgid "Walks through every map with enemies about and counts the frames. Leave the phone alone until it is done. A hot phone, or one saving battery, measures slow. All three graphics levels take three times as long."
 msgstr "Recorre tots els mapes amb enemics i compta els fotogrames. Deixa el telèfon quiet fins que acabe. Un telèfon calent, o en estalvi de bateria, mesura lent. Els tres nivells de gràfics tarden el triple."
@@ -7178,6 +7192,12 @@ msgstr "Instal·la"
 
 msgid "Try again"
 msgstr "Torna-ho a provar"
+
+msgid "The game closed by itself last time. The report says why: copy it and send it to Mario."
+msgstr "El joc es va tancar tot sol l'última vegada. L'informe diu per què: copia'l i envia-li'l a Mario."
+
+msgid "Copy"
+msgstr "Copia"
 
 msgid "Kept on this phone."
 msgstr "Es guarda en este telèfon."
@@ -7676,9 +7696,6 @@ msgstr "Ix"
 
 msgid "Room code: %s"
 msgstr "Codi de la sala: %s"
-
-msgid "Copy"
-msgstr "Copia"
 
 msgid "%s This longer code still works: copy it and send it to your friends."
 msgstr "%s Este codi més llarg encara funciona: copia'l i envia'l als amics."
@@ -8804,8 +8821,8 @@ msgstr "Més enllà de la vora de la carta hi ha un continent on ningú ha arrib
 msgid "Break a region's three ward-stones, then hold its standard for 40 s."
 msgstr "Trenca les tres pedres de guarda d'una regió i després aguanta el seu estendard 40 s."
 
-msgid "They strike back at what you have taken: go and stand by that standard."
-msgstr "Tornen a atacar el que has conquerit: ves-hi i posa't a l'estendard."
+msgid "In company, they strike back at what you have taken: stand by that standard."
+msgstr "En companyia, tornen a atacar el que has conquerit: posa't prop d'eixe estendard."
 
 msgid "Get round a Warden's shield, or break it."
 msgstr "Rodeja l'escut d'un Guarda, o trenca'l."
@@ -8910,9 +8927,6 @@ msgstr "Has salvat %s"
 
 msgid "%s spent"
 msgstr "Gastat: %s"
-
-msgid "◆ DODGE"
-msgstr "◆ ESQUIVADA"
 
 msgid "Perfect Riposte!"
 msgstr "Resposta Perfecta!"
@@ -9060,9 +9074,6 @@ msgstr "Cavalleria desbloquejada!"
 
 msgid "Your %s is ready!"
 msgstr "Ja tens llest: %s!"
-
-msgid "✦ Backstab"
-msgstr "✦ Per l'esquena"
 
 msgid "Your %s is gone"
 msgstr "S'ha acabat: %s"
@@ -9828,11 +9839,6 @@ msgstr "Estampida! Ix del camí"
 msgid "Trampled!"
 msgstr "T'han trepitjat!"
 
-# --- scripts/selva_stealth.gd
-
-msgid "✦ Ambush"
-msgstr "✦ Emboscada"
-
 # --- scripts/selva_wild_mind.gd
 
 msgid "%s killed the White Hart\nThe hunt marks them"
@@ -10088,6 +10094,126 @@ msgstr "Un amagatall dels caçadors prop del foc cada 60 s"
 
 msgid "A fallback camp at the Ring of Stones: a mending fire, snares and two more hunters"
 msgstr "Un campament de reserva a l'Anell de Pedres: un foc que cura, llaços i dos caçadors més"
+
+msgid "Keepers of the Altars"
+msgstr "Guardians dels Altars"
+
+msgid "On Fontanova, those who still tend the old gods' altars stand with you. Three sacred springs run, at the Landing, the Olive Terraces and Ilyria's Grove: within 4 m of one you mend 3 health a second. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: altars stay awake 30 s longer, and are held twice as fast. Level 3: two archers go to every altar that wakes, and fight for it. Level 4: an altar held pays tribute: a potion, food and a weapon at its foot."
+msgstr "A Fontanova, els qui encara cuiden els altars dels déus antics estan amb tu. Ragen tres fonts sagrades, al Desembarcador, a les Terrasses d'Oliveres i al Bosquet d'Ilyria: a menys de 4 m d'una recuperes 3 de vida per segon. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: els altars continuen desperts 30 s més, i es prenen el doble de ràpid. Nivell 3: dos arquers van a cada altar que es desperta i lluiten per ell. Nivell 4: un altar pres paga tribut: una poció, menjar i una arma al seu peu."
+
+msgid "Three springs that mend whoever is within 4 m"
+msgstr "Tres fonts que curen qui és a menys de 4 m"
+
+msgid "Altars stay awake 30 s longer, and are held twice as fast"
+msgstr "Els altars continuen desperts 30 s més, i es prenen el doble de ràpid"
+
+msgid "Two archers go to every altar that wakes"
+msgstr "Dos arquers van a cada altar que es desperta"
+
+msgid "An altar held leaves a potion, food and a weapon"
+msgstr "Un altar pres deixa una poció, menjar i una arma"
+
+msgid "The sacred springs of Fontanova run again."
+msgstr "Les fonts sagrades de Fontanova tornen a rajar."
+
+msgid "The Keepers hold the altars awake for you."
+msgstr "Els Guardians mantenen els altars desperts per a tu."
+
+msgid "The Keepers' archers will stand by every altar that wakes."
+msgstr "Els arquers dels Guardians aniran a cada altar que es desperte."
+
+msgid "Every altar you hold will pay you tribute."
+msgstr "Cada altar que prengues et pagarà tribut."
+
+msgid "Harvest Militia"
+msgstr "Milícia de la Collita"
+
+msgid "On Thalys, the farmhands of the three harvest roads fight for their harvest. Every 10 s they mend each gate that still stands by 40. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: an archer stands on top of each gate with a Long Bow. Level 3: a basket is left by the cornucopia every 60 s: food or a potion. Level 4: the cornucopia mends friends within 8 m by 3 health a second, and three more archers stand round it."
+msgstr "A Thalys, els llauradors dels tres camins de la collita lluiten per la seua collita. Cada 10 s reparen 40 de vida a cada porta que encara està dreta. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: un arquer amb un Arc Llarg dalt de cada porta. Nivell 3: cada 60 s deixen una cistella prop de la cornucòpia: menjar o una poció. Nivell 4: la cornucòpia cura 3 de vida per segon als amics a menys de 8 m, i tres arquers més l'envolten."
+
+msgid "Every gate that stands is mended by 40 every 10 s"
+msgstr "Cada porta dreta recupera 40 de vida cada 10 s"
+
+msgid "An archer with a Long Bow on each gate"
+msgstr "Un arquer amb un Arc Llarg a cada porta"
+
+msgid "A basket by the cornucopia every 60 s"
+msgstr "Una cistella prop de la cornucòpia cada 60 s"
+
+msgid "The cornucopia mends friends within 8 m, and three archers guard it"
+msgstr "La cornucòpia cura els amics a menys de 8 m, i tres arquers la guarden"
+
+msgid "The Harvest Militia will mend your gates."
+msgstr "La Milícia de la Collita repararà les teues portes."
+
+msgid "The Harvest Militia stands on your gates."
+msgstr "La Milícia de la Collita és dalt de les teues portes."
+
+msgid "The Harvest Militia will bring you baskets."
+msgstr "La Milícia de la Collita et portarà cistelles."
+
+msgid "The Harvest Militia guards the cornucopia."
+msgstr "La Milícia de la Collita guarda la cornucòpia."
+
+msgid "Lodge Wardens"
+msgstr "Guardes dels Refugis"
+
+msgid "On Selvaria, there are people who have lived through Venadora's hunts, and they keep her lodges for you. A lodge's fire catches twice as fast, and its hearth mends 2 health a second more. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: two hunters watch the lit lodge, and move with the light. Level 3: a fire that catches leaves a potion and more food beside its supplies. Level 4: for 20 s after every horn, enemies see all of you as poorly as if you stood in a thicket."
+msgstr "A Selvaria hi ha gent que ha sobreviscut a les caceres de Venadora, i cuida els refugis per a tu. El foc d'un refugi s'encén el doble de ràpid, i la seua llar cura 2 de vida més per segon. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: dos caçadors vigilen el refugi encés, i es mouen amb la llum. Nivell 3: un foc que s'encén deixa una poció i més menjar al costat de les provisions. Nivell 4: durant 20 s després de cada corn, als enemics els costa tant de veure-vos a tots com si estiguéreu en un matoll."
+
+msgid "Lodge fires catch twice as fast and mend 2 more a second"
+msgstr "Els focs dels refugis s'encenen el doble de ràpid i curen 2 més per segon"
+
+msgid "Two hunters watch the lit lodge"
+msgstr "Dos caçadors vigilen el refugi encés"
+
+msgid "A fire that catches leaves a potion and more food"
+msgstr "Un foc que s'encén deixa una poció i més menjar"
+
+msgid "For 20 s after every horn you are all as hard to see as in a thicket"
+msgstr "Durant 20 s després de cada corn costa tant de veure-vos a tots com en un matoll"
+
+msgid "The Lodge Wardens have laid dry wood at every hearth."
+msgstr "Els Guardes dels Refugis han deixat llenya seca a cada llar."
+
+msgid "The Lodge Wardens watch the lit lodge."
+msgstr "Els Guardes dels Refugis vigilen el refugi encés."
+
+msgid "The Lodge Wardens have stocked the lodges."
+msgstr "Els Guardes dels Refugis han proveït els refugis."
+
+msgid "The Lodge Wardens will hide you when the horn sounds."
+msgstr "Els Guardes dels Refugis t'amagaran quan sone el corn."
+
+msgid "Founders' Guild"
+msgstr "Gremi de Fonedors"
+
+msgid "On Campanara, the bell-founders come down to the towers themselves. A silent bell is rung in 5 s, and a ringing one blesses you 8 m farther out. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: two more of the Navy's soldiers muster at every bell you ring. Level 3: the gunships fire every 15 s. Level 4: all five bells ring as the battle opens."
+msgstr "A Campanara, els fonedors de campanes baixen a les torres en persona. Una campana muda es fa sonar en 5 s, i una que sona et beneïx 8 m més lluny. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: dos soldats més de l'Armada s'alisten a cada campana que fas sonar. Nivell 3: les canoneres disparen cada 15 s. Nivell 4: les cinc campanes sonen quan comença la batalla."
+
+msgid "Bells are rung in 5 s and bless 8 m farther"
+msgstr "Les campanes es fan sonar en 5 s i beneïxen 8 m més lluny"
+
+msgid "Two more soldiers muster at every bell you ring"
+msgstr "Dos soldats més s'alisten a cada campana que fas sonar"
+
+msgid "The gunships fire every 15 s"
+msgstr "Les canoneres disparen cada 15 s"
+
+msgid "All five bells ring as the battle opens"
+msgstr "Les cinc campanes sonen quan comença la batalla"
+
+msgid "The Founders' Guild has greased every rope."
+msgstr "El Gremi de Fonedors ha greixat totes les cordes."
+
+msgid "The Founders' Guild musters more of the Navy."
+msgstr "El Gremi de Fonedors reunix més gent de l'Armada."
+
+msgid "The Founders' Guild loads the gunships."
+msgstr "El Gremi de Fonedors carrega les canoneres."
+
+msgid "The Founders' Guild has set every bell ringing."
+msgstr "El Gremi de Fonedors ha fet sonar totes les campanes."
 
 msgid "Your horse comes as a white stag of the Valleys, the shape the Shapeshifter takes, antlers and all. It rides exactly as the horse does; only its look changes, for you and everyone you play with."
 msgstr "El teu cavall ve com un cérvol blanc de les Valls, la forma que pren el Canviaformes, amb banyes i tot. Es cavalca igual que el cavall; només en canvia l'aspecte, per a tu i per a tots els que juguen amb tu."
@@ -12017,9 +12143,6 @@ msgstr "Illa dels Llums"
 
 # --- maps/mesenlla.tscn
 
-msgid "Falls"
-msgstr "Cascada"
-
 msgid "Woodcutters' Camp"
 msgstr "Campament de Llenyaters"
 
@@ -12195,8 +12318,8 @@ msgstr "Gual"
 
 # --- CHANGELOG.md
 
-msgid "A land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight."
-msgstr "Una terra al cel per a conquerir, una classe que construïxes tu mateix i un aspecte nou per a tots els mapes a la llum de la lluna."
+msgid "Times of Conquest: a land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight."
+msgstr "Temps de Conquesta: una terra al cel per a conquerir, una classe que construïxes tu, i un aspecte nou per a cada mapa a la llum de la lluna."
 
 msgid "Settings: Valencian and English"
 msgstr "Configuració: valencià i anglés"
@@ -12216,8 +12339,14 @@ msgstr "Trenca les tres pedres de guarda d'una regió i després aguanta el cerc
 msgid "Each region gives something of its own: supplies, faster abilities, harder blows, earlier warnings, a broadside to call or guardians to fight for you."
 msgstr "Cada regió dona una cosa diferent: provisions, habilitats més ràpides, colps més forts, avisos més primerencs, una andanada que pots cridar o guardians que lluiten per tu."
 
-msgid "Every region you take makes the rest stronger, and they strike back. Falls and lost regions wear down the Navy's resolve; with none left it sails home."
-msgstr "Cada regió que conquerixes fa més fortes les altres, i tornen el colp. Les caigudes i les regions perdudes desgasten la determinació de l'Armada; quan no en queda, se'n torna a casa."
+msgid "Every region you take makes the rest stronger. In company, they also strike back at what you hold."
+msgstr "Cada regió que conquerixes fa més fortes les altres. En companyia, també tornen a atacar el que tens."
+
+msgid "Falls and lost regions wear down the Navy's resolve; with none left it sails home."
+msgstr "Les caigudes i les regions perdudes desgasten la determinació de l'Armada; quan no en queda, se'n torna a casa."
+
+msgid "Each standard is a mast with two sails that open as the region falls to you."
+msgstr "Cada estendard és un pal amb dos veles que s'obrin a mesura que la regió passa a ser teua."
 
 msgid "Four regions open the Orrery, where the Astrarch waits."
 msgstr "Quatre regions obrin el Planetari, on espera l'Astrarca."
@@ -12237,8 +12366,11 @@ msgstr "A soles o en cooperatiu, amb bots si vols."
 msgid "Menus"
 msgstr "Menús"
 
-msgid "The title screen fits every phone: the ways to play down the side, everything else along the foot."
-msgstr "La pantalla inicial cap en tots els telèfons: les maneres de jugar al costat, i tota la resta al peu."
+msgid "A new title screen: the Navy's fleet flying over Astravale at first light, with music, an icon and a loading picture of its own."
+msgstr "Una pantalla de títol nova: la flota de l'Armada volant sobre Astravale a l'alba, amb música, icona i imatge de càrrega pròpies."
+
+msgid "It fits every phone: the ways to play down the side, everything else along the foot."
+msgstr "Cap en tots els mòbils: les maneres de jugar al costat, i la resta al peu."
 
 msgid "Conquest has its own chart: Conquests of the Magitechian Navy."
 msgstr "La Conquesta té la seua pròpia carta: Conquestes de l'Armada Magitechiana."
@@ -12252,11 +12384,11 @@ msgstr "Minimapes redibuixats en tots els mapes: terreny més fi, sense paraules
 msgid "New class: the Magitechian"
 msgstr "Classe nova: el Magitechià"
 
-msgid "A bearer of crystal, gold and drawn light, unlocked by finishing a match in Astravale. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades."
-msgstr "Un portador de cristall, or i llum dibuixada, que es desbloqueja acabant una partida a Astravale. Sense professions: tries l'arma, l'habilitat, l'estil de joc i una baralla de millores."
+msgid "A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades."
+msgstr "Un portador de cristall, or i llum dibuixada, que es desbloqueja en acabar una partida en qualsevol mapa de Temps de Conquesta. Sense professions: tries l'arma, l'habilitat, l'estil de joc i una baralla de millores."
 
-msgid "Nine weapons that fire sparks and never run out, nine abilities and nine playstyles."
-msgstr "Nou armes que disparen espurnes i no s'acaben mai, nou habilitats i nou estils de joc."
+msgid "It fights with its own weapon and no other: nine to choose from, that fire sparks and never run out. Nine abilities and nine playstyles."
+msgstr "Lluita amb la seua arma i amb cap altra: n'hi ha nou per a triar, que llancen espurnes i no s'acaben mai. Nou habilitats i nou estils de joc."
 
 msgid "115 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
 msgstr "115 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
@@ -12272,6 +12404,24 @@ msgstr "El Taller, a l'Armeria: gasta els Punts de Classe que guanyes jugant, o 
 
 msgid "Every upgrade shows on its weapon and on the rings that turn behind its shoulders."
 msgstr "Cada millora es veu a l'arma i en els anells que giren darrere dels muscles."
+
+msgid "Map Upgrades for the Archipelagos"
+msgstr "Millores de Mapa per als Arxipèlags"
+
+msgid "Keepers of the Altars, on Fontanova: sacred springs that heal, altars easier to hold, archers beside them and a tribute."
+msgstr "Guardians dels Altars, a Fontanova: fonts sagrades que curen, altars més fàcils de prendre, arquers al costat i un tribut."
+
+msgid "Harvest Militia, on Thalys: gates mended by farmhands, archers on top of them and baskets by the cornucopia."
+msgstr "Milícia de la Collita, a Thalys: portes que reparen els llauradors, arquers dalt i cistelles prop de la cornucòpia."
+
+msgid "Lodge Wardens, on Selvaria: fires that catch sooner, hunters at the lit lodge, and cover after each horn."
+msgstr "Guardes dels Refugis, a Selvaria: focs que s'encenen abans, caçadors al refugi encés i amagatall després de cada corn."
+
+msgid "Founders' Guild, on Campanara: bells rung sooner, more soldiers, faster gunships and, at Level 4, every bell ringing from the start."
+msgstr "Gremi de Fonedors, a Campanara: campanes que sonen abans, més soldats, canoneres més ràpides i, al nivell 4, totes les campanes sonant des del principi."
+
+msgid "The Navy's soldiers and airships are drawn again, in blue enamel, gold and crystal, each soldier with a weapon of its own."
+msgstr "Els soldats i les aeronaus de l'Armada estan redibuixats, amb esmalt blau, or i cristall, i cada soldat amb una arma pròpia."
 
 msgid "Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from."
 msgstr "L'herba, la terra i la roca tenen el seu propi gra i es fonen l'una en l'altra. Les plantes agafen el color del terreny on creixen."
@@ -12308,6 +12458,9 @@ msgstr "Vores més suaus en Mitjana i Alta."
 
 msgid "Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone."
 msgstr "A Selvaria s'hi veu millor, Fontanova és més verda, i ja no hi ha ratlles als tossals de Mesenlla i Port Vael."
+
+msgid "A fault in the sound that could close the game in long matches is gone. If the game ever closes by itself, the title screen offers a report to copy."
+msgstr "S'ha arreglat una errada del so que podia tancar el joc en partides llargues. Si alguna vegada el joc es tanca tot sol, la pantalla de títol t'oferix un informe per a copiar."
 
 msgid "Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians."
 msgstr "Els enemics que tornen per a una segona vida ja no ho fan invisibles: els senglars, els gossos, les paparres i el Cérvol Blanc de Selvaria, i tots els guardians d'Astravale."
@@ -12469,6 +12622,9 @@ msgstr "canvis"
 
 msgid "LIVE"
 msgstr "EN VIU"
+
+msgid "DODGE"
+msgstr "ESQUIVADA"
 
 msgid "English"
 msgstr "English"

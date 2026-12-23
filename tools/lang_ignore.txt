@@ -125,3 +125,12 @@ slow(?:s|ed|ing)?|stun(?:s|ned|ning)?|stagger(?:s|ed|ing)?|root(?:s|ed|ing)?|kno
 tempest(?:a|es) de boira|bombardeig|marea alta|puja la marea|ataquen|ha caigut la porta|t'ofegues|ofega|massa fondo|més de dany rebut|evacua|ix d'ací|ix de les (?:planes|platges)
 the 
 congel\\w+|gebre|gel|flascó criogènic
+Foot
+Mast
+Gem
+Hoop%d
+SailL
+SailR
+IslandAid
+CloudSea
+graphics down to %d

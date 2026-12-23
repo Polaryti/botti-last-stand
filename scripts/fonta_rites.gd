@@ -296,19 +296,20 @@ func _altar_at(god: int) -> Vector3:
 
 
 ## Which god's altar is awake at this time of the night (0 for none), and for how much longer.
-static func awake_at(elapsed: float) -> Vector2:
+static func awake_at(elapsed: float, longer := 0.0) -> Vector2:
 	if elapsed < ALTAR_FIRST:
 		return Vector2.ZERO
 	var n := int((elapsed - ALTAR_FIRST) / ALTAR_EVERY)
 	var into := elapsed - ALTAR_FIRST - n * ALTAR_EVERY
-	if into >= ALTAR_AWAKE:
+	if into >= ALTAR_AWAKE + longer:
 		return Vector2(0, 0)
-	return Vector2(ALTAR_ORDER[n % ALTAR_ORDER.size()], ALTAR_AWAKE - into)
+	return Vector2(ALTAR_ORDER[n % ALTAR_ORDER.size()], ALTAR_AWAKE + longer - into)
 
 
 func _tick_altars(delta: float) -> void:
 	var now := _elapsed()
-	var awake := awake_at(now)
+	var aided := world.aided(IslandAid.KEEPERS, 2)
+	var awake := awake_at(now, IslandAid.ALTAR_LONGER if aided else 0.0)
 	var n := int((now - ALTAR_FIRST) / ALTAR_EVERY) if now >= ALTAR_FIRST else -1
 	if int(awake.x) != 0 and n != _waking:
 		# A new waking: its god's altar lights, and the island's creatures are drawn to it.
@@ -344,7 +345,7 @@ func _tick_altars(delta: float) -> void:
 		if z.is_alive() and Vector2(z.position.x - at.x, z.position.z - at.z).length() < ALTAR_REACH:
 			contested = true
 			break
-	altar_hold += delta * (ALTAR_CONTESTED if contested else 1.0)
+	altar_hold += delta * (ALTAR_CONTESTED if contested else 1.0) * (IslandAid.ALTAR_FASTER if aided else 1.0)
 	if altar_hold >= ALTAR_HOLD:
 		claims += 1
 		altar_god = 0

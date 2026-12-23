@@ -80,6 +80,8 @@ func _ready() -> void:
 	auto.name = "AutoQuality"
 	add_child(auto)
 	auto.changed.connect(_on_auto_quality)
+	add_child(FlightLog.new(self))
+	_crash = CrashReport.look()
 	if Game.test_map != "":
 		# Someone pressed F6 on a map in the editor, so go straight to it.
 		var map := Game.test_map
@@ -96,6 +98,7 @@ func _on_auto_quality(quality: int, in_match: bool) -> void:
 	if in_match:
 		if world and is_instance_valid(world):
 			world._grade()
+			FlightLog.note("graphics down to %d" % quality)
 			world.director.local_banner("Graphics lowered to %s to keep the game smooth" % ["Low", "Medium", "High"][quality], 4.0)
 
 
@@ -178,6 +181,10 @@ func show_menu(rebuild := false) -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(shade)
 	_fill(shade)
+	var deeper := shade.duplicate() as TextureRect # (the sky behind is bright: the words want more shade than a night did)
+	deeper.modulate.a = 0.75
+	root.add_child(deeper)
+	_fill(deeper)
 	var margin := _screen_margin(64, 26)
 	root.add_child(margin)
 	var box := VBoxContainer.new()
@@ -196,7 +203,8 @@ func show_menu(rebuild := false) -> void:
 	names.add_theme_constant_override("separation", -8)
 	top.add_child(names)
 	names.add_child(mark)
-	var update_title := _label("Archipelagos of the Forgotten Gods", UiTheme.FS_BODY, Color("f0d6a0"))
+	var update_title := _label("Times of Conquest", UiTheme.FS_HEAD, Color("ffe2ad"))
+	update_title.add_theme_font_override("font", UiTheme.title_font())
 	update_title.name = "UpdateTitle"
 	update_title.custom_minimum_size.x = 590
 	update_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -272,6 +280,7 @@ const VERSION_TAPS := 5
 var _version_taps := 0
 var _version_at := 0
 var bench: Bench
+var _crash := "" # why the last run ended, if it broke (CrashReport)
 
 
 ## The benchmark (Bench): how fast this phone draws every map. Not in any menu: it is for finding out what
@@ -289,6 +298,8 @@ func show_benchmark(result := {}) -> void:
 		result = Bench.saved()
 	if not result.is_empty():
 		row.add_child(_button("Copy results", func() -> void: DisplayServer.clipboard_set(Bench.as_text(result)), Vector2(190, UiTheme.BTN)))
+	if CrashReport.saved() != "":
+		row.add_child(_button("Copy crash report", func() -> void: DisplayServer.clipboard_set(CrashReport.saved()), Vector2(250, UiTheme.BTN)))
 	var page := UiScreen.page(box)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -453,6 +464,13 @@ func _fill_update_box() -> void:
 			line = updates.problem
 			action = "Try again"
 			press = updates.download
+	if line == "" and _crash != "":
+		line = "The game closed by itself last time. The report says why: copy it and send it to Mario."
+		action = "Copy"
+		press = func() -> void:
+			DisplayServer.clipboard_set(_crash)
+			_crash = ""
+			_fill_update_box()
 	if line == "":
 		return
 	var l := _body(line, UiTheme.FS_BODY)
@@ -518,6 +536,8 @@ func _menu_row(title: String, line: String, icon: String, action: Callable) -> B
 	words.add_child(head)
 	var sub := _soft(line, UiTheme.FS_BODY)
 	sub.name = "Line"
+	sub.add_theme_color_override("font_color", Color("d5d2cc"))
+	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(sub)
 	b.pressed.connect(func() -> void: Sfx.play("ui_click", -3.0))
@@ -1417,7 +1437,7 @@ func _item_row(id: String) -> Button:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(name_label)
-	var whose := _soft("Needs the %s class" % ClassDefs.ALL[d["class"]]["name"] if locked else ShopDefs.whose(id), UiTheme.FS_TINY)
+	var whose := _soft("Needs the %s class" % ClassDefs.ALL[d["class"]]["name"] if locked else Places.ALL[d["map"]]["name"] if d.has("map") else ShopDefs.whose(id), UiTheme.FS_TINY)
 	whose.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(whose)
 	inner.add_child(words)

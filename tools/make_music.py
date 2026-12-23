@@ -33,7 +33,7 @@ TARGET_RMS = {"night": -15.5, "hunted": -13.5, "dawn": -14.5,
     "fonta_night": -15.5, "fonta_hunted": -13.5, "fonta_dawn": -14.5, "menu_fontanova": -16.0,
     "selva_night": -15.5, "selva_hunted": -13.5, "selva_dawn": -14.5,
     "campana_night": -14.5, "campana_hunted": -13.0, "campana_dawn": -14.0, "menu_campanara": -16.0,
-    "astra_night": -15.0, "astra_hunted": -13.3, "astra_dawn": -14.3}
+    "astra_night": -15.0, "astra_hunted": -13.3, "astra_dawn": -14.3, "conquest_title": -15.5}
 
 NAMES = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11}
 SAMPLES = ""
@@ -2712,7 +2712,66 @@ def compose_astra_dawn(o):
     return astra_score("astra_dawn", 913, o, 0.4, dawn=True)
 
 
-COMPOSERS = {"night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
+# --- The title of Times of Conquest: the fleet's march as an overture, at half its pace. It begins with one horn
+# over an empty sky, and the whole Navy has joined by the end.
+TEMPOS["conquest"] = (92.0, 36)
+
+
+def compose_conquest_title(o):
+    s = Score("conquest_title", 921)
+    d = o.drums
+    ch = ASTRA_CHORDS[:28] + ASTRA_CHORDS[36:44]
+    s.dynamics = [(1, 0.5), (4, 0.58), (5, 0.62), (12, 0.74), (13, 0.84), (20, 0.9), (21, 0.8), (28, 1.0), (29, 1.0), (34, 0.98), (36, 0.6), (37, 0.5)]
+    # 1-4. The empty sky: the violas and cellos holding, one horn calling, another answering from far off.
+    play_pad(s, o.violas, ch[:12], 1, 3, 52, 68, 0.42, players=2)
+    low_strings(s, o, ch[:12], 1, 0.44)
+    s.play_line(o.horns, ASTRA_CALL, 1, vel=0.66)
+    s.play_line(o.flute, ASTRA_CALL, 1, shift=12, vel=0.3)
+    for bar in (1, 3):
+        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0, 0.36)
+    # 5-12. The song on the horns, the cellos singing under it, a slow drum far below.
+    s.play_line(o.horns, ASTRA_SONG, 5, vel=0.74, players=3)
+    s.play_line(o.cellos, ASTRA_SONG, 5, shift=-12, vel=0.62, players=2)
+    for bar in range(5, 13):
+        d.boom(s, (bar - 1) * 4.0, 0.3)
+        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0 + 2.5, 0.28)
+    d.swell(s, 48.0, 0.5)
+    # 13-20. The clouds open: the violins over the top of everything, the brass spread wide under them.
+    d.crash(s, 48.0, 0.55)
+    s.play_line(o.violins, ASTRA_SKY, 13, vel=0.92, players=3)
+    s.play_line(o.violas, ASTRA_SKY, 13, shift=-12, vel=0.7, players=2)
+    s.play_line(o.piccolo, ASTRA_SKY, 13, shift=12, vel=0.3)
+    play_pad(s, o.horns, ch[12:20], 13, 3, 54, 68, 0.56, players=2)
+    low_strings(s, o, ch[12:20], 13, 0.7)
+    for bar in range(13, 21):
+        beat = (bar - 1) * 4.0
+        d.boom(s, beat, 0.62)
+        d.boom(s, beat + 2.5, 0.42)
+        for k, a in ((0, 0.6), (1.5, 0.36), (2.0, 0.44), (3.5, 0.4)):
+            d.timp(s, root_in(ch[bar - 1], 38), beat + k, a)
+    # 21-28. Under way: the strings begin to drive, the trumpets climb, the ship's drum comes in and grows.
+    drive_strings(s, o, ch[20:36], 21, 0.62, violins=False)
+    s.play_line(o.trumpets, ASTRA_CLIMB, 21, vel=0.68, players=2)
+    s.play_line(o.horns, ASTRA_CLIMB, 21, vel=0.66, players=3)
+    for bar in range(21, 29):
+        deck_drums(s, d, ch[bar - 1], bar, 0.4 + (bar - 21) * 0.05, bar >= 25)
+    drum_fill(s, d, ch[27], 28, 0.85)
+    d.swell(s, 112.0, 0.7)
+    # 29-36. All of them: the song in every octave, and then the horn alone again, which is the beginning.
+    d.crash(s, 112.0, 0.8)
+    d.crash(s, 128.0, 0.6)
+    s.play_line(o.violins, ASTRA_SONG, 29, shift=12, vel=0.98, players=3)
+    s.play_line(o.trumpets, ASTRA_SONG, 29, vel=0.84, players=2)
+    s.play_line(o.horns, ASTRA_SONG, 29, vel=0.86, players=3)
+    s.play_line(o.trombones, ASTRA_SONG, 29, shift=-12, vel=0.8, players=2)
+    low_strings(s, o, ch[28:36], 29, 0.8)
+    for bar in range(29, 36):
+        deck_drums(s, d, ch[bar - 1], bar, 0.86, True)
+    d.timp(s, root_in(ch[35], 38), 140.0, 0.7)
+    return s
+
+
+COMPOSERS = {"conquest_title": compose_conquest_title, "night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
     "mists_night": compose_mists_night, "mists_hunted": compose_mists_hunted, "mists_dawn": compose_mists_dawn,
     "fort_night": compose_fort_night, "fort_hunted": compose_fort_hunted, "fort_dawn": compose_fort_dawn,
     "mesenlla_night": compose_mesenlla_night, "mesenlla_hunted": compose_mesenlla_hunted, "mesenlla_dawn": compose_mesenlla_dawn,

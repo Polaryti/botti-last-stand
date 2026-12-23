@@ -66,8 +66,8 @@ func _ready() -> void:
 		loop.loop = true
 		_din = AudioStreamPlayer.new()
 		_din.stream = loop
-		_din.bus = Sfx.SOUND_BUS
-		_din.volume_db = -40.0
+		_din.bus = "Battle"
+		Sfx.level("Battle", -40.0)
 		add_child(_din)
 
 
@@ -153,6 +153,6 @@ func _process(delta: float) -> void:
 	if _din:
 		var away := absf(eye.x - front)
 		var target := lerpf(-8.0, -30.0, clampf(away / 160.0, 0.0, 1.0)) if war._running() else -60.0
-		_din.volume_db = lerpf(_din.volume_db, target, 0.2)
+		Sfx.level("Battle", lerpf(Sfx.level_of("Battle"), target, 0.2))
 		if not _din.playing and Sfx.music_is_playing():
 			_din.play()

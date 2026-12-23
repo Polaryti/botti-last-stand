@@ -87,5 +87,5 @@ static func ambush(p: Player, z: Zombie, dmg: float) -> float:
 	if p.hidden_left > 0.0:
 		z.stun(AMBUSH_STAGGER)
 	if p.bot_peer == 0 and p.world.player == p:
-		p.say("✦ Ambush")
+		p.say("Ambush")
 	return dmg * (1.0 + AMBUSH)

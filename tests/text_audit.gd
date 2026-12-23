@@ -286,6 +286,10 @@ static func facts() -> Dictionary:
 		"item:lucky_fingers": [float(CrownUpgrades.LUCKY_ONE_IN)],
 		"item:contract": [pct(CrownUpgrades.CONTRACT_MARK - 1.0), CrownUpgrades.CONTRACT_HEAL, CrownUpgrades.CONTRACT_REFUND],
 		"item:toll_road": [float(CrownUpgrades.TOLL_EVERY), CrownUpgrades.TOLL_PIN],
+		"item:altar_keepers": [IslandAid.SPRING_REACH, IslandAid.SPRING_HEAL, IslandAid.ALTAR_LONGER] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:harvest_militia": [IslandAid.MEND_EVERY, IslandAid.MEND, IslandAid.BASKET_EVERY, IslandAid.HORN_REACH, IslandAid.HORN_HEAL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:lodge_wardens": [IslandAid.HEARTH_MORE, IslandAid.HIDE] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:founders_guild": [IslandAid.RING_SECONDS, IslandAid.BLESS_FARTHER, IslandAid.BROADSIDE] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:trappers_guild": [TrappersGuild.SNARE_HOLD, TrappersGuild.SNARE_DAMAGE, TrappersGuild.SNARE_REARM, TrappersGuild.CACHE_EVERY, TrappersGuild.FIRE_REACH, TrappersGuild.FIRE_HEAL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		# Weapons whose rules are written in code
 		"weapon:flare_pistol": [Flare.BURN_RADIUS, Flare.TIME, Flare.REVEAL_RADIUS],

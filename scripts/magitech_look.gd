@@ -48,23 +48,24 @@ static func crystal_material() -> ShaderMaterial:
 	return _crystal
 
 
-## The clothes on the model itself.
-static func colour_body(part: MeshInstance3D) -> void:
+## The clothes on the model itself: its patches in the colours of a chart (this class's, or the Navy's, NavyLook).
+static func colour_body(part: MeshInstance3D, colours := CHART) -> void:
 	var look := part.mesh.surface_get_material(0) as BaseMaterial3D
 	if look == null:
 		return
-	if not _bodies.has(look):
+	var key := [look, colours.hash()]
+	if not _bodies.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/ringbearer.gdshader")
 		m.set_shader_parameter("tex", look.albedo_texture)
 		var chart := PackedVector3Array()
 		chart.resize(64)
-		for cell: Vector2i in CHART:
-			var c: Color = CHART[cell]
+		for cell: Vector2i in colours:
+			var c: Color = colours[cell]
 			chart[cell.y * 8 + cell.x] = Vector3(c.r, c.g, c.b)
 		m.set_shader_parameter("chart", chart)
-		_bodies[look] = m
-	part.material_override = _bodies[look]
+		_bodies[key] = m
+	part.material_override = _bodies[key]
 
 
 # --- Shapes

@@ -190,7 +190,7 @@ static func draw_choice(h: Hud, s: Vector2) -> Array[Rect2]:
 		h.draw_rect(r, GOLD if mine == i else Color(AstraLand.LIGHTS[i], 0.6), false, 3.0 if mine == i else 1.5)
 		Icons.draw(h, Rect2(r.position + Vector2(8, 8), Vector2(34, 34)), ICONS[i], AstraLand.LIGHTS[i])
 		h._text(AstraLand.SHORT[i], r.position + Vector2(50, 31), h.HUD_TEXT, UiTheme.BONE)
-		var lines := h._wrap(str(AstraWar.GIFTS[i]), w - 20.0, h.HUD_SMALL - 1)
+		var lines := h._wrap(war.gift(i), w - 20.0, h.HUD_SMALL - 1)
 		for n in mini(lines.size(), 3):
 			h._text(lines[n], r.position + Vector2(10, 60 + n * 17.0), h.HUD_SMALL - 1, Color(UiTheme.BONE, 0.88))
 		for n in war.votes_for(i):

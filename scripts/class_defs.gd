@@ -46,8 +46,8 @@ const ALL := {
 		"desc": "Rows the dead across the Sound. Starts with a Ferryman's Oar. Crossing glides you 9 m ahead in a ghostly skiff, through enemies: they are shoved aside, struck and slowed, and friends it passes are healed 15. Uses melee and two-handed weapons."},
 	"ascendant": {"two_handed": true, "name": "Ascendant", "weapon": "ruin_greataxe", "arrows": 0, "hp": 110.0, "speed": 1.0, "ranged": true, "hidden": true, "earned": "archipelago",
 		"desc": "Climbs toward what the gods were, to bring them down. Starts with a Ruin-Breaker Greataxe, and strikes bosses, minibosses and mutants 15% harder. Ascend leaps up to 8 m and comes down on everything within 3 m for 35, stunning it for 0.6 s. A Godslayer leaps on what it hunts; an Adorer of Al'quimelea drinks its god's elixir. Uses melee, two-handed and ranged weapons."},
-	"magitechian": {"two_handed": true, "name": "Magitechian", "weapon": "spark_pistol", "arrows": 0, "hp": 100.0, "speed": 1.0, "ranged": true, "mana": true, "hidden": true, "earned": "astravale",
-		"desc": "Builds itself. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades in the Workshop, and each level fits one of three drawn from it. Upgrades change how your sparks fly and what they do, and some change each other. Any other weapon it picks up throws off sparks too."},
+	"magitechian": {"name": "Magitechian", "weapon": "spark_pistol", "arrows": 0, "hp": 100.0, "speed": 1.0, "ranged": true, "own_weapon": true, "one_weapon": true, "mana": true, "hidden": true, "earned": "conquest",
+		"desc": "Builds itself. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades in the Workshop, and each level fits one of three drawn from it. Upgrades change how your sparks fly and what they do, and some change each other. It fights with its own weapon and no other."},
 	"commander": {"two_handed": true, "name": "Commander", "weapon": "sword", "arrows": 0, "hp": 110.0, "speed": 1.05, "ranged": true, "hidden": true, "unavailable": true, "unique": true, "no_bots": true,
 		"desc": "First prize in VRAIN tournaments. Only one Commander per match; never a bot. Command rallies allies, then becomes Last Command at level 10."},
 }
@@ -74,7 +74,7 @@ static func weapon_categories(id: String) -> Array[String]:
 	var d: Dictionary = ALL[id]
 	var out: Array[String] = []
 	var own := WeaponDefs.ALL.keys().any(func(w: String) -> bool: return WeaponDefs.ALL[w].get("only", "") == id) or id == "monk"
-	if not d.get("no_weapons", false):
+	if not d.get("no_weapons", false) and not d.get("own_weapon", false):
 		out.append("melee")
 		if d.get("two_handed", false):
 			out.append("two_handed")

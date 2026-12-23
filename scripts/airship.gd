@@ -27,10 +27,15 @@ const LADDER_OUT := 0.35 # how far out from the rail it hangs
 const OAK := Color(0.42, 0.27, 0.15)
 const OAK_DARK := Color(0.24, 0.15, 0.08)
 const DECK := Color(0.55, 0.4, 0.24)
+## The Navy's ships (all but the merchant): enamel and gold, as its soldiers wear (NavyLook).
+const HULL := Color(0.17, 0.25, 0.47)
+const HULL_DARK := Color(0.09, 0.13, 0.27)
 const BRASS := Color(0.85, 0.64, 0.28)
 const BRASS_DARK := Color(0.52, 0.37, 0.15)
 const BRONZE := Color(0.55, 0.38, 0.2)
 const IRON := Color(0.22, 0.22, 0.24)
+const IVORY := Color(0.9, 0.87, 0.8)
+const IVORY_B := Color(0.8, 0.78, 0.74)
 const CANVAS := Color(0.8, 0.76, 0.64)
 const CANVAS_B := Color(0.7, 0.66, 0.56)
 const ARMADA_BLUE := Color(0.18, 0.28, 0.5)
@@ -366,12 +371,12 @@ static func hull_mesh(ship: int) -> Mesh:
 		var taper := 1.0 - pow(absf(t * 2.0 - 1.0), 2.2) * 0.7
 		var w := half * 2.0 * taper
 		var deep := 2.4 * (1.0 - pow(absf(t * 2.0 - 1.0), 3.0) * 0.5)
-		l.box(Vector3(0, -deep * 0.5, z), Vector3(w, deep, length / sections + 0.02), OAK if i % 2 == 0 else OAK.darkened(0.06))
-		l.box(Vector3(0, -deep - 0.15, z), Vector3(w * 0.45, 0.3, length / sections + 0.02), OAK_DARK)
+		l.box(Vector3(0, -deep * 0.5, z), Vector3(w, deep, length / sections + 0.02), HULL if i % 2 == 0 else HULL.darkened(0.07))
+		l.box(Vector3(0, -deep - 0.15, z), Vector3(w * 0.45, 0.3, length / sections + 0.02), HULL_DARK)
 		l.box(Vector3(w * 0.5 + 0.03, -0.55, z), Vector3(0.08, 0.12, length / sections + 0.02), BRASS)
 		l.box(Vector3(-w * 0.5 - 0.03, -0.55, z), Vector3(0.08, 0.12, length / sections + 0.02), BRASS)
-		l.box(Vector3(w * 0.5 + 0.02, -1.4, z), Vector3(0.06, 0.08, length / sections + 0.02), OAK_DARK)
-		l.box(Vector3(-w * 0.5 - 0.02, -1.4, z), Vector3(0.06, 0.08, length / sections + 0.02), OAK_DARK)
+		l.box(Vector3(w * 0.5 + 0.02, -1.4, z), Vector3(0.06, 0.08, length / sections + 0.02), HULL_DARK)
+		l.box(Vector3(-w * 0.5 - 0.02, -1.4, z), Vector3(0.06, 0.08, length / sections + 0.02), HULL_DARK)
 	# The deck, its planks, and the rails with brass posts. The deck stands a little proud of the hull's
 	# top, following its taper section by section (it once lay flush with it, one long slab: the two
 	# fought over every pixel, in stripes; Mario, 21 Dec: "airship ground texture").
@@ -394,11 +399,11 @@ static func hull_mesh(ship: int) -> Mesh:
 	for side: float in [-1.0, 1.0]:
 		l.box(Vector3(side * half * 0.9, 1.0, 0), Vector3(0.1, 0.08, length * 0.8), BRASS)
 	# The bowsprit, and at its foot the figurehead: a bronze bell.
-	l.prism(Vector3(0, 0.3, length * 0.48), Vector3(0, 1.6, length * 0.5 + 4.0), 0.14, 0.06, 6, OAK_DARK)
+	l.prism(Vector3(0, 0.3, length * 0.48), Vector3(0, 1.6, length * 0.5 + 4.0), 0.14, 0.06, 6, HULL_DARK)
 	CampanaBuilder.bell(l, Vector3(0, 0.6, length * 0.52), 0.8, BRONZE)
 	# The stern cabin, its windows lit, and the wheel.
-	l.box(Vector3(0, 1.1, -length * 0.36), Vector3(half * 1.4, 2.2, length * 0.14), OAK)
-	l.box(Vector3(0, 2.3, -length * 0.36), Vector3(half * 1.55, 0.2, length * 0.16), OAK_DARK)
+	l.box(Vector3(0, 1.1, -length * 0.36), Vector3(half * 1.4, 2.2, length * 0.14), HULL)
+	l.box(Vector3(0, 2.3, -length * 0.36), Vector3(half * 1.55, 0.2, length * 0.16), HULL_DARK)
 	l.prism(Vector3(0, 1.0, -length * 0.27), Vector3(0, 1.0, -length * 0.26), 0.55, 0.55, 8, BRASS_DARK)
 	lantern_fittings(l, ship)
 	# The gas envelope: canvas panels bound in brass rings, long and plump, with its tail fins.
@@ -412,28 +417,28 @@ static func hull_mesh(ship: int) -> Mesh:
 		var z1 := lerpf(-env_l, env_l * 0.9, t1)
 		var r0 := env_r * sqrt(maxf(0.04, 1.0 - pow(t0 * 2.0 - 1.0, 2.0)))
 		var r1 := env_r * sqrt(maxf(0.04, 1.0 - pow(t1 * 2.0 - 1.0, 2.0)))
-		l.prism(Vector3(0, up, z0), Vector3(0, up, z1), r0, r1, 14, CANVAS if i % 2 == 0 else CANVAS_B)
+		l.prism(Vector3(0, up, z0), Vector3(0, up, z1), r0, r1, 14, [IVORY, IVORY_B, HULL][i % 3] if ship != KIND_FERRY else IVORY if i % 2 == 0 else IVORY_B)
 		if i > 0:
-			l.prism(Vector3(0, up, z0 - 0.08), Vector3(0, up, z0 + 0.08), r0 + 0.06, r0 + 0.06, 14, BRASS_DARK)
-	l.ovoid(Vector3(0, up, env_l * 0.9), Vector3(env_r * 0.42, env_r * 0.42, 1.4), CANVAS, CANVAS_B, 4, 12)
-	l.ovoid(Vector3(0, up, -env_l), Vector3(env_r * 0.25, env_r * 0.25, 0.9), CANVAS_B, CANVAS_B, 3, 10)
+			l.prism(Vector3(0, up, z0 - 0.08), Vector3(0, up, z0 + 0.08), r0 + 0.06, r0 + 0.06, 14, BRASS)
+	l.ovoid(Vector3(0, up, env_l * 0.9), Vector3(env_r * 0.42, env_r * 0.42, 1.4), HULL, HULL_DARK, 4, 12)
+	l.ovoid(Vector3(0, up, -env_l), Vector3(env_r * 0.25, env_r * 0.25, 0.9), IVORY_B, IVORY_B, 3, 10)
 	# A spine of brass along its top, and the Armada's colours painted along its flank.
 	l.box(Vector3(0, up + env_r - 0.05, 0), Vector3(0.24, 0.16, env_l * 1.6), BRASS)
 	for side: float in [-1.0, 1.0]:
-		l.box(Vector3(side * env_r * 0.98, up, env_l * 0.1), Vector3(0.06, env_r * 0.35, env_l * 0.9), ARMADA_BLUE)
+		l.box(Vector3(side * env_r * 0.98, up, env_l * 0.1), Vector3(0.06, env_r * 0.35, env_l * 0.9), HULL_DARK)
 	# The tail fins: canvas on brass frames, a rudder upright and the planes either side.
 	for fin: Vector3 in [Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
 		var root := Vector3(0, up, -env_l * 0.75) + fin * env_r * 0.5
 		var tip := Vector3(0, up, -env_l * 1.05) + fin * env_r * 1.25
 		var lead := Vector3(0, up, -env_l * 0.55) + fin * env_r * 0.55
-		l.gable(root, tip, lead, CANVAS_B)
-		l.gable(root, Vector3(0, up, -env_l * 1.1) + fin * env_r * 0.6, tip, CANVAS)
+		l.gable(root, tip, lead, HULL)
+		l.gable(root, Vector3(0, up, -env_l * 1.1) + fin * env_r * 0.6, tip, IVORY)
 		l.prism(lead, tip, 0.06, 0.06, 4, BRASS)
 	# Rigging: the envelope held down to the rails by lines, and the struts of the propeller pods.
 	for i in 5:
 		var z := lerpf(-length * 0.35, length * 0.35, i / 4.0)
 		for side: float in [-1.0, 1.0]:
-			l.prism(Vector3(side * half * 0.85, 1.0, z), Vector3(side * env_r * 0.7, up - env_r * 0.7, z * 0.9), 0.03, 0.03, 3, OAK_DARK)
+			l.prism(Vector3(side * half * 0.85, 1.0, z), Vector3(side * env_r * 0.7, up - env_r * 0.7, z * 0.9), 0.03, 0.03, 3, HULL_DARK)
 	for side: float in [-1.0, 1.0]:
 		var pod := Vector3(side * (half + 2.6), POD_Y, -length * 0.12)
 		l.prism(Vector3(side * half * 0.8, -1.2, -length * 0.12), pod, 0.14, 0.12, 6, IRON)
@@ -453,7 +458,7 @@ static func hull_mesh(ship: int) -> Mesh:
 	# The searchlight's housing under the bow.
 	l.prism(Vector3(0, -2.0, length * 0.42), Vector3(0, -2.6, length * 0.42), 0.5, 0.42, 10, BRASS_DARK)
 	# The pennant on its staff at the stern.
-	l.prism(Vector3(0, 2.4, -length * 0.42), Vector3(0, 5.5, -length * 0.42), 0.05, 0.04, 4, OAK_DARK)
+	l.prism(Vector3(0, 2.4, -length * 0.42), Vector3(0, 5.5, -length * 0.42), 0.05, 0.04, 4, HULL_DARK)
 	l.gable(Vector3(0, 5.4, -length * 0.42), Vector3(0, 4.6, -length * 0.42), Vector3(0, 5.1, -length * 0.42 - 3.0), ARMADA_BLUE)
 	if ship == KIND_FERRY:
 		# The rope ladder, rolled at the rail amidships on the starboard side (the ladder's own node hangs).
@@ -462,9 +467,42 @@ static func hull_mesh(ship: int) -> Mesh:
 		for side: float in [-1.0, 1.0]:
 			l.box(Vector3(side * half * 0.62, 0.55, length * 0.3), Vector3(0.18, 1.1, 0.18), IRON)
 			l.prism(Vector3(side * half * 0.62, 1.15, length * 0.3 - 0.6), Vector3(side * half * 0.62, 1.2, length * 0.3 + 0.9), 0.14, 0.11, 8, BRONZE)
+	_refit(l, ship, length, half, up, env_l, env_r)
 	var m := l.commit()
 	_meshes[key] = m
 	return m
+
+
+## What makes them the Magitechian Navy's: a gold prow like a swallow's beak with a crystal held in it, crescent sails
+## swept back from the hull and the envelope, a hoop round each engine, and a great open ring astern.
+static func _refit(l: LowPoly, ship: int, length: float, half: float, up: float, env_l: float, env_r: float) -> void:
+	var gold := MagitechLook.GOLD
+	for s: float in [-1.0, 1.0]:
+		MagitechLook.vane(l, [Vector3(s * half * 0.3, -1.6, length * 0.4), Vector3(s * half * 0.34, -0.9, length * 0.52), Vector3(s * half * 0.2, 0.5, length * 0.6), Vector3(0, 1.9, length * 0.66)], 0.3, gold)
+		# Crescent sails: from the hull's side out and back, ivory between two gold spars.
+		for deck: Array in [[-1.2, -0.06, 1.0], [-1.9, -0.24, 0.7]]:
+			var root := Vector3(s * half * 0.95, deck[0], length * float(deck[1]))
+			var big: float = float(deck[2]) * length * 0.2
+			var tip := root + Vector3(s * big * 1.25, big * 0.35, -big * 0.9)
+			var back := root + Vector3(s * big * 0.2, 0.0, -big * 0.95)
+			l.gable(root, tip, back, IVORY)
+			l.gable(back, root, tip, HULL)
+			MagitechLook.vane(l, [root, root.lerp(tip, 0.5) + Vector3(0, big * 0.12, big * 0.2), tip, tip + Vector3(s * 0.2, 0.7, -1.2)], 0.16, gold)
+		# And from the envelope's flanks.
+		var high := Vector3(s * env_r * 0.95, up + env_r * 0.25, env_l * 0.28)
+		var far := high + Vector3(s * env_r * 0.9, env_r * 0.75, -env_l * 0.62)
+		l.gable(high, far, high + Vector3(0, -0.2, -env_l * 0.55), HULL)
+		MagitechLook.vane(l, [high, high.lerp(far, 0.55) + Vector3(0, env_r * 0.16, 1.0), far], 0.17, gold)
+		MagitechLook.ring(l, Vector3(s * (half + 2.6), POD_Y, -length * 0.12), Vector3.BACK, 1.05, 0.1, gold, 14)
+	# A crest along the top, and the ring astern that nothing turns.
+	MagitechLook.vane(l, [Vector3(0, up + env_r * 0.8, env_l * 0.6), Vector3(0, up + env_r + 0.9, env_l * 0.1), Vector3(0, up + env_r + 1.7, -env_l * 0.4), Vector3(0, up + env_r + 1.4, -env_l * 0.95)], 0.32, gold)
+	MagitechLook.ring(l, Vector3(0, up, -env_l * 1.16), Vector3.BACK, env_r * 0.95, 0.16, gold, 22)
+	MagitechLook.ring(l, Vector3(0, up, env_l * 0.96), Vector3.BACK, env_r * 0.5, 0.13, gold, 16)
+	if ship == KIND_FLAG: # the flagship wears a crown of rays about its bow
+		for k in 8:
+			var a := TAU * k / 8.0
+			var way := Vector3(cos(a), sin(a), 0)
+			MagitechLook.vane(l, [Vector3(0, up, env_l * 0.94) + way * env_r * 0.52, Vector3(0, up, env_l * 0.86) + way * env_r * (1.25 if k % 2 == 0 else 1.0)], 0.2, MagitechLook.PALE)
 
 
 ## A rope ladder: two ropes and wooden rungs, hanging LADDER_LENGTH down from its top.
@@ -558,6 +596,16 @@ static func lamps_mesh(ship: int) -> Mesh:
 				l.box(Vector3(side * (cabin_half + 0.02), 1.3, -length * 0.4 + k * length * 0.04), Vector3(0.04, 0.55, 0.45), LAMP)
 			l.box(Vector3(side * cabin_half * 0.45, 1.3, -length * 0.29 + 0.02), Vector3(0.55, 0.55, 0.04), LAMP)
 		l.prism(Vector3(0, LENS_Y + 0.05, length * 0.42), Vector3(0, LENS_Y - 0.02, length * 0.42), 0.4, 0.4, 10, Color(1.0, 0.95, 0.8))
+	if ship != KIND_MERCHANT: # what drives them: a crystal in the prow, one in each engine, a line of light along the keel
+		var light := MagitechLook.CRYSTAL
+		MagitechLook.gem(l, Vector3(0, 0.1, length * 0.58), Vector3(0, 0.6, 1), 2.6, 0.42, light)
+		for side: float in [-1.0, 1.0]:
+			var pod := Vector3(side * (half + 2.6), POD_Y, -length * 0.12)
+			l.prism(pod + Vector3(0, 0, -1.42), pod + Vector3(0, 0, -2.6), 0.5, 0.0, 8, light)
+			l.box(Vector3(side * half * 0.42, -2.35, 0), Vector3(0.12, 0.1, length * 0.56), light)
+		var up_: float = ENVELOPE_UP[ship]
+		var r_ := half * 1.05 + 1.2
+		MagitechLook.gem(l, Vector3(0, up_, -length * 0.55 * 1.16), Vector3.UP, r_ * 1.1, r_ * 0.2, light)
 	# Red to port, green to starboard, on the rail posts amidships.
 	for side: float in [-1.0, 1.0]:
 		l.box(rail_light(ship, side), Vector3(0.14, 0.16, 0.14), Color(0.5, 1.0, 0.5) if side > 0 else Color(1.0, 0.35, 0.3))

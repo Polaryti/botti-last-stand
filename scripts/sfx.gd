@@ -87,10 +87,17 @@ const MUSIC_SETS := {
 	"astravale": ["astra_night", "astra_hunted", "astra_dawn"],
 	"campanara": ["campana_night", "campana_hunted", "campana_dawn"],
 	"lantern": ["lantern_night", "lantern_hunted", "lantern_dawn"],
-	"menu": ["menu_campanara", "", ""],
+	"menu": ["conquest_title", "", ""],
 }
 const MUSIC_BUS := "Music"
 const SOUND_BUS := "Sounds"
+## What fades has a mixing channel of its own, and it is the channel that fades. A sound's own volume is never
+## touched while it plays: Godot 4.7 then swaps a record that its sound thread may be reading, and frees it a
+## frame or two later, which closes the game (LL-105).
+const FADING := {"MusicCalm": MUSIC_BUS, "MusicHunted": MUSIC_BUS, "MusicDawn": MUSIC_BUS, "Ambient": SOUND_BUS, "Rain": SOUND_BUS,
+	"Wind": SOUND_BUS, "Battle": SOUND_BUS, "Falls": SOUND_BUS}
+const STEMS := ["MusicCalm", "MusicHunted", "MusicDawn"]
+const HUSH := -60.0
 
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
@@ -124,7 +131,7 @@ func _ready() -> void:
 		_streams["artillery_" + sound] = _artillery_sound(sound)
 	for kind: String in ["metal", "spring", "blade", "bell", "wood", "impact", "glass", "storm", "cloth", "lance"]:
 		_streams["capstone_" + kind] = _capstone_sound(kind)
-	_music = [_stem("night"), _stem("hunted"), _stem("dawn")]
+	_music = [_stem("night", 0), _stem("hunted", 1), _stem("dawn", 2)]
 	_music_cache["village"] = _music.map(func(p: AudioStreamPlayer) -> AudioStream: return p.stream)
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
@@ -138,18 +145,20 @@ func _ready() -> void:
 	add_child(_entrance)
 	_ambient = AudioStreamPlayer.new()
 	_ambient.stream = loop
-	_ambient.volume_db = -14.0
-	_ambient.bus = SOUND_BUS
+	level("Ambient", -14.0)
+	_ambient.bus = "Ambient"
 	add_child(_ambient)
 
 
 ## Separate volumes for music and sounds, and a limiter so a loud moment cannot clip the speaker.
 func _build_buses() -> void:
-	for bus: String in [MUSIC_BUS, SOUND_BUS]:
+	for bus: String in [MUSIC_BUS, SOUND_BUS] + FADING.keys():
 		AudioServer.add_bus()
 		var i := AudioServer.bus_count - 1
 		AudioServer.set_bus_name(i, bus)
-		AudioServer.set_bus_send(i, "Master")
+		AudioServer.set_bus_send(i, FADING.get(bus, "Master"))
+		if FADING.has(bus):
+			AudioServer.set_bus_volume_db(i, HUSH)
 	var limiter := AudioEffectHardLimiter.new()
 	limiter.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, limiter)
@@ -180,13 +189,21 @@ func _set_bus(bus: String, linear: float) -> void:
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(linear, 0.01)))
 
 
-func _stem(stem: String) -> AudioStreamPlayer:
+## How loud a fading channel is (FADING).
+func level(channel: String, db: float) -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(channel), db)
+
+
+func level_of(channel: String) -> float:
+	return AudioServer.get_bus_volume_db(AudioServer.get_bus_index(channel))
+
+
+func _stem(stem: String, i: int) -> AudioStreamPlayer:
 	var loop: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % stem)
 	loop.loop = true
 	var p := AudioStreamPlayer.new()
 	p.stream = loop
-	p.volume_db = -60.0
-	p.bus = MUSIC_BUS
+	p.bus = STEMS[i]
 	add_child(p)
 	return p
 
@@ -218,7 +235,8 @@ func use_music(which: String) -> void:
 		_music[i].stop()
 		_music[i].stream = streams[i]
 		# Only the calm stem may start loud: the others fade in when the night asks for them.
-		_music[i].volume_db = _music[i].volume_db if i == 0 else -60.0
+		if i > 0:
+			level(STEMS[i], HUSH)
 	if _music_on:
 		for p in _music:
 			if p.stream:
@@ -244,8 +262,8 @@ func rain(on: bool, volume_db: float) -> void:
 		loop.loop = true
 		_rain = AudioStreamPlayer.new()
 		_rain.stream = loop
-		_rain.volume_db = -40.0
-		_rain.bus = SOUND_BUS
+		_rain.bus = "Rain"
+		level("Rain", -40.0)
 		add_child(_rain)
 	if _rain == null:
 		return
@@ -261,8 +279,8 @@ func wind(on: bool, volume_db: float) -> void:
 		loop.loop = true
 		_wind = AudioStreamPlayer.new()
 		_wind.stream = loop
-		_wind.volume_db = -40.0
-		_wind.bus = SOUND_BUS
+		_wind.bus = "Wind"
+		level("Wind", -40.0)
 		add_child(_wind)
 	if _wind == null:
 		return
@@ -277,21 +295,21 @@ func set_mood(hunted: float, dawn: float) -> void:
 	_targets[0] = linear_to_db(maxf(0.001, 0.82 * calm * (1.0 - hunted * 0.85)))
 	_targets[1] = linear_to_db(maxf(0.001, 0.8 * hunted * calm))
 	_targets[2] = linear_to_db(maxf(0.001, 0.82 * dawn))
-	_ambient.volume_db = lerpf(-16.0, -30.0, dawn)
+	level("Ambient", lerpf(-16.0, -30.0, dawn))
 
 
 func _process(delta: float) -> void:
 	var duck := 14.0 if _entrance.playing else 0.0
 	_entrance_duck = move_toward(_entrance_duck, duck, delta * (85.0 if duck > 0.0 else 12.0))
 	for i in _music.size():
-		_music[i].volume_db = move_toward(_music[i].volume_db, _targets[i] - _entrance_duck, delta * (65.0 if _entrance.playing else 14.0))
+		level(STEMS[i], move_toward(level_of(STEMS[i]), _targets[i] - _entrance_duck, delta * (65.0 if _entrance.playing else 14.0)))
 	if _rain and _rain.playing:
-		_rain.volume_db = move_toward(_rain.volume_db, _rain_target, delta * 24.0)
-		if _rain.volume_db <= -59.0 and _rain_target <= -59.0:
+		level("Rain", move_toward(level_of("Rain"), _rain_target, delta * 24.0))
+		if level_of("Rain") <= -59.0 and _rain_target <= -59.0:
 			_rain.stop()
 	if _wind and _wind.playing:
-		_wind.volume_db = move_toward(_wind.volume_db, _wind_target, delta * 12.0)
-		if _wind.volume_db <= -59.0 and _wind_target <= -59.0:
+		level("Wind", move_toward(level_of("Wind"), _wind_target, delta * 12.0))
+		if level_of("Wind") <= -59.0 and _wind_target <= -59.0:
 			_wind.stop()
 
 
@@ -320,7 +338,7 @@ func play(sound: String, volume_db := 0.0, pitch := 1.0, min_gap := 0.03) -> voi
 			_next = (_next + i) % POOL
 			break
 	_next = (_next + 1) % POOL
-	p.stream = _streams[name]
+	p.stream = _streams[name] # (this silences whatever it was playing: only then may its volume change, LL-105)
 	p.volume_db = volume_db
 	p.pitch_scale = pitch * randf_range(0.95, 1.05)
 	p.play()

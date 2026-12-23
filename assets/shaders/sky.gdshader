@@ -17,6 +17,7 @@ uniform float dusk = 0.0; // Mesenlla: a luminous twilight, still glowing where 
 uniform float highland_dusk = 0.0; // twilight carried down from Mesenlla
 uniform float sea = 0.0; // the drowned kingdom of Vael: the Mists glowing green over the sea, and its veil in the sky
 uniform float aurora = 0.0;
+uniform float first_light = 0.0; // the title over Astravale: the sun just up behind the land
 uniform float astra = 0.0; // Astravale: high noon for ever, lit by the broken star
 uniform vec3 star_dir = vec3(0.0, 1.0, 0.0); // where that star is from here
 uniform vec3 sea_dir = vec3(0.0, 0.0, 1.0);
@@ -81,11 +82,22 @@ void fragment() {
 		vec3 top = vec3(0.035, 0.2, 0.52);
 		vec3 mid = vec3(0.2, 0.5, 0.8);
 		vec3 low = mix(vec3(0.8, 0.88, 0.93), vec3(0.95, 0.92, 0.82), smoothstep(-0.12, 0.04, h) * (1.0 - smoothstep(0.04, 0.16, h)) * 0.8);
+		if (first_light > 0.0) {
+			float sunward = max(dot(d, normalize(vec3(-0.55, 0.1, -0.83))), 0.0);
+			top = vec3(0.05, 0.11, 0.33);
+			mid = mix(vec3(0.3, 0.3, 0.55), vec3(0.78, 0.44, 0.42), pow(sunward, 2.0));
+			low = mix(vec3(0.86, 0.6, 0.55), vec3(1.0, 0.72, 0.38), pow(sunward, 2.0));
+		}
 		vec3 heavens = mix(low, mid, smoothstep(-0.05, 0.26, h));
 		heavens = mix(heavens, top, smoothstep(0.2, 0.8, h));
 		vec2 comb = d.xz / (d.y + 0.22);
 		float cirrus = smoothstep(0.5, 0.86, textureLod(clouds, comb * vec2(0.09, 0.26) + vec2(TIME * 0.0004, 0.0), 0.0).r) * smoothstep(0.03, 0.24, h);
-		heavens = mix(heavens, vec3(0.97, 0.96, 0.93), cirrus * 0.62);
+		heavens = mix(heavens, mix(vec3(0.97, 0.96, 0.93), vec3(1.0, 0.7, 0.52), first_light), cirrus * 0.62);
+		if (first_light > 0.0) {
+			float s = max(dot(d, normalize(vec3(-0.55, 0.1, -0.83))), 0.0);
+			heavens += vec3(1.0, 0.62, 0.28) * (pow(s, 8.0) * 0.34 + pow(s, 60.0) * 0.5);
+			heavens = mix(heavens, vec3(2.6, 2.3, 1.7), smoothstep(0.9978, 0.9988, s));
+		}
 		vec3 east = normalize(cross(star_dir, vec3(0.0, 0.0, 1.0)));
 		vec3 north = cross(east, star_dir);
 		float turn = atan(dot(d, east), dot(d, north));

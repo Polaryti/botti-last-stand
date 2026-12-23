@@ -12,7 +12,8 @@ static func tex(path: String) -> Texture2D:
 	return _tex[path]
 
 
-static func glyph(name: String) -> Texture2D:
+static func glyph(icon: String) -> Texture2D:
+	var name := icon.get_slice("+", 0) # (a badge is drawn by draw(); asked for by itself, an icon is its first part)
 	# Assets do not change during a match: resolve SVG/PNG once per glyph.
 	if _glyphs.has(name): return _glyphs[name]
 	var vector := "res://assets/icons/%s.svg" % name

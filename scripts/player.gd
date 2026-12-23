@@ -919,6 +919,8 @@ func can_use(id: String) -> bool:
 	var for_spec: String = WeaponDefs.ALL[id].get("spec", "")
 	if for_spec != "" and for_spec != spec_id:
 		return false
+	if class_def().get("own_weapon", false):
+		return rig != null and id == rig.frame # (a Magitechian's machine, and nothing it finds)
 	if class_id == "magician":
 		# The Staff, and any one-handed melee weapon; no bows, guns or thrown things.
 		return id == "staff" or (WeaponDefs.ALL[id]["kind"] == WeaponDefs.Kind.MELEE and not WeaponDefs.is_two_handed(id) and id != "bo")
@@ -953,6 +955,8 @@ func can_use_power(id: String) -> bool:
 
 ## throws: for a weapon with its own ammunition, how many it brings; -1 for a fresh one's share.
 func give_weapon(id: String, throws := -1) -> void:
+	if rig and not can_use(id):
+		return
 	if WeaponDefs.own_ammo(id) > 0:
 		add_own_ammo(id, throws if throws >= 0 else WeaponDefs.own_ammo(id))
 	if class_def().get("one_weapon", false):
@@ -971,8 +975,7 @@ func give_weapon(id: String, throws := -1) -> void:
 	_equip()
 
 
-## A class's own weapon is never given up for one that was found (a Magician's staff, a Magitechian's
-## frame): it cannot lie on the ground, so it would be gone for good. What is swapped is the other slot.
+## A class's own weapon is never given up for one that was found (a Magician's staff): it cannot lie on the ground, so it would be gone for good. What is swapped is the other slot.
 func _swap_slot_index() -> void:
 	if keeps(slots[current]) and not keeps(slots[1 - current]):
 		current = 1 - current
@@ -1277,7 +1280,7 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 	if dead or guard_left > 0.0 or (is_riding() and has_flag("unstoppable")):
 		return
 	if m("dodge") > 0.0 and randf() < m("dodge"):
-		say("◆ DODGE")
+		say("DODGE")
 		return
 	if has_flag("perfect_riposte") and _riposte_cd <= 0.0:
 		_riposte_cd = AbilityNumbers.RIPOSTE_EVERY
@@ -2630,7 +2633,7 @@ func modify_damage(z: Zombie, base: float) -> float:
 	if m("backstab") > 0.0 and (unaware or z.is_behind(global_position)):
 		dmg *= 1.0 + m("backstab")
 		fire("backstab", {"z": z})
-		say("✦ Backstab")
+		say("Backstab")
 	if world.selva_hunt:
 		dmg = SelvaStealth.ambush(self, z, dmg) # (DEC-027: any blow on an unaware enemy)
 	if has_flag("pack_tactics") and world.ally_near(z.position, AbilityNumbers.PACK_REACH):
@@ -5599,8 +5602,6 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 	if class_id == "harpooner":
 		HarpoonerKit.on_blow(self)
 	fire("hit", {"z": z, "was_soaked": was_soaked})
-	if rig:
-		MagitechianKit.on_found_weapon(self, z.centre(), z)
 
 
 ## A melee blow that lands on another player brings its rules along.
@@ -5641,8 +5642,6 @@ func on_shot_rival(peer: int, fire_shot: bool, frost_shot: bool) -> void:
 
 ## Rules for arrows and bolts that reach a zombie.
 func on_shot_connect(z: Zombie) -> void:
-	if rig:
-		MagitechianKit.on_found_weapon(self, z.centre(), z)
 	gain_ki(KI_PER_SHOT)
 	_comb_mark = z
 	if class_id == "harpooner":

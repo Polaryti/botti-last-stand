@@ -2,7 +2,7 @@
 
 ## Development
 
-A land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight.
+Times of Conquest: a land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight.
 
 ### Settings: Valencian and English
 - The game now speaks Valencian. Choose Valencian or English in Settings, at any time.
@@ -11,7 +11,9 @@ A land in the sky to conquer, a class you build yourself, and a new look for eve
 - Sail with the Navy to a broken continent of seven regions, hung over a sea of cloud in full daylight. Choose where to land and leap: you are ashore within 20 s.
 - Break a region's three ward-stones, then hold the ring at its standard while they come for you. Stone bridges rise to its neighbours.
 - Each region gives something of its own: supplies, faster abilities, harder blows, earlier warnings, a broadside to call or guardians to fight for you.
-- Every region you take makes the rest stronger, and they strike back. Falls and lost regions wear down the Navy's resolve; with none left it sails home.
+- Every region you take makes the rest stronger. In company, they also strike back at what you hold.
+- Falls and lost regions wear down the Navy's resolve; with none left it sails home.
+- Each standard is a mast with two sails that open as the region falls to you.
 - Four regions open the Orrery, where the Astrarch waits.
 - Seven new guardians of porcelain, glass and light.
 - Two new weapons: the Warden's Glaive and the Lumen's Hoop.
@@ -19,21 +21,29 @@ A land in the sky to conquer, a class you build yourself, and a new look for eve
 - Alone or in Co-op, with bots if you like.
 
 ### Menus
-- The title screen fits every phone: the ways to play down the side, everything else along the foot.
+- A new title screen: the Navy's fleet flying over Astravale at first light, with music, an icon and a loading picture of its own.
+- It fits every phone: the ways to play down the side, everything else along the foot.
 - Conquest has its own chart: Conquests of the Magitechian Navy.
 - Each place says what to do there in a line or two, when you choose it and while it loads.
 - Minimaps drawn again on every map: finer land, no words on them, and marks for where to go now (gates and their state, altars, bells, standards, the tide, friends and bosses you have seen), with an arrow at the edge for what is further off.
 
 ### New class: the Magitechian
-- A bearer of crystal, gold and drawn light, unlocked by finishing a match in Astravale. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
-- Nine weapons that fire sparks and never run out, nine abilities and nine playstyles.
+- A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
+- It fights with its own weapon and no other: nine to choose from, that fire sparks and never run out. Nine abilities and nine playstyles.
 - 115 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
 - Each level offers three from your deck, and there are five more after level 10.
 - 72 synergies to discover between them, and nine attunements: fit four upgrades of one family and you become something else.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
 - Every upgrade shows on its weapon and on the rings that turn behind its shoulders.
 
+### Map Upgrades for the Archipelagos
+- Keepers of the Altars, on Fontanova: sacred springs that heal, altars easier to hold, archers beside them and a tribute.
+- Harvest Militia, on Thalys: gates mended by farmhands, archers on top of them and baskets by the cornucopia.
+- Lodge Wardens, on Selvaria: fires that catch sooner, hunters at the lit lodge, and cover after each horn.
+- Founders' Guild, on Campanara: bells rung sooner, more soldiers, faster gunships and, at Level 4, every bell ringing from the start.
+
 ### Graphics
+- The Navy's soldiers and airships are drawn again, in blue enamel, gold and crystal, each soldier with a weapon of its own.
 - Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from.
 - Buildings, trees and hills throw moon shadows at every graphics level, and corners and eaves are darker.
 - New night sky: drifting clouds lit by the moon, a halo round it and flickering stars.
@@ -48,6 +58,7 @@ A land in the sky to conquer, a class you build yourself, and a new look for eve
 - Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
 
 ### Fixes
+- A fault in the sound that could close the game in long matches is gone. If the game ever closes by itself, the title screen offers a report to copy.
 - Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.
 - Picking up a weapon in place of another never costs a Magitechian its own.
 - Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.

@@ -254,6 +254,8 @@ func sight_for(p: Player) -> float:
 		# Deeper in the dark under the trees, deeper hidden (SelvaFlora "dark", DEC-027): the same on every
 		# phone, since the island's parts are.
 		f *= THICKET_SIGHT * (1.0 - DARK_HIDE * SelvaFlora.dark_at(p.global_position.x, p.global_position.z))
+	elif world.aid and world.aid.hides(_horn, _elapsed()):
+		f *= THICKET_SIGHT
 	if quarry != 0 and world.peer_of(p) == quarry:
 		f *= QUARRY_SIGHT
 	return f
@@ -344,7 +346,7 @@ func _tick_player(p: Player, delta: float) -> void:
 	var sheltered := not p.dead and in_lodge(p.global_position)
 	p.sanctuary_left = 1.0 if sheltered else 0.0
 	if sheltered and p.hp < p.max_hp():
-		p.hp = minf(p.max_hp(), p.hp + LODGE_MEND * delta)
+		p.hp = minf(p.max_hp(), p.hp + (LODGE_MEND + (IslandAid.HEARTH_MORE if world.aided(IslandAid.WARDENS) else 0.0)) * delta)
 	p.quarry_left = 1.0 if quarry != 0 and world.peer_of(p) == quarry else 0.0
 
 
@@ -425,7 +427,7 @@ func _kindle_tick(delta: float) -> void:
 			at_fire += 1
 	if at_fire == 0:
 		return
-	kindle = minf(1.0, kindle + delta / KINDLE * mini(at_fire, KINDLE_MOST))
+	kindle = minf(1.0, kindle + delta / KINDLE * mini(at_fire, KINDLE_MOST) * (IslandAid.KINDLE_FASTER if world.aided(IslandAid.WARDENS) else 1.0))
 	if kindled():
 		_caught(hearth)
 
@@ -436,6 +438,10 @@ func _caught(hearth: Vector3) -> void:
 	var at := hearth + toward
 	world.spawn_pickup_at(at, Pickup.Kind.FOOD, PowerDefs.pick_weighted(PowerDefs.FOODS))
 	world.spawn_pickup_at(at + toward.rotated(Vector3.UP, PI * 0.5).normalized() * 1.2, Pickup.Kind.ARROWS, "arrows")
+	if world.aided(IslandAid.WARDENS, 3):
+		var beside := toward.rotated(Vector3.UP, -PI * 0.5).normalized() * 1.2
+		world.spawn_pickup_at(at + beside, Pickup.Kind.POWER, PowerDefs.pick_potion(world.spawn_map()))
+		world.spawn_pickup_at(at + beside * 2.0, Pickup.Kind.FOOD, PowerDefs.pick_weighted(PowerDefs.FOODS))
 	tell_caught()
 
 

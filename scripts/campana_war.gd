@@ -223,7 +223,7 @@ func _init(owner_world: World) -> void:
 	name = "CampanaWar"
 	process_physics_priority = -10
 	for i in TOWERS:
-		ringing.append(RINGING_AT_START[i])
+		ringing.append(RINGING_AT_START[i] or world.aided(IslandAid.GUILD, 4))
 		_swing.append(0.0)
 	progress.resize(TOWERS)
 	_peal_due.resize(TOWERS)
@@ -581,7 +581,7 @@ func _tick_ropes(delta: float) -> void:
 				progress[i] = maxf(0.0, progress[i] - delta * RING_FADE * 2.0)
 			continue
 		if ringers[i] > 0 and not threatened(i) and not CampanaMind.muffled_by_living(world, i):
-			progress[i] = minf(1.0, progress[i] + delta * mini(ringers[i], RING_MOST) / RING_TIME)
+			progress[i] = minf(1.0, progress[i] + delta * mini(ringers[i], RING_MOST) / (IslandAid.RING_SECONDS if world.aided(IslandAid.GUILD) else RING_TIME))
 			if progress[i] >= 1.0:
 				ring(i)
 		elif progress[i] > 0.0:
@@ -599,7 +599,7 @@ func ring(i: int) -> void:
 	_rung(i)
 	world.director.show_banner("[objective]%s rings![/objective]\nThe Armada musters there, the gunships fire" % short_name(i), 3.5)
 	# What it is worth, decided here: a squad of the Armada at its foot, a barrage on the tribes round it.
-	for k in MUSTER_ON_RING:
+	for k in MUSTER_ON_RING + (IslandAid.MORE_MUSTER if world.aided(IslandAid.GUILD, 2) else 0):
 		_muster_at(i, ARMADA_ORDER[(_muster_turn + k) % 3])
 	_barrage(i)
 
@@ -717,7 +717,7 @@ func _barrage(i: int) -> void:
 			target = z.position
 	if target == Vector3.INF:
 		return
-	_next_broadside[mini(best, _next_broadside.size() - 1)] = _elapsed() + BROADSIDE_EVERY
+	_next_broadside[mini(best, _next_broadside.size() - 1)] = _elapsed() + _broadside_every()
 	_fire_barrage(best, target)
 
 
@@ -911,7 +911,7 @@ func _tick_blessing(delta: float) -> void:
 	var at := me.global_position
 	for t: Dictionary in world.campana_towers:
 		var foot: Vector3 = t["at"]
-		if ringing[int(t["index"])] and Vector2(at.x - foot.x, at.z - foot.z).length() < BLESS_REACH:
+		if ringing[int(t["index"])] and Vector2(at.x - foot.x, at.z - foot.z).length() < BLESS_REACH + (IslandAid.BLESS_FARTHER if world.aided(IslandAid.GUILD) else 0.0):
 			blessed = true
 			break
 	if not world.campana_sanctuary.is_empty():
@@ -1152,7 +1152,7 @@ func _posted(i: int) -> int:
 
 ## A soldier of the Armada mustering at a tower's foot, posted there.
 func _muster_at(i: int, kind: String) -> void:
-	if armada_alive() >= ARMADA_MOST + MUSTER_ON_RING:
+	if armada_alive() >= ARMADA_MOST + MUSTER_ON_RING + (IslandAid.MORE_MUSTER if world.aided(IslandAid.GUILD, 2) else 0):
 		return
 	var t := tower(i)
 	if t.is_empty():
@@ -1589,6 +1589,10 @@ static func orbit(t: float, centre: Vector3, rx: float, rz: float, speed: float,
 	return Transform3D(Basis.looking_at(-along, Vector3.UP), at)
 
 
+func _broadside_every() -> float:
+	return IslandAid.BROADSIDE if world.aided(IslandAid.GUILD, 3) else BROADSIDE_EVERY
+
+
 func _tick_broadsides(elapsed: float) -> void:
 	for s in 2:
 		if elapsed < _next_broadside[s]:
@@ -1600,7 +1604,7 @@ func _tick_broadsides(elapsed: float) -> void:
 		if target == Vector3.INF:
 			_next_broadside[s] = elapsed + 3.0 # nothing in reach yet: look again soon
 			continue
-		_next_broadside[s] = elapsed + BROADSIDE_EVERY
+		_next_broadside[s] = elapsed + _broadside_every()
 		_fire_barrage(s, target)
 
 

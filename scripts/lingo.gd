@@ -305,6 +305,9 @@ static func _file(key: String, ours: String) -> void:
 			form += "%%" if braces else "%"
 			continue
 		holes.append(hole)
+		if between == "" and form.ends_with("(.+?)") and not (hole.ends_with("d") or hole.ends_with("f")):
+			form += "()" # (nothing says where one ends and the next begins: both are said together, as the first)
+			continue
 		form += "(-?\\d+)" if hole.ends_with("d") else "(-?\\d+(?:\\.\\d+)?)" if hole.ends_with("f") else "(.+?)"
 	if from == key.length() and form.ends_with("(.+?)"):
 		form = form.trim_suffix("(.+?)") + "(.*)" # (what is glued on at the end may be nothing)

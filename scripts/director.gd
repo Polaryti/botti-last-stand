@@ -360,6 +360,8 @@ func target_population() -> int:
 
 
 func stock(kind: int) -> void:
+	if kind in [Pickup.Kind.WEAPON, Pickup.Kind.ARROWS] and not world.arms_wanted():
+		kind = Pickup.Kind.POWER if randf() < 0.5 else Pickup.Kind.FOOD # (what they can use)
 	match kind:
 		Pickup.Kind.WEAPON: world.spawn_pickup_random(kind, WeaponDefs.pick_random(world.spawn_map()))
 		Pickup.Kind.FOOD: world.spawn_pickup_random(kind, PowerDefs.pick_weighted(PowerDefs.FOODS))

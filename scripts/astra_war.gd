@@ -8,8 +8,9 @@ extends Node
 ##   A region       is held by three ward-stones and its guardians. With the stones broken, its standard can
 ##                  be raised: stand by it HOLD_TIME in all, while they come for it (PUSHES). Then it is yours, with what it gives (GIFTS),
 ##                  and its bridges light.
-##   They strike    from the second region on, every STRIKE_EVERY or so, a party goes for one of yours. If it
-##                  holds the standard LOSE_TIME with nobody by, the region is lost.
+##   They strike    in company only (struck_back): alone, what is taken stays taken. From the second region on, every
+##                  STRIKE_EVERY or so, a party goes for one of yours. If it holds the standard LOSE_TIME with nobody by,
+##                  the region is lost.
 ##   Resolve        the Armada's will to go on: a fallen player and a lost region cost it, a region taken
 ##                  mends it. At nothing it goes home, and so do you.
 ##   The Orrery     its bridges light once OPEN_AT of the six are yours. The Astrarch is inside.
@@ -17,7 +18,7 @@ extends Node
 enum Phase { FLIGHT, WAR, WON, LOST }
 
 const RESOLVE_FULL := 100.0
-const DEATH_COST: Array[float] = [10.0, 8.0, 7.0, 6.0] # by how many are playing, 1 to 4
+const DEATH_COST: Array[float] = [7.0, 8.0, 7.0, 6.0] # by how many are playing, 1 to 4
 const LOST_COST := 20.0
 const TAKEN_MENDS := 15.0
 const OPEN_AT := 4
@@ -36,6 +37,7 @@ const STRIKE_WARN := 20.0
 const STRIKE_STRAY := 20.0 # seconds before one of them that is nowhere near is let go
 const STRIKE_LASTS := 150.0 # and before they all are
 const LAKE_WARN := 20.0 # sooner, with the Mirror Lake
+const LAKE_SPARES := 0.5 # alone, with the Mirror Lake: of what a fall costs
 const FOUNDRY_MORE := 0.15
 const ORCHARD_FASTER := 0.25
 const COURT_WAKES := 4
@@ -44,6 +46,10 @@ const QUAY_SUPPLY := 60.0
 ## How much stronger its guardians are for each region you hold: the land wakes as it is taken.
 const MIGHT_HP := 0.05
 const MIGHT_DAMAGE := 0.03
+## Alone there is nobody to draw their eyes or to pick you up: they hit softer, last less, and fewer hold each region.
+const ALONE_HP := 0.85
+const ALONE_DAMAGE := 0.7
+const ALONE_FEWER := 0.75
 const CROWD_MORE := 5 # guardians at once, over what a night holds
 const BROADSIDE_EVERY := 60.0
 const BROADSIDE_REACH := 110.0
@@ -77,6 +83,7 @@ const SKYRAY_FROM := 3 # with this many regions yours, one comes with every othe
 const GIFTS := ["You come back here, and supplies land every %d s" % int(QUAY_SUPPLY), "Mist and abilities come back %d%% faster" % int(ORCHARD_FASTER * 100.0),
 	"Their strikes are seen %d s sooner" % int(LAKE_WARN), "Call a broadside where you look, every %d s" % int(BROADSIDE_EVERY), "%d of its guardians wake and fight for you" % COURT_WAKES,
 	"Everyone hits %d%% harder" % int(FOUNDRY_MORE * 100.0), "Astravale is taken"]
+const LAKE_ALONE := "A fall costs the Navy %d%% less heart" % int(100.0 - LAKE_SPARES * 100.0)
 const SUNG_BACK := ["warden", "lumen", "prism"]
 ## Who holds each region as you come to it: [kind, how many alone].
 const GARRISONS := [
@@ -197,7 +204,8 @@ func owned_count() -> int:
 
 ## How strong its guardians are by now, in health and in blows (Zombie, as it comes).
 func might() -> Vector2:
-	return Vector2(1.0 + MIGHT_HP * owned_count(), 1.0 + MIGHT_DAMAGE * owned_count())
+	var woken := Vector2(1.0 + MIGHT_HP * owned_count(), 1.0 + MIGHT_DAMAGE * owned_count())
+	return woken if struck_back() else woken * Vector2(ALONE_HP, ALONE_DAMAGE)
 
 
 ## How many of them there may be at once.
@@ -556,7 +564,10 @@ func _begin_war() -> void:
 	for k in world.players.size():
 		var at := ashore + Vector3(cos(k * 1.6), 0, sin(k * 1.6)) * 2.2
 		at.y = world.ground_at(at)
-		world.spawn_pickup_at(at, Pickup.Kind.WEAPON, WeaponDefs.pick_random(world.spawn_map()))
+		if world.arms_wanted():
+			world.spawn_pickup_at(at, Pickup.Kind.WEAPON, WeaponDefs.pick_random(world.spawn_map()))
+		else:
+			world.spawn_pickup_at(at, Pickup.Kind.POWER, PowerDefs.pick_potion(world.spawn_map()))
 	for z: Zombie in world.zombies.duplicate():
 		if z.is_alive() and z.type_id in ["glasswing", "skyray"]:
 			z.release()
@@ -631,7 +642,7 @@ func _stir(i: int) -> void:
 	stirred[i] = true
 	_wave[i] = 10.0
 	_quiet[i] = 0.0
-	var more := 1.0 + 0.35 * (world.players.size() - 1) + 0.08 * owned_count()
+	var more := (1.0 if struck_back() else ALONE_FEWER) * (1.0 + 0.35 * (world.players.size() - 1) + 0.08 * owned_count())
 	for entry: Array in GARRISONS[i]:
 		for k in roundi(float(entry[1]) * more * (0.6 if owned_count() == 0 else 0.8 if owned_count() == 1 else 1.0)):
 			if world.count_living() >= crowd():
@@ -720,7 +731,10 @@ func ward_broken(z: Zombie) -> void:
 		world.director.show_banner("[objective]A ward-stone breaks[/objective]\n%d left" % left, 2.5)
 		if left == 1 and owned_count() >= 2 and owned_count() > _champions: # from the third region on, each has its champion
 			_champions = owned_count()
-			_send_colossus(w.x, -1)
+			if struck_back() or _champions % 2 == 0:
+				_send_colossus(w.x, -1)
+			elif _send("skyray", w.x): # (alone no strike brings one)
+				world.director.show_banner("[danger]A Skyray comes[/danger]\nStep off the line it draws", 4.0)
 		else:
 			_arrive(w.x, 2)
 	else:
@@ -770,7 +784,7 @@ func _push(i: int) -> void:
 	var kinds: Array = GARRISONS[i]
 	if kinds.is_empty():
 		return
-	for k in 1 + owned_count() / 2 + world.players.size():
+	for k in (1 if struck_back() else 0) + owned_count() / 2 + world.players.size():
 		if world.count_living() >= crowd() + 2:
 			break
 		var kind := str(kinds[randi() % kinds.size()][0])
@@ -797,7 +811,7 @@ func take(i: int) -> void:
 		_muster = minf(_muster, 0.5)
 		_woken_at = 0.0
 	var n := owned_count()
-	world.director.show_banner("[objective]%s is yours[/objective]\n%s" % [AstraLand.NAMES[i], GIFTS[i]], 5.0)
+	world.director.show_banner("[objective]%s is yours[/objective]\n%s" % [AstraLand.NAMES[i], gift(i)], 5.0)
 	if n == 2:
 		_next_strike = elapsed() + STRIKE_FIRST
 	if n == OPEN_AT:
@@ -834,7 +848,10 @@ func _supply_at(i: int) -> void:
 	if spots.is_empty():
 		return
 	var at: Vector3 = spots[randi() % spots.size()]
-	match randi() % 4:
+	var what := randi() % 4
+	if what < 2 and not world.arms_wanted():
+		what += 2 # (nobody here takes up what they find: a Magitechian alone)
+	match what:
 		0: world.spawn_pickup_at(at, Pickup.Kind.WEAPON, WeaponDefs.pick_random(world.spawn_map()))
 		1: world.spawn_pickup_at(at, Pickup.Kind.ARROWS, "arrows")
 		2: world.spawn_pickup_at(at, Pickup.Kind.POWER, PowerDefs.pick_potion(world.spawn_map()))
@@ -842,6 +859,16 @@ func _supply_at(i: int) -> void:
 
 
 # --- They strike back -----------------------------------------------------------------------------------
+
+## Whether they come for what has been taken. One person cannot be in two places: alone, a region taken stays taken.
+func struck_back() -> bool:
+	return Net.active() or world.players.size() > 1
+
+
+## What a region gives. The Mirror Lake's warning is worth nothing to somebody nobody strikes back at.
+func gift(i: int) -> String:
+	return LAKE_ALONE if i == AstraLand.LAKE and not struck_back() else str(GIFTS[i])
+
 
 func strike_warning() -> float:
 	return STRIKE_WARN + (LAKE_WARN if owned[AstraLand.LAKE] else 0.0)
@@ -855,7 +882,7 @@ func _tick_strikes(delta: float) -> void:
 			return
 	var t := elapsed()
 	if strike < 0:
-		if owned_count() >= 2 and t >= _next_strike:
+		if struck_back() and owned_count() >= 2 and t >= _next_strike:
 			var choices: Array[int] = []
 			for i in AstraLand.RING:
 				if owned[i]:
@@ -958,7 +985,7 @@ func tick_march(z: Zombie, target: Target, dist: float, _delta: float) -> bool:
 func on_fallen(_p: Target) -> void:
 	if not deciding() or phase in [Phase.WON, Phase.LOST]:
 		return
-	resolve -= DEATH_COST[clampi(world.players.size() - 1, 0, 3)]
+	resolve -= DEATH_COST[clampi(world.players.size() - 1, 0, 3)] * (LAKE_SPARES if owned[AstraLand.LAKE] and not struck_back() else 1.0)
 	_check_resolve()
 
 
@@ -1124,7 +1151,7 @@ func _tick_muster(delta: float) -> void:
 	if lead == null:
 		return
 	var here := AstraLand.region_at(lead.global_position)
-	if squad < SQUAD + world.players.size() - 1 and here >= 0:
+	if squad < SQUAD + maxi(1, world.players.size() - 1) and here >= 0:
 		_drop_soldier(here, ARMADA_SQUAD[_muster_turn % ARMADA_SQUAD.size()], false, lead)
 		_muster_turn += 1
 	if owned[AstraLand.COURT] and woken < COURT_WAKES and elapsed() >= _woken_at:
@@ -1540,41 +1567,94 @@ func _pay(doubloons: int, xp: int) -> void:
 
 # --- The standards ---------------------------------------------------------------------------------------
 
+## The Navy's standard (Mario, 23 Dec: "more unique"). No flag on a pole: a gold mast out of a claw, a yard bent like
+## a new moon across it, and from the yard two sails that let themselves down as it is raised. Before the mast hangs a
+## disc of light with the sign of the region it is flown over, and over it a crystal in two turning hoops that
+## nothing holds. How far it has got is read from anywhere: sails, disc and crystal all say so.
+const SAIL_LONG := 5.4 # by the mast; a sail is shorter toward the yard's end
+const MAST_HIGH := 8.4
+
 func _build_standard(i: int) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Standard%d" % i
 	root.position = standard_at(i)
 	world.add_child(root)
+	var hue: Color = AstraLand.LIGHTS[i]
 	var l := MagitechLook.fine()
-	l.prism(Vector3(0, -0.3, 0), Vector3(0, 0.3, 0), 1.0, 0.85, 8, MapAstra.SHADE)
-	l.prism(Vector3(0, 0.3, 0), Vector3(0, 0.42, 0), 0.9, 0.9, 8, MapAstra.GOLD)
-	var foot := MeshInstance3D.new()
-	foot.mesh = l.commit()
-	foot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	foot.name = "Foot"
-	root.add_child(foot)
+	l.prism(Vector3(0, -0.3, 0), Vector3(0, 0.26, 0), 1.15, 0.95, 8, MapAstra.SHADE)
+	l.prism(Vector3(0, 0.26, 0), Vector3(0, 0.36, 0), 1.0, 1.0, 8, MapAstra.GOLD)
+	for k in 6: # the claw it is planted in
+		var a := TAU * k / 6.0
+		var out := Vector3(cos(a), 0, sin(a))
+		MagitechLook.vane(l, [out * 0.95 + Vector3(0, 0.3, 0), out * 1.12 + Vector3(0, 0.75, 0), out * 0.8 + Vector3(0, 1.25, 0), out * 0.38 + Vector3(0, 1.6, 0)], 0.13, MagitechLook.GOLD if k % 2 == 0 else MagitechLook.IVORY)
+	root.add_child(_bright(l.commit(), "Foot"))
 	var pole := Node3D.new()
 	pole.name = "Pole"
 	pole.position.y = -9.0
 	pole.visible = false
 	root.add_child(pole)
 	var p := MagitechLook.fine()
-	p.prism(Vector3(0, 0, 0), Vector3(0, 7.4, 0), 0.09, 0.06, 7, Color(0.5, 0.34, 0.18))
-	p.prism(Vector3(0, 7.4, 0), Vector3(0, 7.9, 0), 0.14, 0.0, 6, CampanaWar.BRASS)
-	p.prism(Vector3(-0.1, 7.0, 0), Vector3(2.9, 7.0, 0), 0.05, 0.04, 5, Color(0.5, 0.34, 0.18))
-	var staff := MeshInstance3D.new()
-	staff.mesh = p.commit()
-	staff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pole.add_child(staff)
-	var cloth := MeshInstance3D.new()
-	cloth.name = "Cloth"
-	cloth.mesh = _banner_mesh()
-	var look := ShaderMaterial.new()
-	look.shader = load("res://assets/shaders/standard.gdshader")
-	cloth.material_override = look
-	cloth.position = Vector3(1.45, 6.95, 0)
-	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pole.add_child(cloth)
+	p.prism(Vector3.ZERO, Vector3(0, MAST_HIGH, 0), 0.11, 0.045, 7, MagitechLook.GOLD)
+	for y: float in [1.4, 2.9, 4.4]:
+		p.prism(Vector3(0, y, 0), Vector3(0, y + 0.5, 0), 0.135, 0.125, 7, MagitechLook.IVORY)
+		p.prism(Vector3(0, y + 0.5, 0), Vector3(0, y + 0.58, 0), 0.16, 0.16, 7, MagitechLook.PALE)
+	for s: float in [-1.0, 1.0]:
+		var yard: Array = []
+		for k in 8:
+			var u := k / 7.0
+			yard.append(Vector3(s * (0.1 + u * SAIL_WIDE), _yard(u), 0).rotated(Vector3.UP, s * SAIL_BACK))
+		for k in 7:
+			p.prism(yard[k], yard[k + 1], 0.085 - k * 0.006, 0.079 - k * 0.006, 5, MagitechLook.GOLD.lightened(0.05 * (k % 2)))
+		var tip: Vector3 = yard[7]
+		MagitechLook.vane(p, [tip, tip + Vector3(s * 0.22, 0.3, 0), tip + Vector3(s * 0.16, 0.72, 0)], 0.05, MagitechLook.PALE)
+		MagitechLook.vane(p, [Vector3(s * 0.05, 5.2, 0), Vector3(s * 0.52, 5.9, -0.2), yard[3]], 0.05, MagitechLook.DEEP_GOLD) # what braces it
+	pole.add_child(_bright(p.commit(), "Mast"))
+	for s: float in [-1.0, 1.0]:
+		var sail := MeshInstance3D.new()
+		sail.name = "SailL" if s < 0.0 else "SailR"
+		sail.rotation.y = s * SAIL_BACK
+		sail.mesh = _sail_mesh(s)
+		sail.custom_aabb = AABB(Vector3(-4, 0, -2), Vector3(8, 10, 4))
+		var look := ShaderMaterial.new()
+		look.shader = load("res://assets/shaders/standard.gdshader")
+		sail.material_override = look
+		sail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pole.add_child(sail)
+	# The disc, before and behind the mast at once: it turns to whoever looks (sigil.gdshader).
+	var disc := MeshInstance3D.new()
+	disc.name = "Disc"
+	var face := QuadMesh.new()
+	face.size = Vector2(2.0, 2.0)
+	disc.mesh = face
+	disc.position = Vector3(0, 5.3, 0)
+	disc.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))
+	disc.sorting_offset = 1.0
+	var emblem := ShaderMaterial.new()
+	emblem.shader = load("res://assets/shaders/sigil.gdshader")
+	emblem.set_shader_parameter("sign_", Icons.glyph(AstraHud.ICONS[i]))
+	emblem.set_shader_parameter("hue", Vector3(hue.r, hue.g, hue.b))
+	disc.material_override = emblem
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pole.add_child(disc)
+	# The crystal over the mast, and its hoops.
+	var crown := Node3D.new()
+	crown.name = "Crown"
+	crown.position.y = MAST_HIGH + 0.85
+	pole.add_child(crown)
+	var c := MagitechLook.fine()
+	MagitechLook.gem(c, Vector3(0, 0.1, 0), Vector3.UP, 1.3, 0.24, hue)
+	for k in 3:
+		var a := TAU * k / 3.0
+		MagitechLook.gem(c, Vector3(cos(a) * 0.4, -0.1, sin(a) * 0.4), Vector3(cos(a) * 0.3, 1, sin(a) * 0.3), 0.4, 0.07, hue.lightened(0.35), 4)
+	var gem := _bright(c.commit(), "Gem")
+	gem.material_override = MagitechLook.crystal_material()
+	crown.add_child(gem)
+	for k in 2:
+		var h := MagitechLook.fine()
+		MagitechLook.ring(h, Vector3.ZERO, Vector3.BACK, 0.78 + k * 0.22, 0.032, MagitechLook.GOLD if k == 0 else MagitechLook.PALE, 22, 0.0, 0.92 if k == 1 else 1.0)
+		var hoop := _bright(h.commit(), "Hoop%d" % k)
+		hoop.rotation = Vector3(0.5 - k * 0.9, 0, 0.3 * k)
+		crown.add_child(hoop)
 	# The light it stands in, seen from every other region.
 	var beam := MeshInstance3D.new()
 	beam.name = "Beam"
@@ -1596,9 +1676,9 @@ func _build_standard(i: int) -> Node3D:
 	# And the ring to hold.
 	var ring := MeshInstance3D.new()
 	ring.name = "Ring"
-	var disc := PlaneMesh.new()
-	disc.size = Vector2.ONE * HOLD_REACH * 2.0
-	ring.mesh = disc
+	var floor_ := PlaneMesh.new()
+	floor_.size = Vector2.ONE * HOLD_REACH * 2.0
+	ring.mesh = floor_
 	ring.position.y = 0.16
 	var mark := ShaderMaterial.new()
 	mark.shader = load("res://assets/shaders/hold_ring.gdshader")
@@ -1608,19 +1688,39 @@ func _build_standard(i: int) -> Node3D:
 	return root
 
 
-static func _banner_mesh() -> Mesh:
+static func _bright(mesh: Mesh, called: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = called
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+const SAIL_WIDE := 2.7
+const SAIL_BACK := 0.5 # radians each is swept back, so that a standard is never seen edge on
+
+## How high the yard is, this far out along it (0 at the mast, 1 at its end): a new moon, lying on its back.
+static func _yard(u: float) -> float:
+	return 6.9 + 1.55 * pow(u, 1.8) - 0.25 * sin(u * PI)
+
+
+## A sail on one side of the mast. UV2.y: how long it is at that point of the yard (standard.gdshader).
+static func _sail_mesh(s: float) -> Mesh:
+	const COLS := 9
+	const ROWS := 12
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const COLS := 8
-	const ROWS := 8
 	for r in ROWS:
 		for c in COLS:
 			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
 				var u := float(c + k.x) / COLS
 				var v := float(r + k.y) / ROWS
-				st.set_normal(Vector3.BACK)
+				var long := lerpf(SAIL_LONG, 3.5, pow(u, 1.3))
+				var x := 0.14 + u * SAIL_WIDE * (1.0 - 0.36 * v) # it narrows toward the foot
+				st.set_normal(Vector3(s * -0.18, 0.1, 1.0).normalized())
 				st.set_uv(Vector2(u, v))
-				st.add_vertex(Vector3((u - 0.5) * 2.5, -v * 3.6, 0))
+				st.set_uv2(Vector2(0, long))
+				st.add_vertex(Vector3(s * x, _yard(u) - 0.05 - v * long, 0.0))
 	return st.commit()
 
 
@@ -1639,9 +1739,12 @@ func _tick_standards(delta: float) -> void:
 			(root.get_node("Foot") as Node3D).visible = owned[i] # (until it is taken, somebody else stands there)
 		var up := hold[i] if not owned[i] else maxf(hold[i], 0.35)
 		var pole := root.get_node("Pole") as Node3D
-		var want := lerpf(-8.4, 0.35, up) if (wards_left(i) == 0 and i != AstraLand.ORRERY) or owned[i] else -9.0
-		pole.position.y = move_toward(pole.position.y, want, delta * 5.0)
-		pole.visible = pole.position.y > -8.8
+		# The mast is up within the first third; from there it is the sails that come down.
+		var want := lerpf(-7.4, 0.3, minf(1.0, up * 3.0)) if (wards_left(i) == 0 and i != AstraLand.ORRERY) or owned[i] else -10.6
+		pole.position.y = move_toward(pole.position.y, want, delta * 6.0)
+		pole.visible = pole.position.y > -10.4
+		if pole.visible and pole.is_visible_in_tree():
+			_dress_standard(i, pole, up, delta)
 		var beam := root.get_node("Beam") as MeshInstance3D
 		var col := beacon_colour(i)
 		(beam.material_override as ShaderMaterial).set_shader_parameter("hue", Vector3(col.r, col.g, col.b))
@@ -1651,3 +1754,22 @@ func _tick_standards(delta: float) -> void:
 		if ring.visible:
 			(ring.material_override as ShaderMaterial).set_shader_parameter("hue", Vector3(col.r, col.g, col.b))
 			(ring.material_override as ShaderMaterial).set_shader_parameter("done", hold[i])
+
+
+func _dress_standard(i: int, pole: Node3D, up: float, delta: float) -> void:
+	var let_down := clampf((up - 0.12) / 0.88, 0.0, 1.0)
+	var struck := strike == i and strike_on
+	var hue: Color = AstraLand.LIGHTS[i] if not struck else Color(1.0, 0.45, 0.2).lerp(AstraLand.LIGHTS[i], 0.5 + 0.5 * sin(world.now * 7.0))
+	for side: String in ["SailL", "SailR"]:
+		var look := (pole.get_node(side) as MeshInstance3D).material_override as ShaderMaterial
+		look.set_shader_parameter("out_", let_down)
+		look.set_shader_parameter("hue", Vector3(hue.r, hue.g, hue.b))
+	var emblem := (pole.get_node("Disc") as MeshInstance3D).material_override as ShaderMaterial
+	emblem.set_shader_parameter("done", up)
+	emblem.set_shader_parameter("hue", Vector3(hue.r, hue.g, hue.b))
+	var crown := pole.get_node("Crown") as Node3D
+	var pace := 0.5 if owned[i] and not struck else 1.2 + up * 3.0
+	crown.rotation.y += delta * pace * 0.7
+	(crown.get_node("Hoop0") as Node3D).rotate_object_local(Vector3.UP, delta * pace)
+	(crown.get_node("Hoop1") as Node3D).rotate_object_local(Vector3.RIGHT, -delta * pace * 0.8)
+	(crown.get_node("Gem") as Node3D).scale = Vector3.ONE * (0.45 + 0.55 * up)

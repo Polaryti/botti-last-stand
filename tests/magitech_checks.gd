@@ -106,7 +106,7 @@ func run() -> void:
 
 
 func _data() -> void:
-	t.check(ClassDefs.ALL.has(Magitech.ID) and ClassDefs.ALL[Magitech.ID]["name"] == "Magitechian" and ClassDefs.ALL[Magitech.ID]["earned"] == "astravale" and Game.earn_text(Magitech.ID).contains("Astravale"), "the Magitechian is earned in Astravale")
+	t.check(ClassDefs.ALL.has(Magitech.ID) and ClassDefs.ALL[Magitech.ID]["name"] == "Magitechian" and ClassDefs.ALL[Magitech.ID]["earned"] == "conquest" and Game.earn_text(Magitech.ID).contains("Times of Conquest") and Game.CONQUEST_MAPS.has("astravale"), "the Magitechian is earned on any map of its expansion")
 	t.check(Avatar.MODELS.has(Magitech.ID) and ClassGear._pieces(Magitech.ID).has("chest:crystal") and ClassPresentation.COPY.has(Magitech.ID) and Icons.exists("crest_magitechian"), "dressed, seen by others, and described")
 	t.check(Magitech.CARDS.size() >= 110 and Magitech.SYNERGIES.size() >= 70 and Magitech.FORMS.size() == Magitech.TAGS.size(), "%d upgrades and %d synergies" % [Magitech.CARDS.size(), Magitech.SYNERGIES.size()])
 	for id: String in Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.CARDS.keys() + Magitech.SYNERGIES.keys() + Magitech.FORMS.keys() + Magitech.FEATS.keys():
@@ -565,15 +565,6 @@ func _styles_and_cores() -> void:
 		t.check(n == int(Magitech.FRAMES[frame]["count"]) and near(f.sparks[0].dmg, Magitech.FRAMES[frame]["v"]["dmg"]), "%s: %d sparks of %.0f" % [Magitech.title(frame), n, f.sparks[0].dmg])
 		await settle(1500)
 		t.check(lost(z) >= float(Magitech.FRAMES[frame]["v"]["dmg"]) * 0.99, "and they land (%.1f)" % lost(z))
-	# A weapon it finds throws off a spark, with its upgrades.
-	rig(["ember"])
-	t.p.give_weapon("sword")
-	t.check(t.p.weapon_id() == "sword" and t.p.carries("spark_pistol"), "it carries what it finds beside its own")
-	z = foe(2.0)
-	var by2 := foe(6.0, 1.0)
-	t.p.on_melee_connect(z, t.p.weapon_def()) if t.p.has_method("on_melee_connect") else MagitechianKit.on_found_weapon(t.p, z.centre(), z)
-	await settle()
-	t.check(lost(by2) >= 17.0 * MagitechianKit.FOUND_WEAPON - 0.1 and by2.burn_time > 0.0, "a found weapon's blow throws a spark on to the next (%.1f)" % lost(by2))
 
 
 func _first_hit() -> float:
@@ -1169,15 +1160,14 @@ func _screens() -> void:
 func _keeps_its_weapon() -> void:
 	rig([], "coil_lance")
 	var p: Player = t.p
-	for found: String in ["sword", "bow", "mace"]:
-		p.current = p.slots.find("coil_lance")
-		p._equip()
-		var at := p.global_position + Vector3(0.4, 0, 0)
-		t.w.drop_weapon(at, found)
+	for found: String in ["sword", "bow", "mace", "greatsword"]:
+		t.w.drop_weapon(p.global_position + Vector3(0.4, 0, 0), found)
 		p.nearby_weapon = t.w.pickups.filter(func(k: Pickup) -> bool: return k.weapon_id == found).back()
 		p.take_nearby_weapon()
-		t.check(p.slots.has("coil_lance") and p.slots.has(found), "taking a %s, the Magitechian keeps its own weapon (%s)" % [found, p.slots])
-	p.give_weapon("dagger")
-	t.check(p.slots.has("coil_lance") and p.slots.has("dagger"), "and when one is given to it (%s)" % [p.slots])
+		p.give_weapon(found)
+		t.check(not p.can_use(found) and p.slots == ["coil_lance", null] and p.weapon_id() == "coil_lance", "a Magitechian leaves a %s where it lies (%s)" % [found, p.slots])
+	p.switch_weapon()
+	p.drop_current_weapon()
+	t.check(p.slots == ["coil_lance", null] and not p.can_use("storm_harp") and not p.can_use_arrows() and ClassDefs.weapon_categories(Magitech.ID) == (["exclusive"] as Array[String]), "it has its own weapon and no other")
 	for k: Pickup in t.w.pickups.duplicate():
 		t.w.remove_pickup(k)

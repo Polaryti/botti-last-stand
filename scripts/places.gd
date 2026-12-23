@@ -71,7 +71,7 @@ const ALL := {
 		"goal": "Take four regions, then break the Astrarch in the Orrery. Every region taken makes the rest stronger.",
 		"lore": "Past the edge of the chart lies a continent nobody has sailed to, because it does not touch the sea. Long ago a star fell on Astravale and never finished falling: it hangs broken over the land, and the land broke with it into pieces that float. The people who lived there built with its light. They are gone. What they built still obeys its last order, and lets nobody land. The Magitechian Navy means to take it.",
 		"tips": ["Break a region's three ward-stones, then hold its standard for 40 s.",
-			"They strike back at what you have taken: go and stand by that standard.",
+			"In company, they strike back at what you have taken: stand by that standard.",
 			"Get round a Warden's shield, or break it.",
 			"Only the Prism that casts a shadow is real.",
 			"Silence a Cantor first: it raises the others."]},

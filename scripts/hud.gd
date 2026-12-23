@@ -1301,6 +1301,8 @@ func _draw_marks() -> void:
 		if cam.is_position_behind(top):
 			continue
 		var at := cam.unproject_position(top) * size / Vector2(get_viewport().get_visible_rect().size)
+		if not Rect2(Vector2.ZERO, size).grow(20.0).has_point(at):
+			continue # (just past the eye's edge it lands so far out that no shape can be cut there)
 		var r := 8.0
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Color(1, 0.25, 0.2, 0.9))
 

@@ -3,10 +3,9 @@ class_name MagitechianKit
 ## (MagitechRig). Everything it does comes out as sparks, and every spark carries the whole machine, so
 ## upgrades meet each other in the air: a spark that splits, leaps and burns does all three at once.
 ##
-## Any other weapon it picks up works too: each blow or shot of it that lands throws off one spark.
+## It fights with its own weapon and picks up no other (ClassDefs "own_weapon").
 ## Against other players only a spark somebody fired counts, not what splits, leaps or bursts from it.
 
-const FOUND_WEAPON := 0.5 # the share of a spark thrown off by a weapon that is not its own
 const RIVAL_MOST := 1.3 # the most one attack can do to another player, over what the bare weapon would
 const HELPER_KNOCK := 0.4
 const DRONE_REACH := 16.0
@@ -648,24 +647,6 @@ static func spark_ends(f: SparkField, s: SparkField.Spark, spent: bool) -> bool:
 	return false
 
 
-## A blow or a shot of some other weapon landed: one spark flies on from there.
-static func on_found_weapon(p: Player, at: Vector3, struck: Zombie) -> void:
-	var r := p.rig
-	if WeaponDefs.ALL[p.weapon_id()].get("magitech", false):
-		return
-	r.attacks += 1
-	var but: Array[RID] = []
-	if struck:
-		but.append(struck.get_rid())
-	var next := p.world.nearest_zombie_excluding(at, 9.0, but)
-	var dir := (next.centre() - at).normalized() if next else -p.camera.global_basis.z
-	var s := spark(p, at, dir * r.speed, minf(r.reach, 12.0), r.dmg * FOUND_WEAPON, r.size)
-	s.foes = false
-	if struck:
-		s.hit[struck.get_instance_id()] = INF
-	field(p).add(s)
-
-
 # --- As it goes
 
 static func tick(p: Player, delta: float) -> void:
@@ -936,7 +917,7 @@ static func stops(p: Player, attacker: Zombie) -> bool:
 			r.blows += 1
 			if r.blows % int(r.v("half_here", "every")) == 0:
 				p.sfx("relay", -12.0, 1.6)
-				p.say("◆ Half here")
+				p.say("Half here")
 				return true
 		return false
 	p.sfx("block", -5.0, 1.5, 0.1)

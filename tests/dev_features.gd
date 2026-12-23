@@ -44,6 +44,8 @@ func _ready() -> void:
 	await _fontanova()
 	await _selvaria()
 	await _campanara()
+	_after_a_crash()
+	await _island_aid()
 	_lingo()
 	await _astravale()
 	await _selva_kept()
@@ -1875,8 +1877,13 @@ func _fontanova() -> void:
 	check(PlaceVista.LOOKS.has("fontanova") and Icons.exists("map_fontanova"), "its loading view and its icon")
 	check(Sfx.MUSIC_SETS.has("fontanova") and (Sfx.MUSIC_SETS["fontanova"] as Array).all(func(n: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % n)), "its own music, night, hunted and dawn")
 	check(Director.DAWN_SOUNDS.get("fontanova", "") == "dawn_fontanova" and Sfx.NAMES.has("dawn_fontanova") and Net.SOUNDS.has("dawn_fontanova"), "and its own sound at dawn")
-	check(Sfx.MUSIC_SETS["menu"][0] == "menu_campanara" and ResourceLoader.exists("res://assets/music/menu_campanara.ogg"), "the main menu has Campanara's own theme")
-	check(World.MENU_TOUR_CAMPANARA.size() >= 6 and World.MENU_TOUR_CAMPANARA.all(func(p: Array) -> bool: return absf(p[0].x) < 170.0 and absf(p[0].z) < 170.0), "and its camera tours Campanara, inside the map")
+	check(Sfx.MUSIC_SETS["menu"][0] == "conquest_title" and ResourceLoader.exists("res://assets/music/conquest_title.ogg"), "the main menu has Times of Conquest's own theme")
+	var apart := true
+	for t in [0.0, 40.0, 300.0]: # (the title's ships keep clear of each other for ever)
+		for a in TitleFleet.SHIPS.size():
+			for b in a:
+				apart = apart and TitleFleet.keeps(t, TitleFleet.SHIPS[a][2], a).origin.distance_to(TitleFleet.keeps(t, TitleFleet.SHIPS[b][2], b).origin) > 24.0
+	check(apart and TitleFleet._curve(0, 0.0, 0) == TitleFleet.SHOTS[0][0] and TitleFleet._curve(TitleFleet.SHOTS.size() - 1, 1.0, 0).is_equal_approx(TitleFleet.SHOTS[0][0]), "the title's fleet keeps its places, and the camera comes round without a cut")
 	check(World.MENU_TOUR_FONTANOVA.size() >= 6 and World.MENU_TOUR_FONTANOVA.all(func(p: Array) -> bool: return absf(p[0].x) < 166.0 and absf(p[0].z) < 166.0), "Fontanova's tour is kept")
 	check("fontanova" in Weather.WINDY_MAPS, "the wind blows there some nights")
 	var was_map := Game.night_map
@@ -3522,7 +3529,18 @@ func _astravale() -> void:
 	war.take(AstraLand.QUAY)
 	check(war.home_region(Vector3.ZERO) == AstraLand.QUAY, "with the Sky Quay, that is where you come back")
 	var raw := war.might()
-	check(raw.x > 1.0 and raw.y > 1.0 and is_equal_approx(raw.x, 1.0 + AstraWar.MIGHT_HP * war.owned_count()), "each region taken wakes the rest further (%.2f, %.2f)" % [raw.x, raw.y])
+	check(is_equal_approx(raw.x, (1.0 + AstraWar.MIGHT_HP * war.owned_count()) * AstraWar.ALONE_HP) and is_equal_approx(raw.y, (1.0 + AstraWar.MIGHT_DAMAGE * war.owned_count()) * AstraWar.ALONE_DAMAGE), "each region taken wakes the rest further, and alone they are softer (%.2f, %.2f)" % [raw.x, raw.y])
+	# Alone, what is taken stays taken.
+	war.owned[AstraLand.COURT] = true
+	war._next_strike = 0.0
+	await frames(4)
+	check(not war.struck_back() and war.strike < 0 and war.gift(AstraLand.LAKE) != AstraWar.GIFTS[AstraLand.LAKE], "alone, nobody comes to take a region back")
+	land.players.append(you) # (as if there were two)
+	await frames(4)
+	check(war.struck_back() and war.strike >= 0 and war.gift(AstraLand.LAKE) == AstraWar.GIFTS[AstraLand.LAKE], "in company, they do")
+	land.players.pop_back()
+	war.strike = -1
+	war.owned[AstraLand.COURT] = false
 	check(war.strike_warning() == AstraWar.STRIKE_WARN, "a strike is seen %d s before" % int(AstraWar.STRIKE_WARN))
 	war.owned[AstraLand.LAKE] = true
 	check(war.strike_warning() == AstraWar.STRIKE_WARN + AstraWar.LAKE_WARN, "and %d s sooner with the Mirror Lake" % int(AstraWar.LAKE_WARN))
@@ -8164,3 +8182,107 @@ func _graphics_round() -> void:
 	Game.quality_auto = was[5]
 	Game.apply_quality()
 	await frames(2)
+
+
+## One field of a protocol buffer, as Android writes a crash's record.
+func _field(number: int, value: Variant) -> PackedByteArray:
+	var out := PackedByteArray()
+	var body := PackedByteArray()
+	if value is int:
+		_put_whole(out, number << 3)
+		_put_whole(out, value)
+		return out
+	body = (value as String).to_utf8_buffer() if value is String else value
+	_put_whole(out, number << 3 | 2)
+	_put_whole(out, body.size())
+	out.append_array(body)
+	return out
+
+
+func _put_whole(out: PackedByteArray, v: int) -> void:
+	while v >= 128:
+		out.append(v & 127 | 128)
+		v >>= 7
+	out.append(v)
+
+
+## What the game can say after it closed by itself (CrashReport), and the sounds that may have been why (LL-105).
+func _after_a_crash() -> void:
+	var frame := _field(1, 0x2ab31c) + _field(4, "AudioServer::_mix_step") + _field(5, 36) + _field(6, "/data/app/x/lib/arm64/libgodot_android.so")
+	var thread := _field(1, 4711) + _field(2, "AudioTrack") + _field(4, frame) + _field(4, _field(1, 16) + _field(6, "/system/lib64/libc.so"))
+	var record := _field(6, 4711) + _field(10, _field(1, 11) + _field(2, "SIGSEGV") + _field(4, "SEGV_MAPERR") + _field(9, 0x10)) + _field(14, "gone") + _field(16, _field(1, 12) + _field(2, _field(2, "main"))) + _field(16, _field(1, 4711) + _field(2, thread)) + _field(20, 495)
+	var said := CrashReport.tombstone(record)
+	check(said == "signal SIGSEGV SEGV_MAPERR at 10\nabort: gone\nran for 495 s\nthreads: 2\nthread AudioTrack\n#00 2ab31c libgodot_android.so (AudioServer::_mix_step+36)\n#01 10 libc.so", "a crash's record is read: what broke, for how long it had run, and where")
+	check(CrashReport.tombstone(record.slice(0, record.size() - 9)) != "" and CrashReport.tombstone(PackedByteArray([255, 255, 255])) == "threads: 0", "and half a record breaks nothing")
+	check(CrashReport.went_wrong({"reason": 5, "importance": 400}) and not CrashReport.went_wrong({"reason": 10, "importance": 100}) and not CrashReport.went_wrong({"reason": 3, "importance": 400}) and CrashReport.went_wrong({"reason": 3, "importance": 100}),
+		"leaving the game is no crash, nor is Android clearing it away unused")
+	check(CrashReport.exits().is_empty(), "off Android there is nothing to ask")
+	var odd: Array[String] = []
+	for file in DirAccess.get_files_at("res://scripts"):
+		if file.ends_with(".gd"):
+			for line in FileAccess.get_file_as_string("res://scripts/" + file).split("\n"):
+				var code := line.split("#")[0]
+				if "AudioStreamPlayer3D" in code or "set_volume_linear" in code:
+					odd.append(file)
+	check(odd.is_empty(), "no sound that moves its own volume while it plays: %s" % ", ".join(odd))
+	var volumes := Sfx._music.map(func(p: AudioStreamPlayer) -> float: return p.volume_db)
+	for i in 30:
+		Sfx._process(0.05)
+	check(Sfx._music.map(func(p: AudioStreamPlayer) -> float: return p.volume_db) == volumes, "the music fades by its channels, its own volume untouched")
+
+
+## The Map Upgrades of the Archipelagos (IslandAid), each at its highest level.
+func _island_aid() -> void:
+	var was_map := Game.night_map
+	var was_fort := Game.fort_map
+	var was_mode := Game.mode
+	for map: String in IslandAid.BY_MAP:
+		var item: Dictionary = ShopDefs.ITEMS[IslandAid.BY_MAP[map]]
+		check((item["levels"] as Array).size() == 4 and (item["words"] as Array).size() == 4 and Icons.exists(str(item["icon"])), "%s: four levels, each with its words and its icon" % item["name"])
+		IslandAid.tried = 4
+		Game.mode = Game.Mode.FORT if map == "thalys" else Game.Mode.NIGHT
+		Game.night_map = map if map != "thalys" else "village"
+		Game.fort_map = "thalys"
+		var space := SubViewport.new()
+		space.own_world_3d = true
+		add_child(space)
+		var isle := World.new()
+		space.add_child(isle)
+		isle.setup(Game.mode)
+		IslandAid.tried = 0
+		isle.player.guard_left = 99999.0
+		var aid := isle.aid
+		if aid == null:
+			check(map == "campanara" and isle.aided(IslandAid.GUILD, 4) and not isle.aided(IslandAid.KEEPERS, 1), "%s is helped" % map)
+		else:
+			check(aid.level == 4 and aid.id() == IslandAid.BY_MAP[map], "%s is helped, at Level 4" % map)
+			var p := isle.player
+			match map:
+				"fontanova":
+					check(aid.springs.size() == 3 and aid.springs.all(func(s: Vector3) -> bool: return s.y >= IslandAid.DRY and not isle.terrain.in_water(s.x, s.z)), "three springs, all on dry land: %s" % str(aid.springs))
+					p.global_position = aid.springs[1] + Vector3(2, 0.2, 0)
+					p.hp = 20.0
+					aid._mend(p, 1.0)
+					check(is_equal_approx(p.hp, 20.0 + IslandAid.SPRING_HEAL), "a spring mends whoever stands by it")
+					var before := isle.pickups.size()
+					aid._tribute(aid.springs[1] + Vector3(6, 0, 0))
+					check(isle.pickups.size() == before + 3, "an altar held pays three things")
+				"thalys":
+					aid._man_the_gates()
+					check(aid.archers.size() >= isle.fort.gates.size() and aid.archers.all(func(a: Dictionary) -> bool: return a["ally"] != null and ((a["ally"] as Ally).hand == "longbow" or a["perch"] == Vector3.INF)), "an archer with a Long Bow on every gate")
+					isle.fort.gates[0]["hp"] = 100.0
+					aid._mend_in = 0.0
+					aid._basket_in = 0.0
+					var there := isle.pickups.size()
+					aid._militia(0.1)
+					check(is_equal_approx(float(isle.fort.gates[0]["hp"]), 100.0 + IslandAid.MEND) and isle.pickups.size() == there + 1, "the militia mends the gates, and leaves a basket")
+				"selvaria":
+					aid._wardens()
+					check(aid.archers.size() == IslandAid.LODGE_HUNTERS and aid.hides(1, SelvaHunt.HORN_EVERY + 5.0) and not aid.hides(1, SelvaHunt.HORN_EVERY + IslandAid.HIDE + 1.0) and not aid.hides(0, 3.0), "two hunters at the lit lodge, and a while unseen after each horn")
+		await frames(4)
+		isle.queue_free()
+		space.queue_free()
+		await frames(3)
+	Game.night_map = was_map
+	Game.fort_map = was_fort
+	Game.mode = was_mode

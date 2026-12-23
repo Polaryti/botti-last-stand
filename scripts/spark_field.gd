@@ -151,7 +151,9 @@ func _physics_process(delta: float) -> void:
 			i += 1
 		else:
 			# (_step may have added sparks at the end, never taken any away)
-			sparks.remove_at(sparks.find(s))
+			var place := sparks.find(s) # (a new one may have pushed the oldest out meanwhile)
+			if place >= 0:
+				sparks.remove_at(place)
 	_tick_knots(delta)
 	_tick_coils(delta)
 	_tick_later(delta)
