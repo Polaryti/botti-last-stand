@@ -407,7 +407,7 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	for y_line: float in [mid - band_h * 0.42, mid + band_h * 0.42]:
 		ci.draw_line(Vector2(s.x * 0.5 - reach, y_line), Vector2(s.x * 0.5 + reach, y_line), Color(col, (0.55 + strike * 0.45) * a), 2.0 + strike * 2.0, true)
 	# The name, its letters closing up as it arrives.
-	var name_text: String = str(card["name"]).to_upper()
+	var name_text := Lingo.say(str(card["name"])).to_upper()
 	var fs := 76
 	var spread := 26.0 * (1.0 - clampf(t / 0.9, 0.0, 1.0))
 	var plain_w := title.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -426,7 +426,7 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 		ci.draw_string(title, at, ch, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(col.lerp(Color.WHITE, strike * 0.35), a))
 		x += title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + spread
 	var line_a := a * clampf((t - 0.5) / 0.5, 0.0, 1.0)
-	var line: String = card["line"]
+	var line := Lingo.say(card["line"])
 	var lfs := 32
 	var lw := title.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
 	if lw > wide:
@@ -436,7 +436,7 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	ci.draw_string_outline(title, lat, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, lfs, 6, Color(0, 0, 0, 0.7 * line_a))
 	ci.draw_string(title, lat, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, lfs, Color(UiTheme.BONE, line_a))
 	# What it says as it comes, under the band, after its bells have begun.
-	var words: String = ZombieDefs.ALL.get(kind, {}).get("first_words", "")
+	var words := Lingo.say(ZombieDefs.ALL.get(kind, {}).get("first_words", ""))
 	if words == "":
 		return
 	var quote := "\u201c%s\u201d" % words
@@ -489,6 +489,7 @@ var _banner_bottom := 0.0
 
 
 func _banner_text(t: String, centre: Vector2, a: float) -> void:
+	t = Lingo.say(t)
 	# (two passes: how wide it may be depends on how tall it is)
 	var wide := room(centre.y - 40.0, centre.y + 40.0)
 	var tall := banner_height(title, t, wide)
@@ -612,11 +613,13 @@ func _wrap_detail(text: String, width: float, fs := HUD_SMALL) -> PackedStringAr
 
 
 func _text(t: String, at: Vector2, fs: int, col: Color) -> void:
+	t = Lingo.say(t)
 	draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 4, Color(0, 0, 0, 0.55 * col.a))
 	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
 
 
 func _centered(t: String, centre: Vector2, fs: int, col: Color) -> void:
+	t = Lingo.say(t)
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_text(t, centre - Vector2(w * 0.5, -fs * 0.34), fs, col)
 
@@ -692,7 +695,8 @@ func _draw() -> void:
 		if director and director.banner_time > 0.0 and director.boss_card_time <= 0.0:
 			at.y = maxf(at.y, _banner_bottom + 26.0) # under the banner, never across it
 		var base := Color(tint, minf(1.0, player.toast_time * 2.0))
-		var headline := player.toast.get_slice("\n", 0)
+		var toast := Lingo.say(player.toast)
+		var headline := toast.get_slice("\n", 0)
 		var across := room(at.y - 20.0, at.y + 60.0)
 		if headline != _toast_head_text or across != _toast_head_width:
 			_toast_head_text = headline
@@ -702,7 +706,7 @@ func _draw() -> void:
 			if k > 0:
 				at.y += HUD_TOAST + 6.0
 			_draw_effect_line(self, font, _toast_head_lines[k], at, HUD_TOAST, base, 4, UiTheme.bold_font())
-		var detail := toast_detail(player.toast)
+		var detail := toast_detail(toast)
 		var width := minf(480.0, room(at.y, at.y + 80.0))
 		if detail != _toast_detail_text or width != _toast_detail_width:
 			_toast_detail_text = detail
@@ -757,7 +761,7 @@ func _draw_fort(s: Vector2, centre: Vector2) -> void:
 		var g: Dictionary = fort.gates[i]
 		var r := Rect2(x + i * (gate_w + 5.0), top + 36, gate_w, 6)
 		_bar(r, float(g["hp"]) / Fort.GATE_HP, Color(0.72, 0.5, 0.26) if g["closed"] else Color(0.8, 0.2, 0.15))
-		_centered(str(g["short"]), r.get_center() + Vector2(0, 13), FS, UiTheme.BONE if g["closed"] else UiTheme.BLOOD.lightened(0.3))
+		_centered(Lingo.initial(g["short"]), r.get_center() + Vector2(0, 13), FS, UiTheme.BONE if g["closed"] else UiTheme.BLOOD.lightened(0.3))
 	const WOOD_COL := Color(0.92, 0.72, 0.42)
 	draw_texture_rect(Icons.glyph("log"), Rect2(x, top + 58, 15, 15), false, WOOD_COL)
 	_text("Wood %d of %d" % [player.wood, Fort.WOOD_MAX], Vector2(x + 20, top + 71), FS, WOOD_COL)
@@ -779,7 +783,7 @@ func _draw_gate_compass(fort: Fort, at: Vector2, radius := 34.0) -> void:
 			col = Color(1.0, 0.3, 0.22)
 		elif fort.wood_needed(g) > 0:
 			col = Color(0.95, 0.65, 0.25)
-		_centered(str(g["short"]), at + dir * radius, HUD_SMALL, col)
+		_centered(Lingo.initial(g["short"]), at + dir * radius, HUD_SMALL, col)
 
 
 ## All vs All: what the fog is doing, and the way back if you are out in it.
@@ -842,7 +846,7 @@ func _draw_together(s: Vector2, centre: Vector2) -> float:
 		var line := str(info["name"])
 		_text(line, Vector2(_pad, y), HUD_TEXT, Color(col, faded))
 		var x := _pad + font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT).x + 8.0
-		var lv := "Lv %d" % int(state["level"])
+		var lv := Lingo.say("Lv %d" % int(state["level"]))
 		_text(lv, Vector2(x, y), HUD_SMALL, Color(UiTheme.EMBER, faded))
 		x += font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x + 10.0
 		if versus:
@@ -937,7 +941,7 @@ func _draw_boons(s: Vector2) -> void:
 	var gap := 16.0
 	var x0 := s.x * 0.5 - (w * 3.0 + gap * 2.0) * 0.5
 	var y := s.y * 0.5 + 48.0 # below the middle and the crosshair, under the waystation's banner
-	_text("Choose a boon", Vector2(s.x * 0.5 - font.get_string_size("Choose a boon", HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TOAST).x * 0.5, y - 14.0), HUD_TOAST, UiTheme.EMBER)
+	_centered("Choose a boon", Vector2(s.x * 0.5, y - 14.0 - HUD_TOAST * 0.36), HUD_TOAST, UiTheme.EMBER)
 	for i in ll.offer.size():
 		var d: Dictionary = Boons.ALL[ll.offer[i]]
 		var r := Rect2(x0 + i * (w + gap), y, w, h)
@@ -953,6 +957,7 @@ func _draw_boons(s: Vector2) -> void:
 
 ## Words broken into lines no wider than `width`.
 func _wrap(t: String, width: float, fs: int) -> Array[String]:
+	t = Lingo.say(t)
 	var out: Array[String] = []
 	var line := ""
 	for word in t.split(" "):
@@ -964,12 +969,15 @@ func _wrap(t: String, width: float, fs: int) -> Array[String]:
 			line = next
 	if line != "":
 		out.append(line)
+	for part in out:
+		Lingo.keep(part)
 	return out
 
 
 ## A small rounded label sitting on the world: an icon and a few words. Drawn from its left edge (or
 ## its middle, if centred); returns how wide it was.
 func _chip(t: String, icon: String, col: Color, at: Vector2, centred := false) -> float:
+	t = Lingo.say(t)
 	var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT - 2).x
 	var w := 10.0 + (22.0 if icon != "" else 0.0) + tw + 12.0
 	var x := at.x - w * 0.5 if centred else at.x
@@ -1085,7 +1093,7 @@ func _draw_chips(s: Vector2) -> void:
 	var rows: Array[Array] = [[]]
 	var row_w: Array[float] = [0.0]
 	for c: Array in chips:
-		var w := 10.0 + 22.0 + font.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT - 2).x + 12.0
+		var w := 10.0 + 22.0 + font.get_string_size(Lingo.say(c[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT - 2).x + 12.0
 		if not rows.back().is_empty() and row_w.back() + w > right - left:
 			rows.append([])
 			row_w.append(0.0)
@@ -1103,6 +1111,7 @@ func _draw_chips(s: Vector2) -> void:
 
 
 func _clock(s: Vector2, t: String) -> void:
+	t = Lingo.say(t)
 	var fs := HUD_CLOCK
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_style_box(_backing, Rect2(s.x * 0.5 - w * 0.5 - 18, 12, w + 36, 48))
@@ -1184,7 +1193,7 @@ func _draw_level_flash(s: Vector2) -> void:
 	var a := player.level_flash
 	draw_rect(Rect2(Vector2.ZERO, s), Color(1.0, 0.75, 0.25, a * 0.1))
 	var fs := 54
-	var t := "Level %d" % player.level
+	var t := Lingo.say("Level %d" % player.level)
 	var w := title.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := Vector2(s.x * 0.5 - w * 0.5, 186.0 + (1.0 - a) * -14.0)
 	var col := Color(UiTheme.EMBER, minf(1.0, a * 1.8))
@@ -1212,8 +1221,9 @@ func _draw_item_name() -> void:
 	if not usable:
 		text += " (cannot use)"
 		col = Color(0.75, 0.72, 0.68, 0.85)
+	text = Lingo.say(text)
 	var width := minf(440.0, size.x - 24.0)
-	var detail := p.effect_description(player)
+	var detail := Lingo.say(p.effect_description(player))
 	if detail != _detail_text or width != _detail_width:
 		_detail_text = detail
 		_detail_width = width
@@ -1556,6 +1566,8 @@ func _draw_weapon(s: Vector2) -> void:
 	elif player.arrows > 0:
 		extra = "%d arrows" % player.arrows
 		extra_col = Color(UiTheme.BONE, 0.65)
+	name_text = Lingo.say(name_text)
+	extra = Lingo.say(extra)
 	var name_w := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT).x
 	var extra_w := font.get_string_size(extra, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x if extra != "" else 0.0
 	var w := 14.0 + name_w + (10.0 + extra_w if extra != "" else 0.0) + 14.0

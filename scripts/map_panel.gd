@@ -485,7 +485,7 @@ func _draw_storms() -> void:
 			if not storm.finale and not follow:
 				_place_label("MIST STORM", centre + Vector2(0, 24), 14, Color(0.95, 0.7, 1), true)
 		if storm.finale and not follow:
-			draw_string(font, Vector2(12, 24), "MIST STORMS: ALL OUTER ISLANDS", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.7, 1))
+			draw_string(font, Vector2(12, 24), Lingo.say("MIST STORMS: ALL OUTER ISLANDS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.7, 1))
 	if world.portals:
 		for link: Dictionary in world.portals.links:
 			if link["open"]:
@@ -851,6 +851,7 @@ func _draw_names() -> void:
 ## A name near a point: under it, over it, to its right or to its left (across it, for a region),
 ## wherever it covers nothing already drawn; left out if it fits nowhere.
 func _place_label(text: String, p: Vector2, fs: int, col: Color, across: bool, gap := 3.0) -> void:
+	text = Lingo.say(text)
 	var font := UiTheme.bold_font()
 	var key := "%s|%d" % [text, fs]
 	if not _sizes.has(key):
@@ -1021,7 +1022,7 @@ func _draw_legend() -> void:
 			"sanctuary":
 				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
 				text = "Sanctuary: heals"
-		draw_string(font, p + Vector2(16, 5), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FS, UiTheme.BONE)
+		draw_string(font, p + Vector2(16, 5), Lingo.say(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, FS, UiTheme.BONE)
 		y += ROW
 
 
@@ -1122,8 +1123,8 @@ func _draw_stronghold() -> void:
 			continue
 		var out: Vector3 = g["dir"]
 		var label_at := p + Vector2(out.x, out.z) * 14.0 + Vector2(-5, 6)
-		draw_string_outline(font, label_at, str(g["short"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, 4, Color(UiTheme.NIGHT, 0.8))
-		draw_string(font, label_at, str(g["short"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, col)
+		draw_string_outline(font, label_at, Lingo.initial(g["short"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, 4, Color(UiTheme.NIGHT, 0.8))
+		draw_string(font, label_at, Lingo.initial(g["short"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, col)
 	var heart := _to_map(fort.heart_at.x, fort.heart_at.z)
 	var share := clampf(fort.heart_hp / Fort.HEART_HP, 0.0, 1.0)
 	draw_arc(heart, 9.0, -PI * 0.5, -PI * 0.5 + TAU * share, 32, Color(0.9, 0.3, 0.24) if share < 0.35 else UiTheme.MIST, 3.0, true)

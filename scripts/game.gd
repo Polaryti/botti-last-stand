@@ -107,6 +107,7 @@ var quality_measured := false # whether the first pick on the title screen has b
 var difficulty := 1 # 0 easy, 1 normal, 2 hard
 var auto_jump := true
 var vibration := true
+var language := "ca" # what the game speaks (Lingo.LANGUAGES): Valencian, unless a player has chosen English
 var damage_numbers := true # the numbers that rise from what you hit
 var steady_brightness := true # hold the screen's brightness still while playing
 var brightness := -1.0 # the level to hold, from 0 to 1. Below 0: whatever the phone was at when the game opened
@@ -123,12 +124,20 @@ func is_dev_build() -> bool:
 
 func _ready() -> void:
 	load_settings()
+	# The checks read English, whatever a phone would start with.
+	if Array(OS.get_cmdline_args()).any(func(a: String) -> bool: return a.begins_with("res://tests/")) and OS.get_environment("BOTTI_LANGUAGE") == "":
+		language = "en"
+	Lingo.speak(language)
 	apply_quality()
 	PhoneScreen.apply_orientation()
 	PhoneScreen.apply_brightness()
 	if player_name == "":
 		player_name = ["Aldric", "Bertrand", "Cedric", "Edith", "Godfrey", "Isolde", "Matilda", "Roland", "Rowena", "Wilfred"][randi() % 10]
 
+
+
+func _exit_tree() -> void:
+	Lingo.fall_silent()
 
 
 ## Each code works once on a phone. Returns {"result": "opened", "class": id}, or "used", or "bad".
@@ -638,6 +647,8 @@ func load_settings() -> void:
 		player_class = "infantry"
 	auto_jump = _saved(c, "input", "auto_jump", true)
 	vibration = _saved(c, "input", "vibration", true)
+	language = _saved(c, "look", "language", "ca")
+	if not Lingo.LANGUAGES.has(language): language = "ca"
 	damage_numbers = _saved(c, "display", "damage_numbers", true)
 	steady_brightness = _saved(c, "video", "steady_brightness", true)
 	brightness = clampf(_saved(c, "video", "brightness", -1.0), -1.0, 1.0)
@@ -707,6 +718,7 @@ func save_settings() -> void:
 	c.set_value("progress", "player_class", player_class)
 	c.set_value("input", "auto_jump", auto_jump)
 	c.set_value("input", "vibration", vibration)
+	c.set_value("look", "language", language)
 	c.set_value("display", "damage_numbers", damage_numbers)
 	c.set_value("video", "steady_brightness", steady_brightness)
 	c.set_value("video", "brightness", brightness)

@@ -171,7 +171,7 @@ func _fit_pair(name_label: Label, desc: RichTextLabel, width: float, height: flo
 	var need := 0.0
 	for n: int in name_sizes:
 		name_size = n
-		var name_h := text_height(bold, name_label.text, width, n, spacing)
+		var name_h := text_height(bold, Lingo.say(name_label.text), width, n, spacing)
 		desc_size = fit_size(plain, words, width, height - name_h - 6.0, desc_sizes, spacing)
 		need = name_h + 6.0 + text_height(plain, words, width, desc_size, spacing)
 		if need <= height:
@@ -562,7 +562,13 @@ class TreeMap:
 			lane.size.x = size.x - lane.position.x
 			draw_style_box(UiTheme.flat(Color(b["color"], 0.16), Color(b["color"], 0.4), 8, 0.0, 1), lane)
 			var col: Color = (b["color"] as Color).lightened(0.45)
-			draw_string(font, lane.position + Vector2(10, 24), str(b["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 23, col)
+			# Its name keeps off the first abilities of its road, when there is a road beside it.
+			var title := Lingo.say(b["name"])
+			var fs := 23
+			if _branches.size() > 1:
+				var most := column * 1.5 - 44.0
+				fs = clampi(int(23.0 * most / maxf(1.0, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x)), 15, 23)
+			draw_string(font, lane.position + Vector2(10, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
 		# A column for each level, and a marker on the one you are at.
 		if now < total_steps():
 			var x := _column(now) - column * 0.5
@@ -575,6 +581,7 @@ class TreeMap:
 			var col := UiTheme.EMBER if is_now else (UiTheme.BONE if s < now else UiTheme.ASH)
 			if is_now:
 				text = "You are here"
+			text = Lingo.say(text)
 			var fs := 19 if is_now else 21
 			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_string(font, Vector2(cx - w * 0.5, 22.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)

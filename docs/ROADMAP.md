@@ -3,7 +3,7 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-**0.23.5** (Campanara) is released (21 Dec). On `dev`: two graphics rounds (DEC-034, DEC-035), path-finding fixes, and the **Magitechian** (DEC-036), the start of the next expansion. Its land and mode, **Astravale** and **Conquest** (DEC-038, DEC-039, `docs/ASTRAVALE.md`), are built and wait for him to play them; the expansion's name is his to give **(needs Mario)**. He also judges the Magitechian: balance, prices, the Workshop. From the graphics proposals and not chosen: preparing maps when the game is built, a smoother automatic quality, rebuilding the basic zombies.
+**0.23.5** (Campanara) is released (21 Dec). On `dev`: two graphics rounds (DEC-034, DEC-035), path-finding fixes, the **Magitechian** (DEC-036, DEC-042), **Astravale** and **Conquest** (DEC-038 to DEC-040, `docs/ASTRAVALE.md`), minimaps and messages (DEC-041) and the game in **Valencian** (DEC-043). They wait for him to play them; then a name and a release.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.

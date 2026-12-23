@@ -22,11 +22,13 @@ The repository is the source of truth. Never assume code from a conversation was
 - Very high quality, no vague or lazy fixes. Ask questions when a choice is genuinely Mario's.
 - The visual and animation baseline is the Bear, the Wyverns and the birds (`BirdRig`). Follow the checklist in `docs/DECISIONS.md` DEC-012.
 - **In-game texts must match in-game values**: `tests/text_audit.gd` (run by the features suite) ties every number in a text to its constant. A new number needs a new fact there.
+- **Every text a player reads has its Valencian** (DEC-043). Write it in English in the code, whole and with holes (`"Level %d"`), then `python3 tools/lang.py update` and fill in `assets/lang/valencian.po`: standard Valencian after the AVL (*este, seua, -ix, per a, xicotet*, decimal comma). Text drawn by hand goes through `Lingo.say`. CI fails on a missing one.
 - Changelog bullets stay short. A release entry describes the final version against the previous release only (DEC-016).
 - Hold commits until the affected tests pass. Push to `dev` with the attribution trailer the session gives you.
 
 ## Working procedure
 - **Tests:** `python3 tools/run_checks.py --godot <godot> <suite>`. Suites: `features`, `rework`, `creatures`, `regressions`, `board`, `gameplay --group core|recent|legacy|classes|world`, `network --mode <mode>` (one network mode at a time: modes share LAN ports). Also `python3 -m pytest -q tests` and `python3 tools/check_production_build.py`. A run fails on any `^ERROR:` line.
+- **Traps:** after changing a map's land or buildings, `tests/crawl.tscn` finds places a player cannot leave (LL-102).
 - **Maps:** after moving, adding or removing anything on a map or its land, run `python3 tools/bake_light.py --godot <godot> <map>` (its baked shadows, DEC-034) and commit `assets/light/`.
 - **Probes:** temporary scenes in `tests/zz_*.gd/.tscn`, deleted afterwards. Run with `timeout`, `--fixed-fps 240`, `XDG_DATA_HOME=<tmp>`. A parse error makes Godot hang, so read the output to a file. New `class_name` scripts or icons need `godot --headless --path . --import`.
 - **Renders:** `xvfb-run` + `--rendering-driver opengl3` + `LIBGL_ALWAYS_SOFTWARE=1`. Look at every image, from the player's camera, before showing it.

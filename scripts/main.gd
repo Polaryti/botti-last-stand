@@ -552,7 +552,7 @@ func _purse_button() -> Button:
 
 
 func _text_width(text: String, fs: int) -> float:
-	return UiTheme.bold_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	return UiTheme.bold_font().get_string_size(Lingo.say(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
 func _coin(px: float) -> TextureRect:
@@ -661,7 +661,18 @@ func show_settings(from_pause := false, scrolled := 0.0) -> void:
 	_slider(left, "Sounds", 0.0, 1.0, Game.sound_volume, func(v: float) -> void:
 		Game.sound_volume = v
 		Sfx.apply_volumes())
-	_section(right, "Controls", true)
+	_section(right, "Language", true)
+	var tongues: Array = Lingo.LANGUAGES.keys()
+	var languages := _choices(Lingo.LANGUAGES.values(), tongues.find(Game.language), 380.0, func(i: int) -> void:
+		if Game.language == tongues[i]:
+			return
+		Game.language = tongues[i]
+		Lingo.speak(Game.language)
+		Game.save_settings()
+		_settings_again(root, false, from_pause))
+	languages.name = "Languages"
+	right.add_child(languages)
+	_section(right, "Controls")
 	_slider(right, "Look sensitivity", 0.4, 2.5, Game.sensitivity, func(v: float) -> void: Game.sensitivity = v)
 	right.add_child(_toggle("Auto-jump", func() -> bool: return Game.auto_jump, func(on: bool) -> void: Game.auto_jump = on))
 	right.add_child(_toggle("Vibration", func() -> bool: return Game.vibration, func(on: bool) -> void: Game.vibration = on))
@@ -677,13 +688,13 @@ func show_settings(from_pause := false, scrolled := 0.0) -> void:
 
 ## Settings opened again after a change that shows on the page itself, at the same place in its list.
 ## With rebuild_world, the scene behind the menu is built again first (a new graphics level).
-func _settings_again(root: Control, rebuild_world := false) -> void:
+func _settings_again(root: Control, rebuild_world := false, from_pause := false) -> void:
 	var scroll := root.find_child("SettingsScroll", true, false) as DragScroll
 	var at := float(scroll.scroll_vertical) if scroll else 0.0
 	if rebuild_world and world != null and world.mode == Game.Mode.MENU:
 		_new_world(Game.Mode.MENU)
 	root.queue_free()
-	show_settings(false, at)
+	show_settings(from_pause, at)
 
 
 ## The heading of a group of settings (or of any part of a page).
@@ -3516,7 +3527,7 @@ static func _ago(unix: int) -> String:
 	if s < 86400:
 		return "%d h ago" % (s / 3600)
 	if s < 7 * 86400:
-		return "%d day%s ago" % [s / 86400, "" if s / 86400 == 1 else "s"]
+		return "%d days ago" % (s / 86400) if s >= 2 * 86400 else "1 day ago"
 	var d := Time.get_datetime_dict_from_unix_time(unix)
 	return "%d %s" % [d["day"], ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][int(d["month"]) - 1]]
 
@@ -3554,11 +3565,11 @@ static func _span(seconds: int) -> String:
 	var days := seconds / 86400
 	var hours := (seconds % 86400) / 3600
 	var minutes := (seconds % 3600) / 60
-	var plural := func(n: int, word: String) -> String: return "%d %s%s" % [n, word, "" if n == 1 else "s"]
+	var plural := func(n: int, word: String) -> String: return {"day": "1 day", "hour": "1 hour", "minute": "1 minute"}[word] if n == 1 else {"day": "%d days", "hour": "%d hours", "minute": "%d minutes"}[word] % n
 	if days > 0:
-		return "%s %s" % [plural.call(days, "day"), plural.call(hours, "hour")]
+		return "%s, %s" % [plural.call(days, "day"), plural.call(hours, "hour")]
 	if hours > 0:
-		return "%s %s" % [plural.call(hours, "hour"), plural.call(minutes, "minute")]
+		return "%s, %s" % [plural.call(hours, "hour"), plural.call(minutes, "minute")]
 	return plural.call(minutes, "minute")
 
 

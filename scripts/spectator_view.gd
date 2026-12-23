@@ -315,15 +315,16 @@ func _draw() -> void:
 	var s := size
 	var director := world.director
 	# LIVE, the match, and its clock.
-	var pill := Rect2(Vector2(24, 22), Vector2(78, 34))
+	var live := Lingo.say("LIVE")
+	var pill := Rect2(Vector2(24, 22), Vector2(36.0 + _font.get_string_size(live, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 34))
 	draw_rect(pill, LIVE_RED)
 	var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.006) * 0.45
 	draw_circle(pill.position + Vector2(16, 17), 6.0, Color(1, 1, 1, pulse))
-	draw_string(_font, pill.position + Vector2(28, 25), "LIVE", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+	draw_string(_font, pill.position + Vector2(28, 25), live, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 	var map_id := Net.fort_map if Net.rules == Net.Rules.FORT else Net.night_map
 	var place: String = Places.ALL.get(map_id, {}).get("name", "")
 	var what: String = Net.RULE_NAMES[Net.rules] + ("" if place == "" else " on %s" % place)
-	_shadowed(what, Vector2(116, 47), 24, UiTheme.BONE)
+	_shadowed(what, Vector2(pill.end.x + 14.0, 47), 24, UiTheme.BONE)
 	_shadowed(Game.clock(director.night_left()), Vector2(26, 92), 30, Color.WHITE)
 	# What the camera is doing.
 	var a := _avatar(focus)
@@ -331,15 +332,17 @@ func _draw() -> void:
 		var line := "%s: %s" % [SHOT_NAMES[shot], a.display] if shot != Shot.EYES else "Through %s's eyes" % a.display
 		if lock != 0:
 			line += " (kept on)"
+		line = Lingo.say(line)
 		var w := _font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		_shadowed(line, Vector2(s.x * 0.5 - w * 0.5, s.y - CARD.y - 34.0), 22, UiTheme.BONE)
 	if director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
 		Hud.draw_boss_card(self, _title, s, director.boss_card, Director.BOSS_CARD_TIME - director.boss_card_time, director.boss_card_time)
 	elif director.banner_time > 0.0:
-		Hud.draw_banner(self, _title, director.banner, Vector2(s.x * 0.5, s.y * 0.3), minf(1.0, director.banner_time), s.x)
+		Hud.draw_banner(self, _title, Lingo.say(director.banner), Vector2(s.x * 0.5, s.y * 0.3), minf(1.0, director.banner_time), s.x)
 
 
 func _shadowed(text: String, at: Vector2, fs: int, col: Color) -> void:
+	text = Lingo.say(text)
 	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.6))
 	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
@@ -364,6 +367,7 @@ func _draw_card(b: Button) -> void:
 	var tally := "%d lives" % Net.lives_of(peer) if Net.fog_rules() else "%d" % int(info.get("score", 0))
 	if state["down"]:
 		tally = "Out" if state["out"] else "Down"
+	tally = Lingo.say(tally)
 	var tw := _font.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	b.draw_string(_font, Vector2(r.size.x - 14 - tw, 31), tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.EMBER if not state["down"] else UiTheme.ASH)
 	if peer == focus:

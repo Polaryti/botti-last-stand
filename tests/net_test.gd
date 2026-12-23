@@ -2446,8 +2446,8 @@ func _astravale() -> void:
 	await sync(1004)
 	ok(war.chosen == AstraLand.ORCHARD, "and the flagship turns for the Orchard on both (%d)" % war.chosen)
 	if host:
-		w.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.5
-	await wait(2.5)
+		w.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.3
+	await wait(1.2) # (well inside LEAP_WAIT, after which everyone is pushed)
 	await sync(1006)
 	ok(war.may_leap(pl), "over it, both may leap")
 	war.leave(pl, true)

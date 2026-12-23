@@ -36,7 +36,7 @@ static func frame(root: Control, title: String, on_back: Callable, line := "", b
 	var back := Button.new()
 	back.name = "BackButton"
 	back.text = back_text
-	back.custom_minimum_size.x = maxf(116.0, UiTheme.bold_font().get_string_size(back_text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.FS_BTN).x + 48.0)
+	back.custom_minimum_size.x = maxf(116.0, UiTheme.bold_font().get_string_size(Lingo.say(back_text), HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.FS_BTN).x + 48.0)
 	UiTheme.size_button(back, UiTheme.BTN)
 	back.pressed.connect(func() -> void: Sfx.play("ui_click", -3.0))
 	back.pressed.connect(on_back)
@@ -85,7 +85,7 @@ static func tabs(box: VBoxContainer, names: Array, on: int, picked: Callable) ->
 		var b := Button.new()
 		b.text = str(names[i])
 		UiTheme.size_button(b, UiTheme.BTN_SHORT)
-		b.custom_minimum_size.x = maxf(120.0, UiTheme.bold_font().get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.FS_BTN_SHORT).x + 40.0)
+		b.custom_minimum_size.x = maxf(120.0, UiTheme.bold_font().get_string_size(Lingo.say(b.text), HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.FS_BTN_SHORT).x + 40.0)
 		if i == on:
 			UiTheme.selected(b)
 		var index := i

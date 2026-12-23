@@ -1,21 +1,22 @@
 # Handover
 
-**Updated:** 22 Dec 2026: on `dev`, the whole of **Astravale and its Conquest** (DEC-039), after the two graphics rounds (DEC-034, DEC-035), the path-finding fixes and the Magitechian (DEC-036, DEC-037). `main` is 0.23.5.
+**Updated:** 23 Dec 2026: on `dev`, Mario's two rounds of that day: Astravale by day, harder and quicker to land, the title screen, the Conquest chart, the minimaps and messages (DEC-040, DEC-041); invisible enemies, the lost weapon and Campanara's traps mended (LL-101, LL-102); the Magitechian's second box of parts (DEC-042); and the game in Valencian (DEC-043). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released, and nothing is uncommitted.
-- **Astravale**: `docs/ASTRAVALE.md` "Build state" (what is built, where, its pace and its levers). Checks: `dev_features` `_astravale`, network mode `astravale`. Verified by tests, simulated matches and software renders only: **nobody has played it, and it has not been on a phone**.
-- **The expansion's name is not decided** (Mario, 22 Dec: "the name will be decided later"). Put none anywhere; a release needs it (DEC-016: the CHANGELOG headline).
-- **Mario's benchmark** (Pixel 9, `e7b7877`, before DEC-035): 60 fps on all ten maps then there, at Low, Medium and High. Astravale draws fewer pieces and faces than Campanara or Selvaria (216 calls, 233k faces at Medium against 368 and 464k).
-- **The Magitechian**: `docs/ARCHITECTURE.md` "The Magitechian", DEC-036. It now opens by finishing a match in Astravale. Its redeem code is Mario's, given in chat; only the hash is in `Game.CODES`.
-- Latest decision DEC-039. Latest lessons LL-091 to LL-098.
+- **Everything of 23 Dec is verified by tests, simulated players and software renders only, not on a phone.**
+- **Astravale's difficulty**: simulated players of skill 0.9 no longer win it alone on Normal inside 24 minutes (`docs/ASTRAVALE.md`, with the levers in order). A person should do better; whether well enough is for Mario to say.
+- **Valencian** is the default, on old saves too. `tools/lang.py` keeps the book whole and CI checks it.
+- **The Magitechian**: 115 upgrades, 72 synergies, 9 attunements, 9 weapons, abilities and playstyles; decks of 16 to 20. "A maximum number of cards to choose from" was taken as the deck's size (it was 24).
+- **The expansion's name is not decided** (Mario, 22 Dec). "Conquests of the Magitechian Navy" is the title of the Conquest chart only. A release needs a name (DEC-016).
+- Latest decision DEC-043. Latest lessons LL-099 to LL-104.
 
 ## Immediate next task
-1. Mario plays Astravale on `dev`, alone and with friends, and says how it feels: length, difficulty of the first landing, the strikes, the Astrarch, falling off, and the frame rate.
-2. He names the expansion, and says whether versus modes should come to Astravale.
-3. He plays the Magitechian and says what is too strong, too weak, too dear or unclear. Numbers: `Magitech.CARDS`, `FRAMES`, `COST`, `KIT_COST`, `WIN_POINTS`, `MagitechianKit.RIVAL_MOST`.
-4. He runs the benchmark again (it has Astravale now).
-5. Campanara's phone questions still stand, then "Not built yet" in `docs/CAMPANARA.md`.
+1. Mario plays `dev` in Valencian and says what reads wrong, what is cut and what stays in English.
+2. He plays Astravale again: length, difficulty, the landing, the daylight, the march.
+3. He plays the Magitechian: what is too strong, too weak, dull or unclear, and whether 20 is the maximum he meant.
+4. He says whether to mend Fontanova's west shore, where about ten places under the cliffs cannot be left (LL-102).
+5. He names the expansion, and runs the benchmark again (tap the version five times).
 
 ## Files to read first for Astravale work
 `docs/ASTRAVALE.md`; `scripts/astra_land.gd` (the layout), `astra_war.gd`, `astra_mind.gd`, `map/map_astra.gd`, `light_bridge.gd`. After moving anything, `tools/bake_light.py astravale`.
@@ -39,7 +40,9 @@
 - Static bodies join the scene after a map is built (LL-048). Anything that looks for walls during the build would break.
 - A map painting runs on a worker thread; its owner must wait for it when leaving the tree (LL-055).
 - Never add Selvaria to `Game.VERSUS_MAPS` (DEC-022). `Net.SOUNDS`, `Sfx.NAMES` and `Net.ANIMS` are append-only (`Net.ANIMS` has 59 of 63).
-- Not run this session: LAN modes botsffa, ffa, teams, bastion and the class modes (CI runs them).
+- Not run on 23 Dec: LAN modes other than coop, astravale, campanara and magitechian (CI runs them).
+- `maps/campanara.tscn` holds 54 `fills` (raised points of land) that `tools/make_campanara_map.py` carries over but does not make.
+- A list longer than what fits is likelier in Valencian: look at a new screen in both languages.
 
 ## Open problems
 - `creatures` `_shapeshifter` ("as the Beast it moves at its own pace") failed once in four local runs: a timing check, sensitive to load.

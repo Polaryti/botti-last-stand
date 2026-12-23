@@ -163,7 +163,7 @@ static func whose(id: String) -> String:
 		return "%s, for everyone in the match" % Places.ALL[d["map"]]["name"]
 	if d["spec"] == "":
 		return "%s, every path" % ClassDefs.ALL[d["class"]]["name"]
-	return "%s, %s%s" % [ClassDefs.ALL[d["class"]]["name"], spec_name(id), " pet" if d.get("pet", false) else ""]
+	return ("%s, %s pet" if d.get("pet", false) else "%s, %s") % [ClassDefs.ALL[d["class"]]["name"], spec_name(id)]
 
 
 ## The colour an item is shown in: its class's, or its place's for a Map Upgrade.

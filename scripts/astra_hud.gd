@@ -36,7 +36,8 @@ static func draw_state(h: Hud, s: Vector2, top: float) -> float:
 	var left := war.resolve / AstraWar.RESOLVE_FULL
 	var low := left <= 0.3
 	var col := AstraWar.FLAG_BLUE if not low else UiTheme.BLOOD.lightened(0.2 + 0.15 * sin(Time.get_ticks_msec() * 0.008))
-	h._bar(Rect2(x + 74.0, top + 8.0, W - 110.0, 13.0), left, col)
+	var word := UiTheme.bold_font().get_string_size(Lingo.say("Resolve"), HORIZONTAL_ALIGNMENT_LEFT, -1, h.HUD_SMALL).x + 12.0
+	h._bar(Rect2(x + word, top + 8.0, W - 36.0 - word, 13.0), left, col)
 	h._text("Resolve", Vector2(x, top + 20.0), h.HUD_SMALL, UiTheme.BONE)
 	h._text("%d" % ceili(war.resolve), Vector2(x + W - 28.0, top + 20.0), h.HUD_SMALL, UiTheme.BONE)
 	var step := W / 7.0
@@ -159,7 +160,7 @@ static func _mark(h: Hud, at3: Vector3, glyph: String, col: Color, words: String
 	h.draw_circle(at, r, Color(col, 0.9))
 	h.draw_texture_rect(Icons.glyph(glyph), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.08, 0.05, 0.08))
 	var font := UiTheme.bold_font()
-	var text := ("%s %d m" % [words, roundi(h.player.global_position.distance_to(at3))]).strip_edges()
+	var text := ("%s %d m" % [Lingo.say(words), roundi(h.player.global_position.distance_to(at3))]).strip_edges()
 	h.draw_string_outline(font, at + Vector2(-90, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 4, Color(0, 0, 0, 0.85))
 	h.draw_string(font, at + Vector2(-90, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color.WHITE)
 

@@ -44,6 +44,7 @@ func _ready() -> void:
 	await _fontanova()
 	await _selvaria()
 	await _campanara()
+	_lingo()
 	await _astravale()
 	await _selva_kept()
 	await _drowned_court()
@@ -3289,6 +3290,57 @@ func _selva_hunt(isle: World) -> void:
 	await _selva_weapons(isle)
 	await _selva_bots(isle)
 	await _selva_fixes(isle)
+
+
+## The game in Valencian (DEC-043): found whole, with what fills its holes, and shown without touching the text itself.
+func _lingo() -> void:
+	check(Game.language == "en" and not Lingo.on and Lingo.say("Settings") == "Settings", "the checks read English")
+	Lingo.speak("ca")
+	for pair: Array in [["Survive the Night", "Sobreviu a la Nit"], ["Level 3! Choose an ability", "Nivell 3! Tria una habilitat"], ["3.5 m", "3,5 m"], ["Version 0.24.0", "Versió 0.24.0"],
+			["[danger]The Sky Quay is lost[/danger]\nResolve 40", "[danger]Hem perdut el Moll del Cel[/danger]\nDeterminació: 40"], ["The east gate has fallen!", "Ha caigut la porta de l'est!"],
+			["EAST", "EST"], ["14 April 2026", "14 d'abril de 2026"], ["Bought: Snake. In the Store", "Comprat: Serp. A la Botiga"], ["Woodrunner", "Woodrunner"], ["12:30", "12:30"]]:
+		var said := Lingo.say(pair[0])
+		check(said == pair[1] and Lingo.say(said) == said, "\"%s\" is \"%s\"" % [str(pair[0]).replace("\n", " / "), said.replace("\n", " / ")])
+	# What is written with its numbers when it is shown is found too: every upgrade, and every ability of every class.
+	var lost: Array[String] = []
+	for id: String in Magitech.CARDS.keys() + Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.SYNERGIES.keys() + Magitech.FORMS.keys() + Magitech.FEATS.keys():
+		var says := Magitech.says(id)
+		var said := Lingo.say(says)
+		if said == says or said.contains("{") or RegEx.create_from_string("\\d+").search_all(says).size() != RegEx.create_from_string("\\d+").search_all(said).size():
+			lost.append(id)
+	for id: String in ClassDefs.ALL:
+		if id == Magitech.ID: continue
+		var t := AbilityData.tree(id)
+		var all: Array = []
+		for step: Variant in t["core"]: all.append_array(step)
+		for spec: Dictionary in t["specs"]:
+			all.append(spec["entry"])
+			for step: Variant in spec["path"]: all.append_array(step)
+			all.append(spec["final"])
+		for a: Dictionary in all:
+			for line: String in [a["name"], a["desc"]]:
+				if line != "" and Lingo.say(line) == line and not line in ["Berserker", "Napalm", "Eureka!", "Conductor", "Mutagen", "Meteor", "Miasma", "Inventor"]: lost.append("%s: %s" % [id, line])
+	for id: String in ZombieDefs.ALL:
+		for key: String in ["desc", "lore", "first_words", "last_words"]:
+			var line := str(ZombieDefs.ALL[id].get(key, ""))
+			if line != "" and Lingo.say(line) == line: lost.append("%s %s" % [id, key])
+	check(lost.is_empty(), "every description is told in Valencian (%d lost: %s)" % [lost.size(), ", ".join(lost.slice(0, 6))])
+	var label := Label.new()
+	label.text = "Level 7"
+	add_child(label)
+	check(label.text == "Level 7" and label.atr(label.text) == "Nivell 7", "a label shows it, and keeps its own words")
+	label.queue_free()
+	var effects := {}
+	for span: Dictionary in EffectText.spans(Lingo.say("Poisoned, heal 5, take 30% less damage")) + EffectText.spans("Els colps enverinen, cures 5, i reps un 30% menys de dany"):
+		effects[span["effect"]] = true
+	check(effects.has("poison") and effects.has("heal") and effects.has("defence"), "effects keep their colours (%s)" % ", ".join(effects.keys()))
+	var t0 := Time.get_ticks_usec()
+	for i in 500: Lingo.say("%d kills" % (900 + i))
+	var each := (Time.get_ticks_usec() - t0) / 500.0
+	check(each < 400.0, "a line never seen before takes %.0f millionths of a second" % each)
+	Lingo.speak("en")
+	check(Lingo.say("Settings") == "Settings" and label.atr("Settings") == "Settings", "and back to English")
+
 
 
 ## Selvaria's planting is kept between worlds, as Fontanova's is (step 9b): a second world places the

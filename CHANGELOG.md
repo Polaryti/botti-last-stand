@@ -4,6 +4,9 @@
 
 A land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight.
 
+### Settings: Valencian and English
+- The game now speaks Valencian. Choose Valencian or English in Settings, at any time.
+
 ### New mode and map: Conquest, on Astravale
 - Sail with the Navy to a broken continent of seven regions, hung over a sea of cloud in full daylight. Choose where to land and leap: you are ashore within 20 s.
 - Break a region's three ward-stones, then hold the ring at its standard while they come for you. Stone bridges rise to its neighbours.
