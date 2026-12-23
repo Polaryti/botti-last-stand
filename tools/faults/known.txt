@@ -1,0 +1,17 @@
+# What tools/map_faults.py finds on each map and is known: small faces that flicker, and things that touch nothing.
+# (The second number is mostly crowns of leaves, islands in the sky and things that fly.) Never raise the first.
+village 10 32
+fort 0 0
+mists 11 262
+mesenlla 18 124
+bastion 3 177
+vael 46 286
+lantern_road 28 252
+fontanova 30 3883
+thalys 102 1938
+selvaria 56 28433
+campanara 89 5895
+astravale 110 331
+gelmar 4 4
+alhora 51 4
+alhora_then 6 122

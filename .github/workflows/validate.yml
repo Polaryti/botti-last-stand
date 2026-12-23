@@ -167,6 +167,9 @@ jobs:
       - name: Run checks with isolated saves
         if: matrix.suite != 'render'
         run: python3 tools/run_checks.py ${{ matrix.suite }} --mode ${{ matrix.mode }} --group "${{ matrix.group || 'all' }}"
+      - name: Look for faces that flicker and things that hang in the air
+        if: matrix.suite == 'creatures'
+        run: python3 tools/map_faults.py
       - name: Check development packaging
         if: matrix.suite == 'regressions'
         run: |

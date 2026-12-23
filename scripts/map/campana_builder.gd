@@ -684,9 +684,11 @@ static func mooring_mast(b: MapBuilder, high: float) -> void:
 	l.box(Vector3(0, high, 0), Vector3(3.0, 0.25, 3.0), OAK_DARK)
 	for side in 4:
 		var c0 := Basis(Vector3.UP, side * PI * 0.5)
-		l.box(c0 * Vector3(0, high + 0.6, 1.45), Vector3(3.0, 0.06, 0.06), BRASS)
-	l.prism(Vector3(-0.6, high + 0.7, 0), Vector3(0.6, high + 0.7, 0), 0.45, 0.45, 10, BRASS_DARK)
-	l.box(Vector3(0, high + 1.6, 0.0), Vector3(0.3, 2.0, 0.3), IRON)
+		l.turned_box(c0 * Vector3(0, high + 0.6, 1.45), Vector3(2.96, 0.06, 0.06), BRASS, c0)
+		for x: float in [-1.45, 0.0]:
+			l.box(c0 * Vector3(x, high + 0.35, 1.45), Vector3(0.07, 0.52, 0.07), BRASS_DARK)
+	l.prism(Vector3(-0.6, high + 0.55, 0), Vector3(0.6, high + 0.55, 0), 0.45, 0.45, 10, BRASS_DARK)
+	l.box(Vector3(0, high + 1.4, 0.0), Vector3(0.3, 2.6, 0.3), IRON)
 	l.prism(Vector3(0, high + 2.6, 0), Vector3(0, high + 2.6, 3.0), 0.12, 0.08, 4, IRON)
 	l.ovoid(Vector3(0, high + 2.6, 3.1), Vector3.ONE * 0.28, BRASS, BRASS_DARK, 3, 6)
 	b.add(l)
@@ -780,12 +782,13 @@ static func barricade(b: MapBuilder, length: float) -> void:
 static func field_gun(b: MapBuilder) -> void:
 	var l := b.mesh()
 	l.box(Vector3(0, 0.55, -0.3), Vector3(0.7, 0.3, 2.0), OAK_DARK, Vector3(-8, 0, 0))
+	l.prism(Vector3(-0.7, 0.62, 0.2), Vector3(0.7, 0.62, 0.2), 0.07, 0.07, 6, IRON) # the axle its trail lies on
 	for sx: float in [-0.55, 0.55]:
 		l.prism(Vector3(sx, 0.62, 0.2), Vector3(sx * 1.3, 0.62, 0.2), 0.62, 0.62, 12, OAK)
 		l.prism(Vector3(sx * 1.31, 0.62, 0.2), Vector3(sx * 1.35, 0.62, 0.2), 0.14, 0.14, 6, IRON)
 	l.prism(Vector3(0, 0.95, -0.6), Vector3(0, 1.15, 1.4), 0.26, 0.18, 10, BRONZE)
 	l.prism(Vector3(0, 1.15, 1.4), Vector3(0, 1.17, 1.5), 0.22, 0.22, 10, BRONZE.darkened(0.2))
-	l.prism(Vector3(0.3, 1.2, -0.2), Vector3(0.45, 1.2, -0.2), 0.12, 0.12, 8, BRASS)
+	l.prism(Vector3(0.18, 1.02, -0.2), Vector3(0.38, 1.02, -0.2), 0.12, 0.12, 8, BRASS)
 	b.add(l)
 	b.solid(Vector3(0, 0.6, 0), Vector3(1.6, 1.2, 2.2))
 

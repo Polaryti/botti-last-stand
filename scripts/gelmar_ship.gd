@@ -8,6 +8,10 @@ extends Node3D
 const HAUL := 17.0 # seconds from the fleet to the wall
 const FROM := 112.0
 const LONG := 11.0
+const SINKS := 3.6 # seconds a whole one of `sinking` takes; and in its parts:
+const SLIDE := 0.42 # with its ropes cut it slides back down the shore, out on the ice
+const ADRIFT := 0.66 # to so far along its way, where the ice gives under it
+const GONE := 1.5
 const SAIL := [Color(0.52, 0.16, 0.14), Color(0.7, 0.64, 0.5)]
 
 var world: World
@@ -20,6 +24,7 @@ var next := 0.0
 var _place: Dictionary
 var _hull: Node3D
 var _lines: Array[MeshInstance3D] = []
+var _hole: MeshInstance3D
 
 
 func _init(w: World, n: int) -> void:
@@ -134,7 +139,7 @@ func rope(n: int) -> Dictionary:
 	var along: Vector3 = _place["along"]
 	var x := along * (1.6 if n == 0 else -1.6)
 	var foot := wall + out * 4.2 + x
-	foot.y = world.terrain.ground_height(foot.x, foot.z)
+	foot.y = world.ground_at(foot)
 	var land := wall - out * 3.4 + x
 	land.y = GelmarLand.FLOOR
 	return {"foot": foot, "top": wall + x + out * 0.75 + Vector3.UP * (Fort.WALL_H + 0.5), "in": land, "ship": self, "n": n}
@@ -144,37 +149,62 @@ func at_wall() -> bool:
 	return come >= 1.0 and sinking <= 0.0
 
 
-func _stand() -> void:
+## Its place and heading `k` of the way: down its own field, clear of the ridge, then in to the wall between the
+## gate and the star's point.
+func _on_way(k: float) -> Array[Vector3]:
 	var wall: Vector3 = _place["wall"]
-	var out: Vector3 = _place["out"]
-	var stop := wall + out * (4.8 + LONG * 0.5)
-	# Down its own field, clear of the ridge, then in to the wall between the gate and the star's point.
-	var g: int = _place["gate"]
+	var stop := wall + (_place["out"] as Vector3) * (4.8 + LONG * 0.5)
 	var side := 1.0 if berth % 2 == 0 else -1.0
-	var start := GelmarLand.at(GelmarLand.GATES[g] + side * 0.62, FROM)
-	var mid := GelmarLand.at(GelmarLand.GATES[g] + side * 0.6, 74.0)
-	var e := come * come * (3.0 - 2.0 * come)
-	var a := start.lerp(mid, e)
+	var gate: float = GelmarLand.GATES[_place["gate"]]
+	var mid := GelmarLand.at(gate + side * 0.6, 74.0)
+	var e := k * k * (3.0 - 2.0 * k)
+	var a := GelmarLand.at(gate + side * 0.62, FROM).lerp(mid, e)
 	var b := mid.lerp(stop, e)
-	var p := a.lerp(b, e)
-	var way := (b - a).normalized()
-	p.y = world.terrain.ground_height(p.x, p.z) if come < 1.0 else world.terrain.ground_height(stop.x, stop.z)
-	way.y = 0.0
-	_hull.transform = Transform3D(Basis.looking_at(-way.normalized(), Vector3.UP), p)
+	return [a.lerp(b, e), Vector3(b.x - a.x, 0, b.z - a.z).normalized()]
+
+
+## The hull upon its runners there: on the ice, up the shore and on the rock, leaning as they lean. (World.ground_at:
+## the land's drawn height is the sea's floor where a field can open, and the ship went along under the ice.)
+func _stand() -> void:
+	var on := _on_way(come if sinking <= 0.0 else lerpf(come, minf(come, ADRIFT), smoothstep(0.0, SLIDE, sinking)))
+	var p := on[0]
+	var way := on[1]
+	var fore := world.ground_at(p + way * LONG * 0.36)
+	var aft := world.ground_at(p - way * LONG * 0.36)
+	p.y = maxf((fore + aft) * 0.5, world.ground_at(p)) + 0.02
+	var up := Vector3.UP
+	var ahead := (way + up * ((fore - aft) / (LONG * 0.72))).normalized()
+	_hull.transform = Transform3D(Basis.looking_at(-ahead, up), p)
 	if come > 0.0 and come < 1.0:
 		_hull.rotation.z = sin(world.now * 2.3 + berth) * 0.035
-	if sinking > 0.0:
-		_hull.position.y -= sinking * sinking * 3.4
-		_hull.rotation.z = sinking * 0.5
-		_hull.rotation.x -= sinking * 0.25
+	if sinking > SLIDE:
+		# The ice goes from under it, and it goes down by the stern through the hole it made.
+		var k := (sinking - SLIDE) / (GONE - SLIDE)
+		var under := smoothstep(0.12, 1.0, k)
+		_hull.position.y -= under * under * 10.0
+		_hull.rotation.x += 0.75 * smoothstep(0.0, 0.8, k)
+		_hull.rotation.z += 0.3 * smoothstep(0.1, 0.9, k)
+
+
+## The hole a ship goes down by: black water, and the ice about it broken and tipped up.
+static func hole_mesh() -> ArrayMesh:
+	return MesenllaModels._mesh("ship_hole", func(l: LowPoly) -> void:
+		l.prism(Vector3(0, -0.4, 0), Vector3(0, 0.05, 0), 1.0, 1.0, 15, Color(0.015, 0.05, 0.085))
+		for k in 15:
+			var a := TAU * k / 15.0
+			var out := Vector3(sin(a), 0, cos(a))
+			var size := 0.2 + 0.09 * ((k * 7) % 4)
+			l.turned_box(out * (1.02 + 0.05 * (k % 3)) + Vector3.UP * 0.05, Vector3(size * 1.6, 0.055, size), MapGelmar.ICE_PALE.darkened(0.12 * (k % 3)), Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.35 - 0.12 * (k % 4))))
 
 
 func _process(delta: float) -> void:
 	if sinking > 0.0:
-		sinking += delta / 3.2
-		if sinking >= 1.4:
+		var was := sinking
+		sinking += delta / SINKS
+		if sinking >= GONE:
 			queue_free()
 			return
+		_show_hole(was)
 	_stand()
 	for n in 2:
 		var on := ropes & (1 << n) != 0 and at_wall()
@@ -182,9 +212,28 @@ func _process(delta: float) -> void:
 			_lines[n].visible = on
 
 
+func _show_hole(was: float) -> void:
+	if sinking <= SLIDE or _place.is_empty():
+		return
+	if _hole == null:
+		var at := _on_way(minf(come, ADRIFT))
+		_hole = MeshInstance3D.new()
+		_hole.mesh = hole_mesh()
+		_hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_hole.transform = Transform3D(Basis(Vector3.UP, atan2(at[1].x, at[1].z)), at[0] + Vector3.UP * (world.ground_at(at[0]) + 0.02 - at[0].y))
+		add_child(_hole)
+		world.fx_water(_hole.position, 3.2)
+		world.sfx_at("ship_crash", _hole.position, -3.0)
+	var k := (sinking - SLIDE) / (GONE - SLIDE)
+	var wide := smoothstep(0.0, 0.16, k) * (1.0 - smoothstep(0.86, 1.0, k)) # it opens under her, and freezes over her
+	_hole.scale = Vector3(maxf(0.01, 3.1 * wide), 1.0 if wide > 0.1 else 0.1, maxf(0.01, (LONG * 0.62) * wide))
+	if was < 0.62 and sinking >= 0.62 or was < 0.9 and sinking >= 0.9:
+		world.fx_water(_hole.position, 2.4)
+
+
 func founder() -> void:
 	if sinking <= 0.0:
-		sinking = 0.01
+		sinking = 0.001
 		ropes = 0
-		world.fx_water(_hull.position, 2.6)
 		world.sfx_at("ship_crash", _hull.position, 0.0)
+		world.fx_dust(_hull.position, 2.6)

@@ -16,7 +16,7 @@ const SHORE := 60.0
 const FIELD_NEAR := 61.0 # a field of ice, from here
 const FIELD_FAR := 88.0 # to here
 const RIDGE_NEAR := 49.0
-const RIDGE_FAR := 96.0
+const RIDGE_FAR := 91.0 # past it, and before the old fleets, whoever goes round to another gate has 20 m of ice
 const RIDGE_HALF := 3.4
 const MUSTER := Vector2(95.0, 107.0) # where the armies gather
 const HALF := 116.0
@@ -90,6 +90,23 @@ static func berth(n: int) -> Dictionary:
 	if out.dot(way(a)) < 0.0:
 		out = -out
 	return {"gate": g, "wall": mid, "out": out, "along": along}
+
+
+## Whether a place is in the way of something `wide` across: of a ship from its field to its berth, or of the riders'
+## round before a gate.
+static func in_a_lane(p: Vector3, wide: float) -> bool:
+	var at := Vector2(p.x, p.z)
+	for n in 6:
+		var b := berth(n)
+		var stop: Vector3 = (b["wall"] as Vector3) + (b["out"] as Vector3) * 4.0
+		var mid := GelmarLand.at(GATES[b["gate"]] + (0.6 if n % 2 == 0 else -0.6), 74.0)
+		if Geometry2D.get_closest_point_to_segment(at, Vector2(stop.x, stop.z), Vector2(mid.x, mid.z)).distance_to(at) < wide:
+			return true
+	for g in 3:
+		var own := Vector2(p.dot(side(GATES[g])), p.dot(way(GATES[g])))
+		if own.y > 0.0 and absf(own.x) < 11.0 + wide * 0.6:
+			return true
+	return false
 
 
 ## Where one stands to fire the gun over a gate.

@@ -175,7 +175,8 @@ func _trouble(c: Control, view: Rect2) -> String:
 	var words := box
 	if c is Label:
 		var l := c as Label
-		var need := l.get_theme_font("font").get_multiline_string_size(Lingo.say(text), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+		var size := l.minimum_font_size if l.resize_font_to_fit else l.get_theme_font_size("font_size") # (UiTheme.keep_whole)
+		var need := l.get_theme_font("font").get_multiline_string_size(Lingo.say(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		if l.autowrap_mode == TextServer.AUTOWRAP_OFF:
 			if need > box.size.x + 1.5:
 				return "%s is cut: %d wide in %d" % [said, need, box.size.x]

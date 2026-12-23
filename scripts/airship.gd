@@ -386,9 +386,9 @@ static func hull_mesh(ship: int) -> Mesh:
 			continue
 		var z := lerpf(-length * 0.5, length * 0.5, t)
 		var w := half * 2.0 * (1.0 - pow(absf(t * 2.0 - 1.0), 2.2) * 0.7)
-		l.box(Vector3(0, 0.0, z), Vector3(w * 0.96, 0.1, length / sections + 0.02), DECK if i % 2 == 0 else DECK.darkened(0.04))
+		l.box(Vector3(0, 0.012 * (i % 2), z), Vector3(w * 0.96, 0.1, length / sections + 0.05), DECK if i % 2 == 0 else DECK.darkened(0.04))
 		for k in range(-2, 3):
-			l.box(Vector3(k * w * 0.19, 0.055, z), Vector3(0.035, 0.02, length / sections + 0.02), DECK.darkened(0.3))
+			l.box(Vector3(k * w * 0.19, 0.062, z), Vector3(0.035, 0.03, length / sections + 0.02), DECK.darkened(0.3))
 	var posts := int(length / 2.5)
 	for i in posts + 1:
 		var z := lerpf(-length * 0.43, length * 0.43, float(i) / posts)
@@ -459,7 +459,7 @@ static func hull_mesh(ship: int) -> Mesh:
 	l.prism(Vector3(0, -2.0, length * 0.42), Vector3(0, -2.6, length * 0.42), 0.5, 0.42, 10, BRASS_DARK)
 	# The pennant on its staff at the stern.
 	l.prism(Vector3(0, 2.4, -length * 0.42), Vector3(0, 5.5, -length * 0.42), 0.05, 0.04, 4, HULL_DARK)
-	l.gable(Vector3(0, 5.4, -length * 0.42), Vector3(0, 4.6, -length * 0.42), Vector3(0, 5.1, -length * 0.42 - 3.0), ARMADA_BLUE)
+	l.gable(Vector3(0, 5.4, -length * 0.42), Vector3(0, 4.6, -length * 0.42), Vector3(0.5, 5.1, -length * 0.42 - 3.0), ARMADA_BLUE) # (blown to one side, out of the fin's plane)
 	if ship == KIND_FERRY:
 		# The rope ladder, rolled at the rail amidships on the starboard side (the ladder's own node hangs).
 		l.prism(Vector3(half * 0.85, 0.2, -0.6), Vector3(half * 0.85, 0.2, 0.6), 0.22, 0.22, 6, CANVAS.darkened(0.35))
@@ -485,8 +485,11 @@ static func _refit(l: LowPoly, ship: int, length: float, half: float, up: float,
 			var big: float = float(deck[2]) * length * 0.2
 			var tip := root + Vector3(s * big * 1.25, big * 0.35, -big * 0.9)
 			var back := root + Vector3(s * big * 0.2, 0.0, -big * 0.95)
+			# (two sheets a hand apart: in one plane they fought for every pixel)
+			var under := (tip - root).cross(back - root).normalized() * 0.05
+			under *= signf(-under.y)
 			l.gable(root, tip, back, IVORY)
-			l.gable(back, root, tip, HULL)
+			l.gable(back + under, root + under, tip + under, HULL)
 			MagitechLook.vane(l, [root, root.lerp(tip, 0.5) + Vector3(0, big * 0.12, big * 0.2), tip, tip + Vector3(s * 0.2, 0.7, -1.2)], 0.16, gold)
 		# And from the envelope's flanks.
 		var high := Vector3(s * env_r * 0.95, up + env_r * 0.25, env_l * 0.28)
@@ -602,7 +605,7 @@ static func lamps_mesh(ship: int) -> Mesh:
 		for side: float in [-1.0, 1.0]:
 			var pod := Vector3(side * (half + 2.6), POD_Y, -length * 0.12)
 			l.prism(pod + Vector3(0, 0, -1.42), pod + Vector3(0, 0, -2.6), 0.5, 0.0, 8, light)
-			l.box(Vector3(side * half * 0.42, -2.35, 0), Vector3(0.12, 0.1, length * 0.56), light)
+			l.box(Vector3(side * half * 0.42, -2.35, 0), Vector3(0.14, 0.1, length * 0.56), light)
 		var up_: float = ENVELOPE_UP[ship]
 		var r_ := half * 1.05 + 1.2
 		MagitechLook.gem(l, Vector3(0, up_, -length * 0.55 * 1.16), Vector3.UP, r_ * 1.1, r_ * 0.2, light)

@@ -582,6 +582,7 @@ func river_distance(x: float, z: float) -> float:
 func add_pool(at: Vector2, radius: float, top := -INF, reach := 0.0) -> void:
 	_pools.append(Vector3(at.x, at.y, radius))
 	_pool_tops.append(Vector3(top, maxf(reach, radius), 0.0))
+	_wet.clear()
 
 
 ## `top_from` and `top_to` are its water's height at each end, where it has one to wade in; with
@@ -589,11 +590,14 @@ func add_pool(at: Vector2, radius: float, top := -INF, reach := 0.0) -> void:
 ## the land's edge, so they do not.)
 func add_stream(from: Vector2, to: Vector2, half_width: float, top_from := -INF, top_to := -INF, flows := false) -> void:
 	_streams.append([from, to, half_width, top_from, top_to, flows])
+	_wet.clear()
 
 
 ## The height of the water of a pool or stream at this point, or -INF where there is none (the Village's
 ## river is in_water). Someone whose feet are under it is wading (Player.WADE_SPEED).
 func water_top(x: float, z: float) -> float:
+	if not _may_be_wet(x, z):
+		return -INF
 	var p := Vector2(x, z)
 	for i in _pools.size():
 		var top: Vector3 = _pool_tops[i]
@@ -608,6 +612,41 @@ func water_top(x: float, z: float) -> float:
 		if (a + ab * t).distance_to(p) < float(st[2]):
 			return lerpf(float(st[3]), float(st[4]), t)
 	return -INF
+
+
+## Whether any pool or stream comes near this square of WET metres: every walker asks for the water's height at every
+## step, and nearly all of the land is dry.
+const WET := 4.0
+var _wet := PackedByteArray()
+var _wet_side := 0
+
+
+func _may_be_wet(x: float, z: float) -> bool:
+	if _wet.is_empty():
+		_wet_side = ceili(half_extent * 2.0 / WET) + 1
+		_wet.resize(_wet_side * _wet_side)
+		for i in _pools.size():
+			if _pool_tops[i].x > -INF:
+				var middle := Vector2(_pools[i].x, _pools[i].y)
+				_mark_wet(middle, middle, _pool_tops[i].y)
+		for st: Array in _streams:
+			if float(st[3]) > -INF:
+				_mark_wet(st[0], st[1], float(st[2]))
+	var i := int((x + half_extent) / WET)
+	var j := int((z + half_extent) / WET)
+	return i < 0 or j < 0 or i >= _wet_side or j >= _wet_side or _wet[j * _wet_side + i] == 1
+
+
+func _mark_wet(a: Vector2, b: Vector2, reach: float) -> void:
+	var off := Vector2(half_extent, half_extent)
+	var room := reach + WET * 0.75 # (half a square's diagonal, and a little)
+	var from := ((a.min(b) + off - Vector2(room, room)) / WET).floor()
+	var to := ((a.max(b) + off + Vector2(room, room)) / WET).ceil()
+	for j in range(maxi(0, int(from.y)), mini(_wet_side - 1, int(to.y)) + 1):
+		for i in range(maxi(0, int(from.x)), mini(_wet_side - 1, int(to.x)) + 1):
+			var middle := Vector2(i + 0.5, j + 0.5) * WET - off
+			if Geometry2D.get_closest_point_to_segment(middle, a, b).distance_to(middle) <= room:
+				_wet[j * _wet_side + i] = 1
 
 
 ## Which way a stream carries you here, or nothing (still water, or none).

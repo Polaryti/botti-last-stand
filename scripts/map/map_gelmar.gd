@@ -143,12 +143,13 @@ func _wall(b: MapBuilder, a: Vector3, c: Vector3, gaps: Array) -> void:
 			var tone := GRANITE_DARK.lerp(GRANITE, _rng.randf() * 0.5)
 			l.box(Vector3(x, 0.5, t * 0.5 + 0.24), Vector3(each, 3.4, 0.62), tone, Vector3(-9, 0, 0))
 			l.box(Vector3(x, 3.3, t * 0.5 + 0.03), Vector3(each * (0.75 + 0.2 * _rng.randf()), 0.9, 0.12), GRANITE.lerp(GRANITE_PALE, _rng.randf() * 0.5))
-		l.box(Vector3(mid, TOP - 0.75, t * 0.5 + 0.05), Vector3(wide, 0.16, 0.14), BRASS_DARK)
-		l.box(Vector3(mid, TOP - 0.12, 0), Vector3(wide, 0.26, t + 0.34), GRANITE_PALE)
+		for face: float in [1.0, -1.0]:
+			l.box(Vector3(mid, TOP - 0.75, face * (t * 0.5 + 0.05)), Vector3(wide, 0.16, 0.14), BRASS_DARK) # (inside too: the drums' bands were left in pieces on a bare wall)
 		# Snow drifted against the foot, inside.
 		if _rng.randf() < 0.8 and wide > 3.0:
 			var at := s.x + wide * _rng.randf_range(0.2, 0.8)
 			l.ovoid(Vector3(at, 0.0, -t * 0.5 - 0.2), Vector3(minf(2.2, wide * 0.3), 0.55, 0.8), SNOW, SNOW.darkened(0.12), 3, 8)
+	l.box(Vector3(long * 0.5, TOP - 0.12, 0), Vector3(long, 0.26, t + 0.34), GRANITE_PALE) # the walk, over the openings too
 	for g: Vector3 in gaps:
 		var mid := (g.x + g.y) * 0.5
 		var over := Vector3(g.y - g.x, TOP - g.z, t)
@@ -181,7 +182,7 @@ func _corner(b: MapBuilder, at: Vector3, point: bool) -> void:
 	var l := _put(b, facing(at, Vector3(at.x, 0, at.z).normalized()))
 	var r := 3.3 if point else 1.75
 	l.prism(Vector3(0, -1.6, 0), Vector3(0, TOP - 0.25, 0), r + 0.5, r, 10, GRANITE.darkened(0.06))
-	l.prism(Vector3(0, TOP - 0.25, 0), Vector3(0, TOP + 0.01, 0), r + 0.16, r + 0.16, 10, GRANITE_PALE)
+	l.prism(Vector3(0, TOP - 0.27, 0), Vector3(0, TOP + 0.03, 0), r + 0.16, r + 0.16, 10, GRANITE_PALE)
 	l.prism(Vector3(0, TOP - 0.85, 0), Vector3(0, TOP - 0.68, 0), r + 0.09, r + 0.09, 10, BRASS_DARK)
 	var wide := r * 1.72
 	b.solid(Vector3(0, (TOP - 1.6) * 0.5, 0), Vector3(wide, TOP + 1.6, wide))
@@ -193,7 +194,7 @@ func _corner(b: MapBuilder, at: Vector3, point: bool) -> void:
 			l.box(m + Vector3.UP * 0.52, Vector3(1.0, 0.16, 0.4), SNOW, Vector3(0, rad_to_deg(a), 0))
 			b.w.add_collider_xf(b.xf * Transform3D(Basis(Vector3.UP, a), m), Vector3(1.05, 2.4, 0.42))
 		# The beacon.
-		l.prism(Vector3(0, TOP, 0.6), Vector3(0, TOP + 3.6, 0.6), 0.16, 0.09, 6, IRON)
+		l.prism(Vector3(0, TOP, 0.6), Vector3(0, TOP + 3.86, 0.6), 0.16, 0.09, 6, IRON)
 		for k in 3:
 			var y := TOP + 3.2 + k * 0.28
 			l.prism(Vector3(0, y, 0.6), Vector3(0, y + 0.07, 0.6), 0.44 - k * 0.09, 0.44 - k * 0.09, 10, BRASS)
@@ -201,7 +202,7 @@ func _corner(b: MapBuilder, at: Vector3, point: bool) -> void:
 		b.collider(Vector3(0, TOP + 1.4, 0.6), Vector3(0.36, 2.8, 0.36))
 		var g := LowPoly.new()
 		g.base = b.xf
-		g.prism(Vector3(0, TOP + 3.95, 0.6), Vector3(0, TOP + 4.5, 0.6), 0.27, 0.3, 8, LAMP)
+		g.prism(Vector3(0, TOP + 3.82, 0.6), Vector3(0, TOP + 4.51, 0.6), 0.26, 0.3, 8, LAMP)
 		b.shine(g)
 		_lamp(b, b.xf * Vector3(0, TOP + 4.2, 0.6), 3.2, 15.0)
 		b.w.perches.append(b.xf * Vector3(0, TOP + 5.2, 0.6))
@@ -219,7 +220,7 @@ func _gatehouse(b: MapBuilder, g: int) -> void:
 	var t := Fort.WALL_T
 	# The deck, on beams and four pillars.
 	var mid := Vector3(0, TOP - 0.2, -t * 0.5 - (deep - t) * 0.5)
-	l.box(mid, Vector3(half * 2.0, 0.4, deep - t), OAK)
+	l.box(mid + Vector3.DOWN * 0.03, Vector3(half * 2.0, 0.4, deep - t), OAK) # (a finger lower than the walk it meets)
 	for k in 7:
 		l.box(Vector3(-half + 0.6 + k * (half * 2.0 - 1.2) / 6.0, TOP - 0.5, mid.z), Vector3(0.22, 0.24, deep - t), OAK_DARK)
 	b.collider(mid, Vector3(half * 2.0, 0.4, deep - t))
@@ -254,11 +255,12 @@ func _gatehouse(b: MapBuilder, g: int) -> void:
 		glow.prism(Vector3(x, 2.98, t * 0.5 + 1.75), Vector3(x, 3.5, t * 0.5 + 1.75), 0.14, 0.2, 6, LAMP)
 		b.shine(glow)
 		_lamp(b, b.xf * Vector3(x, 3.2, t * 0.5 + 1.9), 2.6, 10.0)
-		# The Navy's colours down the inside of the wall.
-		l.box(Vector3(side * 6.2, 3.4, -t * 0.5 - 0.06), Vector3(1.3, 3.6, 0.05), NAVY)
-		l.box(Vector3(side * 6.2, 5.25, -t * 0.5 - 0.1), Vector3(1.5, 0.12, 0.1), BRASS)
-		for k in 4:
-			l.turned_box(Vector3(side * 6.2, 3.9, -t * 0.5 - 0.1), Vector3(0.11, 1.0, 0.02), STAR.darkened(0.25), Basis(Vector3.BACK, k * PI / 4.0))
+	# The Navy's colours down the inside of the wall, on the side the stair leaves free: a rod let into the
+	# stone, the cloth against it, and the star sewn on.
+	l.box(Vector3(-6.2, 5.25, -t * 0.5 - 0.06), Vector3(1.5, 0.12, 0.2), BRASS)
+	l.box(Vector3(-6.2, 3.4, -t * 0.5 - 0.02), Vector3(1.3, 3.6, 0.1), NAVY)
+	for k in 4:
+		l.turned_box(Vector3(-6.2, 3.9, -t * 0.5 - 0.075), Vector3(0.11, 1.0, 0.03 + 0.008 * k), STAR.darkened(0.25), Basis(Vector3.BACK, k * PI / 4.0))
 	l.box(Vector3(0, Fort.GATE_H + 0.4, t * 0.5 + 0.2), Vector3(Fort.GATE_W + 0.6, 0.8, 0.4), GRANITE_PALE)
 	_great_gun(l, Vector3(0, TOP, -0.35))
 	b.collider(Vector3(0, TOP + 0.8, -0.3), Vector3(1.7, 1.6, 2.4))
@@ -289,7 +291,7 @@ static func _great_gun(l: LowPoly, at: Vector3) -> void:
 	for k: Array in [[0.0, 0.47], [0.55, 0.45], [1.65, 0.42], [2.4, 0.36], [3.2, 0.33], [4.15, 0.36]]:
 		l.prism(breech + way * (k[0] as float), breech + way * ((k[0] as float) + 0.16), k[1], k[1], 12, BRASS)
 	l.ovoid(breech - way * 0.15, Vector3(0.3, 0.3, 0.26), BRASS, BRASS_DARK, 4, 10)
-	l.prism(breech - way * 0.5 + Vector3(-0.3, 0, 0), breech - way * 0.5 + Vector3(0.3, 0, 0), 0.05, 0.05, 6, BRASS)
+	l.prism(breech - way * 0.4 + Vector3(-0.3, 0, 0), breech - way * 0.4 + Vector3(0.3, 0, 0), 0.05, 0.05, 6, BRASS)
 
 
 func _gate(b: MapBuilder, g: int, frame: Transform3D, out: Vector3) -> void:
@@ -305,7 +307,7 @@ func _gate(b: MapBuilder, g: int, frame: Transform3D, out: Vector3) -> void:
 		var x := -Fort.GATE_W * 0.5 + 0.34
 		var k := 0
 		while x < Fort.GATE_W * 0.5:
-			row.box(Vector3(x, y, 0), Vector3(0.62, Fort.GATE_H / ROWS + 0.02, 0.36), OAK.lightened(0.05 * (k % 3)).darkened(0.05 * (r % 2)))
+			row.box(Vector3(x, y, 0), Vector3(0.62, Fort.GATE_H / ROWS, 0.36), OAK.lightened(0.05 * (k % 3)).darkened(0.05 * (r % 2)))
 			x += 0.68
 			k += 1
 		for side: float in [0.21, -0.21]:
@@ -317,7 +319,7 @@ func _gate(b: MapBuilder, g: int, frame: Transform3D, out: Vector3) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 		rows.append(mi)
-	b.w.fort.add_gate_at(GelmarLand.NAMES[g], frame.origin, out, node, rows)
+	b.w.fort.add_gate_at(GelmarLand.NAMES[g], frame.origin, out, node, rows, 4.4, 0.47) # (its name over the great gun, not in it; the wood it needs before the lintel, not behind it)
 
 
 ## The splinter of Astravale's star, held in a cradle of brass over a stepped plinth, two rings turning round
@@ -454,8 +456,8 @@ func _longhouse(b: MapBuilder, frame: Transform3D, n: int) -> void:
 	l.box(Vector3(w * 0.28, h + 2.1, -1.0), Vector3(0.8, 2.2, 0.8), GRANITE_DARK)
 	l.box(Vector3(w * 0.28, h + 3.25, -1.0), Vector3(0.95, 0.16, 0.95), SNOW)
 	# The door, and lit windows with brass frames.
-	l.box(Vector3(0, 1.1, d * 0.5 + 0.09), Vector3(1.3, 2.2, 0.12), OAK_DARK.lightened(0.08))
-	l.box(Vector3(0, 2.3, d * 0.5 + 0.1), Vector3(1.7, 0.18, 0.2), BRASS)
+	l.box(Vector3(0, 1.1, d * 0.5 + 0.13), Vector3(1.3, 2.2, 0.14), OAK_DARK.lightened(0.08))
+	l.box(Vector3(0, 2.3, d * 0.5 + 0.12), Vector3(1.7, 0.18, 0.24), BRASS)
 	var g := LowPoly.new()
 	g.base = b.xf
 	for x: float in [-3.1, -1.7, 1.7, 3.1]:
@@ -467,7 +469,7 @@ func _longhouse(b: MapBuilder, frame: Transform3D, n: int) -> void:
 	b.w.add_lamp(frame * Vector3(0, 1.8, d * 0.5 + 1.2), LAMP, 2.6, 8.0, 1.3)
 	# Firewood stacked by the wall: what gates are mended with.
 	for k in 11:
-		l.prism(Vector3(-w * 0.5 - 0.5, 0.2 + (k / 4) * 0.28, -1.5 + (k % 4) * 0.3 + (k / 4) * 0.12), Vector3(-w * 0.5 - 0.5 + 0.02, 0.2 + (k / 4) * 0.28, -1.5 + (k % 4) * 0.3 + (k / 4) * 0.12) + Vector3(-1.0, 0, 0), 0.13, 0.13, 6, OAK.lightened(0.12))
+		l.prism(Vector3(-w * 0.5 - 0.5, 0.14 + (k / 4) * 0.28, -1.5 + (k % 4) * 0.3 + (k / 4) * 0.12), Vector3(-w * 0.5 - 0.5 + 0.02, 0.14 + (k / 4) * 0.28, -1.5 + (k % 4) * 0.3 + (k / 4) * 0.12) + Vector3(-1.0, 0, 0), 0.165, 0.165, 6, OAK.lightened(0.12))
 	_keep(b, l)
 	if n < 3:
 		b.w.wood_spots.append(frame * Vector3(-w * 0.5 - 1.4, 0, 0.6))
@@ -554,9 +556,10 @@ func _frozen_man(l: LowPoly, frame: Transform3D, army: int) -> void:
 	l.prism(Vector3(-0.17, 0, 0), Vector3(-0.14, 0.85, 0), 0.12, 0.14, 6, body)
 	l.prism(Vector3(0.17, 0, 0.12), Vector3(0.14, 0.85, 0), 0.12, 0.14, 6, body)
 	l.prism(Vector3(0, 0.8, 0), Vector3(0, 1.5, 0.04), 0.27, 0.34, 7, body)
+	l.prism(Vector3(0, 1.42, 0.03), Vector3(0, 1.66, 0.06), 0.1, 0.09, 6, body)
 	l.ovoid(Vector3(0, 1.78, 0.06), Vector3(0.2, 0.24, 0.21), pale, body, 4, 8)
 	l.prism(Vector3(0.33, 1.42, 0), Vector3(0.55, 1.75, 0.35), 0.1, 0.07, 5, body)
-	l.prism(Vector3(-0.33, 1.42, 0), Vector3(-0.5, 1.05, 0.3), 0.1, 0.07, 5, body)
+	l.prism(Vector3(-0.33, 1.42, 0), Vector3(-0.5, 1.05, 0.4), 0.1, 0.07, 5, body)
 	match army:
 		0: # the Bronze Legion
 			l.box(Vector3(-0.42, 0.95, 0.42), Vector3(0.75, 1.15, 0.08), Color(0.36, 0.42, 0.4))
@@ -570,32 +573,30 @@ func _frozen_man(l: LowPoly, frame: Transform3D, army: int) -> void:
 			l.box(Vector3(0.56, 2.25, 0.52), Vector3(0.05, 0.36, 0.3), pale)
 		2: # the steppe
 			l.prism(Vector3(0, 1.93, 0.05), Vector3(0, 2.3, 0.02), 0.24, 0.02, 8, Color(0.36, 0.34, 0.4))
-			l.prism(Vector3(0.56, 1.0, 0.36), Vector3(0.62, 1.75, 0.6), 0.03, 0.02, 5, pale)
-			l.prism(Vector3(0.62, 1.75, 0.6), Vector3(0.56, 2.5, 0.36), 0.02, 0.02, 5, pale)
+			l.prism(Vector3(0.56, 1.0, 0.14), Vector3(0.58, 1.75, 0.38), 0.03, 0.02, 5, pale)
+			l.prism(Vector3(0.58, 1.75, 0.38), Vector3(0.56, 2.5, 0.14), 0.02, 0.02, 5, pale)
 	l.base = Transform3D.IDENTITY
 
 
 ## Wood from the ships that tried, on the rock's shore; snow-buried stones.
 func _shore(b: MapBuilder) -> void:
 	for n in 9:
-		var a := TAU * n / 9.0 + 0.32
-		var far := 54.5
-		if absf(angle_difference(a, GelmarLand.ridge(n / 3))) < 0.16:
-			a += 0.25
+		var a: float = GelmarLand.GATES[n / 3] + [0.37, 0.93, -0.37][n % 3] # clear of ships, riders and ridges
+		var far := 56.2 # (where the shore falls evenly: at its brow a keel hangs in the air)
 		var at := GelmarLand.at(a, far)
 		at.y = b.terrain.ground_height(at.x, at.z)
-		var l := _put(b, Transform3D(Basis(Vector3.UP, a + PI * 0.5 + _rng.randf_range(-0.4, 0.4)), at))
+		var l := _put(b, _lying(b.terrain, at + Vector3.DOWN * (0.3 if n % 3 == 0 else 0.08), a + PI * 0.5 + _rng.randf_range(-0.2, 0.2)))
 		if n % 3 == 0:
 			_ribs(l, 5, 1.0)
 			b.solid(Vector3(0, 0.6, 0), Vector3(1.2, 1.2, 4.6))
 		else:
 			for k in 6:
-				l.turned_box(Vector3(_rng.randf_range(-0.9, 0.9), 0.15 + k * 0.1, _rng.randf_range(-0.6, 0.6)), Vector3(0.28, 0.1, _rng.randf_range(1.8, 3.0)), OAK.darkened(_rng.randf() * 0.3), Basis(Vector3.UP, _rng.randf_range(-0.7, 0.7)) * Basis(Vector3.RIGHT, _rng.randf_range(-0.12, 0.12)))
-			l.ovoid(Vector3(0.6, 0.05, 0.4), Vector3(1.1, 0.35, 0.8), SNOW, SNOW.darkened(0.1), 3, 7)
+				l.turned_box(Vector3(_rng.randf_range(-0.45, 0.45), -0.04 + k * 0.07, _rng.randf_range(-0.4, 0.4)), Vector3(0.28, 0.1, _rng.randf_range(1.8, 3.0)), OAK.darkened(_rng.randf() * 0.3), Basis(Vector3.UP, _rng.randf_range(-0.7, 0.7)) * Basis(Vector3.RIGHT, _rng.randf_range(-0.12, 0.12)))
+			l.ovoid(Vector3(0.2, 0.0, 0.1), Vector3(1.35, 0.32, 1.15), SNOW, SNOW.darkened(0.1), 3, 7)
 		_keep(b, l)
 		b.w.wood_spots.append(at + GelmarLand.way(a) * 1.8)
 	var stones := b.mesh()
-	for n in 34:
+	for n in 70:
 		var a := _rng.randf() * TAU
 		var near_gate := INF
 		for g: float in GelmarLand.GATES:
@@ -605,11 +606,19 @@ func _shore(b: MapBuilder) -> void:
 		var at := GelmarLand.at(a, _rng.randf_range(51.0, 58.5))
 		at.y = b.terrain.ground_height(at.x, at.z)
 		var r := _rng.randf_range(0.5, 1.5)
-		stones.ovoid(at + Vector3.UP * r * 0.2, Vector3(r, r * 0.7, r * 0.85), GRANITE.lerp(SNOW, 0.35), GRANITE_DARK, 3, 7, Basis(Vector3.UP, a))
+		if GelmarLand.in_a_lane(at, 1.9 + r): # (ships and riders went through them)
+			continue
+		stones.ovoid(at + Vector3.UP * r * 0.1, Vector3(r, r * 0.8, r * 0.85), GRANITE.lerp(SNOW, 0.35), GRANITE_DARK, 3, 7, Basis(Vector3.UP, a))
 		stones.ovoid(at + Vector3.UP * r * 0.55, Vector3(r * 0.8, r * 0.38, r * 0.66), SNOW, SNOW.darkened(0.08), 3, 7, Basis(Vector3.UP, a))
 		if r > 0.9:
 			b.w.add_solid(at + Vector3.UP * 0.5, Vector3(r * 1.3, 1.2, r * 1.3))
 	b.add(stones)
+
+
+## A frame lying on the land as the land lies, turned by `turn`.
+static func _lying(t: Terrain, at: Vector3, turn: float) -> Transform3D:
+	var up := Vector3(t.ground_height(at.x - 1.0, at.z) - t.ground_height(at.x + 1.0, at.z), 2.0, t.ground_height(at.x, at.z - 1.0) - t.ground_height(at.x, at.z + 1.0)).normalized()
+	return Transform3D(Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, turn), at)
 
 
 ## The ribs of a longship, its planks gone.
@@ -628,13 +637,14 @@ func _beyond(b: MapBuilder) -> void:
 	for n in 3:
 		var a := GelmarLand.ridge(n)
 		var out := GelmarLand.way(a)
-		var at := out * 103.0
+		var at := out * 123.0
 		var l := _put(b, Transform3D(Basis(Vector3.UP, a + 1.2) * Basis(Vector3.BACK, 0.32), at + Vector3.DOWN * 0.6))
 		_ribs(l, 9, 2.3)
 		l.prism(Vector3(0, 0.6, 0), Vector3(0.6, 11.5, 0.8), 0.34, 0.18, 7, OAK_DARK)
 		l.prism(Vector3(-3.4, 8.4, 0.4), Vector3(4.2, 9.4, 0.9), 0.16, 0.12, 6, OAK_DARK)
 		for k in 5: # what is left of its sail, stiff with frost
-			l.gable(Vector3(-2.8 + k * 1.4, 8.4 + k * 0.18, 0.5), Vector3(-1.5 + k * 1.4, 8.6 + k * 0.18, 0.55), Vector3(-2.4 + k * 1.4, 5.0 + (k * 7 % 3), 0.9), ICE_PALE.lerp(Color(0.5, 0.2, 0.2), 0.35))
+			var yard := func(x: float) -> Vector3: return Vector3(-3.4, 8.36, 0.4).lerp(Vector3(4.2, 9.36, 0.9), (x + 3.4) / 7.6)
+			l.gable(yard.call(-2.8 + k * 1.4), yard.call(-1.5 + k * 1.4), Vector3(-2.4 + k * 1.4, 5.0 + (k * 7 % 3), 0.9), ICE_PALE.lerp(Color(0.5, 0.2, 0.2), 0.35))
 		_keep(b, l)
 		b.w.add_solid(at + Vector3.UP * 2.0, Vector3(9.0, 5.0, 9.0))
 	var far := b.mesh()

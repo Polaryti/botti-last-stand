@@ -490,10 +490,14 @@ static func pony() -> Node3D:
 		"eyes": func(l: LowPoly) -> void:
 			for s: float in [-1.0, 1.0]:
 				l.ovoid(Vector3(s * 0.115, 0.39, 0.32), Vector3(0.02, 0.025, 0.025), COLD, COLD, 3, 5),
-		"tail_at": Vector3(0, 1.2, -0.92),
+		"tail_at": Vector3(0, 1.2, -0.74), # (in the rump: it hung in the air behind it)
 		"tail": func(l: LowPoly) -> void:
-			for k in 5:
-				l.prism(Vector3((k - 2) * 0.03, 0, 0), Vector3((k - 2) * 0.06, -0.72 - 0.05 * (k % 2), -0.2), 0.05, 0.01, 4, DARK),
+			l.prism(Vector3(0, 0.02, 0.05), Vector3(0, -0.06, -0.14), 0.065, 0.055, 6, COAT.darkened(0.25)) # the dock
+			for k in 7:
+				var side := (k - 3) * 0.028
+				var fall := 0.5 + 0.09 * (3 - absi(k - 3)) + 0.05 * (k % 2)
+				l.prism(Vector3(side * 0.6, -0.03, -0.12), Vector3(side * 1.5, -0.32, -0.21), 0.05, 0.055, 4, DARK)
+				l.prism(Vector3(side * 1.5, -0.3, -0.21), Vector3(side * 2.4, -0.3 - fall, -0.16 - 0.02 * (k % 3)), 0.055, 0.008, 4, DARK.lightened(0.04 * (k % 2))),
 		"upper_front": func(l: LowPoly) -> void: l.prism(Vector3(0, 0.12, 0), Vector3(0, -0.46, 0), 0.13, 0.075, 7, COAT),
 		"upper_hind": func(l: LowPoly) -> void: l.prism(Vector3(0, 0.12, 0), Vector3(0, -0.46, 0), 0.17, 0.08, 7, COAT),
 		"lower": func(l: LowPoly) -> void: l.prism(Vector3(0, 0.02, 0), Vector3(0, -0.42, 0), 0.07, 0.045, 6, COAT.darkened(0.3)),
@@ -505,6 +509,103 @@ static func pony() -> Node3D:
 	BigRig.pivot(root.get_node("Rig/Hind/Torso") as Node3D, Vector3(0, 0.5, 0.4), "Saddle")
 	root.scale = Vector3.ONE * PONY_SIZE
 	return root
+
+
+## A horse's gaits, by how fast it goes: a walk of four beats, a trot of two, a gallop of three and a moment with
+## no foot on the ground. When each leg comes down (hind left, hind right, fore left, fore right; of a stride), how
+## much of the stride a hoof stays down, how far a leg reaches, how high it folds.
+const GAITS := [
+	{"at": 1.4, "beats": [0.0, 0.5, 0.25, 0.75], "down": 0.62, "reach": 0.36, "fold": 0.75},
+	{"at": 3.8, "beats": [0.0, 0.5, 0.5, 1.0], "down": 0.46, "reach": 0.48, "fold": 1.15},
+	{"at": 6.6, "beats": [0.0, 0.14, 0.42, 0.58], "down": 0.32, "reach": 0.66, "fold": 1.65}]
+const PONY_LEGS := ["LegBL", "LegBR", "LegFL", "LegFR"]
+const PONY_UPPER := 0.46
+const PONY_LOWER := 0.47 # with its hoof
+
+
+## The steppe pony under its rider. Its stride is as long as the ground it covers, so no hoof slides, and the
+## lowest hoof is always on the ground; it leans to the slope it is on.
+static func ride_pony(z: Zombie, mount: Node3D, delta: float, pace: float, rider_anim: String) -> void:
+	var rig := mount.get_node("Rig") as Node3D
+	var hind := rig.get_node("Hind") as Node3D
+	var torso := hind.get_node("Torso") as Node3D
+	var head := torso.get_node("Head") as Node3D
+	var tail := torso.get_node("Tail") as Node3D
+	var now := z.world.now + float(z.net_id) * 0.37
+	var going := float(mount.get_meta("going", 0.0))
+	going = lerpf(going, pace, minf(1.0, delta * 5.0))
+	mount.set_meta("going", going)
+	# The gait between the two it is nearest to.
+	var n := 0 if going < (GAITS[1]["at"] as float) else 1
+	var k := smoothstep(0.0, 1.0, clampf((going - (GAITS[n]["at"] as float)) / ((GAITS[n + 1]["at"] as float) - (GAITS[n]["at"] as float)), 0.0, 1.0))
+	var down := lerpf(GAITS[n]["down"], GAITS[n + 1]["down"], k)
+	var move := smoothstep(0.1, 0.9, going)
+	var reach := lerpf(GAITS[n]["reach"], GAITS[n + 1]["reach"], k) * move
+	var fold := lerpf(GAITS[n]["fold"], GAITS[n + 1]["fold"], k) * move
+	var gallop := clampf((going - 4.2) / 2.2, 0.0, 1.0)
+	var long := (PONY_UPPER + PONY_LOWER) * PONY_SIZE * z._scale
+	var strides := going * down / maxf(0.2, 2.0 * long * sin(maxf(reach, 0.2)))
+	var phase := fmod(float(mount.get_meta("phase", randf())) + delta * strides, 1.0)
+	mount.set_meta("phase", phase)
+	var beat := TAU * phase
+	var rear := 1.0 if rider_anim == "RideBrandish" else 0.0
+	rear = lerpf(float(mount.get_meta("rear", 0.0)), rear, minf(1.0, delta * 6.0))
+	mount.set_meta("rear", rear)
+	var rock := 0.085 * gallop * sin(beat + 0.9) + 0.02 * move * sin(beat * 2.0)
+	var lowest := -INF
+	for i in 4:
+		var leg := rig.get_node(PONY_LEGS[i]) as Node3D if i < 2 else torso.get_node(PONY_LEGS[i]) as Node3D
+		var u := fposmod(phase - lerpf(GAITS[n]["beats"][i], GAITS[n + 1]["beats"][i], k), 1.0)
+		var swing := 0.0
+		var knee := 0.0
+		var hoof := 0.0
+		if u < down: # on the ground, carried back under it
+			var s := u / down
+			swing = lerpf(-reach, reach, s)
+			knee = 0.1 * reach * sin(PI * s)
+			hoof = 0.5 * reach * s
+		else: # folded, brought forward, and put down
+			var s := (u - down) / (1.0 - down)
+			swing = lerpf(reach, -reach, smoothstep(0.05, 0.95, s))
+			knee = fold * sin(PI * pow(s, 0.8)) * (1.0 if i > 1 else 0.85)
+			hoof = 0.9 * fold * sin(PI * minf(1.0, s * 1.15)) * 0.6
+		if move < 0.5: # standing: a hind hoof rested on its toe, a foreleg that paws now and then
+			var idle := 1.0 - move
+			if i == int(now * 0.13) % 2:
+				knee += 0.4 * idle
+				swing -= 0.2 * idle
+				hoof += 0.55 * idle
+			elif i == 3 and fmod(now, 7.0) < 1.0:
+				swing -= 0.5 * idle * sin(PI * fmod(now, 7.0))
+				knee += 0.9 * idle * sin(PI * fmod(now, 7.0))
+		if i > 1 and rear > 0.01: # up, its forelegs striking at the air
+			var strike := sin(now * 7.0 + i * 1.9)
+			swing = lerpf(swing, -0.9 + 0.35 * strike, rear)
+			knee = lerpf(knee, 1.35 - 0.5 * strike, rear)
+			hoof = lerpf(hoof, 0.7, rear)
+		elif rear > 0.01:
+			swing = lerpf(swing, 0.18 if i == 0 else -0.12, rear)
+			knee = lerpf(knee, 0.25, rear)
+		leg.rotation = Vector3(swing, 0, 0)
+		(leg.get_node("Knee") as Node3D).rotation.x = knee
+		(leg.get_node("Knee/Paw") as Node3D).rotation.x = hoof
+		var tip := rock if i > 1 else 0.0
+		lowest = maxf(lowest, PONY_UPPER * cos(swing + tip) + PONY_LOWER * cos(swing + knee + tip) - tip * 0.94 if i > 1 else PONY_UPPER * cos(swing) + PONY_LOWER * cos(swing + knee))
+	# The lowest hoof stands on the ground; at a gallop, once in a stride, none does.
+	var leap := 0.1 * gallop * maxf(0.0, sin(TAU * (phase - 0.78) * 1.6)) if phase > 0.78 else 0.0
+	rig.position.y = lowest - (PONY_UPPER + PONY_LOWER) + leap
+	hind.rotation.x = rock - 0.62 * rear
+	torso.rotation.z = 0.02 * move * sin(beat)
+	head.rotation.x = lerpf(0.16 * sin(now * 0.7) * (1.0 - move), 0.3 * gallop - rock * 1.3 + 0.07 * move * sin(beat * 2.0 + 0.6), move) + 0.35 * rear
+	head.rotation.y = 0.22 * sin(now * 0.43) * (1.0 - move)
+	tail.rotation = Vector3(0.18 * move + 0.75 * gallop + 0.12 * sin(beat), 0, 0.12 * sin(now * 2.1) + 0.1 * move * sin(beat))
+	# It lies along the slope, up and down hill, and a little across it.
+	var out := Vector3(sin(z.rotation.y), 0, cos(z.rotation.y)) * 0.7
+	var side := Vector3(out.z, 0, -out.x)
+	var climb := atan2(z.world.ground_at(z.position + out) - z.world.ground_at(z.position - out), 1.4)
+	var bank := atan2(z.world.ground_at(z.position + side) - z.world.ground_at(z.position - side), 1.4)
+	mount.rotation.x = lerp_angle(mount.rotation.x, clampf(-climb, -0.6, 0.6), minf(1.0, delta * 9.0))
+	mount.rotation.z = lerp_angle(mount.rotation.z, clampf(bank, -0.4, 0.4) * 0.45, minf(1.0, delta * 9.0))
 
 
 # --- All of them ------------------------------------------------------------------------------------------

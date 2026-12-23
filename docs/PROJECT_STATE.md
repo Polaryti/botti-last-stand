@@ -1,6 +1,6 @@
 # Project state
 
-**Verified on:** 23 Dec 2026, Godot 4.8 (DEC-049), on `dev` as of the commit that says "Gelmar and Alhora" (DEC-050 to DEC-052): features 2,830, fit 828, creatures 497, regressions 83, rework 1,512, board 69, gameplay core, recent, legacy, classes and world; LAN co-op, fort, gelmar, alhora, and (before the last touches to the two maps) astravale, campanara, magitechian, bots and thalys; pytest 16 (it checks the Valencian); production check. The other LAN modes run in CI.
+**Verified on:** 23 Dec 2026, Godot 4.8 (DEC-049), on `dev` as of the commit that says "Gelmar put right" (DEC-050 to DEC-053): features 2,841, fit 828, creatures 497, regressions 83, rework 1,512, board 69, gameplay core, recent, legacy, classes and world; LAN co-op, fort, gelmar, alhora, and (before that commit) astravale, campanara, magitechian, bots and thalys; pytest 16 (it checks the Valencian); production check. The other LAN modes run in CI.
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
 **Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043), Times of Conquest (DEC-044 to DEC-048), Godot 4.8 (DEC-049) and its maps Gelmar and Alhora (DEC-050 to DEC-052), not released. `Net.PROTOCOL` 100.
 
@@ -17,6 +17,7 @@
 - CI: 0.23.4 passed every workflow on `main` (14 Dec); the suites listed under "Verified on" passed locally.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
+- 23 Dec: scorch marks (decals), streaks behind shots, the redrawn fireball, `apart.gdshaderinc` on every map (DEC-053, LL-116).
 - 23 Dec: Gelmar and Alhora whole: their looks, frame rate, memory (Alhora holds two cities and two lights) and difficulty.
 - 23 Dec, Times of Conquest: the title and its fleet (frame rate unmeasured on a phone), Conquest alone, the four island upgrades, the Navy's new look, `CrashReport`.
 - 23 Dec: Astravale by day and its difficulty, the title screen and Conquest chart, every minimap, 53 new upgrades, attunements, and the game in Valencian (4,099 texts, not read by anyone else yet).

@@ -71,6 +71,8 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Rain wets the world: dark shining ground, puddles and ripples. Low mist settles in the hollows.
 - The fallen are thrown the way they were struck, further by a heavy blow.
 - Smoother edges on Medium and High, on iPhone.
+- Blasts leave the ground scorched, on Medium and High. Fireballs are drawn again, and spells and enemy arrows leave a streak behind them.
+- Surfaces no longer flicker through one another, on every map.
 - Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
 
 ### Fixes

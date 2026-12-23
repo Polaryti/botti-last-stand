@@ -218,8 +218,7 @@ func _version_button(i: int) -> Button:
 		sub = sub.trim_prefix("Beyond the Mists, ")
 		sub = sub.left(1).to_upper() + sub.substr(1)
 	var line := _text(sub, UiTheme.FS_TINY, UiTheme.ASH)
-	line.clip_text = true
-	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiTheme.keep_whole(line, UiTheme.FS_TINY, UiTheme.FS_TINY - 4)
 	box.add_child(line)
 	var index := i
 	b.pressed.connect(func() -> void:

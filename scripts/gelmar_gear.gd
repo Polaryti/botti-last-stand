@@ -237,9 +237,11 @@ static func steppe(chief: bool) -> Dictionary:
 		gear["lowerarm." + side] = _mesh(k + "bracer", func(l: LowPoly) -> void:
 			CultGear._sleeve(l, 0.2, 0.12, 0.13, cloth.darkened(0.1), FUR)
 			l.prism(Vector3(0, 0.17, 0), Vector3(0, 0.23, 0), 0.15, 0.15, 8, FUR))
+		gear["upperleg." + side] = _mesh(k + "breeches", func(l: LowPoly) -> void:
+			l.prism(Vector3(0, -0.04, 0), Vector3(0, 0.27, 0), 0.165, 0.135, 8, cloth.darkened(0.42)))
 		gear["lowerleg." + side] = _mesh(k + "boot", func(l: LowPoly) -> void:
-			l.prism(Vector3(0, -0.06, 0), Vector3(0, 0.14, 0), 0.13, 0.105, 8, LEATHER)
-			l.prism(Vector3(0, -0.08, 0), Vector3(0, -0.02, 0), 0.15, 0.15, 8, FUR))
+			l.prism(Vector3(0, -0.06, 0), Vector3(0, 0.14, 0), 0.145, 0.115, 8, LEATHER)
+			l.prism(Vector3(0, -0.09, 0), Vector3(0, -0.02, 0), 0.165, 0.165, 8, FUR))
 	gear["handslot.r"] = _mesh(k + "sabre", func(l: LowPoly) -> void:
 		l.prism(Vector3(0, -0.1, 0), Vector3(0, 0.1, 0), 0.028, 0.026, 6, LEATHER_DARK)
 		l.box(Vector3(0, 0.11, 0), Vector3(0.05, 0.04, 0.2), GOLD if chief else BRONZE)

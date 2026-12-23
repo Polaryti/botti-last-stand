@@ -3168,8 +3168,7 @@ func _lobby_person(peer: int) -> PanelContainer:
 	row.add_child(words)
 	var who := _body(str(info["name"]) + (" (you)" if me else ""), UiTheme.FS_LEAD)
 	who.add_theme_font_override("font", UiTheme.bold_font())
-	who.clip_text = true
-	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiTheme.keep_whole(who, UiTheme.FS_LEAD)
 	words.add_child(who)
 	var as_class := _soft(str(ClassDefs.ALL[cls]["name"]), UiTheme.FS_SMALL)
 	as_class.add_theme_color_override("font_color", ClassDefs.color(cls).lightened(0.35))
@@ -3567,8 +3566,7 @@ func _history_row(when: String, played: String, as_class: String, kills: String,
 		var cell: Array = cells[i]
 		var l := _body(str(cell[0]), size)
 		l.horizontal_alignment = cell[2]
-		l.clip_text = true
-		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		UiTheme.keep_whole(l, size)
 		l.add_theme_color_override("font_color", UiTheme.ASH if header or i == 0 else UiTheme.BONE)
 		if i == 2:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3622,8 +3620,7 @@ func _board_row(rank: String, who: String, points: String, played: String, col: 
 		var cell: Array = cells[i]
 		var l := _body(str(cell[0]), size)
 		l.horizontal_alignment = cell[2]
-		l.clip_text = true
-		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		UiTheme.keep_whole(l, size)
 		l.add_theme_color_override("font_color", UiTheme.ASH if header else (col if i < 2 else UiTheme.BONE))
 		if i == 3:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -108,6 +108,50 @@ func _gelmar() -> void:
 	s.follow(told)
 	t.check(s.ice.open[2] and is_equal_approx(s.powder, 3.0), "a phone that joins finds the ice as it is")
 	s.said("knit", [2])
+	# Between a ridge and the old fleet there is a way round from field to field.
+	for g in 3:
+		var clear := 0
+		for k in 13:
+			var at := GelmarLand.at(GelmarLand.ridge(g) + (k - 6) * 0.03, 99.0)
+			clear += int(w.grid.is_free(w.grid.to_cell(at)) and not w.walled(at + Vector3.UP, at + GelmarLand.side(GelmarLand.ridge(g)) * 2.0 + Vector3.UP, 1))
+		t.check(clear == 13, "past ridge %d one can go round to the next gate (%d of 13)" % [g, clear])
+	# The riders: in from the ice, up the ramp to the rock before their gate and round again, their horses' legs going.
+	var horse := foe(w, "steppe_rider", GelmarLand.at(GelmarLand.GATES[1], 96.0)) # (gate 0's ice is about to break: a shot fired above)
+	horse.fort_gate = 1
+	horse.set_physics_process(true)
+	var highest := 0.0
+	var rounds := 0
+	var still := 0
+	var up := false
+	var was_at := horse.position
+	var legs := {}
+	for n in 60 * 40:
+		await t.get_tree().physics_frame
+		highest = maxf(highest, horse.position.y)
+		if up != (horse.position.y > GelmarLand.FLOOR - 0.6):
+			up = not up
+			rounds += int(up)
+		if n % 30 == 0:
+			still += int(n > 0 and horse.position.distance_to(was_at) < 0.8)
+			was_at = horse.position
+			var leg := horse.find_child("Hind", true, false) as Node3D
+			for joint: Node in leg.find_children("*", "Node3D", true, false) if leg else []:
+				legs[Vector2i(joint.get_index(), roundi((joint as Node3D).rotation.x * 50.0))] = true
+	t.check(highest > GelmarLand.FLOOR - 0.3 and rounds >= 2 and still <= 3, "a Horse Lord gallops up the ramp and round again (%.1f m, %d times, stood %d)" % [highest, rounds, still])
+	t.check(legs.size() > 20, "and its horse moves as it goes (%d poses)" % legs.size())
+	horse.release()
+	# Every ship goes on the ice and the land, never under them, and nothing stands in its way or the riders'.
+	for n in 6:
+		var sail := GelmarShip.new(w, n)
+		w.add_child(sail)
+		var sunk := 0.0
+		for k in 41:
+			sail.come = k / 40.0
+			sail._stand()
+			var keel := sail._hull.position
+			sunk = maxf(sunk, w.ground_at(keel) - keel.y)
+		t.check(sunk < 0.05, "longship %d never goes under what it is hauled over (%.2f m)" % [n, sunk])
+		sail.free()
 	# Ships: moored, two ropes, both cut, and she goes down.
 	s.said("ship", [0])
 	s.said("moored", [0])

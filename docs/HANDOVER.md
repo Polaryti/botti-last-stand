@@ -1,17 +1,17 @@
 # Handover
 
-**Updated:** 23 Dec 2026: on `dev`, Godot 4.8 (DEC-049) and the two maps Mario asked for after it, **Gelmar** (DEC-050) and **Alhora** (DEC-051). `main` is 0.23.5.
+**Updated:** 23 Dec 2026: on `dev`, Mario's first look at Gelmar put right (horses, ships, banners, flickering surfaces on every map: LL-116 to LL-120) and what Godot 4.8 offers taken up (DEC-053), over Godot 4.8 (DEC-049), **Gelmar** (DEC-050) and **Alhora** (DEC-051). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
 - **The crash at the eighth minute is gone, confirmed by Mario on his phone** (LL-110: 3D MSAA on Android with Godot 4.7). MSAA stays off there on 4.8 until a phone has tried it (DEC-049).
-- **Gelmar and Alhora are whole and playable, and nobody has played them.** Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
+- **Gelmar and Alhora are whole and playable.** Mario has looked at Gelmar once; his list of 23 Dec is done, and nothing of it seen on a phone yet. Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-052. Latest lesson LL-115.
+- Latest decision DEC-053. Latest lesson LL-120.
 
 ## Immediate next task
-1. **Mario plays both maps** on the development build and says how they look, run and feel: first the turn of Alhora's clock (a hitch?), the living city's frame rate, the ice breaking on Gelmar and its third and fourth armies.
+1. **Mario plays both maps** on the development build and says how they look, run and feel: on Gelmar the riders, the ships and whether anything still flickers behind the guns; on any map the scorched ground after a blast (decals, new in 4.8 on phones: a hitch at the first one, or a slower picture, means `GroundMarks` goes off on Medium); then the turn of Alhora's clock (a hitch?), the living city's frame rate, the ice breaking on Gelmar and its third and fourth armies.
 2. He judges Times of Conquest as a whole and gives the release its number.
 3. Then, if he wants it, 3D MSAA on Android tried again on 4.8, on his phone, before it is switched on for anyone.
 

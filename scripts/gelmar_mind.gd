@@ -4,8 +4,8 @@ extends LandMind
 ##   legionary    marches in a square of its fellows (Squad), slow and shut behind their shields, until they
 ##                stand before their gate or somebody gets among them; then each fights on its own.
 ##   legate       walks behind the squares. While he stands, blows on those near him are halved (guarded).
-##   steppe_rider rides to and fro along the shore before its gate, loosing arrows at whoever is on the walls,
-##   steppe_khan  or at the gate. The Khan comes in with the sabre between passes.
+##   steppe_rider gallops in from the ice, up the ramp, past its gate and down again, loosing arrows at whoever is
+##   steppe_khan  on the walls, or at the gate; and in with the sabre once it is down. The Khan comes in with the sabre between passes.
 ##   draugr, jarl over the wall by a longship's rope (climb), and down inside (leap).
 ##   frost_thrall fights like any other; where it falls the cold bursts out of it.
 ##   frost_giant  stands off and throws ice at whoever is on the walls, or at the gate. Slams who comes near.
@@ -21,10 +21,8 @@ const ROW := 4
 const GAP := Vector2(1.15, 1.35)
 const GUARD := 9.0 # how far the Legate's shelter reaches
 const GUARDED := 0.5 # of a blow, under it
-const RIDE_FAR := 57.0 # along the shore
-const RIDE_ARC := 0.72 # radians to each side of the gate
-const SHOOT_EVERY := 2.7
-const SHOOT_REACH := 40.0
+const SHOOT_EVERY := 3.4
+const SHOOT_REACH := 36.0
 const GATE_ARROW := 11.0 # what an arrow does to a gate
 const KHAN_CHARGE := 11.0
 const CLIMB_TIME := 3.4
@@ -54,6 +52,10 @@ var squad := {} # shared by its members: {"men": Array[Zombie], "gate": int}
 var arc := 0.0
 var dir := 1.0
 var shoot := 0.0
+var leg := -1 # of the riders' round (PASS)
+var at_gate := randf() < 0.5
+var loop := 0.0 # which way along behind the ridges, while it waits
+var lane := randf_range(-1.0, 1.0) # so that no two ride in one line
 var rope: Dictionary = {} # {"foot", "top", "in", "ship"}
 var climb := 0.0
 var _from := Vector3.ZERO
@@ -161,7 +163,35 @@ static func guarded(z: Zombie, amount: float) -> float:
 
 # --- The Horse Lords -----------------------------------------------------------------------------------------
 
+## In from the ice, up the ramp, past the gate along the level rock and down again on the other side: the places
+## of one pass, told from its gate (how far out, how far along).
+const PASS: Array[Vector2] = [Vector2(80, 13), Vector2(63, 11), Vector2(51, 9.5), Vector2(42, 5), Vector2(40, -1), Vector2(43, -7), Vector2(52, -10), Vector2(64, -11), Vector2(80, -12), Vector2(85, 0)]
+
+
+func _gallop(z: Zombie, gate: int, frozen: bool, delta: float) -> void:
+	var count := PASS.size()
+	if leg < 0: # joining: the nearest place of the round that is still before it
+		leg = 0 if frozen else 3
+	for tries in count:
+		var p := PASS[leg]
+		if not frozen and p.x > GelmarLand.FIELD_NEAR - 4.0:
+			leg = 2 if leg > 5 else leg + 1 if leg < 2 else 2 # the ice is gone: round and round upon the rock
+			continue
+		var goal := GelmarLand.by_gate(gate, p.x + lane * (3.0 if p.x > 60.0 else 1.6), p.y * dir * (1.0 + 0.12 * lane), 0.0)
+		if Vector2(goal.x - z.position.x, goal.z - z.position.z).length() > 4.5:
+			_step(z, goal, z._speed, delta, 3.4)
+			return
+		leg = (leg + 1) % count
+
+
 func _rider(z: Zombie, target: Target, dist: float, delta: float) -> bool:
+	var busy := _ride(z, target, dist, delta)
+	if busy and z._mounted:
+		z._tick_mount(delta, z.velocity.length())
+	return busy
+
+
+func _ride(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 	if not z._mounted:
 		phase = ""
 		return false # brought down: on foot, with the sabre
@@ -170,6 +200,8 @@ func _rider(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 		if cooldown_b <= -KHAN_CHARGE and target and _outside(z, target) and dist < 40.0:
 			phase = "charge"
 			left = 5.0
+	if phase == "raid":
+		return false
 	if phase == "charge":
 		left -= delta
 		if left <= 0.0 or target == null or not _outside(z, target):
@@ -180,29 +212,32 @@ func _rider(z: Zombie, target: Target, dist: float, delta: float) -> bool:
 	if not z.world.land is GelmarSiege:
 		return _ride_round(z, target, dist, delta)
 	var g := _gate(z)
-	var at_gate := GelmarLand.GATES[int(g["i"])]
-	var mine := GelmarLand.bearing_of(z.position)
-	var off := angle_difference(at_gate, mine)
-	if off > RIDE_ARC:
-		dir = -1.0
-	elif off < -RIDE_ARC:
-		dir = 1.0
+	var gate := int(g["i"])
+	if not g["closed"] or z.world.fort.inside(z.position):
+		phase = "raid" # the way is open: in, with the sabre
+		return false
 	var far := Vector2(z.position.x, z.position.z).length()
-	var goal := GelmarLand.at(mine + dir * 0.17, move_toward(far, RIDE_FAR, 9.0))
-	if far > GelmarLand.FIELD_FAR + 2.0 and (absf(off) > RIDE_ARC or z.world.gelmar_ice.open[int(g["i"])]):
-		goal = GelmarLand.at(mine - signf(off) * 0.16, 100.0) # round the ridge to its own field, or waiting for it to freeze
-		if absf(off) <= RIDE_ARC:
-			goal = GelmarLand.at(mine + dir * 0.12, 99.0)
-	_step(z, goal, z._speed, delta, 4.0)
+	var frozen: bool = not z.world.gelmar_ice.open[gate]
+	if not frozen and GelmarLand.third(z.position) == gate and far > GelmarLand.FIELD_NEAR - 3.0 or GelmarLand.third(z.position) != gate:
+		# Open water before it, or not yet before its own gate: along behind the ridges, and there it waits, riding a
+		# long loop over the ice (out one way, back the other further off).
+		var off := angle_difference(GelmarLand.GATES[gate], GelmarLand.bearing_of(z.position))
+		if absf(off) > 0.42 or loop == 0.0:
+			loop = -signf(off) if off != 0.0 else dir
+		_step(z, GelmarLand.at(GelmarLand.bearing_of(z.position) + loop * 0.14, 100.5 + loop * 4.5), z._speed, delta, 4.0)
+	else:
+		_gallop(z, gate, frozen, delta)
+	far = Vector2(z.position.x, z.position.z).length()
 	shoot -= delta
 	if z._attack_left > 0.0:
 		z._attack_left -= delta
 	if shoot <= 0.0 and far < 74.0:
 		shoot = SHOOT_EVERY * randf_range(0.85, 1.3) * (0.7 if kind == "steppe_khan" else 1.0)
 		var bow := z.position + Vector3.UP * 2.3
-		var who := _mark(z, SHOOT_REACH, 2.3)
+		at_gate = not at_gate # one arrow for whoever it sees, the next for the gate
+		var who := _mark(z, SHOOT_REACH, 2.3) if not at_gate else null
 		if who:
-			z.world.spawn_enemy_arrow(bow, who.eye_position() + Vector3.DOWN * 0.35, z._damage, SHOOT_REACH + 8.0, false, z.type_id)
+			z.world.spawn_enemy_arrow(bow, who.eye_position() + Vector3.DOWN * 0.35, z._damage * (0.55 if kind == "steppe_khan" else 1.0), SHOOT_REACH + 8.0, false, z.type_id)
 		else:
 			var gate_at: Vector3 = (g["at"] as Vector3) + Vector3.UP * 2.2
 			z.world.spawn_enemy_arrow(bow, gate_at, 0.0, SHOOT_REACH + 8.0, false, z.type_id)

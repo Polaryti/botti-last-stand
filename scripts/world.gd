@@ -253,6 +253,9 @@ var _bell_swing := 0.0
 var _bell_strokes := 0
 var _bell_wait := 0.0
 var _blast: MeshInstance3D
+var ground_marks: GroundMarks
+var _ray := PhysicsRayQueryParameters3D.new()
+var _ray_met := PhysicsIntersectRayResult3D.new()
 var _blast_mat: StandardMaterial3D
 var _blast_life := 0.0
 var _puddles: Array[MeshInstance3D] = []
@@ -1049,7 +1052,7 @@ func _stand_in_baked_light(from: int, under: Node3D = self) -> void:
 		if mat == null and mesh and mesh.get_surface_count() > 0:
 			mat = (g as MeshInstance3D).get_active_material(0) if g is MeshInstance3D else mesh.surface_get_material(0)
 		if mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["still", "sway", "flora_sway"]:
-			g.layers = StaticBatch.STILL
+			g.layers = StaticBatch.STILL | (32 if (mat as ShaderMaterial).shader.resource_path.ends_with("/still.gdshader") else 0) # (32: GroundMarks)
 
 
 ## Firelight: you can see in it, and you can be seen in it.
@@ -2079,13 +2082,20 @@ func nearest_weapon_pickup(from: Vector3, radius: float) -> Pickup:
 
 ## Whether a blow can reach from a to b: nothing solid between, and no window either.
 func _reachable(a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1 | Terrain.LAYER | Terrain.WINDOW)
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return not walled(a, b, 1 | Terrain.LAYER | Terrain.WINDOW)
 
 
 func has_line_of_sight(a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1 | Terrain.LAYER)
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return not walled(a, b, 1 | Terrain.LAYER)
+
+
+## Whether anything on these layers stands between two points. Asked hundreds of times a second: one question and one
+## answer are kept and written over (Godot 4.8, half the time of `intersect_ray` and nothing made for each: DEC-053).
+func walled(a: Vector3, b: Vector3, mask: int) -> bool:
+	_ray.from = a
+	_ray.to = b
+	_ray.collision_mask = mask
+	return get_world_3d().direct_space_state.intersect_ray_into(_ray, _ray_met)
 
 
 ## The living that count toward the night's numbers: a fixture (a Beehive, grown where the map says)
@@ -4923,6 +4933,8 @@ func warm_up() -> void:
 	# The world is frozen during this, but particles only appear when they run.
 	for n in running_effects:
 		n.process_mode = Node.PROCESS_MODE_ALWAYS
+	if ground_marks:
+		ground_marks.warm(Vector3(0, ground_at(spot), 0))
 	# Enemies and effects, then the village from above and from the fields, then the player's own view.
 	await _warm_frame()
 	cam.global_position = Vector3(0, 95.0, 0.5)
@@ -4959,6 +4971,8 @@ func warm_up() -> void:
 		for effect: Node3D in _puddles[i].get_children():
 			effect.visible = false
 			if effect is CPUParticles3D: effect.emitting = false
+	if ground_marks:
+		ground_marks.clear()
 	heavy_preview.queue_free()
 	if mist_preview:
 		mist_preview.free()
@@ -5028,7 +5042,7 @@ func _build_fx() -> void:
 		_fireball_mesh.rings = 4
 		var fm := StandardMaterial3D.new()
 		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fm.albedo_color = Color(1.0, 0.5, 0.12)
+		fm.albedo_color = Color(1.0, 0.8, 0.42) # (white-hot in its glow: Projectile.halo)
 		_fireball_mesh.material = fm
 		_bolt_mesh = _make_bolt()
 	if _axe_proj == null:
@@ -5085,6 +5099,8 @@ func _build_fx() -> void:
 	_bolt.visible = false
 	_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bolt)
+	ground_marks = GroundMarks.new(self)
+	add_child(ground_marks)
 	_blast = MeshInstance3D.new()
 	var bs := SphereMesh.new()
 	bs.radius = 1.0
@@ -5535,6 +5551,8 @@ func fx_blast(at: Vector3, radius: float, col: Color) -> void:
 	_blast.scale = Vector3.ONE * radius * 0.7
 	_blast.visible = true
 	_blast_life = 0.18
+	if ground_marks and not _warming and GroundMarks.burns(col):
+		ground_marks.lay(at, radius)
 
 
 func fx_impact(at: Vector3) -> void:

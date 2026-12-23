@@ -130,7 +130,7 @@ func _court_stair(b: MapBuilder, l: LowPoly, face: Transform3D, trim: Color) -> 
 		var ratio := (i + 1.0) / TREADS
 		var x := FOOT - depth * (i + 0.5)
 		var y := lerpf(footing, HEIGHT, ratio)
-		l.box(Vector3(x, (base + y) * 0.5, FROM_WALL), Vector3(depth + 0.008, y - base, HALF_WIDTH * 2.0), STONE.darkened(0.09 + (i % 3) * 0.035))
+		l.box(Vector3(x, (base + y) * 0.5 - 0.025, FROM_WALL), Vector3(depth + 0.008, y - base - 0.05, HALF_WIDTH * 2.0), STONE.darkened(0.09 + (i % 3) * 0.035))
 		l.box(Vector3(x, y - 0.055, FROM_WALL), Vector3(depth + 0.035, 0.11, HALF_WIDTH * 2.0 + 0.09), CREAM.darkened(0.16))
 		for edge: float in [-1.0, 1.0]:
 			l.box(Vector3(x, y + 0.012, FROM_WALL + edge * 1.02), Vector3(depth + 0.025, 0.024, 0.18), trim)
@@ -161,7 +161,7 @@ func _courses(b: MapBuilder, l: LowPoly, face: Transform3D, start: float, end: f
 		var size := Vector3(span + 0.03, height, thickness)
 		var shade := STONE.lerp(CREAM, 0.13 * i).darkened(0.05 * (i % 2))
 		l.box(at, size, shade)
-		l.box(Vector3(midpoint, course.y - 0.09, -course.z - 0.035), Vector3(span + 0.04, 0.16, 0.10), TEAL if i in [1, 4] else CREAM)
+		l.box(Vector3(midpoint, course.y - 0.09, -course.z - 0.035), Vector3(span + 0.07, 0.16, 0.10), TEAL if i in [1, 4] else CREAM)
 		if opening < 0.0 and i == 0:
 			b.w.add_solid_xf(b.xf * face.translated_local(at), size)
 		else:
@@ -187,7 +187,7 @@ func _pyramid_corner(b: MapBuilder, l: LowPoly, light: LowPoly, vertex: Vector3)
 		var h := 1.68
 		var radius := 6.5 - i * 0.77
 		var at := centre.move_toward(Vector3.ZERO, i * 0.33) + Vector3.UP * (i * h - 0.55)
-		l.prism(at, at + Vector3.UP * h, radius, radius - 0.19, 6, STONE.lerp(CREAM, i * 0.095))
+		l.prism(at, at + Vector3.UP * (h - 0.05), radius, radius - 0.18, 6, STONE.lerp(CREAM, i * 0.095)) # (its top under the band's, not in its plane)
 		l.prism(at + Vector3.UP * (h - 0.17), at + Vector3.UP * h, radius, radius, 6, TEAL if i in [2, 5] else GOLD.darkened(0.18))
 		if i == 0:
 			var bottom := minf(at.y - 0.2, _ground_span(b, at, Vector2(radius, radius)).x - 0.2)

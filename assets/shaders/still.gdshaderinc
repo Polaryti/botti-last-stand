@@ -3,6 +3,7 @@
 #include "res://assets/shaders/light_bake.gdshaderinc"
 #include "res://assets/shaders/rim.gdshaderinc"
 #include "res://assets/shaders/hollow_mist.gdshaderinc"
+#include "res://assets/shaders/apart.gdshaderinc"
 global uniform highp float wetness; // how wet the rain has made everything: 0 dry, 1 soaked
 global uniform bool fine_picture; // on Low the light is read at the corners
 
@@ -35,6 +36,7 @@ float turn_line(vec3 p) {
 #endif
 
 void vertex() {
+	VERTEX = stood_apart(VERTEX, COLOR.rgb, MODEL_MATRIX, CAMERA_POSITION_WORLD);
 #ifdef TURNING
 	turn_place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 #endif

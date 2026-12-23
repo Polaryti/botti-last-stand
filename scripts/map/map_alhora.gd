@@ -259,12 +259,12 @@ func _palace(b: MapBuilder) -> void:
 		wall.call(side[0], side[1], 0.0, 15.0)
 		wall.call(side[0], side[1], 19.0, 34.0)
 	# Over the arch, and over the side doors.
-	l.box(Vector3(0, TALL - 0.9, se.y), Vector3(9.4, 1.8, T), LIME)
+	l.box(Vector3(0, TALL - 0.89, se.y), Vector3(9.4, 1.8, T + 0.06), LIME)
 	b.collider(Vector3(0, TALL - 0.9, se.y), Vector3(9.4, 1.8, T))
 	arch(l, Vector3(0, 0, se.y + 0.1), 6.6, 3.0, T + 0.5, LIME_PALE, CLAY, 0.62)
 	for s: float in [-1.0, 1.0]:
 		var x := r.end.x * s
-		l.box(Vector3(x, TALL - 2.2, r.end.y - 17.0), Vector3(T, 4.4, 4.2), LIME)
+		l.box(Vector3(x, TALL - 2.19, r.end.y - 17.0), Vector3(T + 0.06, 4.4, 4.2), LIME)
 		b.collider(Vector3(x, TALL - 2.2, r.end.y - 17.0), Vector3(T, 4.4, 4.2))
 		b.xf = Transform3D.IDENTITY
 	for x: float in [-9.5, 9.5]:

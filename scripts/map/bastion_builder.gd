@@ -162,7 +162,7 @@ static func _gate(b: MapBuilder, gate_name: String, at: Vector3, out: Vector3) -
 		var x := -Fort.GATE_W * 0.5 + 0.34
 		var k := 0
 		while x < Fort.GATE_W * 0.5:
-			row.box(Vector3(x, y, 0), Vector3(0.62, Fort.GATE_H / ROWS + 0.02, 0.36), IRONWOOD.lightened(0.05 * (k % 3)).darkened(0.04 * (r % 2)))
+			row.box(Vector3(x, y, 0), Vector3(0.62, Fort.GATE_H / ROWS, 0.36), IRONWOOD.lightened(0.05 * (k % 3)).darkened(0.04 * (r % 2)))
 			x += 0.68
 			k += 1
 		if r % 2 == 0:

@@ -90,7 +90,7 @@ func add_gate(i: int, node: Node3D, rows: Array[Node3D]) -> void:
 
 ## A gate anywhere: at is the middle of the gateway on the ground, dir the way out. Gates on a
 ## stronghold can face along a diagonal; use the same basis for collision and the grid.
-func add_gate_at(gate_name: String, at: Vector3, dir: Vector3, node: Node3D, rows: Array[Node3D]) -> void:
+func add_gate_at(gate_name: String, at: Vector3, dir: Vector3, node: Node3D, rows: Array[Node3D], sign_high := 1.5, face_out := 0.06) -> void:
 	var i := gates.size()
 	var diagonal := absf(dir.x) > 0.01 and absf(dir.z) > 0.01
 	var along_x := absf(dir.z) > 0.5
@@ -117,12 +117,12 @@ func add_gate_at(gate_name: String, at: Vector3, dir: Vector3, node: Node3D, row
 	sign_board.pixel_size = 0.012
 	sign_board.modulate = Color(0.95, 0.8, 0.5)
 	# Above the wall and a little outside it, so the battlements never stand in front of it.
-	sign_board.position = at + dir * (WALL_T * 0.5 + 0.6) + Vector3.UP * (WALL_H + 1.5)
+	sign_board.position = at + dir * (WALL_T * 0.5 + 0.6) + Vector3.UP * (WALL_H + sign_high)
 	world.add_child(sign_board)
 	gates.back()["sign"] = sign_board
 	# How much wood the gate needs, painted flat on the wall above the gateway on both sides. A label
 	# that turns to face the camera would swing into the wall when seen from the side.
-	var requirement := _wall_label("GateWood%d" % i, at + dir * (WALL_T * 0.5 + 0.06), dir)
+	var requirement := _wall_label("GateWood%d" % i, at + dir * (WALL_T * 0.5 + face_out), dir)
 	var inner := _wall_label("GateWoodInner%d" % i, at - dir * (WALL_T * 0.5 + 0.06), -dir)
 	gates.back()["requirement"] = requirement
 	gates.back()["inner_requirement"] = inner

@@ -11815,8 +11815,8 @@ msgstr "Va donar l'orde de continuar. Encara espera l'informe."
 msgid "Horse Lord"
 msgstr "Senyor dels Cavalls"
 
-msgid "An archer of the steppe on a shaggy horse. It rides to and fro along the shore before its gate and shoots whoever is on the walls, or the gate itself. Keep behind a merlon between its arrows, or bring down the horse."
-msgstr "Un arquer de l'estepa sobre un cavall llanut. Va i ve per la vora, davant de la seua porta, i dispara a qui és dalt dels murs, o a la porta mateixa. Amaga't darrere d'un merlet entre fletxa i fletxa, o abat el cavall."
+msgid "An archer of the steppe on a shaggy horse. It gallops in from the ice, up the ramp, past its gate and away again, shooting at whoever is on the walls and at the gate itself. Once the gate is down it rides in with the sabre. Hide behind a merlon between arrows, or bring down the horse."
+msgstr "Un arquer de l'estepa sobre un cavall llanut. Ve galopant des del gel, puja la rampa, passa davant de la seua porta i se'n torna, i dispara a qui és dalt dels murs i a la porta mateixa. Quan la porta cau, entra amb el sabre. Amaga't darrere d'un merlet entre fletxa i fletxa, o abat el cavall."
 
 msgid "They crossed the sea in one winter's ride, forty thousand of them. It thawed for an afternoon."
 msgstr "Van travessar el mar cavalcant un sol hivern, quaranta mil. Es va desgelar una vesprada."
@@ -13054,6 +13054,12 @@ msgstr "Els caiguts ixen llançats cap on els han pegat, més lluny amb un colp 
 
 msgid "Smoother edges on Medium and High, on iPhone."
 msgstr "Vores més suaus en Mitjana i Alta, a l'iPhone."
+
+msgid "Blasts leave the ground scorched, on Medium and High. Fireballs are drawn again, and spells and enemy arrows leave a streak behind them."
+msgstr "Les explosions deixen la terra socarrada, en Mitjana i Alta. Les boles de foc estan redibuixades, i els encanteris i les fletxes enemigues deixen una estela darrere."
+
+msgid "Surfaces no longer flicker through one another, on every map."
+msgstr "Les superfícies ja no parpellegen unes a través d'altres, en cap mapa."
 
 msgid "Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone."
 msgstr "A Selvaria s'hi veu millor, Fontanova és més verda, i ja no hi ha ratlles als tossals de Mesenlla i Port Vael."

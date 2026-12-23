@@ -114,6 +114,7 @@ var _shadow: MeshInstance3D
 var _shadow_at := Vector2(INF, INF)
 var _shadow_floor := 0.0
 var _shadow_walkable := false
+var _shadow_asked := Vector2(INF, INF)
 var _shadow_terrain: Terrain
 var _shadow_revision := -1
 var _parts: Array[MeshInstance3D] = []
@@ -1140,6 +1141,8 @@ func _tick_mount(delta: float, pace: float) -> void:
 		return
 	if def.get("mount", "") == "ostrich":
 		FontaModels.ride_ostrich(self, _horse_node, delta, pace, _current_anim)
+	elif def.get("mount", "") == "pony":
+		GelmarModels.ride_pony(self, _horse_node, delta, pace, _current_anim)
 	else:
 		MesenllaModels.ride_bear(self, _horse_node, delta, pace, _current_anim)
 	_seat_rider()
@@ -3966,11 +3969,13 @@ func _update_ground_shadow() -> void:
 		return
 	var at := Vector2(position.x, position.z)
 	if at != _shadow_at or _shadow_terrain != world.terrain or _shadow_revision != world.terrain.bake_revision:
+		_shadow_floor = world.ground_at(position)
+		if at.distance_squared_to(_shadow_asked) > 0.09 or _shadow_terrain != world.terrain or _shadow_revision != world.terrain.bake_revision:
+			_shadow_asked = at # (whether the land here can be stood on is a dozen heights: once a foot)
+			_shadow_walkable = world.terrain.is_walkable(position.x, position.z)
 		_shadow_at = at
 		_shadow_terrain = world.terrain
 		_shadow_revision = world.terrain.bake_revision
-		_shadow_floor = world.ground_at(position)
-		_shadow_walkable = world.terrain.is_walkable(position.x, position.z)
 	var gap := maxf(0.0, position.y - _shadow_floor)
 	var transform := Transform3D(Basis.IDENTITY.scaled(Vector3(_scale, 1, _scale) / (1.0 + gap * 0.08)), Vector3(position.x, _shadow_floor + 0.035, position.z))
 	if _shadow.global_transform != transform: _shadow.global_transform = transform
