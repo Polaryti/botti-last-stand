@@ -13,8 +13,9 @@
 ## Immediate next task
 1. **Mario plays past ten minutes on the new build** (two maps, one of them Astravale). If it closes, the title's report now has the last minutes with `rss` and `maps`: `maps` near 65,000 or `rss` climbing steadily says something still leaks.
 2. If it does not, mark LL-108 confirmed.
-3. He judges Times of Conquest: the title, the soldiers, the standard, Conquest alone, the four upgrades and their price.
-4. He gives the release its number.
+3. He chooses the next two maps from `docs/NEXT_MAPS.md` (proposed, nothing approved).
+4. He judges Times of Conquest: the title, the soldiers, the standard, Conquest alone, the four upgrades and their price.
+5. He gives the release its number.
 
 ## Files to read first for Astravale work
 `docs/ASTRAVALE.md`; `scripts/astra_land.gd` (the layout), `astra_war.gd`, `astra_mind.gd`, `map/map_astra.gd`, `light_bridge.gd`, `title_fleet.gd`. After moving anything, `tools/bake_light.py astravale`.

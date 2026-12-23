@@ -12,6 +12,7 @@ Mario sets priorities request by request. There is no long-term plan beyond what
 - Selvaria tuning after Mario plays it: darkness, frame rate, numbers (`docs/SELVARIA.md`).
 - **Campanara**, the expansion's final island (DEC-030, `docs/CAMPANARA.md`): released in 0.23.5; map weapons, swivel guns, the Clock Room, bots and phone tuning still to do ("Build state").
 - More Archipelago islands and gods (the uncharted islands on the sea chart), each with an Ascendant profession earned by slaying its god.
+- **Two more maps for Times of Conquest (needs Mario):** a Survive the Night with a boss and a Defend the Fort, proposed in `docs/NEXT_MAPS.md` on 23 Dec (Alhora and Gelmar recommended). He chooses before anything is built.
 - More maps; skins in the Store (cosmetics section exists: White Stag).
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.
 
