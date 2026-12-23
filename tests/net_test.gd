@@ -3006,11 +3006,15 @@ func _selvaria() -> void:
 	if host:
 		w.spawn_zombie("bloodtick", tick_at)
 	await wait(1.5)
-	await sync(949)
-	for z: Zombie in w.zombies: # (the nearest: a guest's copy may still be easing in from where it first showed)
-		if z.type_id == "bloodtick" and z.is_alive() and z.position.distance_to(tick_at) < 6.0 and (tick == null or z.position.distance_to(tick_at) < tick.position.distance_to(tick_at)):
-			tick = z
+	for tries in 20: # (on a slow machine its first word can reach the guest late)
+		for z: Zombie in w.zombies: # (the nearest: a guest's copy may still be easing in from where it first showed)
+			if z.type_id == "bloodtick" and z.is_alive() and z.position.distance_to(tick_at) < 6.0 and (tick == null or z.position.distance_to(tick_at) < tick.position.distance_to(tick_at)):
+				tick = z
+		if tick != null:
+			break
+		await wait(0.2)
 	ok(tick != null, "both phones see the Bloodtick")
+	await sync(949) # (the host's tick waits until the guest has seen it)
 	pl.hp = pl.max_hp()
 	var before_hp := pl.hp
 	if host and tick:
