@@ -115,7 +115,11 @@ static func _found(text: String) -> Array[Dictionary]:
 	return result
 
 
-static func label(text: String, size: int, base := UiTheme.BONE) -> RichTextLabel:
+static var _units := RegEx.create_from_string("(\\d) (m|s|%)(?![\\w])")
+
+
+## `tight`: a number and its unit stay on one line (the text then holds a space that does not break).
+static func label(text: String, size: int, base := UiTheme.BONE, tight := false) -> RichTextLabel:
 	var body := RichTextLabel.new()
 	body.fit_content = true
 	body.scroll_active = false
@@ -123,13 +127,15 @@ static func label(text: String, size: int, base := UiTheme.BONE) -> RichTextLabe
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("normal_font_size", size)
 	body.add_theme_color_override("default_color", base)
-	set_text(body, text)
+	set_text(body, text, tight)
 	return body
 
 
-static func set_text(body: RichTextLabel, text: String) -> void:
+static func set_text(body: RichTextLabel, text: String, tight := false) -> void:
 	body.clear()
 	text = Lingo.say(text)
+	if tight:
+		text = _units.sub(text, "$1\u00a0$2", true) # (never "3" at the end of a line and "m" on the next)
 	for span: Dictionary in spans(text):
 		if span["effect"] == "":
 			body.add_text(span["text"])

@@ -5012,8 +5012,23 @@ msgstr "Pròxima millora: continua lluitant"
 msgid "Your build is complete"
 msgstr "La teua màquina està completa"
 
-msgid "Made: "
-msgstr "Format: "
+msgid "Synergies"
+msgstr "Sinergies"
+
+msgid "None yet. Some upgrades become something more together: the card tells you when one is about to."
+msgstr "Encara cap. Algunes millores juntes es convertixen en alguna cosa més: la carta t'avisa quan està a punt de passar."
+
+msgid "Chosen upgrades"
+msgstr "Millores triades"
+
+msgid "None yet: each level offers you three."
+msgstr "Encara cap: cada nivell te n'oferix tres."
+
+msgid "Weapon, ability and playstyle"
+msgstr "Arma, habilitat i estil de joc"
+
+msgid "Attunement"
+msgstr "Afinació"
 
 msgid "%s, %d of %d"
 msgstr "%s, %d de %d"
@@ -10996,9 +11011,6 @@ msgstr "Vents forts esta nit."
 msgid "Deck"
 msgstr "Baralla"
 
-msgid "Synergies"
-msgstr "Sinergies"
-
 msgid "Feats"
 msgstr "Proeses"
 
@@ -12459,8 +12471,8 @@ msgstr "Vores més suaus en Mitjana i Alta."
 msgid "Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone."
 msgstr "A Selvaria s'hi veu millor, Fontanova és més verda, i ja no hi ha ratlles als tossals de Mesenlla i Port Vael."
 
-msgid "A fault in the sound that could close the game in long matches is gone. If the game ever closes by itself, the title screen offers a report to copy."
-msgstr "S'ha arreglat una errada del so que podia tancar el joc en partides llargues. Si alguna vegada el joc es tanca tot sol, la pantalla de títol t'oferix un informe per a copiar."
+msgid "If the game ever closes by itself, the title screen offers a report to copy."
+msgstr "Si alguna vegada el joc es tanca tot sol, la pantalla de títol t'oferix un informe per a copiar."
 
 msgid "Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians."
 msgstr "Els enemics que tornen per a una segona vida ja no ho fan invisibles: els senglars, els gossos, les paparres i el Cérvol Blanc de Selvaria, i tots els guardians d'Astravale."
@@ -12628,6 +12640,9 @@ msgstr "ESQUIVADA"
 
 msgid "English"
 msgstr "English"
+
+msgid "Archipelagos of the Forgotten Gods"
+msgstr "Arxipèlags dels Déus Oblidats"
 
 msgid "%d January %d"
 msgstr "%d de gener de %d"

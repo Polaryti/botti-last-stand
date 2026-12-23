@@ -625,7 +625,7 @@ func apply_quality() -> void:
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = [0.65, 0.85, 1.0][quality]
 	# Edges smoothed twofold: next to nothing on a phone, whose chip draws the picture tile by tile.
-	RenderingServer.global_shader_parameter_set("fine_picture", quality > 0)
+	SharedLook.set_now("fine_picture", quality > 0)
 	vp.msaa_3d = Viewport.MSAA_2X if quality > 0 else Viewport.MSAA_DISABLED
 
 

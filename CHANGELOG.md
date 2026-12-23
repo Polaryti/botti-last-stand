@@ -58,7 +58,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
 
 ### Fixes
-- A fault in the sound that could close the game in long matches is gone. If the game ever closes by itself, the title screen offers a report to copy.
+- If the game ever closes by itself, the title screen offers a report to copy.
 - Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.
 - Picking up a weapon in place of another never costs a Magitechian its own.
 - Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.

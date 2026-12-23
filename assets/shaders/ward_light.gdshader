@@ -2,8 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 // Light held in a shape: a Warden's shield, a Cantor's halo, the veil over the Orrery. Its colour is each
 // corner's own; brightest where it is seen edge on, with a net of seams, flaring where `struck` says.
-instance uniform float struck = 0.0;
-instance uniform float gone = 0.0; // 0 whole, 1 out
+uniform float struck = 0.0;
+uniform float gone = 0.0; // 0 whole, 1 out
 varying vec3 at;
 
 void vertex() {

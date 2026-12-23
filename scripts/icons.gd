@@ -36,19 +36,19 @@ static func draw(c: CanvasItem, r: Rect2, icon: String, col: Color, dim := false
 		c.draw_texture_rect(glyph(parts[0]), r, false, shade)
 	else:
 		var disc := Color(0.1, 0.11, 0.16).lerp(col, 0.22)
-		c.draw_circle(r.get_center(), r.size.x * 0.49, disc.darkened(0.25) if dim else disc)
+		Ink.circle(c, r.get_center(), r.size.x * 0.49, disc.darkened(0.25) if dim else disc)
 		var inset := r.size.x * 0.14
 		var glyph_rect := r.grow(-inset)
 		if parts.size() > 1:
 			glyph_rect.position -= Vector2(r.size.x * 0.06, r.size.y * 0.06)
 		c.draw_texture_rect(glyph(parts[0]), glyph_rect, false, shade)
 		if ring:
-			c.draw_arc(r.get_center(), r.size.x * 0.48, 0.0, TAU, 40, col.darkened(0.45) if dim else col.lightened(0.15), maxf(1.5, r.size.x * 0.035), true)
+			Ink.arc(c, r.get_center(), r.size.x * 0.48, 0.0, TAU, 40, col.darkened(0.45) if dim else col.lightened(0.15), maxf(1.5, r.size.x * 0.035), true)
 	if parts.size() > 1:
 		var size := r.size.x * 0.46
 		var badge := Rect2(r.end - Vector2.ONE * size * 0.98, Vector2.ONE * size)
-		c.draw_circle(badge.get_center(), size * 0.5, UiTheme.NIGHT)
-		c.draw_arc(badge.get_center(), size * 0.5, 0.0, TAU, 24, UiTheme.STEEL if dim else UiTheme.EMBER, maxf(1.0, r.size.x * 0.02), true)
+		Ink.circle(c, badge.get_center(), size * 0.5, UiTheme.NIGHT)
+		Ink.arc(c, badge.get_center(), size * 0.5, 0.0, TAU, 24, UiTheme.STEEL if dim else UiTheme.EMBER, maxf(1.0, r.size.x * 0.02), true)
 		c.draw_texture_rect(glyph(parts[1]), badge.grow(-size * 0.12), false, shade)
 
 

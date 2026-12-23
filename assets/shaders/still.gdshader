@@ -42,7 +42,7 @@ void fragment() {
 			lamps *= clamp(0.72 + (dot(lamp_light(further_out), vec3(0.34)) / here - 1.0) * 0.9, 0.18, 1.35);
 		}
 	}
-	EMISSION = ALBEDO * lamps;
+	EMISSION = ALBEDO * lamps * LAMP_WAVER;
 	// Moonlight along the edges of crowns and roofs, as on the forest's leaves.
 	EMISSION += rim_of(NORMAL, VIEW, (VIEW_MATRIX * vec4(-0.35, 0.85, 0.4, 0.0)).xyz) * (0.05 + COLOR.rgb * 0.5) * light.x;
 	// Rain darkens what it can reach, and leaves a shine on it.

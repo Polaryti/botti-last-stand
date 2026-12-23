@@ -8225,6 +8225,27 @@ func _after_a_crash() -> void:
 				if "AudioStreamPlayer3D" in code or "set_volume_linear" in code:
 					odd.append(file)
 	check(odd.is_empty(), "no sound that moves its own volume while it plays: %s" % ", ".join(odd))
+	# What closed the game after eight minutes (LL-108): the block all shaders share, written every frame, and shapes
+	# that take a graphics buffer each time they are drawn, in what is drawn again every frame.
+	odd.clear()
+	for file in DirAccess.get_files_at("res://scripts"):
+		if not file.ends_with(".gd") or file in ["shared_look.gd", "ink.gd"]:
+			continue
+		var code := FileAccess.get_file_as_string("res://scripts/" + file)
+		if "global_shader_parameter_set" in code or "set_instance_shader_parameter" in code:
+			odd.append(file)
+		if file in ["hud.gd", "astra_hud.gd", "map_panel.gd", "world_atlas.gd", "place_vista.gd", "tree_panel.gd", "icons.gd", "spectator_view.gd"]:
+			for shape: String in ["circle", "arc", "polyline", "polygon", "colored_polygon", "style_box", "dashed_line", "multiline"]:
+				if "draw_%s(" % shape in code:
+					odd.append("%s (draw_%s)" % [file, shape])
+	check(odd.is_empty(), "nothing writes what all shaders share but SharedLook, and what is drawn every frame leaves no buffers: %s" % ", ".join(odd))
+	SharedLook.flush()
+	var was := SharedLook.writes
+	for i in 60: # (a second of a lamp-lit night, as World and the hand tell it)
+		SharedLook.put("lamp_level", 0.8 + 0.004 * sin(i))
+		SharedLook.put("rim_light", Vector3(0.2, 0.2, 0.3) + Vector3.ONE * 0.002 * cos(i))
+		SharedLook.tick()
+	check(SharedLook.writes <= was + 1, "a steady night writes it no more than once (%d)" % (SharedLook.writes - was))
 	var volumes := Sfx._music.map(func(p: AudioStreamPlayer) -> float: return p.volume_db)
 	for i in 30:
 		Sfx._process(0.05)

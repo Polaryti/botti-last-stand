@@ -37,6 +37,20 @@ static func light_material() -> ShaderMaterial:
 	return _light
 
 
+## Held light has a look of its own for each body, told only of what changes. (Not an instance's parameters: those
+## live in the block all shaders share, which must not be written every frame, LL-108.)
+static func _lit(light: Node, what: String, value: float) -> void:
+	var m := (light as GeometryInstance3D).material_override as ShaderMaterial
+	if m == null:
+		return
+	if m == _light:
+		m = _light.duplicate() as ShaderMaterial
+		(light as GeometryInstance3D).material_override = m
+	if absf(float(m.get_meta(what, 0.0)) - value) >= 0.01:
+		m.set_meta(what, value)
+		m.set_shader_parameter(what, value)
+
+
 static func _mesh(key: String, build: Callable) -> ArrayMesh:
 	if not _meshes.has(key):
 		var l := MagitechLook.fine()
@@ -444,7 +458,7 @@ static func pose_lumen(root: Node3D, state: String, warning: bool, act_t: float,
 	bow.rotation.z += delta * (0.4 + drawn * 9.0)
 	bow.scale = Vector3.ONE * lerpf(bow.scale.x, 0.72 + drawn * 0.4, k)
 	(bow.get_node("Bead") as Node3D).scale = Vector3.ONE * (0.5 + drawn * 1.6 + loosed * 1.5)
-	(bow.get_node("Light") as GeometryInstance3D).set_instance_shader_parameter("gone", 1.0 - clampf(drawn * 0.9 + loosed, 0.0, 1.0))
+	_lit(bow.get_node("Light"), "gone", 1.0 - clampf(drawn * 0.9 + loosed, 0.0, 1.0))
 	for s: float in [-1.0, 1.0]:
 		var arm := body.get_node("ArmL" if s > 0.0 else "ArmR") as Node3D
 		_ease(arm, Vector3(-1.15 - drawn * 0.35, s * (0.1 - drawn * 0.5), s * (0.35 + drawn * 0.5)), k)
@@ -665,7 +679,7 @@ static func pose_cantor(root: Node3D, state: String, act_t: float, t: float, spe
 	var halo := body.get_node("Halo") as Node3D
 	halo.rotation.z += delta * (1.6 if sings else 0.25)
 	halo.scale = Vector3.ONE * lerpf(halo.scale.x, 1.35 + sin(t * 6.0) * 0.06 if sings else 1.0, k)
-	(halo.get_node("Light") as GeometryInstance3D).set_instance_shader_parameter("gone", 0.0 if sings else 0.75)
+	_lit(halo.get_node("Light"), "gone", 0.0 if sings else 0.75)
 	(body.get_node("Head/Mouth") as Node3D).scale = Vector3(1.0, 1.0 + (0.8 + 0.5 * sin(t * 9.0)) * (1.0 if sings else 0.0), 1.0)
 	_ease(body.get_node("Head") as Node3D, Vector3(-0.35 if sings else 0.1, sin(t * 0.5) * 0.2, 0), k)
 	for s: float in [-1.0, 1.0]:
@@ -941,8 +955,8 @@ static func pose_ward(z: Zombie, root: Node3D, t: float, delta: float) -> void:
 	if z.bar_time > 2.42:
 		struck = 1.0
 	root.set_meta("struck", struck)
-	veil.set_instance_shader_parameter("struck", struck)
-	veil.set_instance_shader_parameter("gone", clampf(0.45 + worn * 0.55 - struck * 0.3, 0.0, 1.0))
+	_lit(veil, "struck", struck)
+	_lit(veil, "gone", clampf(0.45 + worn * 0.55 - struck * 0.3, 0.0, 1.0))
 
 
 # --- All of them ----------------------------------------------------------------------------------------
@@ -963,7 +977,7 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float, t: flo
 			if whole:
 				var struck := maxf(0.0, float(root.get_meta("struck", 0.0)) - delta * 4.0)
 				root.set_meta("struck", struck)
-				(shield.get_node("Light") as GeometryInstance3D).set_instance_shader_parameter("struck", struck)
+				_lit(shield.get_node("Light"), "struck", struck)
 		"lumen": pose_lumen(root, state, warning, act_t, t, speed, delta)
 		"glasswing": pose_glasswing(z, root, t, delta)
 		"prism":

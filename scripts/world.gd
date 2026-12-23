@@ -1086,7 +1086,7 @@ func _tick_wet() -> void:
 	if _wet == to:
 		return
 	_wet = move_toward(_wet, to, 0.1 / (15.0 if to > 0.0 else 60.0)) if now > 3.0 else to
-	RenderingServer.global_shader_parameter_set("wetness", _wet)
+	SharedLook.put("wetness", _wet)
 	HeldLook.set_wet(snappedf(_wet, 0.1))
 
 
@@ -1100,7 +1100,7 @@ func _tick_fires(delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var bright := smoothstep(0.25, 1.0, _sky_value) if _sky_value > 0.0 else 0.0
 	_tick_wet()
-	LightBake.flicker(0.97 + 0.03 * sin(t * 8.3) * sin(t * 5.1 + 1.7))
+	SharedLook.tick()
 	for item: Array in _scenery:
 		var node: Node3D = item[0]
 		var show: bool = cam.distance_squared_to(item[1]) < float(item[2])
@@ -1677,12 +1677,12 @@ func _apply_sky(dawn: float) -> void:
 	_moon_now = lerpf(night_moon, 1.35, bright) * (0.65 if wet else 1.0)
 	# The rim of light on bodies: the moon's by night, much fainter by day.
 	var rim := _moon_colour * lerpf(0.7, 0.2, bright) * (0.7 if wet else 1.0)
-	RenderingServer.global_shader_parameter_set("rim_light", Vector3(rim.r, rim.g, rim.b))
+	SharedLook.put("rim_light", Vector3(rim.r, rim.g, rim.b))
 	LightBake.set_moon(LightBake.SHADOW * (1.0 - smoothstep(0.0, 0.3, bright)))
 	LightBake.set_lamps(lerpf(1.0, 0.14, bright))
 	var haze := _env.fog_light_color.lerp(Color(0.62, 0.7, 0.85) * lerpf(0.2, 0.9, bright), 0.55)
 	var thick := hollow_mist * (0.6 if wet else 1.0) * lerpf(1.0, 1.35, sin(bright * PI)) * (1.0 - smoothstep(0.8, 1.0, bright) * 0.6)
-	RenderingServer.global_shader_parameter_set("mist_colour", Vector4(haze.r, haze.g, haze.b, clampf(thick, 0.0, 0.9)))
+	SharedLook.put("mist_colour", Vector4(haze.r, haze.g, haze.b, clampf(thick, 0.0, 0.9)))
 	if daylight: # (Astravale: lamps are only for show, and nobody needs a light of their own)
 		LightBake.set_lamps(0.12)
 	apply_shade()

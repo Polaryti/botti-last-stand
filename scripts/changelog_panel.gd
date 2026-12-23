@@ -187,7 +187,7 @@ func _version_button(i: int) -> Button:
 	box.add_theme_constant_override("separation", 2)
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 16.0
-	box.offset_right = -12.0
+	box.offset_right = -6.0
 	box.offset_top = 8.0
 	b.add_child(box)
 	var developing := str(v["number"]).begins_with("Development") or str(v["number"]).begins_with("Previous")
@@ -217,7 +217,7 @@ func _version_button(i: int) -> Button:
 	if developing:
 		sub = sub.trim_prefix("Beyond the Mists, ")
 		sub = sub.left(1).to_upper() + sub.substr(1)
-	var line := _text(sub, UiTheme.FS_SMALL, UiTheme.ASH)
+	var line := _text(sub, UiTheme.FS_TINY, UiTheme.ASH)
 	line.clip_text = true
 	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	box.add_child(line)

@@ -394,15 +394,15 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	for i in 6:
 		var k := float(i) / 6.0
 		var inset := 6.0 + k * 70.0
-		ci.draw_rect(Rect2(Vector2.ZERO, s).grow(-inset), Color(edge, edge.a * (1.0 - k) * 0.35), false, 14.0)
+		Ink.rect(ci, Rect2(Vector2.ZERO, s).grow(-inset), Color(edge, edge.a * (1.0 - k) * 0.35), false, 14.0)
 	# The band.
 	var mid := s.y * 0.3
 	var band_h := 170.0
 	var clear := Color(0.02, 0.02, 0.05, 0.0)
 	var dark := Color(0.02, 0.02, 0.05, 0.62 * a)
 	var top_y := mid - band_h * 0.5
-	ci.draw_polygon(PackedVector2Array([Vector2(0, top_y), Vector2(s.x, top_y), Vector2(s.x, mid), Vector2(0, mid)]), PackedColorArray([clear, clear, dark, dark]))
-	ci.draw_polygon(PackedVector2Array([Vector2(0, mid), Vector2(s.x, mid), Vector2(s.x, mid + band_h * 0.5), Vector2(0, mid + band_h * 0.5)]), PackedColorArray([dark, dark, clear, clear]))
+	Ink.polygon(ci, PackedVector2Array([Vector2(0, top_y), Vector2(s.x, top_y), Vector2(s.x, mid), Vector2(0, mid)]), PackedColorArray([clear, clear, dark, dark]))
+	Ink.polygon(ci, PackedVector2Array([Vector2(0, mid), Vector2(s.x, mid), Vector2(s.x, mid + band_h * 0.5), Vector2(0, mid + band_h * 0.5)]), PackedColorArray([dark, dark, clear, clear]))
 	var reach := s.x * 0.5 * clampf(t / 0.6, 0.0, 1.0)
 	for y_line: float in [mid - band_h * 0.42, mid + band_h * 0.42]:
 		ci.draw_line(Vector2(s.x * 0.5 - reach, y_line), Vector2(s.x * 0.5 + reach, y_line), Color(col, (0.55 + strike * 0.45) * a), 2.0 + strike * 2.0, true)
@@ -646,7 +646,7 @@ func _draw() -> void:
 		var r := minf(s.x, s.y) * 0.32
 		for i in 6:
 			var band := r + i * minf(s.x, s.y) * 0.08
-			draw_arc(centre, band + 60.0, 0.0, TAU, 64, Color(dark, 0.16 + i * 0.06), 120.0)
+			Ink.arc(self, centre, band + 60.0, 0.0, TAU, 64, Color(dark, 0.16 + i * 0.06), 120.0)
 	_draw_boons(s)
 	var cross := 40.0
 	draw_texture_rect(_crosshair, Rect2(centre - Vector2.ONE * cross * 0.5, Vector2.ONE * cross), false, Color(1, 1, 1, 0.85))
@@ -730,11 +730,11 @@ static func toast_detail(toast: String) -> String:
 
 
 func _bar(r: Rect2, f: float, col: Color) -> void:
-	draw_style_box(_track, r)
+	Ink.style_box(self, _track, r)
 	var part := clampf(f, 0.0, 1.0)
 	if part > 0.0:
 		_fill.bg_color = col
-		draw_style_box(_fill, Rect2(r.position, Vector2(maxf(r.size.x * part, minf(r.size.y, r.size.x)), r.size.y)))
+		Ink.style_box(self, _fill, Rect2(r.position, Vector2(maxf(r.size.x * part, minf(r.size.y, r.size.x)), r.size.y)))
 
 
 ## The portal, the gates and the wood you carry, on a small panel under the clock, with the dial that
@@ -748,7 +748,7 @@ func _draw_fort(s: Vector2, centre: Vector2) -> void:
 	var h := 78.0
 	var top := _centre_y + 4.0
 	var x0 := centre.x - w * 0.5
-	draw_style_box(_backing, Rect2(x0, top, w, h))
+	Ink.style_box(self, _backing, Rect2(x0, top, w, h))
 	var x := x0 + 10.0
 	var heart := fort.heart_hp / Fort.HEART_HP
 	_text(fort.heart_name, Vector2(x, top + 17), FS, UiTheme.BONE)
@@ -771,9 +771,9 @@ func _draw_fort(s: Vector2, centre: Vector2) -> void:
 
 ## Which way each gate lies from where you stand. The top of the dial is the way you are looking.
 func _draw_gate_compass(fort: Fort, at: Vector2, radius := 34.0) -> void:
-	draw_circle(at, radius + 10.0, Color(0.05, 0.06, 0.09, 0.62))
-	draw_arc(at, radius + 10.0, 0.0, TAU, 32, Color(0.92, 0.72, 0.42, 0.7), 2.0, true)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(-4, 4), at + Vector2(4, 4)]), UiTheme.BONE)
+	Ink.circle(self, at, radius + 10.0, Color(0.05, 0.06, 0.09, 0.62))
+	Ink.arc(self, at, radius + 10.0, 0.0, TAU, 32, Color(0.92, 0.72, 0.42, 0.7), 2.0, true)
+	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(0, -5), at + Vector2(-4, 4), at + Vector2(4, 4)]), UiTheme.BONE)
 	for g: Dictionary in fort.gates:
 		var to: Vector3 = (g["at"] as Vector3) - player.global_position
 		var local := Vector3(to.x, 0.0, to.z).rotated(Vector3.UP, -player.rotation.y)
@@ -811,7 +811,7 @@ func _draw_tide_mist(s: Vector2, centre: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, s), Color(mist, blind * 0.45))
 	var r := minf(s.x, s.y) * lerpf(0.6, 0.28, blind * 2.0)
 	for i in 6:
-		draw_arc(centre, r + i * minf(s.x, s.y) * 0.09 + 60.0, 0.0, TAU, 64, Color(mist, (0.12 + i * 0.08) * blind * 2.0), 120.0)
+		Ink.arc(self, centre, r + i * minf(s.x, s.y) * 0.09 + 60.0, 0.0, TAU, 64, Color(mist, (0.12 + i * 0.08) * blind * 2.0), 120.0)
 
 
 ## Who else is out there, in a panel under your own: each player's name and level, their health and,
@@ -833,7 +833,7 @@ func _draw_together(s: Vector2, centre: Vector2) -> float:
 		var height := 12.0
 		for peer: int in shown:
 			height += 44.0
-		draw_style_box(_backing, Rect2(_pad - 10.0, top, W, height))
+		Ink.style_box(self, _backing, Rect2(_pad - 10.0, top, W, height))
 	for peer: int in shown:
 		var info: Dictionary = Net.roster[peer]
 		var col := UiTheme.BONE
@@ -888,7 +888,7 @@ func _draw_status(s: Vector2) -> void:
 	const BAR_W := 230.0
 	var has_mana: bool = player.class_def().get("mana", false)
 	var card := Rect2(_pad - 10.0, 8.0, 10.0 + 54.0 + 10.0 + BAR_W + 12.0, 80.0 if has_mana else 64.0)
-	draw_style_box(_backing, card)
+	Ink.style_box(self, _backing, card)
 	Icons.draw(self, Rect2(_pad, 14, 52, 52), ClassDefs.icon(cls), ClassDefs.color(cls))
 	var x := _pad + 64.0
 	var f := clampf(player.hp / player.max_hp(), 0.0, 1.0)
@@ -947,7 +947,7 @@ func _draw_boons(s: Vector2) -> void:
 		var r := Rect2(x0 + i * (w + gap), y, w, h)
 		_boon_cards.append(r)
 		draw_rect(r, Color(0.04, 0.05, 0.08, 0.86))
-		draw_rect(r, Color(UiTheme.EMBER, 0.75), false, 2.0)
+		Ink.rect(self, r, Color(UiTheme.EMBER, 0.75), false, 2.0)
 		Icons.draw(self, Rect2(r.position.x + 12, r.position.y + 12, 46, 46), str(d["icon"]), UiTheme.EMBER)
 		_text("%d  %s" % [i + 1, d["name"]], Vector2(r.position.x + 66, r.position.y + 40), HUD_TEXT, UiTheme.BONE)
 		var lines := _wrap(str(d["desc"]), w - 24.0, HUD_SMALL)
@@ -982,7 +982,7 @@ func _chip(t: String, icon: String, col: Color, at: Vector2, centred := false) -
 	var w := 10.0 + (22.0 if icon != "" else 0.0) + tw + 12.0
 	var x := at.x - w * 0.5 if centred else at.x
 	var r := Rect2(x, at.y, w, CHIP_H)
-	draw_style_box(_capsule_soft, r)
+	Ink.style_box(self, _capsule_soft, r)
 	var tx := x + 10.0
 	if icon != "":
 		draw_texture_rect(Icons.glyph(icon), Rect2(tx, at.y + 5.0, 20.0, 20.0), false, col)
@@ -1114,7 +1114,7 @@ func _clock(s: Vector2, t: String) -> void:
 	t = Lingo.say(t)
 	var fs := HUD_CLOCK
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_style_box(_backing, Rect2(s.x * 0.5 - w * 0.5 - 18, 12, w + 36, 48))
+	Ink.style_box(self, _backing, Rect2(s.x * 0.5 - w * 0.5 - 18, 12, w + 36, 48))
 	draw_string(font, Vector2(s.x * 0.5 - w * 0.5, 47), t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, UiTheme.BONE)
 
 
@@ -1174,7 +1174,7 @@ func _draw_dive_warning(centre: Vector2) -> void:
 			continue
 		var a := atan2(local.x, -local.z) - PI * 0.5
 		var pulse := 0.65 + sin(Time.get_ticks_msec() * 0.02) * 0.35
-		draw_arc(centre, 128.0, a - 0.2, a + 0.2, 10, Color(1.0, 0.8, 0.2, pulse), 7.0)
+		Ink.arc(self, centre, 128.0, a - 0.2, a + 0.2, 10, Color(1.0, 0.8, 0.2, pulse), 7.0)
 
 
 ## A red arc around the crosshair shows where the last hit came from.
@@ -1185,8 +1185,8 @@ func _draw_hurt_direction(centre: Vector2) -> void:
 		return
 	var a := atan2(local.x, -local.z) - PI * 0.5
 	var fade := clampf(player.hurt_dir_time, 0.0, 1.0)
-	draw_arc(centre, 150.0, a - 0.42, a + 0.42, 18, Color(1.0, 0.16, 0.08, 0.28 * fade), 26.0)
-	draw_arc(centre, 150.0, a - 0.3, a + 0.3, 14, Color(1.0, 0.24, 0.12, 0.8 * fade), 8.0)
+	Ink.arc(self, centre, 150.0, a - 0.42, a + 0.42, 18, Color(1.0, 0.16, 0.08, 0.28 * fade), 26.0)
+	Ink.arc(self, centre, 150.0, a - 0.3, a + 0.3, 14, Color(1.0, 0.24, 0.12, 0.8 * fade), 8.0)
 
 
 func _draw_level_flash(s: Vector2) -> void:
@@ -1304,7 +1304,7 @@ func _draw_marks() -> void:
 		if not Rect2(Vector2.ZERO, size).grow(20.0).has_point(at):
 			continue # (just past the eye's edge it lands so far out that no shape can be cut there)
 		var r := 8.0
-		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Color(1, 0.25, 0.2, 0.9))
+		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Color(1, 0.25, 0.2, 0.9))
 
 
 ## Campanara's bells, where they are wherever you look: each silent tower a red bell with how far it
@@ -1340,7 +1340,7 @@ func _draw_bell_marks() -> void:
 		if not war.ringing[i] and here.distance_to(rope) < 26.0 and war.ringing_here != i and not cam.is_position_behind(rope + Vector3.UP * 1.3):
 			var mark := cam.unproject_position(rope + Vector3.UP * 1.3) * to_hud
 			var words := "RING HERE"
-			draw_colored_polygon(PackedVector2Array([mark + Vector2(-11, 8 + pulse * 3.0), mark + Vector2(11, 8 + pulse * 3.0), mark + Vector2(0, 22 + pulse * 3.0)]), col)
+			Ink.colored_polygon(self, PackedVector2Array([mark + Vector2(-11, 8 + pulse * 3.0), mark + Vector2(11, 8 + pulse * 3.0), mark + Vector2(0, 22 + pulse * 3.0)]), col)
 			draw_string_outline(font, mark + Vector2(-80, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 160, 22, 6, Color(0, 0, 0, 0.9))
 			draw_string(font, mark + Vector2(-80, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 160, 22, col)
 		var d := here.distance_to(t["rope_at"])
@@ -1356,11 +1356,11 @@ func _draw_bell_marks() -> void:
 		var r := 15.0 if silent else 10.0
 		if silent and i == nearest:
 			r += 2.0 + pulse * 2.0
-		draw_circle(at, r + 2.0, Color(0.05, 0.04, 0.04, 0.75))
-		draw_circle(at, r, Color(col, 0.9 if silent else 0.6))
+		Ink.circle(self, at, r + 2.0, Color(0.05, 0.04, 0.04, 0.75))
+		Ink.circle(self, at, r, Color(col, 0.9 if silent else 0.6))
 		draw_texture_rect(Icons.glyph("bell"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.08, 0.05, 0.04))
 		if silent and war.progress[i] > 0.0:
-			draw_arc(at, r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * war.progress[i], 24, col if cut else CampanaWar.BRASS, 3.0, true)
+			Ink.arc(self, at, r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * war.progress[i], 24, col if cut else CampanaWar.BRASS, 3.0, true)
 		if silent:
 			var text := ("CUT! %d m" if cut else "%d m") % roundi(d)
 			draw_string_outline(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, 4, Color(0, 0, 0, 0.85))
@@ -1404,8 +1404,8 @@ func _anchor_mark(mark: Vector3, words: String, lit: bool, edge: bool) -> void:
 		return
 	var at := clear(cam.unproject_position(mark) * to_hud)
 	var r := 14.0 + (sin(Time.get_ticks_msec() * 0.006) * 2.0 if lit else 0.0)
-	draw_circle(at, r + 2.0, Color(0.03, 0.04, 0.06, 0.8))
-	draw_circle(at, r, Color(col, 0.95 if lit else 0.7))
+	Ink.circle(self, at, r + 2.0, Color(0.03, 0.04, 0.06, 0.8))
+	Ink.circle(self, at, r, Color(col, 0.95 if lit else 0.7))
 	draw_texture_rect(Icons.glyph("anchor"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
 	var line := "%s · %d m" % [words, roundi(d)]
 	draw_string_outline(font, at + Vector2(-180, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 360, 16, 5, Color(0, 0, 0, 0.88))
@@ -1424,10 +1424,10 @@ func _edge_bell(to: Vector3, col: Color, glyph := "bell") -> void:
 	var k := minf(reach.x / maxf(absf(dir.x), 0.001), reach.y / maxf(absf(dir.y), 0.001))
 	var tip := clear(c + dir * k, 26.0)
 	var side := dir.orthogonal()
-	draw_colored_polygon(PackedVector2Array([tip + dir * 14.0, tip + side * 10.0, tip - side * 10.0]), col)
+	Ink.colored_polygon(self, PackedVector2Array([tip + dir * 14.0, tip + side * 10.0, tip - side * 10.0]), col)
 	var at := tip - dir * 18.0
-	draw_circle(at, 14.0, Color(0.05, 0.04, 0.04, 0.75))
-	draw_circle(at, 12.0, col)
+	Ink.circle(self, at, 14.0, Color(0.05, 0.04, 0.04, 0.75))
+	Ink.circle(self, at, 12.0, col)
 	draw_texture_rect(Icons.glyph(glyph), Rect2(at - Vector2.ONE * 9.0, Vector2.ONE * 18.0), false, Color(0.08, 0.05, 0.04))
 
 
@@ -1441,7 +1441,7 @@ func _sensor_arrow(centre: Vector2, to: Vector3, col: Color) -> void:
 	var tip := centre + dir * (radius + 20.0)
 	var base := centre + dir * radius
 	var pts := PackedVector2Array([tip, base + side * 11.0, base - side * 11.0])
-	draw_colored_polygon(pts, Color(col, clampf(1.3 - dist / PowerDefs.SENSOR_RANGE, 0.35, 1.0)))
+	Ink.colored_polygon(self, pts, Color(col, clampf(1.3 - dist / PowerDefs.SENSOR_RANGE, 0.35, 1.0)))
 
 
 ## What you hold, and what it has left to throw or cast, on a chip at the bottom just left of the
@@ -1468,7 +1468,7 @@ func _readiness() -> Array[Dictionary]:
 func _draw_readiness(centre: Vector2) -> void:
 	if player.breach_flash > 0.0:
 		var f := player.breach_flash
-		draw_arc(centre, 26.0 + (1.0 - f) * 34.0, 0.0, TAU, 48, Color(UiTheme.EMBER, f * 0.9), 3.0 + f * 3.0, true)
+		Ink.arc(self, centre, 26.0 + (1.0 - f) * 34.0, 0.0, TAU, 48, Color(UiTheme.EMBER, f * 0.9), 3.0 + f * 3.0, true)
 	var pulse := 0.6 + sin(Time.get_ticks_msec() * 0.012) * 0.4
 	var y := 34.0
 	var rows := 0
@@ -1483,23 +1483,23 @@ func _draw_readiness(centre: Vector2) -> void:
 		var x := row_at.x - width * 0.5
 		var icon_rect := Rect2(Vector2(x, row_at.y - 9.0), Vector2(18, 18))
 		if lit:
-			draw_circle(icon_rect.get_center(), 13.0, Color(col, 0.28 * pulse))
+			Ink.circle(self, icon_rect.get_center(), 13.0, Color(col, 0.28 * pulse))
 		draw_texture_rect(Icons.glyph(str(r["icon"]).split("+")[0]), icon_rect, false, Color(col if lit else UiTheme.BONE, 1.0 if lit else 0.6))
 		for i in need:
 			var at := Vector2(x + 30.0 + float(i) * 14.0, row_at.y)
 			var last := i == need - 1
 			if last and r["primed"]:
-				draw_circle(at, 6.5, Color(col, pulse))
-				draw_arc(at, 9.5, 0.0, TAU, 20, Color(col, pulse * 0.7), 2.0, true)
+				Ink.circle(self, at, 6.5, Color(col, pulse))
+				Ink.arc(self, at, 9.5, 0.0, TAU, 20, Color(col, pulse * 0.7), 2.0, true)
 			elif i < int(r["have"]) or (r["active"] and need > 0 and i < int(r["have"])):
-				draw_circle(at, 4.5, Color(col.lerp(UiTheme.BONE, 0.5), 0.95))
+				Ink.circle(self, at, 4.5, Color(col.lerp(UiTheme.BONE, 0.5), 0.95))
 			else:
-				draw_arc(at, 4.5, 0.0, TAU, 16, Color(UiTheme.BONE, 0.55), 1.5, true)
+				Ink.arc(self, at, 4.5, 0.0, TAU, 16, Color(UiTheme.BONE, 0.55), 1.5, true)
 		y += 24.0
 		rows += 1
 	var primed := _primed_on("fire")
 	if not primed.is_empty():
-		draw_arc(centre, 24.0, 0.0, TAU, 40, Color(primed["color"], pulse * 0.6), 2.5, true)
+		Ink.arc(self, centre, 24.0, 0.0, TAU, 40, Color(primed["color"], pulse * 0.6), 2.5, true)
 
 
 ## The first thing primed on a button ("fire", "art" or "path_art"), or {}.
@@ -1522,20 +1522,20 @@ func _draw_button_readiness(id: String, pos: Vector2, r: float) -> void:
 			for i in need:
 				var at := pos + Vector2((float(i) - float(need - 1) * 0.5) * 14.0, -r - 36.0)
 				if i == need - 1 and e["primed"]:
-					draw_circle(at, 6.5, Color(e["color"], pulse))
+					Ink.circle(self, at, 6.5, Color(e["color"], pulse))
 				elif i < int(e["have"]):
-					draw_circle(at, 4.5, Color(UiTheme.BONE, 0.95))
+					Ink.circle(self, at, 4.5, Color(UiTheme.BONE, 0.95))
 				else:
-					draw_arc(at, 4.5, 0.0, TAU, 16, Color(UiTheme.BONE, 0.55), 1.5, true)
+					Ink.arc(self, at, 4.5, 0.0, TAU, 16, Color(UiTheme.BONE, 0.55), 1.5, true)
 	var primed := _primed_on(id)
 	if primed.is_empty():
 		return
 	var col: Color = primed["color"]
 	for k in 2:
-		draw_arc(pos, r + 4.0 + float(k) * 5.0, 0.0, TAU, 48, Color(col, pulse * (0.85 - float(k) * 0.4)), 4.0 - float(k) * 1.5, true)
+		Ink.arc(self, pos, r + 4.0 + float(k) * 5.0, 0.0, TAU, 48, Color(col, pulse * (0.85 - float(k) * 0.4)), 4.0 - float(k) * 1.5, true)
 	var badge := pos + Vector2(-r * 0.74, -r * 0.62)
-	draw_circle(badge, 17.0, Color(0.05, 0.04, 0.05, 0.9))
-	draw_circle(badge, 15.0, col.darkened(0.25))
+	Ink.circle(self, badge, 17.0, Color(0.05, 0.04, 0.05, 0.9))
+	Ink.circle(self, badge, 15.0, col.darkened(0.25))
 	draw_texture_rect(Icons.glyph(str(primed["icon"]).split("+")[0]), Rect2(badge - Vector2(10, 10), Vector2(20, 20)), false, Color.WHITE)
 
 
@@ -1576,7 +1576,7 @@ func _draw_weapon(s: Vector2) -> void:
 	var fire: Dictionary = _buttons["fire"]
 	var right := (fire["pos"] as Vector2).x - float(fire["r"]) - 14.0
 	var r := Rect2(right - w, s.y - 20.0 - CHIP_H, w, CHIP_H)
-	draw_style_box(_capsule_soft, r)
+	Ink.style_box(self, _capsule_soft, r)
 	_text(name_text, Vector2(r.position.x + 14.0, r.position.y + 21.0), HUD_TEXT, UiTheme.BONE)
 	if extra != "":
 		_text(extra, Vector2(r.position.x + 14.0 + name_w + 10.0, r.position.y + 21.0), HUD_SMALL, extra_col)
@@ -1590,13 +1590,13 @@ func _draw_controls() -> void:
 	if player.dead:
 		pass
 	elif _joy_finger >= 0:
-		draw_circle(_joy_origin, JOY_R, Color(1, 1, 1, 0.1))
-		draw_arc(_joy_origin, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.45), 3.0)
-		draw_circle(_joy_origin + (_joy_pos - _joy_origin).limit_length(JOY_R), 38.0, Color(1, 1, 1, 0.45))
+		Ink.circle(self, _joy_origin, JOY_R, Color(1, 1, 1, 0.1))
+		Ink.arc(self, _joy_origin, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.45), 3.0)
+		Ink.circle(self, _joy_origin + (_joy_pos - _joy_origin).limit_length(JOY_R), 38.0, Color(1, 1, 1, 0.45))
 	else:
 		var hint := Vector2(_pad + JOY_R + 22, size.y - JOY_R - 48)
-		draw_arc(hint, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.2), 3.0)
-		draw_circle(hint, 36.0, Color(1, 1, 1, 0.12))
+		Ink.arc(self, hint, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.2), 3.0)
+		Ink.circle(self, hint, 36.0, Color(1, 1, 1, 0.12))
 	var art := player.art_def()
 	var path_art := player.path_art_def()
 	var art_follow := ProfessionCapstone.follow_up(player)
@@ -1660,7 +1660,7 @@ func _draw_controls() -> void:
 		if id == "fire" or id == "art" or id == "path_art":
 			_draw_button_readiness(id, pos, r)
 		if id == "drop" and held and _drop_held >= 0.0:
-			draw_arc(pos, r - 4.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(_drop_held / DROP_HOLD, 0.0, 1.0), 32, UiTheme.EMBER, 7.0)
+			Ink.arc(self, pos, r - 4.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(_drop_held / DROP_HOLD, 0.0, 1.0), 32, UiTheme.EMBER, 7.0)
 		if id == "drop":
 			_centered("Hold to drop", pos + Vector2(0, r + 14), HUD_SMALL, UiTheme.BONE)
 		if id == "take" and player.nearby_weapon:
@@ -1677,7 +1677,7 @@ func _draw_controls() -> void:
 			# Haul: a ring of the class's colour when something is in reach, and when not, says so.
 			if _haul_ready and player.art_cd_left <= 0.0:
 				var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.009) * 0.35
-				draw_arc(pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
+				Ink.arc(self, pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
 			_centered("Haul" if _haul_ready or player.art_cd_left > 0.0 else "Nothing in reach", pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if _haul_ready or player.art_cd_left > 0.0 else UiTheme.ASH)
 		elif id == "art":
 			var word := player.art_label(art, art_follow)
@@ -1688,7 +1688,7 @@ func _draw_controls() -> void:
 			if path_useful and can_press and player.spec_id == "thief":
 				# Someone is in reach: a ring of the class's colour says Steal will find them.
 				var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.009) * 0.35
-				draw_arc(pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
+				Ink.arc(self, pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
 			var word := str(path_art.get("name", "")) if path_follow.is_empty() else path_follow
 			if path_ready and not path_useful:
 				if player.spec_id == "thief":
@@ -1698,20 +1698,20 @@ func _draw_controls() -> void:
 			_centered(word, pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if path_useful or not path_ready else UiTheme.ASH)
 			if not path_ready:
 				var total := maxf(player.art_cooldown(path_art, true), 0.1)
-				draw_arc(pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(player.path_art_cd_left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
+				Ink.arc(self, pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(player.path_art_cd_left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
 				_centered("%d" % ceili(player.path_art_cd_left), pos, HUD_TOAST - 2, Color.WHITE)
 		if id == "burst" or id == "art":
 			var left: float = player.burst_cd_left if id == "burst" else art_left
 			if left > 0.0:
 				var total := player.m("burst_cd") if id == "burst" else maxf(player.art_cooldown(art), 0.1)
-				draw_arc(pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
+				Ink.arc(self, pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
 				_centered("%d" % ceili(left), pos, HUD_TOAST - 2, Color.WHITE)
 			var cost := player.burst_cost() if id == "burst" else art_cost
 			if cost > 0.0:
 				_centered("%d" % int(cost), pos + Vector2(0, r + 12), HUD_SMALL, UiTheme.MIST)
 		if id == "tree":
 			# Always marked out from the other buttons, with the level under it.
-			draw_arc(pos, r + 2.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.9), 3.0)
+			Ink.arc(self, pos, r + 2.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.9), 3.0)
 			_centered(("Build  Lv %d" if player.rig else "Skills  Lv %d") % player.level, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.points > 0 else UiTheme.BONE)
 			if player.points > 0:
 				_draw_points_badge(pos + Vector2(r * 0.74, -r * 0.62), player.points)
@@ -1722,13 +1722,13 @@ func _draw_points_call(pos: Vector2, r: float) -> void:
 	var t := fmod(Time.get_ticks_msec() * 0.001, 1.4) / 1.4
 	for k in 2:
 		var f := fmod(t + k * 0.5, 1.0)
-		draw_arc(pos, r + 4.0 + f * 26.0, 0.0, TAU, 48, Color(1.0, 0.7, 0.2, (1.0 - f) * 0.75), 4.0 - f * 2.5)
+		Ink.arc(self, pos, r + 4.0 + f * 26.0, 0.0, TAU, 48, Color(1.0, 0.7, 0.2, (1.0 - f) * 0.75), 4.0 - f * 2.5)
 
 
 ## How many points are waiting, on a red badge at the corner of the button.
 func _draw_points_badge(at: Vector2, points: int) -> void:
-	draw_circle(at, 17.0, Color(0.05, 0.04, 0.05, 0.9))
-	draw_circle(at, 15.0, UiTheme.BLOOD.lightened(0.15))
+	Ink.circle(self, at, 17.0, Color(0.05, 0.04, 0.05, 0.9))
+	Ink.circle(self, at, 15.0, UiTheme.BLOOD.lightened(0.15))
 	_centered("%d" % points, at + Vector2(0, 1), HUD_TEXT, Color.WHITE)
 
 
@@ -1761,7 +1761,7 @@ func _button_glyph(id: String) -> String:
 func _draw_stance(s: Vector2) -> void:
 	var at := Vector2(s.x * 0.5, _centre_y + 32.0)
 	var tint: Color = Player.STANCE_COLOURS[player.stance]
-	draw_style_box(_backing, Rect2(at - Vector2(158, 26), Vector2(316, 74)))
+	Ink.style_box(self, _backing, Rect2(at - Vector2(158, 26), Vector2(316, 74)))
 	Icons.draw(self, Rect2(at - Vector2(146, 19), Vector2(38, 38)), str(Player.STANCE_ICONS[player.stance]), tint)
 	_centered("%s stance" % str(Player.STANCE_NAMES[player.stance]), at + Vector2(14, 0), HUD_TEXT + 2, tint)
 	var detail: String = {"wind": "Speed / echo strikes", "stone": "Protection / knockback", "flame": "Burning strikes / more damage taken", "void": "Invisible / double damage"}[player.stance]
@@ -1769,5 +1769,5 @@ func _draw_stance(s: Vector2) -> void:
 		detail = "+%d%% melee damage / transition ready" % roundi(AbilityNumbers.STANCE_MASTERY * 100.0)
 	_draw_effect_line(self, font, detail, at + Vector2(0, 27), HUD_SMALL, UiTheme.BONE, 4)
 	for i in 3:
-		draw_circle(at + Vector2(130 + i * 9, -17), 3.0, tint if player.stance_hits > i else UiTheme.ASH.darkened(0.5))
+		Ink.circle(self, at + Vector2(130 + i * 9, -17), 3.0, tint if player.stance_hits > i else UiTheme.ASH.darkened(0.5))
 	_centre_y = at.y + 52.0

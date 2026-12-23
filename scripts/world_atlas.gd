@@ -183,10 +183,10 @@ func _draw() -> void:
 		var c := spot(id)
 		if id == selected:
 			var pulse := 0.6 + 0.4 * sin(_t * 3.0)
-			draw_arc(c, MEDAL * 0.62, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0, true)
+			Ink.arc(self, c, MEDAL * 0.62, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0, true)
 		elif id in allowed:
-			draw_arc(c, MEDAL * 0.56, 0.0, TAU, 40, Color(UiTheme.BONE, 0.25), 2.0, true)
-	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.STEEL, false, 2.0)
+			Ink.arc(self, c, MEDAL * 0.56, 0.0, TAU, 40, Color(UiTheme.BONE, 0.25), 2.0, true)
+	Ink.rect(self, Rect2(Vector2.ZERO, size), UiTheme.STEEL, false, 2.0)
 
 
 func _known_world(w: float, h: float) -> void:
@@ -198,7 +198,7 @@ func _known_world(w: float, h: float) -> void:
 	r.seed = 2022
 	for i in 70:
 		var at := Vector2(r.randf() * w, r.randf() * h)
-		draw_circle(at, 1.0 + r.randf(), Color(1, 1, 1, 0.12 + 0.12 * sin(_t * 1.2 + i)))
+		Ink.circle(self, at, 1.0 + r.randf(), Color(1, 1, 1, 0.12 + 0.12 * sin(_t * 1.2 + i)))
 	_lowland(w, h)
 	_coast(w, h)
 	_mists(w, h)
@@ -208,7 +208,7 @@ func _known_world(w: float, h: float) -> void:
 func _glow(at: Vector2, radius: float, col: Color, strength: float) -> void:
 	const STEPS := 14
 	for i in STEPS:
-		draw_circle(at, radius * (1.0 - float(i) / STEPS), Color(col, strength / STEPS * 1.6))
+		Ink.circle(self, at, radius * (1.0 - float(i) / STEPS), Color(col, strength / STEPS * 1.6))
 
 
 ## The Village's lowland: a rolling edge of land, a river winding through, fields and roofs.
@@ -220,12 +220,12 @@ func _lowland(w: float, h: float) -> void:
 		var y := lerpf(h * 0.52, h * 0.96, f * f) + sin(f * 11.0) * h * 0.025
 		land.append(Vector2(x, y))
 	land.append(Vector2(w * 0.5, h))
-	draw_colored_polygon(land, Color(0.12, 0.17, 0.15))
+	Ink.colored_polygon(self, land, Color(0.12, 0.17, 0.15))
 	var river := PackedVector2Array()
 	for i in 21:
 		var f := i / 20.0
 		river.append(Vector2(lerpf(w * 0.02, w * 0.3, f), h * (0.56 + 0.44 * f) + sin(f * 9.0) * h * 0.03))
-	draw_polyline(river, Color(0.24, 0.42, 0.58), 5.0, true)
+	Ink.polyline(self, river, Color(0.24, 0.42, 0.58), 5.0, true)
 	for i in 5:
 		draw_rect(Rect2(Vector2(w * (0.12 + 0.025 * i), h * (0.6 + 0.02 * (i % 2))), Vector2(8, 7)), Color(0.85, 0.72, 0.45, 0.5))
 
@@ -236,7 +236,7 @@ func _coast(w: float, h: float) -> void:
 	for i in 8:
 		var f := i / 8.0
 		sea.append(Vector2(lerpf(w, w * 0.46, f), lerpf(h * 0.67, h, f) + sin(f * 7.0) * h * 0.02))
-	draw_colored_polygon(sea, Color(0.07, 0.16, 0.18))
+	Ink.colored_polygon(self, sea, Color(0.07, 0.16, 0.18))
 	for i in 7:
 		var y := h * (0.73 + i * 0.035)
 		var x0 := w * (0.95 - i * 0.062)
@@ -247,11 +247,11 @@ func _coast(w: float, h: float) -> void:
 		for k in 13:
 			var f := k / 12.0
 			pts.append(Vector2(lerpf(x0, x1, f), y + sin(f * 12.0 + _t * 1.2 + i) * 2.0))
-		draw_polyline(pts, Color(0.5, 0.84, 0.76, 0.18), 1.5, true)
+		Ink.polyline(self, pts, Color(0.5, 0.84, 0.76, 0.18), 1.5, true)
 	# The lighthouse on its mole.
 	var at := Vector2(w * 0.74, h * 0.91)
 	draw_line(at + Vector2(-w * 0.06, 0), at + Vector2(w * 0.02, 0), Color(0.42, 0.42, 0.4), 3.0)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 0), at + Vector2(-3.5, -22), at + Vector2(3.5, -22), at + Vector2(5, 0)]), Color(0.78, 0.76, 0.7))
+	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-5, 0), at + Vector2(-3.5, -22), at + Vector2(3.5, -22), at + Vector2(5, 0)]), Color(0.78, 0.76, 0.7))
 	draw_rect(Rect2(at + Vector2(-4, -14), Vector2(8, 3)), Color(0.66, 0.2, 0.16))
 	draw_rect(Rect2(at + Vector2(-3, -27), Vector2(6, 5)), Color(0.2, 0.26, 0.28))
 
@@ -264,8 +264,8 @@ func _mists(w: float, h: float) -> void:
 		var a := TAU * i / 7.0 + 0.4
 		var p := c + Vector2(cos(a), sin(a) * 0.75) * h * 0.15 + Vector2(0, sin(_t * 0.8 + i) * 2.0)
 		var s := h * (0.025 + 0.008 * (i % 3))
-		draw_colored_polygon(PackedVector2Array([p + Vector2(-s, 0), p + Vector2(s, 0), p + Vector2(0, s * 1.3)]), Color(0.2, 0.18, 0.3))
-		draw_circle(p + Vector2(0, s * 1.3), 2.0, Color(0.45, 0.95, 0.92, 0.7))
+		Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s, 0), p + Vector2(s, 0), p + Vector2(0, s * 1.3)]), Color(0.2, 0.18, 0.3))
+		Ink.circle(self, p + Vector2(0, s * 1.3), 2.0, Color(0.45, 0.95, 0.92, 0.7))
 
 
 ## Beyond the Mists: a range of peaks under a twilight sky, snow on their tops, a valley among them.
@@ -289,9 +289,9 @@ func _beyond(w: float, h: float) -> void:
 			tops.append(top)
 			x = top.x + w * r.randf_range(0.03, 0.05)
 		line.append(Vector2(w, h))
-		draw_colored_polygon(line, Color(0.3, 0.21, 0.36) if layer == 0 else Color(0.19, 0.14, 0.25))
+		Ink.colored_polygon(self, line, Color(0.3, 0.21, 0.36) if layer == 0 else Color(0.19, 0.14, 0.25))
 		for top in tops:
-			draw_colored_polygon(PackedVector2Array([top, top + Vector2(-w * 0.014, h * 0.05), top + Vector2(w * 0.002, h * 0.035), top + Vector2(w * 0.014, h * 0.05)]), Color(0.96, 0.78, 0.68, 0.5 - 0.15 * layer))
+			Ink.colored_polygon(self, PackedVector2Array([top, top + Vector2(-w * 0.014, h * 0.05), top + Vector2(w * 0.002, h * 0.035), top + Vector2(w * 0.014, h * 0.05)]), Color(0.96, 0.78, 0.68, 0.5 - 0.15 * layer))
 
 
 ## A road (a dotted line) or a portal's path (a glowing, moving dash with a ring at each end).
@@ -312,7 +312,7 @@ func _link(a: Vector2, b: Vector2, portal: bool) -> void:
 		d += step
 	if portal:
 		for at: Vector2 in [a + dir * start, a + dir * end]:
-			draw_arc(at, 6.0, 0.0, TAU, 16, Color(0.66, 0.5, 1.0), 2.0, true)
+			Ink.arc(self, at, 6.0, 0.0, TAU, 16, Color(0.66, 0.5, 1.0), 2.0, true)
 
 
 ## The sea road off the edge, toward the other view: a dotted line out to sea and an arrow.
@@ -335,7 +335,7 @@ func _sea_road(w: float, h: float) -> void:
 	var dir := (pts[pts.size() - 1] - pts[pts.size() - 3]).normalized()
 	var tip := to
 	var side := Vector2(-dir.y, dir.x)
-	draw_colored_polygon(PackedVector2Array([tip + dir * 9.0, tip - dir * 6.0 + side * 7.0, tip - dir * 6.0 - side * 7.0]), Color(0.62, 0.86, 0.84, 0.9))
+	Ink.colored_polygon(self, PackedVector2Array([tip + dir * 9.0, tip - dir * 6.0 + side * 7.0, tip - dir * 6.0 - side * 7.0]), Color(0.62, 0.86, 0.84, 0.9))
 
 
 ## The crossing on the sea chart: a ship's dotted course from the harbour, round to the island's beach.
@@ -355,8 +355,8 @@ func _crossing(a: Vector2, b: Vector2) -> void:
 	# A sail on the way.
 	var k := 0.55 + 0.03 * sin(_t * 0.7)
 	var boat := a.lerp(bend, k).lerp(bend.lerp(land, k), k)
-	draw_colored_polygon(PackedVector2Array([boat + Vector2(-9, 0), boat + Vector2(9, 0), boat + Vector2(6, 4), boat + Vector2(-6, 4)]), Color(0.36, 0.24, 0.16))
-	draw_colored_polygon(PackedVector2Array([boat + Vector2(0, -1), boat + Vector2(0, -16), boat + Vector2(8, -2)]), Color(0.92, 0.86, 0.74))
+	Ink.colored_polygon(self, PackedVector2Array([boat + Vector2(-9, 0), boat + Vector2(9, 0), boat + Vector2(6, 4), boat + Vector2(-6, 4)]), Color(0.36, 0.24, 0.16))
+	Ink.colored_polygon(self, PackedVector2Array([boat + Vector2(0, -1), boat + Vector2(0, -16), boat + Vector2(8, -2)]), Color(0.92, 0.86, 0.74))
 
 
 ## The Navy's own chart: dark blue vellum ruled in gold, as its navigators engrave them. What it has sailed
@@ -377,7 +377,7 @@ func _conquests(w: float, h: float) -> void:
 		for i in 25:
 			var f := i / 24.0
 			pts.append(Vector2(w * f, h * (0.04 + k * 0.115) + sin(f * PI) * h * 0.05))
-		draw_polyline(pts, Color(GILT, 0.09), 1.0, true)
+		Ink.polyline(self, pts, Color(GILT, 0.09), 1.0, true)
 	for k in 13:
 		var x := w * (k / 12.0)
 		draw_line(Vector2(x, 0), Vector2(lerpf(x, w * 0.5, 0.12), h), Color(GILT, 0.07), 1.0, true)
@@ -390,7 +390,7 @@ func _conquests(w: float, h: float) -> void:
 		var at := Vector2(fposmod(k * 0.6180339, 1.0) * w, fposmod(k * 0.7548776, 1.0) * h)
 		var s := 7.0 + (k % 3) * 3.0
 		var rise := sin(_t * 0.8 + k) * 1.2
-		draw_arc(at + Vector2(0, rise), s, PI * 1.15, PI * 1.85, 6, Color(0.6, 0.8, 0.92, 0.14), 1.2, true)
+		Ink.arc(self, at + Vector2(0, rise), s, PI * 1.15, PI * 1.85, 6, Color(0.6, 0.8, 0.92, 0.14), 1.2, true)
 	for land: Array in SIGHTED:
 		_sighted((land[0] as Vector2) * size, (land[1] as Vector2) * size, land[2], land[3])
 	_home_port(Vector2(w * 0.09, h * 0.56))
@@ -412,12 +412,12 @@ func _conquests(w: float, h: float) -> void:
 		_airship(at, 1.7 if ship == 1 else 1.2)
 	_wind_rose(rose, h * 0.075)
 	# The frame: two gold rules and a corner at each end.
-	draw_rect(Rect2(Vector2.ONE * 8.0, size - Vector2.ONE * 16.0), Color(GILT, 0.7), false, 1.5)
-	draw_rect(Rect2(Vector2.ONE * 13.0, size - Vector2.ONE * 26.0), Color(GILT, 0.35), false, 1.0)
+	Ink.rect(self, Rect2(Vector2.ONE * 8.0, size - Vector2.ONE * 16.0), Color(GILT, 0.7), false, 1.5)
+	Ink.rect(self, Rect2(Vector2.ONE * 13.0, size - Vector2.ONE * 26.0), Color(GILT, 0.35), false, 1.0)
 	for k in 4:
 		var c := Vector2(13.0 if k % 2 == 0 else w - 13.0, 13.0 if k < 2 else h - 13.0)
 		var d := Vector2(1.0 if k % 2 == 0 else -1.0, 1.0 if k < 2 else -1.0)
-		draw_colored_polygon(PackedVector2Array([c, c + Vector2(d.x * 18.0, 0), c + Vector2(0, d.y * 18.0)]), Color(GILT, 0.8))
+		Ink.colored_polygon(self, PackedVector2Array([c, c + Vector2(d.x * 18.0, 0), c + Vector2(0, d.y * 18.0)]), Color(GILT, 0.8))
 
 
 ## A coast sighted from the air and not yet landed on.
@@ -427,7 +427,7 @@ func _sighted(at: Vector2, reach: Vector2, what: String, seed: int) -> void:
 	for i in SIDES:
 		var a := TAU * i / SIDES
 		coast.append(at + Vector2(cos(a), sin(a)) * reach * (1.0 + 0.16 * sin(a * 3.0 + seed) + 0.1 * cos(a * 5.0 + seed * 2.0) + 0.05 * sin(a * 9.0 + seed)))
-	draw_colored_polygon(coast, Color(0.16, 0.25, 0.34))
+	Ink.colored_polygon(self, coast, Color(0.16, 0.25, 0.34))
 	for i in SIDES:
 		if i % 2 == 0:
 			draw_line(coast[i], coast[(i + 1) % SIDES], Color(GILT, 0.55), 1.8, true)
@@ -438,20 +438,20 @@ func _sighted(at: Vector2, reach: Vector2, what: String, seed: int) -> void:
 		match what:
 			"peaks":
 				var s := 10.0 + (k * 7) % 9
-				draw_colored_polygon(PackedVector2Array([p + Vector2(-s, s * 0.6), p + Vector2(0, -s), p + Vector2(s, s * 0.6)]), Color(0.22, 0.34, 0.44))
-				draw_colored_polygon(PackedVector2Array([p + Vector2(-s * 0.35, -s * 0.44), p + Vector2(0, -s), p + Vector2(s * 0.35, -s * 0.44), p + Vector2(0, -s * 0.25)]), Color(0.86, 0.93, 0.97, 0.75))
-				draw_polyline(PackedVector2Array([p + Vector2(-s, s * 0.6), p + Vector2(0, -s), p + Vector2(s, s * 0.6)]), ink, 1.4, true)
+				Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s, s * 0.6), p + Vector2(0, -s), p + Vector2(s, s * 0.6)]), Color(0.22, 0.34, 0.44))
+				Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s * 0.35, -s * 0.44), p + Vector2(0, -s), p + Vector2(s * 0.35, -s * 0.44), p + Vector2(0, -s * 0.25)]), Color(0.86, 0.93, 0.97, 0.75))
+				Ink.polyline(self, PackedVector2Array([p + Vector2(-s, s * 0.6), p + Vector2(0, -s), p + Vector2(s, s * 0.6)]), ink, 1.4, true)
 			"dunes":
 				var s := 12.0 + (k * 5) % 8
-				draw_arc(p, s, PI * 1.1, PI * 1.75, 10, ink, 1.6, true)
-				draw_arc(p + Vector2(s * 0.8, 3), s * 0.7, PI * 1.1, PI * 1.8, 8, ink, 1.4, true)
+				Ink.arc(self, p, s, PI * 1.1, PI * 1.75, 10, ink, 1.6, true)
+				Ink.arc(self, p + Vector2(s * 0.8, 3), s * 0.7, PI * 1.1, PI * 1.8, 8, ink, 1.4, true)
 			"fire":
 				if k > 0:
 					draw_line(p + Vector2(-5, 3), p + Vector2(5, -2), ink, 1.4, true)
 	if what == "fire":
 		var s := reach.y * 0.5
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-s, s * 0.6), at + Vector2(-s * 0.22, -s * 0.7), at + Vector2(s * 0.22, -s * 0.7), at + Vector2(s, s * 0.6)]), Color(0.24, 0.2, 0.26))
-		draw_polyline(PackedVector2Array([at + Vector2(-s, s * 0.6), at + Vector2(-s * 0.22, -s * 0.7), at + Vector2(s * 0.22, -s * 0.7), at + Vector2(s, s * 0.6)]), Color(GILT, 0.6), 1.6, true)
+		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-s, s * 0.6), at + Vector2(-s * 0.22, -s * 0.7), at + Vector2(s * 0.22, -s * 0.7), at + Vector2(s, s * 0.6)]), Color(0.24, 0.2, 0.26))
+		Ink.polyline(self, PackedVector2Array([at + Vector2(-s, s * 0.6), at + Vector2(-s * 0.22, -s * 0.7), at + Vector2(s * 0.22, -s * 0.7), at + Vector2(s, s * 0.6)]), Color(GILT, 0.6), 1.6, true)
 		_glow(at + Vector2(0, -s * 0.75), s * 0.8, Color(1.0, 0.45, 0.2), 0.3 + 0.1 * sin(_t * 2.2))
 	# The mist it was seen through.
 	for k in 7:
@@ -466,14 +466,14 @@ func _home_port(at: Vector2) -> void:
 	for i in 22:
 		var a := TAU * i / 22.0
 		rock.append(at + Vector2(cos(a) * 46.0, sin(a) * 24.0) * (1.0 + 0.12 * sin(a * 4.0 + 1.0)))
-	draw_colored_polygon(rock, Color("b79c68"))
-	draw_polyline(rock + PackedVector2Array([rock[0]]), Color(GILT, 0.9), 1.6, true)
+	Ink.colored_polygon(self, rock, Color("b79c68"))
+	Ink.polyline(self, rock + PackedVector2Array([rock[0]]), Color(GILT, 0.9), 1.6, true)
 	for k in 5:
 		draw_rect(Rect2(at + Vector2(-30 + k * 12, -2 - (k % 2) * 5), Vector2(9, 9)), Color("e9dcc0"))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-32 + k * 12, -2 - (k % 2) * 5), at + Vector2(-25.5 + k * 12, -8 - (k % 2) * 5), at + Vector2(-19 + k * 12, -2 - (k % 2) * 5)]), Color("a8553a"))
+		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-32 + k * 12, -2 - (k % 2) * 5), at + Vector2(-25.5 + k * 12, -8 - (k % 2) * 5), at + Vector2(-19 + k * 12, -2 - (k % 2) * 5)]), Color("a8553a"))
 	draw_rect(Rect2(at + Vector2(-5, -34), Vector2(10, 34)), Color("efe4cb"))
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-7, -34), at + Vector2(0, -48), at + Vector2(7, -34)]), Color("5f9a86"))
-	draw_circle(at + Vector2(0, -26), 3.2, GILT)
+	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-7, -34), at + Vector2(0, -48), at + Vector2(7, -34)]), Color("5f9a86"))
+	Ink.circle(self, at + Vector2(0, -26), 3.2, GILT)
 
 
 ## Astravale: seven plates of a broken continent round their star, over a hole in the chart's sea.
@@ -487,7 +487,7 @@ func _astravale(c: Vector2, ar: float) -> void:
 			var x := (f * 2.0 - 1.0) * ar * (2.0 - layer * 0.16)
 			var tall := sqrt(maxf(0.0, 1.0 - pow(absf(f * 2.0 - 1.0), 2.2)))
 			var r := ar * (0.2 + 0.26 * tall + 0.06 * sin(k * 2.7 + layer * 1.3))
-			draw_circle(c + Vector2(x + sin(_t * 0.25 + k + layer) * 2.0, drop + ar * 0.62 * tall * (0.55 + 0.45 * sin(k * 1.9 + layer))), r, tone)
+			Ink.circle(self, c + Vector2(x + sin(_t * 0.25 + k + layer) * 2.0, drop + ar * 0.62 * tall * (0.55 + 0.45 * sin(k * 1.9 + layer))), r, tone)
 	_glow(c, ar * 1.5, Color(1.0, 0.86, 0.55), 0.3 + 0.05 * sin(_t * 0.9))
 	var tops: Array[Vector2] = []
 	for k in 6:
@@ -503,21 +503,21 @@ func _astravale(c: Vector2, ar: float) -> void:
 	for k in 7: # what the star broke into, hung round the middle
 		var a := _t * 0.12 + TAU * k / 7.0
 		var at := c + Vector2(cos(a) * ar * 0.72, sin(a) * ar * 0.44 - ar * 0.1)
-		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7), at + Vector2(3.5, 0), at + Vector2(0, 7), at + Vector2(-3.5, 0)]), Color(1.0, 0.9, 0.62))
+		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(0, -7), at + Vector2(3.5, 0), at + Vector2(0, 7), at + Vector2(-3.5, 0)]), Color(1.0, 0.9, 0.62))
 
 
 ## A compass rose, eight points.
 func _wind_rose(at: Vector2, r: float) -> void:
-	draw_circle(at, r * 1.25, Color(0.05, 0.1, 0.2, 0.85))
-	draw_arc(at, r * 1.25, 0.0, TAU, 48, Color(GILT, 0.8), 1.5, true)
-	draw_arc(at, r * 1.05, 0.0, TAU, 48, Color(GILT, 0.35), 1.0, true)
+	Ink.circle(self, at, r * 1.25, Color(0.05, 0.1, 0.2, 0.85))
+	Ink.arc(self, at, r * 1.25, 0.0, TAU, 48, Color(GILT, 0.8), 1.5, true)
+	Ink.arc(self, at, r * 1.05, 0.0, TAU, 48, Color(GILT, 0.35), 1.0, true)
 	for k in 8:
 		var a := -PI * 0.5 + TAU * k / 8.0
 		var far := r * (1.2 if k % 2 == 0 else 0.72)
 		var tip := at + Vector2(cos(a), sin(a)) * far
 		var side := Vector2(-sin(a), cos(a)) * r * (0.17 if k % 2 == 0 else 0.11)
-		draw_colored_polygon(PackedVector2Array([tip, at + side, at]), GILT)
-		draw_colored_polygon(PackedVector2Array([tip, at, at - side]), GILT.darkened(0.45))
+		Ink.colored_polygon(self, PackedVector2Array([tip, at + side, at]), GILT)
+		Ink.colored_polygon(self, PackedVector2Array([tip, at, at - side]), GILT.darkened(0.45))
 	draw_string(UiTheme.bold_font(), at + Vector2(-6, -r * 1.36), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GILT)
 
 
@@ -542,8 +542,8 @@ func _plate(at: Vector2, wide: float, turf: Color, seed: int) -> void:
 		var bed := Vector2(0, wide * 0.14)
 		var pale := Color("e6cfa4").darkened(0.06 * (i % 2))
 		draw_primitive(PackedVector2Array([p, q, q + bed, p + bed]), PackedColorArray([pale, pale, pale, pale]), PackedVector2Array())
-	draw_colored_polygon(top, turf)
-	draw_polyline(top + PackedVector2Array([top[0]]), Color(1.0, 0.97, 0.88, 0.8), 1.8, true)
+	Ink.colored_polygon(self, top, turf)
+	Ink.polyline(self, top + PackedVector2Array([top[0]]), Color(1.0, 0.97, 0.88, 0.8), 1.8, true)
 
 
 func _airship(at: Vector2, s: float) -> void:
@@ -551,9 +551,9 @@ func _airship(at: Vector2, s: float) -> void:
 	for i in 18:
 		var turn := TAU * i / 18.0
 		skin.append(at + Vector2(cos(turn) * 17.0, sin(turn) * 6.5 - 10.0) * s)
-	draw_colored_polygon(skin, Color(0.94, 0.89, 0.78))
+	Ink.colored_polygon(self, skin, Color(0.94, 0.89, 0.78))
 	draw_line(at + Vector2(-14, -10) * s, at + Vector2(14, -10) * s, Color(0.16, 0.3, 0.62), 2.6 * s)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -1) * s, at + Vector2(10, -1) * s, at + Vector2(6, 4) * s, at + Vector2(-6, 4) * s]), Color(0.4, 0.25, 0.15))
+	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-9, -1) * s, at + Vector2(10, -1) * s, at + Vector2(6, 4) * s, at + Vector2(-6, 4) * s]), Color(0.4, 0.25, 0.15))
 	draw_line(at + Vector2(-9, -1) * s, at + Vector2(10, -1) * s, Color(0.93, 0.72, 0.32), 1.4 * s)
 
 
@@ -570,17 +570,17 @@ func _archipelago(w: float, h: float) -> void:
 		for k in 25:
 			var f := k / 24.0
 			pts.append(Vector2(w * f, y + sin(f * 14.0 + _t * 0.9 + row * 1.7) * 2.5))
-		draw_polyline(pts, Color(0.5, 0.8, 0.82, 0.07), 1.5, true)
+		Ink.polyline(self, pts, Color(0.5, 0.8, 0.82, 0.07), 1.5, true)
 	# Port Vael's coast, in the north-west corner, its lighthouse on the mole.
 	var coast := PackedVector2Array([Vector2(0, 0), Vector2(w * 0.34, 0)])
 	for i in 9:
 		var f := i / 8.0
 		coast.append(Vector2(lerpf(w * 0.34, 0.0, f), h * (0.04 + 0.34 * f * f) + sin(f * 9.0) * h * 0.02 + h * 0.05 * sin(f * PI)))
-	draw_colored_polygon(coast, Color(0.17, 0.22, 0.2))
-	draw_polyline(coast.slice(1), Color(0.6, 0.8, 0.72, 0.3), 2.0, true)
+	Ink.colored_polygon(self, coast, Color(0.17, 0.22, 0.2))
+	Ink.polyline(self, coast.slice(1), Color(0.6, 0.8, 0.72, 0.3), 2.0, true)
 	var light := Vector2(w * 0.25, h * 0.2)
 	draw_line(light + Vector2(-w * 0.05, 0), light + Vector2(w * 0.01, 0), Color(0.42, 0.42, 0.4), 3.0)
-	draw_colored_polygon(PackedVector2Array([light + Vector2(-4, 0), light + Vector2(-3, -18), light + Vector2(3, -18), light + Vector2(4, 0)]), Color(0.78, 0.76, 0.7))
+	Ink.colored_polygon(self, PackedVector2Array([light + Vector2(-4, 0), light + Vector2(-3, -18), light + Vector2(3, -18), light + Vector2(4, 0)]), Color(0.78, 0.76, 0.7))
 	_glow(light + Vector2(0, -20), 18.0, Color(1.0, 0.85, 0.5), 0.5 + 0.2 * sin(_t * 2.0))
 	# Fontanova: its terraced shore, the Acropolis to the north with the temple on it, a beach to the
 	# south where the crossing lands.
@@ -591,19 +591,19 @@ func _archipelago(w: float, h: float) -> void:
 		var a := TAU * i / 28.0
 		var wob := 1.0 + 0.12 * sin(a * 3.0 + 1.0) + 0.07 * sin(a * 7.0)
 		isle.append(c + Vector2(cos(a) * r * 1.35, sin(a) * r * 0.95) * wob)
-	draw_colored_polygon(isle, Color(0.82, 0.74, 0.55)) # sand at the waterline
+	Ink.colored_polygon(self, isle, Color(0.82, 0.74, 0.55)) # sand at the waterline
 	var inner := PackedVector2Array()
 	for p in isle:
 		inner.append(c + (p - c) * 0.9)
-	draw_colored_polygon(inner, Color(0.3, 0.38, 0.24))
-	draw_polyline(isle + PackedVector2Array([isle[0]]), Color(0.7, 0.9, 0.86, 0.35), 2.0, true)
+	Ink.colored_polygon(self, inner, Color(0.3, 0.38, 0.24))
+	Ink.polyline(self, isle + PackedVector2Array([isle[0]]), Color(0.7, 0.9, 0.86, 0.35), 2.0, true)
 	var crag := c + Vector2(r * 0.1, -r * 0.62)
-	draw_colored_polygon(PackedVector2Array([crag + Vector2(-r * 0.42, r * 0.12), crag + Vector2(-r * 0.28, -r * 0.14), crag + Vector2(r * 0.3, -r * 0.16), crag + Vector2(r * 0.44, r * 0.12)]), Color(0.42, 0.38, 0.33))
+	Ink.colored_polygon(self, PackedVector2Array([crag + Vector2(-r * 0.42, r * 0.12), crag + Vector2(-r * 0.28, -r * 0.14), crag + Vector2(r * 0.3, -r * 0.16), crag + Vector2(r * 0.44, r * 0.12)]), Color(0.42, 0.38, 0.33))
 	var top := crag + Vector2(0, -r * 0.15)
 	draw_rect(Rect2(top + Vector2(-13, -3), Vector2(26, 3)), Color(0.9, 0.86, 0.76))
 	for k in 5:
 		draw_rect(Rect2(top + Vector2(-11 + k * 5, -13), Vector2(2, 10)), Color(0.9, 0.86, 0.76))
-	draw_colored_polygon(PackedVector2Array([top + Vector2(-14, -13), top + Vector2(0, -20), top + Vector2(14, -13)]), Color(0.9, 0.86, 0.76))
+	Ink.colored_polygon(self, PackedVector2Array([top + Vector2(-14, -13), top + Vector2(0, -20), top + Vector2(14, -13)]), Color(0.9, 0.86, 0.76))
 	_glow(top + Vector2(0, -9), 16.0, Color(0.7, 0.45, 1.0), 0.35 + 0.15 * sin(_t * 1.6))
 	# Thalys, with the three harvest roads visible through the orchards.
 	var harvest := spot("thalys")
@@ -611,15 +611,15 @@ func _archipelago(w: float, h: float) -> void:
 	for i in 32:
 		var a := TAU * i / 32.0
 		shore.append(harvest + Vector2(cos(a) * r * 1.20, sin(a) * r * 0.80) * (1.0 + 0.13 * cos(a * 3.0) + 0.11 * sin(a * 5.0)))
-	draw_colored_polygon(shore, Color("d2a872"))
+	Ink.colored_polygon(self, shore, Color("d2a872"))
 	var farmland := PackedVector2Array()
 	for p in shore:
 		farmland.append(harvest.lerp(p, 0.88))
-	draw_colored_polygon(farmland, Color("647444"))
+	Ink.colored_polygon(self, farmland, Color("647444"))
 	for k in 6:
 		var stripe := Vector2(-72.0 + k * 28.0, -26.0 + 5.0 * (k % 2))
 		draw_line(harvest + stripe, harvest + stripe + Vector2(13, 37), Color("a87353"), 3.0, true)
-	draw_polyline(shore + PackedVector2Array([shore[0]]), Color(0.8, 0.91, 0.83, 0.4), 2.0, true)
+	Ink.polyline(self, shore + PackedVector2Array([shore[0]]), Color(0.8, 0.91, 0.83, 0.4), 2.0, true)
 	_glow(harvest, r * 0.72, Color("f9a555"), 0.23 + 0.12 * sin(_t * 1.5))
 	# Selvaria, Venadora's forest: a dark wooded island, pines all over it, the Heart Oak's green light
 	# in its middle and one lodge's fire lit.
@@ -629,17 +629,17 @@ func _archipelago(w: float, h: float) -> void:
 	for i in 30:
 		var a := TAU * i / 30.0
 		shoreline.append(wood + Vector2(cos(a) * sr * 1.05, sin(a) * sr * 0.82) * (1.0 + 0.1 * sin(a * 4.0 + 0.5) + 0.06 * cos(a * 7.0)))
-	draw_colored_polygon(shoreline, Color("8c7a56"))
+	Ink.colored_polygon(self, shoreline, Color("8c7a56"))
 	var forest := PackedVector2Array()
 	for p in shoreline:
 		forest.append(wood.lerp(p, 0.9))
-	draw_colored_polygon(forest, Color("23402a"))
+	Ink.colored_polygon(self, forest, Color("23402a"))
 	for k in 26:
 		var a := k * 2.39996
 		var d := sqrt((k + 0.5) / 26.0) * 0.8
 		var at := wood + Vector2(cos(a) * sr * 1.0, sin(a) * sr * 0.78) * d
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 4), at + Vector2(0, -8), at + Vector2(5, 4)]), Color("355c35"))
-	draw_polyline(shoreline + PackedVector2Array([shoreline[0]]), Color(0.7, 0.9, 0.86, 0.35), 2.0, true)
+		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-5, 4), at + Vector2(0, -8), at + Vector2(5, 4)]), Color("355c35"))
+	Ink.polyline(self, shoreline + PackedVector2Array([shoreline[0]]), Color(0.7, 0.9, 0.86, 0.35), 2.0, true)
 	_glow(wood, sr * 0.6, Color(0.6, 0.95, 0.45), 0.2 + 0.1 * sin(_t * 1.2))
 	_glow(wood + Vector2(sr * 0.55, -sr * 0.3), 10.0, Color(1.0, 0.7, 0.35), 0.5 + 0.2 * sin(_t * 2.4))
 	# Campanara, the island of bells: a large island of whitewash and terracotta round a tall tower on
@@ -650,31 +650,31 @@ func _archipelago(w: float, h: float) -> void:
 	for i in 34:
 		var a := TAU * i / 34.0
 		bell_coast.append(bells + Vector2(cos(a) * br * 1.15, sin(a) * br * 0.78) * (1.0 + 0.08 * sin(a * 3.0 + 1.1) + 0.05 * cos(a * 6.0)))
-	draw_colored_polygon(bell_coast, Color("c9b48a"))
+	Ink.colored_polygon(self, bell_coast, Color("c9b48a"))
 	var inland := PackedVector2Array()
 	for p in bell_coast:
 		inland.append(bells.lerp(p, 0.88))
-	draw_colored_polygon(inland, Color("7c8a52"))
+	Ink.colored_polygon(self, inland, Color("7c8a52"))
 	for k in 14:
 		var a := k * 2.39996
 		var d := sqrt((k + 0.5) / 14.0) * 0.55
 		var at := bells + Vector2(cos(a) * br * 0.9, sin(a) * br * 0.6) * d + Vector2(-br * 0.2, 0)
 		draw_rect(Rect2(at + Vector2(-4, -3), Vector2(8, 6)), Color(0.92, 0.9, 0.84))
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -3), at + Vector2(0, -7), at + Vector2(5, -3)]), Color(0.7, 0.36, 0.22))
+		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-5, -3), at + Vector2(0, -7), at + Vector2(5, -3)]), Color(0.7, 0.36, 0.22))
 	var spire := bells + Vector2(0, -br * 0.05)
 	draw_rect(Rect2(spire + Vector2(-5, -26), Vector2(10, 26)), Color(0.93, 0.9, 0.82))
-	draw_colored_polygon(PackedVector2Array([spire + Vector2(-6, -26), spire + Vector2(0, -40), spire + Vector2(6, -26)]), Color(0.38, 0.6, 0.5))
-	draw_circle(spire + Vector2(0, -18), 3.0, Color(1.0, 0.9, 0.6))
+	Ink.colored_polygon(self, PackedVector2Array([spire + Vector2(-6, -26), spire + Vector2(0, -40), spire + Vector2(6, -26)]), Color(0.38, 0.6, 0.5))
+	Ink.circle(self, spire + Vector2(0, -18), 3.0, Color(1.0, 0.9, 0.6))
 	for k in 3:
 		var fire := bells + Vector2(br * (0.95 + 0.08 * k), -br * 0.25 + k * br * 0.28)
 		_glow(fire, 9.0, Color(1.0, 0.5, 0.2), 0.45 + 0.2 * sin(_t * 3.0 + k))
 	for k in 3:
 		var a := _t * 0.35 + k * TAU / 3.0
 		var ship := bells + Vector2(cos(a) * br * 0.7, sin(a) * br * 0.35 - br * 0.3)
-		draw_colored_polygon(PackedVector2Array([ship + Vector2(-9, 0), ship + Vector2(9, 0), ship + Vector2(6, 3), ship + Vector2(-6, 3)]), Color(0.4, 0.27, 0.16))
-		draw_colored_polygon(PackedVector2Array([ship + Vector2(-8, -3), ship + Vector2(-4, -7), ship + Vector2(4, -7), ship + Vector2(8, -3), ship + Vector2(4, -1), ship + Vector2(-4, -1)]), Color(0.75, 0.72, 0.62))
+		Ink.colored_polygon(self, PackedVector2Array([ship + Vector2(-9, 0), ship + Vector2(9, 0), ship + Vector2(6, 3), ship + Vector2(-6, 3)]), Color(0.4, 0.27, 0.16))
+		Ink.colored_polygon(self, PackedVector2Array([ship + Vector2(-8, -3), ship + Vector2(-4, -7), ship + Vector2(4, -7), ship + Vector2(8, -3), ship + Vector2(4, -1), ship + Vector2(-4, -1)]), Color(0.75, 0.72, 0.62))
 		_glow(ship + Vector2(0, 4), 6.0, Color(1.0, 0.8, 0.45), 0.4)
-	draw_polyline(bell_coast + PackedVector2Array([bell_coast[0]]), Color(0.9, 0.85, 0.7, 0.4), 2.0, true)
+	Ink.polyline(self, bell_coast + PackedVector2Array([bell_coast[0]]), Color(0.9, 0.85, 0.7, 0.4), 2.0, true)
 	_glow(spire + Vector2(0, -20), br * 0.4, Color(1.0, 0.72, 0.35), 0.18 + 0.08 * sin(_t * 2.0))
 	# A mist bank on the horizon, where the chart runs out.
 	for i in 10:
@@ -682,6 +682,6 @@ func _archipelago(w: float, h: float) -> void:
 		draw_rect(Rect2(Vector2(w * (0.9 + f * 0.1), 0), Vector2(w * 0.011, h)), Color(0.55, 0.5, 0.7, 0.025 * (i + 1)))
 	# North, for the chart.
 	var rose := Vector2(w * 0.08, h * 0.88)
-	draw_colored_polygon(PackedVector2Array([rose + Vector2(0, -18), rose + Vector2(5, 0), rose + Vector2(0, 18), rose + Vector2(-5, 0)]), Color(UiTheme.BONE, 0.5))
-	draw_colored_polygon(PackedVector2Array([rose + Vector2(0, -18), rose + Vector2(5, 0), rose + Vector2(-5, 0)]), Color(UiTheme.EMBER, 0.8))
+	Ink.colored_polygon(self, PackedVector2Array([rose + Vector2(0, -18), rose + Vector2(5, 0), rose + Vector2(0, 18), rose + Vector2(-5, 0)]), Color(UiTheme.BONE, 0.5))
+	Ink.colored_polygon(self, PackedVector2Array([rose + Vector2(0, -18), rose + Vector2(5, 0), rose + Vector2(-5, 0)]), Color(UiTheme.EMBER, 0.8))
 	draw_string(UiTheme.bold_font(), rose + Vector2(-6, -22), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.FS_SMALL - 4, Color(UiTheme.BONE, 0.7))

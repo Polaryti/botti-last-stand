@@ -4,10 +4,10 @@ render_mode ambient_light_disabled, diffuse_lambert, specular_disabled;
 // in: the sky and the moon as far as they reach there, and the lamps near by from their own side. Pale
 // grey is taken for metal: it shows the sky, the moon and the lamps back, with a keen edge worn bright.
 #include "res://assets/shaders/rim.gdshaderinc"
-global uniform highp vec3 held_sky; // the light of the open sky where the player stands
-global uniform highp vec4 held_moon; // towards the moon, and how much of it reaches there
-global uniform highp vec3 held_lamp; // the lamps' light there
-global uniform highp vec3 held_lamp_from; // and the way it mostly comes
+uniform vec3 held_sky = vec3(0.2, 0.25, 0.35); // the light of the open sky where the player stands
+uniform vec4 held_moon = vec4(-0.354, 0.743, 0.567, 1.0); // towards the moon, and how much of it reaches there
+uniform vec3 held_lamp = vec3(0.0); // the lamps' light there
+uniform vec3 held_lamp_from = vec3(0.0, 1.0, 0.0); // and the way it mostly comes
 
 uniform bool textured = false;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;

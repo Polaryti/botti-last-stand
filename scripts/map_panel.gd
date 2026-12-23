@@ -330,8 +330,8 @@ func _draw() -> void:
 	if targeting:
 		var point := _to_map(selected_spot.x, selected_spot.z)
 		var radius := target_radius * _ppm
-		draw_circle(point, radius, Color(1.0, 0.5, 0.15, 0.2))
-		draw_arc(point, radius, 0.0, TAU, 48, UiTheme.EMBER, 3.0, true)
+		Ink.circle(self, point, radius, Color(1.0, 0.5, 0.15, 0.2))
+		Ink.arc(self, point, radius, 0.0, TAU, 48, UiTheme.EMBER, 3.0, true)
 	_draw_storms()
 	_draw_selvaria()
 	_draw_campanara()
@@ -343,7 +343,7 @@ func _draw() -> void:
 		_draw_mini_frame()
 	else:
 		_draw_compass(Vector2(size.x - 30.0, 34.0))
-		draw_rect(whole, UiTheme.STEEL, false, 2.0)
+		Ink.rect(self, whole, UiTheme.STEEL, false, 2.0)
 		if legend:
 			_draw_legend()
 
@@ -432,9 +432,9 @@ func _draw_goals() -> void:
 ## A mark that means one thing everywhere: a disc in its colour with its sign on it, breathing if it calls you.
 func _token(p: Vector2, r: float, icon: String, col: Color, calls := false) -> void:
 	if calls:
-		draw_circle(p, r * (1.5 + 0.25 * sin(_t * 4.0)), Color(col, 0.22))
-	draw_circle(p, r + 1.5, Color(0.04, 0.04, 0.06))
-	draw_circle(p, r, col)
+		Ink.circle(self, p, r * (1.5 + 0.25 * sin(_t * 4.0)), Color(col, 0.22))
+	Ink.circle(self, p, r + 1.5, Color(0.04, 0.04, 0.06))
+	Ink.circle(self, p, r, col)
 	draw_texture_rect(Icons.glyph(icon), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.06, 0.05, 0.08))
 	_reserve(p, r + 1.5)
 
@@ -451,8 +451,8 @@ func _draw_roads(b: Bake) -> void:
 			near = near or shown.has_point(p)
 		if pts.size() < 2 or not near and follow:
 			continue
-		draw_polyline(pts, Color(0.05, 0.05, 0.06, 0.55), width + 2.0, true)
-		draw_polyline(pts, b.palette["road"], width, true)
+		Ink.polyline(self, pts, Color(0.05, 0.05, 0.06, 0.55), width + 2.0, true)
+		Ink.polyline(self, pts, b.palette["road"], width, true)
 
 
 ## Houses, halls and lodges: their roofs, seen from above.
@@ -463,7 +463,7 @@ func _draw_buildings() -> void:
 		var at := _to_map(r.position.x, r.position.y)
 		var box := Rect2(at, (r.size * _ppm).max(Vector2(3, 3)))
 		draw_rect(box, Color(0.62, 0.55, 0.45))
-		draw_rect(box, Color(0.12, 0.1, 0.09), false, 1.0)
+		Ink.rect(self, box, Color(0.12, 0.1, 0.09), false, 1.0)
 
 
 func _draw_storms() -> void:
@@ -480,8 +480,8 @@ func _draw_storms() -> void:
 		for land in rounds:
 			var centre := _to_map(land.x, land.y)
 			var radius := land.z * _ppm
-			draw_circle(centre, radius, Color(0.65, 0.3, 0.9, 0.3))
-			draw_arc(centre, radius, 0, TAU, 48, Color(0.85, 0.55, 1), 3)
+			Ink.circle(self, centre, radius, Color(0.65, 0.3, 0.9, 0.3))
+			Ink.arc(self, centre, radius, 0, TAU, 48, Color(0.85, 0.55, 1), 3)
 			if not storm.finale and not follow:
 				_place_label("MIST STORM", centre + Vector2(0, 24), 14, Color(0.95, 0.7, 1), true)
 		if storm.finale and not follow:
@@ -492,10 +492,10 @@ func _draw_storms() -> void:
 				var pa := _to_map((link["a"] as Vector3).x, (link["a"] as Vector3).z)
 				var pb := _to_map((link["b"] as Vector3).x, (link["b"] as Vector3).z)
 				draw_line(pa, pb, Color(0.66, 0.42, 1.0, 0.35), 2.0)
-				draw_circle(pa, 4.0, Color(0.66, 0.42, 1.0))
-				draw_circle(pb, 4.0, Color(0.66, 0.42, 1.0))
+				Ink.circle(self, pa, 4.0, Color(0.66, 0.42, 1.0))
+				Ink.circle(self, pb, 4.0, Color(0.66, 0.42, 1.0))
 	if world.fog:
-		draw_arc(_to_map(world.fog.centre.x, world.fog.centre.y), world.fog.radius * _ppm, 0.0, TAU, 72, Color(UiTheme.MIST, 0.9), 3.0, true)
+		Ink.arc(self, _to_map(world.fog.centre.x, world.fog.centre.y), world.fog.radius * _ppm, 0.0, TAU, 72, Color(UiTheme.MIST, 0.9), 3.0, true)
 
 
 ## Selvaria: the Heart Oak, the Trophy Hall's gate and the five lodges, the lit one burning.
@@ -518,8 +518,8 @@ func _draw_selvaria() -> void:
 		if burning:
 			var pulse := 0.5 + 0.5 * sin(_t * 3.0)
 			var glow := SelvaHunt.LODGE_COLOUR if hunt.kindled() else UiTheme.EMBER
-			draw_circle(p, r * (2.0 + pulse * 0.6), Color(glow, 0.16 + 0.1 * pulse))
-			draw_arc(p, r * (2.0 + pulse * 0.6), 0.0, TAU, 32, Color(glow, 0.7), 2.0, true)
+			Ink.circle(self, p, r * (2.0 + pulse * 0.6), Color(glow, 0.16 + 0.1 * pulse))
+			Ink.arc(self, p, r * (2.0 + pulse * 0.6), 0.0, TAU, 32, Color(glow, 0.7), 2.0, true)
 		_lodge_icon(p, r, burning, hunt != null and hunt.kindled())
 		_reserve(p, r)
 		if follow and burning and not _view.has_point(Vector2(at.x, at.z)):
@@ -547,12 +547,12 @@ func _draw_campanara() -> void:
 		var p := _to_map(at.x, at.z)
 		draw_rect(Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), Color(0.06, 0.05, 0.04))
 		draw_rect(Rect2(p - Vector2.ONE * (r - 2.0), Vector2.ONE * (r - 2.0) * 2.0), CampanaWar.BRASS.darkened(0.2))
-		draw_circle(p, r * 0.55, Color(0.98, 0.9, 0.66))
+		Ink.circle(self, p, r * 0.55, Color(0.98, 0.9, 0.66))
 		_reserve(p, r)
 	if not world.campana_sanctuary.is_empty():
 		var at: Vector3 = world.campana_sanctuary["at"]
 		var p := _to_map(at.x, at.z)
-		draw_circle(p, r * 0.85, Color(0.05, 0.08, 0.06))
+		Ink.circle(self, p, r * 0.85, Color(0.05, 0.08, 0.06))
 		draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * r * 0.7, Vector2.ONE * r * 1.4), false, EffectText.COLORS["heal"])
 		_reserve(p, r * 0.85)
 		if not follow:
@@ -565,9 +565,9 @@ func _draw_campanara() -> void:
 			continue
 		var p := _to_map(at.x, at.z)
 		if float(war.next_boarding(stop, clock)[0]) <= 0.0:
-			draw_circle(p, r * (1.6 + 0.3 * sin(_t * 4.0)), Color(0.62, 0.82, 1.0, 0.25))
-		draw_circle(p, r + 1.5, Color(0.03, 0.04, 0.06))
-		draw_circle(p, r, Color(0.62, 0.82, 1.0))
+			Ink.circle(self, p, r * (1.6 + 0.3 * sin(_t * 4.0)), Color(0.62, 0.82, 1.0, 0.25))
+		Ink.circle(self, p, r + 1.5, Color(0.03, 0.04, 0.06))
+		Ink.circle(self, p, r, Color(0.62, 0.82, 1.0))
 		draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
 		_reserve(p, r)
 		if not follow:
@@ -580,8 +580,8 @@ func _draw_campanara() -> void:
 		var fwd := Vector2(ferry.global_basis.z.x, ferry.global_basis.z.z).normalized()
 		var side := fwd.orthogonal()
 		var hull := PackedVector2Array([p + fwd * r * 1.6, p + side * r * 0.6, p - fwd * r * 1.3 + side * r * 0.5, p - fwd * r * 1.3 - side * r * 0.5, p - side * r * 0.6])
-		draw_colored_polygon(hull, Color(0.7, 0.82, 1.0))
-		draw_polyline(hull + PackedVector2Array([hull[0]]), Color(0.05, 0.06, 0.1), 1.5, true)
+		Ink.colored_polygon(self, hull, Color(0.7, 0.82, 1.0))
+		Ink.polyline(self, hull + PackedVector2Array([hull[0]]), Color(0.05, 0.06, 0.1), 1.5, true)
 		if not follow:
 			_place_label(ferry.title, p, fs - 2, Color(0.75, 0.88, 1.0), false, r + 2.0)
 	var me := world.player
@@ -625,7 +625,7 @@ func _draw_astravale() -> void:
 			draw_line(pa, pb, Color(0.12, 0.1, 0.08), wide + 2.5, true)
 			draw_line(pa, pb, Color(0.93, 0.86, 0.72), wide, true)
 		else:
-			draw_dashed_line(pa, pb, Color(0.8, 0.78, 0.7, 0.45), 1.5, 6.0)
+			Ink.dashed_line(self, pa, pb, Color(0.8, 0.78, 0.7, 0.45), 1.5, 6.0)
 	for i in AstraLand.COUNT:
 		var land := AstraLand.REGIONS[i]
 		var c := _to_map(land.x, land.y)
@@ -637,15 +637,15 @@ func _draw_astravale() -> void:
 		var col := AstraHud.colour(war, i)
 		var open := war.owned[i] or war.reachable(i)
 		if not open:
-			draw_colored_polygon(edge, Color(0.04, 0.05, 0.12, 0.5))
+			Ink.colored_polygon(self, edge, Color(0.04, 0.05, 0.12, 0.5))
 		if war.strike == i:
 			var struck := Color(1.0, 0.6, 0.25)
-			draw_colored_polygon(edge, Color(1.0, 0.45, 0.2, 0.14 + 0.1 * sin(_t * 5.0)))
-			draw_polyline(ring, Color(struck, 0.65 + 0.35 * sin(_t * 5.0)), 4.0, true)
+			Ink.colored_polygon(self, edge, Color(1.0, 0.45, 0.2, 0.14 + 0.1 * sin(_t * 5.0)))
+			Ink.polyline(self, ring, Color(struck, 0.65 + 0.35 * sin(_t * 5.0)), 4.0, true)
 		else:
 			if war.owned[i]:
-				draw_colored_polygon(edge, Color(col, 0.13))
-			draw_polyline(ring, Color(col, 0.95 if open else 0.3), 3.0 if war.owned[i] else 2.0, true)
+				Ink.colored_polygon(self, edge, Color(col, 0.13))
+			Ink.polyline(self, ring, Color(col, 0.95 if open else 0.3), 3.0 if war.owned[i] else 2.0, true)
 	var aloft := follow and war.phase == AstraWar.Phase.FLIGHT # (small on the minimap: the regions and the ship, no more)
 	for i in AstraLand.COUNT:
 		if aloft and i not in AstraLand.LANDFALL:
@@ -664,11 +664,11 @@ func _draw_astravale() -> void:
 					var q := _to_map(ward.x, ward.z)
 					_ward_icon(q, r * 0.7)
 					_reserve(q, r * 0.7)
-		draw_circle(p, r + 2.0, Color(0.05, 0.04, 0.09))
-		draw_circle(p, r, Color(col, 1.0 if war.owned[i] else 0.75))
+		Ink.circle(self, p, r + 2.0, Color(0.05, 0.04, 0.09))
+		Ink.circle(self, p, r, Color(col, 1.0 if war.owned[i] else 0.75))
 		draw_texture_rect(Icons.glyph(AstraHud.ICONS[i]), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color.WHITE if war.owned[i] else Color(0.08, 0.05, 0.1))
 		if war.hold[i] > 0.0 and war.hold[i] < 1.0:
-			draw_arc(p, r + 3.5, -PI * 0.5, -PI * 0.5 + TAU * war.hold[i], 24, AstraHud.GOLD, 3.0, true)
+			Ink.arc(self, p, r + 3.5, -PI * 0.5, -PI * 0.5 + TAU * war.hold[i], 24, AstraHud.GOLD, 3.0, true)
 		_reserve(p, r + 2.0)
 		if not follow:
 			_place_label(AstraLand.SHORT[i], p, fs, col.lightened(0.25), false, r + 4.0)
@@ -678,8 +678,8 @@ func _draw_astravale() -> void:
 		var fwd := Vector2(war.flagship.global_basis.z.x, war.flagship.global_basis.z.z).normalized()
 		var side := fwd.orthogonal()
 		var hull := PackedVector2Array([p + fwd * r * 1.8, p + side * r * 0.7, p - fwd * r * 1.4 + side * r * 0.5, p - fwd * r * 1.4 - side * r * 0.5, p - side * r * 0.7])
-		draw_colored_polygon(hull, Color(0.7, 0.82, 1.0))
-		draw_polyline(hull + PackedVector2Array([hull[0]]), Color(0.05, 0.06, 0.1), 1.5, true)
+		Ink.colored_polygon(self, hull, Color(0.7, 0.82, 1.0))
+		Ink.polyline(self, hull + PackedVector2Array([hull[0]]), Color(0.05, 0.06, 0.1), 1.5, true)
 	if follow and war.phase == AstraWar.Phase.WAR and world.player:
 		# Where to go: the region struck, and the nearest thing to do for the next one.
 		if war.strike >= 0:
@@ -697,9 +697,9 @@ func _edge_arrow_if_far(at: Vector3, col: Color) -> void:
 ## A ward-stone: a cut gem.
 func _ward_icon(p: Vector2, r: float) -> void:
 	var gem := PackedVector2Array([p + Vector2(0, -r * 1.25), p + Vector2(r * 0.85, 0), p + Vector2(0, r * 1.25), p + Vector2(-r * 0.85, 0)])
-	draw_colored_polygon(gem, AstraHud.RED)
-	draw_colored_polygon(PackedVector2Array([gem[0], gem[1], p]), AstraHud.RED.lightened(0.45))
-	draw_polyline(gem + PackedVector2Array([gem[0]]), Color(0.1, 0.03, 0.08), 1.5, true)
+	Ink.colored_polygon(self, gem, AstraHud.RED)
+	Ink.colored_polygon(self, PackedVector2Array([gem[0], gem[1], p]), AstraHud.RED.lightened(0.45))
+	Ink.polyline(self, gem + PackedVector2Array([gem[0]]), Color(0.1, 0.03, 0.08), 1.5, true)
 
 
 ## A bell tower's bell from above: a bell in a disc, red while silent, gold while it rings, and an arc
@@ -708,15 +708,15 @@ func _bell_icon(p: Vector2, r: float, silent: bool, rung: float) -> void:
 	var col := Color(1.0, 0.36, 0.28) if silent else CampanaWar.BRASS
 	if silent:
 		var pulse := 0.5 + 0.5 * sin(_t * 3.0)
-		draw_circle(p, r * (1.5 + pulse * 0.4), Color(col, 0.14 + 0.1 * pulse))
-	draw_circle(p, r + 1.5, Color(0.06, 0.04, 0.03))
-	draw_circle(p, r, col)
+		Ink.circle(self, p, r * (1.5 + pulse * 0.4), Color(col, 0.14 + 0.1 * pulse))
+	Ink.circle(self, p, r + 1.5, Color(0.06, 0.04, 0.03))
+	Ink.circle(self, p, r, col)
 	var bell := PackedVector2Array([p + Vector2(-r * 0.55, r * 0.45), p + Vector2(-r * 0.4, -r * 0.2), p + Vector2(-r * 0.2, -r * 0.55), p + Vector2(r * 0.2, -r * 0.55),
 		p + Vector2(r * 0.4, -r * 0.2), p + Vector2(r * 0.55, r * 0.45)])
-	draw_colored_polygon(bell, Color(0.1, 0.06, 0.04))
-	draw_circle(p + Vector2(0, r * 0.6), r * 0.16, Color(0.1, 0.06, 0.04))
+	Ink.colored_polygon(self, bell, Color(0.1, 0.06, 0.04))
+	Ink.circle(self, p + Vector2(0, r * 0.6), r * 0.16, Color(0.1, 0.06, 0.04))
 	if silent and rung > 0.0:
-		draw_arc(p, r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * rung, 24, CampanaWar.BRASS, 3.0, true)
+		Ink.arc(self, p, r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * rung, 24, CampanaWar.BRASS, 3.0, true)
 
 
 ## A bell-lift: its cage, an arrow up and an arrow down.
@@ -724,8 +724,8 @@ func _lift_icon(p: Vector2, r: float) -> void:
 	draw_rect(Rect2(p - Vector2.ONE * r, Vector2.ONE * r * 2.0), Color(0.05, 0.06, 0.09))
 	draw_rect(Rect2(p - Vector2.ONE * (r - 1.5), Vector2.ONE * (r - 1.5) * 2.0), Color(0.45, 0.6, 0.78))
 	var ink := Color(0.04, 0.05, 0.08)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.6, -r * 0.1), p + Vector2(-r * 0.25, -r * 0.7), p + Vector2(r * 0.1, -r * 0.1)]), ink)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.1, r * 0.1), p + Vector2(r * 0.25, r * 0.7), p + Vector2(r * 0.6, r * 0.1)]), ink)
+	Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-r * 0.6, -r * 0.1), p + Vector2(-r * 0.25, -r * 0.7), p + Vector2(r * 0.1, -r * 0.1)]), ink)
+	Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-r * 0.1, r * 0.1), p + Vector2(r * 0.25, r * 0.7), p + Vector2(r * 0.6, r * 0.1)]), ink)
 
 
 func _icon_r() -> float:
@@ -735,19 +735,19 @@ func _icon_r() -> float:
 ## A lodge from above: a pitched roof, and a flame on it when its fire is the one to run for.
 func _lodge_icon(p: Vector2, r: float, burning: bool, kindled: bool) -> void:
 	var roof := PackedVector2Array([p + Vector2(-r, r * 0.7), p + Vector2(-r, -r * 0.15), p + Vector2(0, -r), p + Vector2(r, -r * 0.15), p + Vector2(r, r * 0.7)])
-	draw_colored_polygon(roof, LODGE.lightened(0.2) if burning else LODGE.darkened(0.15))
-	draw_polyline(roof + PackedVector2Array([roof[0]]), Color(0.08, 0.06, 0.05), 1.5, true)
+	Ink.colored_polygon(self, roof, LODGE.lightened(0.2) if burning else LODGE.darkened(0.15))
+	Ink.polyline(self, roof + PackedVector2Array([roof[0]]), Color(0.08, 0.06, 0.05), 1.5, true)
 	if burning:
 		var f := p + Vector2(0, r * 0.05)
 		var c := SelvaHunt.LODGE_COLOUR if kindled else UiTheme.EMBER
-		draw_colored_polygon(PackedVector2Array([f + Vector2(0, -r * 0.75), f + Vector2(r * 0.42, r * 0.3), f + Vector2(-r * 0.42, r * 0.3)]), c)
+		Ink.colored_polygon(self, PackedVector2Array([f + Vector2(0, -r * 0.75), f + Vector2(r * 0.42, r * 0.3), f + Vector2(-r * 0.42, r * 0.3)]), c)
 
 
 ## The Heart Oak: a broad round crown.
 func _oak_icon(p: Vector2, r: float) -> void:
-	draw_circle(p, r, Color(0.1, 0.2, 0.1))
-	draw_circle(p + Vector2(-r * 0.12, -r * 0.12), r * 0.78, Color(0.44, 0.7, 0.34))
-	draw_circle(p + Vector2(-r * 0.28, -r * 0.3), r * 0.3, Color(0.7, 0.88, 0.5))
+	Ink.circle(self, p, r, Color(0.1, 0.2, 0.1))
+	Ink.circle(self, p + Vector2(-r * 0.12, -r * 0.12), r * 0.78, Color(0.44, 0.7, 0.34))
+	Ink.circle(self, p + Vector2(-r * 0.28, -r * 0.3), r * 0.3, Color(0.7, 0.88, 0.5))
 
 
 ## The Trophy Hall's gate: an arch, its leaves shut or open.
@@ -757,7 +757,7 @@ func _gate_icon(p: Vector2, r: float, open: bool) -> void:
 	var door := Color(0.85, 0.66, 0.28) if open else SelvaHall.OCHRE
 	if open:
 		draw_rect(Rect2(p - Vector2(r * 0.4, r * 0.5), Vector2(r * 0.8, r * 1.3)), Color(0.05, 0.04, 0.04))
-	draw_arc(p + Vector2(0, -r * 0.1), r * 0.42, PI, TAU, 10, door, 2.5, true)
+	Ink.arc(self, p + Vector2(0, -r * 0.1), r * 0.42, PI, TAU, 10, door, 2.5, true)
 	draw_line(p + Vector2(-r * 0.42, -r * 0.1), p + Vector2(-r * 0.42, r * 0.8), door, 2.5)
 	draw_line(p + Vector2(r * 0.42, -r * 0.1), p + Vector2(r * 0.42, r * 0.8), door, 2.5)
 
@@ -769,8 +769,8 @@ func _edge_arrow(to: Vector2, col: Color) -> void:
 	var tip := c + dir * (minf(size.x, size.y) * 0.5 - 6.0)
 	var side := dir.orthogonal()
 	var head := PackedVector2Array([tip, tip - dir * 12.0 + side * 7.0, tip - dir * 8.5, tip - dir * 12.0 - side * 7.0])
-	draw_colored_polygon(head, col)
-	draw_polyline(head + PackedVector2Array([head[0]]), Color(0.04, 0.03, 0.05, 0.9), 1.5, true)
+	Ink.colored_polygon(self, head, col)
+	Ink.polyline(self, head + PackedVector2Array([head[0]]), Color(0.04, 0.03, 0.05, 0.9), 1.5, true)
 
 
 func _draw_players() -> void:
@@ -780,9 +780,9 @@ func _draw_players() -> void:
 			var p := _to_map(t.global_position.x, t.global_position.z)
 			var r := 4.5 if follow else 6.0
 			if hunt and hunt.quarry != 0 and world.peer_of(t) == hunt.quarry:
-				draw_arc(p, r + 4.0 + sin(_t * 5.0), 0.0, TAU, 16, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
-			draw_circle(p, r, Net.team_colour((t as Avatar).team))
-			draw_arc(p, r, 0.0, TAU, 12, UiTheme.BONE, 1.5)
+				Ink.arc(self, p, r + 4.0 + sin(_t * 5.0), 0.0, TAU, 16, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
+			Ink.circle(self, p, r, Net.team_colour((t as Avatar).team))
+			Ink.arc(self, p, r, 0.0, TAU, 12, UiTheme.BONE, 1.5)
 			_reserve(p, r)
 	var me := world.player
 	if me == null:
@@ -792,10 +792,10 @@ func _draw_players() -> void:
 	var side := d.orthogonal()
 	var k := 0.8 if follow else 1.0
 	if hunt and hunt.quarry != 0 and world.peer_of(me) == hunt.quarry:
-		draw_arc(p, 14.0 * k + sin(_t * 5.0), 0.0, TAU, 20, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
+		Ink.arc(self, p, 14.0 * k + sin(_t * 5.0), 0.0, TAU, 20, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
 	var arrow := PackedVector2Array([p + d * 12.0 * k, p - d * 6.0 * k + side * 7.0 * k, p - d * 3.0 * k, p - d * 6.0 * k - side * 7.0 * k])
-	draw_colored_polygon(arrow, UiTheme.EMBER)
-	draw_polyline(arrow + PackedVector2Array([arrow[0]]), Color(0.1, 0.05, 0.02), 1.5, true)
+	Ink.colored_polygon(self, arrow, UiTheme.EMBER)
+	Ink.polyline(self, arrow + PackedVector2Array([arrow[0]]), Color(0.1, 0.05, 0.02), 1.5, true)
 	_reserve(p, 12.0 * k)
 
 
@@ -839,8 +839,8 @@ func _draw_names() -> void:
 		if follow and not Rect2(Vector2.ZERO, size).grow(-4.0).has_point(p):
 			continue
 		if not own:
-			draw_circle(p, 3.0, Color(0.06, 0.05, 0.05))
-			draw_circle(p, 2.0, INK)
+			Ink.circle(self, p, 3.0, Color(0.06, 0.05, 0.05))
+			Ink.circle(self, p, 2.0, INK)
 			_reserve(p, 3.0)
 		_place_label(text, p, fs, INK, false, (_icon_r() if own else 3.0) + 3.0)
 	for mark: Dictionary in regions:
@@ -894,20 +894,32 @@ func _draw_mini_frame() -> void:
 	frame.set_corner_radius_all(MINI_CORNER)
 	frame.set_border_width_all(2)
 	frame.border_color = Color(UiTheme.BONE, 0.75)
-	draw_style_box(frame, Rect2(Vector2.ZERO, size))
+	Ink.style_box(self, frame, Rect2(Vector2.ZERO, size))
 	var n := Vector2(size.x * 0.5, 1.0)
-	draw_circle(n + Vector2(0, 8), 8.0, Color(0.04, 0.05, 0.07, 0.75))
+	Ink.circle(self, n + Vector2(0, 8), 8.0, Color(0.04, 0.05, 0.07, 0.75))
 	draw_string(font, n + Vector2(-5, 13), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, UiTheme.BONE)
 
 
 func _draw_compass(c: Vector2) -> void:
 	var font := UiTheme.bold_font()
-	draw_circle(c, 18.0, Color(0.04, 0.05, 0.07, 0.75))
-	draw_arc(c, 18.0, 0.0, TAU, 24, Color(UiTheme.BONE, 0.6), 1.5, true)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -15), c + Vector2(5, 0), c + Vector2(-5, 0)]), UiTheme.EMBER)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, 15), c + Vector2(5, 0), c + Vector2(-5, 0)]), Color(UiTheme.BONE, 0.7))
+	Ink.circle(self, c, 18.0, Color(0.04, 0.05, 0.07, 0.75))
+	Ink.arc(self, c, 18.0, 0.0, TAU, 24, Color(UiTheme.BONE, 0.6), 1.5, true)
+	Ink.colored_polygon(self, PackedVector2Array([c + Vector2(0, -15), c + Vector2(5, 0), c + Vector2(-5, 0)]), UiTheme.EMBER)
+	Ink.colored_polygon(self, PackedVector2Array([c + Vector2(0, 15), c + Vector2(5, 0), c + Vector2(-5, 0)]), Color(UiTheme.BONE, 0.7))
 	draw_string(font, c + Vector2(-5, -21), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14, UiTheme.BONE)
 	_taken.append(Rect2(c - Vector2(20, 38), Vector2(40, 58)))
+
+
+## What each mark of the key says. The box is as wide as the longest of them in the language spoken.
+const KEY := {"you": "You", "ally": "Ally", "lodge": "Lodge", "lit": "Lodge to run for", "hall": "Trophy Hall", "thicket": "Thicket: hide", "hunted": "Hunted", "bell_silent": "Silent or cut: go!", "bell_ringing": "Ringing: heals you", "lift": "Bell-lift", "vespers": "Ferry airship", "boarding": "Board an airship", "gate": "Gate", "gate_hurt": "Gate damaged: mend it", "gate_open": "Gate broken", "portal": "Open portal", "altar": "Altar awake: hold it", "chest": "Wreck chest, dry", "boss": "Boss", "region_ours": "Region of yours", "region_theirs": "To be taken", "region_struck": "Under attack", "ward": "Ward-stone: break it", "light_bridge": "Bridge", "sanctuary": "Sanctuary: heals"}
+const KEY_SIZE := 14
+
+
+static func key_width(rows: Array) -> float:
+	var most := 0.0
+	for row: String in rows:
+		most = maxf(most, UiTheme.bold_font().get_string_size(Lingo.say(KEY[row]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, KEY_SIZE).x)
+	return most + 44.0
 
 
 ## A key to the marks this map has, in the bottom-left corner.
@@ -938,91 +950,66 @@ func _draw_legend() -> void:
 		rows.append("boss")
 	if world.astra_war:
 		rows.append_array(["region_ours", "region_theirs", "region_struck", "ward", "light_bridge"])
-	const FS := 14
 	const ROW := 22.0
-	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, 186.0, rows.size() * ROW + 6.0)
+	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, key_width(rows), rows.size() * ROW + 6.0)
 	draw_rect(box, Color(0.03, 0.04, 0.05, 0.72))
 	_taken.append(box)
 	var y := box.position.y + ROW * 0.5 + 3.0
 	for row in rows:
 		var p := Vector2(box.position.x + 16.0, y)
-		var text := ""
 		match row:
 			"you":
-				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -8), p + Vector2(6, 6), p + Vector2(0, 3), p + Vector2(-6, 6)]), UiTheme.EMBER)
-				text = "You"
+				Ink.colored_polygon(self, PackedVector2Array([p + Vector2(0, -8), p + Vector2(6, 6), p + Vector2(0, 3), p + Vector2(-6, 6)]), UiTheme.EMBER)
 			"ally":
-				draw_circle(p, 5.0, Net.team_colour(0))
-				text = "Ally"
+				Ink.circle(self, p, 5.0, Net.team_colour(0))
 			"lodge":
 				_lodge_icon(p, 7.0, false, false)
-				text = "Lodge"
 			"lit":
 				_lodge_icon(p, 7.0, true, false)
-				text = "Lodge to run for"
 			"hall":
 				_gate_icon(p, 7.0, false)
-				text = "Trophy Hall"
 			"thicket":
 				draw_rect(Rect2(p - Vector2(7, 6), Vector2(14, 12)), Color(0.05, 0.13, 0.07))
 				for i in 3:
 					draw_line(p + Vector2(-6 + i * 5, 5), p + Vector2(-3 + i * 5, -5), Color(0.02, 0.05, 0.03), 1.5)
-				text = "Thicket: hide"
 			"hunted":
-				draw_arc(p, 7.0, 0.0, TAU, 16, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
-				text = "Hunted"
+				Ink.arc(self, p, 7.0, 0.0, TAU, 16, Color(1.0, 0.3, 0.22, 0.9), 2.0, true)
 			"bell_silent":
 				_bell_icon(p, 7.0, true, 0.0)
-				text = "Silent or cut: go!"
 			"bell_ringing":
 				_bell_icon(p, 7.0, false, 0.0)
-				text = "Ringing: heals you"
 			"lift":
 				_lift_icon(p, 6.0)
-				text = "Bell-lift"
 			"vespers":
-				draw_colored_polygon(PackedVector2Array([p + Vector2(9, 0), p + Vector2(0, -4), p + Vector2(-7, -3), p + Vector2(-7, 3), p + Vector2(0, 4)]), Color(0.7, 0.82, 1.0))
-				text = "Ferry airship"
+				Ink.colored_polygon(self, PackedVector2Array([p + Vector2(9, 0), p + Vector2(0, -4), p + Vector2(-7, -3), p + Vector2(-7, 3), p + Vector2(0, 4)]), Color(0.7, 0.82, 1.0))
 			"boarding":
-				draw_circle(p, 7.0, Color(0.62, 0.82, 1.0))
+				Ink.circle(self, p, 7.0, Color(0.62, 0.82, 1.0))
 				draw_texture_rect(Icons.glyph("anchor"), Rect2(p - Vector2.ONE * 5.0, Vector2.ONE * 10.0), false, Color(0.04, 0.06, 0.1))
-				text = "Board an airship"
 			"gate", "gate_hurt", "gate_open":
 				var tone := Color(0.72, 0.5, 0.26) if row == "gate" else Color(0.95, 0.65, 0.25) if row == "gate_hurt" else Color(1.0, 0.3, 0.22)
 				draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), tone)
-				draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), UiTheme.NIGHT, false, 1.5)
-				text = "Gate" if row == "gate" else "Gate damaged: mend it" if row == "gate_hurt" else "Gate broken"
+				Ink.rect(self, Rect2(p - Vector2(5, 5), Vector2(10, 10)), UiTheme.NIGHT, false, 1.5)
 			"portal":
-				draw_circle(p, 5.0, PORTAL)
-				text = "Open portal"
+				Ink.circle(self, p, 5.0, PORTAL)
 			"altar":
 				_token(p, 6.5, "hand", ALTAR)
-				text = "Altar awake: hold it"
 			"chest":
 				_token(p, 6.5, "anchor", SALVAGE)
-				text = "Wreck chest, dry"
 			"boss":
 				_token(p, 6.5, "skull", BOSS)
-				text = "Boss"
 			"region_ours":
-				draw_circle(p, 6.5, AstraWar.FLAG_BLUE)
-				text = "Region of yours"
+				Ink.circle(self, p, 6.5, AstraWar.FLAG_BLUE)
 			"region_theirs":
-				draw_circle(p, 6.5, Color(AstraHud.RED, 0.75))
-				text = "To be taken"
+				Ink.circle(self, p, 6.5, Color(AstraHud.RED, 0.75))
 			"region_struck":
-				draw_arc(p, 6.5, _t, _t + TAU * 0.6, 12, Color(1.0, 0.6, 0.25), 3.0, true)
-				text = "Under attack"
+				Ink.arc(self, p, 6.5, _t, _t + TAU * 0.6, 12, Color(1.0, 0.6, 0.25), 3.0, true)
 			"ward":
 				_ward_icon(p, 6.0)
-				text = "Ward-stone: break it"
 			"light_bridge":
 				draw_line(p - Vector2(8, 0), p + Vector2(8, 0), Color(0.93, 0.86, 0.72), 4.0, true)
-				text = "Bridge"
 			"sanctuary":
 				draw_texture_rect(Icons.glyph("heart"), Rect2(p - Vector2.ONE * 6.0, Vector2.ONE * 12.0), false, EffectText.COLORS["heal"])
-				text = "Sanctuary: heals"
-		draw_string(font, p + Vector2(16, 5), Lingo.say(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, FS, UiTheme.BONE)
+		draw_string(font, p + Vector2(16, 5), Lingo.say(KEY[row]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, KEY_SIZE, UiTheme.BONE)
 		y += ROW
 
 
@@ -1037,25 +1024,25 @@ func _draw_features() -> void:
 		var s := float(f["size"]) * scale
 		match f["kind"]:
 			"island":
-				draw_circle(p, s * 0.55, Color(0.05, 0.03, 0.1, 0.32))
+				Ink.circle(self, p, s * 0.55, Color(0.05, 0.03, 0.1, 0.32))
 				for i in 12:
 					var a0 := TAU * i / 12.0 + _t * 0.08
-					draw_arc(p, s * 0.55, a0, a0 + TAU / 24.0, 3, Color(0.75, 0.68, 0.9, 0.55), 1.5, true)
-				draw_circle(p, 2.0, Color(0.45, 0.95, 0.92, pulse))
+					Ink.arc(self, p, s * 0.55, a0, a0 + TAU / 24.0, 3, Color(0.75, 0.68, 0.9, 0.55), 1.5, true)
+				Ink.circle(self, p, 2.0, Color(0.45, 0.95, 0.92, pulse))
 			"rift":
 				var along: Vector2 = f["dir"] * s * 0.5
 				draw_line(p - along, p + along, Color(0.62, 0.42, 1.0, 0.35), 6.0, true)
 				draw_line(p - along, p + along, Color(0.82, 0.66, 1.0, pulse), 2.0, true)
 			"stones":
-				draw_arc(p, s, 0.0, TAU, 24, Color(0.55, 1.0, 0.92, 0.8), 2.0, true)
+				Ink.arc(self, p, s, 0.0, TAU, 24, Color(0.55, 1.0, 0.92, 0.8), 2.0, true)
 				for i in 8:
 					var a := TAU * i / 8.0
-					draw_circle(p + Vector2(cos(a), sin(a)) * s, 2.2, UiTheme.BONE)
+					Ink.circle(self, p + Vector2(cos(a), sin(a)) * s, 2.2, UiTheme.BONE)
 			"portal", "great_portal":
-				draw_circle(p, 7.0, Color(0.35, 0.65, 1.0, 0.25 * pulse))
-				draw_arc(p, 5.0, 0.0, TAU, 20, Color(0.55, 0.85, 1.0), 2.5, true)
+				Ink.circle(self, p, 7.0, Color(0.35, 0.65, 1.0, 0.25 * pulse))
+				Ink.arc(self, p, 5.0, 0.0, TAU, 20, Color(0.55, 0.85, 1.0), 2.5, true)
 			"waystone":
-				draw_circle(p, 3.0, Color(0.45, 0.95, 0.92, pulse))
+				Ink.circle(self, p, 3.0, Color(0.45, 0.95, 0.92, pulse))
 			"falls":
 				# White water dropping over a dark lip, spreading into foam.
 				var across: Vector2 = f["dir"] * maxf(s, 5.0) * 0.6
@@ -1063,23 +1050,23 @@ func _draw_features() -> void:
 				for k in 3:
 					var x := -0.5 + k * 0.5
 					draw_line(p + across * x, p + across * x + Vector2(across.y, -across.x).normalized() * -8.0, Color(0.85, 0.95, 1.0, 0.85), 2.0, true)
-				draw_circle(p + Vector2(across.y, -across.x).normalized() * -9.0, 4.0, Color(0.85, 0.95, 1.0, 0.45))
+				Ink.circle(self, p + Vector2(across.y, -across.x).normalized() * -9.0, 4.0, Color(0.85, 0.95, 1.0, 0.45))
 			"arch":
 				# Seen from above: two feet of rock and the span between them.
 				var half: Vector2 = f["dir"] * s * 0.5
 				draw_line(p - half, p + half, Color(0.48, 0.62, 0.36, 0.9), 4.0, true)
-				draw_circle(p - half, 3.5, Color(0.42, 0.4, 0.43))
-				draw_circle(p + half, 3.5, Color(0.42, 0.4, 0.43))
+				Ink.circle(self, p - half, 3.5, Color(0.42, 0.4, 0.43))
+				Ink.circle(self, p + half, 3.5, Color(0.42, 0.4, 0.43))
 			"ruins":
 				# A ring of broken columns round a floor of slabs.
-				draw_circle(p, maxf(s, 4.0), Color(0.42, 0.4, 0.43, 0.35))
+				Ink.circle(self, p, maxf(s, 4.0), Color(0.42, 0.4, 0.43, 0.35))
 				for i in 8:
 					var a := TAU * i / 8.0
-					draw_circle(p + Vector2(cos(a), sin(a)) * maxf(s, 4.0), 1.8, Color(0.75, 0.72, 0.66))
+					Ink.circle(self, p + Vector2(cos(a), sin(a)) * maxf(s, 4.0), 1.8, Color(0.75, 0.72, 0.66))
 			"lighthouse":
 				# A white tower with a ring round it: lit, a beam turning.
-				draw_circle(p, 4.5, Color(0.86, 0.84, 0.78))
-				draw_arc(p, 6.5, 0.0, TAU, 20, Color(0.66, 0.2, 0.16), 2.0, true)
+				Ink.circle(self, p, 4.5, Color(0.86, 0.84, 0.78))
+				Ink.arc(self, p, 6.5, 0.0, TAU, 20, Color(0.66, 0.2, 0.16), 2.0, true)
 			"wreck":
 				# A hull lying on the sand.
 				var along: Vector2 = f["dir"] * s * 0.5
@@ -1087,7 +1074,7 @@ func _draw_features() -> void:
 				draw_line(p - along * 0.9, p + along * 0.9, Color(0.55, 0.2, 0.15), 1.5, true)
 			"bell_tower":
 				draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), Color(0.6, 0.6, 0.58))
-				draw_circle(p, 1.6, Color(0.32, 0.5, 0.42))
+				Ink.circle(self, p, 1.6, Color(0.32, 0.5, 0.42))
 			"quay", "mole":
 				var stretch: Vector2 = f["dir"] * s * 0.5
 				if f["kind"] == "mole":
@@ -1097,7 +1084,7 @@ func _draw_features() -> void:
 				# A dark mouth in a timber frame.
 				var across: Vector2 = f["dir"] * maxf(s, 4.0) * 0.6
 				draw_line(p - across, p + across, Color(0.46, 0.32, 0.2), 5.0, true)
-				draw_circle(p, 3.0, Color(0.04, 0.03, 0.05))
+				Ink.circle(self, p, 3.0, Color(0.04, 0.03, 0.05))
 
 
 ## A stronghold's gates, coloured by how they stand (open gates in red), and its heart or portal.
@@ -1115,11 +1102,11 @@ func _draw_stronghold() -> void:
 		elif float(g["hp"]) < Fort.GATE_HP:
 			col = Color(0.95, 0.65, 0.25)
 		draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), col)
-		draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), UiTheme.NIGHT, false, 1.5)
+		Ink.rect(self, Rect2(p - Vector2(5, 5), Vector2(10, 10)), UiTheme.NIGHT, false, 1.5)
 		_reserve(p, 6.0)
 		if follow:
 			if not g["closed"]:
-				draw_arc(p, 9.0 + sin(_t * 6.0) * 2.0, 0.0, TAU, 20, Color(col, 0.9), 2.0, true)
+				Ink.arc(self, p, 9.0 + sin(_t * 6.0) * 2.0, 0.0, TAU, 20, Color(col, 0.9), 2.0, true)
 			continue
 		var out: Vector3 = g["dir"]
 		var label_at := p + Vector2(out.x, out.z) * 14.0 + Vector2(-5, 6)
@@ -1127,7 +1114,7 @@ func _draw_stronghold() -> void:
 		draw_string(font, label_at, Lingo.initial(g["short"]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, col)
 	var heart := _to_map(fort.heart_at.x, fort.heart_at.z)
 	var share := clampf(fort.heart_hp / Fort.HEART_HP, 0.0, 1.0)
-	draw_arc(heart, 9.0, -PI * 0.5, -PI * 0.5 + TAU * share, 32, Color(0.9, 0.3, 0.24) if share < 0.35 else UiTheme.MIST, 3.0, true)
+	Ink.arc(self, heart, 9.0, -PI * 0.5, -PI * 0.5 + TAU * share, 32, Color(0.9, 0.3, 0.24) if share < 0.35 else UiTheme.MIST, 3.0, true)
 
 
 func _gui_input(event: InputEvent) -> void:

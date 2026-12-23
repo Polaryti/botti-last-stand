@@ -17,6 +17,9 @@ const float BAKED_TOP = 14.0; // metres over the ground (LightBake.TOP)
 const float BAKED_LAYERS = 8.0;
 const vec3 NIGHT_SHEEN = vec3(0.018, 0.022, 0.029); // what even the darkest thing gives back, seen by the moon
 
+// The lamps waver a little together. Here and not in lamp_level, which must not be written every frame (SharedLook).
+#define LAMP_WAVER (0.97 + 0.03 * sin(TIME * 8.3) * sin(TIME * 5.1 + 1.7))
+
 // Where a point of the world is in the block of air.
 vec3 baked_place(vec3 at) {
 	if (baked_half < 1.0) {

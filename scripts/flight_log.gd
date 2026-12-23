@@ -51,6 +51,28 @@ func _process(delta: float) -> void:
 		Game.player_class, p.level, w.count_living(), w.allies.size(), Engine.get_frames_per_second(), Game.quality, OS.get_static_memory_usage() / 1048576,
 		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) / 1048576, int(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)) / 1048576,
 		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.OBJECT_COUNT))]
+	line += " · %s · shared %d" % [_phone_memory(), SharedLook.writes]
 	if p.rig:
 		line += " · %s/%s/%s %s" % [p.rig.frame, p.rig.core, p.rig.style, ",".join(p.rig.cards)]
 	note(line)
+
+
+## What the whole app holds, as Linux counts it: memory in use, and how many pieces it is mapped in (Android allows an
+## app some 65,000, and past that no memory is given at all: LL-108).
+static func _phone_memory() -> String:
+	var out := ""
+	var status := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if status:
+		for line in status.get_buffer(4096).get_string_from_ascii().split("\n"):
+			if line.begins_with("VmRSS:"):
+				out = "rss %d" % (int(line) / 1024)
+	var maps := FileAccess.open("/proc/self/maps", FileAccess.READ)
+	if maps:
+		var n := 0
+		while true:
+			var some := maps.get_buffer(65536)
+			if some.is_empty():
+				break
+			n += some.count(10)
+		out += " maps %d" % n
+	return out

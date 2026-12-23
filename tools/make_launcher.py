@@ -509,7 +509,7 @@ def conquest_backdrop(w, h, adaptive):
     im = Image.open("tools/art/times_of_conquest.png").convert("RGB")
     a = np.asarray(im.resize((w, h), Image.LANCZOS), dtype=float) / 255.0
     v = (np.mgrid[0:h, 0:w][0] / h)[..., None]
-    foot = np.clip((v - 0.56) / 0.3, 0, 1) ** 1.2 * 0.86
+    foot = np.clip((v - 0.5) / 0.24, 0, 1) ** 1.2 * 0.86
     a = a * (1 - foot) + np.array([0.05, 0.06, 0.18]) * foot
     return Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255 + 0.5))
 
@@ -522,7 +522,7 @@ THEMES = {
         "metal": {"dark": (0.07, 0.15, 0.15), "warm": (0.20, 0.58, 0.48), "hot": (0.62, 1.0, 0.84), "rim": (0.74, 0.96, 0.88)}},
     "forgotten_gods": {"backdrop": gods_backdrop, "title": "Archipelagos of the Forgotten Gods", "title_ink": (240, 214, 160),
         "metal": {"dark": (0.11, 0.07, 0.16), "warm": (0.72, 0.5, 0.24), "hot": (1.0, 0.88, 0.6), "rim": (0.82, 0.62, 1.0)}},
-    "times_of_conquest": {"backdrop": conquest_backdrop, "title": "Times of Conquest", "title_ink": (255, 226, 173), "words_at": 0.8,
+    "times_of_conquest": {"backdrop": conquest_backdrop, "title": "Times of Conquest", "title_ink": (255, 226, 173), "words_at": 0.7,
         "metal": {"dark": (0.045, 0.08, 0.25), "warm": (0.13, 0.42, 0.72), "hot": (0.56, 0.95, 1.0), "rim": (1.0, 0.82, 0.42)}},
 }
 EDITION = "times_of_conquest"
@@ -691,6 +691,11 @@ def twilight(w, h, seed=11):
     return im
 
 
+# The splash fills the screen, so a phone cuts off its top and bottom (a long one, 21.5:9, a seventh of each) and a
+# tablet its sides. Whatever is to be read stays inside this. (Mario saw the expansion's name cut in half: LL-011.)
+SAFE = (0.125, 0.13, 0.875, 0.865)
+
+
 def splash(edition=EDITION):
     w, h = 1280, 720
     theme = THEMES[edition]
@@ -707,6 +712,11 @@ def splash(edition=EDITION):
     glow = tuple(int(c * 0.75) for c in ink) if "title" in theme else VIOLET
     box = ImageDraw.Draw(im).textbbox((0, 0), text, font=font)
     at = ((w - (box[2] - box[0])) // 2 - box[0], top + mark.height - 6)
+    ends = (max((w + mark.width) // 2, at[0] + box[2]), at[1] + box[3])
+    begins = (min((w - mark.width) // 2, at[0] + box[0]), top)
+    words = (begins[0] / w, begins[1] / h, ends[0] / w, ends[1] / h)
+    if words[0] < SAFE[0] or words[1] < SAFE[1] or words[2] > SAFE[2] or words[3] > SAFE[3]:
+        raise SystemExit("the splash's words would be cut off on some screens: %s, safe %s" % (words, SAFE))
     shade = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(shade).text(at, text, font=font, fill=(18, 10, 34, 210))
     im.alpha_composite(shade.filter(ImageFilter.GaussianBlur(5)))
@@ -715,6 +725,7 @@ def splash(edition=EDITION):
     im.alpha_composite(halo.filter(ImageFilter.GaussianBlur(9)))
     ImageDraw.Draw(im).text(at, text, font=font, fill=ink)
     im.convert("RGB").save("assets/ui/splash.png")
+    return words
 
 
 if __name__ == "__main__":

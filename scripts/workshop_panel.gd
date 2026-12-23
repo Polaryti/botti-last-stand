@@ -139,7 +139,7 @@ func _deck_page() -> void:
 			if i < held.size():
 				row.draw_rect(at, Magitech.colour(held[i]))
 			else:
-				row.draw_rect(at.grow(-1.0), UiTheme.STEEL, false, 2.0))
+				Ink.rect(row, at.grow(-1.0), UiTheme.STEEL, false, 2.0))
 	top.add_child(row)
 	var word := _text("Full: take one out to add another" if full else "Room for %d more" % (Magitech.DECK_MAX - b.deck.size()), UiTheme.FS_SMALL, UiTheme.ASH)
 	word.autowrap_mode = TextServer.AUTOWRAP_OFF

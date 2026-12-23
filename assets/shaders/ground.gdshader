@@ -102,12 +102,12 @@ void fragment() {
 	EMISSION = land * vec3(0.9, 0.45, 0.12) * min(warmth, 1.5);
 	if (lamp_level > 0.0 && baked_half > 1.0) {
 		vec3 kept = texture(baked_lamps_ground, at / (2.0 * baked_half) + 0.5).rgb;
-		EMISSION += land * kept * kept * (4.0 * LAMP_GAIN * lamp_level);
+		EMISSION += land * kept * kept * (4.0 * LAMP_GAIN * lamp_level * LAMP_WAVER);
 	}
 	if (wet > 0.0) {
 		vec3 to_eye = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		vec3 kept = lamp_level > 0.0 ? texture(baked_lamps_ground, at / (2.0 * baked_half) + 0.5).rgb : vec3(0.0);
-		vec3 lamps = kept * kept * (4.0 * LAMP_GAIN * lamp_level);
+		vec3 lamps = kept * kept * (4.0 * LAMP_GAIN * lamp_level * LAMP_WAVER);
 		float glance = pow(1.0 - clamp(to_eye.y, 0.0, 1.0), 3.0);
 		EMISSION += (wet * (1.0 - pool)) * (0.25 + 0.75 * near.g) * glance * (vec3(0.035, 0.05, 0.08) + lamps * 0.3);
 		if (pool > 0.0) {

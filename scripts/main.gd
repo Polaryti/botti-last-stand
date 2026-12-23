@@ -1439,6 +1439,8 @@ func _item_row(id: String) -> Button:
 	words.add_child(name_label)
 	var whose := _soft("Needs the %s class" % ClassDefs.ALL[d["class"]]["name"] if locked else Places.ALL[d["map"]]["name"] if d.has("map") else ShopDefs.whose(id), UiTheme.FS_TINY)
 	whose.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	whose.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART # (in Valencian some take two lines)
+	whose.add_theme_constant_override("line_spacing", -3)
 	words.add_child(whose)
 	inner.add_child(words)
 	return row

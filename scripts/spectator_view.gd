@@ -319,7 +319,7 @@ func _draw() -> void:
 	var pill := Rect2(Vector2(24, 22), Vector2(36.0 + _font.get_string_size(live, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 34))
 	draw_rect(pill, LIVE_RED)
 	var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.006) * 0.45
-	draw_circle(pill.position + Vector2(16, 17), 6.0, Color(1, 1, 1, pulse))
+	Ink.circle(self, pill.position + Vector2(16, 17), 6.0, Color(1, 1, 1, pulse))
 	draw_string(_font, pill.position + Vector2(28, 25), live, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 	var map_id := Net.fort_map if Net.rules == Net.Rules.FORT else Net.night_map
 	var place: String = Places.ALL.get(map_id, {}).get("name", "")
@@ -371,4 +371,4 @@ func _draw_card(b: Button) -> void:
 	var tw := _font.get_string_size(tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	b.draw_string(_font, Vector2(r.size.x - 14 - tw, 31), tally, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiTheme.EMBER if not state["down"] else UiTheme.ASH)
 	if peer == focus:
-		b.draw_rect(r.grow(-2.0), Color(LIVE_RED, 0.9), false, 3.0)
+		Ink.rect(b, r.grow(-2.0), Color(LIVE_RED, 0.9), false, 3.0)

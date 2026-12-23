@@ -87,22 +87,6 @@ fine_picture={
 "type": "bool",
 "value": true
 }
-held_sky={
-"type": "vec3",
-"value": Vector3(0.2, 0.25, 0.35)
-}
-held_moon={
-"type": "vec4",
-"value": Vector4(-0.3546, 0.7431, 0.5675, 1)
-}
-held_lamp={
-"type": "vec3",
-"value": Vector3(0, 0, 0)
-}
-held_lamp_from={
-"type": "vec3",
-"value": Vector3(0, 1, 0)
-}
 mist_colour={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
@@ -128,6 +112,7 @@ textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size=2048
 environment/defaults/default_clear_color=Color(0.03, 0.05, 0.09, 1)
 mesh_lod/lod_change/threshold_pixels=4.0
+limits/global_shader_variables/buffer_size=256
 
 [botti]
 

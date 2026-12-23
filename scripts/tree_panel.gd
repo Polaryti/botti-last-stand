@@ -421,12 +421,12 @@ class XpBar:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		draw_style_box(UiTheme.flat(Color(UiTheme.STEEL, 0.8), Color.TRANSPARENT, 5, 0.0), r)
+		Ink.style_box(self, UiTheme.flat(Color(UiTheme.STEEL, 0.8), Color.TRANSPARENT, 5, 0.0), r)
 		var f := 1.0
 		if not player.at_top():
 			f = clampf(float(player.xp) / float(player.xp_needed()), 0.0, 1.0)
 		if f > 0.0:
-			draw_style_box(UiTheme.flat(UiTheme.EMBER, Color.TRANSPARENT, 5, 0.0), Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * f), r.size.y)))
+			Ink.style_box(self, UiTheme.flat(UiTheme.EMBER, Color.TRANSPARENT, 5, 0.0), Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * f), r.size.y)))
 
 
 ## The whole path, left to right, one column for each level. Before a specialization is chosen it shows
@@ -560,7 +560,7 @@ class TreeMap:
 			var b: Dictionary = _branches[i]
 			var lane := _lane(i)
 			lane.size.x = size.x - lane.position.x
-			draw_style_box(UiTheme.flat(Color(b["color"], 0.16), Color(b["color"], 0.4), 8, 0.0, 1), lane)
+			Ink.style_box(self, UiTheme.flat(Color(b["color"], 0.16), Color(b["color"], 0.4), 8, 0.0, 1), lane)
 			var col: Color = (b["color"] as Color).lightened(0.45)
 			# Its name keeps off the first abilities of its road, when there is a road beside it.
 			var title := Lingo.say(b["name"])
@@ -573,7 +573,7 @@ class TreeMap:
 		if now < total_steps():
 			var x := _column(now) - column * 0.5
 			var ready := player.points > 0
-			draw_style_box(UiTheme.flat(Color(UiTheme.EMBER, 0.2 if ready else 0.08), Color(UiTheme.EMBER, 0.75 if ready else 0.3), 8, 0.0, 2), Rect2(x + 1.0, 0.0, column - 2.0, size.y))
+			Ink.style_box(self, UiTheme.flat(Color(UiTheme.EMBER, 0.2 if ready else 0.08), Color(UiTheme.EMBER, 0.75 if ready else 0.3), 8, 0.0, 2), Rect2(x + 1.0, 0.0, column - 2.0, size.y))
 		for s in total_steps():
 			var text := "Lv %d" % (s + 2)
 			var cx := _column(s)
@@ -638,11 +638,11 @@ class TreeNodeButton:
 		var r := Rect2(Vector2.ZERO, size)
 		if st == "ready":
 			var pulse := 0.5 + sin(Time.get_ticks_msec() * 0.006) * 0.5
-			draw_circle(size * 0.5, size.x * 0.58, Color(UiTheme.EMBER, 0.25 + pulse * 0.5))
+			Ink.circle(self, size * 0.5, size.x * 0.58, Color(UiTheme.EMBER, 0.25 + pulse * 0.5))
 		if st == "taken":
-			draw_circle(size * 0.5, size.x * 0.56, UiTheme.EMBER)
+			Ink.circle(self, size * 0.5, size.x * 0.56, UiTheme.EMBER)
 		if panel._reading == self:
-			draw_arc(size * 0.5, size.x * 0.6, 0.0, TAU, 32, UiTheme.BONE, 3.0, true)
+			Ink.arc(self, size * 0.5, size.x * 0.6, 0.0, TAU, 32, UiTheme.BONE, 3.0, true)
 		Icons.draw(self, r, ability["icon"], color.darkened(0.25) if st == "future" else color, st == "locked")
 		if ability.get("final", false) and st != "locked":
-			draw_arc(size * 0.5, size.x * 0.54, 0.0, TAU, 32, UiTheme.EMBER, 3.0, true)
+			Ink.arc(self, size * 0.5, size.x * 0.54, 0.0, TAU, 32, UiTheme.EMBER, 3.0, true)

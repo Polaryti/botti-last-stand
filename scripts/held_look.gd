@@ -8,6 +8,7 @@ const FEEL := 1.4 # metres to each side at which the lamps are compared, to know
 
 static var _looks := {} # a material -> what it is drawn with in the hand
 static var _wet := 0.0
+static var _worn := {} # a piece now in the hand -> its looks
 static var _hands := {} # a colour -> [the fist, the forearm]
 
 var _left := 0.0
@@ -22,6 +23,7 @@ var _want := []
 static func dress(mi: MeshInstance3D) -> void:
 	if mi.mesh == null:
 		return
+	var worn: Array[ShaderMaterial] = []
 	for s in mi.mesh.get_surface_count():
 		var m := mi.mesh.surface_get_material(s) as BaseMaterial3D
 		if m == null or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.emission_enabled:
@@ -38,6 +40,8 @@ static func dress(mi: MeshInstance3D) -> void:
 			look.set_shader_parameter("wet", _wet)
 			_looks[m] = look
 		mi.set_surface_override_material(s, _looks[m])
+		worn.append(_looks[m])
+	_worn[mi.get_instance_id()] = worn
 
 
 static func set_wet(amount: float) -> void:
@@ -72,10 +76,24 @@ func tick(delta: float, w: World, eye: Vector3) -> void:
 	_lamp = _lamp.lerp(Vector3(glow.r, glow.g, glow.b) * 1.5, k)
 	var turned := _from.lerp(_want[3], k) # (slerp complains of two directions almost the same)
 	_from = turned.normalized() if turned.length_squared() > 0.01 else _want[3]
-	RenderingServer.global_shader_parameter_set("held_sky", _sky)
-	RenderingServer.global_shader_parameter_set("held_moon", Vector4(World.MOON_DIR.x, World.MOON_DIR.y, World.MOON_DIR.z, _moon))
-	RenderingServer.global_shader_parameter_set("held_lamp", _lamp)
-	RenderingServer.global_shader_parameter_set("held_lamp_from", _from)
+	# To the materials in the hand and nowhere else: what all shaders share is not written every frame (LL-108).
+	var now := [_sky, Vector4(World.MOON_DIR.x, World.MOON_DIR.y, World.MOON_DIR.z, _moon), _lamp, _from]
+	for id: int in _worn.keys():
+		var mi := instance_from_id(id) as MeshInstance3D
+		if mi == null:
+			_worn.erase(id)
+			continue
+		if not mi.visible:
+			continue
+		for look: ShaderMaterial in _worn[id]:
+			var shown: Array = look.get_meta("light", [])
+			if not shown.is_empty() and (shown[0] as Vector3).distance_to(_sky) < 0.003 and absf((shown[1] as Vector4).w - _moon) < 0.005 and (shown[2] as Vector3).distance_to(_lamp) < 0.003 and (shown[3] as Vector3).distance_to(_from) < 0.02:
+				continue
+			look.set_meta("light", now)
+			look.set_shader_parameter("held_sky", _sky)
+			look.set_shader_parameter("held_moon", now[1])
+			look.set_shader_parameter("held_lamp", _lamp)
+			look.set_shader_parameter("held_lamp_from", _from)
 
 
 ## A gloved fist closed round a grip that runs up through it, and the forearm behind it, in its owner's

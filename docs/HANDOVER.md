@@ -1,18 +1,18 @@
 # Handover
 
-**Updated:** 23 Dec 2026: on `dev`, Mario's third round of that day, **Times of Conquest** (DEC-044 to DEC-048): the title over Astravale with its fleet, icon, splash and theme; Conquest winnable alone; the Magitechian with only its own weapon; the Navy's soldiers, ships and standard; a Map Upgrade for each island; and what could be done about the crash at the eighth minute (LL-105 to LL-107). `main` is 0.23.5.
+**Updated:** 23 Dec 2026: on `dev`, Mario's third round of that day, **Times of Conquest** (DEC-044 to DEC-048): the title over Astravale with its fleet, icon, splash and theme; Conquest winnable alone; the Magitechian with only its own weapon; the Navy's soldiers, ships and standard; a Map Upgrade for each island; and the crash at the eighth minute (LL-108); then his fourth: cut-off words (LL-109), the Machine with its synergies apart, a new icon for Survive the Night. `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
-- **The crash (critical, not closed).** Mario's phone closes the game about eight minutes into a match: Dormant Court, Village, Fort, as the Magitechian. A crash of the same kind was caught once here in the engine's sound thread, and what set it off is gone, but it is not proved to be his. `CrashReport` now reads on the next start why Android closed the game, **for runs of older builds too**, and the title offers to copy it.
-- **Everything of 23 Dec is verified by tests, simulated players and software renders only, not on a phone.** `CrashReport` above all: its Android half has never run.
+- **The crash at the eighth minute: cause found from Mario's report and removed (LL-108), not yet confirmed by a long match on his phone.** The light on the weapon in the hand wrote a block shared by all shaders every frame; his graphics driver kept a copy each time until no memory was left.
+- **Everything of 23 Dec is verified by tests, simulated players and software renders only, not on a phone.** `CrashReport` works on his Pixel 9.
 - **Alone on Astravale**, simulated players now win or stand before the Astrarch (`docs/ASTRAVALE.md`). The Magitechian wins in under ten minutes: it may be too strong.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-048. Latest lesson LL-107.
+- Latest decision DEC-048. Latest lesson LL-109.
 
 ## Immediate next task
-1. **Mario opens the new `dev` build and copies the crash report the title offers** (also: tap the version five times, "Copy crash report"). A native crash there names `libgodot_android.so` and addresses: find them with Godot's `Godot_native_debug_symbols.4.7.2.stable.template_release.android.zip` and `llvm-addr2line`. If it says low memory, not responding or a signal, the log of the last minutes under it says more.
-2. If he plays past eight minutes without a crash on two maps, LL-105 was it: say so there and close it.
+1. **Mario plays past ten minutes on the new build** (two maps, one of them Astravale). If it closes, the title's report now has the last minutes with `rss` and `maps`: `maps` near 65,000 or `rss` climbing steadily says something still leaks.
+2. If it does not, mark LL-108 confirmed.
 3. He judges Times of Conquest: the title, the soldiers, the standard, Conquest alone, the four upgrades and their price.
 4. He gives the release its number.
 

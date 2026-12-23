@@ -57,11 +57,11 @@ static func use(file: String, terrain: Terrain, tint := Vector3.ONE, dark := DAR
 	var land_texture := ImageTexture.create_from_image(land)
 	_held = [ground_texture, air, land_texture]
 	_lay_mist_floor(terrain)
-	RenderingServer.global_shader_parameter_set("baked_ground", ground_texture.get_rid())
-	RenderingServer.global_shader_parameter_set("baked_volume", air.get_rid())
-	RenderingServer.global_shader_parameter_set("baked_land", land_texture.get_rid())
-	RenderingServer.global_shader_parameter_set("baked_half", float(bake.half))
-	RenderingServer.global_shader_parameter_set("baked_dark", dark)
+	SharedLook.set_now("baked_ground", ground_texture.get_rid())
+	SharedLook.set_now("baked_volume", air.get_rid())
+	SharedLook.set_now("baked_land", land_texture.get_rid())
+	SharedLook.set_now("baked_half", float(bake.half))
+	SharedLook.set_now("baked_dark", dark)
 	set_moon(SHADOW)
 	lamplit = bake.lamp_ground != null
 	if lamplit:
@@ -74,8 +74,8 @@ static func use(file: String, terrain: Terrain, tint := Vector3.ONE, dark := DAR
 		var lamp_ground_texture := ImageTexture.create_from_image(bake.lamp_ground)
 		_held.append(lamp_air)
 		_held.append(lamp_ground_texture)
-		RenderingServer.global_shader_parameter_set("baked_lamps", lamp_air.get_rid())
-		RenderingServer.global_shader_parameter_set("baked_lamps_ground", lamp_ground_texture.get_rid())
+		SharedLook.set_now("baked_lamps", lamp_air.get_rid())
+		SharedLook.set_now("baked_lamps_ground", lamp_ground_texture.get_rid())
 	set_lamps(1.0)
 
 
@@ -89,24 +89,20 @@ static func _lay_mist_floor(terrain: Terrain) -> void:
 	smooth.convert(Image.FORMAT_RH)
 	var texture := ImageTexture.create_from_image(smooth)
 	_held.append(texture)
-	RenderingServer.global_shader_parameter_set("mist_floor", texture.get_rid())
+	SharedLook.set_now("mist_floor", texture.get_rid())
 
 
 static func drop() -> void:
 	lamplit = false
 	current = null
-	RenderingServer.global_shader_parameter_set("baked_half", 0.0)
-	RenderingServer.global_shader_parameter_set("lamp_level", 0.0)
+	SharedLook.set_now("baked_half", 0.0)
+	SharedLook.set_now("lamp_level", 0.0)
 
 
-## How brightly the baked lamps burn: less as day comes. They waver a little together (flicker).
+## How brightly the baked lamps burn: less as day comes. They waver a little together (LAMP_WAVER, in the shaders).
 static func set_lamps(level: float) -> void:
 	_level = level
-	flicker(1.0)
-
-
-static func flicker(by: float) -> void:
-	RenderingServer.global_shader_parameter_set("lamp_level", _level * by if lamplit else 0.0)
+	SharedLook.put("lamp_level", _level if lamplit else 0.0)
 
 
 ## The light a place stands in, for what is lit by hand (the weapon in the hands): [how much of the moon,
@@ -150,7 +146,7 @@ static func lamps_of(w: World) -> PackedFloat32Array:
 
 ## How much of the moon a baked shadow takes away. The sun rises elsewhere, so they go as dawn comes.
 static func set_moon(amount: float) -> void:
-	RenderingServer.global_shader_parameter_set("baked_moon", amount)
+	SharedLook.put("baked_moon", amount)
 
 
 ## The mode a map is baked in, which is the one it is played in: a fort has its gates and walls up.

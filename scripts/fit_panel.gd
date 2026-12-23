@@ -9,7 +9,7 @@ const CARD_HIGH := 300.0
 var _cards: HBoxContainer
 var _head: Label
 var _carried: HFlowContainer
-var _made: Label
+var _rule: HSeparator
 
 
 func build() -> void:
@@ -37,13 +37,8 @@ func build() -> void:
 	_cards.add_theme_constant_override("separation", 10)
 	_cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_cards)
-	var rule := HSeparator.new()
-	box.add_child(rule)
-	_made = Label.new()
-	_made.add_theme_font_size_override("font_size", UiTheme.FS_BODY)
-	_made.add_theme_color_override("font_color", UiTheme.EMBER)
-	_made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_made)
+	_rule = HSeparator.new()
+	box.add_child(_rule)
 	_carried = HFlowContainer.new()
 	_carried.name = "Fitted"
 	_carried.add_theme_constant_override("h_separation", 6)
@@ -84,35 +79,144 @@ func _fill() -> void:
 		else:
 			_head.text = "Next upgrade: keep fighting" if r.extra < Magitech.EXTRA_LEVELS else "Your build is complete"
 		_cards.add_child(_machine())
-	var made := r.forms + r.synergies
-	_made.text = "" if made.is_empty() else "Made: " + ", ".join(made.map(func(s: String) -> String: return Magitech.title(s)))
-	_made.visible = _made.text != ""
+	# Under the cards on offer: the synergies in gold with their names, then what was chosen, as bare icons. The
+	# Machine itself, above, already says all of it.
+	_carried.visible = picking
+	_rule.visible = picking
+	if not picking:
+		return
+	for id: String in r.forms + r.synergies:
+		_carried.add_child(_chip(id))
 	for c: String in r.cards:
 		var icon := IconView.new(Magitech.icon(c), Magitech.colour(c), 46.0)
 		icon.tooltip_text = Magitech.title(c)
 		_carried.add_child(icon)
 
 
-## What the machine is, while there is nothing to choose.
+## What the machine is, while there is nothing to choose: what the upgrades have become together on the left, each a
+## gold card with the upgrades it is made of, and on the right the plain list of what was chosen.
 func _machine() -> Control:
 	var r := player.rig
+	var both := HBoxContainer.new()
+	both.name = "Machine"
+	both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	both.add_theme_constant_override("separation", 14)
+	var left := _column(both, "Synergies", "star", UiTheme.EMBER, 1.15)
+	left.name = "Synergies"
+	for id: String in r.forms + r.synergies:
+		left.add_child(_made_card(id))
+	if r.forms.is_empty() and r.synergies.is_empty():
+		left.add_child(_words("None yet. Some upgrades become something more together: the card tells you when one is about to.", UiTheme.FS_BODY, UiTheme.ASH))
+	var right := _column(both, "Chosen upgrades", "gear", Color("9fb2cc"), 1.0)
+	right.name = "Upgrades"
+	for id: String in r.cards:
+		right.add_child(_plain_row(id))
+	if r.cards.is_empty():
+		right.add_child(_words("None yet: each level offers you three.", UiTheme.FS_BODY, UiTheme.ASH))
+	right.add_child(_heading("Weapon, ability and playstyle", "sword", Color("9fb2cc")))
+	for id: String in [r.frame, r.core, r.style]:
+		right.add_child(_plain_row(id))
+	return both
+
+
+func _chip(id: String) -> Control:
+	var col := Magitech.colour(id) if Magitech.FORMS.has(id) else UiTheme.EMBER
+	var chip := PanelContainer.new()
+	chip.add_theme_stylebox_override("panel", UiTheme.flat(Color(col, 0.16), col, 20, 9.0, 2))
+	chip.add_child(_heading(Magitech.title(id), "star", col))
+	((chip.get_child(0) as HBoxContainer).get_child(1) as Label).add_theme_font_size_override("font_size", UiTheme.FS_SMALL)
+	return chip
+
+
+func _column(parent: Control, title: String, icon: String, col: Color, share: float) -> VBoxContainer:
+	var whole := VBoxContainer.new()
+	whole.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	whole.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	whole.size_flags_stretch_ratio = share
+	whole.add_theme_constant_override("separation", 6)
+	parent.add_child(whole)
+	whole.add_child(_heading(title, icon, col))
 	var scroll := DragScroll.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	whole.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
+	list.add_theme_constant_override("separation", 8)
 	scroll.add_child(list)
-	for id: String in [r.frame, r.core, r.style] + r.forms + r.synergies + r.cards:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		list.add_child(row)
-		row.add_child(IconView.new(Magitech.icon(id) if not Magitech.SYNERGIES.has(id) and not Magitech.FORMS.has(id) else "star", UiTheme.EMBER if Magitech.SYNERGIES.has(id) else Magitech.colour(id), 40.0))
-		var words := EffectText.label("%s. %s" % [Magitech.title(id), Magitech.says(id)], UiTheme.FS_BODY)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(words)
-	return scroll
+	return list
+
+
+func _heading(title: String, icon: String, col: Color) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var mark := TextureRect.new()
+	mark.texture = Icons.glyph(icon)
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.custom_minimum_size = Vector2(26, 26)
+	mark.modulate = col
+	row.add_child(mark)
+	var l := Label.new()
+	l.text = title
+	l.add_theme_font_override("font", UiTheme.bold_font())
+	l.add_theme_font_size_override("font_size", UiTheme.FS_LEAD)
+	l.add_theme_color_override("font_color", col)
+	row.add_child(l)
+	return row
+
+
+## A synergy or an attunement: gold all round, and over its words the upgrades that made it, joined by a plus.
+func _made_card(id: String) -> Control:
+	var form := Magitech.FORMS.has(id)
+	var col := Magitech.colour(id) if form else UiTheme.EMBER
+	var card := PanelContainer.new()
+	card.name = "Made_" + id
+	card.add_theme_stylebox_override("panel", UiTheme.flat(Color(col, 0.13), col, 10, 10.0))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	card.add_child(box)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	box.add_child(top)
+	var from: Array = player.rig.cards.filter(func(c: String) -> bool: return Magitech.CARDS[c]["tag"] == Magitech.FORMS[id]["tag"]) if form else Magitech.SYNERGIES[id]["needs"]
+	for k in mini(from.size(), 5):
+		if k > 0:
+			var plus := Label.new()
+			plus.text = "+"
+			plus.add_theme_font_override("font", UiTheme.bold_font())
+			plus.add_theme_font_size_override("font_size", UiTheme.FS_LEAD)
+			plus.add_theme_color_override("font_color", col)
+			top.add_child(plus)
+		top.add_child(IconView.new(Magitech.icon(from[k]), Magitech.colour(from[k]), 38.0))
+	var title := Label.new()
+	title.text = Magitech.title(id)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title.add_theme_font_override("font", UiTheme.bold_font())
+	title.add_theme_font_size_override("font_size", UiTheme.FS_HEAD)
+	title.add_theme_color_override("font_color", col.lightened(0.15))
+	top.add_child(title)
+	if form:
+		var tag := _words("Attunement", UiTheme.FS_SMALL, col)
+		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(tag)
+	box.add_child(EffectText.label(Magitech.says(id), UiTheme.FS_BODY, UiTheme.BONE, true))
+	return card
+
+
+func _plain_row(id: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(IconView.new(Magitech.icon(id), Magitech.colour(id), 34.0))
+	var words := EffectText.label("%s. %s" % [Magitech.title(id), Magitech.says(id)], UiTheme.FS_SMALL + 1, Color("cfd3da"), true)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(words)
+	return row
 
 
 func _offer_card(card: String, count: int) -> Button:
@@ -146,7 +250,7 @@ func _offer_card(card: String, count: int) -> Button:
 	var name_label := _words(Magitech.title(card), UiTheme.FS_HEAD if count < 4 else UiTheme.FS_LEAD, UiTheme.BONE)
 	name_label.add_theme_font_override("font", UiTheme.bold_font())
 	box.add_child(name_label)
-	var says := EffectText.label(Magitech.says(card), UiTheme.FS_LEAD if count < 4 else UiTheme.FS_BODY)
+	var says := EffectText.label(Magitech.says(card), UiTheme.FS_LEAD if count < 4 else UiTheme.FS_BODY, UiTheme.BONE, true)
 	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(says)
