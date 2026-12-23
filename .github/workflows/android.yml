@@ -14,7 +14,7 @@ on:
     branches: [main]
 
 env:
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8"
   # The certificate every version must be signed with, or phones refuse the update.
   CERT_SHA256: "53c7a9b03923677ebd8102ac3836402f97e0a9d17dc8d4a747ae83138ea8fa79"
 
@@ -84,7 +84,7 @@ jobs:
           echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
           mkdir -p "$HOME/.config/godot"
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
-            "$ANDROID_HOME" "$JAVA_HOME" > "$HOME/.config/godot/editor_settings-4.7.tres"
+            "$ANDROID_HOME" "$JAVA_HOME" > "$HOME/.config/godot/editor_settings-4.8.tres"
 
       - name: The signing key, for this run only
         if: steps.version.outputs.go == 'true'

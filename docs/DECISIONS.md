@@ -2,7 +2,7 @@
 
 All decisions are Mario's unless marked "Claude design" (proposed by Claude and accepted, open to change). Dates are 2026.
 
-**DEC-001 · Engine.** Godot 4.7.2, Compatibility renderer, GDScript, Jolt physics. Rationale: phones (Android and iOS) and one codebase. Implication: no Forward+ features, and all rendering is checked with opengl3. Active.
+**DEC-001 · Engine.** Godot 4.8 (4.7.2 until 23 Dec, DEC-049), Compatibility renderer, GDScript, Jolt physics. Rationale: phones (Android and iOS) and one codebase. Implication: no Forward+ features, and all rendering is checked with opengl3. Active.
 
 **DEC-002 · Branching and releases.** All work on `dev` (its own app `com.botti.laststand.dev` and prereleases). `main` only on Mario's word. Release = version commit on `dev` + merge `Release X.Y.Z: <name>` to `main`. Rejected: working on `main`. Active.
 
@@ -116,3 +116,5 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 **DEC-047 · A Map Upgrade for each island of the Archipelagos** (23 Dec, Mario: "Consider and implement a map enhancement for each map"). `IslandAid`: Keepers of the Altars (Fontanova), the Harvest Militia (Thalys), the Lodge Wardens (Selvaria) and the Founders' Guild (Campanara), 2,200 doubloons each as the others, four levels, one for each player who brings it. Each helps with what its island asks (altars, gates, lodges, bells) and none of them changes how it is won. The prices and numbers are a first guess.
 
 **DEC-048 · The Navy's soldiers and standard** (23 Dec). Mario: the soldiers "still look too basic and not very high-tech. They should be more similar (but not identical) to the Magitechnian ones", and a banner "more unique". `NavyLook` dresses each kind in the Magitechian's materials (shaped plate, crystal, hoops) with a silhouette and a weapon of its own, never the rings behind the shoulders, which are the bearer's. The standard is a mast with two swept sails that open as the region falls, a turning sigil and a beam that says from afar whose it is.
+
+**DEC-049 · Godot 4.8** (23 Dec, Mario: "Upgrade to Godot 4.8"). No script changed; only the import files gained keys. **Android's Gradle template is laid out anew:** `GodotApp.java` lives in the library `android/build/dataLib`, so `tools/setup_epic.py` gives that library Epic's classes to compile against (`compileOnly`) and leaves packing them to the app. Epic plugin 2.3.1 loads and builds in it. Same Java 21, SDK 36, build-tools 36.1.0. Measured on the same match: a frame's logic 7% less, loading 20% less, pictures alike. **3D MSAA on Android stays off (Claude design):** 4.8's `_check_render_buffers` makes its framebuffer once in every case, by reading it, but the game had only just stopped closing, and one change at a time says which one did what. A match past ten minutes on 4.8, then `Game.smooth_edges`.

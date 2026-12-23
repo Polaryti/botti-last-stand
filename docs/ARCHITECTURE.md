@@ -47,7 +47,7 @@ Host-authoritative. ENet on LAN (same Wi-Fi or a hotspot; `PhoneNet` binds to Wi
 - Leaderboard: `server/leaderboard` (Workers `botti-board-dev` / `botti-board`), endpoints in `docs/LEADERBOARD.md`. Builds get the URL from `tools/set_leaderboard_url.py`.
 
 ## CI (`.github/workflows/`)
-- `validate.yml`: matrix of suites, network modes and renders on `ubuntu`, Godot 4.7.2. The `regressions` job also checks packaging (rework + features).
+- `validate.yml`: matrix of suites, network modes and renders on `ubuntu`, Godot 4.8. The `regressions` job also checks packaging (rework + features).
 - `android-dev.yml`: `dev` → prerelease `dev-<run>-<sha>`, app `com.botti.laststand.dev`, keeps the 5 newest. Waits for Validate.
 - `android.yml`: `main` → signed APK + Release `v<version>`, notes from the top CHANGELOG entry. Checks the certificate SHA-256.
 - `ios.yml`: unsigned `.ipa` for `main` (Mario sideloads it).

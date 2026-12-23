@@ -4,7 +4,7 @@
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
-- **The crash at the eighth minute: a bug of Godot 4.7 with 3D MSAA on Android (LL-110), switched off there.** Two earlier causes (LL-105, LL-108) were wrong. Not yet confirmed by a long match on his phone.
+- **The crash at the eighth minute: a bug of Godot 4.7 with 3D MSAA on Android (LL-110), switched off there.** Two earlier causes (LL-105, LL-108) were wrong. Confirmed on his phone on 23 Dec. The engine is now **Godot 4.8** (DEC-049).
 - **Everything of 23 Dec is verified by tests, simulated players and software renders only, not on a phone.** `CrashReport` works on his Pixel 9.
 - **Alone on Astravale**, simulated players now win or stand before the Astrarch (`docs/ASTRAVALE.md`). The Magitechian wins in under ten minutes: it may be too strong.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.

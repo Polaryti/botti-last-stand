@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8"
 
 jobs:
   # 0.24.0 already passed the full matrix. Check only release metadata for its immediate correction.

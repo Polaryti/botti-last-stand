@@ -1,6 +1,6 @@
 # Project state
 
-**Verified on:** 23 Dec 2026, Godot 4.7.2, on `dev` as of the commit that says "Times of Conquest" (DEC-044 to DEC-048): features 2,720, fit, creatures 495, regressions 83, rework 1,500, board 69, gameplay core, recent, legacy, classes and world; LAN co-op, astravale, campanara, magitechian and selvaria; pytest 16 (it checks the Valencian); production check. The other LAN modes run in CI.
+**Verified on:** 23 Dec 2026, Godot 4.8 (DEC-049), on `dev` as of the commit that says "Times of Conquest" (DEC-044 to DEC-048): features 2,720, fit, creatures 495, regressions 83, rework 1,500, board 69, gameplay core, recent, legacy, classes and world; LAN co-op, astravale, campanara, magitechian and selvaria; pytest 16 (it checks the Valencian); production check. The other LAN modes run in CI.
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
 **Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043) and Times of Conquest (DEC-044 to DEC-048), not released. `Net.PROTOCOL` 99.
 
@@ -36,7 +36,7 @@
 - The rest of the Archipelago: "uncharted" islands on the chart, with professions planned from slaying their gods.
 
 ## Known bugs and technical debt
-- The game closed about eight minutes into a match on Mario's phone (dev builds of 22 and 23 Dec): Godot 4.7's MSAA leak on Android (LL-110), switched off; to be confirmed on the phone.
+- The game closed about eight minutes into a match on Mario's phone (dev builds of 22 and 23 Dec): Godot 4.7's MSAA leak on Android (LL-110), switched off, and confirmed by Mario on his phone. The engine is now 4.8, where it is mended.
 - LL-015: the rework Mists shrine-walk check fails on some CI runs (unresolved).
 - Flaky two-phone network checks occasionally need a rerun (mists storm island, chariot "null texture", spectate leak at exit).
 - On quit, the Epic plugin can corrupt memory during shutdown (valgrind; exit only).

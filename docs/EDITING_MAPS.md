@@ -4,7 +4,7 @@ Every map is an ordinary Godot scene made of pieces: a house, a tree, a hill, a 
 
 ## Getting started
 
-1. Install [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/), the standard version.
+1. Install [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/), the standard version.
 2. In Godot's Project Manager choose Import and pick this folder's `project.godot`.
 3. In the FileSystem panel, open the `maps` folder and double-click a map:
 

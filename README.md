@@ -4,7 +4,7 @@
 
 **0.23.5 — Archipelagos of the Forgotten Gods** brings Campanara, a walled mountain city of bells at war, with bell towers to ring, airships to board and the Brass Armada at your side. Read the [release notes](CHANGELOG.md).
 
-A first-person, low-poly medieval zombie survival game built with **Godot 4.7.2**, designed for landscape play on Android phones. Fight through a ten-minute night, defend a fort, or compete with friends while the undead hunt everyone. Touch controls support moving, looking and attacking at the same time; keyboard and mouse are available for desktop development.
+A first-person, low-poly medieval zombie survival game built with **Godot 4.8**, designed for landscape play on Android phones. Fight through a ten-minute night, defend a fort, or compete with friends while the undead hunt everyone. Touch controls support moving, looking and attacking at the same time; keyboard and mouse are available for desktop development.
 
 Play solo, add bots, or make a room for **up to four players total**. LAN games work on the same Wi-Fi or a phone hotspot without internet. Online rooms use Epic Online Services and require internet, the optional plugin and build-time credentials. One player hosts the simulation; there is no dedicated game-server service in this repository.
 
@@ -100,7 +100,7 @@ The production iOS workflow exports an unsigned app for sideloading; it is not a
 
 ## Development
 
-Open the project in Godot 4.7.2 and press F5, or run `godot --path .`. Export templates, Android SDK configuration and signing keys are separate prerequisites for an APK build. The repository does not contain signing keys, Epic credentials or the compiled Epic plugin.
+Open the project in Godot 4.8 and press F5, or run `godot --path .`. Export templates, Android SDK configuration and signing keys are separate prerequisites for an APK build. The repository does not contain signing keys, Epic credentials or the compiled Epic plugin.
 
 - [Building and testing](docs/BUILDING.md): Android/iOS setup, signing, online-play dependencies, checks and art tools.
 - [Development Android releases](docs/BUILDING.md#development-android-releases): dev package identity, versioning and release workflow.

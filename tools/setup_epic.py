@@ -57,9 +57,11 @@ def once(text, marker, old, new, path):
 
 
 def android(client_id):
+    """The Gradle template of Godot 4.8: the app at the root, and GodotApp.java in its own library, dataLib."""
+    aar = "addons/epic-online-services-godot/bin/android/eossdk-StaticSTDC-release.aar"
+    fragment = 'implementation "androidx.fragment:fragment:$versions.fragmentVersion"\n'
     path = "android/build/build.gradle"
     s = open(path).read()
-    fragment = 'implementation "androidx.fragment:fragment:$versions.fragmentVersion"\n'
     s = once(s, "eossdk-StaticSTDC", fragment, fragment + """
     // Epic Online Services
     implementation 'androidx.appcompat:appcompat:1.5.1'
@@ -67,9 +69,9 @@ def android(client_id):
     implementation 'androidx.security:security-crypto:1.0.0'
     implementation 'androidx.browser:browser:1.4.0'
     implementation 'androidx.webkit:webkit:1.7.0'
-    implementation files('../../addons/epic-online-services-godot/bin/android/eossdk-StaticSTDC-release.aar')
+    implementation files('../../%s')
 
-""", path)
+""" % aar, path)
     s = once(s, "coreLibraryDesugaring ", fragment, fragment + "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'\n", path)
     s = once(s, "coreLibraryDesugaringEnabled", "compileOptions {\n", "compileOptions {\n        coreLibraryDesugaringEnabled true\n", path)
     s = once(s, "eos_login_protocol_scheme", "missingDimensionStrategy 'products', 'template'\n", """missingDimensionStrategy 'products', 'template'
@@ -77,10 +79,15 @@ def android(client_id):
         resValue("string", "eos_login_protocol_scheme", "eos.%s")
 """ % client_id.lower(), path)
     open(path, "w").write(s)
-    path = "android/build/src/main/java/com/godot/game/GodotApp.java"
+    # GodotApp only has to see Epic's classes to compile: the app above is what packs them.
+    path = "android/build/dataLib/build.gradle"
+    s = open(path).read()
+    s = once(s, "eossdk-StaticSTDC", fragment, fragment + "    compileOnly files('../../../%s')\n" % aar, path)
+    open(path, "w").write(s)
+    path = "android/build/dataLib/src/main/java/com/godot/game/GodotApp.java"
     s = open(path).read()
     s = once(s, "mobile.eossdk.EOSSDK", "import org.godotengine.godot.Godot;\n", "import com.epicgames.mobile.eossdk.EOSSDK;\nimport org.godotengine.godot.Godot;\n", path)
-    s = once(s, 'loadLibrary("EOSSDK")', "public class GodotApp extends GodotActivity {\n\tstatic {\n", 'public class GodotApp extends GodotActivity {\n\tstatic {\n\t\tSystem.loadLibrary("EOSSDK");\n', path)
+    s = once(s, 'loadLibrary("EOSSDK")', "public class GodotApp extends GodotActivity {\n", 'public class GodotApp extends GodotActivity {\n\tstatic {\n\t\tSystem.loadLibrary("EOSSDK");\n\t}\n\n', path)
     s = once(s, "EOSSDK.init", "public void onCreate(Bundle savedInstanceState) {\n", "public void onCreate(Bundle savedInstanceState) {\n\t\tEOSSDK.init(this);\n", path)
     open(path, "w").write(s)
 
