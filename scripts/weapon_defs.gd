@@ -86,7 +86,7 @@ const ALL := {
 		"knock": 2.0, "swing": "thrust", "weight": 0.0, "pos": Vector3(0.22, -0.24, 0.05), "scale": 1.0},
 	"oar": {"maps": ["vael", "lantern_road"], "swing_sound": "oar_sweep", "two_handed": true, "power": 1.05, "name": "Ferryman's Oar", "slows": 1.0, "desc": "A long black oar from the ferries of Vael. Wide sweeps through up to eight that shove everything hit far back and slow it for 1 s.", "lore": "The ferrymen rowed the dead across the Sound to the Isle of Lamps. Their oars were blessed to keep the drowned from climbing aboard.", "kind": Kind.MELEE, "rate": 0.85, "range": 3.5, "cone": 200.0, "max_hits": 8,
 		"knock": 5.5, "swing": "row", "arc": 1.15, "weight": 1.0, "pos": Vector3(0.44, -0.5, -0.72), "scale": 0.6},
-	# The Magitechian's own six: what their sparks do is in Magitech.FRAMES and MagitechRig.
+	# The Magitechian's own nine: what their sparks do is in Magitech.FRAMES and MagitechRig.
 	"spark_pistol": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Spark Pistol", "desc": "Magitechian only. One quick, steady spark at a time.", "lore": "The first crystal every Magitechian teaches to listen, and the one they keep.", "kind": Kind.RANGED, "rate": 0.42, "range": 30.0, "speed": 40.0, "gravity": 0.0,
 		"knock": 1.2, "weight": 0.0, "pos": Vector3(0.17, -0.155, -0.4), "scale": 0.8},
 	"thunder_gauntlet": {"only": "magitechian", "magitech": true, "free_ammo": true, "punch": true, "name": "Thunder Gauntlet", "desc": "Magitechian only. A punch that throws short sparks through what is in front of you.", "lore": "None of its plates touch. The hand inside only suggests where they should be.", "kind": Kind.RANGED, "rate": 0.5, "range": 5.0, "speed": 30.0, "gravity": 0.0,
@@ -99,6 +99,12 @@ const ALL := {
 		"knock": 0.8, "weight": 0.0, "pos": Vector3(0.17, -0.155, -0.42), "scale": 0.8},
 	"burning_lens": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Burning Lens", "desc": "Magitechian only. A stream of tiny sparks, as long as you hold it.", "lore": "Three lenses, each cut from the light that came through the last.", "kind": Kind.RANGED, "rate": 0.1667, "range": 15.0, "speed": 46.0, "gravity": 0.0,
 		"knock": 0.2, "weight": 0.0, "pos": Vector3(0.17, -0.16, -0.42), "scale": 0.8},
+	"star_mortar": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Star Mortar", "desc": "Magitechian only. Lobs a heavy star that bursts where it comes down.", "lore": "It borrows a star, throws it, and lets the sky sort out the rest.", "kind": Kind.RANGED, "rate": 1.0, "range": 24.0, "speed": 19.0, "gravity": 13.0,
+		"knock": 2.6, "weight": 0.0, "pos": Vector3(0.17, -0.17, -0.42), "scale": 0.8},
+	"mist_pipe": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Mist Pipe", "desc": "Magitechian only. Slow bubbles of light that drift after enemies.", "lore": "Breathe out slowly. They will find their own way.", "kind": Kind.RANGED, "rate": 0.7, "range": 18.0, "speed": 8.0, "gravity": 0.0,
+		"knock": 0.8, "weight": 0.0, "pos": Vector3(0.17, -0.165, -0.42), "scale": 0.8},
+	"storm_harp": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Storm Harp", "desc": "Magitechian only. A plucked string of lightning that leaps from one enemy to the next.", "lore": "Five strings, and every one of them tuned to thunder.", "kind": Kind.RANGED, "rate": 0.5, "range": 18.0, "speed": 110.0, "gravity": 0.0,
+		"knock": 0.6, "weight": 0.0, "pos": Vector3(0.17, -0.18, -0.42), "scale": 0.8},
 	"war_staff": {"only": "commander", "hidden": true, "name": "War Staff", "desc": "Melee staff; every fifth attack fires battle magic.", "kind": Kind.MELEE, "rate": 0.5, "range": 3.1, "cone": 100.0, "max_hits": 3, "power": 1.4, "knock": 2.5, "swing": "bo", "weight": 0.0, "pos": Vector3(0.26, -0.32, -0.5), "scale": 0.65},
 	"musket": {"only": "commander", "hidden": true, "name": "Musket", "desc": "Fire shoots; Melee thrusts the bayonet. Powder replenishes while reloading.", "kind": Kind.RANGED, "rate": 1.25, "range": 55.0, "speed": 90.0, "gravity": 0.0, "power": 2.4, "free_ammo": true, "knock": 3.0, "weight": 0.0, "pos": Vector3(0.17, -0.22, -0.4), "scale": 0.8},
 	# Selvaria's Trophy Hall (SelvaHall, DEC-025): never random loot ("found"); it lies only on the Hall's dais.
@@ -272,7 +278,7 @@ static func mesh(id: String) -> Mesh:
 		"boarding_hook": m = _boarding_hook()
 		"harpoon": m = harpoon_mesh()
 		"flare_pistol": m = _flare_pistol()
-		"spark_pistol", "thunder_gauntlet", "coil_lance", "scatter_horn", "disc_thrower", "burning_lens": m = MagitechLook.weapon(id)
+		"spark_pistol", "thunder_gauntlet", "coil_lance", "scatter_horn", "disc_thrower", "burning_lens", "star_mortar", "mist_pipe", "storm_harp": m = MagitechLook.weapon(id)
 		"anchor": m = _anchor()
 		"oar": m = _oar()
 		"trident": m = _trident()

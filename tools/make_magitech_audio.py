@@ -96,6 +96,38 @@ def lens():
 
 
 @sound
+def star_mortar():
+    """A heavy star leaving a wide bell: a deep cough, and a bright ring that climbs after it."""
+    m = n(0.7)
+    t = t_(m)
+    ring = sum(np.sin(2 * np.pi * f * (1 + 0.12 * t) * t) / (k + 1) for k, f in enumerate((660, 990, 1480))) * env(m, 0.06, 3.0) * 0.5
+    return reverb(thud(m, 0.0, 1.4, 58) + lowp(noise(m), 700) * env(m, 0.01, 5) * 1.6 + ring, 0.5, 0.2, 4000)
+
+
+@sound
+def mist_pipe():
+    """Three bubbles blown, one after another: a breath, and each one's round little pop."""
+    m = n(0.5)
+    t = t_(m)
+    breath = band(noise(m), 500, 1800) * env(m, 0.08, 3.5) * 0.35
+    out = breath
+    for at, f in ((0.02, 420), (0.12, 520), (0.22, 640)):
+        k = n(0.16)
+        tk = t_(k)
+        out = out + lay(m, (np.sin(2 * np.pi * (f + 900 * tk) * tk) * env(k, 0.02, 4) * 0.9, at))
+    return out
+
+
+@sound
+def storm_harp():
+    """A string plucked, and the lightning that answers it."""
+    m = n(0.55)
+    t = t_(m)
+    string = sum(np.sin(2 * np.pi * 587 * k * t) * np.exp(-t * 5 * k) / k for k in range(1, 7)) * 0.8
+    return reverb(string * env(m, 0.002, 2) + arc(m, 3200, 500, 140) * env(m, 0.004, 7) * 0.8 + crackle(m, 120) * 0.6, 0.4, 0.18, 6000)
+
+
+@sound
 def spark_bounce():
     """A spark glancing off stone."""
     m = n(0.16)

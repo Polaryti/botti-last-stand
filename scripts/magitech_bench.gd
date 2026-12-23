@@ -15,6 +15,9 @@ var feats := {} # done
 var kills := 0
 var bosses := 0
 var seen := {} # synergies discovered
+var forms := {} # attunements reached
+var best := 0 # the most killed in one match
+var curses := 0 # cursed upgrades on the machine now, or on the last (Worth It)
 var fresh: Array[String] = [] # feats done since the last end screen
 var last_earned := 0
 
@@ -37,6 +40,7 @@ func buy(id: String) -> bool:
 		return false
 	points -= Magitech.cost(id)
 	owned[id] = true
+	_count()
 	Game.save_settings()
 	return true
 
@@ -102,7 +106,11 @@ func progress(feat: String) -> int:
 	match feat:
 		"kills": return kills
 		"bosses": return bosses
-		"synergies", "mastermind": return seen.size()
+		"synergies", "mastermind", "polymath": return seen.size()
+		"attune", "attune_all": return forms.size()
+		"big_night": return best
+		"collector": return Magitech.CARDS.keys().filter(owns).size()
+		"cursed": return 0 if not feats.has(feat) else int(Magitech.FEATS[feat]["goal"])
 	return 1 if feats.has(feat) else 0
 
 
@@ -121,8 +129,9 @@ func _count() -> void:
 			_done(f)
 
 
-func killed(big: bool) -> void:
+func killed(big: bool, so_far := 0) -> void:
 	kills += 1
+	best = maxi(best, so_far)
 	if big:
 		bosses += 1
 	_count()
@@ -133,6 +142,13 @@ func won(map: String, dawn: bool) -> void:
 	for f: String in Magitech.FEATS:
 		if Magitech.FEATS[f].get("map", "") == map and (dawn or not map in ["village", "fort", "mists"]):
 			_done(f)
+	if curses >= int(Magitech.FEATS["cursed"]["goal"]):
+		_done("cursed")
+
+
+func attuned(form: String) -> void:
+	forms[form] = true
+	_count()
 
 
 ## True the first time.
@@ -145,14 +161,15 @@ func discover(synergy: String) -> bool:
 
 
 func to_save() -> Dictionary:
-	return {"points": points, "owned": owned, "frame": frame, "core": core, "style": style, "deck": Array(deck), "feats": feats, "kills": kills, "bosses": bosses, "seen": seen}
+	return {"points": points, "owned": owned, "frame": frame, "core": core, "style": style, "deck": Array(deck), "feats": feats, "kills": kills, "bosses": bosses, "seen": seen, "forms": forms, "best": best}
 
 
 func from_save(d: Dictionary) -> void:
 	points = maxi(0, int(d.get("points", 0)))
 	kills = maxi(0, int(d.get("kills", 0)))
 	bosses = maxi(0, int(d.get("bosses", 0)))
-	for part: String in ["owned", "feats", "seen"]:
+	best = maxi(0, int(d.get("best", 0)))
+	for part: String in ["owned", "feats", "seen", "forms"]:
 		var kept: Variant = d.get(part, {})
 		set(part, kept if kept is Dictionary else {})
 	frame = str(d.get("frame", frame))

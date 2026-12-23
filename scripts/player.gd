@@ -1291,7 +1291,7 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 		return
 	if rig and MagitechianKit.stops(self, attacker):
 		return
-	var dmg := amount * (1.0 - WorldLight.DOME_REDUCTION if dome_left > 0.0 else 1.0) * m("damage_taken") * (0.3 if mirror_guard_left > 0.0 else 1.0) * (POISON_HURT if poison_left > 0.0 else 1.0) * FerrymanKit.ward(self) * AscendantKit.hurt_scale(self)
+	var dmg := amount * (1.0 - WorldLight.DOME_REDUCTION if dome_left > 0.0 else 1.0) * m("damage_taken") * (0.3 if mirror_guard_left > 0.0 else 1.0) * (POISON_HURT if poison_left > 0.0 else 1.0) * FerrymanKit.ward(self) * AscendantKit.hurt_scale(self) * (rig.hurt_scale(self, attacker) if rig else 1.0)
 	var guardian := 0
 	var share := 0.0
 	if Net.active():
@@ -2188,6 +2188,11 @@ func magitech_recoil(kick: float) -> void:
 
 func magitech_noise(radius: float) -> void:
 	_noise(radius)
+
+
+func magitech_jam(secs: float) -> void:
+	_cooldown = maxf(_cooldown, secs)
+	sfx("spark_bounce", -6.0, 0.5)
 
 
 func note_magitech_poison(dps: float) -> void:

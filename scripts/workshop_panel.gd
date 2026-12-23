@@ -117,7 +117,34 @@ func _deck_page() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
 	_left.add_child(top)
-	top.add_child(_text("%d upgrades in your deck (from %d to %d)" % [b.deck.size(), Magitech.DECK_MIN, Magitech.DECK_MAX], UiTheme.FS_LEAD, UiTheme.EMBER, true))
+	var full := b.deck.size() >= Magitech.DECK_MAX
+	var count := _text("Deck: %d of %d" % [b.deck.size(), Magitech.DECK_MAX], UiTheme.FS_LEAD, UiTheme.EMBER, true)
+	count.name = "Count"
+	count.autowrap_mode = TextServer.AUTOWRAP_OFF
+	count.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	top.add_child(count)
+	# One place for each upgrade a deck may hold: the filled ones in their family's colour.
+	var row := Control.new()
+	row.name = "Places"
+	row.custom_minimum_size = Vector2(120, 26)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var order: Array = Magitech.TAGS.keys()
+	var held := b.deck.duplicate()
+	held.sort_custom(func(x: String, y: String) -> bool: return order.find(Magitech.CARDS[x]["tag"]) < order.find(Magitech.CARDS[y]["tag"]))
+	row.draw.connect(func() -> void:
+		var step := minf(22.0, row.size.x / Magitech.DECK_MAX)
+		for i in Magitech.DECK_MAX:
+			var at := Rect2(i * step, 3.0, step - 4.0, 20.0)
+			if i < held.size():
+				row.draw_rect(at, Magitech.colour(held[i]))
+			else:
+				row.draw_rect(at.grow(-1.0), UiTheme.STEEL, false, 2.0))
+	top.add_child(row)
+	var word := _text("Full: take one out to add another" if full else "Room for %d more" % (Magitech.DECK_MAX - b.deck.size()), UiTheme.FS_SMALL, UiTheme.ASH)
+	word.autowrap_mode = TextServer.AUTOWRAP_OFF
+	word.size_flags_horizontal = Control.SIZE_SHRINK_END
+	top.add_child(word)
 	var tags := HFlowContainer.new()
 	tags.name = "Families"
 	tags.add_theme_constant_override("h_separation", 6)
@@ -261,7 +288,7 @@ func _pick(id: String) -> void:
 		act.text = "Add another before taking this out" if act.disabled else "Take out"
 	else:
 		act.disabled = b.deck.size() >= Magitech.DECK_MAX
-		act.text = "The deck is full" if act.disabled else "Add to deck"
+		act.text = "Deck full: %d of %d" % [b.deck.size(), Magitech.DECK_MAX] if act.disabled else "Add to deck"
 	act.pressed.connect(func() -> void: _act(id))
 
 
@@ -299,6 +326,26 @@ static func _so_far(feat: String) -> String:
 func _synergy_page() -> void:
 	var b := Game.workshop
 	var list := _list()
+	# What a family makes of a machine, all of it told: something to build toward.
+	list.add_child(_text("Attunements", UiTheme.FS_LEAD, UiTheme.BONE, true))
+	list.add_child(_text("Fit %d upgrades of one family in a match and you are attuned to it." % Magitech.ATTUNE, UiTheme.FS_BODY, UiTheme.ASH))
+	for f: String in Magitech.FORMS:
+		var tag: String = Magitech.FORMS[f]["tag"]
+		var line := HBoxContainer.new()
+		line.name = "Form_" + f
+		line.add_theme_constant_override("separation", 14)
+		list.add_child(line)
+		var crest := IconView.new("star", Magitech.colour(f), 52.0)
+		crest.dim = not b.forms.has(f)
+		line.add_child(crest)
+		var said := VBoxContainer.new()
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(said)
+		said.add_child(_text("%s: %s" % [Magitech.TAGS[tag], Magitech.title(f)], UiTheme.FS_LEAD, Magitech.colour(f).lightened(0.2), true))
+		said.add_child(EffectText.label(Magitech.says(f), UiTheme.FS_BODY))
+		var mine := Magitech.of_family(b.deck, tag)
+		said.add_child(_text("%d in your deck" % mine, UiTheme.FS_SMALL, UiTheme.EMBER if mine >= Magitech.ATTUNE else UiTheme.ASH))
+	list.add_child(_text("Synergies", UiTheme.FS_LEAD, UiTheme.BONE, true))
 	var ids: Array = Magitech.SYNERGIES.keys()
 	ids = ids.filter(func(s: String) -> bool: return b.seen.has(s)) + ids.filter(func(s: String) -> bool: return not b.seen.has(s))
 	for s: String in ids:
@@ -321,6 +368,7 @@ func _synergy_page() -> void:
 			# One of its upgrades is told: something to go looking with.
 			words.add_child(_text("Undiscovered", UiTheme.FS_LEAD, UiTheme.ASH, true))
 			words.add_child(_text("%d upgrades, one of them %s" % [(Magitech.SYNERGIES[s]["needs"] as Array).size(), Magitech.title(Magitech.SYNERGIES[s]["needs"][0])], UiTheme.FS_BODY, UiTheme.ASH))
+	_right.add_child(_text("%d of %d attunements reached" % [b.forms.size(), Magitech.FORMS.size()], UiTheme.FS_LEAD, UiTheme.EMBER, true))
 	_right.add_child(_text("%d of %d discovered" % [b.seen.size(), Magitech.SYNERGIES.size()], UiTheme.FS_HEAD, UiTheme.EMBER, true))
 	_right.add_child(_text("Some upgrades change each other. Fit them all in one match and the synergy is discovered, with an effect neither has alone.", UiTheme.FS_BODY))
 

@@ -23,9 +23,10 @@ A land in the sky to conquer, a class you build yourself, and a new look for eve
 
 ### New class: the Magitechian
 - A bearer of crystal, gold and drawn light, unlocked by finishing a match in Astravale. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
-- Six weapons that fire sparks and never run out: Spark Pistol, Thunder Gauntlet, Coil Lance, Scatter Horn, Disc Thrower and Burning Lens.
-- 62 upgrades change how the sparks fly and what they do. Each level offers three from your deck, and there are five more after level 10.
-- 28 synergies to discover between them.
+- Nine weapons that fire sparks and never run out, nine abilities and nine playstyles.
+- 115 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
+- Each level offers three from your deck, and there are five more after level 10.
+- 72 synergies to discover between them, and nine attunements: fit four upgrades of one family and you become something else.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
 - Every upgrade shows on its weapon and on the rings that turn behind its shoulders.
 

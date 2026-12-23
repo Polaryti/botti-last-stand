@@ -366,9 +366,9 @@ func note_killed(kind: String) -> void:
 	save_settings()
 
 
-func magitech_killed(big: bool) -> void:
+func magitech_killed(big: bool, so_far := 0) -> void:
 	if mode != Mode.SANDBOX:
-		workshop.killed(big) # (kept with everything else when the match ends)
+		workshop.killed(big, so_far) # (kept with everything else when the match ends)
 
 
 ## A synergy completed. True the first time ever; the Sandbox shows them, but finds nothing.
@@ -377,6 +377,12 @@ func magitech_discover(synergy: String) -> bool:
 		return false
 	save_settings()
 	return true
+
+
+func magitech_attuned(form: String) -> void:
+	if mode != Mode.SANDBOX:
+		workshop.attuned(form)
+		save_settings()
 
 
 func has_killed(kind: String) -> bool:

@@ -1,7 +1,7 @@
 class_name MagitechLook
 ## What the Magitechian looks like (DEC-037): not a tinkerer with tools but a Ringbearer, whose machines are
 ## half drawn in light. Ivory, gold and night blue; nothing is bolted, a crystal hangs at the heart of each
-## thing and the gold is only there to hold it. Its six weapons, the setting every upgrade adds to the one
+## thing and the gold is only there to hold it. Its nine weapons, the setting every upgrade adds to the one
 ## in hand and to the rings behind its shoulders (MagitechAura), its Seekers, blades and Sentry Coils.
 
 const GOLD := Color(0.86, 0.66, 0.3)
@@ -23,13 +23,14 @@ const CHART := {Vector2i(1, 0): Color(0.86, 0.9, 0.98), Vector2i(1, 1): Color(0.
 
 ## Where a weapon's upgrades sit: along it from `a` to `b` (metres down -Z), this far from its middle.
 const BARRELS := {"spark_pistol": [0.0, 0.2, 0.05], "thunder_gauntlet": [-0.16, 0.06, 0.09], "coil_lance": [0.02, 0.5, 0.055],
-	"scatter_horn": [-0.02, 0.2, 0.06], "disc_thrower": [-0.06, 0.14, 0.06], "burning_lens": [-0.04, 0.2, 0.05]}
+	"scatter_horn": [-0.02, 0.2, 0.06], "disc_thrower": [-0.06, 0.14, 0.06], "burning_lens": [-0.04, 0.2, 0.05], "star_mortar": [-0.02, 0.16, 0.085], "mist_pipe": [0.0, 0.2, 0.05], "storm_harp": [-0.02, 0.16, 0.05]}
 
 static var _weapons := {}
 static var _glows := {}
 static var _drone: Mesh
 static var _saw: Mesh
 static var _coil: Mesh
+static var _mine: Mesh
 static var _crystal: ShaderMaterial
 static var _bodies := {}
 
@@ -111,6 +112,9 @@ static func weapon(id: String) -> Mesh:
 			"scatter_horn": _horn(l)
 			"disc_thrower": _discs(l)
 			"burning_lens": _lens(l)
+			"star_mortar": _mortar(l)
+			"mist_pipe": _pipe(l)
+			"storm_harp": _harp(l)
 		_weapons[id] = l.commit()
 	return _weapons[id]
 
@@ -193,6 +197,46 @@ static func _lens(l: LowPoly) -> void:
 		l.prism(Vector3(0, -r, -0.07 - i * 0.075), Vector3(0, -0.056 - i * 0.006, -0.08 - i * 0.055), 0.006, 0.006, 4, DEEP_GOLD)
 
 
+static func _mortar(l: LowPoly) -> void:
+	_grip(l)
+	vane(l, [Vector3(0, 0.0, 0.08), Vector3(0, 0.0, 0.18), Vector3(0, -0.05, 0.27)], 0.03, IVORY)
+	# A short, wide bell of eight staves, open at the mouth, the star held in it by three claws.
+	for k in 8:
+		var a := TAU * k / 8.0
+		var out := Vector3(cos(a), sin(a), 0)
+		vane(l, [out * 0.03 + Vector3(0, 0, 0.0), out * 0.072 + Vector3(0, 0, -0.05), out * 0.08 + Vector3(0, 0, -0.14), out * 0.1 + Vector3(0, 0, -0.215)], 0.026, GOLD if k % 2 == 0 else IVORY)
+	ring(l, Vector3(0, 0, -0.06), Vector3.BACK, 0.077, 0.009, PALE, 14)
+	ring(l, Vector3(0, 0, -0.165), Vector3.BACK, 0.09, 0.008, DEEP_GOLD, 14)
+	for s: float in [-1.0, 1.0]: # trunnions, like a gun's on its carriage
+		l.prism(Vector3(s * 0.07, 0, -0.09), Vector3(s * 0.118, 0, -0.09), 0.018, 0.014, 6, GOLD)
+
+
+static func _pipe(l: LowPoly) -> void:
+	_grip(l)
+	# A long pipe that curls down and up again into a bowl, with a gold leaf along its back.
+	vane(l, [Vector3(0, 0.006, 0.03), Vector3(0, -0.02, -0.06), Vector3(0, -0.05, -0.13)], 0.03, IVORY)
+	vane(l, [Vector3(0, -0.05, -0.12), Vector3(0, -0.055, -0.18), Vector3(0, -0.02, -0.225)], 0.024, GOLD)
+	for k in 6: # the bowl: six petals round nothing
+		var a := TAU * k / 6.0
+		var out := Vector3(cos(a), 0.25 * sin(a), sin(a) * 0.9)
+		vane(l, [Vector3(0, -0.035, -0.225) + out * 0.014, Vector3(0, 0.0, -0.23) + out * 0.046, Vector3(0, 0.05, -0.235) + out * 0.05, Vector3(0, 0.085, -0.24) + out * 0.068], 0.015, GOLD if k % 2 == 0 else PALE)
+	for s: float in [-1.0, 1.0]:
+		vane(l, [Vector3(s * 0.012, 0.012, -0.02), Vector3(s * 0.05, 0.03, -0.08), Vector3(s * 0.034, 0.03, -0.15)], 0.012, GOLD)
+	ring(l, Vector3(0, -0.012, -0.045), Vector3(0, 0.3, 1), 0.034, 0.006, PALE, 12)
+
+
+static func _harp(l: LowPoly) -> void:
+	_grip(l)
+	# Two arms sweeping up and out, a yoke across them, and between the two only strings of light.
+	for s: float in [-1.0, 1.0]:
+		vane(l, [Vector3(s * 0.012, 0.0, 0.0), Vector3(s * 0.062, -0.012, -0.05), Vector3(s * 0.088, 0.01, -0.13), Vector3(s * 0.07, 0.05, -0.2), Vector3(s * 0.108, 0.085, -0.245)], 0.019, GOLD)
+		l.prism(Vector3(s * 0.086, 0.004, -0.1), Vector3(s * 0.08, 0.028, -0.16), 0.02, 0.016, 5, IVORY)
+	l.prism(Vector3(-0.078, 0.046, -0.196), Vector3(0.078, 0.046, -0.196), 0.011, 0.011, 5, IVORY)
+	for i in 5:
+		l.box(Vector3(-0.048 + i * 0.024, 0.056, -0.196), Vector3(0.007, 0.016, 0.01), PALE)
+	ring(l, Vector3(0, -0.004, -0.03), Vector3.BACK, 0.03, 0.006, PALE, 12)
+
+
 ## What is crystal or light on a weapon.
 static func weapon_glow(id: String) -> Mesh:
 	if not _glows.has(id):
@@ -225,6 +269,20 @@ static func weapon_glow(id: String) -> Mesh:
 					var r := 0.024 + i * 0.015
 					l.prism(Vector3(0, 0, -0.068 - i * 0.075), Vector3(0, 0, -0.072 - i * 0.075), r * 0.9, r * 0.9, 10, [Color(1.0, 0.9, 0.62), CRYSTAL, VIOLET][i])
 				gem(l, Vector3(0, 0, -0.02), Vector3.FORWARD, 0.06, 0.016, Color(1.0, 0.86, 0.5))
+			"star_mortar":
+				for k in 5: # the star itself, five points in the mouth of the bell
+					var a := TAU * k / 5.0 + PI * 0.5
+					gem(l, Vector3(cos(a), sin(a), 0) * 0.03 + Vector3(0, 0, -0.18), Vector3(cos(a), sin(a), -0.25), 0.075, 0.018, Color(1.0, 0.86, 0.5), 4)
+				gem(l, Vector3(0, 0, -0.17), Vector3.FORWARD, 0.09, 0.026, Color(1.0, 0.95, 0.8))
+			"mist_pipe":
+				l.ovoid(Vector3(0, 0.088, -0.242), Vector3.ONE * 0.034, CRYSTAL, VIOLET, 5, 8)
+				l.ovoid(Vector3(0.036, 0.136, -0.25), Vector3.ONE * 0.017, VIOLET, CRYSTAL, 4, 7)
+				gem(l, Vector3(0, 0.012, -0.075), Vector3(0, -0.3, -1), 0.09, 0.016, CRYSTAL)
+			"storm_harp":
+				for i in 5:
+					var x := -0.048 + i * 0.024
+					l.prism(Vector3(x * 0.35, -0.004, -0.036), Vector3(x, 0.05, -0.194), 0.0028, 0.0028, 4, [VIOLET, CRYSTAL, Color.WHITE, CRYSTAL, VIOLET][i])
+				gem(l, Vector3(0, -0.004, -0.03), Vector3.FORWARD, 0.05, 0.016, VIOLET)
 		_glows[id] = l.commit()
 	return _glows[id]
 
@@ -273,6 +331,9 @@ static func settings(cards: Array, place: Callable, big: float) -> Array:
 					var ray := side * cos(a) + along * sin(a)
 					light.prism(heart - ray * 0.55 * s, heart, 0.0, 0.13 * s, 4, col)
 					light.prism(heart, heart + ray * 0.55 * s, 0.13 * s, 0.0, 4, col)
+			"curse": # a thorn, crooked, and a smaller one growing out of it
+				gem(light, heart, out + along * 0.7, 1.3 * s, 0.2 * s, col, 3)
+				gem(light, heart + out * 0.1 * s, out - along * 0.9 + side * 0.4, 0.8 * s, 0.13 * s, col.darkened(0.35), 3)
 			"body": # a shield-shaped plate
 				light.prism(heart - out * 0.1 * s, heart + out * 0.12 * s, 0.48 * s, 0.36 * s, 6, col)
 	return [gold.commit(), light.commit()]
@@ -370,6 +431,21 @@ static func coil_mesh() -> Mesh:
 		ring(c, Vector3(0, 0.36, 0), Vector3.UP, 0.24, 0.012, CRYSTAL, 14)
 		_coil = join(l.commit(), c.commit())
 	return _coil
+
+
+## A mine of light: a gold clasp flat on the ground, open like a flower, and a crystal asleep in it.
+static func mine_mesh() -> Mesh:
+	if _mine == null:
+		var l := fine()
+		ring(l, Vector3(0, 0.03, 0), Vector3.UP, 0.2, 0.018, GOLD, 14)
+		for k in 6:
+			var a := TAU * k / 6.0
+			var out := Vector3(cos(a), 0, sin(a))
+			vane(l, [out * 0.1 + Vector3(0, 0.02, 0), out * 0.24 + Vector3(0, 0.05, 0), out * 0.27 + Vector3(0, 0.13, 0)], 0.03, IVORY if k % 2 == 0 else GOLD)
+		var c := fine()
+		gem(c, Vector3(0, 0.12, 0), Vector3.UP, 0.22, 0.07, CRYSTAL)
+		_mine = join(l.commit(), c.commit())
+	return _mine
 
 
 ## A mesh's crystal, as a second surface of it.

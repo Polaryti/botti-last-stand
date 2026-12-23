@@ -84,7 +84,8 @@ func _fill() -> void:
 		else:
 			_head.text = "Next upgrade: keep fighting" if r.extra < Magitech.EXTRA_LEVELS else "Your build is complete"
 		_cards.add_child(_machine())
-	_made.text = "" if r.synergies.is_empty() else "Synergies: " + ", ".join(r.synergies.map(func(s: String) -> String: return Magitech.title(s)))
+	var made := r.forms + r.synergies
+	_made.text = "" if made.is_empty() else "Made: " + ", ".join(made.map(func(s: String) -> String: return Magitech.title(s)))
 	_made.visible = _made.text != ""
 	for c: String in r.cards:
 		var icon := IconView.new(Magitech.icon(c), Magitech.colour(c), 46.0)
@@ -102,11 +103,11 @@ func _machine() -> Control:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
-	for id: String in [r.frame, r.core, r.style] + r.synergies + r.cards:
+	for id: String in [r.frame, r.core, r.style] + r.forms + r.synergies + r.cards:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		list.add_child(row)
-		row.add_child(IconView.new(Magitech.icon(id) if not Magitech.SYNERGIES.has(id) else "star", UiTheme.EMBER if Magitech.SYNERGIES.has(id) else Magitech.colour(id), 40.0))
+		row.add_child(IconView.new(Magitech.icon(id) if not Magitech.SYNERGIES.has(id) and not Magitech.FORMS.has(id) else "star", UiTheme.EMBER if Magitech.SYNERGIES.has(id) else Magitech.colour(id), 40.0))
 		var words := EffectText.label("%s. %s" % [Magitech.title(id), Magitech.says(id)], UiTheme.FS_BODY)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -140,7 +141,8 @@ func _offer_card(card: String, count: int) -> Button:
 	box.add_theme_constant_override("separation", 6)
 	inside.add_child(box)
 	box.add_child(IconView.new(Magitech.icon(card), col, 104.0))
-	box.add_child(_words(Magitech.TAGS[Magitech.CARDS[card]["tag"]], UiTheme.FS_SMALL, col))
+	var tag: String = Magitech.CARDS[card]["tag"]
+	box.add_child(_words("%s, %d of %d" % [Magitech.TAGS[tag], mini(Magitech.ATTUNE, Magitech.of_family(player.rig.cards, tag) + 1), Magitech.ATTUNE] if Magitech.of_family(player.rig.cards, tag) < Magitech.ATTUNE else str(Magitech.TAGS[tag]), UiTheme.FS_SMALL, col))
 	var name_label := _words(Magitech.title(card), UiTheme.FS_HEAD if count < 4 else UiTheme.FS_LEAD, UiTheme.BONE)
 	name_label.add_theme_font_override("font", UiTheme.bold_font())
 	box.add_child(name_label)
@@ -170,6 +172,9 @@ func _words(text: String, size: int, col: Color) -> Label:
 ## What fitting this would set off with what is fitted already.
 static func hint_of(card: String, cards: Array) -> String:
 	var after := cards + [card]
+	for f: String in Magitech.FORMS:
+		if Magitech.FORMS[f]["tag"] == Magitech.CARDS[card]["tag"] and Magitech.of_family(after, Magitech.FORMS[f]["tag"]) == Magitech.ATTUNE:
+			return "Attunes you: %s" % Magitech.title(f)
 	for s: String in Magitech.synergies_of(card):
 		if (Magitech.SYNERGIES[s]["needs"] as Array).all(func(c: String) -> bool: return after.has(c)):
 			if Game.workshop.seen.has(s):

@@ -45,11 +45,21 @@ class Spark:
 	var tail := Vector3.ZERO
 	var soft := 1.0 # a flash that swells is fainter than a spark
 	var disc := false # a toothed disc, not a light
+	var lob := 0.0 # pulled down, this hard
+	var hop := false # skips along the ground, bursting
+	var whim: Array[String] = [] # the elements a Fickle Prism gave it
+	var hunts := false # turns on its prey wherever that is
+	var wisp := false # waits, circling, to be sent
+	var traps := 0 # Trapdoors it has been through
+	var shell := false # a mortar's: bursts where it ends
+	var ball := 0.0 # ball lightning: seconds to its next stroke, or 0 for what is no ball
 
 var world: World
 var sparks: Array[Spark] = []
 var knots: Array = [] # {at, r, left, wait, p, rig, crush, zap}
 var coils: Array = [] # {at, left, wait, p, rig, share, node}
+var later: Array = [] # {z, left, dmg, r, kind, p}: what comes to an enemy a moment after it is hit
+var mines: Array = [] # {at, r, dmg, left, arm, p, node}
 var crews := {} # a body -> {drones, saws, colour}: whose drones and saws to draw
 var struck := 0 # (for tests)
 var _bodies: Array[Zombie] = []
@@ -144,6 +154,8 @@ func _physics_process(delta: float) -> void:
 			sparks.remove_at(sparks.find(s))
 	_tick_knots(delta)
 	_tick_coils(delta)
+	_tick_later(delta)
+	_tick_mines(delta)
 	_show()
 
 
@@ -171,7 +183,7 @@ func _step(s: Spark, delta: float, looks: bool) -> bool:
 		var round_at := s.p.global_position + Vector3(cos(s.angle) * s.orbit_r, 1.1 + sin(s.angle * 2.0) * 0.15, sin(s.angle) * s.orbit_r)
 		s.vel = (round_at - s.at) / maxf(delta, 0.001)
 		s.at = s.at.lerp(round_at, minf(1.0, delta * 14.0))
-		if looks:
+		if looks and not s.wisp:
 			_strike(s, world.now)
 			s.from = s.at
 		return s.orbit > 0.0
@@ -186,6 +198,13 @@ func _step(s: Spark, delta: float, looks: bool) -> bool:
 		if prey >= 0:
 			var to := (_centres[prey] - s.at).normalized()
 			s.vel = (s.vel.normalized() + to * s.homing * delta * 2.0).normalized() * pace
+	if s.lob > 0.0:
+		s.vel.y -= s.lob * delta
+	if s.ball > 0.0 and s.p != null:
+		s.ball -= delta
+		if s.ball <= 0.0:
+			s.ball = 0.5
+			MagitechianKit.ball_strikes(self, s)
 	var go := s.vel * delta
 	if s.weave > 0.0:
 		var side := s.vel.cross(Vector3.UP).normalized()
@@ -227,13 +246,13 @@ func _over(s: Spark, spent: bool) -> bool:
 
 func _nearest(s: Spark) -> int:
 	var best := -1
-	var near := 81.0
+	var near := 81.0 if not s.hunts else 900.0
 	for i in _bodies.size():
 		if s.hit.has(_bodies[i].get_instance_id()):
 			continue
 		var to := _centres[i] - s.at
 		var d := to.length_squared()
-		if d < near and to.dot(s.vel) > 0.0:
+		if d < near and (s.hunts or to.dot(s.vel) > 0.0):
 			near = d
 			best = i
 	return best
@@ -250,6 +269,10 @@ func _walls(s: Spark) -> bool:
 	var n: Vector3 = met["normal"]
 	s.at = (met["position"] as Vector3) + n * 0.06
 	s.from = s.at
+	if s.hop and n.y > 0.6:
+		s.vel.y = 6.5
+		MagitechianKit.skips(self, s)
+		return true
 	if s.bounces > 0:
 		s.bounces -= 1
 		s.bounced += 1
@@ -258,6 +281,8 @@ func _walls(s: Spark) -> bool:
 		s.hit.clear()
 		if s.rig and s.rig.alive("pinball"):
 			s.dmg *= 1.0 + s.rig.v("pinball", "dmg") * 0.01
+		if s.rig and s.gen == 0 and s.p and s.rig.alive("minefield"):
+			lay_mine(s.p, s.at, s.rig.v("light_mine", "r"), s.rig.v("light_mine", "dmg") * (1.0 + s.rig.v("minefield", "dmg") * 0.01), s.rig.v("light_mine", "secs"))
 		if s.p and s.p.bot_peer == 0 and s.gen == 0:
 			world.sfx_here("spark_bounce", s.at, -14.0)
 		return true
@@ -374,8 +399,75 @@ func _tick_coils(delta: float) -> void:
 			c["wait"] = 0.8
 			var z := world.nearest_zombie(c["at"], COIL_REACH, true)
 			if z:
-				MagitechianKit.volley(self, p, c["at"], (z.centre() - (c["at"] as Vector3)).normalized(), {"share": c["share"], "helper": true})
+				MagitechianKit.volley(self, p, c["at"], (z.centre() - (c["at"] as Vector3)).normalized(), {"share": float(c["share"]) * p.rig.helper_dmg, "helper": true})
 				world.sfx_here("spark_shot", c["at"], -13.0)
+
+
+## What comes to an enemy a moment after it was hit: a fuse burning down, thunder, or its doom.
+func after(z: Zombie, secs: float, dmg: float, r: float, kind: String, p: Player) -> void:
+	if later.size() < 64:
+		later.append({"z": z, "left": secs, "dmg": dmg, "r": r, "kind": kind, "p": p, "at": z.centre()})
+
+
+func _tick_later(delta: float) -> void:
+	for l: Dictionary in later.duplicate():
+		l["left"] -= delta
+		var z: Zombie = l["z"] if is_instance_valid(l["z"]) else null
+		if z != null and z.is_alive():
+			l["at"] = z.centre()
+		if l["left"] <= 0.0:
+			later.erase(l)
+			if is_instance_valid(l["p"]) and (l["p"] as Player).rig != null:
+				MagitechianKit.comes_due(self, l, z if z != null and z.is_alive() else null)
+
+
+const MOST_MINES := 10
+
+## A mine of light on the ground: it waits for the first enemy to come near.
+func lay_mine(p: Player, at: Vector3, r: float, dmg: float, secs: float) -> void:
+	var ground := world.ground_at(at + Vector3.UP * 0.4)
+	if ground < at.y - 5.0 or ground < -20.0:
+		return
+	var mine := mines.filter(func(m: Dictionary) -> bool: return m["p"] == p)
+	if mine.size() >= MOST_MINES:
+		(mine[0]["node"] as Node3D).queue_free()
+		mines.erase(mine[0])
+	var node := MeshInstance3D.new()
+	node.mesh = MagitechLook.mine_mesh()
+	node.position = Vector3(at.x, ground + 0.03, at.z)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	mines.append({"at": node.position, "r": r, "dmg": dmg, "left": secs, "arm": 0.4, "p": p, "node": node, "look": randf() * 0.2})
+
+
+func _tick_mines(delta: float) -> void:
+	for m: Dictionary in mines.duplicate():
+		m["left"] -= delta
+		m["arm"] -= delta
+		m["look"] -= delta
+		var node: Node3D = m["node"]
+		node.rotation.y += delta * 1.2
+		node.scale = Vector3.ONE * clampf(float(m["left"]) * 2.0, 0.01, 1.0)
+		var p: Player = m["p"] if is_instance_valid(m["p"]) else null
+		var gone: bool = m["left"] <= 0.0 or p == null or p.rig == null
+		if not gone and m["arm"] <= 0.0 and m["look"] <= 0.0:
+			m["look"] = 0.12
+			if not world.zombies_near(m["at"], float(m["r"]) * 0.6, 1).is_empty():
+				MagitechianKit.burst(self, p, (m["at"] as Vector3) + Vector3.UP * 0.7, m["r"], float(m["dmg"]) * p.rig.helper_dmg * p.damage_multiplier(), Color(1.0, 0.85, 0.5))
+				world.sfx_here("spark_burst", m["at"], -6.0)
+				gone = true
+		if gone:
+			node.queue_free()
+			mines.erase(m)
+
+
+## The wisps of a lantern, waiting round their owner.
+func wisps_of(p: Player) -> Array[Spark]:
+	var out: Array[Spark] = []
+	for s in sparks:
+		if s.p == p and s.wisp:
+			out.append(s)
+	return out
 
 
 ## The drones and saws a body carries. `body` is the player, or another phone's Avatar.

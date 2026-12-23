@@ -4,7 +4,7 @@ extends Node
 
 const NAMES := [
 	# The Magitechian (tools/make_magitech_audio.py)
-	"spark_shot", "gauntlet", "coil_lance", "scatter_horn", "disc", "lens", "spark_bounce", "spark_burst", "saw_cut", "coil_set", "discharge", "relay", "overload", "well", "fit", "synergy",
+	"spark_shot", "gauntlet", "coil_lance", "scatter_horn", "disc", "lens", "star_mortar", "mist_pipe", "storm_harp", "spark_bounce", "spark_burst", "saw_cut", "coil_set", "discharge", "relay", "overload", "well", "fit", "synergy",
 	"feast_bake", "feast_shatter", "kraken_strain", "bell", "blast", "block", "bow", "burn", "chime", "creak", "crossbow", "crow", "eat", "empty",
 	"familiar", "fireball", "gallop", "gargoyle", "hammer", "howl", "banshee", "jump_a", "land", "leaper", "level",
 	"mimic", "pickup", "potion", "rooster", "spell", "thunder", "thunder_far", "thunk", "trap", "ui_choose", "ui_click",

@@ -31,6 +31,10 @@ func rig(cards: Array, frame := "spark_pistol", style := "steady", core := "disc
 	for c: Dictionary in f.coils:
 		(c["node"] as Node).queue_free()
 	f.coils.clear()
+	f.later.clear()
+	for m: Dictionary in f.mines:
+		(m["node"] as Node).queue_free()
+	f.mines.clear()
 	for c: String in cards:
 		MagitechianKit.fit(t.p, c)
 	t.p.mana = 100.0
@@ -87,6 +91,13 @@ func run() -> void:
 	await _machines()
 	await _styles_and_cores()
 	await _pairs()
+	await _more_shapes()
+	await _more_elements()
+	await _more_parts()
+	await _curses()
+	await _attunements()
+	await _more_kits()
+	_a_full_deck()
 	await _levels()
 	await _in_a_match()
 	await _screens()
@@ -97,8 +108,8 @@ func run() -> void:
 func _data() -> void:
 	t.check(ClassDefs.ALL.has(Magitech.ID) and ClassDefs.ALL[Magitech.ID]["name"] == "Magitechian" and ClassDefs.ALL[Magitech.ID]["earned"] == "astravale" and Game.earn_text(Magitech.ID).contains("Astravale"), "the Magitechian is earned in Astravale")
 	t.check(Avatar.MODELS.has(Magitech.ID) and ClassGear._pieces(Magitech.ID).has("chest:crystal") and ClassPresentation.COPY.has(Magitech.ID) and Icons.exists("crest_magitechian"), "dressed, seen by others, and described")
-	t.check(Magitech.CARDS.size() >= 55 and Magitech.SYNERGIES.size() >= 24, "%d upgrades and %d synergies" % [Magitech.CARDS.size(), Magitech.SYNERGIES.size()])
-	for id: String in Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.CARDS.keys() + Magitech.SYNERGIES.keys() + Magitech.FEATS.keys():
+	t.check(Magitech.CARDS.size() >= 110 and Magitech.SYNERGIES.size() >= 70 and Magitech.FORMS.size() == Magitech.TAGS.size(), "%d upgrades and %d synergies" % [Magitech.CARDS.size(), Magitech.SYNERGIES.size()])
+	for id: String in Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.CARDS.keys() + Magitech.SYNERGIES.keys() + Magitech.FORMS.keys() + Magitech.FEATS.keys():
 		var says := Magitech.says(id)
 		if says == "" or says.contains("{") or says.contains("—") or not says.ends_with("."):
 			t.check(false, "%s says what it does: %s" % [id, says])
@@ -122,7 +133,7 @@ func _data() -> void:
 		var d: Dictionary = WeaponDefs.ALL[frame]
 		t.check(is_equal_approx(d["range"], Magitech.FRAMES[frame]["v"]["reach"]) and d["only"] == Magitech.ID and WeaponDefs.mesh(frame) != null and MagitechLook.weapon_glow(frame) != null and Icons.weapon(frame) == frame, "the %s is made" % d["name"])
 	t.check(near(1.0 / WeaponDefs.ALL["burning_lens"]["rate"], Magitech.FRAMES["burning_lens"]["v"]["rate"]), "the Burning Lens fires as often as it says")
-	for sound: String in ["spark_shot", "gauntlet", "coil_lance", "scatter_horn", "disc", "lens", "spark_bounce", "spark_burst", "saw_cut", "coil_set", "discharge", "relay", "overload", "well", "fit", "synergy"]:
+	for sound: String in ["spark_shot", "gauntlet", "coil_lance", "scatter_horn", "disc", "lens", "star_mortar", "mist_pipe", "storm_harp", "spark_bounce", "spark_burst", "saw_cut", "coil_set", "discharge", "relay", "overload", "well", "fit", "synergy"]:
 		t.check(Sfx.NAMES.has(sound) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % sound), "%s sound" % sound)
 
 
@@ -283,7 +294,7 @@ func _shape() -> void:
 	var all := 0.0
 	for x: SparkField.Spark in t.w.spark_field().sparks:
 		all += MagitechianKit.rival_share(t.p, x)
-	t.check(wild.count == 6 and near(all, 17.0 * MagitechianKit.RIVAL_MOST), "the wildest attack does another player %.1f" % all)
+	t.check(wild.count == 7 and near(all, 17.0 * MagitechianKit.RIVAL_MOST), "the wildest attack does another player %.1f" % all)
 	t.check(not MagitechianKit.shard(t.w.spark_field().sparks[0], Vector3.ZERO, Vector3.FORWARD, 1.0, 5.0).foes, "and what splits from it, nothing")
 	# Never more than the field holds, whatever is fitted.
 	rig(["fork", "fan", "splitter", "shatter", "burst_cell", "echo", "arc", "conductor", "backfire", "satellites", "needle", "ricochet"], "scatter_horn")
@@ -466,8 +477,10 @@ func _machines() -> void:
 	# Bodies.
 	rig([])
 	var hp: float = t.p.max_hp()
-	rig(["second_heart", "plating", "spring_heels", "mist_cell"])
-	t.check(is_equal_approx(t.p.max_hp(), hp + 35.0) and is_equal_approx(t.p.m("damage_taken"), 0.85) and is_equal_approx(t.p.m("speed"), 1.12) and is_equal_approx(t.p.max_mana(), 140.0), "Second Heart, Brass Plating, Spring Heels and Mist Cell")
+	rig(["mist_cell"])
+	var mist := is_equal_approx(t.p.max_mana(), 140.0)
+	rig(["second_heart", "plating", "spring_heels"])
+	t.check(mist and is_equal_approx(t.p.max_hp(), hp + 35.0) and is_equal_approx(t.p.m("damage_taken"), 0.85) and is_equal_approx(t.p.m("speed"), 1.12), "Second Heart, Brass Plating, Spring Heels and Mist Cell")
 	rig(["phoenix"])
 	z = foe(3.0)
 	t.p.hurt(9999.0, z.position, z)
@@ -621,6 +634,397 @@ func _pairs() -> void:
 	t.check(t.p.rig.echoes[0][2] == 3, "Endless Echo")
 
 
+# --- The second box of parts (DEC-042)
+
+func ticks(n: int) -> void:
+	for i in n: await t.frames(1)
+
+
+func _more_shapes() -> void:
+	rig(["hop"])
+	var by := foe(6.5, 1.4)
+	t.p.pitch = -0.2
+	t.p.head.rotation.x = -0.2
+	attack()
+	await settle()
+	t._face_ahead()
+	t.check(lost(by) > 5.0, "Skipping Stone bursts where it touches the ground (%.1f)" % lost(by))
+	t.check(near(await one(["stutter"]), 17.0 * 0.45 * 3.0, 0.05), "Stutter Coil: three times, at 55% less")
+	rig(["fuse"])
+	var z := foe(6.0)
+	by = foe(6.0, 1.6)
+	attack()
+	await settle()
+	t.check(near(lost(z), 17.0) and lost(by) == 0.0, "Slow Fuse: nothing yet")
+	await ticks(280)
+	t.check(near(lost(by), 17.0 * 0.6), "and a second later it bursts (%.1f)" % lost(by))
+	rig(["light_mine"])
+	t.p.pitch = -0.5
+	t.p.head.rotation.x = -0.5
+	attack()
+	await settle()
+	t._face_ahead()
+	t.check(t.w.spark_field().mines.size() == 1, "Light Mine: a spark that hits nobody leaves one")
+	z = foe(3.0)
+	z.global_position = t.w.spark_field().mines[0]["at"]
+	await ticks(260)
+	t.check(near(lost(z), 30.0) and t.w.spark_field().mines.is_empty(), "and it goes off once (%.1f)" % lost(z))
+	rig(["firework"])
+	attack(7)
+	t.w.spark_field().sparks.clear()
+	attack()
+	t.check(t.w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.p == t.p).size() == 11, "Firework: ten more on the eighth")
+	t.check(near(await one(["far_sight"], 6.0), 17.0) and near(await one(["far_sight"], 14.0), 17.0 * 1.45), "Far Sight, from 12 m")
+	t.check(near(await one(["point_blank"], 9.0), 17.0) and near(await one(["point_blank"], 3.0), 17.0 * 1.45), "Point Blank, to 5 m")
+	rig(["opening_note"])
+	z = foe(5.0)
+	attack()
+	await settle()
+	attack()
+	await settle()
+	t.check(near(lost(z), 17.0 * 1.8 + 17.0), "Opening Note: the first hit only (%.1f)" % lost(z))
+	rig(["dice"])
+	var rolls: Array = []
+	for i in 60:
+		attack()
+		rolls.append(t.w.spark_field().sparks.back().dmg / 17.0)
+		t.w.spark_field().sparks.clear()
+	t.check(rolls.min() >= 0.6 and rolls.max() <= 2.1 and rolls.max() - rolls.min() > 0.7, "Loaded Die rolls from %.2f to %.2f" % [rolls.min(), rolls.max()])
+	rig(["dice", "bad_penny"])
+	rolls.clear()
+	for i in 60:
+		attack()
+		if not t.w.spark_field().sparks.is_empty(): rolls.append(t.w.spark_field().sparks.back().dmg / 17.0)
+		t.w.spark_field().sparks.clear()
+	t.check(rolls.size() > 12 and rolls.size() < 48 and rolls.min() >= 1.3 * 2.8 - 0.01, "Bad Penny fizzles half the time, and a High Roller never rolls low (%d of 60)" % rolls.size())
+	rig(["hook"])
+	t.check(t.p.rig.knock < 0.0 and near(t.p.rig.dmg, 17.0 * 1.15), "Hook Line pulls")
+	rig(["prism"])
+	var kinds := {}
+	for i in 40:
+		attack()
+		kinds[t.w.spark_field().sparks.back().whim[0]] = true
+		t.w.spark_field().sparks.clear()
+	t.check(kinds.size() == 4, "Fickle Prism: four elements")
+	rig(["prism", "jack"])
+	attack()
+	t.check(t.w.spark_field().sparks.back().whim.size() == 2, "Chameleon: two at once")
+
+
+func _more_elements() -> void:
+	rig(["ember", "flare"])
+	var z := foe(5.0)
+	var by := foe(5.0, 1.6)
+	attack()
+	await settle()
+	attack()
+	await settle()
+	t.check(near(lost(by), 16.0) or lost(by) > 16.0, "Flare reaches the next (%.1f)" % lost(by))
+	rig(["ember", "kindling"])
+	z = foe(5.0)
+	attack()
+	await settle()
+	await ticks(80)
+	t.check(t.p.rig.burning >= 1 and near(t.p.rig.scale_now(t.p), 1.0 + 0.06 * t.p.rig.burning), "Kindling counts what burns (%d)" % t.p.rig.burning)
+	rig(["dragon_breath"])
+	z = foe(4.0)
+	by = foe(-4.0)
+	attack(6)
+	t.check(lost(z) >= 34.0 and z.burn_time > 0.0 and lost(by) == 0.0, "Dragon's Breath: ahead, not behind (%.1f)" % lost(z))
+	await settle()
+	var r := rig(["forge_heat"])
+	for i in 40:
+		attack()
+		await ticks(8)
+	t.check(r.heat > 0.1, "Forge Heat builds (%.2f)" % r.heat)
+	await ticks(700)
+	t.check(r.heat == 0.0, "and cools")
+	r = rig(["hot_soles", "thunder_boots"])
+	await ticks(30)
+	var fires := (t.w._puddle_life as Array).filter(func(l: float) -> bool: return l > 0.0).size()
+	r.walked = 1.89
+	t.p.velocity = Vector3(5, 0, 0)
+	MagitechianKit._tick_parts(t.p, r, 0.05)
+	t.check((t.w._puddle_life as Array).filter(func(l: float) -> bool: return l > 0.0).size() > fires, "Hot Soles leave fire")
+	t.p.velocity = Vector3.ZERO
+	z = foe(2.5)
+	r.aloft = 0.6
+	MagitechianKit._tick_parts(t.p, r, 0.01)
+	t.check(near(lost(z), 25.0) and r.marked(z.get_instance_id(), "stunned"), "Thunder Boots land (%.1f)" % lost(z))
+	r = rig(["winter"])
+	z = foe(5.0)
+	r.clocks["winter"] = 0.01
+	await ticks(6)
+	t.check(z._slow > 0.0, "Winter's Breath slows")
+	rig(["rime", "brittle"])
+	z = foe(5.0)
+	attack()
+	await settle()
+	attack()
+	var shards := 0
+	for i in 200:
+		await t.frames(1)
+		shards = maxi(shards, t.w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.gen == 2).size())
+	t.check(shards == 2, "Brittle: two splinters (%d)" % shards)
+	rig(["rime", "numb"])
+	z = foe(5.0)
+	attack()
+	await settle()
+	attack(3)
+	await settle()
+	t.check(z._frozen <= 0.0, "")
+	attack()
+	for i in 200:
+		await t.frames(1)
+		if z._frozen > 0.0: break
+	t.check(z._frozen > 0.0, "Numbing Cold freezes on the fourth hit of a slowed enemy")
+	r = rig(["snow_globe"])
+	z = foe(2.5)
+	await ticks(400)
+	t.check(r.globe and z._slow > 0.0 and near(r.hurt_scale(t.p, z) * 100.0, 65.0), "Snow Globe closes")
+	rig(["ball_lightning"])
+	z = foe(6.0, 2.5)
+	attack(6)
+	for i in 500:
+		await t.frames(1)
+		if lost(z) >= 23.0: break
+	t.check(lost(z) >= 23.0, "Ball Lightning strikes as it goes (%.1f)" % lost(z))
+	rig(["late_thunder"])
+	z = foe(6.0)
+	attack()
+	await settle()
+	await ticks(240)
+	t.check(near(lost(z), 17.0 * 1.35), "Late Thunder (%.1f)" % lost(z))
+	rig(["short_circuit"])
+	z = foe(5.0)
+	await ticks(2)
+	MagitechianKit.daze(t.p, z, 5.0)
+	attack()
+	await settle()
+	t.check(near(lost(z), 17.0 * 1.6), "Short Circuit (%.1f)" % lost(z))
+	rig(["venom", "contagion", "leech"])
+	t.p.hp = 50.0
+	z = foe(5.0, 0.0, 10.0)
+	by = foe(6.0, 3.0)
+	attack()
+	await settle()
+	t.check(by.poison_left > 0.0 and t.p.hp >= 54.0 and t.p.hp < 56.0, "Contagion passes it on, and Leech Bloom heals (%.1f)" % t.p.hp)
+	rig(["venom", "virulence"])
+	z = foe(5.0)
+	attack()
+	await settle()
+	t.check(near(z._poison_dps, 10.8) and z.poison_left > 4.5, "Virulence (%.1f a second)" % z._poison_dps)
+	rig(["venom", "spores"])
+	z = foe(5.0)
+	by = foe(9.0, 4.0)
+	attack()
+	await settle()
+	attack()
+	await settle(1500)
+	t.check(lost(by) >= 17.0 * 0.3 - 0.2, "Spore Burst hunts another (%.1f)" % lost(by))
+
+
+func _more_parts() -> void:
+	rig(["trapdoor"])
+	var z := foe(21.0, 6.0)
+	attack()
+	await settle(1500)
+	t.check(lost(z) >= 16.5, "Trapdoor: a miss comes out above somebody (%.1f)" % lost(z))
+	rig(["doom"])
+	z = foe(5.0)
+	attack(3)
+	await settle()
+	await ticks(800)
+	t.check(near(lost(z), 17.0 * 3.0 * 1.4), "Doom Clock (%.1f)" % lost(z))
+	var r := rig(["soul_jar"])
+	r.souls_kept = 5
+	z = foe(9.0)
+	MagitechianKit.cast(t.p)
+	t.check(r.souls_kept == 0, "")
+	await settle(1500)
+	t.check(lost(z) >= 28.0 * 5.0 - 1.0, "Soul Jar: five souls find it (%.1f)" % lost(z))
+	r = rig(["wisps"])
+	for i in 2:
+		z = foe(4.0, 0.0, 5.0)
+		attack()
+		for k in 200:
+			await t.frames(1)
+			if not z.is_alive(): break
+	t.check(t.w.spark_field().wisps_of(t.p).size() >= 1, "a wisp for a kill")
+	z = foe(8.0, -4.0)
+	attack()
+	for i in 900:
+		await t.frames(1)
+		if lost(z) > 0.0: break
+	t.check(near(lost(z), 22.0), "and it goes after the next (%.1f)" % lost(z))
+	r = rig(["stolen_second"])
+	r.kills = 11
+	var by := foe(7.0, 3.0)
+	z = foe(4.0, 0.0, 5.0)
+	attack()
+	await settle()
+	t.check(by._frozen > 0.0, "Stolen Second on the twelfth kill")
+	r = rig(["half_here"])
+	z = foe(2.0)
+	var got := 0
+	for i in 10:
+		t.p.hp = 100.0
+		t.p.guard_left = 0.0
+		t.p.hurt(5.0, z.position, z)
+		if t.p.hp < 100.0: got += 1
+	t.check(got == 8, "Half Here: two blows in ten go through (%d landed)" % got)
+	r = rig(["guardian"])
+	t.p.hurt(20.0, z.position, z)
+	t.check(t.p.hp == t.p.max_hp() and near(r.disc_rest, 10.0), "Guardian Disc stops one")
+	t.p.hurt(20.0, z.position, z)
+	t.check(t.p.hp < t.p.max_hp(), "and then rests")
+	r = rig(["bombardier", "mender", "mines"])
+	await ticks(30)
+	t.p.hp = 50.0
+	z = foe(6.0)
+	for what: String in ["bomb", "mend", "mine"]: r.clocks[what] = 0.01
+	await ticks(4)
+	t.check(near(lost(z), 40.0) and near(t.p.hp, 54.0) and t.w.spark_field().mines.size() == 1 and MagitechianKit.seen_drones(r) == 2, "Bombardier, Mender Moth and Clockwork Mines (%.1f, %.1f)" % [lost(z), t.p.hp])
+	t.check(near(rig(["master_key", "drone"]).helper_dmg, 1.5), "Master Key")
+	rig(["loose_blade"])
+	attack(4)
+	t.check(t.w.spark_field().sparks.any(func(s: SparkField.Spark) -> bool: return s.disc and near(s.dmg, 13.6)), "Loose Blade")
+	r = rig(["red_mist"])
+	z = foe(2.0)
+	t.p.hurt(3.0, z.position, z)
+	t.check(near(r.scale_now(t.p), 1.12), "Red Mist rises")
+	r.fury_left = 0.01
+	await ticks(4)
+	t.check(near(r.scale_now(t.p), 1.0), "and fades")
+	r = rig(["short_count", "thirteenth", "deep_freeze"])
+	t.check(r.great_every() == 12 and r.freeze_every() == 4, "Short Count")
+	r = rig(["full_heart", "compound", "jack"])
+	t.check(near(r.scale_now(t.p), 1.35 * 1.09 * 1.12, 0.01) if r.families() == 1 else near(r.scale_now(t.p), 1.35 * 1.09 * (1.0 + 0.06 * r.families()), 0.001), "Full Heart, Compound Interest and Jack of All Trades (%.3f)" % r.scale_now(t.p))
+	rig(["red_thirst"])
+	t.p.hp = 50.0
+	z = foe(3.0, 0.0, 5.0)
+	attack()
+	await settle()
+	t.check(near(t.p.hp, 53.0), "Red Thirst")
+
+
+func _curses() -> void:
+	var r := rig(["cracked_core"])
+	var z := foe(2.0)
+	t.p._cooldown = 0.0
+	t.p.hurt(3.0, z.position, z)
+	t.check(near(r.dmg, 17.0 * 1.6) and t.p._cooldown > 0.9, "Cracked Core jams")
+	var speed: float = rig([]).v("leaden", "slow") * 0.0 + float(t.p.m("speed"))
+	rig(["leaden"])
+	t.check(near(t.p.m("damage_taken") * 100.0, 65.0) and near((speed - float(t.p.m("speed"))) * 100.0, 15.0), "Leaden Heart")
+	r = rig(["open_wound"])
+	t.check(near(r.hurt_scale(t.p, null) * 100.0, 125.0) and near(r.rate, 1.45), "Open Wound")
+	r = rig(["pact"])
+	t.check(r.count == 3 and near(t.p.max_hp(), 60.0), "Black Pact")
+	r = rig(["hungry"])
+	r.hunger = 2.99
+	await ticks(6)
+	t.check(near(t.p.hp, 98.0), "the Hungry Rune feeds (%.1f)" % t.p.hp)
+	rig(["blindfold"])
+	var wide := 0.0
+	for i in 30:
+		attack()
+		wide = maxf(wide, absf(rad_to_deg(Vector2(t.w.spark_field().sparks.back().vel.z, t.w.spark_field().sparks.back().vel.x).angle_to(Vector2(-1, 0)))))
+		t.w.spark_field().sparks.clear()
+	t.check(wide > 3.0 and wide <= 8.5, "Blindfold: up to 8 degrees off (%.1f)" % wide)
+	# Hexed: everything but the price.
+	r = rig(["pact", "leaden", "open_wound", "cracked_core"], "spark_pistol", "hexed")
+	t.p._cooldown = 0.0
+	t.p.guard_left = 0.0
+	t.p.hurt(3.0, z.position, z)
+	t.check(near(t.p.max_hp(), 70.0) and near(t.p.m("speed"), speed) and near(r.hurt_scale(t.p, null), 1.0) and t.p._cooldown == 0.0 and r.count == 3, "Hexed pays none of it")
+
+
+func _attunements() -> void:
+	for f: String in Magitech.FORMS:
+		var tag: String = Magitech.FORMS[f]["tag"]
+		var four: Array = Magitech.CARDS.keys().filter(func(c: String) -> bool: return Magitech.CARDS[c]["tag"] == tag).slice(0, Magitech.ATTUNE)
+		t.check(rig(four).attuned(f) and not rig(four.slice(1)).attuned(f), "%s, with %d of its family" % [Magitech.title(f), Magitech.ATTUNE])
+	var r := rig(["plating", "second_heart", "spring_heels", "red_thirst"])
+	t.check(near(t.p.max_hp(), 175.0) and near(r.hurt_scale(t.p, null) * 100.0, 85.0), "a Titan's body (%.0f)" % t.p.max_hp())
+	MagitechianKit.unfit(t.p, "second_heart")
+	t.check(near(t.p.max_hp(), 100.0) and not r.attuned("form_body") and r.deck.has("second_heart"), "and not without its fourth (%.0f)" % t.p.max_hp())
+	r = rig(["arc", "conductor", "static", "rod"])
+	var z := foe(8.0, 3.0)
+	r.clocks["thunder"] = 0.01
+	await ticks(4)
+	t.check(near(lost(z), 40.0), "a Thunderhead strikes (%.1f)" % lost(z))
+	r = rig(["ember", "scorch", "pyre", "kindling"])
+	z = foe(2.0)
+	r.clocks["flame"] = 0.01
+	await ticks(4)
+	t.check(z.burn_time > 0.0, "a Living Flame lights what is near")
+	r = rig(["rime", "deep_freeze", "icebreaker", "winter"])
+	MagitechianKit.chill(t.p, z, 5.0)
+	t.check(near(r.hurt_scale(t.p, z) * 100.0, 60.0), "the Heart of Winter")
+	rig(["siphon", "harvest", "wisps", "soul_jar"])
+	t.p.guard_left = 0.0
+	MagitechianKit.cast(t.p)
+	t.check(t.p.guard_left >= 1.4, "Between Worlds")
+	t.check(Game.workshop.forms.size() == Magitech.FORMS.size() and Game.workshop.feats.has("attune_all") and Game.workshop.owns("die"), "every attunement reached opens the Die of Fates")
+	t.check(FitPanel.hint_of("pyre", ["ember", "scorch", "kindling"]).contains("Living Flame"), "and the fourth of a family says so")
+
+
+func _more_kits() -> void:
+	var r := rig([], "spark_pistol", "steady", "rewind")
+	r.trail = [[0.0, t.p.global_position + Vector3(3, 0, 0), 90.0]]
+	var from: Vector3 = t.p.global_position
+	t.p.hp = 40.0
+	MagitechianKit.cast(t.p)
+	t.check(near(t.p.global_position.distance_to(from), 3.0) and near(t.p.hp, 90.0), "Rewind")
+	t.p.global_position = from
+	rig([], "spark_pistol", "steady", "star_rain")
+	var z := foe(8.0)
+	t.p.pitch = -0.2
+	t.p.head.rotation.x = -0.2
+	MagitechianKit.cast(t.p)
+	for i in 800: await t.frames(1)
+	t._face_ahead()
+	t.check(lost(z) >= 34.0, "Star Rain (%.1f)" % lost(z))
+	r = rig(["plating", "second_heart"], "spark_pistol", "steady", "die")
+	MagitechianKit.cast(t.p)
+	t.check(r.cards.size() == 2 and not r.has("second_heart") and r.deck.has("second_heart"), "the Die of Fates changes the newest (%s)" % r.cards.back())
+	Game.workshop.style = "tinker"
+	t.pawn(Magitech.ID)
+	t.check(t.p.rig.cards.size() == 3 and t.p.rig.deal().size() == 2, "a Tinkerer begins with three, and chooses from two")
+	rig([], "spark_pistol", "conduit")
+	var d: Dictionary = t.p.art_def()
+	t.check(d["cost"] == 0.0 and near(d["cd"], 5.0), "a Conduit's ability is free, and ready in half the time")
+	attack()
+	t.check(near(t.w.spark_field().sparks[0].dmg, 17.0 * 0.7), "for 30% off its weapon")
+	rig([], "storm_harp")
+	z = foe(5.0)
+	var others := [foe(6.0, 2.4), foe(6.0, -2.4)]
+	attack()
+	await settle()
+	t.check(others.all(func(o: Zombie) -> bool: return lost(o) > 0.0), "the Storm Harp leaps to two by itself")
+	rig([], "star_mortar")
+	z = foe(4.0)
+	others = [foe(4.0, 2.0)]
+	attack()
+	await settle()
+	t.check(near(lost(others[0]), 38.0 * 0.7, 0.05), "the Star Mortar bursts (%.1f)" % lost(others[0]))
+
+
+func _a_full_deck() -> void:
+	var b := MagitechBench.new()
+	for c: String in Magitech.CARDS: b.owned[c] = true
+	for c: String in Magitech.CARDS:
+		if b.deck.size() < Magitech.DECK_MAX and not b.deck.has(c): b.swap(c)
+	var spare: Array = Magitech.CARDS.keys().filter(func(c: String) -> bool: return not b.deck.has(c))
+	t.check(b.deck.size() == Magitech.DECK_MAX and not b.swap(spare[0]) and b.deck.size() == Magitech.DECK_MAX, "a deck holds %d and no more" % Magitech.DECK_MAX)
+	# A deck from before, when it held more, is cut to what one may hold now.
+	var kept := b.to_save()
+	kept["deck"] = Magitech.CARDS.keys().slice(0, 24)
+	b.from_save(kept)
+	t.check(b.deck.size() == Magitech.DECK_MAX, "an older, larger deck is cut to it")
+
+
 func _levels() -> void:
 	var r := rig([])
 	t.p.level = 1
@@ -747,7 +1151,7 @@ func _screens() -> void:
 	t.check(Game.workshop.deck.has("plating"), "an upgrade goes into the deck")
 	WorkshopPanel.family = "fire"
 	shop.show_page()
-	t.check(shop.find_children("Tile_*", "Button", true, false).size() == 4, "a family on its own")
+	t.check(shop.find_children("Tile_*", "Button", true, false).size() == Magitech.of_family(Magitech.CARDS.keys(), "fire"), "a family on its own")
 	WorkshopPanel.family = ""
 	WorkshopPanel.page = 2
 	shop.show_page()

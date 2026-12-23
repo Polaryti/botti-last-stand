@@ -22,7 +22,8 @@ static func field(p: Player) -> SparkField:
 
 static func art(p: Player) -> Dictionary:
 	var d: Dictionary = Magitech.CORES[p.rig.core]
-	return {"name": d["name"], "cost": d["cost"], "cast": d["cast"], "cd": d["cd"], "icon": d["icon"], "anim": "Spellcast_Shoot"}
+	var free := p.rig.style == "conduit"
+	return {"name": d["name"], "cost": 0.0 if free else d["cost"], "cast": d["cast"], "cd": float(d["cd"]) * (1.0 - p.rig.v("conduit", "less") * 0.01 if free else 1.0), "icon": d["icon"], "anim": "Spellcast_Shoot"}
 
 
 # --- Attacking
@@ -37,6 +38,21 @@ static func attack(p: Player, _d: Dictionary) -> void:
 	var opts := {"attack": r.attacks, "share": 1.0}
 	if r.style == "overseer":
 		opts["share"] *= 1.0 - r.v("overseer", "less") * 0.01
+	if r.style == "conduit":
+		opts["share"] *= 1.0 - r.v("conduit", "weak") * 0.01
+	if r.has("bad_penny"):
+		if randf() < 0.5:
+			# Nothing comes out. It does not count as a miss, nor spend what was saved up.
+			r.landed[r.attacks] = true
+			p.sfx("spark_bounce", -9.0, 0.6)
+			p.magitech_recoil(0.2)
+			return
+		opts["share"] *= r.v("bad_penny", "times")
+	if r.has("dice"):
+		var least := r.v("high_roller" if r.alive("high_roller") else "dice", "least")
+		opts["share"] *= randf_range(least, r.v("dice", "most")) * 0.01
+	if r.has("stutter"):
+		opts["share"] *= 1.0 - r.v("stutter", "less") * 0.01
 	if r.has("static"):
 		var most := r.v("static", "most")
 		var got := minf(most, r.charge * r.v("static", "per"))
@@ -50,19 +66,136 @@ static func attack(p: Player, _d: Dictionary) -> void:
 		opts["share"] *= r.v("thirteenth", "times")
 		opts["great"] = true
 		p.shake(0.5)
-	opts["freeze"] = r.has("deep_freeze") and r.attacks % r.freeze_every() == 0
-	opts["knot"] = r.has("gravity") and r.attacks % int(r.v("gravity", "every")) == 0
-	opts["scorch"] = r.has("scorch") and r.attacks % int(r.v("scorch", "every")) == 0
-	opts["star"] = r.has("fallen_star") and r.attacks % int(r.v("fallen_star", "every")) == 0
+	opts["freeze"] = r.comes("deep_freeze", "permafrost")
+	opts["knot"] = r.comes("gravity")
+	opts["scorch"] = r.comes("scorch")
+	opts["star"] = r.comes("fallen_star")
 	var dir := p.world.assist_aim(p.camera.global_position, -p.camera.global_basis.z, r.reach)
 	var from := p.camera.global_position + dir * 0.55 + p.camera.global_basis.x * 0.13 + Vector3.DOWN * 0.07
 	volley(field(p), p, from, dir, opts)
 	if r.has("echo"):
-		r.echoes.append([r.v("echo", "wait"), opts["share"] * r.v("echo", "share") * 0.01, int(r.v("endless_echo", "n")) if r.alive("endless_echo") else 1])
+		r.echoes.append([r.v("echo", "wait"), opts["share"] * r.v("echo", "share") * 0.01, (int(r.v("endless_echo", "n")) if r.alive("endless_echo") else 1) + (int(r.v("choir", "n")) if r.alive("choir") else 0), r.v("echo", "wait")])
+	if r.has("stutter"):
+		r.echoes.append([STUTTER, opts["share"], int(r.v("stutter", "n")) - 1, STUTTER])
+	_besides(p, from, dir, opts["share"])
 	p.magitech_recoil(float(Magitech.FRAMES[r.frame]["kick"]) * (1.8 if opts.get("great", false) else 1.0))
-	var sound: String = {"spark_pistol": "spark_shot", "thunder_gauntlet": "gauntlet", "coil_lance": "coil_lance", "scatter_horn": "scatter_horn", "disc_thrower": "disc", "burning_lens": "lens"}[r.frame]
+	var sound: String = {"spark_pistol": "spark_shot", "thunder_gauntlet": "gauntlet", "coil_lance": "coil_lance", "scatter_horn": "scatter_horn", "disc_thrower": "disc", "burning_lens": "lens", "star_mortar": "star_mortar", "mist_pipe": "mist_pipe", "storm_harp": "storm_harp"}[r.frame]
 	p.sfx(sound, -9.0 if r.frame == "burning_lens" else -5.0, 0.62 if opts.get("great", false) else randf_range(0.95, 1.06))
 	p.magitech_noise(4.0 if r.frame == "burning_lens" else 9.0)
+
+
+## What some attacks send out besides the weapon's own sparks.
+static func _besides(p: Player, from: Vector3, dir: Vector3, share: float) -> void:
+	var r := p.rig
+	var f := field(p)
+	if r.comes("firework", "grand_finale"):
+		var n := int(r.v("grand_finale" if r.alive("grand_finale") else "firework", "n"))
+		volley(f, p, p.global_position + Vector3.UP * 1.1, Vector3.FORWARD, {"count": n, "ring": true, "helper": true, "share": share})
+		f.flash(p.global_position + Vector3.UP * 1.1, 1.8, r.colour)
+		p.sfx("spark_burst", -5.0, 1.3)
+	if r.comes("ball_lightning"):
+		var b := spark(p, from, dir * 7.5, 20.0, 1.0, 0.42)
+		b.ball = 0.1
+		b.pierce = 99
+		b.bounces = 0
+		b.back = false
+		b.gen = 2
+		b.chains = false
+		b.foes = false
+		b.colour = Magitech.TAG_COLOURS["storm"]
+		f.add(b)
+		p.sfx("relay", -9.0, 0.7)
+	if r.comes("loose_blade", "blade_dance"):
+		var c := spark(p, from, dir.rotated(Vector3.UP, randf_range(-0.15, 0.15)) * 22.0, 13.0, r.dmg * share * r.v("loose_blade", "share") * 0.01 * r.helper_dmg, 0.3)
+		c.pierce = 99
+		c.back = true
+		c.disc = true
+		c.gen = 1
+		c.foes = false
+		f.add(c)
+		p.sfx("disc", -9.0, 1.15)
+	if r.comes("dragon_breath", "dragon_heart"):
+		_breathe(p, dir)
+	for w in f.wisps_of(p):
+		if _send(p, w, dir):
+			break
+
+
+## The nearest thing for a wisp to hunt; without one it stays where it is.
+static func _send(p: Player, w: SparkField.Spark, dir: Vector3) -> bool:
+	if p.world.nearest_zombie(p.global_position, 24.0, false) == null:
+		return false
+	w.wisp = false
+	w.orbit = 0.0
+	w.pierce = 0
+	w.vel = (dir + Vector3.UP * 0.3).normalized() * 24.0
+	w.left = 60.0
+	w.homing = 12.0
+	w.hunts = true
+	w.ghost = true
+	w.hit.clear()
+	return true
+
+
+## Fire out of the air ahead.
+static func _breathe(p: Player, dir: Vector3) -> void:
+	var r := p.rig
+	var far := r.v("dragon_breath", "r")
+	var ahead := Vector3(dir.x, 0, dir.z).normalized()
+	var was := p.world.begin_act(p)
+	for z: Zombie in p.world.zombies_near(p.global_position, far + 0.5, 16):
+		var to := z.global_position - p.global_position
+		to.y = 0.0
+		if to.length() > 1.0 and to.normalized().dot(ahead) < 0.6:
+			continue
+		light(p, z)
+		p.world.damage_zombie(z, r.v("dragon_breath", "dmg") * p.damage_multiplier() * r.scale_now(p), ahead, 1.5, z.centre(), false)
+	p.world.end_act(was)
+	var dirs: Array[Vector3] = []
+	for i in 14:
+		dirs.append(dir.rotated(Vector3.UP, randf_range(-0.6, 0.6)).rotated(p.camera.global_basis.x, randf_range(-0.15, 0.2)))
+	var from := p.eye_position() + Vector3.DOWN * 0.3
+	field(p).show_volley(from, dirs, 15.0, far, 0.34, Magitech.TAG_COLOURS["fire"], true)
+	if Net.active():
+		Net.magi_volley(p.net_id(), from, dirs, 15.0, far, 0.34, Magitech.TAG_COLOURS["fire"], true, false)
+	p.sfx("blast", -7.0, 1.4)
+
+
+## Sets an enemy on fire, and remembers that it did.
+static func light(p: Player, z: Zombie) -> void:
+	z.ignite(ZombieDefs.BURN_SECONDS)
+	p.rig.touch(z.get_instance_id(), "burn", p.rig.now + ZombieDefs.BURN_SECONDS)
+
+
+static func chill(p: Player, z: Zombie, secs: float) -> void:
+	z.slow(secs)
+	p.rig.touch(z.get_instance_id(), "slow", p.rig.now + secs)
+
+
+static func freeze(p: Player, z: Zombie, secs: float) -> void:
+	var r := p.rig
+	if r.alive("absolute_zero"):
+		secs += r.v("absolute_zero", "secs")
+	z.freeze(secs)
+	r.touch(z.get_instance_id(), "frozen", r.now + secs)
+	r.touch(z.get_instance_id(), "slow", r.now + secs)
+
+
+static func daze(p: Player, z: Zombie, secs: float) -> void:
+	z.stun(secs)
+	p.rig.touch(z.get_instance_id(), "stunned", p.rig.now + secs)
+
+
+static func poison(p: Player, z: Zombie) -> void:
+	var r := p.rig
+	var dps := r.v("venom", "dps")
+	var secs := r.v("venom", "secs")
+	if r.has("virulence"):
+		dps *= 1.0 + r.v("virulence", "more") * 0.01
+		secs += r.v("virulence", "secs")
+	z.add_dot(dps, secs)
+	p.note_magitech_poison(dps)
+	r.touch(z.get_instance_id(), "venom", r.now + secs)
 
 
 ## The Metronome: an attack all of whose sparks came to nothing starts the count again.
@@ -91,6 +224,11 @@ static func volley(f: SparkField, p: Player, from: Vector3, dir: Vector3, opts :
 		var way := dir.rotated(Vector3.UP, deg_to_rad(turn))
 		if r.frame == "scatter_horn":
 			way = way.rotated(way.cross(Vector3.UP).normalized(), deg_to_rad(randf_range(-4.0, 4.0)))
+		if r.has("blindfold"):
+			var off := deg_to_rad(r.v("blindfold", "off"))
+			way = way.rotated(Vector3.UP, randf_range(-off, off))
+		if r.lob > 0.0:
+			way += Vector3.UP * 0.16
 		dirs.append(way)
 	if r.has("backfire") and not opts.get("helper", false) and not ring:
 		dirs.append(Vector3(-dir.x, dir.y * 0.3, -dir.z).normalized())
@@ -104,6 +242,11 @@ static func volley(f: SparkField, p: Player, from: Vector3, dir: Vector3, opts :
 		s.star = opts.get("star", false) and i == 0
 		s.full = opts.get("full", false)
 		s.foes = not opts.get("helper", false) or ring
+		if r.has("prism"):
+			var kinds := ["fire", "frost", "rust", "storm"]
+			kinds.shuffle()
+			s.whim.assign(kinds.slice(0, 2 if r.alive("chameleon") else 1))
+			s.colour = Magitech.TAG_COLOURS[s.whim[0]]
 		if opts.has("colour"):
 			s.colour = opts["colour"]
 		f.add(s)
@@ -129,6 +272,11 @@ static func spark(p: Player, at: Vector3, vel: Vector3, reach: float, dmg: float
 	s.weave = 1.1 if r.has("sidewinder") else 0.0
 	s.colour = r.next_colour()
 	s.disc = r.frame == "disc_thrower"
+	s.lob = r.lob
+	s.shell = r.frame == "star_mortar"
+	if r.has("hop"):
+		s.hop = true
+		s.lob = maxf(s.lob, 11.0)
 	return s
 
 
@@ -142,6 +290,10 @@ static func shard(s: SparkField.Spark, at: Vector3, dir: Vector3, share: float, 
 	c.back = false
 	c.weave = 0.0
 	c.disc = false
+	c.shell = false
+	c.hop = false
+	c.lob = 0.0
+	c.whim = s.whim
 	c.foes = false
 	c.colour = s.colour
 	c.hit = s.hit.duplicate()
@@ -162,7 +314,7 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 	if s.orbit > 0.0:
 		dmg *= 1.2 if r.alive("planets") else 0.6
 	var luck := r.crit_bonus()
-	if luck > 0.0 and randf() < luck:
+	if (luck > 0.0 and randf() < luck) or (r.alive("overture") and z.hp >= z.max_hp - 0.5 and s.gen == 0):
 		dmg *= 2.0
 	if s.attack > 0:
 		r.landed[s.attack] = true
@@ -170,20 +322,20 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 			r.landed.clear()
 	var dir := s.vel.normalized()
 	# What it does to whatever it touches, before the blow: a dying enemy keeps it.
-	if r.has("ember"):
-		z.ignite(ZombieDefs.BURN_SECONDS)
-		r.touch(id, "burn", r.now + ZombieDefs.BURN_SECONDS)
-	if r.has("rime"):
-		z.slow(r.v("rime", "secs"))
-		r.touch(id, "slow", r.now + r.v("rime", "secs"))
-	if r.has("venom"):
-		z.add_dot(r.v("venom", "dps"), r.v("venom", "secs"))
-		p.note_magitech_poison(r.v("venom", "dps"))
-		r.touch(id, "venom", r.now + r.v("venom", "secs"))
+	var was_burning := r.marked(id, "burn")
+	var was_cold := r.marked(id, "slow")
+	var was_sick := r.marked(id, "venom")
+	if r.has("ember") or s.whim.has("fire"):
+		light(p, z)
+	if r.has("rime") or s.whim.has("frost"):
+		chill(p, z, r.v("rime", "secs"))
+	if r.has("venom") or s.whim.has("rust"):
+		poison(p, z)
 	if s.freeze:
-		z.freeze(r.v("deep_freeze", "secs"))
-		r.touch(id, "frozen", r.now + r.v("deep_freeze", "secs"))
-		r.touch(id, "slow", r.now + r.v("deep_freeze", "secs"))
+		freeze(p, z, r.v("deep_freeze", "secs"))
+	if r.has("numb") and was_cold and r.count_on(id, "numb") >= int(r.v("numb", "n")):
+		r.touched[id]["numb"] = 0
+		freeze(p, z, r.v("numb", "secs"))
 	if r.has("rod"):
 		z.mark(1.0 + r.v("rod", "more") * 0.01, r.v("rod", "secs"))
 	if r.has("corrode"):
@@ -195,6 +347,24 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 	var spot := z.centre()
 	w.damage_zombie(z, p.modify_damage(z, dmg), dir, r.knock * (1.0 if s.gen == 0 else HELPER_KNOCK), at, false)
 	r.hits += 1
+	if r.has("fuse") and s.gen < 2:
+		f.after(z, r.v("fuse", "secs"), dmg if r.alive("chain_reaction") else dmg * r.v("fuse", "share") * 0.01, r.v("fuse", "r") + (r.v("chain_reaction", "r") if r.alive("chain_reaction") else 0.0), "fuse", p)
+	if r.has("late_thunder") and s.gen < 2:
+		f.after(z, r.v("late_thunder", "secs"), dmg * r.v("late_thunder", "share") * 0.01, r.v("storm_front", "r") if r.alive("storm_front") else 0.0, "thunder", p)
+	if r.has("doom"):
+		if not r.marked(id, "doom"):
+			r.touch(id, "doom", r.now + r.v("doom", "secs"))
+			r.touched[id]["owed"] = 0.0
+			f.after(z, r.v("doom", "secs"), 0.0, 0.0, "doom", p)
+		r.touched[id]["owed"] = float(r.touched[id].get("owed", 0.0)) + dmg
+	if r.has("flare") and was_burning and not r.marked(id, "flared") and f.allow():
+		var how := "inferno" if r.alive("inferno") else "flare"
+		r.touch(id, "flared", r.now + r.v("flare", "rest"))
+		burst(f, p, spot, r.v(how, "r"), r.v(how, "dmg") * p.damage_multiplier(), Magitech.TAG_COLOURS["fire"])
+	if r.has("brittle") and was_cold and s.gen < 2:
+		_scatter(f, s, at, int(r.v("diamond_dust" if r.alive("diamond_dust") else "brittle", "n")), r.v("brittle", "share") * 0.01, Magitech.TAG_COLOURS["frost"], false)
+	if r.has("spores") and was_sick and s.gen < 2:
+		_scatter(f, s, at, int(r.v("fairy_ring" if r.alive("fairy_ring") else "spores", "n")), r.v("spores", "share") * 0.01, Magitech.TAG_COLOURS["rust"], true)
 	if r.has("siphon") and r.hits % int(r.v("siphon", "every")) == 0 and p.hp < p.max_hp():
 		p.heal(r.v("siphon", "heal") * (2.0 if r.alive("blood_engine") else 1.0))
 	if steam and f.allow():
@@ -208,7 +378,7 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 	if r.has("burst_cell") and s.gen < 2 and f.allow():
 		var reach := r.v("burst_cell", "r") + (r.v("napalm", "r") if r.alive("napalm") else 0.0)
 		burst(f, p, at, reach, s.dmg * r.v("burst_cell", "share") * 0.01 * p.damage_multiplier(), s.colour, false, z, r.alive("napalm"))
-	if r.chain > 0 and s.gen < 2 and s.chains and f.allow():
+	if (r.chain > 0 or s.whim.has("storm")) and s.gen < 2 and s.chains and f.allow():
 		_leap(f, s, z, dmg)
 	if r.has("splitter") and s.gen < 2:
 		var n := int(r.v("splitter", "n"))
@@ -221,6 +391,85 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 	w.end_act(was)
 
 
+## Pieces that fly off what was hit, every way; `hunting`: each after another enemy.
+static func _scatter(f: SparkField, s: SparkField.Spark, at: Vector3, n: int, share: float, col: Color, hunting: bool) -> void:
+	var turn := randf() * TAU
+	for i in n:
+		var c := shard(s, at, Vector3(cos(turn + TAU * i / n), 0.12, sin(turn + TAU * i / n)).normalized(), share, 30.0 if hunting else 6.0)
+		c.gen = 2
+		c.chains = false
+		c.colour = col
+		if hunting:
+			c.vel = c.vel.normalized() * 13.0
+			c.homing = 7.0
+			c.hunts = true
+			c.pierce = 0
+		f.add(c)
+
+
+## What was due to an enemy (SparkField.after) comes. `z` is null when it is already dead.
+static func comes_due(f: SparkField, l: Dictionary, z: Zombie) -> void:
+	var p: Player = l["p"]
+	var r := p.rig
+	var at: Vector3 = l["at"]
+	match str(l["kind"]):
+		"fuse":
+			burst(f, p, at, l["r"], l["dmg"], Color(1.0, 0.72, 0.3))
+		"thunder":
+			f.arc(at + Vector3.UP * 7.0, at, Magitech.TAG_COLOURS["storm"])
+			if Net.active():
+				Net.magi_arc(p.net_id(), at + Vector3.UP * 7.0, at)
+			p.world.sfx_here("chain_lightning", at, -12.0)
+			if l["r"] > 0.0:
+				burst(f, p, at, l["r"], l["dmg"], Magitech.TAG_COLOURS["storm"])
+			elif z != null:
+				_strike(p, z, l["dmg"])
+		"doom":
+			if z != null:
+				var id := z.get_instance_id()
+				var owed := float((r.touched.get(id, {}) as Dictionary).get("owed", 0.0)) * r.v("midnight" if r.alive("midnight") else "doom", "share") * 0.01
+				f.flash(at, 1.3, Magitech.TAG_COLOURS["mist"])
+				p.world.sfx_here("synergy", at, -16.0)
+				_strike(p, z, owed)
+		"star":
+			_star(f, p, at, "star_rain")
+
+
+static func _strike(p: Player, z: Zombie, dmg: float) -> void:
+	var was := p.world.begin_act(p)
+	p.world.damage_zombie(z, dmg, Vector3.ZERO, 0.0, z.centre(), false)
+	p.world.end_act(was)
+
+
+## A ball of lightning, twice a second.
+static func ball_strikes(f: SparkField, s: SparkField.Spark) -> void:
+	var p := s.p
+	var r := s.rig
+	var how := "thunderball" if r.alive("thunderball") else "ball_lightning"
+	var was := p.world.begin_act(p)
+	for z: Zombie in p.world.zombies_near(s.at - Vector3.UP, r.v(how, "r"), 8):
+		f.arc(s.at, z.centre(), Magitech.TAG_COLOURS["storm"])
+		p.world.damage_zombie(z, r.v(how, "dmg") * p.damage_multiplier() * r.scale_now(p), Vector3.ZERO, 0.0, z.centre(), false)
+	p.world.end_act(was)
+
+
+## A spark touched the ground, and goes on.
+static func skips(f: SparkField, s: SparkField.Spark) -> void:
+	var p := s.p
+	var r := s.rig
+	if p == null or not f.allow():
+		return
+	burst(f, p, s.at + Vector3.UP * 0.4, r.v("hop", "r"), s.dmg * r.v("hop", "share") * 0.01 * p.damage_multiplier() * r.scale_now(p), s.colour)
+	if r.alive("volcano") and s.gen == 0:
+		_fire_at(p, s.at, r.v("volcano", "secs"))
+
+
+static func _fire_at(p: Player, at: Vector3, secs: float) -> void:
+	var was := p.world.begin_act(p)
+	p.world.drop_poison(at, true, secs)
+	p.world.end_act(was)
+
+
 ## Lightning from one enemy to the next.
 static func _leap(f: SparkField, s: SparkField.Spark, first: Zombie, dmg: float) -> void:
 	var p := s.p
@@ -228,7 +477,7 @@ static func _leap(f: SparkField, s: SparkField.Spark, first: Zombie, dmg: float)
 	var from := first.centre()
 	var struck := {first.get_instance_id(): true}
 	var share := r.chain_share
-	for i in r.chain:
+	for i in maxi(r.chain, 1 if s.whim.has("storm") else 0):
 		var next: Zombie = null
 		var near := r.chain_reach
 		for z: Zombie in p.world.zombies_near(from - Vector3.UP, r.chain_reach + 1.0, 24):
@@ -245,17 +494,14 @@ static func _leap(f: SparkField, s: SparkField.Spark, first: Zombie, dmg: float)
 		if Net.active() and i == 0:
 			Net.magi_arc(p.net_id(), from, to)
 		if r.alive("superconductor") and r.marked(id, "slow"):
-			next.stun(r.v("superconductor", "secs"))
+			daze(p, next, r.v("superconductor", "secs"))
 		# The lightning carries what the spark does.
 		if r.has("ember"):
-			next.ignite(ZombieDefs.BURN_SECONDS)
-			r.touch(id, "burn", r.now + ZombieDefs.BURN_SECONDS)
+			light(p, next)
 		if r.has("rime"):
-			next.slow(r.v("rime", "secs"))
-			r.touch(id, "slow", r.now + r.v("rime", "secs"))
+			chill(p, next, r.v("rime", "secs"))
 		if r.has("venom"):
-			next.add_dot(r.v("venom", "dps"), r.v("venom", "secs"))
-			r.touch(id, "venom", r.now + r.v("venom", "secs"))
+			poison(p, next)
 		p.world.damage_zombie(next, dmg * share, to - from, 0.4, to, false)
 		from = to
 	if r.hits % 3 == 0:
@@ -265,7 +511,7 @@ static func _leap(f: SparkField, s: SparkField.Spark, first: Zombie, dmg: float)
 ## A blast of the machine's own. `sure`: also strikes the enemy it began on; `lights`: sets fire.
 ## Falling Star: a splinter of Astravale's star, down on this place after a moment.
 const STAR_FALLS := 0.45
-static func _star(f: SparkField, p: Player, at: Vector3) -> void:
+static func _star(f: SparkField, p: Player, at: Vector3, card := "fallen_star") -> void:
 	var w := p.world
 	var ground := Vector3(at.x, w.ground_at(at + Vector3.UP * 0.5), at.z)
 	if ground.y < -20.0 or absf(ground.y - at.y) > 6.0:
@@ -282,7 +528,7 @@ static func _star(f: SparkField, p: Player, at: Vector3) -> void:
 	fall.tween_property(star, "global_position", ground + Vector3.UP * 0.6, STAR_FALLS).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	fall.tween_callback(func() -> void:
 		if is_instance_valid(p) and p.rig:
-			burst(f, p, ground + Vector3.UP * 0.9, p.rig.v("fallen_star", "r"), p.rig.v("fallen_star", "dmg") * p.damage_multiplier(), Color(1.0, 0.82, 0.52))
+			burst(f, p, ground + Vector3.UP * 0.9, p.rig.v(card, "r"), p.rig.v(card, "dmg") * p.damage_multiplier(), Color(1.0, 0.82, 0.52))
 			w.sfx_here("star_strike", ground, -10.0)
 		star.queue_free())
 
@@ -294,8 +540,7 @@ static func burst(f: SparkField, p: Player, at: Vector3, radius: float, dmg: flo
 		if z == but:
 			continue
 		if lights:
-			z.ignite(ZombieDefs.BURN_SECONDS)
-			p.rig.touch(z.get_instance_id(), "burn", p.rig.now + ZombieDefs.BURN_SECONDS)
+			light(p, z)
 		w.damage_zombie(z, dmg, z.position - at, 2.0, z.centre(), false)
 	w.end_act(was)
 	f.flash(at, radius, col)
@@ -348,7 +593,7 @@ static func spark_ends(f: SparkField, s: SparkField.Spark, spent: bool) -> bool:
 	if may_circle:
 		var circling := 0
 		for o in f.sparks:
-			if o.p == p and o.orbit > 0.0:
+			if o.p == p and o.orbit > 0.0 and not o.wisp:
 				circling += 1
 		if circling < 14:
 			s.orbit = r.v("satellites", "secs") * (2.0 if r.alive("planets") else 1.0)
@@ -356,12 +601,30 @@ static func spark_ends(f: SparkField, s: SparkField.Spark, spent: bool) -> bool:
 			s.angle = randf() * TAU
 			s.pierce = 99
 			s.foes = false
+			s.lob = 0.0
 			s.at = p.global_position + Vector3(cos(s.angle) * s.orbit_r, 1.1, sin(s.angle) * s.orbit_r)
 			s.from = s.at
 			s.hit.clear()
 			return true
+	if r.has("trapdoor") and s.gen == 0 and s.hit.is_empty() and s.traps < (int(r.v("wormhole", "n")) if r.alive("wormhole") else 1) and s.ball <= 0.0:
+		var prey := p.world.nearest_zombie(s.at, r.v("trapdoor", "r"), false)
+		if prey != null:
+			f.flash(s.at, 0.8, Magitech.TAG_COLOURS["mist"])
+			s.traps += 1
+			s.at = prey.centre() + Vector3(randf_range(-0.5, 0.5), 2.6, randf_range(-0.5, 0.5))
+			s.from = s.at
+			s.vel = (prey.centre() - s.at).normalized() * minf(r.speed, 30.0)
+			s.left = 5.0
+			s.lob = 0.0
+			s.homeward = false
+			f.flash(s.at, 0.8, Magitech.TAG_COLOURS["mist"])
+			return true
 	if not spent or s.orbit < 0.0:
 		return false
+	if s.shell:
+		burst(f, p, s.at, float(Magitech.FRAMES["star_mortar"]["v"]["r"]) * maxf(1.0, r.size / 0.3 * 0.7), s.dmg * float(Magitech.FRAMES["star_mortar"]["v"]["share"]) * 0.01 * p.damage_multiplier() * r.scale_now(p), s.colour)
+	if r.has("light_mine") and s.gen == 0 and s.hit.is_empty() and s.ball <= 0.0:
+		f.lay_mine(p, s.at, r.v("light_mine", "r"), r.v("light_mine", "dmg") * (1.0 + r.v("minefield", "dmg") * 0.01 if r.alive("minefield") else 1.0), r.v("light_mine", "secs"))
 	if s.knot:
 		var far := r.v("gravity", "r") * (2.0 if r.alive("black_hole") else 1.0)
 		f.tie_knot(s.at, p, far, 1.0, r.v("black_hole", "dmg") if r.alive("black_hole") else 0.0, r.v("maelstrom", "dmg") if r.alive("maelstrom") else 0.0)
@@ -414,11 +677,12 @@ static func tick(p: Player, delta: float) -> void:
 	r.told -= delta
 	if r.told <= 0.0:
 		if r.drones + r.saws > 0 and p.bot_peer == 0:
-			field(p).crew(p, r.drones, r.saws)
+			field(p).crew(p, seen_drones(r), r.saws)
 		tell(p)
 	r.overload_left = maxf(0.0, r.overload_left - delta)
 	r.aegis_left = maxf(0.0, r.aegis_left - delta)
 	r.kick_rest = maxf(0.0, r.kick_rest - delta)
+	_tick_parts(p, r, delta)
 	if r.style == "motion":
 		if Vector2(p.velocity.x, p.velocity.z).length() > 1.5:
 			r.wind = minf(1.0, r.wind + delta / r.v("motion", "secs"))
@@ -435,7 +699,7 @@ static func tick(p: Player, delta: float) -> void:
 				volley(field(p), p, p.camera.global_position + dir * 0.6 + p.camera.global_basis.x * randf_range(-0.4, 0.4), dir, {"share": e[1], "helper": true, "colour": r.colour.lerp(Color(0.5, 0.6, 1.0), 0.4)})
 				p.sfx("spark_shot", -14.0, 1.4)
 				e[2] -= 1
-				e[0] = r.v("echo", "wait")
+				e[0] = e[3]
 				if e[2] <= 0:
 					r.echoes.erase(e)
 	if r.drones > 0:
@@ -452,12 +716,119 @@ static func tick(p: Player, delta: float) -> void:
 		r.sun_left -= delta
 		if r.sun_left <= 0.0:
 			r.sun_left = 1.0
-			if field(p).sparks.any(func(s: SparkField.Spark) -> bool: return s.p == p and s.orbit > 0.0):
+			if field(p).sparks.any(func(s: SparkField.Spark) -> bool: return s.p == p and s.orbit > 0.0 and not s.wisp):
 				var was := p.world.begin_act(p)
 				for z: Zombie in p.world.zombies_near(p.global_position, r.v("the_sun", "r"), 16):
 					z.ignite(ZombieDefs.BURN_SECONDS)
 					r.touch(z.get_instance_id(), "burn", r.now + ZombieDefs.BURN_SECONDS)
 				p.world.end_act(was)
+
+
+const STUTTER := 0.08 # seconds between the sounds of a stuttering attack
+
+## The drones others see: the ones that fire, and the ones with something else to do.
+static func seen_drones(r: MagitechRig) -> int:
+	return r.drones + int(r.has("bombardier")) + int(r.has("mender"))
+
+
+## What goes on by itself, by the clock or by where its owner is.
+static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
+	var w := p.world
+	var f := field(p)
+	r.disc_rest = maxf(0.0, r.disc_rest - delta)
+	r.boots_rest = maxf(0.0, r.boots_rest - delta)
+	var pace := Vector2(p.velocity.x, p.velocity.z).length()
+	if r.has("snow_globe"):
+		if r.style != "motion": # (which counts it already)
+			r.still = 0.0 if pace > 1.0 else r.still + delta
+		var closed := r.still >= r.v("snow_globe", "secs") and p.is_on_floor()
+		if closed and not r.globe:
+			p.sfx("tide_shell", -10.0, 1.5)
+		r.globe = closed
+		if closed and r.due("globe", 0.6, delta):
+			w.show_ring(p.global_position, r.v("snow_globe", "r"), Magitech.TAG_COLOURS["frost"])
+			var was := w.begin_act(p)
+			for z: Zombie in w.zombies_near(p.global_position, r.v("snow_globe", "r"), 12):
+				chill(p, z, 1.2)
+			w.end_act(was)
+	if r.has("winter") and r.due("winter", r.v("blizzard" if r.alive("blizzard") else "winter", "every"), delta):
+		var reach := r.v("blizzard" if r.alive("blizzard") else "winter", "r")
+		var was := w.begin_act(p)
+		var cold := w.zombies_near(p.global_position, reach, 16)
+		for z: Zombie in cold:
+			chill(p, z, r.v("winter", "secs"))
+		w.end_act(was)
+		w.fx_ring(p.global_position, reach, Magitech.TAG_COLOURS["frost"])
+	if r.attuned("form_fire") and r.due("flame", 1.0, delta):
+		var was := w.begin_act(p)
+		for z: Zombie in w.zombies_near(p.global_position, r.v("form_fire", "r"), 12):
+			light(p, z)
+		w.end_act(was)
+	if r.attuned("form_storm") and r.due("thunder", r.v("form_storm", "every"), delta):
+		var z := w.nearest_zombie(p.eye_position(), r.v("form_storm", "r"), true)
+		if z:
+			f.arc(z.centre() + Vector3.UP * 8.0, z.centre(), Magitech.TAG_COLOURS["storm"])
+			if Net.active():
+				Net.magi_arc(p.net_id(), z.centre() + Vector3.UP * 8.0, z.centre())
+			w.sfx_here("chain_lightning", z.centre(), -6.0)
+			_strike(p, z, r.v("form_storm", "dmg") * p.damage_multiplier())
+	if r.has("kindling") and r.due("count", 0.3, delta):
+		r.burning = 0
+		for id: int in r.touched:
+			if r.marked(id, "burn"):
+				r.burning += 1
+	if r.has("forge_heat"):
+		if r.charge < maxf(0.7, p.attack_interval(p.weapon_def()) * 1.4):
+			r.heat = minf(1.0, r.heat + delta / r.v("forge_heat", "secs"))
+		else:
+			r.heat = maxf(0.0, r.heat - delta * 2.0)
+	if r.has("hot_soles") and p.is_on_floor():
+		r.walked += pace * delta
+		if r.walked >= 1.9:
+			r.walked = 0.0
+			_fire_at(p, p.global_position, r.v("trailblazer" if r.alive("trailblazer") else "hot_soles", "secs"))
+	if r.has("thunder_boots"):
+		if not p.is_on_floor():
+			r.aloft += delta
+		elif r.aloft > 0.0:
+			if r.aloft > 0.3 and r.boots_rest <= 0.0:
+				var how := "meteor_heel" if r.alive("meteor_heel") else "thunder_boots"
+				r.boots_rest = r.v("thunder_boots", "rest")
+				var was := w.begin_act(p)
+				for z: Zombie in w.zombies_near(p.global_position, r.v(how, "r"), 16):
+					daze(p, z, r.v("thunder_boots", "secs"))
+					w.damage_zombie(z, r.v(how, "dmg") * p.damage_multiplier(), z.position - p.global_position, 2.5, z.centre(), false)
+				w.end_act(was)
+				w.fx_ring(p.global_position, r.v(how, "r"), Magitech.TAG_COLOURS["storm"])
+				p.sfx("gauntlet", -3.0, 0.8)
+				p.shake(0.3)
+			r.aloft = 0.0
+	if r.has("bombardier") and r.due("bomb", r.v("air_raid" if r.alive("air_raid") else "bombardier", "every"), delta):
+		var z := w.nearest_zombie(p.eye_position(), DRONE_REACH, true)
+		if z == null:
+			r.clocks["bomb"] = 0.4
+		else:
+			f.arc(f.drone_at(p, 0, maxi(1, seen_drones(r))), z.centre(), Color(1.0, 0.7, 0.3))
+			burst(f, p, z.centre(), r.v("bombardier", "r"), r.v("bombardier", "dmg") * r.helper_dmg * p.damage_multiplier(), Color(1.0, 0.7, 0.3), true)
+	if r.has("mender") and p.hp < p.max_hp() and r.due("mend", r.v("mender", "every"), delta):
+		p.heal(r.v("nursery" if r.alive("nursery") else "mender", "heal"))
+		f.flash(p.global_position + Vector3.UP * 1.3, 0.8, Color(1.0, 0.6, 0.7))
+	if r.has("mines") and r.due("mine", r.v("clockwork" if r.alive("clockwork") else "mines", "every"), delta) and p.is_on_floor():
+		f.lay_mine(p, p.global_position, r.v("mines", "r"), r.v("mines", "dmg"), 30.0)
+	if r.fury > 0.0 and not r.alive("berserk"):
+		r.fury_left -= delta
+		if r.fury_left <= 0.0:
+			r.fury = 0.0
+	if r.pays("hungry") and not r.alive("endless_feast"):
+		r.hunger += delta
+		if r.hunger >= r.v("hungry", "every"):
+			r.hunger = 0.0
+			if p.hp > p.max_hp() * 0.5:
+				p.hp = maxf(p.max_hp() * 0.5, p.hp - r.v("hungry", "hp"))
+	if r.core == "rewind" and r.due("trail", 0.25, delta) and p.is_on_floor():
+		r.trail.append([r.now, p.global_position, p.hp])
+		while r.trail.size() > 1 and float(r.trail[1][0]) <= r.now - float(Magitech.CORES["rewind"]["v"]["secs"]):
+			r.trail.pop_front()
 
 
 static func _saws_cut(p: Player) -> void:
@@ -472,7 +843,7 @@ static func _saws_cut(p: Player) -> void:
 			var off := f.saw_at(p, i, r.saws) - z.position
 			if Vector2(off.x, off.z).length() < z.body_radius() + 0.55:
 				r.touch(id, "sawn", r.now + 0.6)
-				p.world.damage_zombie(z, r.v("saw_halo", "dmg") * p.damage_multiplier() * r.scale_now(p), z.position - p.global_position, 1.5, z.centre(), false)
+				p.world.damage_zombie(z, r.v("saw_halo", "dmg") * r.helper_dmg * p.damage_multiplier() * r.scale_now(p), z.position - p.global_position, 1.5, z.centre(), false)
 				p.world.sfx_here("saw_cut", z.centre(), -13.0)
 				break
 	p.world.end_act(was)
@@ -485,6 +856,21 @@ static func on_kill(p: Player, z: Zombie) -> void:
 	var f := field(p)
 	r.kills += 1
 	r.souls += 1
+	r.hunger = 0.0
+	if r.has("red_thirst") and p.global_position.distance_to(z.global_position) <= r.v("red_thirst", "r"):
+		p.heal(r.v("vampire" if r.alive("vampire") else "red_thirst", "heal"))
+	if r.has("soul_jar"):
+		r.souls_kept = mini(int(r.v("full_moon" if r.alive("full_moon") else "soul_jar", "n")), r.souls_kept + 1)
+	if r.has("wisps") and f.wisps_of(p).size() < int(r.v("full_moon" if r.alive("full_moon") else "wisps", "n")):
+		var s := spark(p, at, Vector3.ZERO, 60.0, r.v("wisps", "dmg"), 0.13)
+		s.wisp = true
+		s.orbit = 9999.0
+		s.orbit_r = randf_range(0.9, 1.4)
+		s.angle = randf() * TAU
+		s.gen = 1
+		s.foes = false
+		s.colour = Magitech.TAG_COLOURS["mist"]
+		f.add(s)
 	if r.style == "blood":
 		p.heal(r.v("blood", "heal"))
 	if r.has("recycler"):
@@ -505,6 +891,18 @@ static func on_kill(p: Player, z: Zombie) -> void:
 			near.slow(r.v("rime", "secs"))
 			r.touch(near.get_instance_id(), "slow", r.now + r.v("rime", "secs"))
 		burst(f, p, at, r.v("cold_snap", "r"), r.v("cold_snap", "dmg") * p.damage_multiplier(), Magitech.TAG_COLOURS["frost"], false, z)
+	if r.has("leech") and poisoned:
+		p.heal(r.v("blood_garden" if r.alive("blood_garden") else "leech", "heal"))
+	if r.has("contagion") and poisoned and f.allow():
+		var far := r.v("pandemic" if r.alive("pandemic") else "contagion", "r")
+		p.world.fx_ring(z.position, far, Magitech.TAG_COLOURS["rust"])
+		for near: Zombie in p.world.zombies_near(z.position, far, 10):
+			poison(p, near)
+	if r.has("stolen_second") and r.kills % int(r.v("time_thief" if r.alive("time_thief") else "stolen_second", "every")) == 0:
+		p.world.fx_ring(p.global_position, r.v("stolen_second", "r"), Color(0.8, 0.9, 1.0))
+		p.sfx("overload", -8.0, 0.5)
+		for near: Zombie in p.world.zombies_near(p.global_position, r.v("stolen_second", "r"), 20):
+			freeze(p, near, r.v("stolen_second", "secs"))
 	if r.has("fumes") and poisoned:
 		p.world.drop_poison(z.position)
 	if r.has("storm_kill") and r.kills % int(r.v("storm_kill", "every")) == 0:
@@ -522,13 +920,24 @@ static func on_kill(p: Player, z: Zombie) -> void:
 			_coil(p, r.v("scrap_coil", "secs"))
 	r.forget(id)
 	if p.bot_peer == 0:
-		Game.magitech_killed(z.is_boss() or z.is_miniboss())
+		Game.magitech_killed(z.is_boss() or z.is_miniboss(), r.kills)
 
 
 ## A blow is about to land. True if the Aegis Field stopped it.
 static func stops(p: Player, attacker: Zombie) -> bool:
 	var r := p.rig
 	if r.aegis_left <= 0.0:
+		if r.has("guardian") and r.disc_rest <= 0.0:
+			r.disc_rest = r.v("fortress" if r.alive("fortress") else "guardian", "rest")
+			field(p).flash(p.eye_position() - p.camera.global_basis.z * 0.8, 0.9, r.colour)
+			p.sfx("block", -3.0, 1.3, 0.1)
+			return true
+		if r.has("half_here"):
+			r.blows += 1
+			if r.blows % int(r.v("half_here", "every")) == 0:
+				p.sfx("relay", -12.0, 1.6)
+				p.say("◆ Half here")
+				return true
 		return false
 	p.sfx("block", -5.0, 1.5, 0.1)
 	var n := int(Magitech.CORES["aegis"]["v"]["n"])
@@ -539,18 +948,25 @@ static func stops(p: Player, attacker: Zombie) -> bool:
 
 static func on_hurt(p: Player, attacker: Zombie) -> void:
 	var r := p.rig
+	if r.has("red_mist"):
+		r.fury = minf(r.fury_most(), r.fury + r.v("red_mist", "per"))
+		r.fury_left = r.v("red_mist", "secs")
+	if r.pays("cracked_core") and not r.alive("devils_deal"):
+		r.jams += 1
+		p.magitech_jam(r.v("cracked_core", "secs"))
 	if r.has("kickback") and r.kick_rest <= 0.0:
 		r.kick_rest = r.v("kickback", "rest")
 		burst(field(p), p, p.global_position + Vector3.UP * 0.9, r.v("kickback", "r"), r.v("kickback", "dmg") * p.damage_multiplier(), Color(1.0, 0.75, 0.35), true)
+	var stung := r.v("live_wire" if r.alive("live_wire") else "live_casing", "secs")
 	if r.has("live_casing"):
 		var was := p.world.begin_act(p)
 		if r.alive("iron_maiden"):
 			p.world.fx_ring(p.global_position, r.v("iron_maiden", "r"), Magitech.TAG_COLOURS["storm"])
 			for z: Zombie in p.world.zombies_near(p.global_position, r.v("iron_maiden", "r"), 12):
-				z.stun(r.v("live_casing", "secs"))
+				daze(p, z, stung)
 				p.world.damage_zombie(z, r.v("iron_maiden", "dmg"), z.position - p.global_position, 2.0, z.centre(), false)
 		elif attacker:
-			attacker.stun(r.v("live_casing", "secs"))
+			daze(p, attacker, stung)
 			p.world.damage_zombie(attacker, r.v("live_casing", "dmg"), attacker.position - p.global_position, 1.0, attacker.centre(), false)
 		p.world.end_act(was)
 
@@ -581,6 +997,25 @@ static func cast(p: Player) -> void:
 	if r.has("afterburner"):
 		p.add_magitech_buff("speed", r.v("afterburner", "fast") * 0.01, r.v("afterburner", "secs"))
 	var chest := p.global_position + Vector3.UP * 1.1
+	if r.attuned("form_mist"):
+		p.guard_left = maxf(p.guard_left, r.v("form_mist", "secs"))
+	if r.souls_kept > 0:
+		for i in r.souls_kept:
+			var a := TAU * i / r.souls_kept
+			var soul := spark(p, chest, Vector3(cos(a), 0.5, sin(a)) * 14.0, 60.0, r.v("soul_jar", "dmg"), 0.15)
+			soul.gen = 1
+			soul.foes = false
+			soul.hunts = true
+			soul.ghost = true
+			soul.homing = 9.0
+			soul.pierce = 0
+			soul.back = false
+			soul.lob = 0.0
+			soul.hop = false
+			soul.colour = Magitech.TAG_COLOURS["mist"]
+			f.add(soul)
+		r.souls_kept = 0
+		p.sfx("well", -8.0, 1.5)
 	match r.core:
 		"discharge":
 			volley(f, p, chest, Vector3.FORWARD, {"count": int(d["n"]), "ring": true, "helper": true})
@@ -606,6 +1041,45 @@ static func cast(p: Player) -> void:
 			r.aegis_left = d["secs"]
 			p.world.fx_dome(p.global_position, 1.7, d["secs"])
 			p.sfx("tide_shell", -4.0, 1.3)
+		"rewind":
+			if not r.trail.is_empty():
+				var then: Array = r.trail[0]
+				f.flash(chest, 1.6, r.colour)
+				p.global_position = then[1]
+				p.velocity = Vector3.ZERO
+				p.reset_physics_interpolation()
+				p.hp = minf(p.max_hp(), maxf(p.hp, then[2]))
+				r.trail.clear()
+				f.flash(p.global_position + Vector3.UP * 1.1, 1.6, r.colour)
+				p.world.fx_ring(p.global_position, 2.0, r.colour)
+			p.sfx("relay", -2.0, 0.7)
+		"star_rain":
+			var spot := _ahead(p, d["far"])
+			for i in int(d["n"]):
+				var a := TAU * i * 0.382
+				var out := Vector3(cos(a), 0, sin(a)) * sqrt(float(i) / float(d["n"])) * 4.0
+				f.later.append({"z": null, "left": 0.05 + i * 0.16, "dmg": 0.0, "r": 0.0, "kind": "star", "p": p, "at": spot + out + Vector3.UP * 0.5})
+			p.world.fx_ring(spot, 4.0, r.colour)
+			p.sfx("stars_fall", -5.0)
+		"die":
+			volley(f, p, chest, Vector3.FORWARD, {"count": int(d["n"]), "ring": true, "helper": true})
+			f.flash(chest, 2.0, r.colour)
+			_turn_the_die(p)
+
+
+## The Die of Fates: the newest upgrade out, another in.
+static func _turn_the_die(p: Player) -> void:
+	var r := p.rig
+	if r.cards.is_empty() or r.deck.is_empty():
+		p.say("Nothing to change yet")
+		return
+	var out: String = r.cards.back()
+	var others := r.deck.duplicate()
+	unfit(p, out)
+	var got: String = others.pick_random()
+	fit(p, got)
+	p.sfx("fit", -2.0)
+	p.say("%s became %s" % [Magitech.title(out), Magitech.title(got)])
 
 
 static func _coil(p: Player, secs: float, share := -1.0) -> void:
@@ -634,30 +1108,62 @@ static func has_use(p: Player) -> bool:
 
 # --- Fitting
 
+## What an upgrade changes in its owner's body.
+static func body_of(r: MagitechRig, card: String) -> Dictionary:
+	match card:
+		"plating": return {"damage_taken": -r.v(card, "less") * 0.01}
+		"second_heart": return {"max_hp": r.v(card, "hp")}
+		"spring_heels": return {"speed": r.v(card, "fast") * 0.01}
+		"glass_lens": return {"max_hp": -r.v(card, "hp")}
+		"precision": return {"crit_chance": r.v(card, "chance") * 0.01}
+		"spare_fuse": return {"art_cd": -r.v(card, "less") * 0.01}
+		"mist_cell": return {"mana": r.v(card, "mana"), "mana_regen": r.v(card, "fast") * 0.01}
+		"leaden":
+			var add := {"damage_taken": -r.v(card, "less") * 0.01}
+			if r.pays(card):
+				add["speed"] = -r.v(card, "slow") * 0.01
+			return add
+		"pact": return {"max_hp": -r.v(card, "hp")} if r.pays(card) else {}
+	return {}
+
+
+## Takes an upgrade off a player again, with all it gave.
+static func unfit(p: Player, card: String) -> void:
+	var r := p.rig
+	var titan := r.attuned("form_body")
+	var back := {}
+	var gave := body_of(r, card)
+	for k: String in gave:
+		back[k] = -float(gave[k])
+	r.unfit(card)
+	if titan and not r.attuned("form_body"):
+		back["max_hp"] = float(back.get("max_hp", 0.0)) - r.v("form_body", "hp")
+	p.fit_ability({"id": card, "add": back})
+	dress(p)
+
+
 ## Fits an upgrade to a player: the numbers of their body, the look of them, and any synergy it completes.
 static func fit(p: Player, card: String) -> void:
 	var r := p.rig
 	var fresh := r.fit(card)
 	var c: Dictionary = Magitech.CARDS[card]
-	var add := {}
-	match card:
-		"plating": add["damage_taken"] = -r.v(card, "less") * 0.01
-		"second_heart": add["max_hp"] = r.v(card, "hp")
-		"spring_heels": add["speed"] = r.v(card, "fast") * 0.01
-		"glass_lens": add["max_hp"] = -r.v(card, "hp")
-		"precision": add["crit_chance"] = r.v(card, "chance") * 0.01
-		"spare_fuse": add["art_cd"] = -r.v(card, "less") * 0.01
-		"mist_cell":
-			add["mana"] = r.v(card, "mana")
-			add["mana_regen"] = r.v(card, "fast") * 0.01
-		"wake": p.world.prepare_allies("skeleton", 3)
-	p.fit_ability({"id": card, "name": c["name"], "icon": c["icon"], "add": add})
+	if card == "wake":
+		p.world.prepare_allies("skeleton", 3)
+	if p.bot_peer == 0:
+		Game.workshop.curses = Magitech.of_family(r.cards, "curse")
+	p.fit_ability({"id": card, "name": c["name"], "icon": c["icon"], "add": body_of(r, card)})
+	if fresh.has("form_body"):
+		p.fit_ability({"id": "form_body", "add": {"max_hp": r.v("form_body", "hp")}})
 	dress(p)
 	for s: String in fresh:
-		var title: String = Magitech.SYNERGIES[s]["name"]
+		var title := Magitech.title(s)
 		if p.bot_peer == 0:
-			var new := Game.magitech_discover(s)
-			p.say(("Synergy discovered: %s!" if new else "Synergy: %s!") % title)
+			if Magitech.FORMS.has(s):
+				Game.magitech_attuned(s)
+				p.say("Attuned: %s!\n%s" % [title, Magitech.says(s)])
+			else:
+				var new := Game.magitech_discover(s)
+				p.say(("Synergy discovered: %s!" if new else "Synergy: %s!") % title)
 			p.sfx("synergy", 0.0)
 			p.world.fx_rise(p.global_position, r.colour)
 			p.world.fx_ring(p.global_position, 3.0, r.colour)
@@ -668,25 +1174,35 @@ static func fit(p: Player, card: String) -> void:
 static func tell(p: Player) -> void:
 	p.rig.told = 9.0
 	if Net.active():
-		Net.magi_look(p.net_id(), p.rig.frame, PackedStringArray(p.rig.cards), p.rig.drones, p.rig.saws)
+		Net.magi_look(p.net_id(), p.rig.frame, PackedStringArray(p.rig.cards), seen_drones(p.rig), p.rig.saws)
 		if p.bot_peer != 0:
-			Net.show_machine(p.net_id(), p.rig.frame, p.rig.cards, p.rig.drones, p.rig.saws)
+			Net.show_machine(p.net_id(), p.rig.frame, p.rig.cards, seen_drones(p.rig), p.rig.saws)
 
 
 ## The parts on the weapon and the drones about it.
 static func dress(p: Player) -> void:
 	if p.bot_peer == 0:
-		field(p).crew(p, p.rig.drones, p.rig.saws) # (a bot's circle the body others see)
+		field(p).crew(p, seen_drones(p.rig), p.rig.saws) # (a bot's circle the body others see)
 	p.magitech_dress()
 
 
 ## The class set up: the bench's weapon in hand, its playstyle's body.
 static func begin(p: Player) -> void:
 	p.rig = MagitechRig.for_bot() if p.bot_peer != 0 else MagitechRig.from_bench(Game.workshop.bench())
+	if p.bot_peer == 0:
+		Game.workshop.curses = 0
 	if p.rig.style == "glass":
 		p.mods["max_hp"] = float(p.mods["max_hp"]) - float(ClassDefs.ALL[Magitech.ID]["hp"]) * p.rig.v("glass", "hp") * 0.01
+	if p.rig.style == "hexed":
+		p.mods["max_hp"] = float(p.mods["max_hp"]) - float(ClassDefs.ALL[Magitech.ID]["hp"]) * p.rig.v("hexed", "hp") * 0.01
+	if p.rig.style == "tinker":
+		var got := p.rig.deck.duplicate()
+		got.shuffle()
+		for card: String in got.slice(0, int(p.rig.v("tinker", "n"))):
+			fit(p, card)
 	# Built now, while the map loads, and not in the middle of the fight that first needs them.
 	field(p)
 	MagitechLook.coil_mesh()
+	MagitechLook.mine_mesh()
 	if p.rig.deck.has("wake"):
 		p.world.prepare_allies("skeleton", 3)
