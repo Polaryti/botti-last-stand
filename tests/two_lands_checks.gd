@@ -14,6 +14,8 @@ func run() -> void:
 	Game.player_class = "infantry"
 	await _gelmar()
 	await _alhora()
+	await preload("res://tests/rodamon_checks.gd").new(self).run()
+	await _clothed()
 	await _away()
 	Game.night_map = was[0]
 	Game.fort_map = was[1]
@@ -326,6 +328,45 @@ func _alhora() -> void:
 	await gone(w)
 
 
+## Whoever wears clothes over a skeleton keeps a pose the skeleton has, in every land: the name of it is all the other
+## phones are told, and a name their body does not have leaves it sliding along with its legs still.
+func _clothed() -> void:
+	var w := land("village", Game.Mode.SANDBOX)
+	if w.director:
+		w.director.running = false
+	w.player.guard_left = INF
+	var wrong: PackedStringArray = []
+	var seen := 0
+	for id: String in ZombieDefs.ALL:
+		var from := w.player.global_position + Vector3(0, 0, 14.0)
+		from = w.grid.to_world(w.grid.nearest_free(w.grid.to_cell(from)))
+		from.y = w.ground_at(from)
+		if not w.spawn_zombie(id, from):
+			continue
+		var z: Zombie = w.zombies.back()
+		if z._custom or z._anim == null or z.mesenlla_mind == null or z._mounted or z.dormant:
+			z.release()
+			continue
+		seen += 1
+		z._start_chase(w.player.global_position)
+		var none := 0
+		var odd := ""
+		for n in 90:
+			await t.get_tree().physics_frame
+			if not is_instance_valid(z) or not z.is_alive() or z.type_id != id:
+				break
+			if z._current_anim == "":
+				none += 1
+			elif not z._anim.has_animation(z._current_anim):
+				odd = z._current_anim
+		if none > 20 or odd != "":
+			wrong.append("%s (%d of 90 without a pose%s)" % [id, none, ", " + odd if odd != "" else ""])
+		if is_instance_valid(z):
+			z.release()
+	t.check(wrong.is_empty() and seen > 20, "%d clothed foes with a mind of their own keep a pose their body has: %s" % [seen, ", ".join(wrong)])
+	await gone(w)
+
+
 ## Away from their own land (the Sandbox has them all) every one of them still goes for whoever is there.
 func _away() -> void:
 	var w := land("village", Game.Mode.SANDBOX)
@@ -334,7 +375,7 @@ func _away() -> void:
 	w.player.guard_left = INF
 	for id: String in ZombieDefs.ALL:
 		var maps: Array = ZombieDefs.ALL[id].get("maps", [])
-		if not maps.has("gelmar") and not maps.has("alhora"):
+		if not maps.has("gelmar") and not maps.has("alhora") and not maps.has("rodamon"):
 			continue
 		var from := w.player.global_position + Vector3(0, 0, 17.0)
 		from = w.grid.to_world(w.grid.nearest_free(w.grid.to_cell(from)))

@@ -153,6 +153,9 @@ func _as_host() -> void:
 		Net.map_random = false
 		Net._share_lobby()
 		ok(Net.night_map == "campanara", "the host takes the party to Campanara")
+	if rules == "rodamon":
+		Net.set_fort_map("rodamon")
+		ok(Net.fort_map == "rodamon", "the host picks Rodamón")
 	if rules == "gelmar":
 		Net.set_fort_map("gelmar")
 		ok(Net.fort_map == "gelmar", "the host picks Gelmar")
@@ -165,7 +168,7 @@ func _as_host() -> void:
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"gelmar": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"gelmar": Net.Rules.FORT, "rodamon": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -302,7 +305,7 @@ func _play() -> void:
 		ok(_avatar()._attack_left <= 0.0, "the initial remote pose does not replay an attack")
 	if rules == "astravale":
 		ok(pl.aboard == 0, "everyone starts on the flagship's deck")
-	elif rules == "gelmar" or rules == "alhora":
+	elif rules in ["gelmar", "alhora", "rodamon"]:
 		ok(w.land != null and w.land.elapsed() < 6.0, "the first army is on its way, the city still stands (%.1f)" % w.land.elapsed())
 	elif rules == "campanara":
 		ok(w.zombies.is_empty(), "on Campanara no tribe rises while the merchant ship comes in (%d)" % w.zombies.size())
@@ -354,6 +357,8 @@ func _play() -> void:
 		await _astravale()
 	elif rules == "gelmar":
 		await _gelmar()
+	elif rules == "rodamon":
+		await _rodamon()
 	elif rules == "alhora":
 		await _alhora()
 	elif rules == "lantern":
@@ -2514,6 +2519,122 @@ func _gelmar() -> void:
 	await sync(1124)
 	ok(await until(func() -> bool: return siege.army == 1), "the second army comes on both (%d)" % siege.army)
 	await sync(1126)
+
+
+## Rodamón (docs/RODAMON.md): both phones walk the same road and turn at the same fork; a climber is on the same leg on
+## both, and the guest's gong throws it off; the guest feeds it, throws a wagon's bridge off, and breaks a chain.
+func _rodamon() -> void:
+	var walk := w.land as RodamonWalk
+	ok(w.map_id == "rodamon" and walk != null and w.fort.gates.size() == 3, "both phones are on Rodamón's back, with its three gates")
+	if walk == null:
+		return
+	pl.guard_left = 9999.0
+	await sync(1200)
+	w.director.set_process(false)
+	walk._send_in = INF
+	var alive := func() -> int: return w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).size()
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		walk._bring("hookclimber", walk.by_leg(0, 1.0), 1)
+	await wait(5.5)
+	await sync(1202)
+	ok(await until(func() -> bool: return walk.stretch == 0 and walk.legs.x < 99.0 and walk.legs.y > 99.0), "a Hookclimber hacks at its left legs on both (%s)" % walk.legs.snapped(Vector2.ONE * 0.1))
+	ok(await until(func() -> bool: return walk.aboard_legs(0) == 1), "and is seen on that leg by both")
+	var clothed := w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive() and z._anim != null and not z._custom)
+	ok(not clothed.is_empty() and clothed.all(func(z: Zombie) -> bool: return z._current_anim != "" and z._anim.has_animation(z._current_anim)), "both see it in a pose its body has")
+	await sync(1204)
+	if not host:
+		pl.global_position = RodamonLand.GONG + Vector3(0.6, 0.1, 1.2)
+		await wait(0.4)
+		ok(walk.button(pl)[0] == "beast_gong" and walk.button_ready(pl), "the guest stands by the gong")
+		walk.press(pl)
+	await wait(2.4)
+	await sync(1206)
+	ok(await until(func() -> bool: return walk.gong > 20.0), "struck by the guest, it rests on both phones")
+	ok(await until(func() -> bool: return alive.call() == 0), "and the climber is off")
+	await sync(1208)
+	if host:
+		walk.legs = Vector2(20, 20)
+	await wait(0.8)
+	if not host:
+		pl.global_position = RodamonLand.STACKS[0] + Vector3(-2.6, 0.1, -1.0)
+		await wait(0.4)
+		walk.press(pl)
+	await wait(0.8)
+	await sync(1210)
+	ok(await until(func() -> bool: return walk.carriers.size() == 1), "the guest has a bale on its back, and both see it")
+	if not host:
+		pl.global_position = RodamonLand.TROUGH + Vector3(0, 0.1, 1.6)
+		await wait(0.4)
+		walk.press(pl)
+	await wait(0.8)
+	await sync(1212)
+	ok(await until(func() -> bool: return walk.carriers.is_empty() and walk.legs.x > 60.0 and walk.legs.y > 60.0), "and fed, it is stronger on both (%s)" % walk.legs.snapped(Vector2.ONE * 0.1))
+	# A fork, and what is on the road it takes.
+	await sync(1214)
+	if host:
+		walk.road.gone = (walk.road.begins()[-1] - 0.5) * RodamonRoad.LONG + RodamonRoad.VOTE.x + 4.0
+	await wait(0.8)
+	pl.global_position = Vector3(3.6, RodamonLand.TOP + 0.1, -28.0)
+	await wait(0.6)
+	await sync(1216)
+	ok(await until(func() -> bool: return walk.voting()), "both are asked to choose a road")
+	await sync(1217)
+	if host:
+		walk.road.gone = (walk.road.begins()[-1] - 0.5) * RodamonRoad.LONG + RodamonRoad.VOTE.y + 1.0
+	await wait(0.8)
+	await sync(1218)
+	ok(await until(func() -> bool: return walk.road.picks[0] == 1 and walk.road.kind_of(1) == "salt"), "both stood on the right, and on both it turns to the Salt Road (%s)" % str(walk.road.picks))
+	if host:
+		walk.road.gone = (walk.road.begins()[1] + 1.0) * RodamonRoad.LONG
+	ok(await until(func() -> bool: return walk.stretch == 1), "and walks on to it")
+	await sync(1219)
+	if host:
+		walk.say("wagon", [2])
+		walk._wagon(2).come = 0.97
+	await wait(1.4)
+	await sync(1220)
+	ok(await until(func() -> bool: return walk._wagon(2) != null and walk._wagon(2).boarding()), "a wagon's bridge is down on both")
+	if not host and walk._wagon(2):
+		var t := 0.0
+		while walk.wagons.has(2) and t < 5.0:
+			pl.global_position = walk._wagon(2).bridge_end() + Vector3(-1.5, 0.1, 0)
+			pl.velocity = Vector3.ZERO
+			await wait(0.1)
+			t += 0.1
+	await wait(0.8)
+	await sync(1222)
+	ok(await until(func() -> bool: return not walk.wagons.has(2)), "the guest throws it off, for both")
+	# The Chained One.
+	await sync(1224)
+	if host:
+		walk.road.picks[1] = 0
+		walk.road.gone = (walk.road.begins()[4] + 1.0) * RodamonRoad.LONG
+		await wait(0.6)
+		walk.other_at = 0.97
+	await wait(2.6)
+	await sync(1226)
+	ok(await until(func() -> bool: return walk.stretch == 4 and walk.other != null and walk.other_at >= 1.0 and walk._deck != null), "the Chained One is alongside on both, its planks down")
+	if not host:
+		var t := 0.0
+		while walk.chains[0] < 1.0 and t < 12.0:
+			pl.global_position = RodamonLand.CHAINS[0] + Vector3(1.5, 0.1, 0.6)
+			pl.velocity = Vector3.ZERO
+			await wait(0.1)
+			t += 0.1
+	await wait(0.8)
+	await sync(1228)
+	ok(await until(func() -> bool: return walk.chains[0] >= 1.0 and walk.chains[1] < 1.0), "the guest breaks a chain, and it is off on both")
+	if host:
+		walk.chains = [1.0, 1.0, 1.0]
+		for z: Zombie in w.zombies.duplicate():
+			if z.is_alive():
+				z.take_damage(99999.0, Vector3.ZERO, 0.0, z.centre())
+	await wait(1.6)
+	await sync(1230)
+	ok(await until(func() -> bool: return walk.freed), "and it goes free on both")
+	await sync(1232)
 
 
 ## Alhora (docs/ALHORA.md): the clock turns both phones at once, over the same streets; a deed done by the

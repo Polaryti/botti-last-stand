@@ -21,7 +21,7 @@ SILENT = re.compile(r"(_models|_model|_look|_rig|rig_fuse|_wear|class_gear|sfx|l
 CODE = re.compile(r"print\(|push_error|push_warning|preload\(|\bload\(|shader_parameter|OS\.|assert\(")
 NAMES = re.compile(r'_part\(|_pivot\(|\.name = "|get_node|find_bone|has_node|_anim\(|\.play\(|set_meta|get_meta|RigFuse|add_theme_stylebox|"anim"|call\("|has_method|shader')
 MONTHS = "January February March April May June July August September October November December".split()
-WORDS = ["synergy", "synergies", "1 change", "%d changes", "North", "South", "East", "West", "Middle", "north", "south", "east", "west", "middle", "Wolf", "%d/%d obols", "%d/%d souls", "%d doubloons and a %s", "%d doubloons and %s", "%s pet", "change", "changes", "LIVE", "DODGE", "English", "Archipelagos of the Forgotten Gods"] + ["%%d %s %%d" % m for m in MONTHS]
+WORDS = ["synergy", "synergies", "1 change", "%d changes", "North", "South", "East", "West", "Middle", "north", "south", "east", "west", "middle", "Tail", "Left", "Right", "tail", "left", "right", "Wolf", "%d/%d obols", "%d/%d souls", "%d doubloons and a %s", "%d doubloons and %s", "%s pet", "change", "changes", "LIVE", "DODGE", "English", "Archipelagos of the Forgotten Gods"] + ["%%d %s %%d" % m for m in MONTHS]
 NEWS = 2 # how many versions of CHANGELOG.md, from the top, are told in Valencian too
 
 

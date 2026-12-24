@@ -21,7 +21,7 @@ const SPOTS := {"village": Vector2(0.16, 0.7), "fort": Vector2(0.37, 0.82), "mis
 ## the first island out, its beach (where the crossing lands) on its south side.
 const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79), "campanara": Vector2(0.78, 0.3)}
 ## And the Navy's chart of the sky, which shows only what it means to take.
-const SKY_SPOTS := {"astravale": Vector2(0.55, 0.4), "gelmar": Vector2(0.85, 0.2), "alhora": Vector2(0.82, 0.7)}
+const SKY_SPOTS := {"astravale": Vector2(0.55, 0.4), "gelmar": Vector2(0.85, 0.2), "alhora": Vector2(0.82, 0.7), "rodamon": Vector2(0.47, 0.83)}
 const WORLD := "world"
 const ARCHIPELAGO := "archipelago"
 const CONQUESTS := "conquests"
@@ -372,11 +372,10 @@ func _crossing(a: Vector2, b: Vector2) -> void:
 
 
 ## The Navy's own chart: dark blue vellum ruled in gold, as its navigators engrave them. What it has sailed
-## over is drawn and coloured; what it has only sighted (peaks in the north, a burning isle, the dunes of the
-## south) is a dashed coast under mist, waiting for its turn. Its fleet is on the way to the land chosen.
+## over is drawn and coloured; what it has only sighted (peaks in the north) is a dashed coast under mist, waiting for its turn. Its fleet is on the way to the land chosen.
 const GILT := Color(0.93, 0.76, 0.42)
 ## Lands sighted: middle, reach (shares of the chart), what is on them.
-const SIGHTED := [[Vector2(0.23, 0.2), Vector2(0.19, 0.17), "peaks", 3], [Vector2(0.43, 0.97), Vector2(0.17, 0.15), "fire", 8]]
+const SIGHTED := [[Vector2(0.23, 0.2), Vector2(0.19, 0.17), "peaks", 3]]
 
 
 func _conquests(w: float, h: float) -> void:
@@ -387,6 +386,7 @@ func _conquests(w: float, h: float) -> void:
 	_home_port(Vector2(w * 0.09, h * 0.56))
 	_gelmar(spot("gelmar"), minf(h * 0.2, w * 0.13))
 	_alhora(spot("alhora"), minf(h * 0.2, w * 0.14))
+	_rodamon(spot("rodamon"), minf(h * 0.17, w * 0.13))
 	_astravale(spot("astravale"), minf(h * 0.215, w * 0.135))
 	# The course laid for it, and the fleet along it.
 	var from := Vector2(w * 0.13, h * 0.55)
@@ -397,7 +397,10 @@ func _conquests(w: float, h: float) -> void:
 		bend = Vector2(w * 0.3, h * 0.02)
 	elif selected == "alhora":
 		land = spot("alhora") + Vector2(-w * 0.16, h * 0.06)
-		bend = Vector2(w * 0.42, h * 0.95)
+		bend = Vector2(w * 0.42, h * 0.56)
+	elif selected == "rodamon":
+		land = spot("rodamon") + Vector2(-w * 0.17, h * 0.02)
+		bend = Vector2(w * 0.2, h * 0.78)
 	var course := PackedVector2Array()
 	for i in 41:
 		var f := i / 40.0
@@ -659,6 +662,55 @@ func _alhora(c: Vector2, ar: float) -> void:
 		else:
 			var tall := ar * (0.12 + 0.07 * (k % 3))
 			Ink.colored_polygon(self, PackedVector2Array([foot + Vector2(-ar * 0.1, 0), foot + Vector2(-ar * 0.1, -tall), foot + Vector2(0, -tall * 0.55), foot + Vector2(ar * 0.05, -tall * 1.3), foot + Vector2(ar * 0.1, 0)]), Color("a97a45"))
+
+
+## Rodamón: the land its road crosses, wood and salt and steppe, and the beast on it with the town on its back, walking.
+func _rodamon(c: Vector2, ar: float) -> void:
+	var coast := PackedVector2Array()
+	const SIDES := 44
+	for i in SIDES:
+		var a := TAU * i / SIDES
+		coast.append(c + Vector2(cos(a) * ar * 2.0, sin(a) * ar * 0.92) * (1.0 + 0.09 * sin(a * 3.0 + 0.6) + 0.06 * cos(a * 6.0 + 1.0)))
+	Ink.colored_polygon(self, coast, Color("7f8f55"))
+	Ink.polyline(self, coast + PackedVector2Array([coast[0]]), Color("e6dfae"), 1.8, true)
+	for k in 22: # pines in the west
+		var p := c + Vector2(-ar * (1.75 - 0.72 * fposmod(k * 0.618, 1.0)), ar * (fposmod(k * 0.7548, 1.0) - 0.45) * 0.95)
+		var s := ar * 0.09
+		Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s * 0.7, 0), p + Vector2(0, -s * 2.1), p + Vector2(s * 0.7, 0)]), Color("2f5a3c").lightened(0.06 * (k % 3)))
+	for k in 7: # and hills on the way
+		var p := c + Vector2(-ar * 0.75 + k * ar * 0.4, ar * (0.58 if k % 2 else -0.42))
+		var s := ar * (0.13 + 0.03 * (k % 3))
+		Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s * 1.3, 0), p + Vector2(-s * 0.2, -s), p + Vector2(s * 0.4, -s * 0.7), p + Vector2(s * 1.4, 0)]), Color("b59a63"))
+	var road := PackedVector2Array()
+	for i in 25:
+		var u := i / 24.0
+		road.append(c + Vector2(lerpf(-ar * 1.7, ar * 1.75, u), ar * (0.32 + 0.16 * sin(u * 9.0))))
+	for i in 24:
+		if i % 2 == 0:
+			draw_line(road[i], road[i + 1], Color("f3e6bd"), 2.2, true)
+	var step := _t * 1.43
+	var at := c + Vector2(ar * 1.02, ar * 0.1 + sin(step * 2.0) * 0.8)
+	for k in 4: # its legs, two and two
+		var swing := sin(step + (0.0 if k % 2 else PI)) * ar * 0.07
+		var hip := at + Vector2((-0.38 + k * 0.25) * ar, 0)
+		draw_line(hip, hip + Vector2(swing, ar * 0.32), Color("4c5648"), ar * 0.12, true)
+	var neck := at + Vector2(ar * 0.58, -ar * 0.02)
+	draw_line(at + Vector2(ar * 0.4, 0), neck + Vector2(ar * 0.16, -ar * 0.08), Color("5c6857"), ar * 0.15, true)
+	Ink.circle(self, neck + Vector2(ar * 0.2, -ar * 0.1), ar * 0.1, Color("67745f"))
+	Ink.arc(self, neck + Vector2(ar * 0.18, -ar * 0.2), ar * 0.12, PI * 1.05, PI * 1.9, 8, Color("e0d5b4"), 2.6, true)
+	var shell := PackedVector2Array()
+	for i in 15:
+		var a := PI + PI * i / 14.0
+		shell.append(at + Vector2(cos(a) * ar * 0.56, sin(a) * ar * 0.24 + ar * 0.06))
+	Ink.colored_polygon(self, shell, Color("6b5636"))
+	Ink.polyline(self, shell, Color("c9b37c"), 1.6, true)
+	draw_rect(Rect2(at + Vector2(-ar * 0.36, -ar * 0.3), Vector2(ar * 0.72, ar * 0.14)), Color("7a5230"))
+	for k in 5: # the town over its wall
+		var foot := at + Vector2((-0.27 + k * 0.135) * ar, -ar * 0.29)
+		var tall := ar * (0.1 + 0.05 * (k * 3 % 4) / 2.0)
+		draw_rect(Rect2(foot - Vector2(ar * 0.05, tall), Vector2(ar * 0.1, tall)), Color("efe6d0"))
+		Ink.colored_polygon(self, PackedVector2Array([foot + Vector2(-ar * 0.07, -tall), foot + Vector2(0, -tall - ar * 0.09), foot + Vector2(ar * 0.07, -tall)]), Color("b8482e") if k % 2 else Color("c39a4e"))
+	_glow(at + Vector2(0, -ar * 0.34), ar * 0.5, Color(1.0, 0.86, 0.55), 0.3 + 0.05 * sin(_t * 1.1))
 
 
 ## A compass rose, eight points.

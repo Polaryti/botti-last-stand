@@ -5501,7 +5501,7 @@ func _trophy_hall(isle: World) -> void:
 ## and the Hunter's Bolas (the first enemy hit rooted, a charging one stopped; bosses shrug them off).
 func _selva_weapons(isle: World) -> void:
 	var keys := WeaponDefs.ALL.keys()
-	check(keys.slice(keys.size() - 7) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS, "warden_glaive", "lumen_hoop", "frost_axe", "scimitar_queen"], "they are added after the older weapons (their numbers travel)")
+	check(keys.slice(keys.size() - 8) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS, "warden_glaive", "lumen_hoop", "frost_axe", "scimitar_queen", "drovers_crook"], "they are added after the older weapons (their numbers travel)")
 	var picks := {}
 	for k in 600:
 		picks[WeaponDefs.pick_random("selvaria")] = true
@@ -8145,7 +8145,7 @@ func _graphics_round() -> void:
 	var water := FileAccess.get_file_as_string("res://assets/shaders/water_light.gdshaderinc")
 	check(water.contains("vec3(%.4f, %.4f, %.4f)" % [World.MOON_DIR.x, World.MOON_DIR.y, World.MOON_DIR.z]), "and the water's glitter lies under it")
 	# Every map: its light was baked from the map as it is now, and what stands still is merged.
-	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar"]:
+	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "rodamon"]:
 		var file := "res://maps/%s.tscn" % place
 		Game.quality = 0
 		Game.mode = LightBake.mode_of(file)
@@ -8353,7 +8353,7 @@ func _island_aid() -> void:
 		var item: Dictionary = ShopDefs.ITEMS[IslandAid.BY_MAP[map]]
 		check((item["levels"] as Array).size() == 4 and (item["words"] as Array).size() == 4 and Icons.exists(str(item["icon"])), "%s: four levels, each with its words and its icon" % item["name"])
 		IslandAid.tried = 4
-		var forts := ["thalys", "gelmar"]
+		var forts := ["thalys", "gelmar", "rodamon"]
 		Game.mode = Game.Mode.FORT if map in forts else Game.Mode.NIGHT
 		Game.night_map = map if map not in forts else "village"
 		Game.fort_map = map if map in forts else "thalys"

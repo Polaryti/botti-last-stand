@@ -70,13 +70,14 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 const CONQUEST_MAPS := {"astravale": {"name": "Astravale", "desc": "Seven floating regions under a broken star. Take them."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
 ## All of the expansion: any of them, played to the end, earns the Magitechian.
-const EXPANSION_MAPS := ["astravale", "gelmar", "alhora"]
+const EXPANSION_MAPS := ["astravale", "gelmar", "alhora", "rodamon"]
 const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
 const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a keep, and the portal inside."},
 	"bastion": {"name": "Mist Bastion", "desc": "A Great Portal on a mountaintop, and three lanes up."},
 	"thalys": {"name": "Thalys", "desc": "Hold three harvest roads and defend the Golden Cornucopia from Pelagros."},
-	"gelmar": {"name": "Gelmar", "desc": "A star fort in a frozen sea. Break the ice under four armies."}}
+	"gelmar": {"name": "Gelmar", "desc": "A star fort in a frozen sea. Break the ice under four armies."},
+	"rodamon": {"name": "Rodamón", "desc": "A town on the back of the last free walker. Choose its road."}}
 ## The maps All vs All and Teams can be played on: the Mists have no room to run.
 const VERSUS_MAPS := ["village", "mesenlla", "vael", "fontanova"]
 
@@ -215,6 +216,7 @@ func night_length() -> float:
 		"thalys": return 600.0
 		"gelmar": return 600.0 # four armies of 150 s (GelmarSiege)
 		"alhora": return 600.0 # and until the Queen falls
+		"rodamon": return 540.0 # its road, and until the Chained One is free (RodamonWalk)
 		"astravale": return 900.0 # (no clock ends it: what a match there is measured against)
 	return NIGHT_LENGTH
 
@@ -568,6 +570,9 @@ const ASTRA_POOLS := {"warden": 18, "lumen": 9, "glasswing": 14, "prism": 6, "ca
 const GELMAR_POOLS := {"legionary": 26, "legate": 1, "steppe_rider": 12, "steppe_khan": 1, "draugr": 22, "jarl": 1, "frost_thrall": 16, "frost_giant": 3, "mammoth": 2, "ice_borer": 5, "winter_king": 1}
 ## Alhora: the city now, the city then, and those who are in both.
 const ALHORA_POOLS := {"sandbound": 24, "tile_scorpion": 6, "mirage": 6, "lamp_guard": 14, "astrologer": 5, "hour_eater": 1, "last_queen": 1}
+## Rodamón: the Drovers, what each road has, one captain at a time, and the master of the Chained One.
+const RODAMON_POOLS := {"drover": 26, "hookclimber": 8, "bough_raider": 10, "ram_rider": 5, "mudback": 4, "marrow_hound": 14, "thunder_bull": 5,
+	"ibex_king": 1, "salt_baron": 1, "bonepicker": 1, "herdmistress": 1, "great_drover": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -579,6 +584,8 @@ func zombie_pool_plan() -> Dictionary:
 		return GELMAR_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() == "alhora":
 		return ALHORA_POOLS.duplicate()
+	if mode == Mode.FORT and current_map() == "rodamon":
+		return RODAMON_POOLS.duplicate()
 	if mode == Mode.FORT and current_map() == "thalys":
 		return THALYS_POOLS.duplicate()
 	if mode == Mode.FORT and current_map() == "bastion":
@@ -621,7 +628,7 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
 		for model: String in ASTRA_POOLS:
 			plan[model] = mini(int(ASTRA_POOLS[model]), 3)
-		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS]:
+		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS]:
 			for model: String in pools:
 				plan[model] = mini(int(pools[model]), 3)
 		plan["leviathan"] = 1

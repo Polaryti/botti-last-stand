@@ -4,7 +4,7 @@ extends CharacterBody3D
 ## searches where the player was last seen. Animation is throttled with distance.
 
 enum State { ROAM, INVESTIGATE, CHASE, SEARCH }
-enum Effect { STUN, SLOW, IGNITE, MARK, DOT, FORGET, FREEZE, TAUNT, PULL, BLEED, DISARM, FLINCH, ROOT, PIN, REVEAL, HAUL, DRIFT, BLIND, UNGUARD, BREAK } # new ones go at the end: the number travels
+enum Effect { STUN, SLOW, IGNITE, MARK, DOT, FORGET, FREEZE, TAUNT, PULL, BLEED, DISARM, FLINCH, ROOT, PIN, REVEAL, HAUL, DRIFT, BLIND, UNGUARD, BREAK, TOSS } # new ones go at the end: the number travels
 
 const DIVE_WARNING := 0.6
 
@@ -25,7 +25,8 @@ const BODY_FILES := {"woods_child": "normal_b", "fallen_revenant": "clever", # a
 	"selva_beater": "normal_b", "selva_master": "normal_a", "trophy_thrall": "normal_b", "selva_archer": "normal_b", # Selvaria's hunt, dressed by SelvaGear
 	"bell_silencer": "normal_b", "kite_raider": "normal_b", # Campanara's, dressed by CampanaGear (through SelvaGear)
 	"legionary": "normal_a", "legate": "normal_a", "steppe_rider": "normal_b", "steppe_khan": "normal_a", "draugr": "normal_a", "jarl": "normal_a", "frost_thrall": "normal_b", # Gelmar's (GelmarGear)
-	"sandbound": "normal_b", "mirage": "normal_b", "lamp_guard": "normal_a", "astrologer": "normal_b"} # and Alhora's (AlhoraGear)
+	"sandbound": "normal_b", "mirage": "normal_b", "lamp_guard": "normal_a", "astrologer": "normal_b", # Alhora's (AlhoraGear)
+	"drover": "normal_a", "hookclimber": "normal_b", "bough_raider": "normal_b", "salt_baron": "normal_a", "herdmistress": "normal_b"} # and Rodamón's (RodamonGear)
 const FAR := 34.0
 const DUMMY_WINDOW := 5.0
 
@@ -711,13 +712,15 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		GelmarModels.restore(_visual)
 	elif model_id in AlhoraModels.KINDS:
 		AlhoraModels.restore(_visual)
+	elif model_id in RodamonModels.KINDS:
+		RodamonModels.restore(_visual)
 	if elite:
 		elite = false
 		_visual.scale /= ELITE_SCALE
 		if _elite_glow:
 			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = RodamonMind.new(id) if RodamonMind.handles(id) else GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -1474,12 +1477,17 @@ func reveal(seconds: float) -> void:
 
 
 func control_immune() -> bool:
-	return is_boss() or def.get("siege", false) # (Campanara's Godsbreaker Ram rolls on whatever strikes it)
+	return is_boss() or def.get("siege", false) or climbs() # (Campanara's Godsbreaker Ram rolls on whatever strikes it)
+
+
+## On its way up Rodamón (RodamonMind.take_way): over nothing, where a stagger would be a fall.
+func climbs() -> bool:
+	return mesenlla_mind is RodamonMind and (mesenlla_mind as RodamonMind).held()
 
 
 ## A Boarding Hook needs a target it can physically drag.
 func draggable() -> bool:
-	return not is_boss() and not def.get("miniboss", false) and _scale < 1.5 and not flies and carrier == null
+	return not is_boss() and not climbs() and not def.get("miniboss", false) and _scale < 1.5 and not flies and carrier == null
 
 
 ## Pinned by a Toll knife, on this phone (only the Highwayman's phone counts it).
@@ -1635,6 +1643,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		amount = GelmarMind.guarded(self, amount)
 	elif mesenlla_mind is AlhoraMind:
 		amount = (mesenlla_mind as AlhoraMind).absorb(self, amount, hit_pos)
+	elif mesenlla_mind is RodamonMind:
+		amount = (mesenlla_mind as RodamonMind).absorb(self, amount, from_dir)
 	if dot != "":
 		_show_dot(amount, dot)
 	elif ours:
@@ -1677,7 +1687,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 
 
 ## The voices of Mesenlla: for an alert, an idle sound, and a death.
-const MESENLLA_VOICES := {"legionary": "frozen_voice", "legate": "frozen_voice", "steppe_rider": "steppe_voice", "steppe_khan": "steppe_voice", "draugr": "draugr_voice", "jarl": "draugr_voice", "frost_thrall": "frozen_voice", "frost_giant": "giant_grunt", "mammoth": "mammoth_call", "ice_borer": "borer_drill", "winter_king": "winter_king_voice", "sandbound": "sand_voice", "tile_scorpion": "scorpion_click", "mirage": "mirage_voice", "lamp_guard": "lampguard_voice", "astrologer": "astrologer_voice", "hour_eater": "hour_eater_voice", "last_queen": "queen_voice",
+const MESENLLA_VOICES := {"drover": "drover_voice", "hookclimber": "drover_voice", "bough_raider": "raider_whoop", "salt_baron": "baron_voice", "herdmistress": "mistress_voice", "ram_rider": "ram_bleat", "ibex_king": "ibex_voice", "mudback": "mudback_growl", "marrow_hound": "marrow_snarl", "thunder_bull": "bull_voice", "bonepicker": "vulture_voice", "great_drover": "great_voice",
+	"legionary": "frozen_voice", "legate": "frozen_voice", "steppe_rider": "steppe_voice", "steppe_khan": "steppe_voice", "draugr": "draugr_voice", "jarl": "draugr_voice", "frost_thrall": "frozen_voice", "frost_giant": "giant_grunt", "mammoth": "mammoth_call", "ice_borer": "borer_drill", "winter_king": "winter_king_voice", "sandbound": "sand_voice", "tile_scorpion": "scorpion_click", "mirage": "mirage_voice", "lamp_guard": "lampguard_voice", "astrologer": "astrologer_voice", "hour_eater": "hour_eater_voice", "last_queen": "queen_voice",
 	"wyvern_rider": "woods_chatter", "bear": "bear_roar", "mist_bear": "bear_roar", "eagle": "eagle_cry", "mist_eagle": "eagle_cry",
 	"shapeshifter": "shapeshift", "child_of_woods": "woods_chatter", "woodland_cavalry": "woods_chatter", "earth_elemental": "stone_grind",
 	"mist_elemental": "mist_blink", "storm_elemental": "storm_call", "wyvern": "wyvern_roar", "great_revenant_elemental": "stone_grind",
@@ -1694,7 +1705,8 @@ const MESENLLA_VOICES := {"legionary": "frozen_voice", "legate": "frozen_voice",
 
 
 ## How each of them sounds when struck, and when it dies.
-const MESENLLA_HURT := {"legionary": "frozen_hurt", "legate": "frozen_hurt", "steppe_rider": "frozen_hurt", "steppe_khan": "frozen_hurt", "draugr": "frozen_hurt", "jarl": "frozen_hurt", "frost_thrall": "ice_hit", "frost_giant": "giant_hurt", "mammoth": "mammoth_hurt", "ice_borer": "borer_hurt", "winter_king": "winter_king_hurt", "sandbound": "sand_hurt", "tile_scorpion": "scorpion_hurt", "mirage": "mirage_hurt", "lamp_guard": "lampguard_hurt", "astrologer": "lampguard_hurt", "hour_eater": "hour_eater_hurt", "last_queen": "queen_hurt",
+const MESENLLA_HURT := {"drover": "drover_hurt", "hookclimber": "drover_hurt", "bough_raider": "drover_hurt", "salt_baron": "baron_hurt", "herdmistress": "mistress_hurt", "ram_rider": "mram_hurt", "ibex_king": "ibex_hurt", "mudback": "mudback_hurt", "marrow_hound": "marrow_hurt", "thunder_bull": "bull_hurt", "bonepicker": "vulture_hurt", "great_drover": "great_hurt",
+	"legionary": "frozen_hurt", "legate": "frozen_hurt", "steppe_rider": "frozen_hurt", "steppe_khan": "frozen_hurt", "draugr": "frozen_hurt", "jarl": "frozen_hurt", "frost_thrall": "ice_hit", "frost_giant": "giant_hurt", "mammoth": "mammoth_hurt", "ice_borer": "borer_hurt", "winter_king": "winter_king_hurt", "sandbound": "sand_hurt", "tile_scorpion": "scorpion_hurt", "mirage": "mirage_hurt", "lamp_guard": "lampguard_hurt", "astrologer": "lampguard_hurt", "hour_eater": "hour_eater_hurt", "last_queen": "queen_hurt",
 	"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist_bear": "bear_hurt", "eagle": "eagle_hurt", "mist_eagle": "eagle_hurt",
 	"child_of_woods": "woods_hurt", "woodland_cavalry": "woods_hurt", "earth_elemental": "stone_hit", "great_revenant_elemental": "stone_hit",
 	"mist_elemental": "mist_hurt", "storm_elemental": "storm_hurt", "wyvern": "wyvern_hurt", "war_wyvern": "wyvern_hurt",
@@ -1707,7 +1719,8 @@ const MESENLLA_HURT := {"legionary": "frozen_hurt", "legate": "frozen_hurt", "st
 	"warden": "porcelain_hurt", "lumen": "porcelain_hurt", "glasswing": "glasswing_break", "prism": "ward_hit", "cantor": "porcelain_hurt", "colossus": "colossus_hurt", "skyray": "skyray_hurt", "ward_stone": "wardstone_hurt", "astrarch": "astrarch_hurt",
 	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
-const MESENLLA_DEATHS := {"legionary": "frozen_death", "legate": "frozen_death", "steppe_rider": "frozen_death", "steppe_khan": "frozen_death", "draugr": "frozen_death", "jarl": "frozen_death", "frost_thrall": "ice_shatter", "frost_giant": "giant_death", "mammoth": "mammoth_death", "ice_borer": "borer_death", "winter_king": "winter_king_death", "sandbound": "sand_fall", "tile_scorpion": "scorpion_death", "mirage": "mirage_death", "lamp_guard": "lampguard_death", "astrologer": "astrologer_death", "hour_eater": "hour_eater_death", "last_queen": "queen_death",
+const MESENLLA_DEATHS := {"drover": "drover_death", "hookclimber": "drover_death", "bough_raider": "drover_death", "salt_baron": "baron_death", "herdmistress": "mistress_death", "ram_rider": "mram_death", "ibex_king": "ibex_death", "mudback": "mudback_death", "marrow_hound": "marrow_death", "thunder_bull": "bull_death", "bonepicker": "vulture_death", "great_drover": "great_death",
+	"legionary": "frozen_death", "legate": "frozen_death", "steppe_rider": "frozen_death", "steppe_khan": "frozen_death", "draugr": "frozen_death", "jarl": "frozen_death", "frost_thrall": "ice_shatter", "frost_giant": "giant_death", "mammoth": "mammoth_death", "ice_borer": "borer_death", "winter_king": "winter_king_death", "sandbound": "sand_fall", "tile_scorpion": "scorpion_death", "mirage": "mirage_death", "lamp_guard": "lampguard_death", "astrologer": "astrologer_death", "hour_eater": "hour_eater_death", "last_queen": "queen_death",
 	"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
 	"great_revenant_elemental": "revenant_death", "mist_elemental": "mist_dissipate", "storm_elemental": "storm_burst", "wyvern": "wyvern_death",
@@ -2495,6 +2508,25 @@ func pull_to(at: Vector3) -> void:
 		return
 	_pull_at = at
 	_pull_left = 0.7
+	_toss_from = Vector3.INF
+
+
+const TOSS_TIME := 0.55
+var _toss_from := Vector3.INF
+
+## Thrown over somebody's shoulder (the Drover's Crook), to land at a place: over an edge, if there is one there.
+func toss_to(at: Vector3) -> void:
+	if control_immune() or not is_alive() or not draggable():
+		return
+	if puppet:
+		Net.effect_zombie(self, Effect.TOSS, at.x, at.z)
+		return
+	_cancel_windup()
+	if mesenlla_mind:
+		mesenlla_mind.interrupt(self)
+	_toss_from = position
+	_pull_at = at
+	_pull_left = TOSS_TIME
 
 
 ## Drawn by an Adept's Event Horizon: carried slowly toward a point for a moment, while it still walks and
@@ -3006,6 +3038,16 @@ func _physics_process(delta: float) -> void:
 		_pull_left -= delta
 		_tick_flash(delta) # a blow's flash fades as usual while it is dragged
 		_drift_left = 0.0
+		if _toss_from != Vector3.INF:
+			var k := clampf(1.0 - _pull_left / TOSS_TIME, 0.0, 1.0)
+			var land := world.ground_at(_pull_at)
+			position = _toss_from.lerp(_pull_at, k)
+			position.y = lerpf(_toss_from.y, land if land > _toss_from.y - 12.0 else _toss_from.y, k) + sin(k * PI) * 2.8
+			if k >= 1.0:
+				_toss_from = Vector3.INF
+				world.fx_dust(position, 0.9)
+				stun(0.7)
+			return
 		var to_pull := Vector3(_pull_at.x - position.x, 0.0, _pull_at.z - position.z)
 		if to_pull.length() > 1.0:
 			position += to_pull.normalized() * minf(16.0 * delta, to_pull.length())

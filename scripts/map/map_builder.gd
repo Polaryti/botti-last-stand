@@ -138,6 +138,11 @@ func collider(at: Vector3, size: Vector3) -> void:
 	w.add_collider_xf(xf.translated_local(at), size)
 
 
+## The same, turned about the upright.
+func collider_turned(at: Vector3, size: Vector3, turn: float) -> void:
+	w.add_collider_xf(xf * Transform3D(Basis(Vector3.UP, turn), at), size)
+
+
 ## Ground nothing should plan to walk over, though nothing solid stands on it: the foot of a sea wall,
 ## where the climb is too high (PathGrid only, no collision).
 func no_walk(at: Vector3, size: Vector3) -> void:
@@ -349,6 +354,11 @@ func ground() -> void:
 		mat.set_shader_parameter("dirt", Vector3(0.5, 0.39, 0.27))
 		mat.set_shader_parameter("cliffs", 1.0)
 		mat.set_shader_parameter("rock_tint", Vector3(1.5, 1.12, 0.78))
+	elif look == "rodamon":
+		mat.set_shader_parameter("smooth_land", 1.0) # moss and trodden earth over shell
+		mat.set_shader_parameter("bare", -2.0)
+		mat.set_shader_parameter("dirt", Vector3(0.4, 0.33, 0.22))
+		mat.set_shader_parameter("rock_tint", Vector3(1.0, 0.9, 0.7))
 	elif look == "fontanova":
 		# Dry Mediterranean ground: golden-green grass burnt by the summer, and red-ochre earth.
 		mat.set_shader_parameter("tint", Vector3(0.96, 1.02, 0.86))
@@ -369,7 +379,7 @@ func ground() -> void:
 		terrain.tones = MapStore.tones_of()
 	for m: Mesh in patches:
 		_ground_mesh(m, mat)
-	if not terrain.has_islands() and look != "gelmar": # (its sea goes on: GelmarIce)
+	if not terrain.has_islands() and look not in ["gelmar", "rodamon"]: # (its sea goes on: GelmarIce; and Rodamón's back ends)
 		for sector in 4:
 			_ground_mesh(terrain.skirt_mesh(sector), mat)
 
@@ -1432,7 +1442,7 @@ func dead_tree() -> void:
 
 ## Stairs up a wall, climbing toward the piece's -Z. The steps are drawn over a solid wedge, so you
 ## walk on top of them and cannot wander underneath.
-func stairs(length: float, h: float, width: float) -> void:
+func stairs(length: float, h: float, width: float, tone := CASTLE_STONE, made_of := Grain.BLOCKS) -> void:
 	var l := mesh()
 	var steps := maxi(1, int(h / 0.42))
 	var run := length / steps
@@ -1441,7 +1451,7 @@ func stairs(length: float, h: float, width: float) -> void:
 		var tall := h * f
 		var z := -length * f
 		# Each tread sits level with the middle of the slope your feet follow, and goes down into the ground.
-		l.box(Vector3(0, (tall - 1.0) * 0.5, z), Vector3(width, tall + 1.0, run + 0.02), CASTLE_STONE.lightened(0.05 * (i % 2)), Vector3.ZERO, Grain.BLOCKS)
+		l.box(Vector3(0, (tall - 1.0) * 0.5, z), Vector3(width, tall + 1.0, run + 0.02), tone.lightened(0.05 * (i % 2)), Vector3.ZERO, made_of)
 	add(l)
 	var hw := width * 0.5
 	var wedge := PackedVector3Array([Vector3(-hw, 0, 0), Vector3(hw, 0, 0), Vector3(-hw, h, -length), Vector3(hw, h, -length), Vector3(-hw, -0.5, 0), Vector3(hw, -0.5, 0), Vector3(-hw, -0.5, -length), Vector3(hw, -0.5, -length)])

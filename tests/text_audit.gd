@@ -293,6 +293,7 @@ static func facts() -> Dictionary:
 		"item:founders_guild": [IslandAid.RING_SECONDS, IslandAid.BLESS_FARTHER, IslandAid.BROADSIDE] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:harbour_watch": [IslandAid.GUN_LOADED, GelmarSiege.RELOAD, IslandAid.ICE_OPEN, GelmarSiege.OPEN] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:keepers_of_hours": [IslandAid.CITY_LONGER] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:the_carriers": [IslandAid.GONG_READY, RodamonWalk.GONG, IslandAid.BALE, RodamonWalk.FEED, IslandAid.KNEELS, RodamonWalk.KNEEL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:trappers_guild": [TrappersGuild.SNARE_HOLD, TrappersGuild.SNARE_DAMAGE, TrappersGuild.SNARE_REARM, TrappersGuild.CACHE_EVERY, TrappersGuild.FIRE_REACH, TrappersGuild.FIRE_HEAL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		# Weapons whose rules are written in code
 		"weapon:flare_pistol": [Flare.BURN_RADIUS, Flare.TIME, Flare.REVEAL_RADIUS],

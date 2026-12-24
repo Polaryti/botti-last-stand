@@ -163,7 +163,7 @@ static func set_moon(amount: float) -> void:
 
 ## The mode a map is baked in, which is the one it is played in: a fort has its gates and walls up.
 static func mode_of(file: String) -> int:
-	return Game.Mode.FORT if file.get_file().get_basename() in ["fort", "bastion", "thalys", "gelmar"] else Game.Mode.NIGHT
+	return Game.Mode.FORT if file.get_file().get_basename() in ["fort", "bastion", "thalys", "gelmar", "rodamon"] else Game.Mode.NIGHT
 
 
 static func path_of(file: String) -> String:

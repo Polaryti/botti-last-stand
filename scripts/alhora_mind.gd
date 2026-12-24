@@ -490,7 +490,7 @@ func _queen(z: Zombie, _target: Target, _dist: float, delta: float) -> bool:
 	if night.act == 1 and z.hp <= z.max_hp * ACT_TWO + 1.0 or night.act == 2 and z.hp <= z.max_hp * ACT_THREE + 1.0:
 		phase = "change"
 		left = CHANGE_TIME
-		_show(z, "m_call", true)
+		_show(z, "m_roar", true)
 		MistSeal.break_from(z.world, z.net_id)
 		z.position = AlhoraLand.HALL_MID if night.act == 2 else z.position
 		night.next_act()
@@ -512,7 +512,7 @@ func _queen(z: Zombie, _target: Target, _dist: float, delta: float) -> bool:
 		_call_in = CALL_EVERY
 		phase = "call"
 		left = 1.3
-		_show(z, "m_call", true)
+		_show(z, "m_roar", true)
 		z.world.sfx_at("queen_voice", z.position, 4.0)
 		return true
 	return _colossus(z, foe, dist, delta) if night.act == 2 else _sword(z, foe, dist, delta, night.act == 3)

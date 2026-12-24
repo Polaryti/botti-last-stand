@@ -587,6 +587,20 @@ static func _leap(f: SparkField, s: SparkField.Spark, first: Zombie, dmg: float)
 		p.world.sfx_here("chain_lightning", from, -13.0)
 
 
+## Rodamón's Tread: one of its bearer's steps lands as the beast's do.
+static func _tread(p: Player, r: MagitechRig) -> void:
+	var w := p.world
+	var at := p.global_position
+	var was := w.begin_act(p)
+	for z: Zombie in w.zombies_near(at, r.v("rodamon_tread", "r"), 24):
+		w.damage_zombie(z, r.v("rodamon_tread", "dmg") * p.damage_multiplier(), (z.position - at).normalized(), 3.0, z.centre(), false)
+		z.stun(r.v("rodamon_tread", "secs"))
+	w.end_act(was)
+	w.fx_ring(at, r.v("rodamon_tread", "r"), Color(0.95, 0.78, 0.45))
+	w.fx_dust(at, 1.4)
+	w.sfx_here("beast_step", at, -6.0)
+
+
 ## A blast of the machine's own. `sure`: also strikes the enemy it began on; `lights`: sets fire.
 ## Thin Ice: it breaks under whoever has the most company round it.
 static func _thin_ice(p: Player, r: MagitechRig) -> void:
@@ -854,6 +868,8 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 		w.end_act(was)
 		w.fx_ring(p.global_position, r.v("stopped_clock", "r"), Color(1.0, 0.86, 0.5))
 		w.sfx_here("clock_turn", p.global_position, -16.0)
+	if r.has("rodamon_tread") and pace > 1.0 and p.is_on_floor() and r.due("rodamon_tread", r.v("rodamon_tread", "every"), delta):
+		_tread(p, r)
 	if r.attuned("form_fire") and r.due("flame", 1.0, delta):
 		var was := w.begin_act(p)
 		for z: Zombie in w.zombies_near(p.global_position, r.v("form_fire", "r"), 12):

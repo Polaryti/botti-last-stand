@@ -87,7 +87,7 @@ func _ready() -> void:
 		var map := Game.test_map
 		if map.get_file() == "thalys.tscn":
 			Game.fort_map = "thalys"
-		start_game(Game.Mode.SANDBOX if map.contains("sandbox") else (Game.Mode.FORT if map.contains("fort") or map.contains("bastion") or map.contains("thalys") or map.contains("gelmar") else Game.Mode.NIGHT))
+		start_game(Game.Mode.SANDBOX if map.contains("sandbox") else (Game.Mode.FORT if map.contains("fort") or map.contains("bastion") or map.contains("thalys") or map.contains("gelmar") or map.contains("rodamon") else Game.Mode.NIGHT))
 		return
 	show_menu()
 
@@ -3540,7 +3540,7 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "alhora": "Alhora"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",

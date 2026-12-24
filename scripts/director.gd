@@ -23,7 +23,7 @@ const FIRST_AMBUSH := 90.0
 const AMBUSH_EVERY := 35.0
 const DAWN_GLOW := 120.0 # seconds before dawn when the sky starts to change
 ## What each land sounds like when the dead sense the dawn. The Village and the Fort keep the wolf.
-const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara", "gelmar": "dawn_gelmar", "alhora": "dawn_alhora"}
+const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara", "gelmar": "dawn_gelmar", "alhora": "dawn_alhora", "rodamon": "dawn_rodamon"}
 const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you
 const LAST_STAND_CALL := 18.0
 const FAR_AWAY := 92.0
@@ -335,9 +335,11 @@ func dawn_amount() -> float:
 	if world.last_light:
 		# No clock on the Lantern Road: the sky pales a little as the Isle of Lamps comes near.
 		return 1.0 if world.last_light.lit else clampf(world.last_light.progress / world.last_light.length, 0.0, 1.0) * 0.3
+	if world.land and world.land.keeps_time():
+		return world.land.first_light()
 	var dawn := clampf(1.0 - night_left() / DAWN_GLOW, 0.0, 1.0)
 	if world.land and not world.land.over():
-		return minf(dawn, 0.35)
+		return minf(dawn, world.land.first_light())
 	return minf(dawn, 0.45) if requires_regent() and not _mist_boss_defeated else dawn
 
 
@@ -441,7 +443,7 @@ func _process(delta: float) -> void:
 		_far_timer = 4.0
 		if world.fort == null:
 			_clear_far_zombies()
-	var dawned := world.astra_war.phase == AstraWar.Phase.WON if world.astra_war else world.last_light.lit if world.last_light else elapsed >= match_length() and not Net.fog_rules() and (world.land == null or world.land.over()) and (not requires_regent() or (_mist_boss_defeated and (world.map_id != "vael" or _kraken_fallen)))
+	var dawned := world.astra_war.phase == AstraWar.Phase.WON if world.astra_war else world.last_light.lit if world.last_light else world.land.over() if world.land and world.land.keeps_time() else elapsed >= match_length() and not Net.fog_rules() and (world.land == null or world.land.over()) and (not requires_regent() or (_mist_boss_defeated and (world.map_id != "vael" or _kraken_fallen)))
 	if dawned:
 		_won = true
 		if world.astra_war == null: # (nothing crows on Astravale: AstraWar.dawn)

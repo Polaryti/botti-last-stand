@@ -62,7 +62,7 @@ static func _held(state: String, warning: bool, act_t: float, t: float, step: fl
 			else:
 				var s := smoothstep(0.0, 0.2, act_t)
 				out = [Vector3(0.3, 0, 0.5), Vector3(-0.6, 0, 0), Vector3(lerpf(-2.2, -0.7, s), lerpf(-0.5, 0.45, s), -0.1), Vector3(lerpf(-1.6, -0.1, s), 0, 0), lerpf(-0.26, 0.42, s), lerpf(-0.55, 0.5, s), 0.12, 0.3]
-		"m_call": # arms wide, head back
+		"m_roar": # arms wide, head back
 			var s := smoothstep(0.0, 0.5, act_t)
 			out = [Vector3(-0.7 * s, 0, 1.35 * s), Vector3(-0.35, 0, 0), Vector3(-0.7 * s, 0, -1.35 * s), Vector3(-0.35, 0, 0), -0.24 * s, sin(t * 9.0) * 0.02, 0.05, 0.16]
 		"m_charge":
@@ -92,7 +92,7 @@ static func pose(root: Node3D, state: String, warning: bool, act_t: float, t: fl
 	var breath := sin(t * 1.5 / sqrt(weight)) * 0.025
 	AstraModels._ease(hips, Vector3(float(h[4]) * 0.4, float(h[5]) * 0.4 + sin(step * TAU) * 0.1 * pace, sin(step * TAU) * 0.05 * pace), k)
 	AstraModels._ease(chest, Vector3(float(h[4]) * 0.6 + breath, float(h[5]) * 0.6, -sin(step * TAU) * 0.04 * pace), k)
-	AstraModels._ease(at(root, "head"), Vector3(-float(h[4]) * (0.7 if state != "m_call" else 1.6), -float(h[5]) * 0.75, sin(t * 0.6) * 0.03), k)
+	AstraModels._ease(at(root, "head"), Vector3(-float(h[4]) * (0.7 if state != "m_roar" else 1.6), -float(h[5]) * 0.75, sin(t * 0.6) * 0.03), k)
 	AstraModels._ease(at(root, "arm_l"), h[0], k)
 	AstraModels._ease(at(root, "fore_l"), h[1], k)
 	AstraModels._ease(at(root, "arm_r"), h[2], k)

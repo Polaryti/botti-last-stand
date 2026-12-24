@@ -529,7 +529,7 @@ func _king(z: Zombie, target: Target, _to: Vector3, dist: float, delta: float) -
 		cooldown_b = KING_CALL
 		phase = "call"
 		left = 1.7
-		_show(z, "m_call", true)
+		_show(z, "m_roar", true)
 		z.world.sfx_at("winter_king_call", z.position, 5.0)
 		return true
 	if target and dist < KING_SWEEP and _hold_t <= 0.0 and absf(target.global_position.y - z.position.y) < 2.6:

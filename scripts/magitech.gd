@@ -190,6 +190,7 @@ const CARDS := {
 	"compound": {"name": "Compound Interest", "icon": "coin", "tag": "body", "tier": 2, "say": "{per}% more damage for every upgrade you have fitted.", "v": {"per": 3}},
 	"jack": {"name": "Jack of All Trades", "icon": "star+swap", "tag": "body", "tier": 2, "say": "{per}% more damage for every different family among your upgrades.", "v": {"per": 6}},
 	"red_thirst": {"name": "Red Thirst", "icon": "tooth", "tag": "body", "tier": 1, "say": "Killing something within {r} m heals you {heal}.", "v": {"r": 5.0, "heal": 3}},
+	"rodamon_tread": {"name": "Rodamón's Tread", "icon": "rodamon_tread", "tag": "body", "tier": 3, "feat": "win_rodamon", "say": "While you walk, every {every} s one of your steps shakes the ground: {dmg} damage within {r} m, and a stun of {secs} s.", "v": {"every": 3.0, "dmg": 34.0, "r": 5.0, "secs": 0.6}},
 	# --- Cursed: more than they should give, and a price
 	"cracked_core": {"name": "Cracked Core", "icon": "orb+skull", "tag": "curse", "tier": 1, "say": "{dmg}% more damage, but every blow that hurts you jams your weapon for {secs} s.", "v": {"dmg": 60, "secs": 1.0}},
 	"bad_penny": {"name": "Bad Penny", "icon": "coin+skull", "tag": "curse", "tier": 1, "say": "One attack in two, at random, does {times} times the damage. The others fizzle out.", "v": {"times": 2.8}},
@@ -321,6 +322,7 @@ const FEATS := {
 	"win_astravale": {"name": "Starfallen", "say": "Take Astravale.", "map": "astravale"},
 	"win_gelmar": {"name": "Cold Welcome", "say": "Hold Gelmar until dawn.", "map": "gelmar"},
 	"win_alhora": {"name": "High Time", "say": "Win a match in Alhora.", "map": "alhora"},
+	"win_rodamon": {"name": "Free Range", "say": "Hold Rodamón until dawn.", "map": "rodamon"},
 	"kills": {"name": "Gravedigger", "say": "Kill {goal} enemies.", "goal": 1000},
 	"bosses": {"name": "Giant Killer", "say": "Kill {goal} bosses or minibosses.", "goal": 15},
 	"synergies": {"name": "Eureka", "say": "Discover {goal} synergies.", "goal": 8},

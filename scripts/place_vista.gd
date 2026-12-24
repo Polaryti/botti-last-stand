@@ -26,6 +26,7 @@ const LOOKS := {
 	"campanara": {"top": Color(0.04, 0.04, 0.09), "low": Color(0.5, 0.26, 0.16), "far": Color(0.16, 0.12, 0.14), "near": Color(0.05, 0.04, 0.05), "glow": Color(1.0, 0.78, 0.5), "accent": Color(1.0, 0.62, 0.3)},
 	"astravale": {"top": Color(0.05, 0.24, 0.54), "low": Color(0.8, 0.88, 0.93), "far": Color(0.68, 0.68, 0.66), "near": Color(0.52, 0.36, 0.24), "glow": Color(1.0, 0.86, 0.58), "accent": Color(0.98, 0.93, 0.8)},
 	"gelmar": {"top": Color(0.02, 0.05, 0.14), "low": Color(0.18, 0.34, 0.46), "far": Color(0.34, 0.52, 0.66), "near": Color(0.12, 0.2, 0.3), "glow": Color(1.0, 0.8, 0.46), "accent": Color(0.75, 0.92, 1.0)},
+	"rodamon": {"top": Color(0.05, 0.07, 0.2), "low": Color(0.78, 0.48, 0.36), "far": Color(0.34, 0.36, 0.42), "near": Color(0.1, 0.13, 0.1), "glow": Color(1.0, 0.82, 0.5), "accent": Color(1.0, 0.72, 0.46)},
 	"alhora": {"top": Color(0.05, 0.05, 0.16), "low": Color(0.66, 0.4, 0.28), "far": Color(0.52, 0.34, 0.26), "near": Color(0.2, 0.12, 0.1), "glow": Color(1.0, 0.84, 0.56), "accent": Color(1.0, 0.8, 0.5)},
 	"vael": {"top": Color(0.03, 0.07, 0.11), "low": Color(0.3, 0.42, 0.44), "far": Color(0.14, 0.2, 0.24), "near": Color(0.05, 0.08, 0.1), "glow": Color(0.96, 0.87, 0.65), "accent": Color(0.5, 0.84, 0.76)},
 }
@@ -54,7 +55,7 @@ func _plan() -> void:
 	_stars = PackedVector2Array()
 	for i in 90:
 		_stars.append(Vector2(r.randf() * size.x, r.randf() * size.y * 0.55))
-	var layers := 0 if place in ["mists", "lantern_road", "astravale", "gelmar", "alhora"] else 1 if place in ["vael", "fontanova"] else 3
+	var layers := 0 if place in ["mists", "lantern_road", "astravale", "gelmar", "alhora", "rodamon"] else 1 if place in ["vael", "fontanova"] else 3
 	for k in layers:
 		var line := PackedVector2Array()
 		var base := size.y * (0.56 + 0.1 * k)
@@ -135,11 +136,12 @@ func _draw() -> void:
 		"astravale": _astravale(w, h)
 		"gelmar": _gelmar(w, h)
 		"alhora": _alhora(w, h)
+		"rodamon": _rodamon(w, h)
 		"lantern_road": _lantern_road(w, h)
 	# Mist drifting across the bottom of the view (Fontanova's sea is clear).
 	if place == "fontanova":
 		return
-	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale", "gelmar", "alhora"] else Color(0.7, 0.75, 0.85)
+	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon"] else Color(0.7, 0.75, 0.85)
 	if place == "selvaria":
 		mist = Color(mist, 0.5) # a faint green breath over the grass
 	for i in 6:
@@ -513,6 +515,98 @@ func _alhora(w: float, h: float) -> void:
 	for k in 26: # sand on the wind, on the ruined side
 		var at := Vector2(w * 0.5 + fposmod(k * 0.6180339 * w * 0.5 + _t * (20.0 + k % 5 * 7.0), w * 0.5), h * (0.5 + 0.45 * fposmod(k * 0.7548776, 1.0)))
 		draw_line(at, at + Vector2(h * 0.03, -h * 0.004), Color(1.0, 0.86, 0.6, 0.35), 1.4, true)
+
+
+## Rodamón: first light behind the hills, the beast walking across it with the town alight on its back, and a long way
+## behind it another, chained, with fires on its deck.
+func _rodamon(w: float, h: float) -> void:
+	var sun := Vector2(w * 0.8, h * 0.62)
+	_glow(sun, h * 0.62, _look("accent"), 0.5)
+	for k in 4: # hills going past, the near ones faster
+		var pace := _t * h * 0.012 * (k + 1)
+		var hill := PackedVector2Array()
+		for i in 49:
+			var x := w * i / 48.0
+			var u := (x + pace) / h
+			hill.append(Vector2(x, h * (0.6 + k * 0.05) - h * (0.075 - k * 0.012) * (sin(u * (2.1 + k * 0.6) + k * 2.0) * 0.6 + sin(u * (4.7 + k) + k) * 0.4)))
+		hill.append(Vector2(w, h))
+		hill.append(Vector2(0, h))
+		Ink.colored_polygon(self, hill, Color(0.52, 0.4, 0.42).lerp(Color(0.13, 0.17, 0.14), k / 3.0))
+		if k == 0:
+			_walker(Vector2(w * 0.17, h * 0.55), h * 0.2, _t * 1.43 + 1.0, true)
+		elif k == 2:
+			_walker(Vector2(w * 0.52, h * 0.55), h * 0.56, _t * 1.43, false)
+	for k in 26: # pines, close by, going the other way
+		var x := fposmod(k * 0.6180339 * w * 1.3 - _t * h * 0.09, w * 1.3) - w * 0.15
+		var s := h * (0.11 + 0.07 * (k * 5 % 4) / 3.0)
+		var foot := Vector2(x, h * (0.98 + 0.03 * (k % 3)))
+		for q in 3:
+			Ink.colored_polygon(self, PackedVector2Array([foot + Vector2(-s * (0.36 - q * 0.08), -s * q * 0.5), foot + Vector2(0, -s * (0.95 + q * 0.5)), foot + Vector2(s * (0.36 - q * 0.08), -s * q * 0.5)]), Color(0.05, 0.09, 0.07))
+
+
+## One of its kind, `s` from tail to brow, walking towards the light: `chained` with a war fort for a town.
+func _walker(at: Vector2, s: float, step: float, chained: bool) -> void:
+	var hide := Color(0.32, 0.27, 0.3) if chained else Color(0.17, 0.19, 0.18)
+	var shell := Color(0.27, 0.22, 0.25) if chained else Color(0.24, 0.18, 0.13)
+	at.y += sin(step * 2.0) * s * 0.006
+	for far in [true, false]:
+		for k in 3:
+			var swing := sin(step + PI * float((k + int(far)) % 2))
+			var hip := at + Vector2((-0.27 + k * 0.25) * s, s * 0.03)
+			var foot := hip + Vector2(swing * s * 0.07, s * 0.27 - maxf(0.0, cos(step + PI * float((k + int(far)) % 2))) * s * 0.03)
+			var knee := hip.lerp(foot, 0.5) + Vector2(s * 0.02, 0)
+			var tone := hide.darkened(0.35) if far else hide
+			draw_line(hip, knee, tone, s * 0.085, true)
+			draw_line(knee, foot, tone, s * 0.07, true)
+			draw_rect(Rect2(foot - Vector2(s * 0.045, s * 0.012), Vector2(s * 0.1, s * 0.03)), tone)
+	var spine := PackedVector2Array([at + Vector2(s * 0.3, s * 0.0), at + Vector2(s * 0.43, -s * 0.02), at + Vector2(s * 0.54, -s * 0.09), at + Vector2(s * 0.62, -s * 0.13)])
+	for k in 3:
+		draw_line(spine[k], spine[k + 1], hide, s * (0.15 - k * 0.022), true)
+		Ink.circle(self, spine[k + 1], s * (0.068 - k * 0.011), hide)
+	var brow := spine[3]
+	Ink.colored_polygon(self, PackedVector2Array([brow + Vector2(-s * 0.06, -s * 0.07), brow + Vector2(s * 0.05, -s * 0.06), brow + Vector2(s * 0.17, s * 0.02), brow + Vector2(s * 0.14, s * 0.06), brow + Vector2(-s * 0.04, s * 0.065)]), hide.lightened(0.05))
+	for q in 5: # a horn, out and forward
+		var a := brow + Vector2(-0.03 + q * 0.026, -0.06 - 0.05 * sin(q * 0.55)) * s
+		var b := brow + Vector2(-0.03 + (q + 1) * 0.026, -0.06 - 0.05 * sin((q + 1) * 0.55)) * s
+		draw_line(a, b, Color(0.7, 0.64, 0.52), s * (0.03 - q * 0.005), true)
+	Ink.circle(self, brow + Vector2(s * 0.035, -s * 0.012), s * 0.011, Color(1.0, 0.24, 0.12) if chained else _look("glow"))
+	var back := PackedVector2Array()
+	for i in 21:
+		var a := PI + PI * i / 20.0
+		back.append(at + Vector2(cos(a) * s * 0.4, sin(a) * s * 0.13 + s * 0.05))
+	back.append(at + Vector2(s * 0.36, s * 0.09))
+	back.append(at + Vector2(-s * 0.36, s * 0.09))
+	Ink.colored_polygon(self, back, shell)
+	var deck := at + Vector2(0, -s * 0.065)
+	if chained:
+		for k in 15:
+			var x := (-0.27 + k * 0.0385) * s
+			Ink.colored_polygon(self, PackedVector2Array([deck + Vector2(x - s * 0.017, 0), deck + Vector2(x, -s * (0.1 + 0.02 * (k * 3 % 4))), deck + Vector2(x + s * 0.017, 0)]), shell.darkened(0.25))
+		for x: float in [-0.2, 0.02, 0.2]:
+			_glow(deck + Vector2(x * s, -s * 0.12), s * 0.12, Color(1.0, 0.45, 0.2), 0.7)
+		return
+	_glow(deck + Vector2(0, -s * 0.1), s * 0.34, _look("glow"), 0.4)
+	draw_rect(Rect2(deck + Vector2(-s * 0.29, -s * 0.085), Vector2(s * 0.58, s * 0.1)), Color(0.31, 0.2, 0.13))
+	for k in 12:
+		draw_rect(Rect2(deck + Vector2((-0.285 + k * 0.049) * s, -s * 0.1), Vector2(s * 0.028, s * 0.018)), Color(0.42, 0.28, 0.17))
+		if k % 2 == 0 and k < 11:
+			Ink.circle(self, deck + Vector2((-0.24 + k * 0.05) * s, -s * 0.045), s * 0.014, [Color(0.66, 0.22, 0.15), Color(0.84, 0.62, 0.24), Color(0.2, 0.32, 0.56)][k / 2 % 3])
+	for k in 7: # roofs, lamps, and the mill turning
+		var foot := deck + Vector2((-0.235 + k * 0.078) * s, -s * 0.085)
+		var tall := s * (0.045 + 0.018 * (k * 3 % 4) / 2.0)
+		draw_rect(Rect2(foot - Vector2(s * 0.026, tall), Vector2(s * 0.052, tall)), Color(0.72, 0.66, 0.56))
+		Ink.colored_polygon(self, PackedVector2Array([foot + Vector2(-s * 0.036, -tall), foot + Vector2(0, -tall - s * 0.05), foot + Vector2(s * 0.036, -tall)]), Color(0.45, 0.33, 0.17))
+		draw_rect(Rect2(foot - Vector2(s * 0.006, tall * 0.7), Vector2(s * 0.012, s * 0.016)), _look("glow"))
+	var mill := deck + Vector2(s * 0.1, -s * 0.2)
+	draw_line(mill, mill + Vector2(0, s * 0.11), Color(0.7, 0.64, 0.54), s * 0.04, true)
+	for k in 4:
+		var a := _t * 0.6 + TAU * k / 4.0
+		draw_line(mill, mill + Vector2(cos(a), sin(a)) * s * 0.085, Color(0.86, 0.8, 0.66), s * 0.012, true)
+	for k in 3:
+		var pole := deck + Vector2((-0.27 + k * 0.27) * s, -s * 0.1)
+		draw_line(pole, pole - Vector2(0, s * 0.12), Color(0.16, 0.11, 0.08), s * 0.006, true)
+		var tip := pole - Vector2(0, s * 0.12)
+		Ink.colored_polygon(self, PackedVector2Array([tip, tip + Vector2(-s * 0.075, s * (0.02 + 0.006 * sin(_t * 3.0 + k))), tip + Vector2(0, s * 0.036)]), Color(0.68, 0.22, 0.15) if k != 1 else Color(0.86, 0.62, 0.24))
 
 
 func _skyline(w: float, h: float, line: float) -> void:

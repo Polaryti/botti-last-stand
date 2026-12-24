@@ -139,6 +139,11 @@ const ALL := {
 		"desc": "The Last Queen's sword, there and here at the same time. Quick cuts through up to two. What it cuts is cut again 0.7 s later by the same blow in the other time, for 50% of the damage.",
 		"lore": "Her guard swore they always heard it twice.", "kind": Kind.MELEE, "rate": 0.5, "range": 3.0, "cone": 100.0, "max_hits": 2,
 		"knock": 1.4, "swing": "slash", "weight": 1.2, "pos": Vector3(0.27, -0.36, -0.5), "scale": 0.52},
+	# Rodamón's: what turned the first of its kind.
+	"drovers_crook": {"maps": ["rodamon"], "power": 1.15, "name": "Drover's Crook", "over_shoulder": 6.0,
+		"desc": "A goad with a claw of iron, longer than you are tall. It catches one enemy and throws it over your shoulder, 6 m behind you. Mind what is behind you: an edge will do. Bosses, minibosses and the very big stay where they are.",
+		"lore": "It was made to turn the head of something the size of a hill. Anything smaller leaves the ground.", "kind": Kind.MELEE, "rate": 0.95, "range": 4.4, "cone": 60.0, "max_hits": 1,
+		"knock": 0.5, "swing": "slash", "weight": 1.2, "pos": Vector3(0.28, -0.4, -0.5), "scale": 0.5},
 }
 
 const STEEL := Color(0.62, 0.66, 0.72)
@@ -278,6 +283,7 @@ static func mesh(id: String) -> Mesh:
 		"warden_glaive": m = _warden_glaive()
 		"frost_axe": m = _frost_axe()
 		"scimitar_queen": m = _scimitar_queen()
+		"drovers_crook": m = _drovers_crook()
 		"lumen_hoop": m = _lumen_hoop()
 		_:
 			if id in Smithy.IDS:
@@ -641,6 +647,31 @@ static func _scimitar_queen() -> Mesh:
 				var off := Vector3(-0.13, 0.03, 0)
 				_leaf(c, edge[k].lerp(back[k], 0.4) + off, edge[k + 1].lerp(back[k + 1], 0.4) + off, back[k + 1] + off, back[k] + off, Color(0.45, 0.88, 1.0), side)
 	return MagitechLook.join(l.commit(), c.commit())
+
+
+## The Drover's Crook: a mast of ash bound in iron, bells of the herds under the head, and the claw.
+static func _drovers_crook() -> Mesh:
+	var l := MagitechLook.fine()
+	var ash := Color(0.4, 0.28, 0.17)
+	var iron := Color(0.24, 0.24, 0.28)
+	var steel := Color(0.62, 0.64, 0.7)
+	var red := Color(0.6, 0.14, 0.1)
+	l.prism(Vector3(0, -1.0, 0), Vector3(0, 0.94, 0), 0.028, 0.026, 8, ash)
+	for k in 6:
+		l.prism(Vector3(0, -0.36 + k * 0.075, 0), Vector3(0, -0.31 + k * 0.075, 0), 0.036, 0.034, 8, red.darkened(0.14 * (k % 2)))
+	for y: float in [0.3, 0.56, 0.8]:
+		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.05, 0), 0.038, 0.038, 8, iron)
+	l.prism(Vector3(0, -1.0, 0), Vector3(0, -1.12, 0), 0.034, 0.0, 6, iron)
+	var p := MapAstra.bend(Vector3(0, 0.92, 0), Vector3(-0.05, 1.5, 0), Vector3(0.46, 1.02, 0), 12)
+	for k in 12:
+		l.prism(p[k], p[k + 1], lerpf(0.05, 0.004, pow(k / 12.0, 1.4)), lerpf(0.05, 0.004, pow((k + 1) / 12.0, 1.4)), 8, iron.lerp(steel, smoothstep(0.2, 0.8, k / 12.0)))
+	l.prism(Vector3(0, 0.94, 0), Vector3(-0.13, 1.24, 0), 0.034, 0.0, 6, steel)
+	for k in 3: # bells, and a red cloth
+		var at := Vector3(0.05, 0.76 - k * 0.09, 0.03 * (k - 1))
+		l.prism(at, at + Vector3(0.012, -0.05, 0), 0.014, 0.028, 7, Color(0.8, 0.58, 0.26))
+	l.gable(Vector3(-0.03, 0.86, 0), Vector3(-0.03, 0.74, 0), Vector3(-0.3, 0.6, 0.03), red)
+	l.gable(Vector3(-0.03, 0.78, 0), Vector3(-0.03, 0.68, 0), Vector3(-0.24, 0.46, -0.03), red.darkened(0.2))
+	return l.commit()
 
 
 ## A quad of the blade, facing the side it is on.

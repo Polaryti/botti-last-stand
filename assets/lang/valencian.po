@@ -4162,6 +4162,9 @@ msgstr "Thalys"
 msgid "Gelmar"
 msgstr "Gelmar"
 
+msgid "Rodamón"
+msgstr "Rodamón"
+
 # --- scripts/boar_spear.gd
 
 msgid "Braced!"
@@ -4831,6 +4834,9 @@ msgstr "Els exèrcits de davall de Gelmar"
 msgid "The two times of Alhora"
 msgstr "Els dos temps d'Alhora"
 
+msgid "The Drovers and their beasts"
+msgstr "Els menadors i les seues bèsties"
+
 msgid "The Mists"
 msgstr "Les Boires"
 
@@ -5427,6 +5433,9 @@ msgstr "Aguanta tres camins de collita i defén la Cornucòpia d'Or de Pelagros.
 
 msgid "A star fort in a frozen sea. Break the ice under four armies."
 msgstr "Un fort en forma d'estel en un mar gelat. Trenca el gel davall de quatre exèrcits."
+
+msgid "A town on the back of the last free walker. Choose its road."
+msgstr "Un poble a l'esquena de l'últim caminant lliure. Tria-li el camí."
 
 msgid "Aldric"
 msgstr "Aldric"
@@ -6654,6 +6663,12 @@ msgstr "Set Roja"
 msgid "Killing something within {r} m heals you {heal}."
 msgstr "Matar a menys de {r} m et cura {heal}."
 
+msgid "Rodamón's Tread"
+msgstr "Petjada de Rodamón"
+
+msgid "While you walk, every {every} s one of your steps shakes the ground: {dmg} damage within {r} m, and a stun of {secs} s."
+msgstr "Mentres camines, cada {every} s un dels teus passos fa tremolar la terra: {dmg} de dany a menys de {r} m, i atordix {secs} s."
+
 msgid "Cracked Core"
 msgstr "Nucli Badat"
 
@@ -7331,6 +7346,12 @@ msgstr "Ja era Hora"
 
 msgid "Win a match in Alhora."
 msgstr "Guanya una partida a Alhora."
+
+msgid "Free Range"
+msgstr "En Llibertat"
+
+msgid "Hold Rodamón until dawn."
+msgstr "Aguanta Rodamón fins a l'alba."
 
 msgid "Gravedigger"
 msgstr "Fosser"
@@ -8692,6 +8713,15 @@ msgstr "Aigua oberta"
 msgid "Longship"
 msgstr "Drakkar"
 
+msgid "Gong: shakes its legs"
+msgstr "Gong: es sacsa les potes"
+
+msgid "Fodder: mends its legs"
+msgstr "Farratge: li cura les potes"
+
+msgid "Wagon: throw it off"
+msgstr "Carro: tira'n el pont"
+
 msgid "To do here"
 msgstr "Per fer ací"
 
@@ -8857,9 +8887,6 @@ msgstr "El Guivern de Guerra crida les àguiles dels cims"
 
 msgid "White Stag"
 msgstr "Cérvol Blanc"
-
-msgid "Beast"
-msgstr "Bèstia"
 
 msgid "Mist Wolf"
 msgstr "Llop de la Boira"
@@ -9364,6 +9391,27 @@ msgstr "No entres en la llum del fanal d'un Guarda del Fanal."
 
 msgid "The great clock's hands show what is about to be there."
 msgstr "Les agulles del gran rellotge mostren què està a punt d'haver-hi."
+
+msgid "Keep the splinter safe on a walking town's back. Choose the road, and free the Chained One."
+msgstr "Guarda l'estella a l'esquena d'un poble que camina. Tria el camí i allibera l'Encadenat."
+
+msgid "The Navy has a piece of the star to carry across a land where every ship that tries it burns. The last free walker takes it, a town on its back. Its kind once crossed that land in hundreds. The Drovers have put chains on all the others, and they want this one too."
+msgstr "L'Armada ha de fer creuar un tros de l'estel per una terra on crema tota nau que ho intenta. El porta l'últim caminant lliure, amb un poble a l'esquena. Abans n'hi passaven centenars. Els Menadors han encadenat tots els altres, i també volen este."
+
+msgid "At a fork, stand on the prow: left or right is where it turns."
+msgstr "En una cruïlla, posa't a la proa: cap a l'esquerra o cap a la dreta, i per allà gira."
+
+msgid "The gong shakes its legs clear of climbers, and turns a herd."
+msgstr "El gong li lleva els escaladors de les potes, i fa girar un ramat."
+
+msgid "A bale of fodder in the trough mends its legs."
+msgstr "Una bala de farratge a la menjadora li cura les potes."
+
+msgid "Stand by a wagon's bridge to throw it off."
+msgstr "Posa't al costat del pont d'un carro per a tirar-lo avall."
+
+msgid "The short roads are harder. The long ones have supplies."
+msgstr "Els camins curts són més durs. Als llargs hi ha provisions."
 
 msgid "Last Light, alone or in Co-op"
 msgstr "Última Llum, a soles o en cooperatiu"
@@ -10252,6 +10300,161 @@ msgstr "Fer la Travessia cura 8 i deixa un solc que alentix al punt d'eixida."
 msgid "Casting releases a pulse that heals allies and you for 12 and briefly slows attackers."
 msgstr "Conjurar solta un pols que us cura 12 a tu i als aliats i alentix un moment els atacants."
 
+# --- scripts/rodamon_walk.gd
+
+msgid "The Pine Sea"
+msgstr "El Mar de Pins"
+
+msgid "The Pine Sea: they drop from the trees"
+msgstr "El Mar de Pins: es deixen caure dels arbres"
+
+msgid "The Gorge"
+msgstr "La Gola"
+
+msgid "The Gorge: they leap from the ledges"
+msgstr "La Gola: salten des de les cornises"
+
+msgid "The Salt Road"
+msgstr "El Camí de la Sal"
+
+msgid "The Salt Road: throw their bridges off"
+msgstr "El Camí de la Sal: tira'ls els ponts avall"
+
+msgid "The Ford"
+msgstr "El Gual"
+
+msgid "The Ford: they climb out of the water"
+msgstr "El Gual: ixen de l'aigua i s'enfilen"
+
+msgid "The Boneyard"
+msgstr "L'Ossera"
+
+msgid "The Boneyard: here lie all its kind"
+msgstr "L'Ossera: ací jauen tots els seus"
+
+msgid "The Storm Steppe"
+msgstr "L'Estepa de les Tempestes"
+
+msgid "The Storm Steppe: mind the lightning"
+msgstr "L'Estepa de les Tempestes: compte amb els llamps"
+
+msgid "The Chained One"
+msgstr "L'Encadenat"
+
+msgid "First light. Another beast is coming"
+msgstr "Primera llum. Ve una altra bèstia"
+
+msgid "You turn it towards %s"
+msgstr "El fas girar cap a: %s"
+
+msgid "It chooses for itself: %s"
+msgstr "Tria ella mateixa: %s"
+
+msgid "It eats, and walks easier"
+msgstr "Menja, i camina millor"
+
+msgid "Its left legs give way. They are coming over the edge"
+msgstr "Li fallen les potes de l'esquerra. Pugen per la vora"
+
+msgid "Its right legs give way. They are coming over the edge"
+msgstr "Li fallen les potes de la dreta. Pugen per la vora"
+
+msgid "It kneels by its dead. Guard it"
+msgstr "S'agenolla al costat dels seus morts. Protegix-la"
+
+msgid "%s is aboard"
+msgstr "A bord: %s"
+
+msgid "The Great Drover waits on his deck"
+msgstr "El Gran Menador espera a la seua coberta"
+
+msgid "A bridge is down on the left"
+msgstr "Han abaixat un pont a l'esquerra"
+
+msgid "A bridge is down on the right"
+msgstr "Han abaixat un pont a la dreta"
+
+msgid "A herd charges its left legs. Strike the gong"
+msgstr "Un ramat carrega contra les potes de l'esquerra. Toca el gong"
+
+msgid "A herd charges its right legs. Strike the gong"
+msgstr "Un ramat carrega contra les potes de la dreta. Toca el gong"
+
+msgid "The herd breaks and runs"
+msgstr "El ramat es trenca i fuig"
+
+msgid "Cross over. Break its three chains"
+msgstr "Creua. Trenca-li les tres cadenes"
+
+msgid "%d chains left"
+msgstr "Queden %d cadenes"
+
+msgid "One chain left"
+msgstr "Queda una cadena"
+
+msgid "Its chains are off"
+msgstr "Ja no té cadenes"
+
+msgid "Its chains are off. Now the Great Drover"
+msgstr "Ja no té cadenes. Ara, el Gran Menador"
+
+msgid "The Chained One is free"
+msgstr "L'Encadenat és lliure"
+
+msgid "Keep the Star Splinter until it is safe"
+msgstr "Guarda l'Estella d'Estel fins que estiga fora de perill"
+
+msgid "First light: %d m"
+msgstr "Primera llum: %d m"
+
+msgid "First light"
+msgstr "Primera llum"
+
+msgid "Feed it"
+msgstr "Dona-li menjar"
+
+msgid "Strike the gong"
+msgstr "Toca el gong"
+
+msgid "Take a bale"
+msgstr "Agafa una bala"
+
+msgid "Choose the road on the prow: %d s"
+msgstr "Tria el camí a la proa: %d s"
+
+msgid "You choose left: %d s"
+msgstr "Tries l'esquerra: %d s"
+
+msgid "You choose right: %d s"
+msgstr "Tries la dreta: %d s"
+
+msgid "On its knees: %d s"
+msgstr "Agenollada: %d s"
+
+msgid "Herd on the left: %d s"
+msgstr "Ramat per l'esquerra: %d s"
+
+msgid "Herd on the right: %d s"
+msgstr "Ramat per la dreta: %d s"
+
+msgid "Take the bale to the prow"
+msgstr "Porta la bala a la proa"
+
+msgid "Throwing the bridge off: %d%%"
+msgstr "Tirant el pont avall: %d%%"
+
+msgid "Breaking the chain: %d%%"
+msgstr "Trencant la cadena: %d%%"
+
+msgid "THROW IT OFF"
+msgstr "TIRA'L AVALL"
+
+msgid "STRIKE THE GONG"
+msgstr "TOCA EL GONG"
+
+msgid "FEED IT"
+msgstr "DONA-LI MENJAR"
+
 # --- scripts/selva_hall.gd
 
 msgid "Trophy hung (%d of %d)"
@@ -10746,6 +10949,33 @@ msgstr "Els Guardians de les Hores han portat dos mosqueters."
 
 msgid "The Keepers of the Hours have opened the sluices."
 msgstr "Els Guardians de les Hores han obert les comportes."
+
+msgid "The Carriers"
+msgstr "Els Portadors"
+
+msgid "On Rodamón, the families who have always lived on its back look after it with you. The gong is ready again in 45 s instead of 60. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: a musketeer of the Navy stands on the wall over each gate. Level 3: a bale of fodder mends 60 of each side's strength instead of 45. Level 4: brought to its knees, it is up again in 16 s instead of 25."
+msgstr "A Rodamón, les famílies que sempre han viscut a la seua esquena la cuiden amb tu. El gong torna a estar a punt en 45 s en lloc de 60. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: un mosqueter de l'Armada vigila des del mur damunt de cada porta. Nivell 3: una bala de farratge cura 60 de la força de cada costat en lloc de 45. Nivell 4: si s'agenolla, torna a alçar-se en 16 s en lloc de 25."
+
+msgid "The gong is ready again in 45 s"
+msgstr "El gong torna a estar a punt en 45 s"
+
+msgid "A bale of fodder mends 60 of each side's strength"
+msgstr "Una bala de farratge cura 60 de la força de cada costat"
+
+msgid "Brought to its knees, it is up again in 16 s"
+msgstr "Si s'agenolla, torna a alçar-se en 16 s"
+
+msgid "The Carriers have tightened the gong."
+msgstr "Els Portadors han tibat el gong."
+
+msgid "The Carriers have brought the Navy's musketeers aboard."
+msgstr "Els Portadors han pujat a bord els mosqueters de l'Armada."
+
+msgid "The Carriers have cut the good fodder."
+msgstr "Els Portadors han segat el bon farratge."
+
+msgid "The Carriers know how to get it on its feet."
+msgstr "Els Portadors saben com fer-la alçar."
 
 msgid "Your horse comes as a white stag of the Valleys, the shape the Shapeshifter takes, antlers and all. It rides exactly as the horse does; only its look changes, for you and everyone you play with."
 msgstr "El teu cavall ve com un cérvol blanc de les Valls, la forma que pren el Canviaformes, amb banyes i tot. Es cavalca igual que el cavall; només en canvia l'aspecte, per a tu i per a tots els que juguen amb tu."
@@ -11521,6 +11751,15 @@ msgstr "L'espasa de l'Última Reina, allà i ací al mateix temps. Talls ràpids
 msgid "Her guard swore they always heard it twice."
 msgstr "La seua guàrdia jurava que la sentia sempre dos vegades."
 
+msgid "Drover's Crook"
+msgstr "Gaiato del Menador"
+
+msgid "A goad with a claw of iron, longer than you are tall. It catches one enemy and throws it over your shoulder, 6 m behind you. Mind what is behind you: an edge will do. Bosses, minibosses and the very big stay where they are."
+msgstr "Una agullada amb una urpa de ferro, més llarga que tu. Enganxa un enemic i el llança per damunt del teu muscle, 6 m darrere teu. Mira què tens darrere: una vora ja va bé. Els caps, els minicaps i els que són molt grans no es mouen del lloc."
+
+msgid "It was made to turn the head of something the size of a hill. Anything smaller leaves the ground."
+msgstr "La van fer per a girar el cap d'una cosa gran com una muntanya. Tot el que siga més xicotet alça els peus de terra."
+
 msgid "Melee"
 msgstr "Cos a cos"
 
@@ -12113,6 +12352,114 @@ msgstr "Ah. Ja és ací."
 
 msgid "Ask her what time it is. She has been waiting for somebody to ask."
 msgstr "Pregunta-li quina hora és. Fa molt que espera que algú li ho pregunte."
+
+msgid "Drover"
+msgstr "Menador"
+
+msgid "The common sort of those who hunt the last walker: a hat with cords to the chin, and a hooked goad longer than you are tall. They come up a leg to a gallery, or by the long ladder at the tail, and go for a gate."
+msgstr "Els més corrents dels que persegueixen l'últim caminant: un barret amb cordons fins a la barbeta i una agullada amb ganxo més llarga que tu. Pugen per una pota fins a una galeria, o per l'escala llarga de la cua, i van a per una porta."
+
+msgid "Their grandfathers walked beside these beasts and slept on them. Then somebody made a chain."
+msgstr "Els seus iaios caminaven al costat d'estes bèsties i dormien damunt d'elles. Després algú va fer una cadena."
+
+msgid "Hookclimber"
+msgstr "Escalaganxos"
+
+msgid "Climbs a leg with two iron claws, stops half way, and hacks at it for as long as you let it. Shoot it from the gallery, or strike the gong and the beast shakes it off. A side with no strength left brings Rodamón to its knees."
+msgstr "Puja per una pota amb dos urpes de ferro, es para a mitjan camí i la colpeja tant de temps com el deixes. Dispara-li des de la galeria, o toca el gong i la bèstia se'l lleva de damunt. Un costat sense forces fa agenollar Rodamón."
+
+msgid "Paid by the metre."
+msgstr "Li paguen per metres."
+
+msgid "Bough Raider"
+msgstr "Assaltabranques"
+
+msgid "Waits in the treetops for something to walk under them, and comes down a rope on to the wall. It throws knives from a distance and draws one when you are near."
+msgstr "Espera a les copes dels arbres que algú passe per davall, i baixa per una corda fins al mur. De lluny llança ganivets, i de prop en trau un."
+
+msgid "The Pine Sea has no floor that anybody has come back from. They do not use one."
+msgstr "El Mar de Pins no té cap fons d'on haja tornat ningú. Ells no en gasten."
+
+msgid "Ram Rider"
+msgstr "Genet de Mardà"
+
+msgid "A mountain ram and the drover who grew up on its back. They leap from the ledges of the Gorge, lower the lance and ride down a straight line: the rings show it. Step aside, and strike while they turn."
+msgstr "Un mardà de muntanya i el menador que ha crescut a la seua esquena. Salten des de les cornises de la Gola, abaixen la llança i arremeten en línia recta: els anells la marquen. Aparta't, i pega'ls mentres es giren."
+
+msgid "Neither has ever been seen without the other. It is not certain there are two."
+msgstr "Mai s'ha vist l'un sense l'altre. No és segur que siguen dos."
+
+msgid "Mudback"
+msgstr "Llom de Fang"
+
+msgid "It lies in the Ford and is taken for the bank. Slow, plated, and wide in the bite: from the front it takes half of what you give it. It spits mud that slows whoever is in the ring."
+msgstr "Jau al Gual, i la gent el pren per la riba. Lent, cuirassat i de mos ample: de cara rep la mitat del que li fas. Escup fang que alentix qui estiga dins de l'anell."
+
+msgid "The reeds on its back are older than the ferry."
+msgstr "Les canyes del seu llom són més velles que la barca."
+
+msgid "Marrow Hound"
+msgstr "Gos Rosegaossos"
+
+msgid "Comes over the edge in threes, wearing the bones it has cleaned. It crouches, and leaps where you stood: leave the ring."
+msgstr "Puja per la vora de tres en tres, vestit amb els ossos que ha pelat. S'ajup, i salta on eres: ix de l'anell."
+
+msgid "In the Boneyard there is only one thing to eat, and it takes years."
+msgstr "A l'Ossera només hi ha una cosa per a menjar, i costa anys."
+
+msgid "Thunder Bull"
+msgstr "Bou del Tro"
+
+msgid "What gets up where lightning has fallen on the Storm Steppe. It charges in a line from a long way off. Struck down, the lightning goes out of it where it fell: stand clear of the ring."
+msgstr "El que s'alça on ha caigut un llamp a l'Estepa de les Tempestes. Carrega en línia recta des de molt lluny. Quan cau, el llamp n'ix allà mateix: aparta't de l'anell."
+
+msgid "Count the seconds after it lowers its head. There will not be many."
+msgstr "Compta els segons quan abaixe el cap. No en seran molts."
+
+msgid "The Ibex King"
+msgstr "El Rei Íbex"
+
+msgid "Lord of the Gorge, as tall as a house door, a ring of gold on his horns for every herd. He charges twice, one after the other, and rears up to shake the shell under you."
+msgstr "Senyor de la Gola, alt com la porta d'una casa, amb un anell d'or a les banyes per cada ramat. Carrega dos vegades seguides, i s'alça de mans per a fer tremolar la closca davall dels teus peus."
+
+msgid "The Drovers never put a chain on him. They put it in the songs that they decided not to."
+msgstr "Els Menadors no li han posat mai cap cadena. A les cançons diuen que no van voler."
+
+msgid "The Salt Baron"
+msgstr "El Baró de la Sal"
+
+msgid "Owner of the wagons, the road and the salt. His coat is sewn with mirrors: struck from in front he takes half. He throws sacks of salt that burst in rings and slow you. Go round him."
+msgstr "Amo dels carros, del camí i de la sal. Porta l'abric cosit d'espills: de cara, els colps li fan la mitat. Llança sacs de sal que esclaten en anells i t'alentixen. Fes-li la volta."
+
+msgid "He charges a toll to cross the flats. Rodamón weighs eleven thousand tonnes. He has done the sum."
+msgstr "Cobra peatge per a creuar les salines. Rodamón pesa onze mil tones. Ell ja ha fet els comptes."
+
+msgid "The Bonepicker"
+msgstr "El Trencalòs"
+
+msgid "The vulture of the Boneyard. It circles, chooses, screams, and dives into the ring it has marked. Then it walks about the deck for a while, and there it can be reached. Its wings throw you back as it rises."
+msgstr "El voltor de l'Ossera. Fa voltes, tria, crida i es llança dins de l'anell que ha marcat. Després camina una estona per la coberta, i allí se li pot arribar. Quan s'alça, les ales et tiren arrere."
+
+msgid "It has followed Rodamón for sixty years. It is in no hurry."
+msgstr "Fa seixanta anys que seguix Rodamón. No té pressa."
+
+msgid "The Herdmistress"
+msgstr "La Senyora dels Ramats"
+
+msgid "She walks at the head of the storm. She calls lightning on whoever she sees, two rings at a time, and from time to time the bulls that get up out of it. Keep moving, and keep near her."
+msgstr "Camina al capdavant de la tempesta. Crida els llamps sobre qui veu, dos anells cada vegada, i de tant en tant els bous que se n'alcen. No pares de moure't, i no te n'allunyes."
+
+msgid "Every herd that ever crossed the steppe was going where she wanted."
+msgstr "Tots els ramats que han creuat mai l'estepa anaven on ella volia."
+
+msgid "The Great Drover"
+msgstr "El Gran Menador"
+
+msgid "He chained the first of them, and wears the skull of what pulled the chain. His hook brings you to him from across the deck; near, he sweeps and stamps, and he whistles for hounds. Every chain still whole holds him up: break them, and he feels each blow."
+msgstr "Va encadenar la primera, i porta al cap la calavera del que tirava de la cadena. El seu ganxo et porta fins a ell des de l'altra punta de la coberta; de prop, escombra i pega cossos a terra, i xiula als gossos. Cada cadena sencera el sosté: trenca-les, i notarà cada colp."
+
+msgid "He was a boy when he learned that they kneel if you hurt the same leg twice."
+msgstr "Era un xiquet quan va aprendre que s'agenollen si els fas mal dos vegades a la mateixa pota."
 
 msgid "Warden"
 msgstr "Guarda"
@@ -12914,9 +13261,6 @@ msgstr "Marjal dels Bedolls"
 msgid "Crag Heath"
 msgstr "Bruguera del Penyal"
 
-msgid "The Gorge"
-msgstr "La Gola"
-
 # --- maps/thalys.tscn
 
 msgid "Orchard Apiary"
@@ -13111,14 +13455,35 @@ msgstr "Set enemics nous i una arma nova: la Simitarra de la Reina."
 msgid "At the end the clock calls you to the Palace, where the Last Queen fights in both times at once."
 msgstr "Al final el rellotge et crida al Palau, on l'Última Reina lluita en els dos temps alhora."
 
-msgid "Both new maps"
-msgstr "Els dos mapes nous"
+msgid "New map: Rodamón, for Defend the Fort"
+msgstr "Mapa nou: Rodamón, per a Defén el Fort"
 
-msgid "Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and both earn the Magitechian."
-msgstr "A soles o en cooperatiu, amb bots si vols. Cada un té música pròpia amb tres estats d'ànim, i tots dos donen el Magitechià."
+msgid "A town on the back of a beast as big as a hill, and the beast is walking. The land goes past below while you hold its walls."
+msgstr "Un poble a l'esquena d'una bèstia gran com una muntanya, i la bèstia camina. La terra passa per davall mentres aguantes els murs."
 
-msgid "A Map Upgrade each: the Harbour Watch and the Keepers of the Hours."
-msgstr "Una Millora de Mapa per a cada un: la Guàrdia del Port i els Guardians de les Hores."
+msgid "Two forks: stand on the prow, left or right, and that is the road it takes. Short roads are harder; long ones have supplies."
+msgstr "Dos cruïlles: posa't a la proa, a l'esquerra o a la dreta, i eixe és el camí que pren. Els camins curts són més durs; als llargs hi ha provisions."
+
+msgid "Each road has its own enemies and its own way up: ropes from the treetops, leaps from the ledges, bridges from wagons under sail, claws up its legs."
+msgstr "Cada camí té els seus enemics i la seua manera de pujar: cordes des de les copes dels arbres, salts des de les cornises, ponts des de carros a vela, urpes potes amunt."
+
+msgid "Its legs have strength. With none left it kneels, and they come over the edge. Strike the gong and it shakes them off; carry it fodder and it mends."
+msgstr "Les potes tenen una força. Quan s'acaba, s'agenolla i pugen per la vora. Toca el gong i se'ls lleva de damunt; porta-li farratge i es cura."
+
+msgid "At first light another of its kind comes alongside, in chains. Cross over and free it."
+msgstr "Amb la primera llum se n'acosta una altra de la seua espècie, encadenada. Creua i allibera-la."
+
+msgid "Twelve new enemies, five of them captains, and a new weapon: the Drover's Crook, which throws an enemy over your shoulder."
+msgstr "Dotze enemics nous, cinc dels quals capitans, i una arma nova: el Gaiato del Menador, que llança un enemic per damunt del teu muscle."
+
+msgid "The three new maps"
+msgstr "Els tres mapes nous"
+
+msgid "Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and all of them earn the Magitechian."
+msgstr "A soles o en cooperatiu, amb bots si vols. Cadascun té música pròpia en tres ambients, i en tots es guanya el Magitechià."
+
+msgid "A Map Upgrade each: the Harbour Watch, the Keepers of the Hours and the Carriers."
+msgstr "Una Millora de Mapa cadascun: la Guàrdia del Port, els Guardians de les Hores i els Portadors."
 
 msgid "Menus"
 msgstr "Menús"
@@ -13297,6 +13662,9 @@ msgstr "Els enemics que tornen per a una segona vida ja no ho fan invisibles: el
 msgid "Picking up a weapon in place of another never costs a Magitechian its own."
 msgstr "Agafar una arma en lloc d'una altra ja no li costa mai al Magitechià la seua."
 
+msgid "In multiplayer, friends see every enemy walk and strike. Some slid along with their legs still (Campanara)."
+msgstr "En multijugador, els amics veuen caminar i colpejar tots els enemics. Alguns lliscaven amb les cames quietes (Campanara)."
+
 msgid "Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say."
 msgstr "Infanteria Pesada: Últims sagraments i Falla, de la Botiga, ara fan el que diuen."
 
@@ -13448,6 +13816,24 @@ msgstr "de l'oest"
 
 msgid "middle"
 msgstr "del mig"
+
+msgid "Tail"
+msgstr "Cua"
+
+msgid "Left"
+msgstr "Esquerra"
+
+msgid "Right"
+msgstr "Dreta"
+
+msgid "tail"
+msgstr "de la cua"
+
+msgid "left"
+msgstr "de l'esquerra"
+
+msgid "right"
+msgstr "de la dreta"
 
 msgid "Wolf"
 msgstr "Llop"

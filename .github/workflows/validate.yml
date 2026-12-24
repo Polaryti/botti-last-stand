@@ -104,6 +104,8 @@ jobs:
           - suite: network
             mode: alhora
           - suite: network
+            mode: rodamon
+          - suite: network
             mode: magitechian
           - suite: network
             mode: coop

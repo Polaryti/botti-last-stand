@@ -16,3 +16,4 @@ astravale 92 331
 gelmar 4 4
 alhora 51 4
 alhora_then 6 122
+rodamon 16 26

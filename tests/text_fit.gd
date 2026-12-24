@@ -120,8 +120,8 @@ func _tour(how: String) -> void:
 			_check(view.encloses(b.get_global_rect()), "%s: \"%s\" is in sight under the summary (%s)" % [how, b.text, b.get_global_rect()])
 		m.panel.queue_free()
 	_key(how)
-	# The two lands of Times of Conquest: their screens in play, and their maps.
-	for land: Array in [["gelmar", Game.Mode.FORT], ["alhora", Game.Mode.NIGHT]]:
+	# The lands of Times of Conquest: their screens in play, and their maps.
+	for land: Array in [["gelmar", Game.Mode.FORT], ["alhora", Game.Mode.NIGHT], ["rodamon", Game.Mode.FORT]]:
 		m.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame

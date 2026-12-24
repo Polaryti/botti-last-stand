@@ -294,6 +294,10 @@ static func _great_gun(l: LowPoly, at: Vector3) -> void:
 	l.prism(breech - way * 0.4 + Vector3(-0.3, 0, 0), breech - way * 0.4 + Vector3(0.3, 0, 0), 0.05, 0.05, 6, BRASS)
 
 
+func _gate_name(g: int) -> String:
+	return GelmarLand.NAMES[g]
+
+
 func _gate(b: MapBuilder, g: int, frame: Transform3D, out: Vector3) -> void:
 	var node := Node3D.new()
 	node.name = "Gate%d" % g
@@ -320,7 +324,7 @@ func _gate(b: MapBuilder, g: int, frame: Transform3D, out: Vector3) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 		rows.append(mi)
-	b.w.fort.add_gate_at(GelmarLand.NAMES[g], frame.origin, out, node, rows, 4.4, 0.47) # (its name over the great gun, not in it; the wood it needs before the lintel, not behind it)
+	b.w.fort.add_gate_at(_gate_name(g), frame.origin, out, node, rows, 4.4, 0.47) # (its name over the great gun, not in it; the wood it needs before the lintel, not behind it)
 
 
 ## The splinter of Astravale's star, held in a cradle of brass over a stepped plinth, two rings turning round

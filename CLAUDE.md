@@ -28,7 +28,7 @@ The repository is the source of truth. Never assume code from a conversation was
 
 ## Working procedure
 - **Tests:** `python3 tools/run_checks.py --godot <godot> <suite>`. Suites: `features` (`ONLY=lands|speed|bars` in `tests/dev_features.tscn` runs one part), `fit` (texts that do not fit, both languages, three screen shapes), `rework`, `creatures`, `regressions`, `board`, `gameplay --group core|recent|legacy|classes|world`, `network --mode <mode>` (one network mode at a time: modes share LAN ports). Also `python3 -m pytest -q tests` and `python3 tools/check_production_build.py`. A run fails on any `^ERROR:` line.
-- **Traps:** after changing a map's land or buildings, `tests/crawl.tscn` finds places a player cannot leave (LL-102).
+- **Traps:** after changing a map's land or buildings, `tests/crawl.tscn` finds places a player cannot leave (LL-102), and `MAP=<map> godot --headless --path . --fixed-fps 60 res://tests/arrive.tscn` finds what holds enemies on their way in (LL-138).
 - **Maps:** after moving, adding or removing anything on a map or its land, run `python3 tools/bake_light.py --godot <godot> <map>` (its baked shadows, DEC-034) and commit `assets/light/`.
 - **Faults:** after building on a map, `python3 tools/map_faults.py --godot <godot> <map>` finds faces that flicker through one another and things that float (LL-116; `--all` lists them).
 - **Icons:** a new icon drawn as SVG goes through `python3 tools/house_icons.py` (DEC-058).

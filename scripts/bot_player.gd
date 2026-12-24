@@ -11,6 +11,7 @@ const REPATH_EVERY := 1.0
 const SEE_ZOMBIES := 20.0
 const SEE_RIVALS := 35.0
 const GOD_SIGHT := 48.0 # a god towers over everything: seen from much further than the rest
+const URGENT_CLEAR := 4.5 # metres to whoever it fights, to leave them for what its land needs now
 const AT_YOUR_THROAT := 5.0 # nearer than this, whatever it is comes before a god
 const FOLLOW_AT := 5.0
 const SHOT_REACH := 22.0
@@ -295,6 +296,8 @@ func _decide_goal() -> void:
 	elif fog and not fog.contains(here, -3.0):
 		_goal = fog.centre3()
 		_errand = "fog"
+	elif world.land and not (_target_alive() and _target.global_position.distance_to(here) < URGENT_CLEAR) and world.land.urgent(pawn) and _land_errand():
+		pass
 	elif _item:
 		_goal = _item.global_position
 		_errand = "item"
@@ -497,6 +500,8 @@ func _worth(p: Pickup) -> float:
 			var shoots := WeaponDefs.uses_arrows(pawn.weapon_def()) or bool(pawn.class_def().get("ranged", false))
 			return 2.0 if shoots and pawn.arrows < pawn.max_arrows() * 0.4 and not pawn.class_def().get("no_weapons", false) else 0.0
 		Pickup.Kind.POWER:
+			if not pawn.can_use_power(p.item_id):
+				return 0.0 # (it stood on what its class has no use for until that was gone)
 			return 3.0 if PowerDefs.ALL[p.item_id]["familiar"] else 1.0
 		Pickup.Kind.WOOD:
 			return 2.0 if world.fort and pawn.wood < Fort.WOOD_MAX else 0.0

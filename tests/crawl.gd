@@ -123,6 +123,7 @@ func _run() -> void:
 				if f < 0.999: continue
 				var down := settle(here + Vector3.UP * lift + by)
 				if water and w.isle_sea.too_deep(down): done = -2; break
+				if w.land is RodamonWalk and down.y < RodamonWalk.FALLS: done = -2; break # (caught, and swung back)
 				done = node_at(down)
 				if done < 0:
 					done = add(down); line.append(done)

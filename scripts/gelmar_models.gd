@@ -190,7 +190,7 @@ static func _pose_mammoth(root: Node3D, state: String, warning: bool, act_t: flo
 			else:
 				nod = 0.35
 				k = minf(1.0, delta * 18.0)
-		"m_call":
+		"m_roar":
 			nod = -0.55
 			curl = -0.95
 	body.position = body.position.lerp(Vector3(sin(step * TAU) * 0.08 * pace, TALL - absf(sin(step * TAU * 2.0)) * 0.05 * pace, back), k)

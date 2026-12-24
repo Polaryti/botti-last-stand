@@ -91,9 +91,9 @@ static func keep(text: String) -> void:
 		_ours[text] = true
 
 
-## A quarter of the compass by its letter: west is O.
+## A quarter of the compass by its letter: west is O. And a side of Rodamón: its tail (cua), its left (esquerra), its right (dreta).
 static func initial(letter: String) -> String:
-	return "O" if on and letter == "W" else letter
+	return {"W": "O", "T": "C", "L": "E", "R": "D"}.get(letter, letter) if on else letter
 
 
 static func _find(text: String) -> String:

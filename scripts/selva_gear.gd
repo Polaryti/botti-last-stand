@@ -66,7 +66,8 @@ const TROPHY_RISE := 1.3
 
 const GEARED := ["selva_beater", "selva_master", "trophy_thrall", "selva_archer", "bell_silencer", "kite_raider", # (these two are Campanara's: CampanaGear)
 	"legionary", "legate", "steppe_rider", "steppe_khan", "draugr", "jarl", "frost_thrall", # Gelmar's: GelmarGear
-	"sandbound", "mirage", "lamp_guard", "astrologer"] # Alhora's: AlhoraGear
+	"sandbound", "mirage", "lamp_guard", "astrologer", # Alhora's: AlhoraGear
+	"drover", "hookclimber", "bough_raider", "salt_baron", "herdmistress"] # Rodamón's: RodamonGear
 ## Pieces that come off when it falls (drop_on_death): what it held drops from its hands (an Archer's
 ## bow, in its left, falls as a Beater's clapper does).
 const DROPS := {"handslot.r": "rattle", "handslot.l": "clapper", "head:skull": "skull"}
@@ -101,6 +102,8 @@ static func gear_for(model: String) -> Dictionary:
 		return GelmarGear.gear_for(model)
 	if model in AlhoraGear.KINDS:
 		return AlhoraGear.gear_for(model)
+	if model in RodamonGear.KINDS:
+		return RodamonGear.gear_for(model)
 	return {}
 
 

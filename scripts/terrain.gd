@@ -1158,6 +1158,8 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 			var a := j * w + i
 			if not islands.is_empty() and _all_void(i0 + i, j0 + j):
 				continue
+			if shape.is_valid() and _drawn_nowhere(i0 + i, j0 + j):
+				continue
 			st.add_index(a)
 			st.add_index(a + 1)
 			st.add_index(a + w)
@@ -1168,6 +1170,12 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 	if faces == 0:
 		return null # nothing but void: without an index its points would be drawn as slivers (LL-084)
 	return st.commit()
+
+
+## A land by its own rule (`shape`) is not drawn where that rule says there is nothing (Rodamón's back).
+func _drawn_nowhere(i: int, j: int) -> bool:
+	var k := j * vertices_per_side + i
+	return minf(minf(visual[k], visual[k + 1]), minf(visual[k + vertices_per_side], visual[k + vertices_per_side + 1])) < VOID_Y + 1.0
 
 
 ## Astravale's land ends in a clean edge: a point of the ground on or past the rim is drawn on the rim

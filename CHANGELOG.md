@@ -32,9 +32,17 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Seven new enemies and a new weapon: the Queen's Scimitar.
 - At the end the clock calls you to the Palace, where the Last Queen fights in both times at once.
 
-### Both new maps
-- Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and both earn the Magitechian.
-- A Map Upgrade each: the Harbour Watch and the Keepers of the Hours.
+### New map: Rodamón, for Defend the Fort
+- A town on the back of a beast as big as a hill, and the beast is walking. The land goes past below while you hold its walls.
+- Two forks: stand on the prow, left or right, and that is the road it takes. Short roads are harder; long ones have supplies.
+- Each road has its own enemies and its own way up: ropes from the treetops, leaps from the ledges, bridges from wagons under sail, claws up its legs.
+- Its legs have strength. With none left it kneels, and they come over the edge. Strike the gong and it shakes them off; carry it fodder and it mends.
+- At first light another of its kind comes alongside, in chains. Cross over and free it.
+- Twelve new enemies, five of them captains, and a new weapon: the Drover's Crook, which throws an enemy over your shoulder.
+
+### The three new maps
+- Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and all of them earn the Magitechian.
+- A Map Upgrade each: the Harbour Watch, the Keepers of the Hours and the Carriers.
 
 ### Menus
 - A new title screen: the Navy's fleet flying over Astravale at first light, with music, an icon and a loading picture of its own.
@@ -106,6 +114,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - If the game ever closes by itself, the title screen offers a report to copy.
 - Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.
 - Picking up a weapon in place of another never costs a Magitechian its own.
+- In multiplayer, friends see every enemy walk and strike. Some slid along with their legs still (Campanara).
 - Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say.
 - Campanara: its ramparts and their parapets are solid. You could walk into the walls and out through the battlements.
 - Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.

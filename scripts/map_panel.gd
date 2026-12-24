@@ -1008,7 +1008,7 @@ func _draw_compass(c: Vector2) -> void:
 
 
 ## What each mark of the key says. The box is as wide as the longest of them in the language spoken.
-const KEY := {"you": "You", "ally": "Ally", "lodge": "Lodge", "lit": "Lodge to run for", "hall": "Trophy Hall", "thicket": "Thicket: hide", "hunted": "Hunted", "bell_silent": "Silent or cut: go!", "bell_ringing": "Ringing: heals you", "lift": "Bell-lift", "vespers": "Ferry airship", "boarding": "Board an airship", "gate": "Gate", "gate_hurt": "Gate damaged: mend it", "gate_open": "Gate broken", "portal": "Open portal", "altar": "Altar awake: hold it", "chest": "Wreck chest, dry", "boss": "Boss", "region_ours": "Region of yours", "region_theirs": "To be taken", "region_struck": "Under attack", "ward": "Ward-stone: break it", "light_bridge": "Bridge", "sanctuary": "Sanctuary: heals", "great_gun": "Loaded gun: fire it", "open_water": "Open water", "longship": "Longship", "deed": "To do here", "fountain": "Fountain: heals"}
+const KEY := {"you": "You", "ally": "Ally", "lodge": "Lodge", "lit": "Lodge to run for", "hall": "Trophy Hall", "thicket": "Thicket: hide", "hunted": "Hunted", "bell_silent": "Silent or cut: go!", "bell_ringing": "Ringing: heals you", "lift": "Bell-lift", "vespers": "Ferry airship", "boarding": "Board an airship", "gate": "Gate", "gate_hurt": "Gate damaged: mend it", "gate_open": "Gate broken", "portal": "Open portal", "altar": "Altar awake: hold it", "chest": "Wreck chest, dry", "boss": "Boss", "region_ours": "Region of yours", "region_theirs": "To be taken", "region_struck": "Under attack", "ward": "Ward-stone: break it", "light_bridge": "Bridge", "sanctuary": "Sanctuary: heals", "great_gun": "Loaded gun: fire it", "open_water": "Open water", "longship": "Longship", "beast_gong": "Gong: shakes its legs", "fodder": "Fodder: mends its legs", "sail_wagon": "Wagon: throw it off", "deed": "To do here", "fountain": "Fountain: heals"}
 const KEY_SIZE := 14
 
 
@@ -1111,7 +1111,11 @@ func _draw_legend() -> void:
 			"open_water":
 				pen.draw_rect(Rect2(p - Vector2(7, 6), Vector2(14, 12)), Color(0.46, 0.64, 0.78))
 				pen.draw_rect(Rect2(p - Vector2(5, 4), Vector2(10, 8)), Color(0.02, 0.1, 0.2))
-			"longship":
+			"beast_gong":
+				Ink.circle(pen, p, 4.0, Color(1.0, 0.8, 0.36))
+			"fodder":
+				Ink.circle(pen, p, 3.4, Color(0.95, 0.82, 0.45))
+			"longship", "sail_wagon":
 				Ink.circle(pen, p, 5.5, Color(1.0, 0.5, 0.3))
 			"deed":
 				_token(p, 6.5, "sluice", Color(1.0, 0.8, 0.42))

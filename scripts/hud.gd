@@ -1053,7 +1053,7 @@ func _draw_status(s: Vector2) -> void:
 		_clock(s, AstraHud.clock_words(player.world))
 		cx += _chip("%d kills" % player.kills, "skull", UiTheme.BONE, Vector2(cx, y)) + 6.0
 	elif Game.is_night() and director:
-		_clock(s, Game.clock(director.night_left()))
+		_clock(s, player.world.land.clock_words() if player.world.land and player.world.land.keeps_time() else Game.clock(director.night_left()))
 		cx += _chip("%d kills" % player.kills, "skull", UiTheme.BONE, Vector2(cx, y)) + 6.0
 	elif Game.mode == Game.Mode.SANDBOX:
 		_clock(s, "Sandbox")

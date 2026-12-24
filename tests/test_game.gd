@@ -2125,7 +2125,7 @@ func test_version_15() -> void:
 	m.show_fort_picker()
 	await frames(2)
 	var atlas := m.panel.find_child("WorldAtlas", true, false) as WorldAtlas
-	ok(atlas != null and atlas.allowed == ["fort", "bastion", "thalys", "gelmar"], "Defend the Fort offers the Fort, Mist Bastion, Thalys and Gelmar")
+	ok(atlas != null and atlas.allowed == ["fort", "bastion", "thalys", "gelmar", "rodamon"], "Defend the Fort offers the Fort, Mist Bastion, Thalys, Gelmar and Rodamón")
 	if atlas:
 		ok(Places.ORDER.all(func(id: String) -> bool: return (atlas.find_child("Place_" + id, true, false) as Button).disabled == (not Game.FORT_MAPS.has(id))), "only strongholds can be picked")
 		atlas.show_view(WorldAtlas.ARCHIPELAGO)

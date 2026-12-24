@@ -21,7 +21,9 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# Those who hold Astravale (AstraModels).
 	"warden", "lumen", "glasswing", "prism", "cantor", "colossus", "skyray", "ward_stone", "astrarch",
 	# Under Gelmar's ice (GelmarModels), and in Alhora (AlhoraModels).
-	"mammoth", "frost_giant", "ice_borer", "winter_king", "tile_scorpion", "hour_eater", "last_queen"]
+	"mammoth", "frost_giant", "ice_borer", "winter_king", "tile_scorpion", "hour_eater", "last_queen",
+	# On Rodamón (RodamonModels).
+	"ram_rider", "ibex_king", "mudback", "marrow_hound", "thunder_bull", "bonepicker", "great_drover"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern", "night_owl"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
@@ -686,6 +688,8 @@ static func build(id: String) -> Node3D:
 		return GelmarModels.build(id)
 	if id in AlhoraModels.KINDS:
 		return AlhoraModels.build(id)
+	if id in RodamonModels.KINDS:
+		return RodamonModels.build(id)
 	if id in CampanaModels.KINDS:
 		return CampanaModels.build(id)
 	if id in HarvestMind.KINDS:
@@ -873,6 +877,9 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 		return
 	if z.model_id in AlhoraModels.KINDS:
 		AlhoraModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in RodamonModels.KINDS:
+		RodamonModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
 		return
 	if z.model_id in CampanaModels.KINDS:
 		CampanaModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
@@ -1536,6 +1543,8 @@ static func death_time(id: String) -> float:
 		return GelmarModels.death_time(id)
 	if id in AlhoraModels.KINDS:
 		return AlhoraModels.death_time(id)
+	if id in RodamonModels.KINDS:
+		return RodamonModels.death_time(id)
 	if id in CampanaModels.KINDS:
 		return CampanaModels.DEATH_TIME
 	if id in HarvestModels.DEATH_TIMES:
@@ -1579,6 +1588,9 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 		return
 	if z.model_id in AlhoraModels.KINDS:
 		AlhoraModels.begin_death(z, root)
+		return
+	if z.model_id in RodamonModels.KINDS:
+		RodamonModels.begin_death(z, root)
 		return
 	if z.model_id in SelvaModels.KINDS:
 		SelvaModels.begin_death(z, root)
@@ -1645,6 +1657,9 @@ static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> vo
 		return
 	if z.model_id in AlhoraModels.KINDS:
 		AlhoraModels.fall(z, root, k, delta)
+		return
+	if z.model_id in RodamonModels.KINDS:
+		RodamonModels.fall(z, root, k, delta)
 		return
 	if z.model_id in CampanaModels.KINDS:
 		CampanaModels.fall(z, root, k)

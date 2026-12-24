@@ -125,6 +125,18 @@ func _ready() -> void:
 		_storm = _driven(Color(0.98, 0.78, 0.5, 0.6), 0.055, 0.6, quiet)
 		for wisp in _wisps:
 			(wisp.material_override as ShaderMaterial).set_shader_parameter("mist", Vector3(1.0, 0.8, 0.56))
+	elif world.map_id == "rodamon":
+		# Fireflies and seeds over the grass it carries, streaming back past it as it walks; and the steppe's rain of dust.
+		_motes.color = Color(1.0, 0.9, 0.6, 0.8)
+		_falling = _particles(24 if quiet else 80, Vector3(22, 4, 22), 0.06, 7.0)
+		_falling.color = Color(0.94, 0.95, 0.86, 0.6)
+		_falling.gravity = Vector3(0.05, -0.06, 0.5)
+		_falling.direction = Vector3(0, 0, 1)
+		_falling.initial_velocity_min = 1.6
+		_falling.initial_velocity_max = 3.4
+		_storm = _driven(Color(0.72, 0.76, 0.86, 0.5), 0.05, 0.6, quiet)
+		for wisp in _wisps:
+			(wisp.material_override as ShaderMaterial).set_shader_parameter("mist", Vector3(0.74, 0.8, 0.94))
 	elif bastion:
 		# Fine mist sifting down on the mountaintop.
 		_falling = _particles(40 if quiet else 110, Vector3(18, 2, 18), 0.09, 9.0)

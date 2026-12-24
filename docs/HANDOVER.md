@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 24 Dec 2026, night: Rodamón and Endins designed and prototyped, nothing of them in the game (DEC-060). Before that, on `dev`: every class balanced by raising the weak (DEC-059), one look for the whole game (DEC-058), buttons and effects that tell the truth (DEC-057), and the frame's work cut (DEC-056). Earlier that day: walls with grain, Campanara solid and smoother, plants seen further, an upgrade from every class (DEC-054, DEC-055). `main` is 0.23.5.
+**Updated:** 24 Dec 2026, night: **Rodamón is built and playable on `dev`** (DEC-061, `docs/RODAMON.md`); Endins is approved and next. Before it the same day: the classes balanced (DEC-059), one look (DEC-058), buttons and effects that tell the truth (DEC-057), the frame's work cut (DEC-056). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
@@ -8,10 +8,11 @@
 - **Gelmar and Alhora are whole and playable.** Mario has looked at Gelmar once; his list of 23 Dec is done, and nothing of it seen on a phone yet. Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-060. Latest lesson LL-136.
+- Latest decision DEC-061. Latest lesson LL-139.
 
 ## Immediate next task
-0. **Mario answers the design of Rodamón and Endins** (DEC-060; Claude Doc "Rodamón and Endins: map designs", five questions with defaults). On his yes: Rodamón first, by the build order in `docs/RODAMON.md`; then `docs/ENDINS.md`, whose first step is to make `AstraWar` serve any land. The prototypes in `docs/prototypes/` run by copying the game, dropping `.txt`, applying `engine.diff.txt` and using Gelmar's place (`look.gd.txt` takes the pictures).
+0. **Build Endins** (Conquest; approved by Mario on 24 Dec with the defaults of `docs/ENDINS.md`: alone, at night guardians wake only in regions not yet taken, and in company they also come for what you hold; 12 to 16 minutes). First step: make `AstraWar` serve any land. Prototype in `docs/prototypes/endins/` (copy the game, drop `.txt`, apply `engine.diff.txt`).
+0. **Mario plays Rodamón** on the development build: does the road go past smoothly, do the two beasts and the crowd at the end slow the phone, is it clear that legs, gong and fodder are what to look after, and does a fork feel like a choice?
 1. **Mario looks at the last two rounds on his phone:**
    - *Buttons:* a skill he cannot use is dark and says what it lacks; one that waits is dark and counts. Is any dark when it should not be?
    - *Effects bar:* no "1" that stands still; what a place gives stands on a ring of light with "Here".
@@ -22,6 +23,9 @@
 2. He judges Times of Conquest as a whole and gives the release its number.
 3. Open ideas in graphics, if he asks: 120 pictures a second as an option; 3D MSAA on Android. **Redrawing the zombies is off the list for good** (he said no three times on 24 Dec), and so are the five gameplay ideas he was given that day.
 4. Then, if he wants it, 3D MSAA on Android tried again on 4.8, on his phone, before it is switched on for anyone.
+
+## Files to read first for Rodamón
+`docs/RODAMON.md` ("Where things are"); `scripts/rodamon_walk.gd`, `rodamon_land.gd`; `tests/rodamon_checks.gd`; `tests/arrive.gd` (LL-138). In a probe, set `walk.road.gone` and `walk.road.picks` to begin at any stretch.
 
 ## Files to read first for Gelmar and Alhora
 `docs/GELMAR.md`, `docs/ALHORA.md` ("Where things are"); `scripts/land_rule.gd`; `tests/two_lands_checks.gd` (`ONLY=lands` runs only it in `tests/dev_features.tscn`); `MAP=alhora ... tests/bot_watch.tscn -- coop 3 900` to see bots play one whole; `tests/sim.tscn -- map=gelmar mode=fort class=...`.
@@ -36,6 +40,8 @@
 `docs/SELVARIA.md`; `tools/make_selvaria_map.py` (the map is generated: never edit `maps/selvaria.tscn`); `scripts/selva_hunt.gd`, `selva_mind.gd`, `selva_wild_mind.gd`, `selva_hall.gd`, `selva_gear.gd`; `scripts/map_panel.gd` and `scripts/hud.gd` for the map, minimap and touch buttons.
 
 ## Warnings
+- A solid put on a map with `collider_turned` or `add_collider_xf` is unknown to the grid of ways: shut its cells, then run `tests/arrive.tscn` (LL-138).
+- Two matches on one machine share the LAN port: a bots' night beside `gameplay --group recent` fails it.
 - After changing a map or its land, rebake its light (`tools/bake_light.py`), or `_graphics_round` fails and shadows stand where nothing does.
 - A piece of a map that a script will move, hide or recolour must be held in a script variable or given a name, or `StaticBatch` merges it (LL-079). A piece of a creature handled by itself must stay out of `RigFuse`.
 - Never write `volume_db` on a sound that is playing (LL-105): `Sfx.level(channel, db)`.
@@ -49,7 +55,7 @@
 - Bots now take ring attacks on every map (LL-042); they may fall more in god fights.
 - Static bodies join the scene after a map is built (LL-048). Anything that looks for walls during the build would break.
 - A map painting runs on a worker thread; its owner must wait for it when leaving the tree (LL-055).
-- Never add Selvaria to `Game.VERSUS_MAPS` (DEC-022). `Net.SOUNDS`, `Sfx.NAMES` and `Net.ANIMS` are append-only (`Net.ANIMS` has 61 of 63: two places left).
+- Never add Selvaria to `Game.VERSUS_MAPS` (DEC-022). `Net.SOUNDS`, `Sfx.NAMES` and `Net.ANIMS` are append-only (`Net.ANIMS` has 61 of 63: two places left; a pose it does not know never reaches the other phones).
 - Not run here on 23 Dec: LAN modes other than coop, fort, gelmar, alhora, astravale, campanara, magitechian, bots, thalys and selvaria (CI runs them).
 - `maps/campanara.tscn` holds 54 `fills` (raised points of land) that `tools/make_campanara_map.py` carries over but does not make.
 - A list longer than what fits is likelier in Valencian: look at a new screen in both languages.

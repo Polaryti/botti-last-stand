@@ -3,7 +3,7 @@ class_name Places
 ## screen and the world atlas. Each has a name, an icon, a colour, its goal (what to do there, in a line or
 ## two: the pickers and the loading screen), its lore (the Codex), what is played there and a few short hints.
 
-const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora"]
+const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon"]
 
 const ALL := {
 	"village": {"name": "The Village", "icon": "map_village", "color": Color("efe8d8"), "plays": "Survive the Night, Co-op, All vs All and Teams",
@@ -91,6 +91,14 @@ const ALL := {
 			"Break a Sandbound's mask, or it gathers itself up again.",
 			"Keep out of the light of a Lamp Guard's lantern.",
 			"The great clock's hands show what is about to be there."]},
+	"rodamon": {"name": "Rodamón", "icon": "map_rodamon", "color": Color("d9a860"), "plays": "Defend the Fort",
+		"goal": "Keep the splinter safe on a walking town's back. Choose the road, and free the Chained One.",
+		"lore": "The Navy has a piece of the star to carry across a land where every ship that tries it burns. The last free walker takes it, a town on its back. Its kind once crossed that land in hundreds. The Drovers have put chains on all the others, and they want this one too.",
+		"tips": ["At a fork, stand on the prow: left or right is where it turns.",
+			"The gong shakes its legs clear of climbers, and turns a herd.",
+			"A bale of fodder in the trough mends its legs.",
+			"Stand by a wagon's bridge to throw it off.",
+			"The short roads are harder. The long ones have supplies."]},
 	"lantern_road": {"name": "The Lantern Road", "icon": "map_lantern_road", "color": Color("ffd36e"), "plays": "Last Light, alone or in Co-op",
 		"goal": "Walk the Lantern Barge to the lighthouse. Stay inside its light.",
 		"lore": "Beyond Port Vael an old causeway runs out across the drowned Sound to the Isle of Lamps, where the ferrymen once rowed the dead. Its lanterns went out when the Mists rose. Only the Lantern Barge still carries a light along it, and the Mist Tide never goes out.",

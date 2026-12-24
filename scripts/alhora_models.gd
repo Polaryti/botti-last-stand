@@ -274,7 +274,7 @@ static func _pose_eater(root: Node3D, state: String, warning: bool, act_t: float
 			gape = 1.0 if warning else 0.0
 			spin = 7.0
 			k = minf(1.0, delta * (9.0 if warning else 26.0))
-		"m_throw", "m_call": # it coughs up hours
+		"m_throw", "m_roar": # it coughs up hours
 			nod = -0.65 if warning else 0.3
 			gape = 1.0
 			spin = 14.0

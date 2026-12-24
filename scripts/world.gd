@@ -361,7 +361,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	aid_level = IslandAid.level_for(map_id, mode)
@@ -442,7 +442,7 @@ func setup(game_mode: int) -> void:
 			grid.block_chasms(terrain)
 			grid.block_off_decks(terrain)
 			grid.fine_only = true
-		if map_id in ["gelmar", "alhora"]:
+		if map_id in ["gelmar", "alhora", "rodamon"]:
 			grid.fine_only = true # (its ways open and shut)
 		if map_id == "astravale":
 			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
@@ -459,6 +459,8 @@ func setup(game_mode: int) -> void:
 		_gelmar_look()
 	elif map_id == "alhora":
 		_alhora_look()
+	elif map_id == "rodamon":
+		_rodamon_look()
 	elif terrain.has_islands():
 		_mists_look()
 	elif map_id in SpawnRules.MESENLLA:
@@ -1668,6 +1670,25 @@ func _alhora_look() -> void:
 	_apply_sky(_last_dawn)
 
 
+## Rodamón: a warm, clear night, high up, with the land going past below it (RodamonWalk changes its air road by road).
+func _rodamon_look() -> void:
+	night_bg = Color(0.05, 0.08, 0.15)
+	night_fog_colour = Color(0.14, 0.19, 0.29)
+	night_fog = 0.0042 if Game.quality > 0 else 0.0052
+	day_fog = 0.0024
+	night_ambient = Color(0.52, 0.58, 0.74)
+	night_sky_shows = true
+	night_moon_colour = Color(0.9, 0.92, 1.0)
+	night_moon = 1.15
+	baked_dark = 0.5
+	_sky_root.scale = Vector3.ONE * 4.6
+	_sky_material.set_shader_parameter("tint", Vector3(1.04, 1.0, 1.08))
+	air = Ambience.new(self)
+	add_child(air)
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
 ## A violet night with nothing under it.
 func _mists_look() -> void:
 	night_bg = Color(0.012, 0.025, 0.055)
@@ -2354,6 +2375,11 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 		if d.has("chill"):
 			z.slow(float(d["chill"]))
 			fx_mist(centre, 0.7)
+		if d.has("over_shoulder") and z.is_alive():
+			var over := attacker.global_position - forward.slide(Vector3.UP).normalized() * float(d["over_shoulder"])
+			if not grid.line_is_open(attacker.global_position, over) and ground_at(over) > Terrain.VOID_Y + 1.0:
+				over = attacker.global_position - forward.slide(Vector3.UP).normalized() * 1.6 # (a wall behind you: at its foot)
+			z.toss_to(over)
 		if d.has("again"):
 			_cut_again(attacker, z, blow, d["again"])
 		last_melee.append(z)

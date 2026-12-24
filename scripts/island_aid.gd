@@ -15,6 +15,8 @@ extends Node3D
 ##       ice stays open longer; 4 a longship gets one rope up instead of two (GelmarSiege).
 ##   Alhora, the Keepers of the Hours   1 the living city lasts longer; 2 deeds are done faster; 3 two musketeers hold
 ##       the square; 4 the sluices are open from the start (AlhoraNight).
+##   Rodamón, the Carriers              1 the gong is ready sooner (RodamonWalk); 2 a musketeer on the wall over each gate;
+##       3 a bale mends more; 4 it is back on its feet sooner.
 ## The host (or a phone alone) sends the archers and leaves the supplies; every phone mends its own players.
 
 const KEEPERS := "altar_keepers"
@@ -23,7 +25,8 @@ const WARDENS := "lodge_wardens"
 const GUILD := "founders_guild"
 const WATCH := "harbour_watch"
 const HOURS := "keepers_of_hours"
-const BY_MAP := {"fontanova": KEEPERS, "thalys": MILITIA, "selvaria": WARDENS, "campanara": GUILD, "gelmar": WATCH, "alhora": HOURS}
+const CARRIERS := "the_carriers"
+const BY_MAP := {"fontanova": KEEPERS, "thalys": MILITIA, "selvaria": WARDENS, "campanara": GUILD, "gelmar": WATCH, "alhora": HOURS, "rodamon": CARRIERS}
 
 const SPRINGS := ["The Landing", "Olive Terraces", "Ilyria's Grove"]
 const DRY := 1.6 # a spring stands at least this far over the sea
@@ -49,6 +52,10 @@ const GUN_LOADED := 50.0
 const ICE_OPEN := 55.0
 const CITY_LONGER := 15.0
 const DEED_FASTER := 2.0
+
+const GONG_READY := 45.0
+const BALE := 60.0
+const KNEELS := 16.0
 
 const RING_SECONDS := 5.0
 const BLESS_FARTHER := 8.0
@@ -181,7 +188,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _announced:
 		_announced = true
-		if world.map_id == "thalys" and level >= 2 or world.map_id == "gelmar" and level >= 2:
+		if world.map_id == "thalys" and level >= 2 or world.map_id in ["gelmar", "rodamon"] and level >= 2:
 			_man_the_gates()
 		if world.map_id == "alhora" and level >= 3:
 			for side: float in [-1.0, 1.0]:
@@ -318,7 +325,7 @@ func hides(horn: int, elapsed: float) -> bool:
 
 
 static func kind_for(map: String) -> String:
-	return MUSKETEER if map in ["gelmar", "alhora"] else ARCHER
+	return MUSKETEER if map in ["gelmar", "alhora", "rodamon"] else ARCHER
 
 
 # --- Who comes to help ------------------------------------------------------------------------------------

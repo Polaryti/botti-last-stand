@@ -1,7 +1,7 @@
 class_name LandRule
 extends Node3D
 ## What makes a land of Times of Conquest its own, beyond its map: Gelmar's ice and armies (GelmarSiege),
-## Alhora's two times (AlhoraNight). One of these at most in a World (World.land). The rest of the game asks
+## Alhora's two times (AlhoraNight), Rodamón's road (RodamonWalk). One of these at most in a World (World.land). The rest of the game asks
 ## it, and never which land it is. The host decides; `state` goes to the other phones a few times a second and
 ## `follow` reads it there. `say` is for what happens once, `ask` for what a phone wants done.
 
@@ -20,6 +20,7 @@ static func make(w: World) -> LandRule:
 	match w.map_id:
 		"gelmar": return GelmarSiege.new(w)
 		"alhora": return AlhoraNight.new(w)
+		"rodamon": return RodamonWalk.new(w)
 	return null
 
 
@@ -114,6 +115,21 @@ func over() -> bool:
 	return true
 
 
+## How much of the dawn there may be in the sky while it is not over.
+func first_light() -> float:
+	return 0.35
+
+
+## Whether dawn comes when its own story ends (over), whatever the clock says; then first_light is the whole of the sky.
+func keeps_time() -> bool:
+	return false
+
+
+## What stands where the clock would, if it keeps its own time.
+func clock_words() -> String:
+	return ""
+
+
 ## The button beside the minimap: [icon, words] when there is something to do here, or empty.
 func button(_p: Player) -> Array:
 	return []
@@ -174,6 +190,11 @@ func draw_map(_panel: MapPanel) -> void:
 ## A bot's errand here: where to go, or INF.
 func errand(_bot: Player) -> Vector3:
 	return Vector3.INF
+
+
+## Whether that errand comes before a fight that is not already at its throat.
+func urgent(_bot: Player) -> bool:
+	return false
 
 
 ## Whether whoever plays this body should jump now (bots).
