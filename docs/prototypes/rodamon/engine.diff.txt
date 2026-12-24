@@ -1,0 +1,105 @@
+--- a/scripts/terrain.gd
++++ b/scripts/terrain.gd
+@@ -1158,6 +1158,10 @@
+ 			var a := j * w + i
+ 			if not islands.is_empty() and _all_void(i0 + i, j0 + j):
+ 				continue
++			if shape.is_valid(): # PROTOTYPE: nothing where the land is not
++				var o := (j0 + j) * vertices_per_side + i0 + i
++				if minf(minf(visual[o], visual[o + 1]), minf(visual[o + vertices_per_side], visual[o + vertices_per_side + 1])) < -30.0:
++					continue
+ 			st.add_index(a)
+ 			st.add_index(a + 1)
+ 			st.add_index(a + w)
+--- a/scripts/world.gd
++++ b/scripts/world.gd
+@@ -1628,20 +1628,17 @@
+ 
+ 
+ ## Gelmar: a clear night of frost, bright with snow under a high small moon; the fog white and far.
+-func _gelmar_look() -> void:
+-	night_bg = Color(0.045, 0.075, 0.14)
+-	night_fog_colour = Color(0.2, 0.27, 0.37)
+-	night_fog = 0.0062 if Game.quality > 0 else 0.0085
+-	day_fog = 0.003
+-	night_ambient = Color(0.5, 0.57, 0.72)
++func _gelmar_look() -> void: # PROTOTYPE: a warm clear night, the moon high, the hills blue
++	night_bg = Color(0.04, 0.06, 0.12)
++	night_fog_colour = Color(0.14, 0.19, 0.29)
++	night_fog = 0.0036
++	day_fog = 0.0024
++	night_ambient = Color(0.52, 0.58, 0.74)
+ 	night_sky_shows = true
+-	night_moon_colour = Color(0.78, 0.88, 1.0)
+-	night_moon = 1.0
++	night_moon_colour = Color(0.84, 0.9, 1.0)
++	night_moon = 1.15
+ 	baked_dark = 0.5
+-	_sky_root.scale = Vector3.ONE * 3.0
+-	_sky_material.set_shader_parameter("aurora", 1.25)
+-	_sky_material.set_shader_parameter("aurora_round", 1.0)
+-	_sky_material.set_shader_parameter("tint", Vector3(0.85, 1.05, 1.25))
++	_sky_root.scale = Vector3.ONE * 4.6
+ 	air = Ambience.new(self)
+ 	add_child(air)
+ 	_sky_value = -1.0
+--- a/scripts/player.gd
++++ b/scripts/player.gd
+@@ -432,7 +432,7 @@
+ 	camera.fov = BASE_FOV
+ 	camera.near = 0.06
+ 	# The Mists and Mesenlla have islands far off in the sky; elsewhere the fog ends the view.
+-	camera.far = 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 100.0
++	camera.far = 480.0 if owner_world.map_id == "gelmar" else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 100.0
+ 	head.add_child(camera)
+ 	_vm_root = Node3D.new()
+ 	camera.add_child(_vm_root)
+--- a/scripts/map/map_builder.gd
++++ b/scripts/map/map_builder.gd
+@@ -369,7 +369,7 @@
+ 		terrain.tones = MapStore.tones_of()
+ 	for m: Mesh in patches:
+ 		_ground_mesh(m, mat)
+-	if not terrain.has_islands() and look != "gelmar": # (its sea goes on: GelmarIce)
++	if false and not terrain.has_islands() and look != "gelmar": # (its sea goes on: GelmarIce)
+ 		for sector in 4:
+ 			_ground_mesh(terrain.skirt_mesh(sector), mat)
+ 
+@@ -1441,7 +1441,7 @@
+ 		var tall := h * f
+ 		var z := -length * f
+ 		# Each tread sits level with the middle of the slope your feet follow, and goes down into the ground.
+-		l.box(Vector3(0, (tall - 1.0) * 0.5, z), Vector3(width, tall + 1.0, run + 0.02), CASTLE_STONE.lightened(0.05 * (i % 2)), Vector3.ZERO, Grain.BLOCKS)
++		l.box(Vector3(0, (tall - 1.0) * 0.5, z), Vector3(width, tall + 1.0, run + 0.02), Color(0.32, 0.21, 0.13).lightened(0.05 * (i % 2)))
+ 	add(l)
+ 	var hw := width * 0.5
+ 	var wedge := PackedVector3Array([Vector3(-hw, 0, 0), Vector3(hw, 0, 0), Vector3(-hw, h, -length), Vector3(hw, h, -length), Vector3(-hw, -0.5, 0), Vector3(hw, -0.5, 0), Vector3(-hw, -0.5, -length), Vector3(hw, -0.5, -length)])
+--- a/scripts/land_rule.gd
++++ b/scripts/land_rule.gd
+@@ -18,7 +18,7 @@
+ 
+ static func make(w: World) -> LandRule:
+ 	match w.map_id:
+-		"gelmar": return GelmarSiege.new(w)
++		"gelmar": return RodamonRule.new(w)
+ 		"alhora": return AlhoraNight.new(w)
+ 	return null
+ 
+--- a/maps/gelmar.tscn
++++ b/maps/gelmar.tscn
+@@ -1,12 +1,12 @@
+ [gd_scene load_steps=3 format=3]
+ 
+ [ext_resource type="Script" path="res://scripts/map/map_root.gd" id="1_root"]
+-[ext_resource type="Script" path="res://scripts/map/map_gelmar.gd" id="2_gelmar"]
++[ext_resource type="Script" path="res://scripts/map/map_rodamon.gd" id="2_gelmar"]
+ 
+ [node name="Gelmar" type="Node3D"]
+ script = ExtResource("1_root")
+-play_half = 110.0
+-land_half = 116
++play_half = 48.0
++land_half = 60
+ forest_wall = false
+ grass = 0.0
+ look = "gelmar"

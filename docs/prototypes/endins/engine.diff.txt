@@ -1,0 +1,207 @@
+--- a/scripts/terrain.gd
++++ b/scripts/terrain.gd
+@@ -1158,6 +1158,10 @@
+ 			var a := j * w + i
+ 			if not islands.is_empty() and _all_void(i0 + i, j0 + j):
+ 				continue
++			if shape.is_valid(): # PROTOTYPE: nothing where the land is not
++				var o := (j0 + j) * vertices_per_side + i0 + i
++				if minf(minf(visual[o], visual[o + 1]), minf(visual[o + vertices_per_side], visual[o + vertices_per_side + 1])) < -30.0:
++					continue
+ 			st.add_index(a)
+ 			st.add_index(a + 1)
+ 			st.add_index(a + w)
+--- a/scripts/world.gd
++++ b/scripts/world.gd
+@@ -1628,20 +1628,18 @@
+ 
+ 
+ ## Gelmar: a clear night of frost, bright with snow under a high small moon; the fog white and far.
+-func _gelmar_look() -> void:
+-	night_bg = Color(0.045, 0.075, 0.14)
+-	night_fog_colour = Color(0.2, 0.27, 0.37)
+-	night_fog = 0.0062 if Game.quality > 0 else 0.0085
+-	day_fog = 0.003
+-	night_ambient = Color(0.5, 0.57, 0.72)
+-	night_sky_shows = true
+-	night_moon_colour = Color(0.78, 0.88, 1.0)
+-	night_moon = 1.0
+-	baked_dark = 0.5
+-	_sky_root.scale = Vector3.ONE * 3.0
+-	_sky_material.set_shader_parameter("aurora", 1.25)
+-	_sky_material.set_shader_parameter("aurora_round", 1.0)
+-	_sky_material.set_shader_parameter("tint", Vector3(0.85, 1.05, 1.25))
++func _gelmar_look() -> void: # PROTOTYPE: the inside of the world, lit by its own sun
++	night_bg = Color(0.7, 0.72, 0.7)
++	night_fog_colour = Color(0.76, 0.76, 0.7)
++	night_fog = 0.0005
++	day_fog = 0.0005
++	night_ambient = Color(0.62, 0.66, 0.74)
++	night_sky_shows = false
++	night_moon_colour = Color(1.0, 0.9, 0.7)
++	night_moon = 1.35
++	daylight = true
++	baked_dark = 0.55
++	_sky_root.scale = Vector3.ONE * 5.4
+ 	air = Ambience.new(self)
+ 	add_child(air)
+ 	_sky_value = -1.0
+--- a/scripts/player.gd
++++ b/scripts/player.gd
+@@ -432,7 +432,7 @@
+ 	camera.fov = BASE_FOV
+ 	camera.near = 0.06
+ 	# The Mists and Mesenlla have islands far off in the sky; elsewhere the fog ends the view.
+-	camera.far = 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 100.0
++	camera.far = 620.0 if owner_world.map_id == "gelmar" else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 100.0
+ 	head.add_child(camera)
+ 	_vm_root = Node3D.new()
+ 	camera.add_child(_vm_root)
+--- a/scripts/map/map_builder.gd
++++ b/scripts/map/map_builder.gd
+@@ -338,11 +338,9 @@
+ 		mat.set_shader_parameter("rock_tint", Vector3(1.62, 1.3, 0.94))
+ 		mat.set_shader_parameter("bare", 0.12)
+ 	elif look == "gelmar":
+-		mat.set_shader_parameter("smooth_land", 1.0) # snow over a grey rock
+-		mat.set_shader_parameter("bare", -2.0)
+-		mat.set_shader_parameter("dirt", Vector3(0.42, 0.42, 0.46)) # trodden snow
+-		mat.set_shader_parameter("cliffs", 1.0)
+-		mat.set_shader_parameter("rock_tint", Vector3(0.86, 0.94, 1.08))
++		mat.set_shader_parameter("smooth_land", 0.35)
++		mat.set_shader_parameter("bare", 0.0)
++		mat.set_shader_parameter("dirt", Vector3(0.55, 0.42, 0.28))
+ 	elif look == "alhora":
+ 		mat.set_shader_parameter("smooth_land", 1.0) # sand
+ 		mat.set_shader_parameter("bare", -2.0)
+@@ -369,7 +367,7 @@
+ 		terrain.tones = MapStore.tones_of()
+ 	for m: Mesh in patches:
+ 		_ground_mesh(m, mat)
+-	if not terrain.has_islands() and look != "gelmar": # (its sea goes on: GelmarIce)
++	if false and not terrain.has_islands() and look != "gelmar": # (its sea goes on: GelmarIce)
+ 		for sector in 4:
+ 			_ground_mesh(terrain.skirt_mesh(sector), mat)
+ 
+@@ -1441,7 +1439,7 @@
+ 		var tall := h * f
+ 		var z := -length * f
+ 		# Each tread sits level with the middle of the slope your feet follow, and goes down into the ground.
+-		l.box(Vector3(0, (tall - 1.0) * 0.5, z), Vector3(width, tall + 1.0, run + 0.02), CASTLE_STONE.lightened(0.05 * (i % 2)), Vector3.ZERO, Grain.BLOCKS)
++		l.box(Vector3(0, (tall - 1.0) * 0.5, z), Vector3(width, tall + 1.0, run + 0.02), Color(0.32, 0.21, 0.13).lightened(0.05 * (i % 2)))
+ 	add(l)
+ 	var hw := width * 0.5
+ 	var wedge := PackedVector3Array([Vector3(-hw, 0, 0), Vector3(hw, 0, 0), Vector3(-hw, h, -length), Vector3(hw, h, -length), Vector3(-hw, -0.5, 0), Vector3(hw, -0.5, 0), Vector3(-hw, -0.5, -length), Vector3(hw, -0.5, -length)])
+--- a/scripts/land_rule.gd
++++ b/scripts/land_rule.gd
+@@ -18,7 +18,7 @@
+ 
+ static func make(w: World) -> LandRule:
+ 	match w.map_id:
+-		"gelmar": return GelmarSiege.new(w)
++		"gelmar": return EndinsRule.new(w)
+ 		"alhora": return AlhoraNight.new(w)
+ 	return null
+ 
+--- a/maps/gelmar.tscn
++++ b/maps/gelmar.tscn
+@@ -1,12 +1,12 @@
+ [gd_scene load_steps=3 format=3]
+ 
+ [ext_resource type="Script" path="res://scripts/map/map_root.gd" id="1_root"]
+-[ext_resource type="Script" path="res://scripts/map/map_gelmar.gd" id="2_gelmar"]
++[ext_resource type="Script" path="res://scripts/map/map_endins.gd" id="2_gelmar"]
+ 
+ [node name="Gelmar" type="Node3D"]
+ script = ExtResource("1_root")
+-play_half = 110.0
+-land_half = 116
++play_half = 146.0
++land_half = 162
+ forest_wall = false
+ grass = 0.0
+ look = "gelmar"
+--- a/assets/shaders/light_bake.gdshaderinc
++++ b/assets/shaders/light_bake.gdshaderinc
+@@ -12,6 +12,11 @@
+ global uniform highp sampler2D baked_lamps_ground; // and on the ground
+ global uniform highp float lamp_level; // how brightly they burn; 0 is a map without
+ 
++global uniform highp vec4 eyelid; // PROTOTYPE. xz: the way the sun is open; y: how high it hangs; w: whether there is one
++float day_at(vec3 p) {
++	if (eyelid.w < 0.5) { return 1.0; }
++	return smoothstep(-0.09, 0.09, dot(normalize(p - vec3(0.0, eyelid.y, 0.0)).xz, eyelid.xz));
++}
+ const float LAMP_GAIN = 2.1; // over what the live light gave, which also had halos of warmth painted round it
+ const float BAKED_TOP = 14.0; // metres over the ground (LightBake.TOP)
+ const float BAKED_LAYERS = 8.0;
+@@ -41,7 +46,8 @@
+ 	vec2 light = textureLod(baked_volume, vec3(place.xy, (place.z * (BAKED_LAYERS - 1.0) + 0.5) / BAKED_LAYERS), 0.0).rg;
+ 	light.y = min(light.y / mix(0.56, 0.94, max(upward, 0.0)), 1.0);
+ 	light = mix(light, vec2(1.0), past);
+-	return vec2(1.0 - (1.0 - light.x) * baked_moon, 1.0 - (1.0 - light.y) * baked_dark);
++	float day = day_at(vec3((place.x - 0.5) * 2.0 * baked_half, 0.0, (place.y - 0.5) * 2.0 * baked_half));
++	return vec2(1.0 - (1.0 - light.x) * baked_moon, 1.0 - (1.0 - light.y) * baked_dark) * vec2(mix(0.03, 1.0, day), mix(0.22, 1.0, day));
+ }
+ 
+ // The lamps' light at a place in the block of air. Kept as the square root of a quarter of it.
+@@ -64,7 +70,7 @@
+ // A plant rooted at a place: the light it stands in (a), and the colour of the ground under it (rgb),
+ // which its foot takes. Without a bake, white and nothing to take.
+ vec4 baked_root(vec3 root, out vec2 light) {
+-	light = vec2(1.0);
++	light = vec2(mix(0.03, 1.0, day_at(root)), mix(0.22, 1.0, day_at(root)));
+ 	if (baked_half < 1.0) {
+ 		return vec4(0.0);
+ 	}
+--- a/assets/shaders/still.gdshaderinc
++++ b/assets/shaders/still.gdshaderinc
+@@ -24,6 +24,7 @@
+ varying float mist;
+ varying float upward;
+ varying float faces_up;
++varying float day_here;
+ #ifdef TURNING
+ // A turn of Alhora's clock (AlhoraTimes): what belongs to one time is there on its side of the line only,
+ // and burns along it. A round one spreading from `turn_at`, or the hand of a clock sweeping the hall.
+@@ -55,6 +56,7 @@
+ #endif
+ 	vec3 out_of = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+ 	faces_up = out_of.y;
++	day_here = day_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+ 	int stuff = int(COLOR.a * 255.0 + 0.5);
+ 	grain_kind = stuff == 255 ? 0 : stuff >> 5;
+ 	if (grain_kind > 0) {
+@@ -95,6 +97,7 @@
+ 	}
+ #endif
+ 	vec2 light = fine_picture ? baked_light(baked_at, faces_up) : at_corner;
++	if (baked_half < 1.0) { light *= vec2(mix(0.03, 1.0, day_here), mix(0.22, 1.0, day_here)); }
+ 	moonlit = light.x;
+ 	vec3 made = COLOR.rgb;
+ 	if (grain_kind > 0) {
+@@ -125,7 +128,7 @@
+ 	ALBEDO *= 1.0 - mist;
+ 	EMISSION = mix(EMISSION, mist_colour.rgb, mist);
+ 	AO = light.y * upward;
+-	AO_LIGHT_AFFECT = 0.3;
++	AO_LIGHT_AFFECT = 0.0;
+ 	ROUGHNESS = 1.0;
+ #ifdef TURNING
+ 	EMISSION += vec3(1.0, 0.72, 0.3) * (pow(clamp(1.0 - line / 1.3, 0.0, 1.0), 2.0) * 2.4 + clamp(1.0 - line / 6.0, 0.0, 1.0) * 0.12);
+--- a/assets/shaders/ground.gdshader
++++ b/assets/shaders/ground.gdshader
+@@ -129,9 +129,10 @@
+ 	}
+ 	ALBEDO *= 1.0 - mist;
+ 	EMISSION = mix(EMISSION, mist_colour.rgb, mist);
+-	moonlit = 1.0 - (1.0 - open.x) * baked_moon;
+-	AO = 1.0 - (1.0 - open.y) * baked_dark;
+-	AO_LIGHT_AFFECT = 0.25;
++	float day = day_at(world_at);
++	moonlit = (1.0 - (1.0 - open.x) * baked_moon) * mix(0.03, 1.0, day);
++	AO = (1.0 - (1.0 - open.y) * baked_dark) * mix(0.26, 1.0, day);
++	AO_LIGHT_AFFECT = 0.0;
+ 	ROUGHNESS = 1.0;
+ }
+ 

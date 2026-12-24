@@ -1,0 +1,37 @@
+class_name EndinsRule
+extends LandRule
+## PROTOTYPE. The eyelid turns.
+
+const ROUND := 240.0
+var inner: InnerWorld
+var bearing := 0.0
+var held := false
+var _was := -1.0
+
+
+func _ready() -> void:
+	inner = InnerWorld.new()
+	world.add_child(inner)
+	world._sky_root.visible = false
+
+
+func day_at(p: Vector3) -> float:
+	var d := (p - Vector3(0, EndinsLand.SUN_Y, 0)).normalized()
+	return smoothstep(-0.09, 0.09, d.x * sin(bearing) + d.z * cos(bearing))
+
+
+func tick(delta: float) -> void:
+	if not held:
+		bearing = fposmod(bearing + delta * TAU / ROUND, TAU)
+	inner.open_to(bearing)
+	var eye := world._player_camera_position()
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		eye = cam.global_position
+	var day := day_at(Vector3(eye.x, 0, eye.z))
+	if absf(day - _was) > 0.01:
+		_was = day
+		world.night_ambient = Color(0.3, 0.38, 0.62).lerp(Color(0.62, 0.66, 0.74), day)
+		world.night_fog_colour = Color(0.07, 0.1, 0.2).lerp(Color(0.76, 0.76, 0.7), day)
+		world.night_bg = world.night_fog_colour
+		world._sky_value = -1.0

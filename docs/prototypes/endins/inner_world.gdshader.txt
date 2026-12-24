@@ -1,0 +1,23 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled, cull_disabled, shadows_disabled;
+// PROTOTYPE. The rest of the world, seen from its floor: up the sides and over one's head. Lit by the sun in the
+// middle, but for the half its eyelid shuts off; there the windows are lit.
+#include "res://assets/shaders/light_bake.gdshaderinc"
+uniform bool windows = false;
+uniform vec3 day_air = vec3(0.72, 0.78, 0.8);
+uniform vec3 night_air = vec3(0.045, 0.07, 0.17);
+varying vec3 there;
+void vertex() { there = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float day = day_at(there);
+	vec3 to_sun = normalize(vec3(0.0, eyelid.y, 0.0) - there);
+	float far_off = distance(CAMERA_POSITION_WORLD, there);
+	float air = 1.0 - exp(-far_off / 900.0);
+	if (windows) {
+		ALBEDO = mix(COLOR.rgb * 1.7, vec3(0.5, 0.42, 0.34), day);
+	} else {
+		float faces = 0.45 + 0.55 * max(dot(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), to_sun), 0.0);
+		vec3 lit = COLOR.rgb * mix(vec3(0.16, 0.22, 0.42), vec3(1.22, 1.08, 0.84) * faces, day);
+		ALBEDO = mix(lit, mix(night_air, day_air, day), air);
+	}
+}

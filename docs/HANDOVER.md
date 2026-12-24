@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 24 Dec 2026, last round of the day, on `dev`: every class balanced by raising the weak (DEC-059), one look for the whole game (DEC-058), buttons and effects that tell the truth (DEC-057), and the frame's work cut (DEC-056). Earlier that day: walls with grain, Campanara solid and smoother, plants seen further, an upgrade from every class (DEC-054, DEC-055). `main` is 0.23.5.
+**Updated:** 24 Dec 2026, night: Rodamón and Endins designed and prototyped, nothing of them in the game (DEC-060). Before that, on `dev`: every class balanced by raising the weak (DEC-059), one look for the whole game (DEC-058), buttons and effects that tell the truth (DEC-057), and the frame's work cut (DEC-056). Earlier that day: walls with grain, Campanara solid and smoother, plants seen further, an upgrade from every class (DEC-054, DEC-055). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
@@ -8,9 +8,10 @@
 - **Gelmar and Alhora are whole and playable.** Mario has looked at Gelmar once; his list of 23 Dec is done, and nothing of it seen on a phone yet. Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-059. Latest lesson LL-136.
+- Latest decision DEC-060. Latest lesson LL-136.
 
 ## Immediate next task
+0. **Mario answers the design of Rodamón and Endins** (DEC-060; Claude Doc "Rodamón and Endins: map designs", five questions with defaults). On his yes: Rodamón first, by the build order in `docs/RODAMON.md`; then `docs/ENDINS.md`, whose first step is to make `AstraWar` serve any land. The prototypes in `docs/prototypes/` run by copying the game, dropping `.txt`, applying `engine.diff.txt` and using Gelmar's place (`look.gd.txt` takes the pictures).
 1. **Mario looks at the last two rounds on his phone:**
    - *Buttons:* a skill he cannot use is dark and says what it lacks; one that waits is dark and counts. Is any dark when it should not be?
    - *Effects bar:* no "1" that stands still; what a place gives stands on a ring of light with "Here".
