@@ -244,6 +244,10 @@ static func acquisition(id: String) -> String:
 
 ## General conditions only. Profession skills remain in their class trees.
 func _statuses() -> void:
+	# How to read them on the bar during a match.
+	_row("status_burning", EffectText.COLORS["burn"], "Seconds", "An effect with a number under it lasts that many seconds.")
+	_row("boot+up", EffectText.COLORS["speed"], "No number", "An effect without one stays for as long as what gives it.")
+	_row("lantern+heart", EffectText.COLORS["heal"], "Here", "An effect on a ring of light comes from the place you stand in, and goes when you leave.")
 	for entry: Dictionary in StatusCatalog.TIMED + [StatusCatalog.STUNNED]:
 		if entry["field"] not in ["burn_time", "bleed_left", "poison_left", "slowed_left", "invis_left", "invis_lockout",
 				"night_blind_left", "guard_left", "rooted_left", "_drag_left", "_lure_left", "_status_immune", "frozen_left"]:

@@ -952,7 +952,7 @@ func _bandit() -> void:
 	# Steal: in front of the nearest foe, invisible, a blow, and the weapon on the ground.
 	pawn("bandit", 0)
 	check(p.art_def()["name"] == "Into the Shadows" and p.path_art_def()["name"] == "Steal", "a Thief keeps Into the Shadows and gets Steal on a second button")
-	check(p.has_path_art() and not p.path_art_has_use(), "with nobody near, Steal has nothing to do")
+	check(p.has_path_art() and not AbilityGate.need(p, "path_art").is_empty(), "with nobody near, Steal has nothing to do")
 	w.spawn_zombie("clever", p.global_position + Vector3(0, 0, -10))
 	var victim: Zombie = w.zombies.back()
 	victim.set_physics_process(false)
@@ -960,7 +960,7 @@ func _bandit() -> void:
 	victim.max_hp = 1000.0
 	victim.weapon_id = "sword"
 	victim.rotation.y = 0.0
-	check(p.path_art_has_use(), "with a foe in reach, Steal can be used")
+	check(AbilityGate.need(p, "path_art").is_empty(), "with a foe in reach, Steal can be used")
 	for item: Pickup in w.pickups.duplicate(): w.remove_pickup(item)
 	BanditKit.cast_path(p)
 	check(p.global_position.distance_to(victim.position) < 2.2, "the Thief appears beside its target (%.1f m)" % p.global_position.distance_to(victim.position))
@@ -2669,7 +2669,7 @@ func _ferryman() -> void:
 	pawn("ferryman", 2, true)
 	await frames(3)
 	_face_ahead()
-	check(p.art_def()["name"] == "Guide the Souls" and not FerrymanKit.has_use(p), "a Psychopomp guides souls, and has none yet")
+	check(p.art_def()["name"] == "Guide the Souls" and not AbilityGate.need(p, "art").is_empty(), "a Psychopomp guides souls, and has none yet")
 	for i in 3:
 		var dead := foe("normal", 3.0, float(i), 10.0)
 		dead.take_damage(500.0, Vector3.ZERO, 0.0, dead.centre())

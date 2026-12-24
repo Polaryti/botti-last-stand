@@ -4763,6 +4763,7 @@ func _tick_poison(delta: float) -> void:
 		if Net.pvp():
 			for p: Player in local_players():
 				if not p.dead and Net.bots_foes(_puddle_owner[i], p.net_id()) and Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < size:
+					p.stands_in("burn_time" if _puddle_fire[i] else "poison_left")
 					if _puddle_fire[i]:
 						p.ignite(2.0)
 					else:
@@ -4850,17 +4851,25 @@ func place_trap(p: Player, at: Vector3, arming := 0.0) -> void:
 
 
 func spring_own_trap(p: Player) -> bool:
+	var i := _trap_beside(p)
+	if i < 0:
+		return false
+	(_traps[i]["node"] as Node3D).queue_free()
+	_traps.remove_at(i)
+	return true
+
+
+func can_spring_trap(p: Player) -> bool:
+	return _trap_beside(p) >= 0
+
+
+func _trap_beside(p: Player) -> int:
 	for i in _traps.size():
 		var entry: Dictionary = _traps[i]
 		var at: Vector3 = entry["at"]
-		if entry["owner"] != p or now < float(entry["armed_at"]) or at.distance_to(p.global_position) > 2.0:
-			continue
-		if not zombies_near(at, 1.2, 1).is_empty():
-			continue
-		(entry["node"] as Node3D).queue_free()
-		_traps.remove_at(i)
-		return true
-	return false
+		if entry["owner"] == p and now >= float(entry["armed_at"]) and at.distance_to(p.global_position) <= 2.0 and zombies_near(at, 1.2, 1).is_empty():
+			return i
+	return -1
 
 
 func traps_of(p: Player) -> int:

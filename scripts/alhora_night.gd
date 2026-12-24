@@ -861,7 +861,7 @@ func _marks() -> Array:
 	var out := []
 	var gold := Color(1.0, 0.8, 0.42)
 	if act > 0 or _called:
-		return [[AlhoraLand.HALL_MID + Vector3(0, 3.0, 12.0), "last_queen", gold, "PALACE"]] if act == 0 or act < 4 and not AlhoraLand.in_rect(AlhoraLand.HALL, world.player.global_position, 6.0) else []
+		return [[AlhoraLand.HALL_MID + Vector3(0, 3.0, 12.0), "last_queen", gold, "THE PALACE"]] if act == 0 or act < 4 and not AlhoraLand.in_rect(AlhoraLand.HALL, world.player.global_position, 6.0) else []
 	if times.shown == THEN and elapsed() > INTRO:
 		for one in 4:
 			var deed: int = DEED_OF[one]
@@ -873,7 +873,7 @@ func _marks() -> Array:
 			elif carrier == world.player.net_id():
 				out.append([AlhoraLand.WELL + Vector3.UP * 2.6, "caravan_chest", Color(0.6, 1.0, 0.7), "HIDE IT"])
 	elif times.shown == NOW and done(Deed.CHEST) and not opened:
-		out.append([AlhoraLand.WELL + Vector3.UP * 2.2, "caravan_chest", Color(0.6, 1.0, 0.7), "OPEN"])
+		out.append([AlhoraLand.WELL + Vector3.UP * 2.2, "caravan_chest", Color(0.6, 1.0, 0.7), "OPEN IT"])
 	return out
 
 

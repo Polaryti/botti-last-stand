@@ -61,6 +61,7 @@ func _physics_process(delta: float) -> void:
 	for p: Player in world.local_players():
 		var offset := p.global_position - position
 		if not p.dead and absf(offset.y) < 0.55 and Vector2(offset.x, offset.z).length_squared() < RADIUS * RADIUS:
+			p.stands_in("slowed_left")
 			p.slow_by_creature(0.35)
 
 

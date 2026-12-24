@@ -200,16 +200,18 @@ func _physics_process(delta: float) -> void:
 
 ## Whoever stands by a spring, or by the cornucopia, mends.
 func _mend(p: Player, secs: float) -> void:
-	if p == null or p.dead or p.hp >= p.max_hp():
+	if p == null or p.dead:
 		return
 	var at := p.global_position
 	for s in springs:
 		if Vector2(at.x - s.x, at.z - s.z).length() < SPRING_REACH and absf(at.y - s.y) < 4.0:
+			p.mending_left = maxf(p.mending_left, secs + 0.2)
 			p.heal(SPRING_HEAL * secs)
 			return
 	if world.map_id == "thalys" and level >= 4 and world.fort and world.fort.heart_hp > 0.0:
 		var h := world.fort.heart_at
 		if Vector2(at.x - h.x, at.z - h.z).length() < HORN_REACH and absf(at.y - h.y) < 5.0:
+			p.mending_left = maxf(p.mending_left, secs + 0.2)
 			p.heal(HORN_HEAL * secs)
 
 

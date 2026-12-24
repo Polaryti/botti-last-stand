@@ -353,7 +353,8 @@ def crest_adept():
     t = '<path d="M50 3 L95 80 Q97 94 84 96 L16 96 Q3 94 5 80Z" fill="%s" stroke="%s" stroke-width="4" stroke-linejoin="round"/>' % (grad("#5d6680", "#1e2230"), INK)
     return t + at(50, 36, 0.3, wind()) + at(31, 72, 0.3, mountain()) + at(69, 72, 0.3, flame())
 def crest_commander():
-    return lozenge("commander", at(50, 55, 0.68, banner()) + at(50, 23, 0.35, crown()))
+    # (The game shows the SVG of the same name.)
+    return rect(COL["commander"], 7, 7, 86, 86, 18, 4) + rect("none", 13, 13, 74, 74, 13, 1.6) + at(50, 55, 0.68, banner()) + at(50, 23, 0.35, crown())
 
 def crest_bandit():
     # A plum hood-shaped shield with a masked eye-slit and a dagger point-down through it.
@@ -1501,8 +1502,11 @@ COL = {"commander": ("#e4bf61", "#69441d"), "infantry": ("#d9483a", "#7c1414"), 
     "harpooner": ("#3f74a8", "#102640"), "tidecaller": ("#36c6b8", "#0d4a46"), "ferryman": ("#c8bf9e", "#3a3428"),
     "ascendant": ("#c8cc5a", "#3e4410")}
 
-def lozenge(cls, inner):
-    return rect(COL[cls], 7, 7, 86, 86, 18, 4) + rect("none", 13, 13, 74, 74, 13, 1.6) + inner
+def medallion(cls, inner):
+    """Every profession is a round medal, rimmed in gold, on the colour of its class: what one can do is round
+    all over the game (skills, abilities, effects, their buttons), and only a class has a crest of its own shape."""
+    _defs["inside"] = '<clipPath id="inside"><circle cx="50" cy="50" r="42"/></clipPath>'
+    return circ(GOLD, 50, 50, 48, 3.2) + circ(COL[cls], 50, 50, 41.5, 2.6) + f'<g clip-path="url(#inside)">{at(50, 50, 0.88, inner)}</g>' + circ("none", 50, 50, 41.5, 2.6)
 
 def x2(g, s=0.72):
     return at(50, 50, s, turn(45, g()) + turn(-45, g()))
@@ -1560,6 +1564,7 @@ SPECS = {
     "adorer": ("ascendant", lambda: at(50, 40, 0.56, alquimelea()) + at(50, 70, 0.5, elixir())),
     "adorer_venadora": ("ascendant", lambda: at(50, 42, 0.62, venadora()) + at(50, 76, 0.5, hunting_horn())),
     "void_walker": ("adept", lambda: circ(NIGHT, 50, 50, 28) + at(50, 50, 0.7, eye_closed()) + at(74, 26, 0.22, star())),
+    "adorer_pelagros": ("ascendant", lambda: path(("#c9764f", "#6d2f26"), "M12 56 C18 88 82 88 88 56Z") + path(GOLD, "M8 50 h84 v9 h-84z", 2.6) + at(50, 36, 0.56, flame())),
 }
 
 def render(name, body, out, px):
@@ -1578,7 +1583,7 @@ def main():
     for g in CRESTS:
         _defs.clear(); render(g.__name__, g(), out, 200); made.append(g.__name__)
     for name, (cls, g) in SPECS.items():
-        _defs.clear(); render("spec_" + name, lozenge(cls, g()), out, 200); made.append("spec_" + name)
+        _defs.clear(); render("spec_" + name, medallion(cls, g()), out, 200); made.append("spec_" + name)
     print(len(made), "icons")
 
 if __name__ == "__main__":

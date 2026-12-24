@@ -674,7 +674,7 @@ func draw_marks(h: Hud) -> void:
 				if ship.ropes & (1 << n):
 					var top: Vector3 = ship.rope(n)["top"]
 					if top.distance_to(p.global_position) > CUT_REACH:
-						AstraHud._mark(h, top + Vector3.UP * 0.7, "rope_hook", Color(1.0, 0.6, 0.35), "CUT", n == 0)
+						AstraHud._mark(h, top + Vector3.UP * 0.7, "rope_hook", Color(1.0, 0.6, 0.35), "CUT IT", n == 0)
 	if gun_by(p) < 0 and world.fort.inside(p.global_position):
 		for g in 3:
 			if _gun_ready(g):

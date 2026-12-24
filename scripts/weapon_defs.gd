@@ -256,30 +256,11 @@ static func mesh(id: String) -> Mesh:
 	match id:
 		"dagger": m = Models.merged("res://assets/weapons/dagger.gltf")
 		"sword": m = Models.merged("res://assets/weapons/sword_1handed.gltf")
-		"crossbow": m = _crossbow()
-		"spear": m = _spear()
-		"mace": m = _mace()
-		"bow": m = _bow(0.45, 0.17)
-		"longbow": m = _bow(0.72, 0.16)
 		"venadora_recurve": m = _recurve()
-		"lance": m = _lance()
-		"scythe": m = _scythe()
-		"flail": m = _flail()
-		"bell_hammer": m = _bell_hammer()
-		"pitchfork": m = _pitchfork()
 		"torch": m = _torch()
 		"axes": m = axe_mesh()
-		"javelins": m = _javelins()
-		"fists": m = _fists()
-		"bo": m = _bo()
-		"blowgun": m = _blowgun()
-		"staff", "war_staff": m = _staff()
-		"musket": m = _musket()
 		"claws": m = _claws()
-		"greatsword": m = _greatsword()
-		"battleaxe": m = _battleaxe()
 		"chakram": m = chakram_mesh()
-		"machete": m = _machete()
 		"bolas": m = bolas_mesh()
 		"hunter_bolas": m = hunter_bolas_mesh()
 		"boar_spear": m = _boar_spear()
@@ -298,6 +279,9 @@ static func mesh(id: String) -> Mesh:
 		"frost_axe": m = _frost_axe()
 		"scimitar_queen": m = _scimitar_queen()
 		"lumen_hoop": m = _lumen_hoop()
+		_:
+			if id in Smithy.IDS:
+				m = Smithy.forge(id)
 	_meshes[id] = m
 	return m
 
@@ -526,69 +510,11 @@ static func _oar() -> Mesh:
 	return l.commit()
 
 
-## A long two-hand blade: leather grip for both hands, a broad crossguard and a fullered blade.
-static func _greatsword() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.42, 0), Vector3(0, -0.06, 0), 0.026, 0.026, 6, WOOD.darkened(0.35))
-	for y: float in [-0.36, -0.25, -0.14]:
-		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.03, 0), 0.031, 0.031, 6, BRASS.darkened(0.3))
-	l.box(Vector3(0, -0.46, 0), Vector3(0.06, 0.06, 0.06), BRASS)
-	l.box(Vector3(0, -0.04, 0), Vector3(0.36, 0.05, 0.06), DARK)
-	l.box(Vector3(-0.19, -0.02, 0), Vector3(0.05, 0.08, 0.07), BRASS)
-	l.box(Vector3(0.19, -0.02, 0), Vector3(0.05, 0.08, 0.07), BRASS)
-	l.box(Vector3(0, 0.62, 0), Vector3(0.11, 1.24, 0.022), STEEL)
-	l.box(Vector3(0, 0.55, 0.012), Vector3(0.025, 1.0, 0.004), STEEL.darkened(0.25))
-	l.prism(Vector3(0, 1.24, 0), Vector3(0, 1.4, 0), 0.06, 0.0, 4, STEEL.lightened(0.1))
-	return l.commit()
-
-
-## A bearded mountain axe: long ash haft, a crescent head with a hooked beard and a back spike.
-static func _battleaxe() -> Mesh:
-	# The head lies along Z so it shows its broad face in the hand, like the Bell Hammer's.
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.75, 0), Vector3(0, 0.66, 0), 0.03, 0.026, 6, LIGHT_WOOD.darkened(0.1))
-	for y: float in [-0.65, -0.5, 0.42]:
-		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.06, 0), 0.036, 0.036, 6, Color(0.55, 0.12, 0.1))
-	var head := STEEL.darkened(0.05)
-	l.box(Vector3(0, 0.55, 0.12), Vector3(0.04, 0.18, 0.2), head)
-	l.box(Vector3(0, 0.52, 0.27), Vector3(0.03, 0.42, 0.12), head.lightened(0.12))
-	l.prism(Vector3(0, 0.32, 0.3), Vector3(0, 0.22, 0.2), 0.03, 0.0, 4, head)
-	l.prism(Vector3(0, 0.55, -0.03), Vector3(0, 0.58, -0.22), 0.04, 0.0, 4, head)
-	l.box(Vector3(0, 0.55, 0), Vector3(0.07, 0.2, 0.07), DARK)
-	return l.commit()
-
-
-## A Pathfinder's chopping blade: wrapped grip, a short guard and a broad blade that widens to a hooked tip.
-static func _machete() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.3, 0), Vector3(0, -0.02, 0), 0.024, 0.028, 6, WOOD.darkened(0.3))
-	for y: float in [-0.26, -0.17, -0.08]:
-		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.025, 0), 0.031, 0.031, 6, LIGHT_WOOD)
-	l.box(Vector3(0, -0.01, 0), Vector3(0.12, 0.035, 0.05), DARK)
-	var blade := STEEL.darkened(0.08)
-	l.box(Vector3(0.0, 0.2, 0), Vector3(0.07, 0.4, 0.016), blade)
-	l.box(Vector3(0.012, 0.48, 0), Vector3(0.1, 0.18, 0.016), blade.lightened(0.08))
-	l.prism(Vector3(0.03, 0.57, 0), Vector3(-0.03, 0.66, 0), 0.05, 0.0, 4, blade.lightened(0.15))
-	l.box(Vector3(-0.03, 0.3, 0.01), Vector3(0.012, 0.5, 0.004), DARK)
-	return l.commit()
-
-
 ## Three stones on cords, knotted together: the Pathfinder's Bolas, in the hand and in flight.
 static func bolas_mesh() -> Mesh:
-	if _meshes.has("_bolas"):
-		return _meshes["_bolas"]
-	var l := LowPoly.new()
-	var cord := Color(0.82, 0.74, 0.55)
-	var stone := Color(0.5, 0.47, 0.42)
-	l.box(Vector3.ZERO, Vector3(0.06, 0.06, 0.06), Color(0.42, 0.26, 0.14))
-	for i in 3:
-		var a := TAU * i / 3.0
-		var tip := Vector3(cos(a), 0, sin(a)) * 0.24
-		l.prism(Vector3.ZERO, tip, 0.008, 0.008, 4, cord)
-		l.prism(tip - Vector3.UP * 0.05, tip + Vector3.UP * 0.05, 0.05, 0.05, 6, stone if i else stone.lightened(0.12))
-	var m := l.commit()
-	_meshes["_bolas"] = m
-	return m
+	if not _meshes.has("_bolas"):
+		_meshes["_bolas"] = Smithy.forge("bolas")
+	return _meshes["_bolas"]
 
 
 ## The Hunter's Bolas (Selvaria): three weights wrapped in dark hide, each capped with bone, on cords
@@ -829,14 +755,6 @@ static func _claws() -> Mesh:
 	return m
 
 
-static func _spear() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, 0, 0.5), Vector3(0, 0, -1.6), 0.018, 0.018, 5, WOOD)
-	l.box(Vector3(0, 0, -1.6), Vector3(0.05, 0.05, 0.06), DARK)
-	l.prism(Vector3(0, 0, -1.62), Vector3(0, 0, -1.95), 0.05, 0.0, 4, STEEL)
-	return l.commit()
-
-
 ## The Boar Spear: a stout ash shaft, an iron socket, a crossbar of two lugs bound on with hide behind a
 ## broad leaf-shaped blade, its edges bright, and a boar's tusk hung from the binding.
 static func _boar_spear() -> Mesh:
@@ -860,86 +778,6 @@ static func _boar_spear() -> Mesh:
 	return l.commit()
 
 
-static func _fists() -> Mesh:
-	const SKIN := Color(0.82, 0.62, 0.46)
-	const WRAP := Color(0.9, 0.86, 0.76)
-	var l := LowPoly.new()
-	# A closed fist: knuckles, thumb, and a forearm bound in cloth.
-	l.box(Vector3(0, 0.08, 0), Vector3(0.24, 0.22, 0.24), SKIN)
-	for x: float in [-0.08, 0.0, 0.08]:
-		l.box(Vector3(x, 0.2, 0.03), Vector3(0.07, 0.05, 0.16), SKIN.lightened(0.12))
-	l.box(Vector3(-0.15, 0.08, 0.04), Vector3(0.07, 0.16, 0.1), SKIN.darkened(0.08))
-	l.box(Vector3(0, -0.1, 0), Vector3(0.2, 0.16, 0.2), WRAP)
-	l.prism(Vector3(0, -0.14, 0), Vector3(0, -0.7, 0), 0.09, 0.11, 6, SKIN)
-	return l.commit()
-
-
-static func _bo() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -1.0, 0), Vector3(0, 1.0, 0), 0.028, 0.028, 6, LIGHT_WOOD.darkened(0.15))
-	l.box(Vector3(0, 0.82, 0), Vector3(0.07, 0.1, 0.07), DARK)
-	l.box(Vector3(0, -0.82, 0), Vector3(0.07, 0.1, 0.07), DARK)
-	return l.commit()
-
-
-static func _javelins() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, 0, 0.45), Vector3(0, 0, -0.75), 0.016, 0.016, 5, LIGHT_WOOD)
-	l.prism(Vector3(0, 0, -0.75), Vector3(0, 0, -1.0), 0.04, 0.0, 4, STEEL)
-	l.box(Vector3(0, 0, 0.05), Vector3(0.035, 0.035, 0.12), DARK)
-	return l.commit()
-
-
-static func _blowgun() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, 0, 0.2), Vector3(0, 0, -0.62), 0.016, 0.012, 6, Color(0.46, 0.5, 0.26))
-	l.box(Vector3(0, 0, -0.2), Vector3(0.028, 0.028, 0.03), DARK)
-	l.box(Vector3(0, 0, 0.12), Vector3(0.028, 0.028, 0.03), DARK)
-	return l.commit()
-
-
-static func _lance() -> Mesh:
-	var l := LowPoly.new()
-	var red := Color(0.62, 0.14, 0.12)
-	l.prism(Vector3(0, 0, 0.45), Vector3(0, 0, -0.1), 0.028, 0.034, 6, DARK)
-	l.prism(Vector3(0, 0, -0.1), Vector3(0, 0, -0.32), 0.1, 0.03, 8, red)
-	l.prism(Vector3(0, 0, -0.32), Vector3(0, 0, -2.3), 0.032, 0.012, 6, Color(0.82, 0.78, 0.68))
-	l.prism(Vector3(0, 0, -2.3), Vector3(0, 0, -2.6), 0.022, 0.0, 5, STEEL)
-	return l.commit()
-
-
-static func _mace() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.46, 0), 0.022, 0.022, 6, WOOD)
-	l.box(Vector3(0, -0.16, 0), Vector3(0.055, 0.14, 0.055), DARK)
-	l.prism(Vector3(0, 0.42, 0), Vector3(0, 0.7, 0), 0.075, 0.075, 6, DARK)
-	for a: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(0.7, 0, 0.7), Vector3(-0.7, 0, 0.7), Vector3(0.7, 0, -0.7), Vector3(-0.7, 0, -0.7)]:
-		var y := 0.56 if absf(a.x) == 1.0 or absf(a.z) == 1.0 else 0.48
-		l.prism(Vector3(0, y, 0) + a * 0.06, Vector3(0, y, 0) + a * 0.14, 0.035, 0.0, 4, STEEL)
-	l.prism(Vector3(0, 0.7, 0), Vector3(0, 0.8, 0), 0.05, 0.0, 4, STEEL)
-	return l.commit()
-
-
-static func _scythe() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.35, 0), Vector3(0.05, 0.95, 0), 0.02, 0.017, 5, WOOD)
-	l.box(Vector3(0.02, -0.02, 0), Vector3(0.14, 0.03, 0.03), DARK)
-	var prev := Vector3(0.05, 0.93, 0)
-	for i in range(1, 7):
-		var t := float(i) / 6.0
-		var p := Vector3(0.05 - t * 0.72, 0.93 + sin(t * 1.7) * 0.17 - t * t * 0.17, 0)
-		l.box((prev + p) * 0.5, Vector3(prev.distance_to(p) + 0.02, 0.07 * (1.1 - t * 0.8), 0.012), STEEL, Vector3(0, 0, rad_to_deg(atan2(p.y - prev.y, p.x - prev.x))))
-		prev = p
-	return l.commit()
-
-
-static func _flail() -> Mesh:
-	return LowPoly.new() \
-		.prism(Vector3(0, -0.2, 0), Vector3(0, 0.34, 0), 0.028, 0.024, 6, WOOD) \
-		.box(Vector3(0, 0.34, 0), Vector3(0.07, 0.07, 0.07), DARK) \
-		.box(Vector3(0, -0.1, 0), Vector3(0.065, 0.22, 0.065), DARK).commit()
-
-
 static func flail_chain() -> Mesh:
 	if _meshes.has("chain"):
 		return _meshes["chain"]
@@ -952,10 +790,7 @@ static func flail_chain() -> Mesh:
 			l.box(centre, Vector3(0.009, 0.055, 0.009), STEEL)
 		for offset: float in [-0.026, 0.026]:
 			l.box(Vector3(0, y + offset, 0), Vector3(0.04, 0.009, 0.009) if i % 2 == 0 else Vector3(0.009, 0.009, 0.04), DARK)
-	var c := Vector3(0, -0.55, 0)
-	l.prism(c - Vector3.UP * 0.1, c + Vector3.UP * 0.1, 0.12, 0.12, 8, DARK)
-	for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK]:
-		l.prism(c + d * 0.08, c + d * 0.23, 0.045, 0.0, 4, STEEL)
+	Smithy.spiked_ball(l, Vector3(0, -0.55, 0))
 	_meshes["chain"] = l.commit()
 	return _meshes["chain"]
 
@@ -1093,34 +928,16 @@ static func _ruin_greataxe() -> Mesh:
 	return l.commit()
 
 
-## Armoured war hammer with a solid striking face and rear pick.
-static func _bell_hammer() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.5, 0), Vector3(0, 0.85, 0), 0.035, 0.03, 8, WOOD)
-	for y: float in [-0.35, -0.12, 0.6]:
-		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.13, 0), 0.043, 0.043, 8, DARK)
-	l.box(Vector3(0, 0.8, 0), Vector3(0.3, 0.32, 0.22), DARK)
-	# Solid striking face. The old bell, mouth and clapper are gone.
-	l.box(Vector3(0, 0.8, 0.3), Vector3(0.38, 0.34, 0.1), STEEL)
-	l.prism(Vector3(0, 0.8, -0.1), Vector3(0, 0.85, -0.45), 0.09, 0.0, 4, STEEL)
-	for x: float in [-0.17, 0.17]:
-		l.box(Vector3(x, 0.8, 0.12), Vector3(0.04, 0.34, 0.22), DARK)
-	l.box(Vector3(0, 1.0, 0.08), Vector3(0.38, 0.05, 0.3), STEEL)
-	return l.commit()
-
-
-static func _pitchfork() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, 0, 0.5), Vector3(0, 0, -1.25), 0.018, 0.016, 5, LIGHT_WOOD)
-	l.box(Vector3(0, 0, -1.28), Vector3(0.3, 0.03, 0.04), DARK)
-	for x: float in [-0.14, 0.0, 0.14]:
-		l.prism(Vector3(x, 0, -1.28), Vector3(x, 0, -1.68), 0.012, 0.0, 4, STEEL)
-	return l.commit()
-
-
 static func _torch() -> Mesh:
 	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.44, 0), 0.022, 0.03, 6, WOOD)
+	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.44, 0), 0.022, 0.028, 8, WOOD)
+	Smithy._wound(l, -0.16, 0.02, 0.028, 6)
+	Smithy._band(l, 0.03, 0.03)
+	for k in 4: # the iron that holds it
+		var way := Vector3(cos(TAU * k / 4.0 + 0.4), 0, sin(TAU * k / 4.0 + 0.4))
+		l.prism(way * 0.026 + Vector3(0, 0.36, 0), way * 0.066 + Vector3(0, 0.48, 0), 0.009, 0.009, 4, Smithy.IRON)
+		l.prism(way * 0.066 + Vector3(0, 0.48, 0), way * 0.06 + Vector3(0, 0.6, 0), 0.009, 0.004, 4, Smithy.IRON)
+	Smithy._band(l, 0.35, 0.036, Smithy.IRON, 0.03)
 	# Rags bound round the head, charred where they burn.
 	l.prism(Vector3(0, 0.42, 0), Vector3(0, 0.5, 0), 0.034, 0.058, 7, Color(0.36, 0.28, 0.18))
 	l.prism(Vector3(0, 0.5, 0), Vector3(0, TORCH_FIRE, 0), 0.058, 0.05, 7, Color(0.1, 0.08, 0.07))
@@ -1166,25 +983,9 @@ void fragment() {
 
 
 static func axe_mesh() -> Mesh:
-	if _meshes.has("_axe"):
-		return _meshes["_axe"]
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.3, 0), 0.018, 0.018, 5, WOOD)
-	l.box(Vector3(0.08, 0.24, 0), Vector3(0.16, 0.12, 0.016), STEEL)
-	l.box(Vector3(0.17, 0.24, 0), Vector3(0.05, 0.24, 0.014), STEEL.lightened(0.15))
-	var m := l.commit()
-	_meshes["_axe"] = m
-	return m
-
-
-static func _staff() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.4, 0), Vector3(0, 0.7, 0), 0.02, 0.016, 6, WOOD.darkened(0.2))
-	l.prism(Vector3(0, 0.66, 0), Vector3(-0.06, 0.8, 0), 0.016, 0.012, 5, WOOD)
-	l.prism(Vector3(0, 0.66, 0), Vector3(0.06, 0.8, 0), 0.016, 0.012, 5, WOOD)
-	l.prism(Vector3(0, 0.74, 0), Vector3(0, 0.86, 0), 0.06, 0.055, 7, Color(0.5, 0.75, 1.0))
-	l.prism(Vector3(0, 0.86, 0), Vector3(0, 0.92, 0), 0.055, 0.0, 7, Color(0.75, 0.9, 1.0))
-	return l.commit()
+	if not _meshes.has("_axe"):
+		_meshes["_axe"] = Smithy.forge("axes")
+	return _meshes["_axe"]
 
 
 ## tier 0 wood round, 1 banded, 2 iron round, 3 rectangular iron.
@@ -1230,22 +1031,6 @@ static func shield_mesh(tier: int) -> Mesh:
 	return m
 
 
-static func _bow(half: float, depth: float) -> Mesh:
-	var l := LowPoly.new()
-	var prev := Vector3.ZERO
-	for i in range(0, 9):
-		var t := float(i) / 8.0 * 2.0 - 1.0
-		var p := Vector3(0, t * half, -depth * (1.0 - t * t))
-		if i > 0:
-			l.prism(prev, p, 0.016, 0.016, 5, LIGHT_WOOD if half > 0.6 else WOOD)
-		prev = p
-	l.box(Vector3(0, 0, -depth), Vector3(0.035, 0.11, 0.04), DARK)
-	var string_col := Color(0.9, 0.9, 0.85)
-	l.prism(Vector3(0, half, 0), Vector3(0, 0, 0.1), 0.004, 0.004, 3, string_col)
-	l.prism(Vector3(0, -half, 0), Vector3(0, 0, 0.1), 0.004, 0.004, 3, string_col)
-	return l.commit()
-
-
 ## Venadora's Recurve: limbs of green-stained ash that sweep forward and turn back away from the archer
 ## at the tips, bone at the ends with a small antler tine on each, silver bands and a green grip, the
 ## hunt's ochre mark on its face.
@@ -1285,16 +1070,6 @@ static func _recurve() -> Mesh:
 	return l.commit()
 
 
-static func _musket() -> Mesh:
-	var l := LowPoly.new()
-	l.box(Vector3(0, 0, 0.2), Vector3(0.11, 0.16, 0.7), WOOD)
-	l.prism(Vector3(0, 0.07, -0.05), Vector3(0, 0.07, -1.15), 0.045, 0.045, 6, DARK)
-	for z: float in [-0.2, -0.8]:
-		l.box(Vector3(0, 0.04, z), Vector3(0.13, 0.14, 0.06), BRASS)
-	l.prism(Vector3(0.07, 0.07, -0.95), Vector3(0.07, 0.07, -1.55), 0.035, 0.0, 4, STEEL)
-	return l.commit()
-
-
 ## Folded, double-sided cloth with a split hem and raised heraldry.
 static func banner_mesh() -> Mesh:
 	if _meshes.has("banner"):
@@ -1323,13 +1098,3 @@ static func banner_mesh() -> Mesh:
 
 
 
-static func _crossbow() -> Mesh:
-	# Stock points down -Z, like the projectile. Ammunition is a separate animated mesh.
-	var l := LowPoly.new()
-	l.box(Vector3(0, 0, 0), Vector3(0.2, 0.24, 2.0), WOOD)
-	l.box(Vector3(0, 0.14, -0.1), Vector3(0.09, 0.04, 1.6), DARK)
-	l.box(Vector3(0, -0.23, 0.35), Vector3(0.14, 0.4, 0.25), DARK)
-	for side: float in [-1.0, 1.0]:
-		l.prism(Vector3(0, 0, -0.7), Vector3(side * 0.9, 0, -0.4), 0.07, 0.04, 6, STEEL)
-		l.prism(Vector3(side * 0.9, 0, -0.4), Vector3(0, 0.12, 0.5), 0.012, 0.012, 3, LIGHT_WOOD)
-	return l.commit()

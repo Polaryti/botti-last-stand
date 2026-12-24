@@ -30,6 +30,7 @@ var body: Avatar
 var peer := 0
 var pawn: Player
 
+var wants_spec := -1 # the profession it is to choose; -1: any (tests/trial.gd)
 var _class_id := "infantry"
 var _smart: Dictionary = SMARTS[1]
 var _target: Node3D
@@ -239,6 +240,8 @@ func _spend_points() -> void:
 		for i in options.size():
 			if step != Player.CORE_STEPS or pawn.spec_open((pawn.tree_data()["specs"] as Array)[i]):
 				open.append(i)
+		if step == Player.CORE_STEPS and wants_spec >= 0:
+			open = [wants_spec]
 		if open.is_empty() or not pawn.choose_ability(step, open.pick_random()):
 			return
 
@@ -846,7 +849,7 @@ func _bandit_skills(p: Player, has_target: bool, dist: float) -> void:
 	if p.has_path_art() and p.path_art_cd_left <= 0.0:
 		match p.spec_id:
 			"thief":
-				if has_target and dist < BanditKit.STEAL_RANGE + p.m("steal_range") and p.path_art_has_use():
+				if has_target and dist < BanditKit.STEAL_RANGE + p.m("steal_range") and AbilityGate.need(p, "path_art").is_empty():
 					p.use_path_art()
 					return
 			"mercenary":

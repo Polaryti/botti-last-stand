@@ -78,6 +78,18 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Surfaces no longer flicker through one another, on every map.
 - Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
 
+### One look
+- The charts of the Known World and the Archipelago are drawn again in the style of the Navy's.
+- A hundred icons are painted again to match the rest, and every profession has a round medal in its class's colour.
+- The horse is drawn again, and gallops. Twenty-two older weapons are forged again, from the Greatsword to the Bo.
+- Places to go to have the same sign on every map, with the distance: altars, gates, lodges, bells, ropes to cut, ward-stones.
+
+### Buttons and effects
+- An ability you cannot use now has a dark button that says what it lacks: an enemy in reach, more arrows, a skeleton or two.
+- One that is recharging has a dark button too, with a clock and the seconds left, and lights up with a ring when it is back.
+- The horse's button is always there, with the kills it still needs.
+- Effects that stay on you show no number. Those of the place you stand in rest on a ring of light and say "Here".
+
 ### Speed
 - Smoother fights with fewer stutters on every map, above all on Campanara and Gelmar.
 - Maps load two to four times faster from your second match on each.

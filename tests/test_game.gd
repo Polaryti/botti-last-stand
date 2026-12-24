@@ -5065,6 +5065,11 @@ func test_ability_buttons() -> void:
 			touch(6, primary, false)
 			ok(pl.art_cd_left == 0.0 and pl.shadow_kills == Player.SHROUD_KILLS, "reveal does not spend the Shroud")
 			pl.invis_lockout = 0.0
+		if upgrade == "grave_call":
+			touch(6, primary, true)
+			touch(6, primary, false)
+			ok(pl.art_cd_left == 0.0 and pl.mana == pl.max_mana(), "Grave Call with nobody fallen near is not spent")
+			w.note_fall(front(2.0))
 		touch(6, primary, true)
 		touch(6, primary, false)
 		ok(pl._cast_kind == pl.spec_id and pl.art_cd_left > 0.0 and pl.path_art_cd_left == 0.0,

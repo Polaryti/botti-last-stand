@@ -1070,7 +1070,7 @@ func _tick_gifts(delta: float) -> void:
 			continue
 		if owned[AstraLand.FOUNDRY]:
 			for stat: String in ["melee_damage", "ranged_damage", "spell_damage"]:
-				p._buffs["astra_" + stat] = {"stat": stat, "val": FOUNDRY_MORE, "left": 0.5, "stacks": 1}
+				p.keep_buff("astra_" + stat, stat, FOUNDRY_MORE)
 		if owned[AstraLand.ORCHARD]:
 			p.quicken(delta * ORCHARD_FASTER)
 	if not deciding():

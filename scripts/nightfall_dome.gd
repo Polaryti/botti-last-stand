@@ -237,15 +237,17 @@ func _tend(p: Player) -> void:
 	if is_friend(p):
 		if p.can_vanish():
 			p.invis_left = maxf(p.invis_left, linger)
+			p.stands_in("invis_left")
 		if has("night_heal") and p.hp < p.max_hp():
 			p.mended_by_friend(AbilityNumbers.NIGHT_HEAL * get_physics_process_delta_time(), owner_peer)
 		if has("night_guard") and p.net_id() != owner_peer:
-			p._act({"do": "buff", "key": "night_guard", "stat": "damage_taken", "val": -AbilityNumbers.NIGHT_GUARD, "secs": 0.3}, {})
+			p._act({"do": "buff", "key": "night_guard", "stat": "damage_taken", "val": -AbilityNumbers.NIGHT_GUARD, "secs": 0.3, "here": true}, {})
 		if has("night_damage") and p.net_id() == owner_peer:
-			p._act({"do": "buff", "key": "night_damage", "stat": "melee_damage", "val": AbilityNumbers.NIGHT_DAMAGE, "secs": 0.3}, {})
-			p._act({"do": "buff", "key": "night_damage_ranged", "stat": "ranged_damage", "val": AbilityNumbers.NIGHT_DAMAGE, "secs": 0.3}, {})
+			p._act({"do": "buff", "key": "night_damage", "stat": "melee_damage", "val": AbilityNumbers.NIGHT_DAMAGE, "secs": 0.3, "here": true}, {})
+			p._act({"do": "buff", "key": "night_damage_ranged", "stat": "ranged_damage", "val": AbilityNumbers.NIGHT_DAMAGE, "secs": 0.3, "here": true}, {})
 	else:
 		p.night_blind_left = 0.3
+		p.stands_in("night_blind_left")
 
 
 func _blind_creatures() -> void:

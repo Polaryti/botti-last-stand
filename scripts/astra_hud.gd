@@ -106,7 +106,7 @@ static func draw_marks(h: Hud) -> void:
 			for g in AstraWar.DECK_GUNS.size():
 				var at := war.flagship.deck_transform() * (AstraWar.DECK_GUNS[g] + Vector3(0, 1.0, 0))
 				if at.distance_to(p.global_position) > 2.2:
-					_mark(h, at, "broadside", GOLD, "GUN", false)
+					_mark(h, at, "broadside", GOLD, "MAN THE GUN", false)
 		return
 	if war.phase != AstraWar.Phase.WAR:
 		return
@@ -146,23 +146,7 @@ static func draw_marks(h: Hud) -> void:
 
 
 static func _mark(h: Hud, at3: Vector3, glyph: String, col: Color, words: String, edge: bool) -> void:
-	var cam := h.player.camera
-	var to_hud := h.size / Vector2(h.get_viewport().get_visible_rect().size)
-	var behind := cam.is_position_behind(at3)
-	var at := cam.unproject_position(at3) * to_hud if not behind else Vector2(-999, -999)
-	if behind or not Rect2(Vector2.ZERO, h.size).grow(-24.0).has_point(at):
-		if edge:
-			h._edge_bell(at3, col, glyph)
-		return
-	at = h.clear(at, 24.0)
-	var r := 13.0 + (1.5 * sin(Time.get_ticks_msec() * 0.006) if edge else 0.0)
-	Ink.circle(h.pen, at, r + 2.0, Color(0.05, 0.04, 0.07, 0.75))
-	Ink.circle(h.pen, at, r, Color(col, 0.9))
-	h._sign(Icons.glyph(glyph), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), Color(0.08, 0.05, 0.08))
-	var font := UiTheme.bold_font()
-	var text := ("%s %d m" % [Lingo.say(words), roundi(h.player.global_position.distance_to(at3))]).strip_edges()
-	h.pen.draw_string_outline(font, at + Vector2(-90, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 4, Color(0, 0, 0, 0.85))
-	h.pen.draw_string(font, at + Vector2(-90, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color.WHITE)
+	h.mark(at3, glyph, col, words, {"edge": edge, "calls": edge})
 
 
 ## Whether the choice of a landing is open to this phone.

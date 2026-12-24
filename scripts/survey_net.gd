@@ -234,7 +234,7 @@ func _tend(p: Player, delta: float) -> void:
 		return
 	var here := p.global_position
 	if near_beacon(here, float(cfg.get("radius", CartographerKit.RADIUS))):
-		p._act({"do": "buff", "key": "beacon_speed", "stat": "speed", "val": CartographerKit.SPEED, "secs": 0.3}, {})
+		p._act({"do": "buff", "key": "beacon_speed", "stat": "speed", "val": CartographerKit.SPEED, "secs": 0.3, "here": true}, {})
 	if p.hp < p.max_hp() and on_line(here):
 		p.mended_by_friend(float(cfg.get("heal", CartographerKit.LINE_HEAL)) * delta, owner_peer)
 	match kind():
@@ -242,9 +242,9 @@ func _tend(p: Player, delta: float) -> void:
 			if in_constellation(here):
 				var bonus := float(cfg.get("bonus", CartographerKit.STAR_BONUS))
 				for stat: String in ["melee_damage", "ranged_damage", "spell_damage"]:
-					p._act({"do": "buff", "key": "stars_" + stat, "stat": stat, "val": bonus, "secs": 0.3}, {})
+					p._act({"do": "buff", "key": "stars_" + stat, "stat": stat, "val": bonus, "secs": 0.3, "here": true}, {})
 				if has("stars_guard"):
-					p._act({"do": "buff", "key": "stars_guard", "stat": "damage_taken", "val": -STAR_GUARD, "secs": 0.3}, {})
+					p._act({"do": "buff", "key": "stars_guard", "stat": "damage_taken", "val": -STAR_GUARD, "secs": 0.3, "here": true}, {})
 				if has("stars_heal") and p.hp < p.max_hp():
 					p.mended_by_friend(STAR_HEAL * delta, owner_peer)
 		"gates":

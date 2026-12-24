@@ -3642,6 +3642,92 @@ msgstr "Porta dels morts"
 msgid "Falling with 6 souls about you, you come back at half health instead and they are spent. Once a minute"
 msgstr "Si caus amb 6 ànimes al voltant, tornes amb la mitat de la vida i elles es gasten. Una vegada per minut"
 
+# --- scripts/ability_gate.gd
+
+msgid "Not enough %s"
+msgstr "No tens prou %s"
+
+msgid "Not without your body"
+msgstr "No sense el teu cos"
+
+msgid "No traps ready"
+msgstr "No tens paranys llestos"
+
+msgid "Needs %d arrows"
+msgstr "Necessites %d fletxes"
+
+msgid "No fallen to raise"
+msgstr "No hi ha caiguts per a alçar"
+
+msgid "Nothing to jump to"
+msgstr "Res on saltar"
+
+msgid "Nothing in reach"
+msgstr "Res a l'abast"
+
+msgid "No one to pay"
+msgstr "Ningú que pague"
+
+msgid "No souls to guide"
+msgstr "No hi ha ànimes per a guiar"
+
+msgid "No room to cross"
+msgstr "No hi ha lloc per a creuar"
+
+msgid "No one in reach"
+msgstr "Ningú a l'abast"
+
+msgid "No room for a line"
+msgstr "No hi ha lloc per a una línia"
+
+msgid "Not from a friend's saddle"
+msgstr "No des de la sella d'un amic"
+
+msgid "Aim at an enemy in reach"
+msgstr "Apunta a un enemic a l'abast"
+
+msgid "Backstab first"
+msgstr "Abans, colpeja per l'esquena"
+
+msgid "No room to vault"
+msgstr "No hi ha lloc per a botar"
+
+msgid "Stand by an armed trap"
+msgstr "Posa't vora una trampa armada"
+
+msgid "Mount to throw"
+msgstr "Munta per a llançar"
+
+msgid "Needs %d skeletons"
+msgstr "Necessita %d esquelets"
+
+msgid "Aim at a poisoned enemy"
+msgstr "Apunta a un enemic enverinat"
+
+msgid "No rat to send"
+msgstr "No hi ha cap rata per a enviar"
+
+msgid "No food or arrows in reach"
+msgstr "No hi ha menjar ni fletxes a l'abast"
+
+msgid "Too weak to pay"
+msgstr "Massa dèbil per a pagar"
+
+msgid "Aim at an enemy"
+msgstr "Apunta a un enemic"
+
+msgid "No room here"
+msgstr "Ací no hi ha lloc"
+
+msgid "Your camp is blocked"
+msgstr "El teu campament està tapat"
+
+msgid "%d more kill"
+msgstr "%d baixa més"
+
+msgid "%d more kills"
+msgstr "%d baixes més"
+
 # --- scripts/alhora_land.gd
 
 msgid "the Palace"
@@ -3754,8 +3840,14 @@ msgstr "Porta'l al pou"
 msgid "Too close: clear them away"
 msgstr "Massa prop: lleva-te'ls de damunt"
 
+msgid "THE PALACE"
+msgstr "AL PALAU"
+
 msgid "HIDE IT"
 msgstr "AMAGA'L"
+
+msgid "OPEN IT"
+msgstr "OBRI'L"
 
 # --- scripts/ascendant_kit.gd
 
@@ -3837,6 +3929,9 @@ msgstr "El Planetari és obert"
 
 msgid "The ground slides"
 msgstr "El terreny s'esmuny"
+
+msgid "MAN THE GUN"
+msgstr "AL CANÓ"
 
 msgid "HOLD HERE"
 msgstr "AGUANTA ACÍ"
@@ -4811,6 +4906,24 @@ msgstr "Es desbloqueja bescanviant un codi de classe."
 msgid "Available from the start."
 msgstr "Disponible des del principi."
 
+msgid "Seconds"
+msgstr "Segons"
+
+msgid "An effect with a number under it lasts that many seconds."
+msgstr "Un efecte amb un número davall dura eixos segons."
+
+msgid "No number"
+msgstr "Sense número"
+
+msgid "An effect without one stays for as long as what gives it."
+msgstr "Un efecte sense número es queda mentre dure allò que el dona."
+
+msgid "Here"
+msgstr "Ací"
+
+msgid "An effect on a ring of light comes from the place you stand in, and goes when you leave."
+msgstr "Un efecte damunt d'un anell de llum ve del lloc on estàs, i se'n va quan n'ixes."
+
 msgid "Played in %s"
 msgstr "Es juga en %s"
 
@@ -5104,17 +5217,8 @@ msgstr "Exigir el Peatge"
 msgid "Guide the Souls"
 msgstr "Guiar les Ànimes"
 
-msgid "No room to cross"
-msgstr "No hi ha lloc per a creuar"
-
 msgid "Pay the toll!"
 msgstr "Pagueu el peatge!"
-
-msgid "No one to pay"
-msgstr "Ningú que pague"
-
-msgid "No souls to guide"
-msgstr "No hi ha ànimes per a guiar"
 
 msgid "Turned back at the Gate!"
 msgstr "Tornat des de la Porta!"
@@ -5484,6 +5588,9 @@ msgstr "Aigua oberta: %d s"
 msgid "Loading: %d s"
 msgstr "Carregant: %d s"
 
+msgid "CUT IT"
+msgstr "TALLA-LA"
+
 # --- scripts/god_mind.gd
 
 msgid "Al'quimelea changes, and things are born of it!"
@@ -5511,9 +5618,6 @@ msgstr "Res per a estirar"
 
 msgid "Blood in the Water!"
 msgstr "Sang a l'Aigua!"
-
-msgid "No room for a line"
-msgstr "No hi ha lloc per a una línia"
 
 # --- scripts/hud.gd
 
@@ -5643,9 +5747,6 @@ msgstr " (no la pots usar)"
 msgid "RING HERE"
 msgstr "TOCA ACÍ"
 
-msgid "CUT! %d m"
-msgstr "TALLADA! %d m"
-
 msgid "BOARD %s: %d s left"
 msgstr "PUJA A %s: queden %d s"
 
@@ -5679,23 +5780,14 @@ msgstr "Mantín per a soltar"
 msgid "Broadside where you look"
 msgstr "Andanada on mires"
 
-msgid "Too far to link"
-msgstr "Massa lluny per a enllaçar"
-
-msgid "Nothing in reach"
-msgstr "Res a l'abast"
-
-msgid "Mount to throw"
-msgstr "Munta per a llançar"
-
-msgid "No one in reach"
-msgstr "Ningú a l'abast"
-
 msgid "Build  Lv %d"
 msgstr "Màquina  Nv. %d"
 
 msgid "Skills  Lv %d"
 msgstr "Habilitats  Nv. %d"
+
+msgid "Too far to link"
+msgstr "Massa lluny per a enllaçar"
 
 msgid "%s stance"
 msgstr "Postura: %s"
@@ -9530,24 +9622,6 @@ msgstr "%d de %d"
 msgid "Ki"
 msgstr "Ki"
 
-msgid "Not enough mist"
-msgstr "No tens prou Boira"
-
-msgid "Not enough %s"
-msgstr "No tens prou %s"
-
-msgid "Nothing to jump to"
-msgstr "Res on saltar"
-
-msgid "No traps ready"
-msgstr "No tens paranys llestos"
-
-msgid "%d more kills"
-msgstr "%d baixes més"
-
-msgid "Needs %d arrows"
-msgstr "Necessites %d fletxes"
-
 msgid "Stepped aside"
 msgstr "T'has apartat"
 
@@ -9951,38 +10025,11 @@ msgstr "Esclatar verí"
 msgid "Fetch"
 msgstr "Porta-ho"
 
-msgid "Move next to an empty armed trap"
-msgstr "Acosta't a un parany armat i buit"
-
-msgid "Aim at an enemy in reach"
-msgstr "Apunta a un enemic a l'abast"
-
-msgid "No room to vault"
-msgstr "No hi ha lloc per a botar"
-
-msgid "Backstab to open a vault"
-msgstr "Pega per l'esquena per a poder botar"
-
-msgid "Needs %d skeletons"
-msgstr "Necessita %d esquelets"
-
 msgid "Loaded: "
 msgstr "Carregat: "
 
-msgid "Mount the chariot to throw"
-msgstr "Munta al carro per a llançar"
-
-msgid "Aim at a poisoned enemy"
-msgstr "Apunta a un enemic enverinat"
-
 msgid "Tap art to bounce"
 msgstr "Toca per a rebotar"
-
-msgid "No rat to send"
-msgstr "No hi ha cap rata per a enviar"
-
-msgid "No food or arrows in reach"
-msgstr "No hi ha menjar ni fletxes a l'abast"
 
 msgid "Stole "
 msgstr "Furtat: "
@@ -10847,6 +10894,12 @@ msgstr "Curat"
 msgid "An ally's ability is healing you."
 msgstr "L'habilitat d'un aliat et cura."
 
+msgid "Healing Place"
+msgstr "Lloc que cura"
+
+msgid "A spring, a horn of plenty or a ringing bell heals you while you stand near it."
+msgstr "Una font, un corn de l'abundància o una campana que sona et curen mentre estàs a prop."
+
 msgid "Hidden"
 msgstr "Amagat"
 
@@ -11047,9 +11100,6 @@ msgstr "Càrrega de Llança!"
 
 msgid "Wild Hunt!"
 msgstr "Cacera Salvatge!"
-
-msgid "No fallen to raise"
-msgstr "No hi ha caiguts per a alçar"
 
 msgid "Grave Call: %d rise"
 msgstr "Crida de la Tomba: s'alcen %d"
@@ -13180,6 +13230,36 @@ msgstr "Les superfícies ja no parpellegen unes a través d'altres, en cap mapa.
 
 msgid "Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone."
 msgstr "A Selvaria s'hi veu millor, Fontanova és més verda, i ja no hi ha ratlles als tossals de Mesenlla i Port Vael."
+
+msgid "One look"
+msgstr "Un sol estil"
+
+msgid "The charts of the Known World and the Archipelago are drawn again in the style of the Navy's."
+msgstr "Les cartes del Món Conegut i de l'Arxipèlag s'han tornat a dibuixar en l'estil de la de l'Armada."
+
+msgid "A hundred icons are painted again to match the rest, and every profession has a round medal in its class's colour."
+msgstr "S'han tornat a pintar cent icones perquè casen amb la resta, i cada professió té una medalla redona del color de la seua classe."
+
+msgid "The horse is drawn again, and gallops. Twenty-two older weapons are forged again, from the Greatsword to the Bo."
+msgstr "El cavall s'ha tornat a dibuixar, i galopa. Vint-i-dos armes antigues s'han tornat a forjar, del Mandoble al Bo."
+
+msgid "Places to go to have the same sign on every map, with the distance: altars, gates, lodges, bells, ropes to cut, ward-stones."
+msgstr "Els llocs on has d'anar porten el mateix senyal a tots els mapes, amb la distància: altars, portes, refugis, campanes, cordes per a tallar, pedres de guarda."
+
+msgid "Buttons and effects"
+msgstr "Botons i efectes"
+
+msgid "An ability you cannot use now has a dark button that says what it lacks: an enemy in reach, more arrows, a skeleton or two."
+msgstr "L'habilitat que no pots usar ara té el botó fosc i diu què li falta: un enemic a l'abast, més fletxes, un esquelet o dos."
+
+msgid "One that is recharging has a dark button too, with a clock and the seconds left, and lights up with a ring when it is back."
+msgstr "La que s'està recarregant també el té fosc, amb un rellotge i els segons que falten, i s'il·lumina amb un anell quan torna."
+
+msgid "The horse's button is always there, with the kills it still needs."
+msgstr "El botó del cavall és sempre a la vista, amb les baixes que encara li falten."
+
+msgid "Effects that stay on you show no number. Those of the place you stand in rest on a ring of light and say \"Here\"."
+msgstr "Els efectes que es queden amb tu no porten número. Els del lloc on estàs van damunt d'un anell de llum i diuen «Ací»."
 
 msgid "Smoother fights with fewer stutters on every map, above all on Campanara and Gelmar."
 msgstr "Combats més fluids i amb menys parades a tots els mapes, sobretot a Campanara i a Gelmar."

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clnbwbagyct1u"
-path="res://.godot/imported/spec_gunner.svg-a6933ff7244d7cf993c0605ade375cb5.ctex"
+uid="uid://br3bhgdvl5bse"
+path="res://.godot/imported/spec_vanguard.png-cbf9091b8c26383fd89963f4f84be69e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/spec_gunner.svg"
-dest_files=["res://.godot/imported/spec_gunner.svg-a6933ff7244d7cf993c0605ade375cb5.ctex"]
+source_file="res://assets/icons/spec_vanguard.png"
+dest_files=["res://.godot/imported/spec_vanguard.png-cbf9091b8c26383fd89963f4f84be69e.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

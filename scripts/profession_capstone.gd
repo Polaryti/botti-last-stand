@@ -168,8 +168,8 @@ static func point(p: Player, key: String) -> Vector3:
 static func number(p: Player, key: String) -> float:
 	return float(p.capstone.get(key, 0.0))
 
-static func buff(p: Player, stat: String, value: float, seconds: float) -> void:
-	p._act({"do": "buff", "key": "capstone_" + stat, "stat": stat, "val": value, "secs": seconds}, {})
+static func buff(p: Player, stat: String, value: float, seconds: float, here := false) -> void:
+	p._act({"do": "buff", "key": "capstone_" + stat, "stat": stat, "val": value, "secs": seconds, "here": here}, {})
 
 static func face(p: Player, at: Vector3) -> void:
 	var dir := at - p.global_position
@@ -226,16 +226,27 @@ static func _start_cooldown(p: Player, path: bool) -> void:
 		p.art_cd_left = duration
 
 
-## Cheap prerequisites for the HUD. Aimed targets and usable landing points are checked on press.
-static func extra_available(p: Player) -> bool:
-	if p.ride_behind != 0:
-		return false
-	match p.spec_id:
-		"mechanic": return p.is_riding() and p.mount_kind() == "chariot"
-		"shadow": return armed(p, "vault_time")
-	return true
+## Who the Shadow vaults over, and where that comes down: INF when there is no room.
+static func _vault_over(p: Player) -> Vector3:
+	var z := target(p, "vault")
+	return z.global_position if z else point(p, "vault_at")
 
 
+static func vault_landing(p: Player) -> Vector3:
+	var at := p.global_position
+	var victim := _vault_over(p)
+	var dir := (victim - at).slide(Vector3.UP).normalized()
+	var landing := p.leap_landing(at, dir, minf(6.5, at.distance_to(victim) + 2.0))
+	return landing if dir.dot(landing - victim) > 0.35 else Vector3.INF
+
+
+## Where the Tidewarden's trident is planted, or INF with no room ahead.
+static func plant_landing(p: Player) -> Vector3:
+	var landing := p.leap_landing(p.global_position, forward(p), 2.0)
+	return landing if p.global_position.distance_to(landing) >= 1.2 else Vector3.INF
+
+
+## AbilityGate has already said yes to the button; what lasts only a moment is looked at again here.
 static func press(p: Player, path := false) -> bool:
 	if not learned(p) or p.ride_behind != 0 or path != _uses_path(p):
 		return false
@@ -296,8 +307,6 @@ static func press(p: Player, path := false) -> bool:
 			if p._leap_t < 0.0 and p.world.spring_own_trap(p):
 				p._start_leap(8.5)
 				CapstoneLook.emit(p, "spring", at, at + Vector3.UP * 2.5)
-			else:
-				p.say("Move next to an empty armed trap")
 			return true
 		"duelist":
 			if left <= 0.0:
@@ -308,25 +317,16 @@ static func press(p: Player, path := false) -> bool:
 					p.flurry_left = maxf(p.flurry_left, p.FLURRY_TIME)
 					_start_cooldown(p, path)
 					CapstoneLook.emit(p, "challenge", muzzle, z.centre())
-				else:
-					p.say("Aim at an enemy in reach")
 				return true
 		"shadow":
 			if armed(p, "vault_time") and p._leap_t < 0.0:
-				z = target(p, "vault")
-				var victim := z.global_position if z else point(p, "vault_at")
-				var dir := (victim - at).slide(Vector3.UP).normalized()
-				var landing := p.leap_landing(at, dir, minf(6.5, at.distance_to(victim) + 2.0))
-				if dir.dot(landing - victim) > 0.35:
+				var landing := vault_landing(p)
+				if landing != Vector3.INF:
 					hop(p, landing)
-					p.capstone["vault_face"] = victim
+					p.capstone["vault_face"] = _vault_over(p)
 					p.capstone.erase("vault_time")
 					window(p, "vault_cd", tune(p, "cooldown"))
 					CapstoneLook.emit(p, "cut", muzzle, landing + Vector3.UP)
-				else:
-					p.say("No room to vault")
-			else:
-				p.say("Backstab to open a vault")
 			return true
 		"necromancer":
 			if armed(p, "bone") or left <= 0.0:
@@ -342,8 +342,6 @@ static func press(p: Player, path := false) -> bool:
 					for ally: Ally in skeletons:
 						p.world.remove_ally(ally)
 					CapstoneLook.emit(p, "bones", at + Vector3.DOWN * 0.3, muzzle)
-				else:
-					p.say("Needs %d skeletons" % int(tune(p, "minimum")))
 				return true
 		"elementalist":
 			if left <= 0.0:
@@ -371,11 +369,9 @@ static func press(p: Player, path := false) -> bool:
 					CapstoneLook.emit(p, "tether", muzzle, p.global_position + Vector3.UP)
 				return true
 		"mechanic":
-			if extra_available(p) and left <= 0.0:
+			if left <= 0.0:
 				_start_cooldown(p, path)
 				CapstoneFlight.launch(p, "wheel", muzzle - Vector3.UP * 0.6, muzzle + forward(p) * 11.0 - Vector3.UP * 0.6, 1.5)
-			elif not p.is_riding():
-				p.say("Mount the chariot to throw")
 			return true
 		"apothecary":
 			if int(number(p, "bottles")) > 0:
@@ -394,8 +390,6 @@ static func press(p: Player, path := false) -> bool:
 					z.poison_left = 0.0
 					strike(p, z, dose, muzzle)
 					CapstoneLook.emit(p, "glass", z.centre(), z.centre() + Vector3.UP * 1.1)
-				else:
-					p.say("Aim at a poisoned enemy")
 				return true
 		"rat_king":
 			if left <= 0.0:
@@ -450,9 +444,9 @@ static func press(p: Player, path := false) -> bool:
 				return true
 		"pathfinder":
 			if armed(p, "recall") and p._leap_t < 0.0:
-				p.capstone.erase("recall")
 				var to := point(p, "camp")
 				if p.world.grid.is_free(p.world.grid.to_cell(to)):
+					p.capstone.erase("recall")
 					p.global_position = to + Vector3.UP * 0.08
 					p.velocity = Vector3.ZERO
 					p.guard_left = maxf(p.guard_left, 0.6)
@@ -460,8 +454,8 @@ static func press(p: Player, path := false) -> bool:
 				return true
 		"tidewarden":
 			if armed(p, "plant_ready") and p.weapon_id() == "trident":
-				var landing := p.leap_landing(at, forward(p), 2.0)
-				if at.distance_to(landing) < 1.2:
+				var landing := plant_landing(p)
+				if landing == Vector3.INF:
 					return true
 				p.capstone.erase("plant_ready")
 				p.capstone["planted"] = landing
@@ -790,7 +784,7 @@ static func tick(p: Player, delta: float) -> void:
 		"warlord":
 			if armed(p, "standard"):
 				if at.distance_to(point(p, "standard_at")) <= tune(p, "radius"):
-					buff(p, "damage_taken", -tune(p, "ward"), 0.15)
+					buff(p, "damage_taken", -tune(p, "ward"), 0.15, true)
 				else:
 					p.capstone.erase("standard")
 					buff(p, "melee_damage", tune(p, "charge_damage"), tune(p, "charge_time"))
@@ -906,11 +900,8 @@ static func dismount_serpent(p: Player) -> void:
 	p.capstone.erase("riding_serpent")
 	p.velocity = Vector3.UP * 3.0
 
-static func _fetch(p: Player, path: bool) -> void:
-	var rats := owned_allies(p, "rat")
-	if rats.is_empty():
-		p.say("No rat to send")
-		return
+## The nearest food or arrows in sight that the Rat King has a use for.
+static func fetchable(p: Player) -> Pickup:
 	var item: Pickup
 	var at := p.global_position
 	for q: Pickup in p.world.pickups:
@@ -920,8 +911,13 @@ static func _fetch(p: Player, path: bool) -> void:
 		if distance <= 225.0 and (item == null or distance < at.distance_squared_to(item.global_position)):
 			if p.world.has_line_of_sight(at + Vector3.UP, q.global_position + Vector3.UP):
 				item = q
-	if item == null:
-		p.say("No food or arrows in reach")
+	return item
+
+
+static func _fetch(p: Player, path: bool) -> void:
+	var rats := owned_allies(p, "rat")
+	var item := fetchable(p)
+	if rats.is_empty() or item == null:
 		return
 	_start_cooldown(p, path)
 	var rat := rats[0]
@@ -1023,6 +1019,15 @@ static func loaded_element(p: Player) -> int:
 	p.capstone.erase("charged")
 	return int(number(p, "element"))
 
+## Someone near enough to break a bottle on. Asked several times a frame: looked at once a step.
+static func _foe_at_hand(p: Player) -> bool:
+	var now := Engine.get_physics_frames()
+	if int(p.capstone.get("glass_seen", -1)) != now:
+		p.capstone["glass_seen"] = now
+		p.capstone["glass_foe"] = enemy(p, 3.5, 0.3) != null
+	return p.capstone["glass_foe"]
+
+
 static func follow_up(p: Player, path := false) -> String:
 	if not learned(p) or p.ride_behind != 0 or path != _uses_path(p):
 		return ""
@@ -1054,13 +1059,13 @@ static func follow_up(p: Player, path := false) -> String:
 		"summoner":
 			if p.capstone.has("possession"):
 				return "Return to body"
-			if armed(p, "possession_ready"):
+			if armed(p, "possession_ready") and not owned_allies(p, "revenant").is_empty():
 				return "Possess revenant"
 		"necromancer":
 			if armed(p, "bone"):
 				return "Shed armour"
 		"apothecary":
-			if number(p, "bottles") > 0.0:
+			if number(p, "bottles") > 0.0 and _foe_at_hand(p):
 				return "Smash bottle"
 		"warlock":
 			if armed(p, "command"):

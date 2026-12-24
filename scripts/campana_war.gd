@@ -919,11 +919,13 @@ func _tick_blessing(delta: float) -> void:
 		var half: Vector2 = world.campana_sanctuary["half"]
 		in_sanctuary = absf(local.x) < half.x and absf(local.z) < half.y and absf(local.y) < 4.0
 	var mend := (BLESS_HEAL if blessed else 0.0) + (SANCTUARY_HEAL if in_sanctuary else 0.0)
+	if mend > 0.0:
+		me.mending_left = 0.5
 	if mend > 0.0 and me.hp < me.max_hp():
 		me.hp = minf(me.max_hp(), me.hp + mend * delta)
 	if blessed:
 		for stat: String in ["melee_damage", "ranged_damage", "spell_damage"]:
-			me._buffs["campana_bell_" + stat] = {"stat": stat, "val": BLESS_DAMAGE, "left": 0.5, "stacks": 1}
+			me.keep_buff("campana_bell_" + stat, stat, BLESS_DAMAGE, true)
 
 
 # --- Where to stand: the rope's ring, and the Boarding Stage's --------------------------------------

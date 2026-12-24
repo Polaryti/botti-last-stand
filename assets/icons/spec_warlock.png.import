@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6qatjvo50hor"
-path="res://.godot/imported/spec_vanguard.svg-48abdb4efb2225d209daa7891f03afc1.ctex"
+uid="uid://dwskq6cltouot"
+path="res://.godot/imported/spec_warlock.png-0a28c457f0fd0d2a720fe42125175939.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/spec_vanguard.svg"
-dest_files=["res://.godot/imported/spec_vanguard.svg-48abdb4efb2225d209daa7891f03afc1.ctex"]
+source_file="res://assets/icons/spec_warlock.png"
+dest_files=["res://.godot/imported/spec_warlock.png-0a28c457f0fd0d2a720fe42125175939.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -25,11 +25,11 @@ func _ready() -> void:
 	p.set_physics_process(false)
 	p.position = Vector3(0, w.ground_at(Vector3(0, 0, 36)), 36)
 	p.guard_left = 0
-	if OS.get_environment("ONLY") in ["lands", "speed"]:
+	if OS.get_environment("ONLY") in ["lands", "speed", "bars"]:
 		if OS.get_environment("ONLY") == "lands":
 			await preload("res://tests/two_lands_checks.gd").new(self).run()
 		else:
-			await preload("res://tests/speed_checks.gd").new(self).run()
+			await load("res://tests/bar_checks.gd" if OS.get_environment("ONLY") == "bars" else "res://tests/speed_checks.gd").new(self).run()
 		print("RESULT: %d checks, %d failures" % [checks, failures])
 		get_tree().quit()
 		return
@@ -58,6 +58,7 @@ func _ready() -> void:
 	await _astravale()
 	await preload("res://tests/two_lands_checks.gd").new(self).run()
 	await preload("res://tests/speed_checks.gd").new(self).run()
+	await preload("res://tests/bar_checks.gd").new(self).run()
 	_grain()
 	await _selva_kept()
 	await _drowned_court()
@@ -1035,10 +1036,10 @@ func _together_store_and_dawn() -> void:
 			var o: Dictionary = hud._buttons[other]
 			check(b1.distance_to(o["pos"]) >= float(hud._buttons["path_art"]["r"]) + float(o["r"]), "the second ability button does not cover %s" % other)
 	for z: Zombie in w.zombies.duplicate(): z.release()
-	check(not p.path_art_has_use(), "with no one in reach, Steal's button stays grey and says so")
+	check(not AbilityGate.need(p, "path_art").is_empty(), "with no one in reach, Steal's button stays grey and says so")
 	w.spawn_zombie("normal", p.global_position + Vector3(0, 0, -2.0))
 	var target: Zombie = w.zombies.back()
-	check(p.path_art_has_use(), "with someone in reach, it lights up")
+	check(AbilityGate.need(p, "path_art").is_empty(), "with someone in reach, it lights up")
 	target.release()
 	hud.queue_free()
 	p.spec_id = was_spec

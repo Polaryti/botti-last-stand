@@ -383,17 +383,21 @@ func _tend(p: Player) -> void:
 				p.cure()
 		"blaze":
 			if friend:
-				p._act({"do": "buff", "key": "trailblazer", "stat": "speed", "val": CrownUpgrades.BLAZE_SPEED, "secs": STEP * 2.0}, {})
+				p._act({"do": "buff", "key": "trailblazer", "stat": "speed", "val": CrownUpgrades.BLAZE_SPEED, "secs": STEP * 2.0, "here": true}, {})
 			else:
+				p.stands_in("slowed_left")
 				p.apply_status(Net.Status.SLOW, 0.5)
 		"horizon":
 			if not friend:
+				p.stands_in("slowed_left")
 				p.apply_status(Net.Status.SLOW, 0.5)
 				p.hurt(CrownUpgrades.HORIZON_DPS * STEP, position)
 		"mist_wake", "censer":
 			if not friend:
+				p.stands_in("slowed_left")
 				p.apply_status(Net.Status.SLOW, 0.5)
 				if kind == "censer":
+					p.stands_in("poison_left")
 					p.apply_status(Net.Status.POISON, 1.0)
 				else:
 					p.hurt(PathUpgrades.MIST_WAKE_DPS * STEP, position)

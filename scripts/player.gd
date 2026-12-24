@@ -170,10 +170,15 @@ var charge_hit := {}
 var mirror_hall_left := 0.0 # until Hall of Mirrors can swap a hit away again
 var path_art_cd_left := 0.0 # the second ability button (has_path_art)
 var friend_heal_left := 0.0 # a moment longer than a friend's mending has gone on: the status bar shows it
+var mending_left := 0.0 # by a bell, a spring, a horn of plenty: a place that heals
 var night_blind_left := 0.0 # standing in an enemy's Nightfall: the HUD darkens
 var gate_rest_left := 0.0 # just came through a Worlds Traveler's Waygate: not again until this runs out
 var find_rest_left := 0.0 # a Pathfinder's next find, in seconds
 var last_find := Vector3.INF # where the Pathfinder last unearthed something
+const PLACE_HOLDS := 0.5 # what a place gives is its own this long after it last said so
+const MOMENT := 0.6
+var _places := {} # effect: until when (world time) a place is giving it
+var _seen := {} # effect: what the bar last saw of it (_held_up)
 var invis_left := 0.0:
 	set(value):
 		if value > 0.0 and invis_left <= 0.0 and invis_lockout > 0.0:
@@ -351,7 +356,8 @@ var _vm_forearm: MeshInstance3D
 var _held := HeldLook.new()
 var _shield_node: MeshInstance3D
 var _horse: Node3D
-var _horse_legs: Array[Node3D] = []
+var _horse_legs: Array[Node3D] = [] # the White Stag's
+var _steed: MeshInstance3D # the horse, whose shader moves it
 var _chariot: ChariotModel
 var _turret_timer := 0.0
 var _spike_timer := 0.0
@@ -605,6 +611,8 @@ func has_flag(f: String) -> bool:
 ## What helps you right now, for the HUD's row of effects, besides powers and familiars: timed buffs
 ## from your own skills or from someone else (a Commander's rally), a Shield Dome over you, and a
 ## Guardian's cover while you stand near one. Each is {icon, color, left (-1 if it has no end), stacks}.
+## Each is {icon, color, left, stacks, here}. `left` is the seconds it has left, or -1 when it does not
+## run out by itself (it lasts as long as what gives it); `here`: only while you stand in this place.
 func status_effects() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if dead:
@@ -619,16 +627,18 @@ func status_effects() -> Array[Dictionary]:
 		if field == "riding_left" and ride_behind != 0:
 			continue
 		var icon := mount_kind() if field == "riding_left" else str(state["icon"])
+		var held := _held_up(field, remaining)
+		if field == "guard_left" and held and remaining < 0.6:
+			continue # a flicker of safety in the middle of a leap or a blow is no effect to read
 		out.append({"icon": icon, "color": StatusCatalog.color(state, class_color),
-			"left": -1.0 if state.get("no_timer", false) else remaining, "stacks": 1})
+			"left": -1.0 if held or state.get("no_timer", false) else remaining, "stacks": 1, "here": state.get("here", false) or _stood_in(field)})
 	if ride_behind != 0:
-		out.append({"icon": ride_kind(), "color": EffectText.COLORS["speed"], "left": -1.0, "stacks": 1})
+		out.append({"icon": ride_kind(), "color": EffectText.COLORS["speed"], "left": -1.0, "stacks": 1, "here": false})
 	for key: String in _buffs:
 		var b: Dictionary = _buffs[key]
 		var stat: String = b["stat"]
-		# Each of these sources raises all damage types together. Represent it once.
-		var all_damage := key.begins_with("shrine_bear_") or key.begins_with("god_ilyria_") or key.begins_with("flask_") or key.begins_with("stars_")
-		if (all_damage and stat in ["ranged_damage", "spell_damage"] and _buffs.has(key.trim_suffix(stat) + "melee_damage")) or key in ["command_ranged", "command_spell", "night_damage_ranged", "blood_guard"]:
+		# What raises all damage types together is one effect. Represent it once.
+		if (stat in ["ranged_damage", "spell_damage"] and key.ends_with(stat) and _buffs.has(key.trim_suffix(stat) + "melee_damage")) or key in ["command_ranged", "command_spell", "night_damage_ranged", "blood_guard"]:
 			continue
 		var look: Array = StatusCatalog.STATS.get(stat, ["star+up", ""])
 		var icon := str(look[0])
@@ -639,25 +649,59 @@ func status_effects() -> Array[Dictionary]:
 			icon = "shield+skull" if stat == "damage_taken" else "status_slowed" if stat in ["speed", "horse_speed"] else icon.get_slice("+", 0)
 			color = EffectText.COLORS["danger"]
 		icon = {"blood_water": "drop+up", "lifeline": "boot+rope", "changed": "elixir"}.get(key, icon)
-		var maintained := key == "beacon_speed" or key.begins_with("stars_") or key.begins_with("night_")
-		out.append({"icon": icon, "color": color, "left": -1.0 if maintained else float(b["left"]), "stacks": int(b["stacks"])})
+		out.append({"icon": icon, "color": color, "left": -1.0 if _held_up(key, float(b["left"])) else float(b["left"]), "stacks": int(b["stacks"]), "here": _stood_in(key)})
 	var storm: MistStorm = world.storm_at(global_position) if world else null
 	if storm:
 		var remaining := storm.warning - storm.elapsed if storm.elapsed < storm.warning else (-1.0 if storm.finale else maxf(0, storm.warning + storm.duration - storm.elapsed))
-		out.append({"icon": "storm", "color": EffectText.COLORS["danger"], "left": remaining, "stacks": 1})
+		out.append({"icon": "storm", "color": EffectText.COLORS["danger"], "left": remaining, "stacks": 1, "here": true})
 	if world and has_flag("falling_star"):
 		# The Star Reader's Falling Star: when the next one comes down.
 		var found: Variant = world.surveys.get(net_id())
 		var fall := (found as SurveyNet).next_fall() if found != null and is_instance_valid(found) else -1.0
 		if fall >= 0.0:
-			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1})
+			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1, "here": false})
 	if world and BoarSpear.braced(self):
-		out.append({"icon": "boar_spear+shield", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
+		out.append({"icon": "boar_spear+shield", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1, "here": false})
 	if trophies > 0:
-		out.append({"icon": "thrall_trophy", "color": Color(0.95, 0.75, 0.45), "left": -1.0, "stacks": trophies})
+		out.append({"icon": "thrall_trophy", "color": Color(0.95, 0.75, 0.45), "left": -1.0, "stacks": trophies, "here": false})
 	if world and not is_bot() and world.best_cover(global_position) != null:
-		out.append({"icon": "shield_rect+heart", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
+		out.append({"icon": "shield_rect+heart", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1, "here": true})
 	return out
+
+
+## What gives an effect as long as you stand in it says so each step: the bar then marks it as the
+## place's, and shows no seconds. The effect's name is its field, or its key among `_buffs`.
+func stands_in(effect: String) -> void:
+	_places[effect] = world.now + PLACE_HOLDS
+
+
+func _stood_in(effect: String) -> bool:
+	return world != null and float(_places.get(effect, -1.0)) > world.now
+
+
+## Whether an effect is being given again and again, by a place or by something you carry, so that its
+## seconds never run out: they would stand still on the bar ("1", for good). Told by its never having
+## more than a moment left, or by its time not going down.
+func _held_up(effect: String, left: float) -> bool:
+	if _stood_in(effect):
+		return true
+	var now := Time.get_ticks_msec() * 0.001 if world == null else world.now
+	var seen: Array = _seen.get(effect, []) # [left, when looked at, when it last went down, the most it had]
+	if seen.is_empty() or now - float(seen[1]) > 0.5 or now < float(seen[1]):
+		seen = [left, now, now, left]
+	elif left < float(seen[0]) - 0.001:
+		seen = [left, now, now, maxf(float(seen[3]), left)]
+	else:
+		seen = [left, now, seen[2], maxf(float(seen[3]), left)]
+	_seen[effect] = seen
+	return float(seen[3]) <= MOMENT or now - float(seen[2]) > MOMENT
+
+
+## An effect kept up by something you have or hold: called each step while it lasts.
+func keep_buff(key: String, stat: String, val: float, here := false) -> void:
+	_buffs[key] = {"stat": stat, "val": val, "left": 0.4, "stacks": 1}
+	if here:
+		stands_in(key)
 
 
 ## What is building up to a special attack, or ready and waiting to make the next one special, for
@@ -1038,7 +1082,9 @@ func cure() -> void:
 
 
 ## `by`: the friend whose field it is (their net id), who sees what it gave as green numbers.
+## A friend's field, line or mist mends whoever stands in it.
 func mended_by_friend(amount: float, by := 0) -> void:
+	stands_in("friend_heal_left")
 	var gained := minf(amount, max_hp() - hp)
 	if hp < max_hp():
 		friend_heal_left = 0.6
@@ -1647,7 +1693,7 @@ func _tick_ferryman(delta: float) -> void:
 	second_trip_left = maxf(0.0, second_trip_left - delta)
 	death_gate_left = maxf(0.0, death_gate_left - delta)
 	if has_flag("obol_speed") and obols > 0:
-		_buffs["obol_speed"] = {"stat": "speed", "val": FerrymanKit.OBOL_SPEED * obols, "left": 0.3, "stacks": 1}
+		keep_buff("obol_speed", "speed", FerrymanKit.OBOL_SPEED * obols)
 	_aura_tick -= delta
 	if _aura_tick <= 0.0:
 		_aura_tick = 1.0
@@ -2375,6 +2421,8 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 				_buffs[key] = {"stat": e["stat"], "val": e["val"], "left": 0.0, "stacks": 0}
 			_buffs[key]["stacks"] = mini(int(e.get("max", 1)), int(_buffs[key]["stacks"]) + 1)
 			_buffs[key]["left"] = e["secs"]
+			if e.get("here", false):
+				stands_in(key)
 		"stun":
 			if z:
 				z.stun(float(e["secs"]))
@@ -2716,32 +2764,10 @@ func _build_horse() -> void:
 		for leg: Node3D in stag.get_meta("legs"):
 			_horse_legs.append(leg)
 		return
-	var coat := Color(0.3, 0.19, 0.12)
-	var mane := Color(0.1, 0.07, 0.06)
-	var cloth := Color(0.55, 0.13, 0.12)
-	var l := LowPoly.new()
-	l.box(Vector3(0, 1.15, 0.15), Vector3(0.75, 0.75, 2.0), coat)
-	l.box(Vector3(0, 1.37, 0.15), Vector3(0.82, 0.32, 1.2), cloth)
-	l.box(Vector3(0, 1.62, -0.92), Vector3(0.36, 1.0, 0.45), coat, Vector3(-30, 0, 0))
-	l.box(Vector3(0, 2.05, -1.32), Vector3(0.3, 0.32, 0.78), coat)
-	l.box(Vector3(0, 1.96, -1.74), Vector3(0.24, 0.2, 0.2), Color(0.16, 0.1, 0.07))
-	l.box(Vector3(0, 1.9, -0.72), Vector3(0.08, 1.05, 0.14), mane, Vector3(-30, 0, 0))
-	l.box(Vector3(-0.1, 2.27, -1.03), Vector3(0.07, 0.16, 0.05), coat)
-	l.box(Vector3(0.1, 2.27, -1.03), Vector3(0.07, 0.16, 0.05), coat)
-	var body := MeshInstance3D.new()
-	body.mesh = l.commit()
+	var body := HorseModel.make()
 	body.layers = 2
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_horse.add_child(body)
-	var leg := LowPoly.new().box(Vector3(0, -0.4, 0), Vector3(0.17, 0.85, 0.17), coat).box(Vector3(0, -0.8, 0), Vector3(0.2, 0.1, 0.2), mane).commit()
-	for s: Vector3 in [Vector3(-0.27, 0.9, -0.65), Vector3(0.27, 0.9, -0.65), Vector3(-0.27, 0.9, 0.95), Vector3(0.27, 0.9, 0.95)]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = leg
-		mi.layers = 2
-		mi.position = s
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_horse.add_child(mi)
-		_horse_legs.append(mi)
+	_steed = body
 
 
 func _tick_riding(delta: float) -> void:
@@ -2767,6 +2793,8 @@ func _tick_riding(delta: float) -> void:
 		for i in _horse_legs.size():
 			var swing := sin(t + (0.0 if i % 3 == 0 else PI)) * 0.7 * clampf(horiz / 6.0, 0.05, 1.0)
 			_horse_legs[i].rotation.x = swing
+		if _steed:
+			HorseModel.set_gait(_steed, clampf(horiz / 7.0, 0.0, 1.0))
 		if horiz > 3.0:
 			_trample(horiz)
 			sfx("gallop", -9.0, 1.0, 0.32)
@@ -3213,6 +3241,7 @@ func _tick_ability_timers(delta: float) -> void:
 	invis_left = maxf(0.0, invis_left - delta)
 	invis_lockout = maxf(0.0, invis_lockout - delta)
 	friend_heal_left = maxf(0.0, friend_heal_left - delta)
+	mending_left = maxf(0.0, mending_left - delta)
 	night_blind_left = maxf(0.0, night_blind_left - delta)
 	gate_rest_left = maxf(0.0, gate_rest_left - delta)
 	open_door_cd = maxf(0.0, open_door_cd - delta)
@@ -3284,29 +3313,25 @@ func path_cd_scale() -> float:
 	return m("path_cd") if class_id == "harpooner" else m("art_cd")
 
 
-## Whether the path's ability would do anything if used now (Steal needs someone in reach).
-func path_art_has_use() -> bool:
-	if not ProfessionCapstone.follow_up(self, true).is_empty():
-		return true
-	if spec_id == "thief":
-		return BanditKit.steal_target(self) != null
-	return ProfessionCapstone.extra_available(self)
-
-
 func ability_input_allowed() -> bool:
 	return not dead and frozen_left <= 0.0 and _cast_kind.is_empty()
 
 
+## Whether a press goes through: not while it waits, and saying what is missing.
+func _may_use(id: String) -> bool:
+	if AbilityGate.wait(self, id).x > 0.0:
+		return false
+	var missing := AbilityGate.need(self, id)
+	if not missing.is_empty():
+		say(missing)
+	return missing.is_empty()
+
+
 func use_path_art() -> void:
-	if not ability_input_allowed():
-		return
-	if ProfessionCapstone.press(self, true):
-		return
 	var d := path_art_def()
-	if d.is_empty() or d.get("finale_action", false) or _is_moved_by_mist() or path_art_cd_left > 0.0 or spirit_left > 0.0:
+	if d.is_empty() or not ability_input_allowed() or not _may_use("path_art"):
 		return
-	if spec_id == "thief" and not path_art_has_use():
-		say("No one in reach")
+	if ProfessionCapstone.press(self, true) or d.get("finale_action", false) or _is_moved_by_mist():
 		return
 	path_art_cd_left = art_cooldown(d, true)
 	_cast_kind = class_id + "_path"
@@ -3390,7 +3415,7 @@ func press_art_button() -> bool:
 
 
 func art_aim() -> bool:
-	if aiming_art or not ability_input_allowed() or _is_moved_by_mist() or art_cd_left > 0.0:
+	if aiming_art or not ability_input_allowed() or _is_moved_by_mist() or not _may_use("art"):
 		return false
 	aiming_art = true
 	_update_rain_aim()
@@ -3513,7 +3538,7 @@ func art_cooldown(definition: Dictionary, path := false) -> float:
 
 
 ## What the bar is full of, for "Not enough...".
-func _art_fuel() -> String:
+func art_fuel() -> String:
 	if class_def().get("ki", false):
 		return "Ki"
 	if class_id == "tidecaller":
@@ -3525,10 +3550,7 @@ func _art_fuel() -> String:
 func use_burst() -> void:
 	if not has_burst() or not ability_input_allowed() or aiming_art or _is_moved_by_mist():
 		return
-	if burst_cd_left > 0.0:
-		return
-	if mana < burst_cost():
-		say("Not enough mist")
+	if not _may_use("burst"):
 		return
 	mana -= burst_cost()
 	burst_cd_left = m("burst_cd")
@@ -3546,36 +3568,18 @@ const CLASS_ART_CAST := {
 
 ## Start the main ability or use its active follow-up.
 func use_art(held_target := Vector3.INF) -> void:
-	if not ability_input_allowed() or aiming_art:
+	var d := art_def()
+	if d.is_empty() or not ability_input_allowed() or aiming_art or not _may_use("art"):
 		return
 	if ProfessionCapstone.press(self):
 		return
 	if spirit_left > 0.0:
 		_come_back()
 		return
-	var d := art_def()
-	if d.is_empty() or d.get("finale_action", false) or _is_moved_by_mist() or art_cd_left > 0.0:
+	if d.get("finale_action", false) or _is_moved_by_mist():
 		return
 	var cost := art_cost(d)
-	if mana < cost:
-		say("Not enough %s" % _art_fuel())
-		return
-	if spec_id == "rift" and _rift_candidates().is_empty():
-		say("Nothing to jump to")
-		return
-	if has_item("trap_satchel") and trap_charges <= 0:
-		say("No traps ready")
-		return
-	if has_item("shadow_shroud") and shadow_kills < SHROUD_KILLS:
-		say("%d more kills" % (SHROUD_KILLS - shadow_kills))
-		return
-	if (class_id == "bandit" or has_item("shadow_shroud")) and not can_vanish():
-		say("Can't vanish for %d s" % ceili(invis_lockout))
-		return
 	if has_item("rain_of_arrows"):
-		if arrows < RAIN_ARROWS:
-			say("Needs %d arrows" % RAIN_ARROWS)
-			return
 		arrows -= RAIN_ARROWS
 		_rain_spot = _rain_aim_point() if held_target == Vector3.INF else held_target
 		_rain_wait = 0.0
@@ -4564,6 +4568,10 @@ func _tick_leap(delta: float) -> void:
 					world.status_rival(r, Net.Status.STUN, 1.0)
 
 		fire("mist_land", {"hits": bounce_targets})
+
+
+func nothing_to_rift() -> bool:
+	return _rift_candidates().is_empty()
 
 
 func _rift_candidates() -> Array:
