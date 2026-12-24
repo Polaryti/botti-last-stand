@@ -209,27 +209,29 @@ static func create(w: World, at: Vector3, reach: float, eye: float, delay: float
 func _build() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const STEPS := 8
+	# Laid over the land and what is built on it. A small ring needs few points: at 81 each, a thrown spear's ten rings
+	# took 5 ms on one frame (LL-124).
+	var steps := clampi(ceili(radius * 1.4), 3, 8)
 	var query := PhysicsRayQueryParameters3D.new()
+	var met := PhysicsIntersectRayResult3D.new()
 	query.collision_mask = 1
 	var space := world.get_world_3d().direct_space_state
-	for row in STEPS + 1:
-		for col in STEPS + 1:
-			var p := Vector3((float(col) / STEPS * 2.0 - 1.0) * radius, 0, (float(row) / STEPS * 2.0 - 1.0) * radius)
+	for row in steps + 1:
+		for col in steps + 1:
+			var p := Vector3((float(col) / steps * 2.0 - 1.0) * radius, 0, (float(row) / steps * 2.0 - 1.0) * radius)
 			var at := position + p
 			var ground := world.ground_at(at)
 			query.from = Vector3(at.x, maxf(position.y, ground) + 0.35, at.z)
 			query.to = Vector3(at.x, ground - 0.5, at.z)
-			var hit := space.intersect_ray(query)
-			p.y = float((hit["position"] as Vector3).y) - position.y + 0.12 if not hit.is_empty() else ground - position.y + 0.12
+			p.y = (met.get_position().y if space.intersect_ray_into(query, met) else ground) - position.y + 0.12
 			st.set_color(Color(1, 1, 1, 1 if world.terrain.is_walkable(at.x, at.z) else 0))
-			st.set_uv(Vector2(float(col), float(row)) / STEPS)
+			st.set_uv(Vector2(float(col), float(row)) / steps)
 			st.set_normal(Vector3.UP)
 			st.add_vertex(p)
-	for row in STEPS:
-		for col in STEPS:
-			var a := row * (STEPS + 1) + col
-			for i: int in [a, a + STEPS + 1, a + 1, a + 1, a + STEPS + 1, a + STEPS + 2]:
+	for row in steps:
+		for col in steps:
+			var a := row * (steps + 1) + col
+			for i: int in [a, a + steps + 1, a + 1, a + 1, a + steps + 1, a + steps + 2]:
 				st.add_index(i)
 	_material = ShaderMaterial.new()
 	_material.render_priority = 4

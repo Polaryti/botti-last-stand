@@ -78,7 +78,7 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 		b.w.add_child(body)
 	for key: Vector2i in chunks:
 		var wall := b.add(chunks[key])
-		wall.name = "Ramparts"
+		# (No name: a named piece is left out of StaticBatch, and the walls stood without the baked light: LL-121.)
 		FontaFlora.keep_mesh("cliffs", wall)
 		var m: ArrayMesh = (glows[key] as LowPoly).commit()
 		if m.get_surface_count() > 0:

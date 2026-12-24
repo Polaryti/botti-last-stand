@@ -5,13 +5,20 @@ render_mode world_vertex_coords, specular_disabled, cull_disabled, diffuse_lambe
 // gently back and forth, the leaves fluttering a little. A windy night bends them further and quicker,
 // all leaning one way. Each plant moves in its own time, so a meadow never moves as one.
 //   Trees are drawn as instances: the height is measured from the instance's own root.
-//   Merged plants store their root in UV and height above it in UV2.y (LowPoly.rooted).
+//   Merged plants store their root in UV, height above it in UV2.y, and in UV2.x how soon they leave (LowPoly.rooted).
+//   The grass carpet has that last in its colour's alpha (CarpetSight).
+//   Trees far off, many in one mesh, store their root's height in UV2.x (StaticBatch.fuse).
 #include "res://assets/shaders/light_bake.gdshaderinc"
 #include "res://assets/shaders/hollow_mist.gdshaderinc"
 #include "res://assets/shaders/rim.gdshaderinc"
+#include "res://assets/shaders/vanish.gdshaderinc"
 
 uniform float foot = 0.0; // how much of a plant takes the ground's colour, from its foot up (metres)
 uniform bool rooted_in_uv2 = false;
+// A tree is drawn in full near by and with fewer faces further off. Each changes at its own moment, one form growing to
+// size inside the other, and that one then shrinking inside it: x, from where this form is drawn; y, up to where.
+uniform highp vec2 shown = vec2(0.0);
+const float CHANGE = 7.0; // metres it takes
 uniform bool rigid = false; // trees far off, many in one mesh: nothing moves
 uniform float reach = 6.0; // the height at which a plant's tip moves by sway (metres)
 uniform float sway = 0.06; // how far the tip moves on a still night (metres, at reach)
@@ -32,7 +39,31 @@ varying vec4 lit; // its colour in the light it stands in; a: how open its place
 void vertex() {
 	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float h = rigid ? 0.0 : rooted_in_uv2 ? UV2.y : max(VERTEX.y - root.y, 0.0);
-	vec2 at = rooted_in_uv2 ? UV : root.xz;
+	vec2 at = rooted_in_uv2 || rigid ? UV : root.xz;
+	vec3 stem = vec3(at.x, rigid ? UV2.x : rooted_in_uv2 ? VERTEX.y - h : root.y, at.y);
+	float stands = 1.0;
+	if (vanish > 0.0 || shown.x + shown.y > 0.0) {
+		highp float away = distance(stem, THE_EYE);
+		if (vanish > 0.0) {
+			stands = left_of(away, vanish * (rooted_in_uv2 ? UV2.x : COLOR.a));
+		}
+		away += sin(at.x * 0.7) * sin(at.y * 0.9) * 3.0;
+		if (shown.x > 0.0) {
+			stands *= step(shown.x, away) * mix(0.84, 1.0, smoothstep(0.0, CHANGE * 0.5, away - shown.x));
+		}
+		if (shown.y > 0.0) {
+			stands *= step(away, shown.y + CHANGE) * mix(1.0, 0.84, smoothstep(CHANGE * 0.5, CHANGE, away - shown.y));
+		}
+	}
+	if (stands <= 0.0) {
+		VERTEX = stem; // not there: nothing more to work out
+		silver = vec3(0.0);
+		mist = 0.0;
+		lamps = vec3(0.0);
+		lit = vec4(0.0);
+	} else {
+	VERTEX = stem + (VERTEX - stem) * stands;
+	h *= stands;
 	vec3 tone = COLOR.rgb;
 	vec2 light;
 	silver = vec3(0.0);
@@ -77,6 +108,7 @@ void vertex() {
 		float tremble = sin(t * 7.0 + phase * 2.7 + h * 2.0) * flutter * (0.5 + gust) * min(bend * 4.0, 1.0);
 		VERTEX.xz += vec2(-dir.y, dir.x) * tremble * motion * motion;
 		VERTEX.y -= lean * lean / max(h, 0.05) * 0.5;
+	}
 	}
 }
 

@@ -496,8 +496,7 @@ func award_doubloons(seconds: float, kills: int, reached_dawn: bool, coop: bool)
 	var earned := match_doubloons(seconds, kills, reached_dawn, coop)
 	doubloons += earned
 	workshop.last_earned = 0
-	if player_class == Magitech.ID:
-		workshop.pay(seconds, kills, reached_dawn)
+	workshop.pay(player_class, seconds, kills, reached_dawn)
 	save_settings()
 	return earned
 

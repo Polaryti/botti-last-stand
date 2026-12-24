@@ -1150,6 +1150,12 @@ func _posted(i: int) -> int:
 	return n
 
 
+## The call to arms is heard once for all who come together, not once for each (it was a bugle for every
+## soldier that leapt and another as it landed: Mario, "ridiculous").
+const CALL_EVERY := 45.0
+var _call_at := 0.0
+
+
 ## A soldier of the Armada mustering at a tower's foot, posted there.
 func _muster_at(i: int, kind: String) -> void:
 	if armada_alive() >= ARMADA_MOST + MUSTER_ON_RING + (IslandAid.MORE_MUSTER if world.aided(IslandAid.GUILD, 2) else 0):
@@ -1171,8 +1177,9 @@ func _muster_at(i: int, kind: String) -> void:
 		# parachute"), else from high over the tower.
 		a.global_position = drop_from(at)
 		a.set_meta("drop_to", at)
-		if world.player and world.player.global_position.distance_to(at) < 60.0:
-			world.sfx_at("armada_muster", at, 0.0)
+		if world.now >= _call_at:
+			_call_at = world.now + CALL_EVERY
+			world.sfx_at("armada_muster", at, -8.0)
 
 
 ## Where a soldier coming to `at` leaps from: under the nearest airship flying within DROP_SHIP of it
@@ -2414,7 +2421,7 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			a.position.y = ground
 			a.remove_meta("drop_to")
 			a._current = ""
-			w.sfx_at("armada_muster", a.position, -4.0)
+			w.sfx_at("armada_land", a.position, -5.0)
 		return
 	# Where it is going, worked out with its thinking (a few times a second), not every step.
 	var home: Vector3 = a.get_meta("home", Vector3.INF)
@@ -2473,7 +2480,7 @@ static func tick_armada(a: Ally, delta: float) -> void:
 					way = w.astra_war.route(a.position, home) if w.astra_war else w.grid.route(a.position, home)
 					a.set_meta("way", way)
 					a.set_meta("way_to", home)
-					a.set_meta("way_at", w.now + 2.0 + randf())
+					a.set_meta("way_at", w.now + (2.0 if to.length() < 40.0 else 4.0) + randf() * 1.5)
 				while way.size() > 1 and Vector2(way[0].x - a.position.x, way[0].z - a.position.z).length() < 1.2:
 					way.remove_at(0)
 				if way.size() > 0:

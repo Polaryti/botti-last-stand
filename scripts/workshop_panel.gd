@@ -169,7 +169,7 @@ func _deck_page() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	list.add_child(grid)
 	# In the deck first, then what you own, then what is still to come, the cheapest first.
-	var ids: Array = Magitech.CARDS.keys().filter(func(c: String) -> bool: return family == "" or Magitech.CARDS[c]["tag"] == family)
+	var ids: Array = Magitech.CARDS.keys().filter(func(c: String) -> bool: return Magitech.shown(c) and (family == "" or Magitech.CARDS[c]["tag"] == family))
 	var place := {}
 	for i in ids.size():
 		var c: String = ids[i]
@@ -206,8 +206,16 @@ func _tile(id: String, on: bool) -> Button:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_theme_constant_override("line_spacing", -4)
 	box.add_child(words)
-	if not mine:
-		var cost := _text(str(Magitech.cost(id)) if b.for_points(id) else "Feat", UiTheme.FS_TINY, UiTheme.EMBER if b.for_points(id) and b.points >= Magitech.cost(id) else UiTheme.ASH, true)
+	if not mine and Magitech.class_of(id) != "":
+		# How far its class's points have come, along the foot of the tile.
+		var far := clampf(float(b.purse(id)) / Magitech.cost(id), 0.0, 1.0)
+		tile.draw.connect(func() -> void:
+			var foot := Rect2(8.0, tile.size.y - 11.0, tile.size.x - 16.0, 5.0)
+			tile.draw_rect(foot, UiTheme.NIGHT)
+			if far > 0.0:
+				tile.draw_rect(Rect2(foot.position, Vector2(foot.size.x * far, foot.size.y)), UiTheme.EMBER if far >= 1.0 else Magitech.colour(id)))
+	elif not mine:
+		var cost := _text(str(Magitech.cost(id)) if b.for_points(id) else "Feat", UiTheme.FS_TINY, UiTheme.EMBER if b.can_buy(id) else UiTheme.ASH, true)
 		cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cost.autowrap_mode = TextServer.AUTOWRAP_OFF
 		tile.add_child(cost)
@@ -249,7 +257,7 @@ func _pick(id: String) -> void:
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(names)
 	names.add_child(_text(Magitech.title(id), UiTheme.FS_HEAD, UiTheme.BONE, true))
-	names.add_child(_text(Magitech.TAGS[Magitech.CARDS[id]["tag"]] if Magitech.CARDS.has(id) else "Weapon" if Magitech.FRAMES.has(id) else "Ability" if Magitech.CORES.has(id) else "Playstyle", UiTheme.FS_SMALL, Magitech.colour(id).lightened(0.2)))
+	names.add_child(_text("%s: %s" % [Magitech.TAGS["legacy"], ClassDefs.ALL[Magitech.class_of(id)]["name"]] if Magitech.class_of(id) != "" else Magitech.TAGS[Magitech.CARDS[id]["tag"]] if Magitech.CARDS.has(id) else "Weapon" if Magitech.FRAMES.has(id) else "Ability" if Magitech.CORES.has(id) else "Playstyle", UiTheme.FS_SMALL, Magitech.colour(id).lightened(0.2)))
 	var scroll := DragScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_right.add_child(scroll)
@@ -269,6 +277,10 @@ func _pick(id: String) -> void:
 			prose.add_child(EffectText.label("%s, with %s. %s" % [Magitech.title(s), _others(s, id), Magitech.says(s)], UiTheme.FS_BODY, UiTheme.EMBER))
 		if hidden > 0:
 			prose.add_child(_text("%d %s still to discover" % [hidden, "synergy" if hidden == 1 else "synergies"], UiTheme.FS_BODY, UiTheme.ASH))
+	var cls := Magitech.class_of(id)
+	if cls != "" and not mine:
+		prose.add_child(_text("Its points are earned playing as %s: %d a minute, 1 for every %d kills, and %d more for a win." % [ClassDefs.ALL[cls]["name"], Magitech.PER_MINUTE, Magitech.KILLS_PER_POINT, Magitech.WIN_POINTS], UiTheme.FS_BODY, UiTheme.ASH))
+		prose.add_child(_text("%s Points: %d of %d" % [ClassDefs.ALL[cls]["name"], b.purse(id), Magitech.cost(id)], UiTheme.FS_LEAD, UiTheme.EMBER, true))
 	if not mine and not b.for_points(id):
 		var feat := Magitech.feat_of(id)
 		prose.add_child(_text("Feat: %s. %s%s" % [Magitech.title(feat), Magitech.says(feat), _so_far(feat)], UiTheme.FS_BODY, UiTheme.EMBER))
@@ -278,8 +290,8 @@ func _pick(id: String) -> void:
 	UiTheme.primary(act)
 	_right.add_child(act)
 	if not mine:
-		act.disabled = not b.for_points(id) or b.points < Magitech.cost(id)
-		act.text = "Locked" if not b.for_points(id) else ("Unlock for %d points" % Magitech.cost(id) if b.points >= Magitech.cost(id) else "Need %d more points" % (Magitech.cost(id) - b.points))
+		act.disabled = not b.can_buy(id)
+		act.text = "Locked" if not b.for_points(id) else ("Unlock for %d points" % Magitech.cost(id) if b.can_buy(id) else "Need %d more points" % (Magitech.cost(id) - b.purse(id)))
 	elif Magitech.is_kit(id):
 		act.disabled = id in [b.frame, b.core, b.style]
 		act.text = "In use" if act.disabled else "Use this"

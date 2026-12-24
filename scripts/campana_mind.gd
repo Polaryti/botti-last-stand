@@ -38,6 +38,7 @@ const MUFFLE_TIME := 4.0
 const STRIKE_EVERY := 0.8
 const FIGHT_REACH := 2.4 # someone this near, on the ground, is fought before the climb
 const REROUTE := 1.5
+const FAR_REROUTE := 4.0 # a long way, to a bell that does not move, is worked out less often
 
 var tower := -1
 var climb := 0.0
@@ -363,7 +364,7 @@ func _nearest_ringing(z: Zombie, war: CampanaWar) -> int:
 func _routed(z: Zombie, goal: Vector3, delta: float) -> Vector3:
 	_route_left -= delta
 	if _route_left <= 0.0 or _route_i >= _route.size():
-		_route_left = REROUTE
+		_route_left = REROUTE if z.position.distance_to(goal) < 40.0 else FAR_REROUTE * randf_range(0.8, 1.2)
 		_route = z.world.grid.route(z.position, goal)
 		_route_i = 0
 	while _route_i < _route.size() and Vector2(_route[_route_i].x - z.position.x, _route[_route_i].z - z.position.z).length() < 1.2:

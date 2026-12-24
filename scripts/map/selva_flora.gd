@@ -12,11 +12,11 @@ class_name SelvaFlora
 
 const NOMINAL := {"oak": 10.5, "beech": 15.0, "birch": 10.0, "giant_oak": 21.0, "yew": 8.5, "pine": 14.0, "alder": 9.0, "snag": 7.0}
 const VARIANTS := 3
-const TREE_NEAR := [42.0, 54.0, 68.0] # by quality: within this of a square's middle its trees are drawn in full
+const TREE_NEAR := [34.0, 40.0, 58.0] # by quality: up to here a tree is drawn in full, and in the next metres changes (flora_sway "shown")
 const FAR_SIDES := 5
 const FAR_GROW := 1.25 # the far tree's clumps are this much larger, to fill the crown with fewer
-const TREE_FAR := [80.0, 100.0, 130.0] # and beyond this, in their plainest
-const HERB_SIGHT := [36.0, 48.0, 64.0] # by quality: how far the forest floor's plants are drawn
+const TREE_FAR := [78.0, 104.0, 140.0] # and beyond this, in its plainest
+const HERB_SIGHT := [36.0, 50.0, 72.0] # by quality: how far the last of the forest floor's plants are drawn
 
 const OAK_BARK := Color(0.22, 0.19, 0.15)
 const OAK_LEAF := Color(0.15, 0.26, 0.11)

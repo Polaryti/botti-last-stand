@@ -7,11 +7,11 @@ mesenlla 18 124
 bastion 3 177
 vael 46 286
 lantern_road 28 252
-fontanova 30 3883
+fontanova 29 3883
 thalys 102 1938
-selvaria 56 28433
-campanara 89 5895
-astravale 110 331
+selvaria 55 28433
+campanara 86 5895
+astravale 92 331
 gelmar 4 4
 alhora 51 4
 alhora_then 6 122

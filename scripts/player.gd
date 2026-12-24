@@ -1070,10 +1070,8 @@ func note_support(kind: int, other: String) -> void:
 	if kind < 0 or kind >= support_counts.size():
 		return
 	support_counts[kind] += 1
-	match kind:
-		Net.Support.ASSIST: show_support("Assisted %s’s kill" % other)
-		Net.Support.INTERRUPT: show_support("You interrupted an attack")
-		Net.Support.SAVE: show_support("Saved %s" % other)
+	if kind == Net.Support.SAVE: # (help with a kill and a blow cut short are only counted, for the summary: Mario, 24 Dec)
+		show_support("Saved %s" % other)
 
 
 func say(text: String) -> void:
@@ -1972,6 +1970,12 @@ func spore_coat(seconds: float) -> void:
 
 func look_direction() -> Vector3:
 	return -camera.global_basis.z
+
+
+## The seconds a Magitechian had left are over (Not Done Yet).
+func fall_at_last() -> void:
+	hp = 0.0
+	_kill()
 
 
 func _kill() -> void:

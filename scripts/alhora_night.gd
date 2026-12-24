@@ -782,11 +782,11 @@ func button(p: Player) -> Array:
 		return []
 	if times.shown == THEN and not done(Deed.CHEST):
 		if carrier == 0 and p.global_position.distance_to(AlhoraLand.CHEST) < 3.4:
-			return ["caravan_chest", "Take the chest"]
+			return ["chest_take", "Take the chest"]
 		if carrier == p.net_id() and p.global_position.distance_to(AlhoraLand.WELL) < 3.8:
-			return ["caravan_chest", "Hide it"]
+			return ["chest_hide", "Hide it in the well"]
 	elif times.shown == NOW and done(Deed.CHEST) and not opened and p.global_position.distance_to(AlhoraLand.WELL) < 3.8:
-		return ["caravan_chest", "Open it"]
+		return ["chest_open", "Open the chest"]
 	return []
 
 

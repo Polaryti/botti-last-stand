@@ -303,7 +303,7 @@ static func settings(cards: Array, place: Callable, big: float) -> Array:
 		var along: Vector3 = (spot[2] as Vector3).normalized()
 		var side := out.cross(along).normalized()
 		var s := big * (0.85 + 0.15 * int(c["tier"]))
-		var col: Color = Magitech.TAG_COLOURS[c["tag"]]
+		var col := Magitech.colour(cards[i])
 		var heart := at + out * 0.95 * s # it does not touch its setting
 		gold.prism(at - out * 0.15 * s, at + out * 0.18 * s, 0.3 * s, 0.38 * s, 6, GOLD)
 		for k: float in [-1.0, 1.0]:
@@ -326,6 +326,9 @@ static func settings(cards: Array, place: Callable, big: float) -> Array:
 			"mist": # a ring of light with a seed in it
 				ring(light, heart, side, 0.46 * s, 0.09 * s, col, 9)
 				gem(light, heart, out, 0.5 * s, 0.14 * s, Color.WHITE, 4)
+			"legacy": # a medal, in the colour of the class that gave it
+				ring(light, heart, out, 0.5 * s, 0.1 * s, col, 8)
+				gem(light, heart, along, 0.9 * s, 0.24 * s, col.lightened(0.25), 4)
 			"machine": # an eight-pointed star
 				for k in 4:
 					var a := PI * k / 4.0

@@ -90,7 +90,7 @@ func _ready() -> void:
 				_cells.append(Vector2i(x, y))
 			# Its curbs start on the land: no way is planned along them there or across their ends.
 			elif q.x > -0.8 and q.x < long + 0.8 and q.y > half - CLEAR and q.y < half + 0.95:
-				world.grid.astar.set_point_solid(Vector2i(x, y), true)
+				world.grid.shut(Vector2i(x, y), true)
 	_set_way(false)
 
 
@@ -140,7 +140,7 @@ func _set_way(open: bool) -> void:
 	for c in _cells:
 		var at := world.grid.to_world(c)
 		var q := world.terrain._deck_place(deck, at.x, at.z)
-		world.grid.astar.set_point_solid(c, not open or q.y > half - CLEAR)
+		world.grid.shut(c, not open or q.y > half - CLEAR)
 
 
 func set_lit(on: bool, at_once := false) -> void:

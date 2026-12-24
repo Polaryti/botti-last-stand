@@ -13,13 +13,14 @@ const EXTRA_LEVELS := 5 # upgrades still to be had after level 10
 const EXTRA_XP := 380 # experience for each of those
 const COST := {1: 15, 2: 25, 3: 40} # Class Points for an upgrade, by its tier
 const KIT_COST := 50 # and for a weapon, an ability or a playstyle
+const LEGACY_COST := 75 # what a class's own upgrade costs, in the points earned playing that class (DEC-054)
 const PER_MINUTE := 1 # Class Points a match pays
 const KILLS_PER_POINT := 10
 const WIN_POINTS := 15
 
-const TAGS := {"shape": "Shape", "fire": "Fire", "frost": "Frost", "storm": "Storm", "rust": "Blight", "mist": "Mist", "machine": "Construct", "body": "Body", "curse": "Cursed"}
+const TAGS := {"shape": "Shape", "fire": "Fire", "frost": "Frost", "storm": "Storm", "rust": "Blight", "mist": "Mist", "machine": "Construct", "body": "Body", "curse": "Cursed", "legacy": "Legacy"}
 const TAG_COLOURS := {"shape": Color(1.0, 0.84, 0.46), "fire": Color(1.0, 0.46, 0.16), "frost": Color(0.55, 0.88, 1.0), "storm": Color(0.72, 0.66, 1.0),
-	"rust": Color(0.64, 0.9, 0.26), "mist": Color(0.36, 0.95, 0.86), "machine": Color(0.86, 0.6, 0.32), "body": Color(1.0, 0.5, 0.56), "curse": Color(0.86, 0.22, 0.62)}
+	"rust": Color(0.64, 0.9, 0.26), "mist": Color(0.36, 0.95, 0.86), "machine": Color(0.86, 0.6, 0.32), "body": Color(1.0, 0.5, 0.56), "curse": Color(0.86, 0.22, 0.62), "legacy": Color(0.93, 0.93, 1.0)}
 
 ## The weapons it can start with. `dmg` is each spark's; how often each attacks is in WeaponDefs.
 const FRAMES := {
@@ -197,6 +198,22 @@ const CARDS := {
 	"pact": {"name": "Black Pact", "icon": "daemon", "tag": "curse", "tier": 2, "say": "{more} more sparks every attack, at full damage, but {hp} less health.", "v": {"more": 2, "hp": 40}},
 	"hungry": {"name": "Hungry Rune", "icon": "claw+clock", "tag": "curse", "tier": 2, "say": "{dmg}% more damage, but you lose {hp} health every {every} s without a kill, down to half.", "v": {"dmg": 50, "hp": 2, "every": 3.0}},
 	"blindfold": {"name": "Blindfold", "icon": "eye_closed", "tag": "curse", "tier": 2, "say": "Sparks do {dmg}% more damage, but fly up to {off}° off your aim.", "v": {"dmg": 90, "off": 8}},
+	# --- Legacy: one from each of the other classes, bought with the points earned playing that class
+	"hold_the_line": {"name": "Hold the Line", "icon": "crest_infantry+sword", "tag": "legacy", "tier": 3, "class": "infantry", "say": "{per}% more damage for every enemy within {r} m of you, up to {most}%.", "v": {"per": 8, "r": 6.0, "most": 56}},
+	"arrow_rain": {"name": "Arrows of the Wood", "icon": "crest_ranger+arrows", "tag": "legacy", "tier": 3, "class": "ranger", "say": "Every {every}th attack also looses {n} arrows of light that hunt enemies, {dmg} damage each.", "v": {"every": 5, "n": 4, "dmg": 18.0}},
+	"shield_wall": {"name": "Wall of Iron", "icon": "crest_heavy+shield", "tag": "legacy", "tier": 3, "class": "heavy", "say": "Blows from in front of you do {less}% less damage. Whoever strikes you there takes {dmg} and is thrown back.", "v": {"less": 35, "dmg": 20.0}},
+	"cavalry_charge": {"name": "Cavalry Charge", "icon": "crest_chivalry+lance", "tag": "legacy", "tier": 3, "class": "chivalry", "say": "Run {far} m without stopping and your next attack is a charge: {dmg}% more damage, and it throws enemies back.", "v": {"far": 8.0, "dmg": 120}},
+	"spellbook": {"name": "Open Spellbook", "icon": "crest_magician+book", "tag": "legacy", "tier": 3, "class": "magician", "say": "Using your ability also strikes up to {n} enemies within {r} m with lightning, {dmg} damage each.", "v": {"n": 5, "r": 14.0, "dmg": 50.0}},
+	"not_done": {"name": "Not Done Yet", "icon": "crest_revenant+skull", "tag": "legacy", "tier": 3, "class": "revenant", "say": "The blow that would kill you gives you {secs} s in which nothing can hurt you. Kill something in that time and you live, with {hp}% health. Once every {rest} s.", "v": {"secs": 4.0, "hp": 35, "rest": 90.0}},
+	"open_palm": {"name": "Open Palm", "icon": "crest_monk+hand", "tag": "legacy", "tier": 3, "class": "monk", "say": "Every {every}th attack also strikes everything within {r} m of you: {dmg} damage, and it is thrown back.", "v": {"every": 6, "r": 4.5, "dmg": 35.0}},
+	"three_stances": {"name": "Three Stances", "icon": "crest_adept+swap", "tag": "legacy", "tier": 3, "class": "adept", "say": "Every {every} attacks you change stance. Wind: attack {fast}% faster. Stone: take {less}% less damage. Flame: {dmg}% more damage.", "v": {"every": 8, "fast": 40, "less": 40, "dmg": 45}},
+	"miasma": {"name": "Miasma", "icon": "crest_plague_doctor+poison", "tag": "legacy", "tier": 3, "class": "plague_doctor", "say": "Every {every} s you breathe out a plague that poisons everything within {r} m: {dps} damage a second for {secs} s.", "v": {"every": 4.0, "r": 5.5, "dps": 9.0, "secs": 4.0}},
+	"powder_charge": {"name": "Powder Charge", "icon": "crest_artificer+bomb", "tag": "legacy", "tier": 3, "class": "artificer", "say": "Every {every}th enemy you kill goes off like a bomb: {dmg} damage within {r} m.", "v": {"every": 4, "dmg": 60.0, "r": 4.0}},
+	"in_the_back": {"name": "Knife in the Dark", "icon": "crest_bandit+dagger", "tag": "legacy", "tier": 3, "class": "bandit", "say": "{dmg}% more damage to an enemy struck from behind.", "v": {"dmg": 75}},
+	"marked_map": {"name": "X Marks the Spot", "icon": "crest_cartographer+target", "tag": "legacy", "tier": 3, "class": "cartographer", "say": "Every {every} s, the strongest enemy within {r} m is marked: it takes {more}% more damage from everyone for {secs} s.", "v": {"every": 8.0, "r": 20.0, "more": 40, "secs": 6.0}},
+	"rising_tide": {"name": "Rising Tide", "icon": "crest_tidecaller+wave", "tag": "legacy", "tier": 3, "class": "tidecaller", "say": "Every {every} sparks that hit, a wave breaks ahead of you, up to {r} m: {dmg} damage, and it throws enemies back and slows them for {secs} s.", "v": {"every": 14, "r": 8.0, "dmg": 40.0, "secs": 3.0}},
+	"ruin": {"name": "Ruin-Breaker", "icon": "crest_ascendant+axe", "tag": "legacy", "tier": 3, "class": "ascendant", "say": "Every {every}th spark to hit the same enemy breaks it open: {dmg} damage to everything within {r} m.", "v": {"every": 6, "dmg": 55.0, "r": 3.0}},
+	"covering_fire": {"name": "Covering Fire", "icon": "crest_commander+standard", "tag": "legacy", "tier": 3, "class": "commander", "say": "Using your ability also calls {n} shells down up to {far} m ahead of you: {dmg} damage within {r} m of each.", "v": {"n": 3, "far": 14.0, "dmg": 45.0, "r": 3.0}},
 }
 
 ## Upgrades that change each other when they are on the same body: something neither says.
@@ -286,6 +303,7 @@ const FORMS := {
 	"form_machine": {"name": "Hive Mind", "tag": "machine", "say": "{n} more Seekers.", "v": {"n": 2}},
 	"form_body": {"name": "Titan", "tag": "body", "say": "{hp} more health, and {less}% less damage taken.", "v": {"hp": 40, "less": 15}},
 	"form_curse": {"name": "Beloved of the Dark", "tag": "curse", "say": "{per}% more damage for every cursed upgrade fitted.", "v": {"per": 10}},
+	"form_legacy": {"name": "Every Road Walked", "tag": "legacy", "say": "{all}% more damage, {all}% faster attacks and {all}% less damage taken.", "v": {"all": 12}},
 }
 
 ## What has to be done, once, playing as a Magitechian. `gives`: what it opens.
@@ -361,7 +379,7 @@ static func icon(id: String) -> String:
 
 static func colour(id: String) -> Color:
 	if CARDS.has(id):
-		return TAG_COLOURS[CARDS[id]["tag"]]
+		return ClassDefs.color(class_of(id)) if class_of(id) != "" else TAG_COLOURS[CARDS[id]["tag"]]
 	if FORMS.has(id):
 		return TAG_COLOURS[FORMS[id]["tag"]]
 	return ClassDefs.color(ID)
@@ -383,7 +401,27 @@ static func gives(feat: String) -> Array[String]:
 	return out
 
 
+## The class whose own upgrade this is, or "".
+static func class_of(id: String) -> String:
+	return str(CARDS[id].get("class", "")) if CARDS.has(id) else ""
+
+
+## Whether to show it: the upgrade of a class that is not to be had is only shown to whoever has the class.
+static func shown(id: String) -> bool:
+	return class_of(id) == "" or not ClassDefs.ALL[class_of(id)].get("unavailable", false) or Game.owns_class(class_of(id))
+
+
+## The upgrade a class has to give, or "".
+static func legacy_of(cls: String) -> String:
+	for id: String in CARDS:
+		if CARDS[id].get("class", "") == cls:
+			return id
+	return ""
+
+
 static func cost(id: String) -> int:
+	if class_of(id) != "":
+		return LEGACY_COST
 	return int(COST[int(CARDS[id]["tier"])]) if CARDS.has(id) else KIT_COST
 
 

@@ -212,8 +212,8 @@ func flush() -> void:
 ## files: they stand still, and StaticBatch merges them with everything else. "flora:<kind>" are
 ## Fontanova's, moving in the wind (FontaFlora), and "selva:<kind>" Selvaria's forest (SelvaFlora). Of
 ## those, a square's trees are drawn in full near by; beyond, all of the square's together in one mesh with
-## fewer faces, and past TREE_FAR with fewer still. All of a square's change at once: the engine measures to
-## the middle of a thing's box, so all are given the same box.
+## fewer faces, and past TREE_FAR with fewer still. Each tree changes by itself (flora_sway.gdshader "shown"); a
+## square's mesh is put away only where none of its trees wears that form.
 func _plant_trees() -> void:
 	var squares := {} # "x|z" -> [[source, transforms], ...]
 	for key: String in _trees:
@@ -241,25 +241,37 @@ func _plant_trees() -> void:
 		box = box.grow(0.5) # (crowns lean out of it in the wind)
 		var near: float = SelvaFlora.TREE_NEAR[quality] * (1.35 if sight > 1.0 else 1.0)
 		var far: float = SelvaFlora.TREE_FAR[quality] * (1.35 if sight > 1.0 else 1.0)
+		var half := box.size.length() * 0.5
+		const CHANGE := 10.0 # what a change takes, and the 3 m by which a tree may be late or early
 		for kind: Array in squares[square]:
-			var full := Models.scatter(_tree_mesh(kind[0], 0), kind[1])
-			full.custom_aabb = box
-			full.visibility_range_end = near
-			full.visibility_range_end_margin = 4.0
-			w.add_child(full)
+			# In full they are drawn by quarters of the square, so that few are worked out past where they change.
+			var quarters := {}
+			for at: Transform3D in kind[1]:
+				var q := Vector2i(floori(at.origin.x / 20.0), floori(at.origin.z / 20.0))
+				if not quarters.has(q):
+					var few: Array[Transform3D] = []
+					quarters[q] = few
+				(quarters[q] as Array[Transform3D]).append(at)
+			for q: Vector2i in quarters:
+				var full := Models.scatter(_tree_mesh(kind[0], 0), quarters[q])
+				var own := full.get_aabb().grow(0.5)
+				full.custom_aabb = own
+				full.material_override = FontaFlora.standing_material(near)
+				full.visibility_range_end = near + CHANGE + own.size.length() * 0.5
+				full.set_meta("trees", 0)
+				w.add_child(full)
 		for level: int in [1, 2]:
 			var parts := []
 			for kind: Array in squares[square]:
 				parts.append([_tree_mesh(kind[0], level), kind[1]])
 			var mi := MeshInstance3D.new()
-			mi.mesh = StaticBatch.fuse(parts, FontaFlora.far_material())
+			mi.mesh = StaticBatch.fuse(parts, FontaFlora.far_material(near if level == 1 else far, far if level == 1 else 0.0))
+			mi.set_meta("trees", level)
 			mi.custom_aabb = box
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_begin = near if level == 1 else far
-			mi.visibility_range_begin_margin = 4.0
+			mi.visibility_range_begin = maxf(0.0, (near if level == 1 else far) - 3.0 - half)
 			if level == 1:
-				mi.visibility_range_end = far
-				mi.visibility_range_end_margin = 4.0
+				mi.visibility_range_end = far + CHANGE + half
 			w.add_child(mi)
 
 
@@ -649,7 +661,7 @@ func _reeds() -> void:
 		var list: Array[Transform3D] = []
 		list.assign(chunks[key][0])
 		var node := Crops.plant(reed, list, chunks[key][1])
-		node.visibility_range_end = 50.0 * sight
+		Crops.seen_to(node, [50.0, 70.0, 90.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -1509,7 +1521,7 @@ func _garden(size: Vector2) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(groups[key][0])
 		var node := Crops.plant(kinds[key.x], list, groups[key][1], key.x != 2)
-		node.visibility_range_end = 60.0 * sight
+		Crops.seen_to(node, [60.0, 85.0, 110.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -1547,7 +1559,7 @@ func _grain(size: Vector2, barley: bool) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(chunks[k][0])
 		var node := Crops.plant(Crops.wheat(), list, chunks[k][1])
-		node.visibility_range_end = 58.0 * sight
+		Crops.seen_to(node, [58.0, 85.0, 110.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -1576,7 +1588,7 @@ func _corn(size: Vector2) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(chunks[k][0])
 		var node := Crops.plant(Crops.corn(), list, chunks[k][1], true)
-		node.visibility_range_end = 62.0 * sight
+		Crops.seen_to(node, [62.0, 90.0, 115.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -1605,7 +1617,7 @@ func _orchard(size: Vector2) -> void:
 			z += 5.0
 		x += 5.0
 	var node := Crops.plant(Crops.apple_tree(), trees, tints, true)
-	node.visibility_range_end = 90.0 * sight
+	Crops.seen_to(node, [100.0, 140.0, 180.0][quality] * sight)
 	w.add_child(node)
 	var apples := MeshInstance3D.new()
 	apples.mesh = fallen.commit()
@@ -1631,7 +1643,7 @@ func _vines(size: Vector2) -> void:
 			z += 2.0
 		x += 2.6
 	var node := Crops.plant(Crops.vine(), vines, tints, true)
-	node.visibility_range_end = 60.0 * sight
+	Crops.seen_to(node, [60.0, 85.0, 110.0][quality] * sight)
 	w.add_child(node)
 
 
@@ -1904,7 +1916,7 @@ func grass(h: float) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(patches[key][0])
 		var node := Crops.plant(tuft, list, patches[key][1])
-		node.visibility_range_end = 46.0 * sight
+		Crops.seen_to(node, [46.0, 64.0, 84.0][quality] * sight)
 		w.add_child(node)
 
 

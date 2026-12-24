@@ -103,6 +103,22 @@ func _tour(how: String) -> void:
 	p.points = 0
 	m.show_pause(); await _look(how, "pause"); m._resume()
 	m.hud.map_requested.emit(); await _look(how, "map"); m._resume()
+	# The end of a match, with little and with all that one match could ever earn.
+	for much: bool in [false, true]:
+		m._rewards = [{"coin": true, "text": "+35 Botti Doubloons"}, {"points": true, "text": "+60 leaderboard points"}]
+		if much:
+			for feat: String in Magitech.FEATS.keys().slice(0, 4):
+				m._rewards.append({"class": Magitech.ID, "text": "Feat: %s. Opened: %s" % [Magitech.title(feat), ", ".join(Magitech.gives(feat).map(func(id: String) -> String: return Magitech.title(id)))]})
+			for id: String in ["bandit", Magitech.ID, "tidecaller"]:
+				m._rewards.append({"class": id, "text": "%s unlocked!" % ClassDefs.ALL[id]["name"]})
+			m._rewards.append({"text": "+%d support mastery for %s (%d total)" % [12, "Heavy Infantry", 240]})
+		var line := "Slain by Child of the Woods.\nSurvived 9:59 as Woodland Cavalry: 412 kills, level 10. New best!\nSupport · 14 assists · 9 interrupts · 3 saves\nYour host can take everyone back to the room for another night."
+		m._end_card("The Great Portal has fallen", line, [["Play again", m.show_menu], ["Change class", m.show_menu], ["Menu", m.show_menu]])
+		await _look(how, "summary, all of it" if much else "summary")
+		var view := get_viewport().get_visible_rect()
+		for b: Button in m.panel.find_children("*", "Button", true, false):
+			_check(view.encloses(b.get_global_rect()), "%s: \"%s\" is in sight under the summary (%s)" % [how, b.text, b.get_global_rect()])
+		m.panel.queue_free()
 	_key(how)
 	# The two lands of Times of Conquest: their screens in play, and their maps.
 	for land: Array in [["gelmar", Game.Mode.FORT], ["alhora", Game.Mode.NIGHT]]:

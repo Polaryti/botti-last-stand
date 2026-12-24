@@ -46,10 +46,11 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 ### New class: the Magitechian
 - A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
 - It fights with its own weapon and no other: nine to choose from, that fire sparks and never run out. Nine abilities and nine playstyles.
-- 117 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
+- 132 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
 - Each level offers three from your deck, and there are five more after level 10.
-- 72 synergies to discover between them, and nine attunements: fit four upgrades of one family and you become something else.
+- 72 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
+- Every other class earns points of its own. Spend them on the one upgrade that class has to give the Magitechian.
 - Every upgrade shows on its weapon and on the rings that turn behind its shoulders.
 
 ### Map Upgrades for the Archipelagos
@@ -63,6 +64,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from.
 - Buildings, trees and hills throw moon shadows at every graphics level, and corners and eaves are darker.
 - New night sky: drifting clouds lit by the moon, a halo round it and flickering stars.
+- Grass, bushes, trees and loose things are seen from further off, and come into sight one by one instead of all at once.
 - Water shows the sky and glitters under the moon, with foam along the shore.
 - Moonlight edges every enemy, so they stand out from the dark.
 - A blow lights up the body it strikes. The fallen sink into the ground in a drift of motes.
@@ -81,11 +83,16 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Picking up a weapon in place of another never costs a Magitechian its own.
 - Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say.
 - Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.
+- Assists and interruptions in multiplayer are counted without a message.
+- The summary after a match always fits the screen, whatever you earned.
+- Campanara: the Armada's call to arms is played by real horns and drums, and once for all who come.
 - No message, name or mark covers the minimap any more, on any map.
 
 ### Performance
 - No more freezes at The Fort while its gates are shut.
 - Enemies and allies find their way 3 to 10 times faster on every map, most of all in Campanara, Fontanova and the forts.
+- Campanara no longer stutters where many soldiers and enemies meet.
+- Each map draws its own enemies once while it loads, so the first sight of a new one no longer stops the picture.
 - Maps, enemies and allies are drawn in far fewer pieces, most of all in Selvaria.
 - Distant trees and undergrowth are simpler.
 - Tap the version on the title screen five times to measure how fast your phone draws every map.

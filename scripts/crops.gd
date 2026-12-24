@@ -7,6 +7,22 @@ static var _sway: ShaderMaterial
 static var _sway_soft: ShaderMaterial
 
 
+static var _to := {} # [soft, metres] -> the look of plants seen up to there
+
+
+## Has a scatter of plants seen up to `metres`: each leaves by itself on the way there (vanish.gdshaderinc), and
+## the node is only put away once the last of them has.
+static func seen_to(node: MultiMeshInstance3D, metres: float) -> void:
+	var soft := node.material_override == _sway_soft
+	var key := [soft, metres]
+	if not _to.has(key):
+		var m := material(soft).duplicate() as ShaderMaterial
+		m.set_shader_parameter("vanish", metres)
+		_to[key] = m
+	node.material_override = _to[key]
+	node.visibility_range_end = metres + node.get_aabb().size.length() * 0.5
+
+
 static func material(soft := false) -> ShaderMaterial:
 	if _sway == null:
 		_sway = ShaderMaterial.new()

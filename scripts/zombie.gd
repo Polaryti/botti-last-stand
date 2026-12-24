@@ -1206,6 +1206,20 @@ func _show_weapon(id: String) -> void:
 		_hand_mesh.hold(self, true, WeaponDefs.held_size(id) * _scale)
 
 
+## Wearing what it will when it is sent, to be drawn once behind the loading screen (World._warm_own):
+## its own cloth and skin are put on as it spawns, which sets all of this again.
+func dress_as_first(map: String) -> void:
+	if active:
+		return
+	for id: String in ZombieDefs.ALL:
+		var d: Dictionary = ZombieDefs.ALL[id]
+		if (d["models"] as Array).has(model_id) and (d.get("maps", [map]) as Array).has(map):
+			type_id = id
+			def = d
+			_restore_materials()
+			return
+
+
 func _restore_materials() -> void:
 	if _frozen > 0.0:
 		for p in _parts:

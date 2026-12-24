@@ -52,7 +52,7 @@ func set_open(g: int, on: bool) -> void:
 		return
 	open[g] = on
 	for c: Vector2i in _cells[g]:
-		world.grid.astar.set_point_solid(c, on)
+		world.grid.shut(c, on)
 
 
 func set_cracking(g: int, how: float) -> void:

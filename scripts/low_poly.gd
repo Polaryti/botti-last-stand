@@ -15,18 +15,49 @@ var base := Transform3D.IDENTITY: # everything added goes through this, so a sha
 		_mirrored = determinant < 0.0
 ## Merged flowers and shrubs carry their root in UV and their height above it in UV2.y.
 ## This lets every face of a plant bend from the same foot in flora_sway.gdshader.
+## Plants are by far the most of what the graphics chip holds (Selvaria's were 130 MB), so theirs is written
+## in Godot's packed form, 24 bytes a corner instead of 40 (LL-122).
 var rooted := false
 var plant_root := Vector3.ZERO:
 	set(at):
 		plant_root = at
-		if _near_st: # (thinned) a little over half of the plants go into the mesh for near by
-			_st = _near_st if posmod(int(at.x * 97.0) + int(at.z * 57.0), 20) < 11 else _all_st
-var _near_st: SurfaceTool
-var _all_st: SurfaceTool
+		_root = Vector2(at.x, at.z)
+		if _near: # (thinned) a little over half of the plants go into the mesh for near by
+			var by_place := posmod(int(at.x * 97.0) + int(at.z * 57.0), 20)
+			_plants = _near if by_place < 11 else _all
+			_leaves = NEAR_PART * (0.45 + 0.05 * by_place) if by_place < 11 else 0.6 + 0.05 * (by_place - 11)
+var _near: Plants
+var _all := Plants.new()
+var _plants := _all
+var _root := Vector2.ZERO # where the plant stands
+var _leaves := 1.0 # how far off it is still drawn, as a part of the way its kind is (vanish.gdshaderinc)
+const NEAR_PART := 0.6 # those only drawn near by are gone by here
 var _normal_basis := Basis.IDENTITY
 var fine := false # keeps the smallest faces: for things held close to the eye, with parts of a few millimetres
 var _mirrored := false
 var _st := SurfaceTool.new()
+
+
+class Plants:
+	var at := PackedVector3Array()
+	var facing := PackedVector3Array()
+	var colour := PackedColorArray()
+	var root := PackedVector2Array()
+	var high := PackedVector2Array()
+
+	func commit() -> ArrayMesh:
+		var m := ArrayMesh.new()
+		if at.is_empty():
+			return m
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = at
+		a[Mesh.ARRAY_NORMAL] = facing
+		a[Mesh.ARRAY_COLOR] = colour
+		a[Mesh.ARRAY_TEX_UV] = root
+		a[Mesh.ARRAY_TEX_UV2] = high
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		return m
 
 
 func _init() -> void:
@@ -44,13 +75,11 @@ static func material() -> StandardMaterial3D:
 ## Plants drawn into this from now on go into two meshes: commit() gives those to be seen from afar, and
 ## commit_near() the rest, that only add to a thicket one stands by.
 func thin_out() -> void:
-	_all_st = _st
-	_near_st = SurfaceTool.new()
-	_near_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_near = Plants.new()
 
 
 func commit_near() -> ArrayMesh:
-	return _near_st.commit()
+	return _near.commit()
 
 
 ## The same, for creatures and what bodies wear: lit at the corners, and with the night's rim of light.
@@ -62,9 +91,7 @@ static func body_material() -> ShaderMaterial:
 
 
 func commit() -> ArrayMesh:
-	if _all_st:
-		_st = _all_st
-	var m := _st.commit()
+	var m := _all.commit() if rooted else _st.commit()
 	if m.get_surface_count() > 0: # nothing drawn yet gives a mesh with no surface
 		m.surface_set_material(0, material())
 	return m
@@ -84,14 +111,36 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, centre: Vector3, col: Color) -> vo
 		var t := b
 		b = c
 		c = t
+	if rooted:
+		_plant_face(a, b, c, col, col, col, n)
+		return
 	for v: Vector3 in [a, b, c]:
 		_st.set_color(col)
 		_st.set_normal(n)
-		var p := base * v
-		if rooted:
-			_st.set_uv(Vector2(plant_root.x, plant_root.z))
-			_st.set_uv2(Vector2(0.0, maxf(0.0, p.y - plant_root.y)))
-		_st.add_vertex(p)
+		_st.add_vertex(base * v)
+
+
+## A plant's triangle.
+func _plant_face(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, n: Vector3) -> void:
+	var to := _plants
+	var pa := base * a
+	var pb := base * b
+	var pc := base * c
+	to.at.append(pa)
+	to.at.append(pb)
+	to.at.append(pc)
+	to.facing.append(n)
+	to.facing.append(n)
+	to.facing.append(n)
+	to.colour.append(ca)
+	to.colour.append(cb)
+	to.colour.append(cc)
+	to.root.append(_root)
+	to.root.append(_root)
+	to.root.append(_root)
+	to.high.append(Vector2(_leaves, maxf(0.0, pa.y - plant_root.y)))
+	to.high.append(Vector2(_leaves, maxf(0.0, pb.y - plant_root.y)))
+	to.high.append(Vector2(_leaves, maxf(0.0, pc.y - plant_root.y)))
 
 
 ## A triangle whose corners each have their own colour, blended across it.
@@ -105,15 +154,17 @@ func _tri_shaded(a: Vector3, b: Vector3, c: Vector3, centre: Vector3, ca: Color,
 	if _mirrored:
 		swap = not swap
 	n = (_normal_basis * n).normalized()
+	if rooted:
+		if swap:
+			_plant_face(a, c, b, ca, cc, cb, n)
+		else:
+			_plant_face(a, b, c, ca, cb, cc, n)
+		return
 	var corners := [[a, ca], [c, cc], [b, cb]] if swap else [[a, ca], [b, cb], [c, cc]]
 	for corner: Array in corners:
 		_st.set_color(corner[1])
 		_st.set_normal(n)
-		var p := base * (corner[0] as Vector3)
-		if rooted:
-			_st.set_uv(Vector2(plant_root.x, plant_root.z))
-			_st.set_uv2(Vector2(0.0, maxf(0.0, p.y - plant_root.y)))
-		_st.add_vertex(p)
+		_st.add_vertex(base * (corner[0] as Vector3))
 
 
 ## How much darker the foot of something this tall is than its top. Walls, towers and cliffs stand

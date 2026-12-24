@@ -3584,6 +3584,10 @@ func _astravale() -> void:
 	await frames(50)
 	check(land.astra_statues.any(func(s: Dictionary) -> bool: return not s["stands"]), "some of the Court's statues have stepped down from their plinths")
 	check(land.allies.any(func(a: Ally) -> bool: return a.kind == Ally.WOKEN), "guardians of the Sleeping Court have woken for you")
+	# Few beside you (Mario: "less allies at Astravale"): two of the Navy and two of the Court, however many regions.
+	var with_you := land.allies.filter(func(a: Ally) -> bool: return not a.dead and a.kind in Ally.ARMADA and not a.has_meta("guards")).size()
+	var of_court := land.allies.filter(func(a: Ally) -> bool: return not a.dead and a.kind == Ally.WOKEN).size()
+	check(AstraWar.SQUAD == 2 and AstraWar.COURT_WAKES == 2 and AstraWar.GUARDS == 1 and with_you <= 2 and of_court <= 2, "few allies fight beside you (%d of the Navy, %d of the Court)" % [with_you, of_court])
 	you.canopy = false
 	you.global_position = war.standard_at(AstraLand.ORRERY) + Vector3(0, 0.2, 14.0)
 	you.velocity = Vector3.ZERO
@@ -4352,15 +4356,16 @@ func _selva_kept() -> void:
 		var plain := 0
 		var plain_tris := 0
 		for n: Node in isle.get_children():
-			if n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_end, float(SelvaFlora.HERB_SIGHT[Game.quality])):
+			var level := int(n.get_meta("trees", -1))
+			if n is MeshInstance3D and n.has_meta("herbs"):
 				floor_verts += (n as MeshInstance3D).mesh.surface_get_array_len(0)
-			elif n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_begin, float(SelvaFlora.TREE_NEAR[Game.quality])):
+			elif level == 1:
 				far += 1
 				far_tris += (n as MeshInstance3D).mesh.surface_get_array_len(0)
-			elif n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_begin, float(SelvaFlora.TREE_FAR[Game.quality])):
+			elif level == 2:
 				plain += 1
 				plain_tris += (n as MeshInstance3D).mesh.surface_get_array_len(0)
-			elif n is MultiMeshInstance3D and is_equal_approx((n as MultiMeshInstance3D).visibility_range_end, float(SelvaFlora.TREE_NEAR[Game.quality])):
+			elif level == 0:
 				near += (n as MultiMeshInstance3D).multimesh.instance_count
 				near_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
 		var out := {"ms": ms, "floor": floor_verts, "near": near, "far": far, "near_tris": near_tris, "far_tris": far_tris, "plain": plain, "plain_tris": plain_tris, "thickets": isle.thickets.size()}
@@ -6725,7 +6730,7 @@ func _fonta_cult(isle: World) -> void:
 	var wall := func(cells: Array) -> void:
 		for c: Vector2i in cells:
 			if path_grid.is_free(c):
-				path_grid.astar.set_point_solid(c, true)
+				path_grid.shut(c, true)
 				shut.append(c)
 	var behind := path_grid.to_cell(by_wall + Vector3(0, 0, -1.2))
 	var row: Array = []
@@ -6750,7 +6755,7 @@ func _fonta_cult(isle: World) -> void:
 		var to := you.global_position - backer.position
 		backing._keep(backer, to, Vector2(to.x, to.z).length(), CultMind.PRIEST_RANGE, 1.0 / 30.0, you)
 	check(Vector2(backer.position.x - start.x, backer.position.z - start.z).length() < 0.2, "and cornered, it stands its ground")
-	for c in shut: path_grid.astar.set_point_solid(c, false)
+	for c in shut: path_grid.shut(c, false)
 	backer.release()
 	await frames(1)
 	for id: String in CultMind.CULT:
@@ -8117,6 +8122,11 @@ func _graphics_round() -> void:
 				way = m.grid.path(out_there, Vector3(6, 0, 3))
 			var took := (Time.get_ticks_usec() - t0) / 5000.0
 			check(took < 25.0 and not way.is_empty() and not m.fort.inside(way[-1]), "a walker shut out of the Fort stops at its wall, without searching the map (%.1f ms)" % took)
+			# Shut in by its walls it is a land apart: the way there is looked up, not searched for again and again (LL-124).
+			t0 = Time.get_ticks_usec()
+			for i in 20:
+				m.grid.path(out_there, Vector3(6, 0, 3))
+			check((Time.get_ticks_usec() - t0) / 20000.0 < 4.0, "and asking again costs next to nothing (%.2f ms)" % ((Time.get_ticks_usec() - t0) / 20000.0))
 			m.fort._set_closed(m.fort.gates[1], false)
 			way = m.grid.path(out_there, Vector3(6, 0, 3))
 			check(not way.is_empty() and m.fort.inside(way[-1]), "and walks in once a gate is open")

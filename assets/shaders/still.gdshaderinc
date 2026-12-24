@@ -4,6 +4,8 @@
 #include "res://assets/shaders/rim.gdshaderinc"
 #include "res://assets/shaders/hollow_mist.gdshaderinc"
 #include "res://assets/shaders/apart.gdshaderinc"
+#include "res://assets/shaders/vanish.gdshaderinc"
+// Small things (StaticBatch) have their foot in UV and UV2.x, and in UV2.y how far off they are seen; others, nothing.
 global uniform highp float wetness; // how wet the rain has made everything: 0 dry, 1 soaked
 global uniform bool fine_picture; // on Low the light is read at the corners
 
@@ -36,6 +38,10 @@ float turn_line(vec3 p) {
 #endif
 
 void vertex() {
+	if (UV2.y > 0.0) {
+		vec3 stem = vec3(UV.x, UV2.x, UV.y);
+		VERTEX = stem + (VERTEX - stem) * left_of(distance(stem, THE_EYE), UV2.y);
+	}
 	VERTEX = stood_apart(VERTEX, COLOR.rgb, MODEL_MATRIX, CAMERA_POSITION_WORLD);
 #ifdef TURNING
 	turn_place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

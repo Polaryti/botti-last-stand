@@ -590,7 +590,17 @@ func dawn() -> void:
 
 
 func button(p: Player) -> Array:
-	return ["broadside", "Break the ice"] if gun_by(p) >= 0 else []
+	var g := gun_by(p)
+	if g < 0:
+		return []
+	return ["great_gun", "The ice is open" if open_left[g] > 0.0 or crack_left[g] > 0.0 else "Break the ice" if _gun_ready(g) else "Loading the gun"]
+
+
+func button_wait(p: Player) -> Vector2:
+	var g := gun_by(p)
+	if g < 0 or open_left[g] > 0.0 or crack_left[g] > 0.0:
+		return Vector2.ZERO
+	return Vector2(maxf(reload[g], powder), reload_time())
 
 
 func button_ready(p: Player) -> bool:

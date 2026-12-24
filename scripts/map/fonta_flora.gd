@@ -36,7 +36,8 @@ const FLOWERS := [Color(0.85, 0.1, 0.08), Color(0.95, 0.8, 0.15), Color(0.55, 0.
 
 static var _meshes := {}
 static var _tree_material: ShaderMaterial
-static var _far_material: ShaderMaterial
+static var _far_materials := {}
+static var _standing := {} # metres -> tree_material up to there
 static var _herb_material: ShaderMaterial
 static var _herbs := {} # 24 m square -> LowPoly of flowers and shrubs
 static var _grass_material: ShaderMaterial
@@ -47,7 +48,7 @@ static var _gust := 0.0
 ## How the wind blows tonight: 0 still, 1 a windy night, and which way (Weather).
 static func set_wind(gust: float, dir: Vector3) -> void:
 	_gust = gust
-	for m: ShaderMaterial in [tree_material(), herb_material(), grass_material()]:
+	for m: ShaderMaterial in [tree_material(), herb_material(), grass_material()] + _standing.values():
 		m.set_shader_parameter("gust", gust)
 		m.set_shader_parameter("wind", Vector2(dir.x, dir.z))
 
@@ -65,13 +66,26 @@ static func tree_material() -> ShaderMaterial:
 	return _tree_material
 
 
-## Trees far off, a square of them in one mesh: the wind does not show at that distance.
-static func far_material() -> ShaderMaterial:
-	if _far_material == null:
-		_far_material = ShaderMaterial.new()
-		_far_material.shader = load("res://assets/shaders/flora_sway.gdshader")
-		_far_material.set_shader_parameter("rigid", true)
-	return _far_material
+## The trees of a wood in full, up to where their plainer forms take over.
+static func standing_material(to: float) -> ShaderMaterial:
+	if not _standing.has(to):
+		var m := tree_material().duplicate() as ShaderMaterial
+		m.set_shader_parameter("shown", Vector2(0.0, to))
+		_standing[to] = m
+	return _standing[to]
+
+
+## Trees far off, a square of them in one mesh, from one distance to another (0: as far as one sees): the wind does
+## not show there.
+static func far_material(from: float, to: float) -> ShaderMaterial:
+	var key := Vector2(from, to)
+	if not _far_materials.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/flora_sway.gdshader")
+		m.set_shader_parameter("rigid", true)
+		m.set_shader_parameter("shown", key)
+		_far_materials[key] = m
+	return _far_materials[key]
 
 
 static func herb_material() -> ShaderMaterial:
@@ -462,7 +476,6 @@ static func maquis(b: MapBuilder, size: float) -> void:
 				l.box(at + Vector3(r.randf_range(-bush, bush) * 0.6, bush * 1.1 + r.randf() * 0.2, r.randf_range(-bush, bush) * 0.6), Vector3(0.09, 0.09, 0.09), FLOWERS[1])
 
 
-const HERB_NEAR := 0.55 # of the way plants are drawn: beyond it a little over half of them are left out
 static func herb_cell(b: MapBuilder) -> LowPoly:
 	var key := Vector2i(int(floor(b.xf.origin.x / 24.0)), int(floor(b.xf.origin.z / 24.0)))
 	if not _herbs.has(key):
@@ -476,11 +489,12 @@ static func herb_cell(b: MapBuilder) -> LowPoly:
 ## The flowers and shrubs, one mesh per square, all moving in the wind.
 static func flush(b: MapBuilder) -> void:
 	var meshes: Array[Mesh] = []
-	var reach: float = [55.0, 78.0, 130.0][b.quality]
+	var reach: float = [58.0, 92.0, 140.0][b.quality] # by when the last are gone; each goes by itself (vanish.gdshaderinc)
 	if b.look == "selvaria":
 		reach = SelvaFlora.HERB_SIGHT[b.quality] # (a forest floor, under trees and in its haze)
 	if b.sight > 1.0: # The title-screen flyover needs its wider planting range.
 		reach = [70.0, 95.0, 130.0][b.quality]
+	herb_material().set_shader_parameter("vanish", reach)
 	if _replay_herbs.is_empty():
 		for key: Vector2i in _herbs:
 			var near := (_herbs[key] as LowPoly).commit_near()
@@ -498,8 +512,8 @@ static func flush(b: MapBuilder) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = reach * (HERB_NEAR if m.has_meta("near") else 1.0)
-		mi.visibility_range_end_margin = 5.0
+		mi.visibility_range_end = reach * (LowPoly.NEAR_PART if m.has_meta("near") else 1.0) + m.get_aabb().size.length() * 0.5
+		mi.set_meta("herbs", true)
 		mi.extra_cull_margin = 0.4 # plant tips travel outside their original mesh bounds
 		b.w.add_child(mi)
 	_herbs.clear()
@@ -765,7 +779,7 @@ static func field(b: MapBuilder, radius: float, kept := {}) -> void:
 ## wood, sun-dried gold on the ridges and the crags, a little of each everywhere.
 const CARPET_CELL := 12.0
 const CARPET_DENSITY := [1.0, 2.0, 3.2] # tufts per square metre, by quality
-const CARPET_SIGHT := [26.0, 34.0, 44.0]
+const CARPET_SIGHT := [30.0, 46.0, 62.0] # by when the last tuft is gone; from a little under half of it they thin out
 
 
 ## One square of the grass carpet, in a world.
@@ -774,11 +788,20 @@ static func _carpet_patch(b: MapBuilder, mm: MultiMesh, centre: Vector3) -> void
 	node.multimesh = mm
 	node.material_override = grass_material()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.visibility_range_end = float(CARPET_SIGHT[b.quality])
-	node.visibility_range_end_margin = 6.0
-	node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	var sight := float(CARPET_SIGHT[b.quality]) * (1.6 if b.sight > 1.0 else 1.0)
+	var reach := mm.get_aabb().size.length() * 0.5
+	grass_material().set_shader_parameter("vanish", sight)
+	node.visibility_range_end = sight + reach
 	b.w.add_child(node)
 	node.position = centre
+	mm.visible_instance_count = -1
+	var keeper := b.w.get_node_or_null("CarpetSight") as CarpetSight
+	if keeper == null:
+		keeper = CarpetSight.new()
+		keeper.name = "CarpetSight"
+		keeper.vanish = sight
+		b.w.add_child(keeper)
+	keeper.hold(node, reach)
 
 
 ## dryness, if given, says how dry the grass is at (x, z), 0 to 1: another island's own palette.
@@ -872,7 +895,7 @@ static func carpet(b: MapBuilder, radius: float, dryness := Callable(), sparse :
 				mm.instance_count = list.size()
 				for n in list.size():
 					mm.set_instance_transform(n, list[n][0])
-					mm.set_instance_color(n, list[n][1])
+					mm.set_instance_color(n, Color(list[n][1], CarpetSight.part_of(n, list.size()))) # (alpha: when it leaves)
 				_carpet_patch(b, mm, centre)
 				if _recording != null:
 					(_recording["carpet"] as Array).append([mm, centre])

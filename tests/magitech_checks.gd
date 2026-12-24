@@ -96,6 +96,7 @@ func run() -> void:
 	await _more_parts()
 	await _curses()
 	await _attunements()
+	await _legacies()
 	await _more_kits()
 	_a_full_deck()
 	await _levels()
@@ -961,6 +962,143 @@ func _attunements() -> void:
 	t.check(FitPanel.hint_of("pyre", ["ember", "scorch", "kindling"]).contains("Living Flame"), "and the fourth of a family says so")
 
 
+## The upgrades the other classes give, bought with the points earned playing them (DEC-054).
+func _legacies() -> void:
+	var b := MagitechBench.new()
+	for cls: String in ClassDefs.ALL:
+		var card := Magitech.legacy_of(cls)
+		if (card != "") == (cls == Magitech.ID or ClassDefs.ALL[cls].get("disabled", false)):
+			t.check(false, "%s has an upgrade of its own to give" % cls)
+	t.check(b.pay("monk", 600.0, 100, true) == 10 + 10 + Magitech.WIN_POINTS and b.points == 0 and b.purse("open_palm") == 35 and b.purse("ruin") == 0, "a night as a Monk earns Monk points, and no others")
+	t.check(not b.buy("open_palm"), "not enough yet")
+	b.pay("monk", 600.0, 300, true)
+	b.points = 500
+	t.check(b.purse("open_palm") == 90 and not b.buy("ruin") and b.buy("open_palm") and b.owns("open_palm") and b.points == 500 and b.purse("open_palm") == 90 - Magitech.LEGACY_COST, "its upgrade is bought with them, and only with them")
+	t.check(b.pay("monk", 600.0, 100, true) == 0, "a class with nothing left to buy earns no more")
+	var again := MagitechBench.new()
+	b.pay("ranger", 600.0, 0, false)
+	again.from_save(b.to_save())
+	t.check(again.purse("arrow_rain") == 10 and again.owns("open_palm"), "and all of it is kept")
+	# Infantry.
+	var r := rig(["hold_the_line"])
+	var z := foe(4.0)
+	foe(3.0, 3.0)
+	await ticks(20)
+	t.check(r.crowd == 2 and near(r.scale_now(t.p), 1.16), "Hold the Line: 8%% for each of two (%.2f)" % r.scale_now(t.p))
+	# Ranger.
+	r = rig(["arrow_rain"])
+	r.attacks = 4
+	z = foe(10.0)
+	attack()
+	await settle()
+	t.check(near(lost(z), 17.0 + 4 * 18.0, 0.06), "Arrows of the Wood: four more find it (%.1f)" % lost(z))
+	# Heavy Infantry.
+	r = rig(["shield_wall"])
+	z = foe(2.0)
+	t.p.guard_left = 0.0
+	t.check(near(r.hurt_scale(t.p, z), 0.65), "Wall of Iron: a blow from in front")
+	var hidden := foe(-2.0)
+	t.check(near(r.hurt_scale(t.p, hidden), 1.0), "and not one from behind")
+	t.p.hurt(3.0, z.position, z)
+	t.check(near(lost(z), 20.0), "who struck pays for it (%.1f)" % lost(z))
+	# Chivalry.
+	r = rig(["cavalry_charge"])
+	r.ridden = 9.0
+	t.check(near(await _next_hit(), 17.0 * 2.2) and r.ridden == 0.0, "a Cavalry Charge")
+	# Magician.
+	r = rig(["spellbook"], "spark_pistol", "steady", "overload")
+	z = foe(8.0)
+	MagitechianKit.cast(t.p)
+	t.check(near(lost(z), 50.0), "an Open Spellbook (%.1f)" % lost(z))
+	# Revenant.
+	r = rig(["not_done"])
+	z = foe(3.0, 0.0, 5.0)
+	t.p.guard_left = 0.0
+	t.p.hurt(5000.0, z.position, z)
+	t.check(not t.p.dead and r.last_breath > 3.5, "Not Done Yet: seconds to kill something in")
+	await ticks(3)
+	t.w.damage_zombie(z, 50.0, Vector3.ZERO, 0.0, z.centre(), false)
+	MagitechianKit.on_kill(t.p, z)
+	t.check(r.last_breath == 0.0 and near(t.p.hp, t.p.max_hp() * 0.35, 0.05), "and it lives (%.0f)" % t.p.hp)
+	t.p.guard_left = 0.0
+	t.check(not MagitechianKit._last_breath(t.p), "but not twice in a minute and a half")
+	t.p.hp = t.p.max_hp()
+	# Monk.
+	r = rig(["open_palm"])
+	r.attacks = 5
+	var beside := foe(0.0, 3.0)
+	attack()
+	await settle()
+	t.check(near(lost(beside), 35.0), "an Open Palm (%.1f)" % lost(beside))
+	# Adept.
+	r = rig(["three_stances"])
+	t.check(near(r.pace(t.p), 1.4) and r.stance() == MagitechRig.Stance.WIND, "Wind")
+	r.attacks = 8
+	t.check(near(r.hurt_scale(t.p, null), 0.6) and near(r.pace(t.p), 1.0), "Stone")
+	r.attacks = 16
+	t.check(near(r.scale_now(t.p), 1.45), "Flame")
+	r.attacks = 24
+	t.check(r.stance() == MagitechRig.Stance.WIND, "and round again")
+	# Plague Doctor.
+	r = rig(["miasma"])
+	z = foe(4.0)
+	r.clocks["miasma"] = 0.01
+	await ticks(4)
+	t.check(z.poison_left > 0.0 and r.marked(z.get_instance_id(), "venom"), "Miasma")
+	# Artificer.
+	r = rig(["powder_charge"])
+	r.kills = 3
+	z = foe(6.0)
+	var close := foe(6.0, 2.0)
+	MagitechianKit.on_kill(t.p, z)
+	t.check(near(lost(close), 60.0), "a Powder Charge (%.1f)" % lost(close))
+	# Bandit.
+	r = rig(["in_the_back"])
+	z = foe(6.0)
+	z.rotation.y = atan2(t.p.global_position.x - z.position.x, t.p.global_position.z - z.position.z)
+	t.check(near(r.scale_against(t.p, z), 1.0), "Knife in the Dark: not to its face")
+	z.rotation.y += PI
+	t.check(near(r.scale_against(t.p, z), 1.75), "but in its back")
+	# Cartographer.
+	r = rig(["marked_map"])
+	foe(5.0, 1.0, 100.0)
+	z = foe(8.0, 0.0, 20000.0)
+	r.clocks["map"] = 0.01
+	await ticks(4)
+	t.check(near(z._mark_mult, 1.4) and z._mark_time > 5.0, "X marks the strongest")
+	z._mark_time = 0.0
+	# Tidecaller.
+	r = rig(["rising_tide"])
+	r.tide = 13
+	z = foe(5.0)
+	attack()
+	await settle()
+	t.check(near(lost(z), 57.0, 0.05) and r.marked(z.get_instance_id(), "slow"), "a Rising Tide (%.1f)" % lost(z))
+	# Ascendant.
+	r = rig(["ruin"])
+	z = foe(6.0)
+	for i in 6:
+		attack()
+		await settle()
+	t.check(near(lost(z), 17.0 * 6 + 55.0, 0.05), "the sixth spark breaks it open (%.1f)" % lost(z))
+	# Commander.
+	r = rig(["covering_fire"], "spark_pistol", "steady", "overload")
+	z = foe(14.0)
+	MagitechianKit.cast(t.p)
+	await ticks(90)
+	t.check(lost(z) >= 45.0, "Covering Fire falls (%.1f)" % lost(z))
+	r = rig(["hold_the_line", "arrow_rain", "shield_wall", "ruin"])
+	t.check(near(r.scale_now(t.p), 1.12) and near(r.pace(t.p), 1.12) and near(r.hurt_scale(t.p, null), 0.88), "Every Road Walked")
+
+
+## What the next attack does, without setting the machine up again.
+func _next_hit() -> float:
+	var z := foe(6.0)
+	attack()
+	await settle()
+	return lost(z)
+
+
 func _more_kits() -> void:
 	var r := rig([], "spark_pistol", "steady", "rewind")
 	r.trail = [[0.0, t.p.global_position + Vector3(3, 0, 0), 90.0]]
@@ -1136,7 +1274,7 @@ func _screens() -> void:
 	WorkshopPanel.page = 1
 	shop.show_page()
 	await t.frames(1)
-	t.check(shop.find_children("Tile_*", "Button", true, false).size() == Magitech.CARDS.size(), "the Deck page has every upgrade")
+	t.check(shop.find_children("Tile_*", "Button", true, false).size() == Magitech.CARDS.keys().filter(Magitech.shown).size(), "the Deck page has every upgrade")
 	shop._act("plating")
 	await t.frames(2)
 	t.check(Game.workshop.deck.has("plating"), "an upgrade goes into the deck")

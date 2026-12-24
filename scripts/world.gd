@@ -441,6 +441,8 @@ func setup(game_mode: int) -> void:
 			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
 		grid.astar.update()
 		grid.build_far_grid()
+		if map_id in ["selvaria", "campanara"]:
+			grid.build_mid_grid(terrain.bridges())
 		if map_id == "thalys" and not Net.is_client():
 			_prepare_feast_spawns()
 	prepare_forest_wood()
@@ -475,9 +477,13 @@ func setup(game_mode: int) -> void:
 	if map_id == "campanara" and mode != Game.Mode.MENU:
 		campana_war = CampanaWar.new(self)
 		add_child(campana_war)
+		for kind: String in Ally.ARMADA: # (built now: built as they first dropped in, each stopped the picture, LL-124)
+			prepare_allies(kind, 3 if kind == "armada_bellringer" or kind == "steam_grenadier" else 4)
 	if map_id == "astravale" and mode != Game.Mode.MENU:
 		astra_war = AstraWar.new(self)
 		add_child(astra_war)
+		for kind: String in ["armada_musketeer", "armada_halberdier", "steam_grenadier"]:
+			prepare_allies(kind, 1 if kind == "steam_grenadier" else 2)
 	if mode != Game.Mode.MENU:
 		land = LandRule.make(self)
 		if land:
@@ -540,6 +546,7 @@ func setup(game_mode: int) -> void:
 	_scan_pickups()
 	_apply_sky(0.0)
 	_start_weather()
+	grid.know_parts()
 
 
 ## The host picked tonight's weather for everyone. The Sandbox stays dry until you ask for rain.
@@ -635,8 +642,11 @@ func in_reach(at: Vector3) -> bool:
 		var edge := REACH_EDGE
 		var side := grid.size
 		var half := grid.half
+		var walk_on := terrain.open_cells()
+		var land := terrain.half_extent * 2
+		var off := int(terrain.half_extent - half) # (the land may be bigger than the map laid on it)
 		_reach = grid.reach_from(starts, func(c: Vector2i) -> bool:
-			return c.x >= edge and c.y >= edge and c.x < side - edge and c.y < side - edge and terrain.is_walkable(c.x + 0.5 - half, c.y + 0.5 - half))
+			return c.x >= edge and c.y >= edge and c.x < side - edge and c.y < side - edge and walk_on[(c.y + off) * land + c.x + off] == 1)
 		if _reach.count(1) < 400 and map_id != "vael":
 			_reach.fill(1) # the start itself was on a ledge: better everything than nothing
 	var cell := grid.to_cell(at)
@@ -4872,7 +4882,7 @@ func warm_up() -> void:
 		return
 	_load_ahead()
 	if _warmed_quality == Game.quality and (map_id != "mists" or _mist_warmed_quality == Game.quality):
-		await get_tree().process_frame
+		await _warm_own()
 		return
 	_warmed_quality = Game.quality
 	if map_id == "mists":
@@ -4978,8 +4988,44 @@ func warm_up() -> void:
 		mist_preview.free()
 	cam.queue_free()
 	player.camera.current = true
-	await _warm_frame()
+	await _warm_own()
 	_warming = false
+
+
+static var _warmed_maps := {} # map -> the quality its own bodies have been drawn at
+
+## Every kind of body this map can send, drawn once where the player stands: Gelmar's legionaries and
+## Selvaria's beasts used to build their drawing the first time each came into sight, and only the first
+## map of a session had a warm-up at all (LL-124). They are the bodies that wait in the pools, shown for a moment and
+## hidden again, so nothing spawns, sounds or counts.
+func _warm_own() -> void:
+	if _warmed_maps.get(map_id, -1) == Game.quality or mode == Game.Mode.MENU:
+		await get_tree().process_frame
+		return
+	_warmed_maps[map_id] = Game.quality
+	var shown: Array[Node3D] = []
+	for model: String in _pools:
+		if not (_pools[model] as Array).is_empty():
+			shown.append((_pools[model] as Array).back())
+	for kind: String in _spare_allies:
+		if not (_spare_allies[kind] as Array).is_empty():
+			shown.append((_spare_allies[kind] as Array).back())
+	var was: Array = []
+	var cam := player.camera.global_transform
+	var across := 9
+	for i in shown.size():
+		was.append([shown[i].visible, shown[i].position])
+		if shown[i] is Zombie:
+			(shown[i] as Zombie).dress_as_first(map_id)
+		shown[i].visible = true
+		var row := i / across
+		shown[i].global_position = cam * Vector3((i % across - across / 2) * 1.6, -1.2 - row * 0.4 + 0.4, -7.0 - row * 3.0)
+		shown[i].reset_physics_interpolation()
+	await _warm_frame()
+	for i in shown.size():
+		if is_instance_valid(shown[i]):
+			shown[i].visible = was[i][0]
+			shown[i].position = was[i][1]
 
 
 ## Things that would otherwise be loaded or built at the moment they are first needed.

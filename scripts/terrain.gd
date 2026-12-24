@@ -911,6 +911,61 @@ func is_walkable(x: float, z: float) -> bool:
 	return slope(x, z) < STEEP
 
 
+## `is_walkable` in the middle of every square metre, row by row, 1 where it is: what closes a map to walkers and what
+## finds the ground in reach both ask it of the whole land. Worked out from one height a metre rather than five a
+## square (a third to a half of the time), and kept until the land or a bridge changes.
+var _open := PackedByteArray()
+var _open_for := []
+
+
+func open_cells() -> PackedByteArray:
+	var key := [bake_revision, _bridges.map(func(b: Dictionary) -> bool: return b.get("dark", false))]
+	if not _open.is_empty() and _open_for == key:
+		return _open
+	_open_for = key
+	var side := half_extent * 2
+	_open = PackedByteArray()
+	_open.resize(side * side)
+	if not islands.is_empty():
+		for z in side:
+			for x in side:
+				_open[z * side + x] = int(is_walkable(x - half_extent + 0.5, z - half_extent + 0.5))
+		return _open
+	var wide := side + 1
+	var h := PackedFloat32Array()
+	h.resize(wide * wide)
+	for z in wide:
+		for x in wide:
+			h[z * wide + x] = height(x - half_extent, z - half_extent)
+	var decks: Array[Rect2] = []
+	for b: Dictionary in _bridges:
+		decks.append(b["bounds"])
+	var wet := not river.is_empty() or not coast.is_empty() or not isle.is_empty()
+	var steep := STEEP * STEEP
+	var deepest := (maxf(WATER_Y, maxf(SEA_DEEP, ISLE_SEA_Y)) + 3.0) * 4.0 # (only low ground can be under water)
+	for z in side:
+		for x in side:
+			var k := z * wide + x
+			var a := h[k]
+			var b := h[k + 1]
+			var c := h[k + wide]
+			var d := h[k + wide + 1]
+			var px := x - half_extent + 0.5
+			var pz := z - half_extent + 0.5
+			var dx := (b + d - a - c) * 0.5
+			var dz := (c + d - a - b) * 0.5
+			var open := dx * dx + dz * dz < steep
+			if open and wet and a + b + c + d < deepest and deep_water(px, pz):
+				open = false
+			if not open:
+				for box in decks:
+					if box.has_point(Vector2(px, pz)):
+						open = on_deck(px, pz)
+						break
+			_open[z * side + x] = int(open)
+	return _open
+
+
 ## Water too deep to wade: only in the river's own bed. Low ground anywhere else (Mist Bastion has
 ## no river at all) is a dry hollow you walk through.
 func deep_water(x: float, z: float) -> bool:
@@ -947,17 +1002,18 @@ func collision_shape() -> HeightMapShape3D:
 ## Returns rectangles in map coordinates.
 func blocked_rects() -> Array[Rect2i]:
 	var side := half_extent * 2
+	var walk_on := open_cells()
 	var open := {}
 	var out: Array[Rect2i] = []
 	for z in side:
 		var runs := {}
 		var x := 0
 		while x < side:
-			if is_walkable(x - half_extent + 0.5, z - half_extent + 0.5):
+			if walk_on[z * side + x]:
 				x += 1
 				continue
 			var start := x
-			while x < side and not is_walkable(x - half_extent + 0.5, z - half_extent + 0.5):
+			while x < side and not walk_on[z * side + x]:
 				x += 1
 			runs[Vector2i(start, x)] = true
 		for key: Vector2i in open.keys():

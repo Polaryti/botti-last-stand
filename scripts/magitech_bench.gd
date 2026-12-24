@@ -6,6 +6,7 @@ extends RefCounted
 const FILE_KEY := "magitech"
 
 var points := 0
+var earned := {} # class -> the points it has earned and not spent: they buy that class's own upgrade (Magitech.legacy_of)
 var owned := {} # everything bought or earned beyond what everyone starts with
 var frame := "spark_pistol"
 var core := "discharge"
@@ -35,10 +36,24 @@ func for_points(id: String) -> bool:
 	return not owns(id) and Magitech.feat_of(id) == ""
 
 
+## What there is to pay for it with: Class Points, or for a class's own upgrade that class's.
+func purse(id: String) -> int:
+	var cls := Magitech.class_of(id)
+	return points if cls == "" else int(earned.get(cls, 0))
+
+
+func can_buy(id: String) -> bool:
+	return for_points(id) and purse(id) >= Magitech.cost(id)
+
+
 func buy(id: String) -> bool:
-	if not for_points(id) or points < Magitech.cost(id) or Magitech.thing(id).is_empty():
+	if Magitech.thing(id).is_empty() or not can_buy(id):
 		return false
-	points -= Magitech.cost(id)
+	var cls := Magitech.class_of(id)
+	if cls == "":
+		points -= Magitech.cost(id)
+	else:
+		earned[cls] = purse(id) - Magitech.cost(id)
 	owned[id] = true
 	_count()
 	Game.save_settings()
@@ -96,9 +111,15 @@ static func match_points(seconds: float, slain: int, won: bool) -> int:
 	return int(seconds / 60.0) * Magitech.PER_MINUTE + slain / Magitech.KILLS_PER_POINT + (Magitech.WIN_POINTS if won else 0)
 
 
-func pay(seconds: float, slain: int, won: bool) -> int:
+## Every class earns its own points; the Magitechian's are the Class Points that buy everything else.
+func pay(cls: String, seconds: float, slain: int, won: bool) -> int:
 	last_earned = match_points(seconds, slain, won)
-	points += last_earned
+	if cls == Magitech.ID:
+		points += last_earned
+	elif Magitech.legacy_of(cls) != "" and not owns(Magitech.legacy_of(cls)):
+		earned[cls] = int(earned.get(cls, 0)) + last_earned
+	else:
+		last_earned = 0 # (nothing left to spend them on)
 	return last_earned
 
 
@@ -161,7 +182,7 @@ func discover(synergy: String) -> bool:
 
 
 func to_save() -> Dictionary:
-	return {"points": points, "owned": owned, "frame": frame, "core": core, "style": style, "deck": Array(deck), "feats": feats, "kills": kills, "bosses": bosses, "seen": seen, "forms": forms, "best": best}
+	return {"points": points, "earned": earned, "owned": owned, "frame": frame, "core": core, "style": style, "deck": Array(deck), "feats": feats, "kills": kills, "bosses": bosses, "seen": seen, "forms": forms, "best": best}
 
 
 func from_save(d: Dictionary) -> void:
@@ -169,7 +190,7 @@ func from_save(d: Dictionary) -> void:
 	kills = maxi(0, int(d.get("kills", 0)))
 	bosses = maxi(0, int(d.get("bosses", 0)))
 	best = maxi(0, int(d.get("best", 0)))
-	for part: String in ["owned", "feats", "seen", "forms"]:
+	for part: String in ["owned", "feats", "seen", "forms", "earned"]:
 		var kept: Variant = d.get(part, {})
 		set(part, kept if kept is Dictionary else {})
 	frame = str(d.get("frame", frame))

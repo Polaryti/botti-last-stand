@@ -3724,11 +3724,11 @@ msgstr "Sobreviu fins que acabe la seua última nit"
 msgid "Take the chest"
 msgstr "Agarra el cofre"
 
-msgid "Hide it"
-msgstr "Amaga'l"
+msgid "Hide it in the well"
+msgstr "Amaga'l al pou"
 
-msgid "Open it"
-msgstr "Obri'l"
+msgid "Open the chest"
+msgstr "Obri el cofre"
 
 msgid "Then"
 msgstr "Abans"
@@ -5463,8 +5463,14 @@ msgstr "Cau un torb de neu"
 msgid "Keep the Star Splinter until the dawn"
 msgstr "Guarda l'Estella d'Estel fins a l'alba"
 
+msgid "The ice is open"
+msgstr "El gel està obert"
+
 msgid "Break the ice"
 msgstr "Trenca el gel"
+
+msgid "Loading the gun"
+msgstr "Carregant el canó"
 
 msgid "Cutting the rope: %d%%"
 msgstr "Tallant la corda: %d%%"
@@ -5670,6 +5676,9 @@ msgstr "%d fletxes"
 msgid "Hold to drop"
 msgstr "Mantín per a soltar"
 
+msgid "Broadside where you look"
+msgstr "Andanada on mires"
+
 msgid "Too far to link"
 msgstr "Massa lluny per a enllaçar"
 
@@ -5757,6 +5766,9 @@ msgstr "Cos"
 
 msgid "Cursed"
 msgstr "Maleït"
+
+msgid "Legacy"
+msgstr "Llegat"
 
 msgid "Spark Pistol"
 msgstr "Pistola d'Espurnes"
@@ -6592,6 +6604,87 @@ msgstr "Bena als Ulls"
 msgid "Sparks do {dmg}% more damage, but fly up to {off}° off your aim."
 msgstr "Les espurnes fan un {dmg}% més de dany, però es desvien fins a {off}° d'on apuntes."
 
+msgid "{per}% more damage for every enemy within {r} m of you, up to {most}%."
+msgstr "Un {per}% més de dany per cada enemic a menys de {r} m de tu, fins a un {most}%."
+
+msgid "Arrows of the Wood"
+msgstr "Fletxes del Bosc"
+
+msgid "Every {every}th attack also looses {n} arrows of light that hunt enemies, {dmg} damage each."
+msgstr "Cada {every} atacs, un solta també {n} fletxes de llum que busquen enemics, amb {dmg} de dany cada una."
+
+msgid "Wall of Iron"
+msgstr "Muralla de Ferro"
+
+msgid "Blows from in front of you do {less}% less damage. Whoever strikes you there takes {dmg} and is thrown back."
+msgstr "Els colps que et venen de cara fan un {less}% menys de dany. Qui et pega de cara rep {dmg} i ix llançat arrere."
+
+msgid "Cavalry Charge"
+msgstr "Càrrega de Cavalleria"
+
+msgid "Run {far} m without stopping and your next attack is a charge: {dmg}% more damage, and it throws enemies back."
+msgstr "Corre {far} m sense parar i el teu pròxim atac és una càrrega: un {dmg}% més de dany, i llança els enemics arrere."
+
+msgid "Open Spellbook"
+msgstr "Grimori Obert"
+
+msgid "Using your ability also strikes up to {n} enemies within {r} m with lightning, {dmg} damage each."
+msgstr "Usar l'habilitat fa caure també un llamp sobre fins a {n} enemics a menys de {r} m, amb {dmg} de dany a cada un."
+
+msgid "Not Done Yet"
+msgstr "Encara No He Acabat"
+
+msgid "The blow that would kill you gives you {secs} s in which nothing can hurt you. Kill something in that time and you live, with {hp}% health. Once every {rest} s."
+msgstr "El colp que et mataria et dona {secs} s en què res et pot ferir. Mata alguna cosa en eixe temps i vius, amb un {hp}% de vida. Una vegada cada {rest} s."
+
+msgid "Open Palm"
+msgstr "Palma Oberta"
+
+msgid "Every {every}th attack also strikes everything within {r} m of you: {dmg} damage, and it is thrown back."
+msgstr "Cada {every} atacs, un colpeja també tot el que hi ha a menys de {r} m de tu: {dmg} de dany, i ho llança arrere."
+
+msgid "Three Stances"
+msgstr "Tres Postures"
+
+msgid "Every {every} attacks you change stance. Wind: attack {fast}% faster. Stone: take {less}% less damage. Flame: {dmg}% more damage."
+msgstr "Cada {every} atacs canvies de postura. Vent: ataques un {fast}% més ràpid. Pedra: reps un {less}% menys de dany. Flama: un {dmg}% més de dany."
+
+msgid "Every {every} s you breathe out a plague that poisons everything within {r} m: {dps} damage a second for {secs} s."
+msgstr "Cada {every} s exhales una pesta que enverina tot el que hi ha a menys de {r} m: {dps} de dany per segon durant {secs} s."
+
+msgid "Every {every}th enemy you kill goes off like a bomb: {dmg} damage within {r} m."
+msgstr "Un de cada {every} enemics que mates esclata com una bomba: {dmg} de dany a menys de {r} m."
+
+msgid "Knife in the Dark"
+msgstr "Punyal en la Foscor"
+
+msgid "{dmg}% more damage to an enemy struck from behind."
+msgstr "{dmg}% més de dany a un enemic ferit per darrere."
+
+msgid "X Marks the Spot"
+msgstr "La X Marca el Lloc"
+
+msgid "Every {every} s, the strongest enemy within {r} m is marked: it takes {more}% more damage from everyone for {secs} s."
+msgstr "Cada {every} s, l'enemic més fort a menys de {r} m queda marcat: rep de tots un {more}% més de dany durant {secs} s."
+
+msgid "Rising Tide"
+msgstr "Marea Creixent"
+
+msgid "Every {every} sparks that hit, a wave breaks ahead of you, up to {r} m: {dmg} damage, and it throws enemies back and slows them for {secs} s."
+msgstr "Cada {every} espurnes que encerten, una ona trenca davant de tu, fins a {r} m: {dmg} de dany, i llança els enemics arrere i els alentix {secs} s."
+
+msgid "Ruin-Breaker"
+msgstr "Trenca Ruïnes"
+
+msgid "Every {every}th spark to hit the same enemy breaks it open: {dmg} damage to everything within {r} m."
+msgstr "Cada {every} espurnes que encerten el mateix enemic, una el bada: {dmg} de dany a tot el que hi ha a menys de {r} m."
+
+msgid "Covering Fire"
+msgstr "Foc de Cobertura"
+
+msgid "Using your ability also calls {n} shells down up to {far} m ahead of you: {dmg} damage within {r} m of each."
+msgstr "Usar l'habilitat fa caure també {n} projectils fins a {far} m davant de tu: {dmg} de dany a menys de {r} m de cada un."
+
 msgid "Steam Burst"
 msgstr "Esclat de Vapor"
 
@@ -7063,6 +7156,12 @@ msgstr "Estimat de la Foscor"
 msgid "{per}% more damage for every cursed upgrade fitted."
 msgstr "{per}% més de dany per cada millora maleïda muntada."
 
+msgid "Every Road Walked"
+msgstr "Tots els Camins"
+
+msgid "{all}% more damage, {all}% faster attacks and {all}% less damage taken."
+msgstr "Un {all}% més de dany, atacs un {all}% més ràpids i un {all}% menys de dany rebut."
+
 msgid "Home Fires"
 msgstr "Focs de Casa"
 
@@ -7197,8 +7296,23 @@ msgstr "Guanya una partida amb {goal} millores maleïdes muntades."
 
 # --- scripts/magitechian_kit.gd
 
+msgid "Wind"
+msgstr "Vent"
+
+msgid "Stone"
+msgstr "Pedra"
+
+msgid "Flame"
+msgstr "Flama"
+
+msgid "Still not done"
+msgstr "Encara no he acabat"
+
 msgid "Half here"
 msgstr "Mig ací"
+
+msgid "Kill something, or die"
+msgstr "Mata alguna cosa, o mor"
 
 msgid "The Phoenix Cell burns!"
 msgstr "La Cèl·lula del Fènix crema!"
@@ -7787,6 +7901,12 @@ msgstr "+%d Doblons de Botti"
 msgid "+%d Class Points for the Workshop"
 msgstr "+%d Punts de Classe per al Taller"
 
+msgid "+%d %s Points"
+msgstr "+%d Punts de %s"
+
+msgid "%s: its upgrade is ready for you in the Workshop"
+msgstr "%s: la seua millora t'espera al Taller"
+
 msgid "Feat: %s. Opened: %s"
 msgstr "Proesa: %s. Obri: %s"
 
@@ -7805,8 +7925,8 @@ msgstr "+%d de mestria de suport per a %s (%d en total)"
 msgid "Back to the room"
 msgstr "Torna a la sala"
 
-msgid "Your host can take everyone back to the room for another night."
-msgstr "Qui ha creat la partida pot tornar-vos a tots a la sala per a una altra nit."
+msgid "\nYour host can take everyone back to the room for another night."
+msgstr "\nQui ha creat la partida pot tornar-vos a tots a la sala per a una altra nit."
 
 msgid "The world waits while you are here."
 msgstr "El món espera mentre eres ací."
@@ -8859,9 +8979,6 @@ msgstr "Una altra vegada dret"
 msgid "Teammate"
 msgstr "Company"
 
-msgid "Kill assisted by %s"
-msgstr "Baixa amb ajuda de %s"
-
 msgid "Saved by %s"
 msgstr "T'ha salvat %s"
 
@@ -9176,15 +9293,6 @@ msgstr "A cada parada, tria un do."
 
 # --- scripts/player.gd
 
-msgid "Wind"
-msgstr "Vent"
-
-msgid "Stone"
-msgstr "Pedra"
-
-msgid "Flame"
-msgstr "Flama"
-
 msgid "Void"
 msgstr "Buit"
 
@@ -9238,12 +9346,6 @@ msgstr "Carro"
 
 msgid "Horse"
 msgstr "Cavall"
-
-msgid "Assisted %s’s kill"
-msgstr "Has ajudat en la baixa de %s"
-
-msgid "You interrupted an attack"
-msgstr "Has interromput un atac"
 
 msgid "Saved %s"
 msgstr "Has salvat %s"
@@ -11436,6 +11538,12 @@ msgstr "%s, amb %s. %s"
 msgid "%d %s still to discover"
 msgstr "%d %s encara per descobrir"
 
+msgid "Its points are earned playing as %s: %d a minute, 1 for every %d kills, and %d more for a win."
+msgstr "Els seus punts es guanyen jugant com a %s: %d per minut, 1 per cada %d baixes i %d més si guanyes."
+
+msgid "%s Points: %d of %d"
+msgstr "Punts de %s: %d de %d"
+
 msgid "Feat: %s. %s%s"
 msgstr "Proesa: %s. %s%s"
 
@@ -12989,17 +13097,20 @@ msgstr "Un portador de cristall, or i llum dibuixada, que es desbloqueja en acab
 msgid "It fights with its own weapon and no other: nine to choose from, that fire sparks and never run out. Nine abilities and nine playstyles."
 msgstr "Lluita amb la seua arma i amb cap altra: n'hi ha nou per a triar, que llancen espurnes i no s'acaben mai. Nou habilitats i nou estils de joc."
 
-msgid "117 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
-msgstr "117 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
+msgid "132 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
+msgstr "132 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
 
 msgid "Each level offers three from your deck, and there are five more after level 10."
 msgstr "Cada nivell n'oferix tres de la baralla, i n'hi ha cinc més després del nivell 10."
 
-msgid "72 synergies to discover between them, and nine attunements: fit four upgrades of one family and you become something else."
-msgstr "72 sinergies per descobrir entre elles, i nou afinacions: munta quatre millores d'una família i et convertixes en una altra cosa."
+msgid "72 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else."
+msgstr "72 sinergies per descobrir entre elles, i deu afinacions: munta quatre millores d'una família i et convertixes en una altra cosa."
 
 msgid "The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces."
 msgstr "El Taller, a l'Armeria: gasta els Punts de Classe que guanyes jugant, o fes proeses per a obrir les millors peces."
+
+msgid "Every other class earns points of its own. Spend them on the one upgrade that class has to give the Magitechian."
+msgstr "Cada una de les altres classes guanya punts propis. Gasta'ls en l'única millora que eixa classe pot donar al Magitechià."
 
 msgid "Every upgrade shows on its weapon and on the rings that turn behind its shoulders."
 msgstr "Cada millora es veu a l'arma i en els anells que giren darrere dels muscles."
@@ -13030,6 +13141,9 @@ msgstr "Els edificis, els arbres i els tossals fan ombra de lluna en tots els ni
 
 msgid "New night sky: drifting clouds lit by the moon, a halo round it and flickering stars."
 msgstr "Cel nocturn nou: núvols que passen il·luminats per la lluna, un halo al seu voltant i estels que parpallegen."
+
+msgid "Grass, bushes, trees and loose things are seen from further off, and come into sight one by one instead of all at once."
+msgstr "L'herba, els arbustos, els arbres i les coses soltes es veuen des de més lluny, i apareixen d'un en un en lloc de tots alhora."
 
 msgid "Water shows the sky and glitters under the moon, with foam along the shore."
 msgstr "L'aigua reflectix el cel i llu davall de la lluna, amb escuma a la vora."
@@ -13079,6 +13193,15 @@ msgstr "Infanteria Pesada: Últims sagraments i Falla, de la Botiga, ara fan el 
 msgid "Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed."
 msgstr "Campanara: estan tancats els forats entre bancals, darrere de les parets i davall del sostre del temple on podies caure i quedar-te."
 
+msgid "Assists and interruptions in multiplayer are counted without a message."
+msgstr "Les assistències i les interrupcions en multijugador es compten sense cap missatge."
+
+msgid "The summary after a match always fits the screen, whatever you earned."
+msgstr "El resum de després d'una partida cap sempre en la pantalla, hages guanyat el que hages guanyat."
+
+msgid "Campanara: the Armada's call to arms is played by real horns and drums, and once for all who come."
+msgstr "Campanara: la crida a les armes de l'Armada la toquen trompes i tambors de veritat, i una sola vegada per a tots els que venen."
+
 msgid "No message, name or mark covers the minimap any more, on any map."
 msgstr "Cap missatge, nom o marca tapa ja el minimapa, en cap mapa."
 
@@ -13090,6 +13213,12 @@ msgstr "El Fort ja no es queda parat mentre té les portes tancades."
 
 msgid "Enemies and allies find their way 3 to 10 times faster on every map, most of all in Campanara, Fontanova and the forts."
 msgstr "Els enemics i els aliats troben el camí de 3 a 10 vegades més ràpid en tots els mapes, sobretot a Campanara, Fontanova i els forts."
+
+msgid "Campanara no longer stutters where many soldiers and enemies meet."
+msgstr "Campanara ja no fa parades on es troben molts soldats i enemics."
+
+msgid "Each map draws its own enemies once while it loads, so the first sight of a new one no longer stops the picture."
+msgstr "Cada mapa dibuixa els seus enemics una vegada mentre carrega, i així veure'n un de nou per primera vegada ja no para la imatge."
 
 msgid "Maps, enemies and allies are drawn in far fewer pieces, most of all in Selvaria."
 msgstr "Els mapes, els enemics i els aliats es dibuixen en moltes menys peces, sobretot a Selvaria."

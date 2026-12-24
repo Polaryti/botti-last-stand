@@ -97,9 +97,9 @@ func _hold(time: int) -> void:
 		(sets[t]["body"] as StaticBody3D).collision_layer = world._body.collision_layer if t == time else 0
 		(sets[t]["body"] as StaticBody3D).collision_mask = world._body.collision_mask if t == time else 0
 	for c: Vector2i in sets[1 - time]["cells"]:
-		world.grid.astar.set_point_solid(c, false)
+		world.grid.shut(c, false)
 	for c: Vector2i in sets[time]["cells"]:
-		world.grid.astar.set_point_solid(c, true)
+		world.grid.shut(c, true)
 
 
 func _wear(time: int, mat: Material) -> void:

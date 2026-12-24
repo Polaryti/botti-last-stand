@@ -1152,9 +1152,8 @@ func _coop() -> void:
 		w.zombies[-1].freeze(4.0)
 	await sync(49)
 	if not host:
-		await until(func() -> bool: return pl.support_message.contains("interrupted an attack"), 2.0)
-	ok(pl.support_message.contains("interrupted an attack") == (not host), "only the player who stopped the attack sees the interrupt message")
-	await _looked("interrupt message")
+		await until(func() -> bool: return pl.support_counts[Net.Support.INTERRUPT] == 1, 2.0)
+	ok(pl.support_counts[Net.Support.INTERRUPT] == (0 if host else 1) and pl.support_message == "", "an attack stopped is counted for the player who stopped it, and nobody is told (Mario)")
 	if host:
 		ok(w.zombies[-1]._frozen > 0.0 and not w.zombies[-1]._attack_hit_pending, "the client's freeze breaks the attack aimed at the host")
 		var enemy := w.zombies[-1]
@@ -1163,7 +1162,7 @@ func _coop() -> void:
 	await wait(0.35)
 	ok(w.zombies[-1]._dying > 0.0 and w.zombies[-1]._frozen <= 0.0 and w.zombies[-1]._anim.current_animation_position > 0.0, "killing a frozen enemy plays its death animation on both phones")
 	if host:
-		ok(pl.kills == 1 and pl.support_message.begins_with("Kill assisted by"), "the host gets the finishing blow and sees who helped")
+		ok(pl.kills == 1 and pl.support_message == "", "the host gets the finishing blow, and no message says who helped")
 	else:
 		ok(pl.support_counts[Net.Support.ASSIST] == 1 and pl.support_counts[Net.Support.INTERRUPT] == 1, "the client earns an assist and an interrupt separately")
 	# Shield cover saves the client from a hit that would otherwise be fatal.

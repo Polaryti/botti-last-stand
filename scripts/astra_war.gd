@@ -40,7 +40,7 @@ const LAKE_WARN := 20.0 # sooner, with the Mirror Lake
 const LAKE_SPARES := 0.5 # alone, with the Mirror Lake: of what a fall costs
 const FOUNDRY_MORE := 0.15
 const ORCHARD_FASTER := 0.25
-const COURT_WAKES := 4
+const COURT_WAKES := 2
 const COURT_AGAIN := 40.0
 const QUAY_SUPPLY := 60.0
 ## How much stronger its guardians are for each region you hold: the land wakes as it is taken.
@@ -49,7 +49,7 @@ const MIGHT_DAMAGE := 0.03
 ## Alone there is nobody to draw their eyes or to pick you up: they hit softer, last less, and fewer hold each region.
 const ALONE_HP := 0.85
 const ALONE_DAMAGE := 0.7
-const ALONE_FEWER := 0.75
+const ALONE_FEWER := 0.65 # (0.75 when four of the Navy went with you, and four of the Court)
 const CROWD_MORE := 5 # guardians at once, over what a night holds
 const BROADSIDE_EVERY := 60.0
 const BROADSIDE_REACH := 110.0
@@ -96,8 +96,8 @@ const GARRISONS := [
 	[],
 ]
 const ARMADA_SQUAD: Array[String] = ["armada_musketeer", "armada_halberdier", "armada_musketeer", "steam_grenadier", "armada_halberdier"]
-const SQUAD := 3
-const GUARDS := 3 # dropped on a region of yours as a strike lands
+const SQUAD := 2 # with you, however many you are (Mario: "less allies at Astravale")
+const GUARDS := 1 # dropped on a region of yours as a strike lands
 const SEND_EVERY := 0.4
 const FLAG_BLUE := Color(0.42, 0.62, 1.0)
 
@@ -642,7 +642,7 @@ func _stir(i: int) -> void:
 	stirred[i] = true
 	_wave[i] = 10.0
 	_quiet[i] = 0.0
-	var more := (1.0 if struck_back() else ALONE_FEWER) * (1.0 + 0.35 * (world.players.size() - 1) + 0.08 * owned_count())
+	var more := (1.0 if struck_back() else ALONE_FEWER) * (1.0 + 0.32 * (world.players.size() - 1) + 0.08 * owned_count())
 	for entry: Array in GARRISONS[i]:
 		for k in roundi(float(entry[1]) * more * (0.6 if owned_count() == 0 else 0.8 if owned_count() == 1 else 1.0)):
 			if world.count_living() >= crowd():
@@ -1091,6 +1091,11 @@ func can_broadside() -> bool:
 	return owned[AstraLand.OBSERVATORY] and phase == Phase.WAR and elapsed() >= broadside_ready
 
 
+## Seconds until the next, and between two.
+func broadside_wait() -> Vector2:
+	return Vector2(maxf(0.0, broadside_ready - elapsed()), BROADSIDE_EVERY)
+
+
 ## A broadside where this phone's player looks.
 func call_broadside(p: Player) -> void:
 	if not can_broadside() or p.dead:
@@ -1151,7 +1156,7 @@ func _tick_muster(delta: float) -> void:
 	if lead == null:
 		return
 	var here := AstraLand.region_at(lead.global_position)
-	if squad < SQUAD + maxi(1, world.players.size() - 1) and here >= 0:
+	if squad < SQUAD and here >= 0:
 		_drop_soldier(here, ARMADA_SQUAD[_muster_turn % ARMADA_SQUAD.size()], false, lead)
 		_muster_turn += 1
 	if owned[AstraLand.COURT] and woken < COURT_WAKES and elapsed() >= _woken_at:

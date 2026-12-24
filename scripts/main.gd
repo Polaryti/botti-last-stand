@@ -2480,8 +2480,16 @@ func _on_fort_lost() -> void:
 func _earned_line(earned: int) -> String:
 	if earned > 0:
 		_rewards.append({"coin": true, "text": "+%d Botti Doubloons" % earned})
-	if Game.workshop.last_earned > 0:
+	if Game.workshop.last_earned > 0 and Game.player_class == Magitech.ID:
 		_rewards.append({"class": Magitech.ID, "text": "+%d Class Points for the Workshop" % Game.workshop.last_earned})
+		Game.workshop.last_earned = 0
+	elif Game.workshop.last_earned > 0:
+		# The class's own points, and what they are for once there is a Workshop to spend them in.
+		var gift := Magitech.legacy_of(Game.player_class)
+		var name: String = ClassDefs.ALL[Game.player_class]["name"]
+		_rewards.append({"class": Game.player_class, "text": "+%d %s Points" % [Game.workshop.last_earned, name]})
+		if Game.workshop.can_buy(gift) and Game.owns_class(Magitech.ID):
+			_rewards.append({"class": Magitech.ID, "text": "%s: its upgrade is ready for you in the Workshop" % name})
 		Game.workshop.last_earned = 0
 	for feat: String in Game.workshop.fresh:
 		_rewards.append({"class": Magitech.ID, "text": "Feat: %s. Opened: %s" % [Magitech.title(feat), ", ".join(Magitech.gives(feat).map(func(id: String) -> String: return Magitech.title(id)))]})
@@ -2525,6 +2533,8 @@ func _reward_rows(box: VBoxContainer) -> void:
 		var words := _body(reward["text"], UiTheme.FS_LEAD)
 		words.add_theme_font_override("font", UiTheme.bold_font())
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(words)
 	_rewards.clear()
 
@@ -2548,12 +2558,7 @@ func _on_net_over(title: String, line: String, reached_dawn: bool) -> void:
 	if Net.spectating:
 		# Watching earns nothing: the result, and the way out.
 		_back = show_menu
-		var end := _modal(title)
-		var end_box: VBoxContainer = end.get_meta("box")
-		var said := _body(line, UiTheme.FS_LEAD)
-		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		end_box.add_child(said)
-		end_box.add_child(_button("Menu", show_menu, Vector2(480, UiTheme.BTN_TALL), true))
+		_end_card(title, line, [["Menu", show_menu]])
 		return
 	var won := reached_dawn or Net.last_winner == Net.my_id()
 	if reached_dawn:
@@ -2581,20 +2586,10 @@ func _on_net_over(title: String, line: String, reached_dawn: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_back = show_menu
 	_close_screens()
-	var root := _modal(title)
-	var box: VBoxContainer = root.get_meta("box")
-	var l := _body(line, UiTheme.FS_LEAD)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(l)
-	_reward_rows(box)
 	if Net.is_host():
-		box.add_child(_button("Back to the room", Net.return_to_room, Vector2(480, UiTheme.BTN_TALL), true))
-		box.add_child(_button("Menu", show_menu, Vector2(480, UiTheme.BTN_TALL)))
+		_end_card(title, line, [["Back to the room", Net.return_to_room], ["Menu", show_menu]])
 	else:
-		var wait := _soft("Your host can take everyone back to the room for another night.", UiTheme.FS_BODY)
-		wait.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(wait)
-		box.add_child(_button("Menu", show_menu, Vector2(480, UiTheme.BTN_TALL), true))
+		_end_card(title, line + "\nYour host can take everyone back to the room for another night.", [["Menu", show_menu]])
 
 
 ## Everyone still here, back in the room the night began from.
@@ -3237,15 +3232,34 @@ func _end_screen(title: String, line: String) -> void:
 		hud.menu_open = true # touches now belong to these buttons, not the character behind them
 	_back = show_menu
 	_close_screens()
+	_end_card(title, line, [["Play again", func() -> void: start_game(Game.mode)], ["Change class", func() -> void: show_class_picker(Game.mode)], ["Menu", show_menu]])
+
+
+## What a match came to: its words and what it earned, which scroll if they are more than the screen can hold, and
+## under them, always in sight, what to do next (the first is the main one).
+func _end_card(title: String, line: String, doors: Array) -> void:
 	var root := _modal(title)
 	var box: VBoxContainer = root.get_meta("box")
+	box.custom_minimum_size.x = 760
+	var list := FitScroll.new()
+	list.name = "Summary"
+	list.beside = 60.0 + UiTheme.FS_TITLE * 1.5 + UiTheme.BTN_TALL + 24.0 + 40.0 # the card's edges, its title, its buttons, the gaps, and air
+	var said := VBoxContainer.new()
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	said.add_theme_constant_override("separation", 10)
+	list.add_child(said)
 	var l := _body(line, UiTheme.FS_LEAD)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(l)
-	_reward_rows(box)
-	box.add_child(_button("Play again", func() -> void: start_game(Game.mode), Vector2(480, UiTheme.BTN_TALL), true))
-	box.add_child(_button("Change class", func() -> void: show_class_picker(Game.mode), Vector2(480, UiTheme.BTN_TALL)))
-	box.add_child(_button("Menu", show_menu, Vector2(480, UiTheme.BTN_TALL)))
+	said.add_child(l)
+	_reward_rows(said)
+	box.add_child(list)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	for i in doors.size():
+		var b := _button(doors[i][0], doors[i][1], Vector2(0, UiTheme.BTN_TALL), i == 0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
 
 
 func _notification(what: int) -> void:

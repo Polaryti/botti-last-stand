@@ -23,12 +23,12 @@ One continent, broken: six plates round a seventh, about 380 m across, their tor
 | **The Singing Orchard** | Rows of crystal trees that ring when struck; a struck tree bursts | Mist and abilities come back 25% faster |
 | **The Rune Foundry** | A forge of moving floors and hammers of light | Everyone's weapons hit 15% harder |
 | **The Mirror Lake** | Still water that shows a sky that is not there; you jump three times as high over it | Counterattacks are shown on the map 20 s sooner |
-| **The Sleeping Court** | Rows of statues, some of which are guardians | Four of them wake and fight for you |
+| **The Sleeping Court** | Rows of statues, some of which are guardians | Two of them wake and fight for you |
 | **The Observatory** | A tower climbed by wells that lift you | A gunship: call a broadside where you look, every 60 s |
 | **The Orrery** | The capital: a palace inside a turning model of the heavens | Opens when four of the six are yours. Take it and Astravale is taken |
 
 ## Conquest, the mode
-Alone with a squad of the Navy, or in co-op.
+Alone with two soldiers of the Navy beside you, or in co-op, with the same two however many you are (`SQUAD`; Mario, 24 Dec: "less allies at Astravale"; before, four alone, more in company, four of the Court and three dropped at each strike). `ALONE_FEWER` came down with them, 0.75 to 0.65, and simulated players do as they did.
 
 1. **The flight (about 15 s).** Aboard the flagship with the crew, Glasswings at the rail. You choose one of three regions to drop on (in co-op, a vote).
 2. **Taking a region.** Break its three ward-stones, each in a place of its own, then raise the standard and hold it for 40 s. Its guardians fight differently in every region, using what is there.

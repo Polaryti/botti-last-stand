@@ -3,6 +3,7 @@ render_mode cull_disabled, specular_disabled, diffuse_lambert, vertex_lighting;
 // Crops and grass moving in the wind. Everything is in the vertex stage, so it costs next to nothing.
 #include "res://assets/shaders/light_bake.gdshaderinc"
 #include "res://assets/shaders/hollow_mist.gdshaderinc"
+#include "res://assets/shaders/vanish.gdshaderinc"
 
 uniform float strength = 0.09;
 
@@ -12,6 +13,9 @@ varying vec4 lit; // the light it stands in, over its colour; a: how open its pl
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	if (vanish > 0.0) {
+		VERTEX *= left_of(distance(world, THE_EYE), vanish * (0.6 + 0.4 * own_number(world.xz)));
+	}
 	float h = max(VERTEX.y, 0.0);
 	vec2 light;
 	vec4 land = baked_root(world, light);

@@ -74,6 +74,13 @@ var aloft := 0.0
 var walked := 0.0
 var hunger := 0.0
 var jams := 0 # (for tests)
+var crowd := 0 # Hold the Line: enemies close by, counted now and then
+var ridden := 0.0 # Cavalry Charge: metres run without stopping
+var charge_attack := -1 # the attack that is one
+var tide := 0 # Rising Tide
+var stance_said := -9.0
+var last_breath := 0.0 # Not Done Yet: seconds left to kill something in
+var breath_rest := 0.0
 var clocks := {} # what comes round every so many seconds -> seconds left (see due)
 var trail: Array = [] # Rewind: [when, where, health]
 var globe := false # Snow Globe closed round it
@@ -335,6 +342,8 @@ func scale_against(p: Player, z: Zombie) -> float:
 		k *= 1.0 + v("opening_note", "dmg") * 0.01
 	if has("short_circuit") and (frozen or marked(id, "stunned")):
 		k *= 1.0 + v("short_circuit", "dmg") * 0.01
+	if has("in_the_back") and behind(p, z):
+		k *= 1.0 + v("in_the_back", "dmg") * 0.01
 	var sick := marked(id, "venom")
 	if sick and attuned("form_rust"):
 		k *= 1.0 + v("form_rust", "dmg") * 0.01
@@ -372,9 +381,22 @@ func scale_now(p: Player) -> float:
 		k *= 1.0 + fury * 0.01
 	if attuned("form_curse"):
 		k *= 1.0 + Magitech.of_family(cards, "curse") * v("form_curse", "per") * 0.01
+	if attuned("form_legacy"):
+		k *= 1.0 + v("form_legacy", "all") * 0.01
+	if has("hold_the_line"):
+		k *= 1.0 + minf(v("hold_the_line", "most"), crowd * v("hold_the_line", "per")) * 0.01
+	if stance() == Stance.FLAME:
+		k *= 1.0 + v("three_stances", "dmg") * 0.01
 	if alive("trailblazer") and Vector2(p.velocity.x, p.velocity.z).length() > 1.5:
 		k *= 1.0 + v("trailblazer", "dmg") * 0.01
 	return k
+
+
+## Three Stances: which it stands in now. It begins in Wind.
+enum Stance {NONE = -1, WIND, STONE, FLAME}
+
+func stance() -> int:
+	return int(attacks / v("three_stances", "every")) % 3 if has("three_stances") else Stance.NONE
 
 
 func families() -> int:
@@ -401,11 +423,28 @@ func hurt_scale(p: Player, attacker: Zombie) -> float:
 		k *= 1.0 - v("snow_globe", "less") * 0.01
 	if attuned("form_body"):
 		k *= 1.0 - v("form_body", "less") * 0.01
+	if attuned("form_legacy"):
+		k *= 1.0 - v("form_legacy", "all") * 0.01
+	if stance() == Stance.STONE:
+		k *= 1.0 - v("three_stances", "less") * 0.01
+	if has("shield_wall") and attacker and in_front(p, attacker):
+		k *= 1.0 - v("shield_wall", "less") * 0.01
 	if alive("death_wish") and p.hp < p.max_hp() * v("adrenal", "below") * 0.01:
 		k *= 1.0 - v("death_wish", "less") * 0.01
 	if attacker and attuned("form_frost") and (marked(attacker.get_instance_id(), "slow") or marked(attacker.get_instance_id(), "frozen")):
 		k *= 1.0 - v("form_frost", "less") * 0.01
 	return k
+
+
+static func in_front(p: Player, z: Zombie) -> bool:
+	var to := z.global_position - p.global_position
+	return Vector2(to.x, to.z).normalized().dot(Vector2(-sin(p.yaw), -cos(p.yaw))) > 0.35
+
+
+## Struck from behind: it is turned away from whoever fired.
+static func behind(p: Player, z: Zombie) -> bool:
+	var to := p.global_position - z.global_position
+	return Vector2(to.x, to.z).normalized().dot(Vector2(sin(z.rotation.y), cos(z.rotation.y))) < -0.2
 
 
 ## How fast it attacks just now.
@@ -417,6 +456,10 @@ func pace(p: Player) -> float:
 		k *= 1.0 + v("adrenal", "fast") * 0.01
 	if has("forge_heat"):
 		k *= 1.0 + heat * v("forge_heat", "most") * 0.01
+	if attuned("form_legacy"):
+		k *= 1.0 + v("form_legacy", "all") * 0.01
+	if stance() == Stance.WIND:
+		k *= 1.0 + v("three_stances", "fast") * 0.01
 	return k
 
 

@@ -1666,7 +1666,7 @@ func _draw_controls() -> void:
 			_draw_points_call(pos, r)
 		draw_texture_rect(_glass, rect, false, tint)
 		var glyph := player.art_glyph(art) if id == "art" else str(path_art.get("icon", "mist")) if id == "path_art" else _button_glyph(id)
-		var inset := r * 0.42
+		var inset := r * (0.3 if id == "land" or id == "broadside" else 0.42)
 		draw_texture_rect(Icons.glyph(glyph), rect.grow(-inset), false, Color.WHITE)
 		draw_texture_rect(_ring, rect, false, Color(1, 1, 1, 0.6) if not held else UiTheme.EMBER)
 		if id == "fire" or id == "art" or id == "path_art":
@@ -1675,8 +1675,19 @@ func _draw_controls() -> void:
 			Ink.arc(self, pos, r - 4.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(_drop_held / DROP_HOLD, 0.0, 1.0), 32, UiTheme.EMBER, 7.0)
 		if id == "drop":
 			_centered("Hold to drop", pos + Vector2(0, r + 14), HUD_SMALL, UiTheme.BONE)
+		if id == "land" or id == "broadside":
+			# What it does here, in words over it (below is the ability's name; a banner's line passes between the two), and how long until it can.
+			var land_way: bool = id == "land"
+			var ready: bool = player.world.land.button_ready(player) if land_way else player.world.astra_war.can_broadside()
+			var wait: Vector2 = player.world.land.button_wait(player) if land_way else player.world.astra_war.broadside_wait()
+			_chip(str(player.world.land.button(player)[1]) if land_way else "Broadside where you look", "", UiTheme.BONE if ready else UiTheme.ASH, pos + Vector2(0, -r - 34 - CHIP_H), true)
+			if ready:
+				Ink.arc(self, pos, r + 4.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.55 + sin(Time.get_ticks_msec() * 0.008) * 0.35), 4.0, true)
+			elif wait.x > 0.0:
+				Ink.arc(self, pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(wait.x / maxf(wait.y, 0.1), 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
+				_centered("%d" % ceili(wait.x), pos, HUD_TOAST - 2, Color.WHITE)
 		if id == "take" and player.nearby_weapon:
-			_chip(player.nearby_weapon.display_name(), "grab", UiTheme.BONE, pos + Vector2(0, -r - 18 - CHIP_H), true)
+			_chip(player.nearby_weapon.display_name(), "grab", UiTheme.BONE, pos + Vector2(0, r + 12), true)
 		if id == "art" and unlinked and art_follow.is_empty():
 			_centered("Too far to link", pos + Vector2(0, -r - 14), HUD_SMALL, UNLINKED.lightened(0.3))
 		elif id == "art" and player.class_id == "ferryman" and player.spec_id in ["tollkeeper", "psychopomp"]:

@@ -8,7 +8,7 @@ class_name StaticBatch
 
 const CELL := 48.0 # metres; cut smaller where many lamps are, since only eight lights reach one thing (_split)
 const SMALL := 6.0 # metres: things smaller than this are not drawn from far off
-const SMALL_SIGHT := [70.0, 100.0, 140.0] # by Game.quality
+const SMALL_SIGHT := [[22.0, 45.0, 90.0], [30.0, 60.0, 130.0], [42.0, 80.0, 180.0]] # by Game.quality: metres for each metre it measures, the least, the most
 const MOST_LAMPS := 6 # of the eight: the rest are left for what players carry and set alight
 const TONE := &"tone" # on a thing to be merged: a colour over its own
 const STILL := 8 # the render layer of buildings and plants, whose lamplight is baked (LightBake)
@@ -69,10 +69,14 @@ static func run(w: World, from: int, under: Node3D = null) -> void:
 			var small := maxf(box.size.x, maxf(box.size.y, box.size.z)) < SMALL
 			for s in looks.size():
 				var look: Array = looks[s]
+				var till := 0.0 # (a small thing: it leaves by itself, the smaller the sooner)
+				if small:
+					var by: Array = SMALL_SIGHT[clampi(Game.quality, 0, 2)]
+					till = clampf(box.size.length() * float(by[0]), float(by[1]), float(by[2]))
 				var key := [cell, look[0], g.cast_shadow, small]
 				if not groups.has(key):
 					groups[key] = []
-				(groups[key] as Array).append([mesh, s, at, look])
+				(groups[key] as Array).append([mesh, s, at, look, Vector3(c.x, box.position.y, c.z), till])
 		merged.append(n)
 	var lamps := _lamps(w, STILL)
 	for key: Array in groups.keys():
@@ -80,12 +84,14 @@ static func run(w: World, from: int, under: Node3D = null) -> void:
 	for key: Array in groups:
 		var out := MeshInstance3D.new()
 		out.name = "Batch"
-		out.mesh = _merge(groups[key], flat, key[1])
+		var alone: bool = key[3] and key[1] == _still
+		out.mesh = _merge(groups[key], flat, key[1], key[1] != _still, 0, alone)
 		out.cast_shadow = key[2]
 		if key[3]:
-			out.visibility_range_end = SMALL_SIGHT[clampi(Game.quality, 0, 2)]
-			out.visibility_range_end_margin = 8.0
-			out.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			var most := 0.0
+			for part: Array in groups[key]:
+				most = maxf(most, part[5])
+			out.visibility_range_end = most + out.mesh.get_aabb().size.length() * 0.5
 		h.add_child(out)
 	if h == w:
 		_lay_ground(w, from, merged)
@@ -236,16 +242,17 @@ static func fuse(parts: Array, mat: Material) -> ArrayMesh:
 	for part: Array in parts:
 		if (part[0] as Mesh).get_surface_count() > 0:
 			for at: Transform3D in part[1]:
-				all.append([part[0], 0, at, look])
-	return _merge(all, {}, mat, false)
+				all.append([part[0], 0, at, look, at.origin, 0.0])
+	return _merge(all, {}, mat, false, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES, true) # (LL-122)
 
 
-## parts: [Mesh, surface, Transform3D, look].
-static func _merge(parts: Array, flat: Dictionary, mat: Material, textured := mat != _still) -> ArrayMesh:
+## parts: [Mesh, surface, Transform3D, look, its foot, how far it is seen]. Rooted, the last two are written with it.
+static func _merge(parts: Array, flat: Dictionary, mat: Material, textured := mat != _still, form := 0, rooted := false) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
 	var uvs := PackedVector2Array()
+	var feet := PackedVector2Array()
 	for part: Array in parts:
 		var look: Array = part[3]
 		var xf: Transform3D = part[2]
@@ -261,15 +268,25 @@ static func _merge(parts: Array, flat: Dictionary, mat: Material, textured := ma
 		colours.append_array(a[2])
 		if textured:
 			uvs.append_array(a[3])
+		if rooted:
+			var foot: Vector3 = part[4]
+			var one := PackedVector2Array()
+			one.resize((a[0] as PackedVector3Array).size())
+			one.fill(Vector2(foot.x, foot.z))
+			uvs.append_array(one)
+			one.fill(Vector2(foot.y, part[5]))
+			feet.append_array(one)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colours
-	if textured:
+	if textured or rooted:
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
+	if rooted:
+		arrays[Mesh.ARRAY_TEX_UV2] = feet
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, form)
 	mesh.surface_set_material(0, mat)
 	return mesh
 

@@ -462,7 +462,7 @@ func _meadows(b: MapBuilder) -> void:
 			var list: Array[Transform3D] = []
 			list.assign(patches[key][0])
 			var node := Crops.plant(blades, list, patches[key][1])
-			node.visibility_range_end = 55.0 * b.sight
+			Crops.seen_to(node, [50.0, 68.0, 88.0][b.quality] * b.sight)
 			b.w.add_child(node)
 	_crystal(b, flowers)
 
@@ -527,7 +527,7 @@ func _ruins(b: MapBuilder) -> void:
 						l.turned_box(p + Vector3.UP * float(s[3]) * 0.5, Vector3(s[2], float(s[3]) + 0.6, 0.7), IVORY.darkened(0.05), wall)
 						l.turned_box(p + Vector3.UP * (float(s[3]) + 0.36) - along * 0.5, Vector3(float(s[2]) * 0.7, 0.22, 0.86), DUSK, wall)
 						b.w.add_solid_xf(Transform3D(wall, p + Vector3.UP * float(s[3]) * 0.5), Vector3(s[2], float(s[3]) + 0.4, 0.8))
-		b.add(l).name = "Ruins%d" % i
+		b.add(l) # (no name: StaticBatch leaves what is named alone, LL-121)
 
 
 static var _grown := {}

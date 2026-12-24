@@ -124,6 +124,11 @@ func button_ready(_p: Player) -> bool:
 	return true
 
 
+## Seconds until it would, and out of how many.
+func button_wait(_p: Player) -> Vector2:
+	return Vector2.ZERO
+
+
 func press(_p: Player) -> void:
 	pass
 

@@ -48,7 +48,8 @@ func block_box(centre: Vector3, box: Vector3) -> void:
 	var b := to_cell(centre + box * 0.5 - Vector3(0.02, 0, 0.02))
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
-			astar.set_point_solid(Vector2i(x, y), true)
+			shut(Vector2i(x, y), true)
+	_mend_mid(a, b)
 
 
 ## A box that is not lined up with the grid. A cell closes if its middle is in the box or very near it
@@ -64,7 +65,8 @@ func block_turned(t: Transform3D, box: Vector3, solid := true) -> void:
 		for x in range(a.x, b.x + 1):
 			var local := inv * (to_world(Vector2i(x, y)) - Vector3(t.origin.x, 0.0, t.origin.z))
 			if absf(local.x) < half_x and absf(local.z) < half_z:
-				astar.set_point_solid(Vector2i(x, y), solid)
+				shut(Vector2i(x, y), solid)
+	_mend_mid(a, b)
 
 
 ## Lower than this beside a deck, the land is a drop off it: more than anyone can step back up.
@@ -109,7 +111,7 @@ func block_off_decks(t: Terrain) -> int:
 				for o: Vector2 in [Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6)]:
 					low = minf(low, t.ground_height(middle.x + o.x, middle.z + o.y))
 				if low < t.deck_y(b, clampf(run / length, 0.0, 1.0)) - DECK_DROP and not astar.is_point_solid(Vector2i(x, y)):
-					astar.set_point_solid(Vector2i(x, y), true)
+					shut(Vector2i(x, y), true)
 					closed += 1
 	return closed
 
@@ -128,7 +130,7 @@ func block_chasms(t: Terrain) -> int:
 			var middle := to_world(Vector2i(x, y))
 			if t.in_chasm(middle.x, middle.z) and not t.on_deck(middle.x, middle.z) and t.ground_height(middle.x, middle.z) < Terrain.CHASM_DEATH:
 				if not astar.is_point_solid(Vector2i(x, y)):
-					astar.set_point_solid(Vector2i(x, y), true)
+					shut(Vector2i(x, y), true)
 					closed += 1
 	return closed
 
@@ -155,7 +157,7 @@ func block_steep(t: Terrain, rise: float) -> int:
 					if t.on_deck(middle.x, middle.z):
 						continue # a bridge's deck spans it: walked over, not climbed (Fontanova's rope bridges)
 					if not astar.is_point_solid(Vector2i(x, y)):
-						astar.set_point_solid(Vector2i(x, y), true)
+						shut(Vector2i(x, y), true)
 						closed += 1
 	closed_steep += closed
 	return closed
@@ -167,7 +169,8 @@ func set_box(centre: Vector3, box: Vector3, solid: bool) -> void:
 	var b := to_cell(centre + box * 0.5 - Vector3(0.02, 0, 0.02))
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
-			astar.set_point_solid(Vector2i(x, y), solid)
+			shut(Vector2i(x, y), solid)
+	_mend_mid(a, b)
 
 
 func mark_crops(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -302,11 +305,219 @@ func path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var b := nearest_free(to_cell(to))
 	if a == b or not is_free(a) or not is_free(b):
 		return out
-	# Only where it turns: a straight run is one leg, however many cells it crosses.
+	if _parts_known and _part[a.y * size + a.x] != _part[b.y * size + b.x]:
+		b = _nearest_in_part(_part[a.y * size + a.x], b, a)
+		if b == a:
+			return out
+	if _mid and Vector2(a - b).length() > MID_TRIP:
+		var far := _long_way(a, b)
+		if not far.is_empty():
+			return far
 	var cells := astar.get_id_path(a, b, true)
+	if not _parts_known and (cells.is_empty() or cells[-1] != b):
+		know_parts() # (no way there: so that the next who asks need not look over the whole land to find it out)
+	return _cells_out(cells)
+
+
+# --- Ground with no way to it ----------------------------------------------------------------------
+# A search that cannot arrive looks at every cell there is before it gives up: 16 ms on Campanara, and an enemy asks
+# again twice a second for as long as its goal is out of reach (LL-124; LL-083 was the same at the Fort's gates). The
+# first that fails has the land parted into what hangs together; from then on a goal in another part is taken for the
+# nearest ground in one's own.
+var _part := PackedInt32Array()
+var _parts_known := false
+var _ends := {} # [part, about where] -> the nearest one gets
+const PART_REACH := 48 # cells
+
+
+## Shuts a cell or opens it, for good or until the next change. Everything that does so goes through here.
+func shut(c: Vector2i, on: bool) -> void:
+	if astar.is_point_solid(c) != on:
+		astar.set_point_solid(c, on)
+		_parts_known = false
+
+
+## Said once the map is whole, and again after a change the first time a search fails.
+func know_parts() -> void:
+	if _parts_known:
+		return
+	_part.resize(size * size)
+	_part.fill(-1)
+	var parent := PackedInt32Array() # of each run of open cells in a row, the run it is joined to
+	var above: Array[Vector3i] = [] # the runs of the row before: first cell, last, number
+	for y in size:
+		var runs: Array[Vector3i] = []
+		var x := 0
+		while x < size:
+			if astar.is_point_solid(Vector2i(x, y)):
+				x += 1
+				continue
+			var from := x
+			while x < size and not astar.is_point_solid(Vector2i(x, y)):
+				x += 1
+			var number := parent.size()
+			parent.append(number)
+			runs.append(Vector3i(from, x - 1, number))
+			for i in range(from, x):
+				_part[y * size + i] = number
+		var k := 0
+		for run in runs:
+			while k < above.size() and above[k].y < run.x:
+				k += 1
+			var j := k
+			while j < above.size() and above[j].x <= run.y:
+				var a := _root_of(parent, run.z)
+				var b := _root_of(parent, above[j].z)
+				if a != b:
+					parent[maxi(a, b)] = mini(a, b)
+				j += 1
+		above = runs
+	for i in parent.size():
+		parent[i] = _root_of(parent, i)
+	for i in _part.size():
+		if _part[i] >= 0:
+			_part[i] = parent[_part[i]]
+	_ends.clear()
+	_parts_known = true
+
+
+static func _root_of(parent: PackedInt32Array, i: int) -> int:
+	while parent[i] != i:
+		i = parent[i]
+	return i
+
+
+func _nearest_in_part(part: int, to: Vector2i, from: Vector2i) -> Vector2i:
+	for r in range(1, PART_REACH):
+		var best := Vector2i(-1, -1)
+		var best_d := INF
+		for k in range(-r, r + 1):
+			for c: Vector2i in [to + Vector2i(k, -r), to + Vector2i(k, r), to + Vector2i(-r, k), to + Vector2i(r, k)]:
+				if c.x >= 0 and c.y >= 0 and c.x < size and c.y < size and _part[c.y * size + c.x] == part:
+					var d := Vector2(c - to).length_squared()
+					if d < best_d:
+						best_d = d
+						best = c
+		if best.x >= 0:
+			return best
+	# Further off than that: looked for once, and remembered while the land stays as it is.
+	var key := Vector3i(part, to.x / 6, to.y / 6)
+	if not _ends.has(key):
+		var cells := astar.get_id_path(from, to, true)
+		_ends[key] = cells[-1] if not cells.is_empty() else from
+	return _ends[key]
+
+
+## Only where it turns: a straight run is one leg, however many cells it crosses.
+func _cells_out(cells: Array[Vector2i]) -> PackedVector3Array:
+	var out := PackedVector3Array()
 	for i in cells.size():
 		if i == 0 or i == cells.size() - 1 or cells[i] - cells[i - 1] != cells[i + 1] - cells[i]:
 			out.append(to_world(cells[i]))
+	return out
+
+
+# --- Long ways on the big islands ------------------------------------------------------------------
+# On the coastal maps every way is planned on the fine grid (`fine_only`), and on a big one a long way round looked at
+# tens of thousands of cells: 5 to 11 ms on one frame, and three times that on a phone (LL-124). So those are first
+# looked for on squares of 2 m, each open only if all four of its cells are: no wall can fall between two of them.
+const MID_TRIP := 30.0
+var _mid: AStarGrid2D
+
+
+## `decks`: bridges too narrow for a square of open ground (Selvaria's fallen tree, 2.2 m): theirs are opened along
+## the middle of the planks, and each keeps the very cell to walk by.
+var _mid_spot := {} # square -> cell
+
+func build_mid_grid(decks: Array = []) -> void:
+	var n := size / 2
+	_mid = AStarGrid2D.new()
+	_mid.region = Rect2i(0, 0, n, n)
+	_mid.cell_size = Vector2.ONE
+	_mid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_mid.update()
+	_mend_mid(Vector2i.ZERO, Vector2i(size - 1, size - 1))
+	for d: Dictionary in decks:
+		if float(d["half"]) >= 2.0:
+			continue
+		var length: float = d["length"]
+		var before := Vector2i(-1, -1)
+		var run := -1.0
+		while run <= length + 1.0:
+			var at: Vector2 = (d["a"] as Vector2) + (d["along"] as Vector2) * run
+			var c := to_cell(Vector3(at.x, 0, at.y))
+			run += 0.5
+			if not is_free(c) or c / 2 == before:
+				continue
+			var m := c / 2
+			if before.x >= 0 and m.x != before.x and m.y != before.y:
+				_deck_square(Vector2i(m.x, before.y), c) # (squares join by their sides here, not across a corner)
+			_deck_square(m, c)
+			before = m
+
+
+## The squares over these cells looked at again: a door shut or opened, a storm that settled.
+func _mend_mid(from: Vector2i, to: Vector2i) -> void:
+	if _mid == null:
+		return
+	for y in range(maxi(0, from.y / 2), mini(size / 2 - 1, to.y / 2) + 1):
+		for x in range(maxi(0, from.x / 2), mini(size / 2 - 1, to.x / 2) + 1):
+			var c := Vector2i(x * 2, y * 2)
+			var shut := astar.is_point_solid(c) or astar.is_point_solid(c + Vector2i.RIGHT) or astar.is_point_solid(c + Vector2i.DOWN) or astar.is_point_solid(c + Vector2i.ONE)
+			if _mid_spot.has(Vector2i(x, y)):
+				shut = astar.is_point_solid(_mid_spot[Vector2i(x, y)])
+			_mid.set_point_solid(Vector2i(x, y), shut)
+			if not shut:
+				_mid.set_point_weight_scale(Vector2i(x, y), astar.get_point_weight_scale(c))
+
+
+func _deck_square(m: Vector2i, c: Vector2i) -> void:
+	if _mid.is_in_boundsv(m) and _mid.is_point_solid(m):
+		_mid.set_point_solid(m, false)
+		_mid_spot[m] = c
+
+
+## The cell a square of the long way is walked by.
+func _spot(m: Vector2i) -> Vector2i:
+	return _mid_spot.get(m, m * 2)
+
+
+func _mid_nearest(c: Vector2i) -> Vector2i:
+	var m := c / 2
+	var any := Vector2i(-1, -1)
+	for r in 5:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var q := m + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) == r and _mid.is_in_boundsv(q) and not _mid.is_point_solid(q):
+					if r == 0 or line_is_open(to_world(c), to_world(_spot(q))):
+						return q
+					if any.x < 0:
+						any = q # (one beyond a wall, if there is no other)
+	return any
+
+
+## The long way from one cell to another by the 2 m squares, its two ends worked out finely; nothing if there is none.
+func _long_way(a: Vector2i, b: Vector2i) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var from := _mid_nearest(a)
+	var to := _mid_nearest(b)
+	if from.x < 0 or to.x < 0 or from == to:
+		return out
+	var squares := _mid.get_id_path(from, to)
+	if squares.size() < 8:
+		return out
+	var first := _spot(squares[2])
+	var last := _spot(squares[-3])
+	var start := astar.get_id_path(a, first)
+	var end := astar.get_id_path(last, b)
+	if start.is_empty() or end.is_empty() or start.size() > 48 or end.size() > 48:
+		return out # (what is a step off on the squares is a long way round on foot: leave it to the fine grid)
+	out.append_array(_cells_out(start))
+	for i in range(3, squares.size() - 3):
+		if squares[i] - squares[i - 1] != squares[i + 1] - squares[i] or _mid_spot.has(squares[i]) or _mid_spot.has(squares[i - 1]) or _mid_spot.has(squares[i + 1]):
+			out.append(to_world(_spot(squares[i])))
+	out.append_array(_cells_out(end))
 	return out
 
 
@@ -366,6 +577,7 @@ func weigh_disc(centre: Vector3, radius: float, weight: float) -> void:
 			var n := c + Vector2i(dx, dy)
 			if astar.is_in_boundsv(n) and Vector2(dx, dy).length() <= radius and not astar.is_point_solid(n):
 				astar.set_point_weight_scale(n, weight)
+	_mend_mid(c - Vector2i(r, r), c + Vector2i(r, r))
 	var far_r := ceili(radius / FAR_CELL)
 	var fc := Vector2i(c.x / FAR_CELL, c.y / FAR_CELL)
 	for dy in range(-far_r, far_r + 1):
