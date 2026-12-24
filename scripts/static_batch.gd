@@ -17,6 +17,7 @@ const HUGE := 40.0 # and bigger than this are left whole
 
 static var _looks := {} # a material -> [the look it is drawn with once merged, its colour, whether it uses vertex colours]
 static var _still: ShaderMaterial
+static var _clear: ShaderMaterial
 static var _tones := {}
 static var _palettes := {} # a texture -> its picture, to take each corner's colour from
 
@@ -185,6 +186,8 @@ static func _split(groups: Dictionary, key: Array, size: float, lamps: Array) ->
 
 ## The look a plain material gets once merged, or null if a thing wearing it must be left alone.
 static func _look(mat: Material) -> Variant:
+	if mat != null and mat == _clear:
+		return [mat, Color.WHITE, true]
 	if not mat is BaseMaterial3D:
 		return null
 	if not _looks.has(mat):
@@ -224,7 +227,17 @@ static func still() -> ShaderMaterial:
 	if _still == null:
 		_still = ShaderMaterial.new()
 		_still.shader = load("res://assets/shaders/still.gdshader")
+		_still.set_shader_parameter("grain", load("res://assets/sprites/wall_grain.png"))
 	return _still
+
+
+## The same for what no fog may hide: towers, the fort (still_clear.gdshader).
+static func still_clear() -> ShaderMaterial:
+	if _clear == null:
+		_clear = ShaderMaterial.new()
+		_clear.shader = load("res://assets/shaders/still_clear.gdshader")
+		_clear.set_shader_parameter("grain", load("res://assets/sprites/wall_grain.png"))
+	return _clear
 
 
 ## A thing too big to merge still wears the look, if its colours are its own.
@@ -233,6 +246,13 @@ static func _dress(mi: MeshInstance3D, looks: Array) -> void:
 		var look: Array = looks[s]
 		if look[0] == _still and look[1] == Color.WHITE and look[2] and not look[3] and not mi.material_override:
 			mi.set_surface_override_material(s, look[0])
+
+
+## A gate's row of planks: it is moved and hidden, so it stays itself, but it wears what the walls do.
+static func wear(mi: MeshInstance3D) -> void:
+	for s in mi.mesh.get_surface_count():
+		mi.set_surface_override_material(s, still())
+	mi.layers = STILL | 32 # (as World._stand_in_baked_light has it)
 
 
 ## Many copies of a few meshes in vertex colours, as one mesh. parts: [[Mesh, [Transform3D, ...]], ...].
@@ -265,7 +285,7 @@ static func _merge(parts: Array, flat: Dictionary, mat: Material, textured := ma
 		var a: Array = flat[from]
 		verts.append_array(xf * (a[0] as PackedVector3Array))
 		normals.append_array(Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO) * (a[1] as PackedVector3Array))
-		colours.append_array(a[2])
+		colours.append_array(_turned(a, xf) if mat == _still or mat == _clear else a[2])
 		if textured:
 			uvs.append_array(a[3])
 		if rooted:
@@ -291,6 +311,31 @@ static func _merge(parts: Array, flat: Dictionary, mat: Material, textured := ma
 	return mesh
 
 
+## The colours of a piece set down turned: a level face's wood lies by the world's axes (Grain), so there its way
+## turns with it. (An upright one's goes by the face's own.)
+static func _turned(a: Array, xf: Transform3D) -> PackedColorArray:
+	var own: PackedColorArray = a[2]
+	var yaw := atan2(-xf.basis.x.z, xf.basis.x.x)
+	if absf(yaw) < 0.05:
+		return own
+	if a.size() < 5:
+		var level := PackedInt32Array()
+		var up: PackedVector3Array = a[1]
+		for i in own.size():
+			var kind := roundi(own[i].a * 255.0)
+			if kind != 255 and kind >> 5 in [Grain.WOOD, Grain.BOARDS] and absf(up[i].y) > Grain.LEVEL:
+				level.append(i)
+		a.append(level)
+	if (a[4] as PackedInt32Array).is_empty():
+		return own
+	var out := own.duplicate()
+	var steps := roundi(-yaw / PI * 32.0)
+	for i in a[4] as PackedInt32Array:
+		var code := roundi(own[i].a * 255.0)
+		out[i].a = ((code & 0xe0) | posmod((code & 31) + steps, 32)) / 255.0
+	return out
+
+
 ## A surface with every corner written out: [places, normals, colours, uvs]. Mirrored, each triangle runs
 ## the other way round, since a mirrored thing shows its back.
 static func _flatten(mesh: Mesh, s: int, look: Array, mirrored: bool) -> Array:
@@ -311,12 +356,17 @@ static func _flatten(mesh: Mesh, s: int, look: Array, mirrored: bool) -> Array:
 	if a[Mesh.ARRAY_TEX_UV] != null:
 		uv = a[Mesh.ARRAY_TEX_UV]
 	uv.resize(v.size())
+	var bought: PackedColorArray # its picture's own colours, before any tone
 	if look.size() > 3 and look[3]:
 		var picture := _palette(look[3])
 		var size := picture.get_size()
+		bought = PackedColorArray()
+		bought.resize(c.size())
 		for i in c.size():
 			var at := Vector2i((uv[i] - uv[i].floor()) * Vector2(size)).clamp(Vector2i.ZERO, size - Vector2i.ONE)
-			c[i] = c[i] * picture.get_pixelv(at).srgb_to_linear()
+			bought[i] = picture.get_pixelv(at)
+			c[i] = c[i] * bought[i].srgb_to_linear()
+			c[i].a = 1.0
 	var index := PackedInt32Array()
 	if a[Mesh.ARRAY_INDEX] != null:
 		index = a[Mesh.ARRAY_INDEX]
@@ -334,13 +384,35 @@ static func _flatten(mesh: Mesh, s: int, look: Array, mirrored: bool) -> Array:
 		var fn := PackedVector3Array()
 		var fc := PackedColorArray()
 		var fu := PackedVector2Array()
+		var fb := PackedColorArray()
 		for i in index:
 			fv.append(v[i])
 			fn.append(n[i])
 			fc.append(c[i])
 			fu.append(uv[i])
+			if not bought.is_empty():
+				fb.append(bought[i])
+		if look.size() > 3 and look[3]:
+			_grain(fv, fb, fc)
 		return [fv, fn, fc, fu]
+	if look.size() > 3 and look[3]:
+		_grain(v, bought, c)
 	return [v, n, c, uv]
+
+
+## The wood of a bought model (barrels, crates, carts, trunks): one family of browns, from red to tan. Its greys are
+## iron, and left alone.
+static func _grain(v: PackedVector3Array, picture: PackedColorArray, c: PackedColorArray) -> void:
+	for i in range(0, v.size() - 2, 3):
+		var col := picture[i]
+		if col.r < 0.3 or col.g < col.r * 0.49 or col.g > col.r * 0.7 or col.b < col.r * 0.36 or col.b > col.r * 0.5:
+			continue
+		var facing := (v[i + 2] - v[i]).cross(v[i + 1] - v[i])
+		if facing.is_zero_approx():
+			continue
+		var alpha := Grain.code(Grain.WOOD, facing.normalized(), Grain.way_of(v[i], v[i + 1], v[i + 2]))
+		for k in 3:
+			c[i + k].a = alpha
 
 
 ## Every node, MultiMesh and material a script holds, however deep: in its own variables, in arrays and dictionaries, and in the

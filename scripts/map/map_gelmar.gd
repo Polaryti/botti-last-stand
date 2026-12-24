@@ -200,7 +200,7 @@ func _corner(b: MapBuilder, at: Vector3, point: bool) -> void:
 			l.prism(Vector3(0, y, 0.6), Vector3(0, y + 0.07, 0.6), 0.44 - k * 0.09, 0.44 - k * 0.09, 10, BRASS)
 		l.prism(Vector3(0, TOP + 4.5, 0.6), Vector3(0, TOP + 5.2, 0.6), 0.42, 0.0, 8, BRASS_DARK)
 		b.collider(Vector3(0, TOP + 1.4, 0.6), Vector3(0.36, 2.8, 0.36))
-		var g := LowPoly.new()
+		var g := LowPoly.built()
 		g.base = b.xf
 		g.prism(Vector3(0, TOP + 3.82, 0.6), Vector3(0, TOP + 4.51, 0.6), 0.26, 0.3, 8, LAMP)
 		b.shine(g)
@@ -302,7 +302,7 @@ func _gate(b: MapBuilder, g: int, frame: Transform3D, out: Vector3) -> void:
 	var rows: Array[Node3D] = []
 	const ROWS := 5
 	for r in ROWS:
-		var row := LowPoly.new()
+		var row := LowPoly.built()
 		var y := (r + 0.5) * Fort.GATE_H / ROWS
 		var x := -Fort.GATE_W * 0.5 + 0.34
 		var k := 0
@@ -316,6 +316,7 @@ func _gate(b: MapBuilder, g: int, frame: Transform3D, out: Vector3) -> void:
 				row.prism(Vector3(-2.2 + q * 1.1, y, side), Vector3(-2.2 + q * 1.1, y, side + signf(side) * 0.09), 0.09, 0.05, 6, BRASS)
 		var mi := MeshInstance3D.new()
 		mi.mesh = row.commit()
+		StaticBatch.wear(mi)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 		rows.append(mi)
@@ -423,7 +424,7 @@ func _moored(b: MapBuilder) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ship.add_child(mi)
 	# Frost on it: snow along the top of its envelope, icicles from its keel as long as a man.
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var top: float = Airship.ENVELOPE_UP[Airship.KIND_GUN]
 	for k in 26:
 		var z := -11.0 + k * 0.88
@@ -458,7 +459,7 @@ func _longhouse(b: MapBuilder, frame: Transform3D, n: int) -> void:
 	# The door, and lit windows with brass frames.
 	l.box(Vector3(0, 1.1, d * 0.5 + 0.13), Vector3(1.3, 2.2, 0.14), OAK_DARK.lightened(0.08))
 	l.box(Vector3(0, 2.3, d * 0.5 + 0.12), Vector3(1.7, 0.18, 0.24), BRASS)
-	var g := LowPoly.new()
+	var g := LowPoly.built()
 	g.base = b.xf
 	for x: float in [-3.1, -1.7, 1.7, 3.1]:
 		l.box(Vector3(x, 1.65, d * 0.5 + 0.06), Vector3(0.95, 0.95, 0.1), BRASS_DARK)
@@ -520,6 +521,7 @@ func _ridges(b: MapBuilder) -> void:
 		var out := GelmarLand.way(a)
 		var side := GelmarLand.side(a)
 		var l := b.mesh()
+		l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 		var far := GelmarLand.RIDGE_NEAR
 		while far < GelmarLand.RIDGE_FAR:
 			var k := (far - GelmarLand.RIDGE_NEAR) / (GelmarLand.RIDGE_FAR - GelmarLand.RIDGE_NEAR)

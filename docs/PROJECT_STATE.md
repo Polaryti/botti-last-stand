@@ -1,8 +1,8 @@
 # Project state
 
-**Verified on:** 24 Dec 2026, Godot 4.8 (DEC-049), on `dev` as of the commit that says "each class gives the Magitechian an upgrade" (DEC-054, LL-121 to LL-124): features 2,843, fit 900, creatures 496, regressions 83, rework 1,542, board 69, gameplay core, recent, legacy, classes and world; LAN co-op, fort, gelmar, alhora, astravale, campanara, magitechian and selvaria; pytest 16 (it checks the Valencian); production check; `map_faults` on every map. The other LAN modes run in CI.
+**Verified on:** 24 Dec 2026 (second round), Godot 4.8 (DEC-049), on `dev` as of the commit that says "Walls of stone, plaster, brick and wood" (DEC-055, LL-125, LL-126): features 2,860, fit 900, creatures 497, regressions 83, rework 1,543, gameplay core, recent, legacy, classes and world; LAN fort and campanara; pytest 16 (it checks the Valencian); production check; `tests/crawl.tscn` on Campanara (no trap); three bots for five minutes there. Board and the other LAN modes ran in the round before, and run in CI.
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
-**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043), Times of Conquest (DEC-044 to DEC-048), Godot 4.8 (DEC-049) and its maps Gelmar and Alhora (DEC-050 to DEC-053), and the round of 24 Dec (DEC-054), not released. `Net.PROTOCOL` 101.
+**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043), Times of Conquest (DEC-044 to DEC-048), Godot 4.8 (DEC-049) and its maps Gelmar and Alhora (DEC-050 to DEC-053), and the two rounds of 24 Dec (DEC-054, DEC-055), not released. `Net.PROTOCOL` 102.
 
 ## Version history
 0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
@@ -17,6 +17,7 @@
 - CI: 0.23.4 passed every workflow on `main` (14 Dec); the suites listed under "Verified on" passed locally.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
+- 24 Dec, second round: the grain of walls (look, and speed: 5 to 10% of a frame in software), Campanara's solid ramparts, the embers of Hot Soles.
 - 24 Dec: how far plants and props are seen and that they leave one by one; Campanara without its stutters (worst frame of the script's work 25 ms before, 5 to 11 now, here); the first sight of new enemies; fifteen class upgrades (nobody has played them); two allies on Astravale; the horn call.
 - 23 Dec: scorch marks (decals), streaks behind shots, the redrawn fireball, `apart.gdshaderinc` on every map (DEC-053, LL-116).
 - 23 Dec: Gelmar and Alhora whole: their looks, frame rate, memory (Alhora holds two cities and two lights) and difficulty.

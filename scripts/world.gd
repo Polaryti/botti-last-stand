@@ -271,6 +271,7 @@ var _sentries: Array[Dictionary] = []
 var _sentry_look: Mesh
 var _stand_items: Array[Dictionary] = []
 var _fire_puddle: StandardMaterial3D
+const PATCHES := 20 # of fire and poison on the ground at once (a Magitechian's Hot Soles leave some sixteen)
 var _rings: Array[Dictionary] = []
 var _aim_ring: MeshInstance3D
 var _next_ring := 0
@@ -1061,8 +1062,8 @@ func _stand_in_baked_light(from: int, under: Node3D = self) -> void:
 		var mesh: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else (g as MultiMeshInstance3D).multimesh.mesh if g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh else null
 		if mat == null and mesh and mesh.get_surface_count() > 0:
 			mat = (g as MeshInstance3D).get_active_material(0) if g is MeshInstance3D else mesh.surface_get_material(0)
-		if mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["still", "sway", "flora_sway"]:
-			g.layers = StaticBatch.STILL | (32 if (mat as ShaderMaterial).shader.resource_path.ends_with("/still.gdshader") else 0) # (32: GroundMarks)
+		if mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["still", "still_clear", "sway", "flora_sway"]:
+			g.layers = StaticBatch.STILL | (32 if (mat as ShaderMaterial).shader.resource_path.contains("/still") else 0) # (32: GroundMarks)
 
 
 ## Firelight: you can see in it, and you can be seen in it.
@@ -4679,6 +4680,8 @@ func drop_poison(at: Vector3, burning := false, seconds := 0.0, size := 1.6, sho
 	m.scale = Vector3(size / 1.6, 1.0, size / 1.6)
 	m.material_override = _fire_puddle if burning else null
 	(m.get_child(0) as Node3D).visible = burning
+	# A small patch smoulders, ankle high: its flames never stand between its maker and what is behind them.
+	(m.get_child(0) as Node3D).scale = Vector3(1.0, 0.16 if size < 1.2 else 1.0, 1.0)
 	var bubbles := m.get_child(1) as CPUParticles3D
 	bubbles.visible = not burning
 	bubbles.emitting = not burning
@@ -5174,7 +5177,7 @@ func _build_fx() -> void:
 	pm.albedo_texture = load("res://assets/sprites/glow.png")
 	pm.albedo_color = Color(0.45, 0.95, 0.2, 0.7)
 	puddle.material = pm
-	for i in 6:
+	for i in PATCHES:
 		var pd := MeshInstance3D.new()
 		pd.mesh = puddle
 		pd.visible = false

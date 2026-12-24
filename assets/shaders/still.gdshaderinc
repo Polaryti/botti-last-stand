@@ -9,6 +9,13 @@
 global uniform highp float wetness; // how wet the rain has made everything: 0 dry, 1 soaked
 global uniform bool fine_picture; // on Low the light is read at the corners
 
+uniform sampler2DArray grain : filter_linear_mipmap, repeat_enable; // what things are made of (Grain, tools/make_wall_grain.py)
+varying highp vec2 grain_at;
+varying flat int grain_kind; // 0 none, or one more than its layer
+// How many times a metre each picture comes round, along and across; and how much of it shows.
+const vec2 GRAIN_SIZE[7] = { vec2(0.31), vec2(0.62), vec2(0.27), vec2(0.42, 0.95), vec2(0.27, 0.55), vec2(0.36, 0.36), vec2(0.5, 0.5) };
+const float GRAIN_DEPTH[7] = { 1.0, 1.35, 1.25, 1.5, 1.3, 1.3, 1.1 };
+
 varying vec3 baked_at;
 varying vec2 at_corner;
 varying vec3 lamp_corner;
@@ -48,10 +55,33 @@ void vertex() {
 #endif
 	vec3 out_of = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	faces_up = out_of.y;
+	int stuff = int(COLOR.a * 255.0 + 0.5);
+	grain_kind = stuff == 255 ? 0 : stuff >> 5;
+	if (grain_kind > 0) {
+		// Laid on in metres, in the frame every face has of its own (Grain.frame_u, frame_v): along the wall, and up.
+		highp vec3 there = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		bool level = abs(out_of.y) > 0.98;
+		vec3 along = level ? vec3(1.0, 0.0, 0.0) : normalize(vec3(out_of.z, 0.0, -out_of.x));
+		vec3 up = level ? vec3(0.0, 0.0, 1.0) : cross(out_of, along);
+		// (Up a leaning face by its height, so that the courses of a wall that bends meet at every corner.)
+		highp vec2 on = vec2(dot(there, along), level ? there.z : there.y / up.y);
+		vec2 size = GRAIN_SIZE[grain_kind - 1];
+		if (grain_kind == 4 || grain_kind == 5) {
+			float turn = float(stuff & 31) * (PI / 32.0);
+			on = vec2(on.x * cos(turn) + on.y * sin(turn), on.y * cos(turn) - on.x * sin(turn));
+		} else if ((stuff & 31) == 1) {
+			size *= 0.3; // rock as it grew (Grain.ROCK)
+		}
+		grain_at = vec2(on.x, -on.y) * size;
+	}
 	upward = 0.88 + 0.12 * out_of.y; // the sky lights a roof more than a wall, and a wall more than an eave
 	// Read a little off the face, in the air in front of it.
 	baked_at = baked_place((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + out_of * 0.6);
+#ifdef CLEAR
+	mist = 0.0;
+#else
 	mist = mist_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
+#endif
 	further_out = baked_place((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + out_of * 1.5);
 	lamp_corner = fine_picture ? vec3(0.0) : lamp_light(baked_at) * 0.8;
 	at_corner = fine_picture ? vec2(1.0) : baked_light(baked_at, faces_up);
@@ -66,7 +96,15 @@ void fragment() {
 #endif
 	vec2 light = fine_picture ? baked_light(baked_at, faces_up) : at_corner;
 	moonlit = light.x;
-	ALBEDO = COLOR.rgb + NIGHT_SHEEN;
+	vec3 made = COLOR.rgb;
+	if (grain_kind > 0) {
+		float shows = texture(grain, vec3(grain_at, float(grain_kind - 1))).r - 0.5;
+		if (fine_picture) {
+			shows = shows * GRAIN_DEPTH[grain_kind - 1] + (texture(grain, vec3(grain_at * 0.137 + 0.3, 0.0)).r - 0.5) * 0.9; // weather, in wide stains
+		}
+		made *= 1.0 + shows;
+	}
+	ALBEDO = made + NIGHT_SHEEN;
 	vec3 lamps = lamp_corner;
 	if (fine_picture && lamp_level > 0.0) {
 		// Brighter further out: the lamp is in front of this face; darker: behind it.
@@ -78,7 +116,7 @@ void fragment() {
 	}
 	EMISSION = ALBEDO * lamps * LAMP_WAVER;
 	// Moonlight along the edges of crowns and roofs, as on the forest's leaves.
-	EMISSION += rim_of(NORMAL, VIEW, (VIEW_MATRIX * vec4(-0.35, 0.85, 0.4, 0.0)).xyz) * (0.05 + COLOR.rgb * 0.5) * light.x;
+	EMISSION += rim_of(NORMAL, VIEW, (VIEW_MATRIX * vec4(-0.35, 0.85, 0.4, 0.0)).xyz) * (0.05 + made * 0.5) * light.x;
 	// Rain darkens what it can reach, and leaves a shine on it.
 	float wet = wetness * smoothstep(0.35, 0.75, light.y) * (0.35 + 0.65 * max(faces_up, 0.0));
 	ALBEDO *= 1.0 - 0.25 * wet;

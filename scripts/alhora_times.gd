@@ -83,6 +83,7 @@ func settle(file: String, tint: Vector3) -> void:
 			(s["plain"] if plain else s["other"]).append(g)
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://assets/shaders/turning.gdshader")
+		mat.set_shader_parameter("grain", load("res://assets/sprites/wall_grain.png"))
 		_look.append(mat)
 	_ghost = ShaderMaterial.new()
 	_ghost.shader = load("res://assets/shaders/time_ghost.gdshader")

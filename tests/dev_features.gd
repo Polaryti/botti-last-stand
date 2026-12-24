@@ -54,6 +54,7 @@ func _ready() -> void:
 	_lingo()
 	await _astravale()
 	await preload("res://tests/two_lands_checks.gd").new(self).run()
+	_grain()
 	await _selva_kept()
 	await _drowned_court()
 	await _coastal_campaign()
@@ -4205,8 +4206,63 @@ func _campanara_fifth_look(isle: World, war: CampanaWar) -> void:
 ## The polish after Mario's fifth look (21 Dec 2026): the island's pieces merged into few meshes
 ## without losing any that move; the land baked faster with the same shape; the buildings' floors kept
 ## clear of plants.
+## What a wall is made of is told by its colour, or by whoever builds it (Grain, DEC-055).
+func _grain() -> void:
+	for said: Array in [[MapBuilder.BEAM, Grain.WOOD], [MapBuilder.FORT_PLANK, Grain.WOOD], [MapBuilder.PLASTER, Grain.PLASTER], [MapBuilder.CASTLE_STONE, Grain.STONE], [CampanaCity.ASHLAR, Grain.STONE], [CampanaCity.RENDERS[3], Grain.PLASTER],
+			[CampanaBuilder.BRICK, Grain.BRICK], [CampanaBuilder.BRASS, Grain.NONE], [MapAlhora.OCHRE, Grain.PLASTER], [MapAlhora.CEDAR, Grain.WOOD], [Color(0.2, 0.4, 0.15), Grain.NONE], [Color(1.0, 0.74, 0.4), Grain.NONE]]:
+		check(Grain.of(said[0]) == said[1] and Grain.of((said[0] as Color).darkened(0.08)) in [said[1], Grain.WOOD if said[1] == Grain.WOOD else said[1]], "%s is taken for what it is (%d)" % [said[0], Grain.of(said[0])])
+	var kind_of := func(m: Mesh, facing: Vector3) -> Array:
+		var a := m.surface_get_arrays(0)
+		for i in (a[Mesh.ARRAY_NORMAL] as PackedVector3Array).size():
+			if a[Mesh.ARRAY_NORMAL][i].dot(facing) > 0.9:
+				var code := roundi(a[Mesh.ARRAY_COLOR][i].a * 255.0)
+				return [code >> 5, code & 31] if code < 255 else [0, 0]
+		return [-1, 0]
+	check(kind_of.call(LowPoly.built().box(Vector3.ZERO, Vector3(8, 4, 0.5), MapBuilder.CASTLE_STONE).commit(), Vector3.BACK) == [Grain.BLOCKS, 0], "a great stone wall is laid in blocks")
+	check(kind_of.call(LowPoly.built().box(Vector3.ZERO, Vector3(0.6, 0.6, 0.6), MapBuilder.CASTLE_STONE).commit(), Vector3.BACK) == [Grain.STONE, 0], "and one stone is one stone")
+	check(kind_of.call(LowPoly.built().box(Vector3.ZERO, Vector3(0.2, 3, 0.2), MapBuilder.BEAM).commit(), Vector3.BACK) == [Grain.WOOD, 16], "a post's grain runs up it")
+	check(kind_of.call(LowPoly.built().box(Vector3.ZERO, Vector3(3, 0.2, 0.2), MapBuilder.BEAM).commit(), Vector3.BACK) == [Grain.WOOD, 0], "a beam's along it")
+	check(kind_of.call(LowPoly.new().box(Vector3.ZERO, Vector3(3, 0.2, 0.2), MapBuilder.BEAM).commit(), Vector3.BACK) == [0, 0], "and what is not a building has none")
+
+
 func _campanara_polish(isle: World, war: CampanaWar) -> void:
 	var meshes := isle.get_children().filter(func(n: Node) -> bool: return n.get_class() == "MeshInstance3D" and (n as MeshInstance3D).visibility_range_end == 0.0 and (n as MeshInstance3D).visibility_range_begin == 0.0)
+	# Its ramparts stop a body, at the foot and at the parapet, and nobody plans a way through them (LL-125).
+	var land := isle.terrain
+	var ops := CampanaCity._rim_openings(MapBuilder.new(isle, land))
+	var space := isle.get_world_3d().direct_space_state
+	var push := PhysicsShapeQueryParameters3D.new()
+	push.shape = CapsuleShape3D.new()
+	(push.shape as CapsuleShape3D).radius = 0.35
+	(push.shape as CapsuleShape3D).height = 1.75
+	push.collision_mask = 1 | Terrain.LAYER | Terrain.BARRIER
+	var tried := [0, 0]
+	var through := [0, 0]
+	for line: PackedVector2Array in CampanaCity._wall_lines(land, float(land.half_extent)):
+		for r: Array in CampanaCity._wall_runs(land, line, []):
+			for k in range(3, r.size() - 3, 6):
+				var s: Dictionary = r[k]
+				if float(s["hi"]) - float(s["lo"]) < 3.2:
+					continue
+				var out := Vector3((s["out"] as Vector2).x, 0, (s["out"] as Vector2).y)
+				var rim := CampanaCity._on_wall(s, s["hi"])
+				var foot := CampanaCity._on_wall(s, float(s["lo"]) + 1.0) + out * 2.5
+				foot.y = land.height(foot.x, foot.z) + 0.95
+				var behind := rim - out * 2.2
+				behind.y = land.height(behind.x, behind.z) + 0.95
+				var has_parapet: bool = absf(land.ground_height(rim.x - out.x * 3.5, rim.z - out.z * 3.5) - float(s["hi"])) < 0.5 and not [r[k - 1], s, r[k + 1]].any(func(n: Dictionary) -> bool: return CampanaCity._in_opening(ops, CampanaCity._on_wall(n, n["hi"]), land)) and absf(behind.y - 0.95 - float(s["hi"])) < 0.5
+				for side in 2:
+					if side == 0 and absf(foot.y - 0.95 - float(s["lo"])) > 1.0 or side == 1 and not has_parapet:
+						continue
+					push.transform.origin = foot if side == 0 else behind
+					push.motion = Vector3.ZERO
+					if not space.intersect_shape(push, 1).is_empty():
+						continue
+					push.motion = out * (-4.0 if side == 0 else 3.0)
+					tried[side] += 1
+					if push.motion.length() * space.cast_motion(push)[0] > (2.6 if side == 0 else 2.2):
+						through[side] += 1
+	check(tried[0] > 60 and tried[1] > 30 and through[0] == 0 and through[1] <= 1, "nobody walks through a rampart (%d of %d) or out through its parapet (%d of %d)" % [through[0], tried[0], through[1], tried[1]])
 	check(meshes.size() < 300, "the island's pieces are merged into few meshes (%d seen from anywhere, once nearly 600)" % meshes.size())
 	var alive := true
 	for t: Dictionary in isle.campana_towers:

@@ -11,7 +11,7 @@ lantern_road 28 252
 fontanova 29 3883
 thalys 102 1938
 selvaria 55 28433
-campanara 87 5895
+campanara 83 5910
 astravale 92 331
 gelmar 4 4
 alhora 51 4

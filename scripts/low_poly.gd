@@ -33,6 +33,15 @@ var _root := Vector2.ZERO # where the plant stands
 var _leaves := 1.0 # how far off it is still drawn, as a part of the way its kind is (vanish.gdshaderinc)
 const NEAR_PART := 0.6 # those only drawn near by are gone by here
 var _normal_basis := Basis.IDENTITY
+## For what is built (MapBuilder.mesh): each face says in its colour's alpha what it is made of (Grain).
+var grained := false
+## What the shapes from here on are made of, where their colour does not tell (Grain.SHINGLES, ...; Grain.NONE for
+## none); Grain.PLAIN leaves it to the colour again.
+var stuff := Grain.PLAIN
+## What a colour is taken for here, in place of what it would be: {Grain.STONE: Grain.PLASTER} for grey plaster.
+var reads := {}
+var _seen := Color(-1, 0, 0) # the last colour asked about, and its kind
+var _seen_kind := 0
 var fine := false # keeps the smallest faces: for things held close to the eye, with parts of a few millimetres
 var _mirrored := false
 var _st := SurfaceTool.new()
@@ -97,6 +106,29 @@ func commit() -> ArrayMesh:
 	return m
 
 
+static func built() -> LowPoly:
+	var l := LowPoly.new()
+	l.grained = true
+	return l
+
+
+func _kind(col: Color) -> int:
+	if stuff != Grain.PLAIN:
+		return stuff
+	if col != _seen:
+		_seen = col
+		_seen_kind = Grain.of(col)
+	return _seen_kind if reads.is_empty() else int(reads.get(_seen_kind, _seen_kind))
+
+
+## The alpha of a triangle nobody has said more about.
+func _alpha(a: Vector3, b: Vector3, c: Vector3, n: Vector3, col: Color) -> float:
+	var kind := _kind(col)
+	if kind == Grain.WOOD or kind == Grain.BOARDS:
+		return Grain.code(kind, n, base.basis * Grain.way_of(a, b, c))
+	return Grain.code(kind)
+
+
 func _tri(a: Vector3, b: Vector3, c: Vector3, centre: Vector3, col: Color) -> void:
 	var n := (c - a).cross(b - a)
 	if n.length_squared() < (0.0000000000001 if fine else 0.0000001):
@@ -114,6 +146,8 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, centre: Vector3, col: Color) -> vo
 	if rooted:
 		_plant_face(a, b, c, col, col, col, n)
 		return
+	if grained and col.a == 1.0:
+		col.a = _alpha(a, b, c, n, col)
 	for v: Vector3 in [a, b, c]:
 		_st.set_color(col)
 		_st.set_normal(n)
@@ -160,6 +194,10 @@ func _tri_shaded(a: Vector3, b: Vector3, c: Vector3, centre: Vector3, ca: Color,
 		else:
 			_plant_face(a, b, c, ca, cb, cc, n)
 		return
+	if grained and ca.a == 1.0:
+		ca.a = _alpha(a, b, c, n, ca)
+		cb.a = ca.a
+		cc.a = ca.a
 	var corners := [[a, ca], [c, cc], [b, cb]] if swap else [[a, ca], [b, cb], [c, cc]]
 	for corner: Array in corners:
 		_st.set_color(corner[1])
@@ -175,8 +213,15 @@ static func foot_shade(tall: float) -> float:
 	return FOOT_SHADE * smoothstep(1.4, 5.0, tall)
 
 
-func box(centre: Vector3, size: Vector3, col: Color, rot_deg := Vector3.ZERO) -> LowPoly:
-	return turned_box(centre, size, col, Basis.from_euler(rot_deg * PI / 180.0))
+## `made_of`: this box's own grain, for want of a colour that tells (Grain; see `stuff`).
+func box(centre: Vector3, size: Vector3, col: Color, rot_deg := Vector3.ZERO, made_of := Grain.PLAIN) -> LowPoly:
+	if made_of == Grain.PLAIN:
+		return turned_box(centre, size, col, Basis.from_euler(rot_deg * PI / 180.0))
+	var was := stuff
+	stuff = made_of
+	turned_box(centre, size, col, Basis.from_euler(rot_deg * PI / 180.0))
+	stuff = was
+	return self
 
 
 ## A box turned by any rotation, for shapes that are not lined up with the world.
@@ -191,7 +236,13 @@ func turned_box(centre: Vector3, size: Vector3, col: Color, turn: Basis) -> LowP
 			for z: float in [-h.z, h.z]:
 				p.append(centre + turn * Vector3(x, y, z))
 				tint.append(low if y < 0.0 else col)
-	for f: Array in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
+	var kind := _kind(col) if grained and col.a == 1.0 and not rooted else Grain.NONE
+	for f: Array in [[0, 1, 3, 2, 0, -1.0], [4, 5, 7, 6, 0, 1.0], [0, 1, 5, 4, 1, -1.0], [2, 3, 7, 6, 1, 1.0], [0, 2, 6, 4, 2, -1.0], [1, 3, 7, 5, 2, 1.0]]:
+		if kind > Grain.NONE:
+			var alpha := _box_grain(kind, size, turn, f[4], f[5])
+			col.a = alpha
+			for i in 4:
+				tint[f[i]].a = alpha
 		if shade > 0.001:
 			_tri_shaded(p[f[0]], p[f[1]], p[f[2]], centre, tint[f[0]], tint[f[1]], tint[f[2]])
 			_tri_shaded(p[f[0]], p[f[2]], p[f[3]], centre, tint[f[0]], tint[f[2]], tint[f[3]])
@@ -199,6 +250,25 @@ func turned_box(centre: Vector3, size: Vector3, col: Color, turn: Basis) -> LowP
 			_tri(p[f[0]], p[f[1]], p[f[2]], centre, col)
 			_tri(p[f[0]], p[f[2]], p[f[3]], centre, col)
 	return self
+
+
+const BOARD := 0.6 # metres: wider than this it is made of boards, not one piece
+const WALL := 1.3 # and stone larger than this each way is laid in blocks
+
+## The grain of a box's face at one end of one of its axes.
+func _box_grain(kind: int, size: Vector3, turn: Basis, axis: int, end: float) -> float:
+	var one := (axis + 1) % 3
+	var two := (axis + 2) % 3
+	var long := one if size[one] >= size[two] else two
+	var least := minf(size[one], size[two])
+	if kind == Grain.WOOD and least > BOARD:
+		kind = Grain.BOARDS
+	elif kind == Grain.STONE and stuff == Grain.PLAIN and not reads.has(Grain.STONE) and least > WALL:
+		kind = Grain.BLOCKS
+	if kind != Grain.WOOD and kind != Grain.BOARDS:
+		return Grain.code(kind)
+	return Grain.code(kind, (_normal_basis * turn[axis] * end).normalized(), base.basis * turn[long])
+
 
 
 ## A flat triangle visible from both sides (roof gables).
@@ -251,14 +321,24 @@ func prism(a: Vector3, b: Vector3, ra: float, rb: float, sides: int, col: Color)
 	side = side.normalized()
 	var up := side.cross(axis)
 	var centre := (a + b) * 0.5
+	var kind := _kind(col) if grained and col.a == 1.0 and not rooted else Grain.NONE
+	if kind == Grain.STONE and stuff == Grain.PLAIN and not reads.has(Grain.STONE) and minf(ra, rb) > 0.8 and a.distance_to(b) > WALL:
+		kind = Grain.BLOCKS
+	var ends := col
+	if kind == Grain.BLOCKS:
+		ends.a = Grain.code(Grain.STONE)
+	var way := base.basis * axis
 	for i in sides:
+		if kind > Grain.NONE:
+			var mid := TAU * (i + 0.5) / sides
+			col.a = Grain.code(kind, (_normal_basis * (side * cos(mid) + up * sin(mid) + axis * ((ra - rb) / maxf(0.01, a.distance_to(b))))).normalized(), way)
 		var t0 := TAU * i / sides
 		var t1 := TAU * (i + 1) / sides
 		var d0 := side * cos(t0) + up * sin(t0)
 		var d1 := side * cos(t1) + up * sin(t1)
 		_tri(a + d0 * ra, a + d1 * ra, b + d0 * rb, centre, col)
 		_tri(a + d1 * ra, b + d1 * rb, b + d0 * rb, centre, col)
-		_tri(a, a + d0 * ra, a + d1 * ra, centre, col)
+		_tri(a, a + d0 * ra, a + d1 * ra, centre, ends)
 		if rb > 0.0:
-			_tri(b, b + d0 * rb, b + d1 * rb, centre, col)
+			_tri(b, b + d0 * rb, b + d1 * rb, centre, ends)
 	return self

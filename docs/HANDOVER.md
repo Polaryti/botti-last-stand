@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 24 Dec 2026: on `dev`, a round of speed and distance (LL-121 to LL-124) and Mario's list of the day (DEC-054): Campanara without its stutters, plants and props seen further and leaving one by one, points for every class and an upgrade each gives the Magitechian, buttons with words, a real horn call, fewer allies on Astravale. `main` is 0.23.5.
+**Updated:** 24 Dec 2026, second round: on `dev`, walls and buildings with stone, plaster, brick and wood grain (DEC-055), Campanara's ramparts solid (LL-125), Hot Soles as embers. Before it the same day: Campanara without its stutters, plants seen further, an upgrade from every class (DEC-054, LL-121 to LL-124). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
@@ -8,13 +8,13 @@
 - **Gelmar and Alhora are whole and playable.** Mario has looked at Gelmar once; his list of 23 Dec is done, and nothing of it seen on a phone yet. Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-054. Latest lesson LL-124.
+- Latest decision DEC-055. Latest lesson LL-126.
 
 ## Immediate next task
-1. **Mario looks at this round on his phone:** whether Campanara still stops where the fight is thick, whether grass and trees still appear at a distance (and that no map is slower for it: Selvaria draws some 5% more), the three buttons, the horn call, and two allies on Astravale. The fifteen class upgrades have been played by nobody.
+1. **Mario looks at this round on his phone:** the walls (does any map run slower? is the grain too strong or too weak? `GRAIN_DEPTH` in `still.gdshaderinc`), the ramparts of Campanara now that they are solid; whether Campanara still stops where the fight is thick, whether grass and trees still appear at a distance (and that no map is slower for it: Selvaria draws some 5% more), the three buttons, the horn call, and two allies on Astravale. The fifteen class upgrades have been played by nobody.
 1. **He plays both maps** on the development build and says how they look, run and feel: on Gelmar the riders, the ships and whether anything still flickers behind the guns; on any map the scorched ground after a blast (decals, new in 4.8 on phones: a hitch at the first one, or a slower picture, means `GroundMarks` goes off on Medium); then the turn of Alhora's clock (a hitch?), the living city's frame rate, the ice breaking on Gelmar and its third and fourth armies.
 2. He judges Times of Conquest as a whole and gives the release its number.
-3. He chooses what comes next in graphics from the list he was given on 24 Dec: stone, plaster and wood grain on walls and buildings; the basic zombies drawn again; 120 pictures a second as an option; 3D MSAA on Android.
+3. He chooses what comes next in graphics from the list he was given on 24 Dec: the basic zombies drawn again; 120 pictures a second as an option; 3D MSAA on Android.
 4. Then, if he wants it, 3D MSAA on Android tried again on 4.8, on his phone, before it is switched on for anyone.
 
 ## Files to read first for Gelmar and Alhora

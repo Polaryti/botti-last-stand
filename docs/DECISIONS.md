@@ -139,3 +139,11 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **Buttons on the three new maps** have their words over them, a picture of the thing done and a countdown (`LandRule.button`, `button_ready`, `button_wait`).
 - **The Armada's bugle is gone:** a call by real horns (VSCO-2 samples), at most once in 45 s and only where a bell musters soldiers; a soldier landing is boots and buckles (`armada_land`).
 - **Astravale:** two soldiers beside you and two of the Court; see `docs/ASTRAVALE.md`.
+
+**DEC-055 · What walls are made of** (24 Dec). Mario chose it from four ideas for the graphics: stone, plaster and wood grain on walls and buildings.
+- **One picture of seven greys** (`wall_grain.png`, `tools/make_wall_grain.py`: plaster, hewn stone, blocks, wood, boards, shingles, brick), laid over each thing's own colour, which stays what it was: far off the grain blurs to nothing.
+- **Nobody has to say it:** a face's colour tells wood from stone from plaster (`Grain.of`), its size a wall of blocks from one stone. A builder says what colour cannot (`LowPoly.stuff`, `reads`, or the last word of `box`): roofs, grey plaster between beams, rock as it grew, bronze.
+- **`MapBuilder.mesh()`, `cell()` and `LowPoly.built()` are for what stands still.** `LowPoly.new()` has no grain: creatures, weapons, plants, light.
+- Towers, long walls and the fort, which no fog may hide, wear the same (`still_clear.gdshader`), and have the baked shadows they lacked; the forts' gates too (`StaticBatch.wear`).
+- **Cost:** one more reading of a picture for each point of a wall, two from Medium up (5 to 10% of a frame in software), 2 MB. Not measured on a phone.
+- **Hot Soles** (the Magitechian's; "a very large trail of fire, which is visually distracting"): embers ankle high every 1.5 m, 0.85 m wide, in place of whole fires. A small patch of fire smoulders, whoever leaves it.

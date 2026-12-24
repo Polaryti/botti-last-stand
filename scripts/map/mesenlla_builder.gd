@@ -117,6 +117,7 @@ static func floating_island(b: MapBuilder, width: float, distant := false) -> vo
 		_feature(b, "island", width)
 	var r := b.seeded()
 	var l := b.mesh()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var w := width * 0.5
 	var sides := 9
 	var top: Array[Vector3] = []
@@ -169,7 +170,7 @@ static func floating_island(b: MapBuilder, width: float, distant := false) -> vo
 		return
 	b.add(l)
 	# Loose rocks drifting slowly around it, each with a seam of mist-glass.
-	var debris := LowPoly.new()
+	var debris := LowPoly.built()
 	var seams := LowPoly.new()
 	for i in r.randi_range(3, 5):
 		var a := TAU * i / 5.0 + r.randf_range(-0.3, 0.3)
@@ -454,7 +455,7 @@ static func watchtower(b: MapBuilder, high: float) -> void:
 static func tower_ruin(high: float, seed_from: int) -> Mesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_from
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	for c: Vector2 in [Vector2(-1.3, -1.3), Vector2(1.3, -1.3), Vector2(-1.3, 1.3), Vector2(1.3, 1.3)]:
 		var top := r.randf_range(0.8, 1.9)
 		l.prism(Vector3(c.x, 0, c.y), Vector3(c.x * 0.97, top, c.y * 0.97), 0.2, 0.18, 6, LOG_DARK.darkened(0.3))
@@ -502,6 +503,7 @@ static func waterfall(b: MapBuilder, high: float, wide: float) -> void:
 	_feature(b, "falls", wide)
 	var r := b.seeded()
 	var l := b.mesh()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	# The cliff: a wall of rock from the ground to the lip, rough with columns and ledges, deep enough
 	# to meet the mountain behind it, and moss along the top where the stream comes over.
 	var face := wide + 10.0
@@ -594,6 +596,7 @@ static func arch(b: MapBuilder, span: float) -> void:
 	_feature(b, "arch", span)
 	var r := b.seeded()
 	var l := b.mesh()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var g := b.mesh()
 	var half := span * 0.5
 	var rise := span * 0.62
@@ -779,7 +782,7 @@ static var _tree_meshes := {}
 static func tree_mesh(kind: String) -> Mesh:
 	if _tree_meshes.has(kind):
 		return _tree_meshes[kind]
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(kind)
 	match kind:
@@ -906,6 +909,7 @@ static func ruins(b: MapBuilder, size: float) -> void:
 ## rails running out of it, a tipped cart and a lantern still burning.
 static func mine(b: MapBuilder, size: float) -> void:
 	var l := b.mesh()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var wide := size * 0.5
 	var high := size * 0.6
 	# The dark of the way in, and the rock face round it.

@@ -31,6 +31,7 @@ static func citadel(b: MapBuilder, width: float, depth: float, gate_z: float, po
 	var outline := PackedVector2Array([Vector2(o.x - hw, o.z - hd), Vector2(o.x + hw, o.z - hd), Vector2(o.x + hw, o.z + hd), Vector2(o.x - hw, o.z + hd)])
 	b.w.fort.set_region(outline, o.y)
 	var l := b.mesh()
+	l.reads = {Grain.STONE: Grain.BLOCKS, Grain.IRON: Grain.BLOCKS}
 	var runes := b.mesh()
 	var gw := Fort.GATE_W
 	# North: whole, with the mountain at its back. West and east: a gate and a postern. South: the
@@ -43,7 +44,7 @@ static func citadel(b: MapBuilder, width: float, depth: float, gate_z: float, po
 		_tower(b, l, runes, Vector3(c.x, 0, c.y))
 	var walls := MeshInstance3D.new()
 	walls.mesh = l.commit()
-	walls.material_override = b.no_fog()
+	walls.material_override = StaticBatch.still_clear()
 	b.w.add_child(walls)
 	var glow := MeshInstance3D.new()
 	glow.mesh = runes.commit()
@@ -157,7 +158,7 @@ static func _gate(b: MapBuilder, gate_name: String, at: Vector3, out: Vector3) -
 	var rows: Array[Node3D] = []
 	const ROWS := 5
 	for r in ROWS:
-		var row := LowPoly.new()
+		var row := LowPoly.built()
 		var y := (r + 0.5) * Fort.GATE_H / ROWS
 		var x := -Fort.GATE_W * 0.5 + 0.34
 		var k := 0
@@ -171,6 +172,7 @@ static func _gate(b: MapBuilder, gate_name: String, at: Vector3, out: Vector3) -
 			row.box(Vector3(0, y, 0.25), Vector3(0.5, 0.5, 0.06), BAND.lightened(0.2))
 		var mi := MeshInstance3D.new()
 		mi.mesh = row.commit()
+		StaticBatch.wear(mi)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 		rows.append(mi)
@@ -211,7 +213,7 @@ static func great_portal(b: MapBuilder, radius: float) -> void:
 	# The ring, its own node so that it can turn, and go when the portal is lost.
 	var centre_y := radius + 1.2
 	var ring := LowPoly.new()
-	var stones := LowPoly.new()
+	var stones := LowPoly.built()
 	const PARTS := 18
 	for i in PARTS:
 		var a0 := TAU * i / PARTS
@@ -256,7 +258,8 @@ static func great_portal(b: MapBuilder, radius: float) -> void:
 static func rock_spine(b: MapBuilder, length: float) -> void:
 	MesenllaBuilder._feature(b, "spine", length)
 	var r := b.seeded()
-	var l := LowPoly.new()
+	var l := LowPoly.built()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var glints := LowPoly.new()
 	var x := -length * 0.5
 	while x < length * 0.5:

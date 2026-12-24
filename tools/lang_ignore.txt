@@ -142,3 +142,5 @@ HorseBow
 Longship%d
 Land
 GroundMarks
+WallWalks
+WallFaces

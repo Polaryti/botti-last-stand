@@ -61,6 +61,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 
 ### Graphics
 - The Navy's soldiers and airships are drawn again, in blue enamel, gold and crystal, each soldier with a weapon of its own.
+- Walls are made of something: stone laid in blocks, plaster, brick, boards and shingles, on every map, with wood that runs along each beam. The fort's gates are of real planks.
 - Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from.
 - Buildings, trees and hills throw moon shadows at every graphics level, and corners and eaves are darker.
 - New night sky: drifting clouds lit by the moon, a halo round it and flickering stars.
@@ -82,6 +83,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.
 - Picking up a weapon in place of another never costs a Magitechian its own.
 - Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say.
+- Campanara: its ramparts and their parapets are solid. You could walk into the walls and out through the battlements.
 - Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.
 - Assists and interruptions in multiplayer are counted without a message.
 - The summary after a match always fits the screen, whatever you earned.

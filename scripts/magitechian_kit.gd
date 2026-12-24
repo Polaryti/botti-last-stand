@@ -538,9 +538,14 @@ static func skips(f: SparkField, s: SparkField.Spark) -> void:
 		_fire_at(p, s.at, r.v("volcano", "secs"))
 
 
-static func _fire_at(p: Player, at: Vector3, secs: float) -> void:
+## Hot Soles: how far apart its embers lie, and how wide each is. (They were whole fires as tall as a man, 1.6 m each
+## way: "a very large trail of fire, which is visually distracting", Mario.)
+const EMBER_EVERY := 1.5
+const EMBER_SIZE := 0.85
+
+static func _fire_at(p: Player, at: Vector3, secs: float, size := 1.6) -> void:
 	var was := p.world.begin_act(p)
-	p.world.drop_poison(at, true, secs)
+	p.world.drop_poison(at, true, secs, size)
 	p.world.end_act(was)
 
 
@@ -874,9 +879,9 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 			r.heat = maxf(0.0, r.heat - delta * 2.0)
 	if r.has("hot_soles") and p.is_on_floor():
 		r.walked += pace * delta
-		if r.walked >= 1.9:
+		if r.walked >= EMBER_EVERY:
 			r.walked = 0.0
-			_fire_at(p, p.global_position, r.v("trailblazer" if r.alive("trailblazer") else "hot_soles", "secs"))
+			_fire_at(p, p.global_position, r.v("trailblazer" if r.alive("trailblazer") else "hot_soles", "secs"), EMBER_SIZE)
 	if r.has("thunder_boots"):
 		if not p.is_on_floor():
 			r.aloft += delta

@@ -60,22 +60,13 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 	rng.seed = 9090
 	var openings := _rim_openings(b)
 	var gaps: Array = b._plant_rooms.filter(func(r: Dictionary) -> bool: return str(r.get("kind", "")) == "temple_face")
-	var walks := PackedVector3Array()
+	var hard := {"walks": PackedVector3Array(), "faces": PackedVector3Array(), "shut": []}
 	for line: PackedVector2Array in _wall_lines(t, radius):
 		for run: Array in _wall_runs(t, line, gaps):
-			_lay_wall(t, run, openings, chunks, glows, rng, walks)
-	if not b.is_preview and not walks.is_empty():
-		# What closes the ground behind the walls can be stood on.
-		var floor := ConcavePolygonShape3D.new()
-		floor.set_faces(walks)
-		var cs := CollisionShape3D.new()
-		cs.shape = floor
-		var body := StaticBody3D.new()
-		body.name = "WallWalks"
-		body.collision_layer = Terrain.LAYER
-		body.collision_mask = 0
-		body.add_child(cs)
-		b.w.add_child(body)
+			_lay_wall(t, run, openings, chunks, glows, rng, hard)
+	harden(b, hard)
+	if FontaFlora._recording != null:
+		FontaFlora._recording["hard"] = hard
 	for key: Vector2i in chunks:
 		var wall := b.add(chunks[key])
 		# (No name: a named piece is left out of StaticBatch, and the walls stood without the baked light: LL-121.)
@@ -89,6 +80,39 @@ static func ramparts(b: MapBuilder, radius: float) -> void:
 			b.w.add_child(mi)
 			FontaFlora.keep_mesh("cliffs", mi)
 	b.stand_at(keep)
+
+
+## What is solid of the ramparts: the faces and parapets stop a body, the coping behind them carries one, and nobody
+## plans a way through either. (The walls stand clear of the slope they face, up to 2.4 m, so for as long as only the
+## slope was solid one walked into the masonry; and out through the parapet. Mario: "You can pass through the walls
+## and ramparts". And a world made again from what was kept had not even the coping: LL-125.)
+static func harden(b: MapBuilder, hard: Dictionary) -> void:
+	if b.is_preview:
+		return
+	for part: Array in [["walks", "WallWalks", Terrain.LAYER], ["faces", "WallFaces", 1]]:
+		var tris: PackedVector3Array = hard[part[0]]
+		if tris.is_empty():
+			continue
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(tris)
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		var body := StaticBody3D.new()
+		body.name = part[1]
+		body.collision_layer = part[2]
+		body.collision_mask = 0
+		body.add_child(cs)
+		b.w.add_child(body)
+	for box: Array in hard["shut"]:
+		b.w.grid_block_turned(box[0], box[1])
+
+
+## A solid quad facing `out`: from behind it is not there, so nobody is ever shut in.
+static func _hard4(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3) -> void:
+	if (c - a).cross(b - a).dot(out) > 0.0:
+		faces.append_array([a, b, c, a, c, d])
+	else:
+		faces.append_array([a, c, b, a, d, c])
 
 
 ## The middle lines of the island's walls: where the land crosses halfway between the highest and the
@@ -300,7 +324,9 @@ static func _on_wall(s: Dictionary, y: float, proud := 0.0) -> Vector3:
 	return Vector3(at.x, y, at.y)
 
 
-static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary, glows: Dictionary, rng: RandomNumberGenerator, walks: PackedVector3Array) -> void:
+static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary, glows: Dictionary, rng: RandomNumberGenerator, hard: Dictionary) -> void:
+	var walks: PackedVector3Array = hard["walks"]
+	var faces: PackedVector3Array = hard["faces"]
 	var n := r.size()
 	var parapet := PackedByteArray()
 	parapet.resize(n)
@@ -320,7 +346,8 @@ static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary,
 		run += (a["p"] as Vector2).distance_to(e["p"])
 		var key := Vector2i(int(floor(mid.x / 40.0)), int(floor(mid.y / 40.0)))
 		if not chunks.has(key):
-			chunks[key] = LowPoly.new()
+			chunks[key] = LowPoly.built()
+			chunks[key].reads = {Grain.STONE: Grain.BLOCKS, Grain.PLASTER: Grain.BLOCKS, Grain.WOOD: Grain.BLOCKS}
 			glows[key] = LowPoly.new()
 		var l: LowPoly = chunks[key]
 		var g: LowPoly = glows[key]
@@ -333,6 +360,13 @@ static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary,
 		var tall := (hi_a + hi_e - lo_a - lo_e) * 0.5
 		var inside := Vector3(mid.x, (hi_a + lo_a) * 0.5, mid.y) - out * 40.0
 		var up := func(y: float) -> Vector3: return Vector3(mid.x, y - 40.0, mid.y)
+		# What a body meets: the face, and the land it hides closed to whoever plans a way.
+		_hard4(faces, _on_wall(a, lo_a - 0.6), _on_wall(a, hi_a + 0.05), _on_wall(e, hi_e + 0.05), _on_wall(e, lo_e - 0.6), out)
+		var stands := (float(a["foot"]) + float(e["foot"])) * 0.5
+		var facing_out := Basis(Vector3.UP, atan2(out.x, out.z))
+		var wide := (a["p"] as Vector2).distance_to(e["p"]) + 0.2
+		if stands > 0.3:
+			(hard["shut"] as Array).append([Transform3D(facing_out, Vector3(mid.x, lo_a, mid.y) + out * stands * 0.5), Vector3(wide, 4.0, stands)])
 		# The courses.
 		for c in range(floori((minf(lo_a, lo_e) - 0.6) / WALL_COURSE), ceili(maxf(hi_a, hi_e) / WALL_COURSE)):
 			var y0a := maxf(c * WALL_COURSE, lo_a - 0.6)
@@ -380,6 +414,9 @@ static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary,
 				_face4(l, f0, f1, f1 - o * 2.6, f0 - o * 2.6, beside - o, ASHLAR.darkened(0.12))
 		if parapet[k] == 1 and parapet[k + 1] == 1:
 			_parapet(l, a, e, k, k == 0 or parapet[k - 1] == 0, k == n - 2 or parapet[k + 2] == 0)
+			_hard_parapet(faces, a, e, 1.65 if k % 4 < 2 else 1.02, out)
+			var over := (float(a["rim"]) + float(e["rim"])) * 0.5 - 0.36
+			(hard["shut"] as Array).append([Transform3D(facing_out, Vector3(mid.x, hi_a, mid.y) + out * over), Vector3(wide, 4.0, 0.2)])
 			var top := (_on_wall(a, hi_a) + _on_wall(e, hi_e)) * 0.5 - out * 0.35
 			var luck := rng.randf()
 			var turn := Basis(Vector3.UP, atan2(out.x, out.z))
@@ -396,6 +433,16 @@ static func _lay_wall(t: Terrain, r: Array, openings: Array, chunks: Dictionary,
 		if tall > 6.0 and level and k > 1 and k < n - 3 and run - last_buttress > BUTTRESS_APART and not t.near_cut_road(Vector2(at_foot.x, at_foot.z) + out2 * 1.5, 2.0):
 			last_buttress = run
 			_buttress(l, a, e, inside)
+			var low := minf(lo_a, lo_e) - 0.6
+			var high := minf(hi_a, hi_e) - 1.3
+			var b0 := _on_wall(a, low, 1.5)
+			var b1 := _on_wall(a, high, 0.75)
+			var d0 := _on_wall(e, low, 1.5)
+			var d1 := _on_wall(e, high, 0.75)
+			_hard4(faces, b0, b1, d1, d0, out)
+			_hard4(faces, b0, b1, _on_wall(a, high), _on_wall(a, low), b0 - d0)
+			_hard4(faces, d0, d1, _on_wall(e, high), _on_wall(e, low), d0 - b0)
+			_hard4(faces, b1, d1, _on_wall(e, high), _on_wall(a, high), Vector3.UP)
 		elif tall > 7.0 and level and run - last_buttress > 3.0 and rng.randf() < 0.05: # a casemate's window, lit
 			var wy := lo_a + tall * rng.randf_range(0.35, 0.7)
 			var w0 := _on_wall(a, wy)
@@ -431,6 +478,22 @@ static func _parapet(l: LowPoly, a: Dictionary, e: Dictionary, k: int, first: bo
 	_kerb(l, a, e, 0.9, 1.02, -0.68, -0.04, first, last, COPING)
 	if k % 4 < 2:
 		_kerb(l, a, e, 1.02, 1.65, -0.62, -0.1, first or k % 4 == 0, last or k % 4 == 1, ASHLAR_WARM.darkened(0.04))
+
+
+## Its parapet, solid from both sides and on top, `tall` over the rim.
+static func _hard_parapet(faces: PackedVector3Array, a: Dictionary, e: Dictionary, tall: float, out: Vector3) -> void:
+	var p: Array[Vector3] = [] # front foot, front top, back foot, back top, of either end
+	for s: Dictionary in [a, e]:
+		var rim := _on_wall(s, float(s["hi"]))
+		var o := Vector3((s["out"] as Vector2).x, 0, (s["out"] as Vector2).y)
+		for along: float in [-0.04, -0.68]:
+			p.append(rim + o * along + Vector3.DOWN * 0.1)
+			p.append(rim + o * along + Vector3.UP * tall)
+	_hard4(faces, p[0], p[1], p[5], p[4], out)
+	_hard4(faces, p[2], p[3], p[7], p[6], -out)
+	_hard4(faces, p[1], p[3], p[7], p[5], Vector3.UP)
+	_hard4(faces, p[0], p[1], p[3], p[2], p[0] - p[4])
+	_hard4(faces, p[4], p[5], p[7], p[6], p[4] - p[0])
 
 
 ## A length of kerb between two steps of a wall, from y0 to y1 over its rim and from `back` to `front`
@@ -1085,7 +1148,7 @@ static func bell_bridge(b: MapBuilder) -> void:
 	var length := from.distance_to(to)
 	var half := BRIDGE_HALF
 	var side := Vector3(along.y, 0, -along.x)
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var glow := LowPoly.new()
 	const STEP := 0.6
 	var parts := maxi(2, int(length / STEP))
@@ -1180,7 +1243,7 @@ static func god_of(god: String) -> Dictionary:
 static func god_bell_mesh(god: String, size: float) -> Mesh:
 	var d := god_of(god)
 	var bronze: Color = d["bronze"]
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	l.box(Vector3(0, 0.06, 0), Vector3(size * 1.5, size * 0.14, size * 0.22), CampanaBuilder.OAK_DARK)
 	CampanaBuilder.bell(l, Vector3(0, -0.02, 0), size, bronze)
 	l.prism(Vector3(0, -size * 0.58, 0), Vector3(0, -size * 0.66, 0), size * 0.62 * 0.66, size * 0.62 * 0.7, 12, bronze.lightened(0.25))
@@ -1233,7 +1296,7 @@ static func finial(l: LowPoly, god: String, top: Vector3) -> void:
 ## two ends open (gates of bars that close while it moves are its collision only), a copper roof with
 ## the lamp under it, and the cable's shackle.
 static func lift_cage_mesh() -> Mesh:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var glow := LowPoly.new()
 	var half := LIFT_HALF
 	var high := 2.6

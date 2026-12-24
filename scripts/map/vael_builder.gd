@@ -631,6 +631,7 @@ static func sunk_anchor(b: MapBuilder, size: float) -> void:
 static func sea_rocks(b: MapBuilder, size: float) -> void:
 	var rng := b.seeded()
 	var l := b.cell()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var tide := _tide_line(b)
 	for k in 3 + rng.randi() % 3:
 		var at := Vector3(rng.randf_range(-size, size), 0.0, rng.randf_range(-size, size)) * 0.5

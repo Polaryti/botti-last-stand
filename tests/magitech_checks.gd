@@ -738,6 +738,8 @@ func _more_elements() -> void:
 	t.p.velocity = Vector3(5, 0, 0)
 	MagitechianKit._tick_parts(t.p, r, 0.05)
 	t.check((t.w._puddle_life as Array).filter(func(l: float) -> bool: return l > 0.0).size() > fires, "Hot Soles leave fire")
+	var ember: int = (t.w._next_puddle + World.PATCHES - 1) % World.PATCHES
+	t.check(t.w._puddle_size[ember] == MagitechianKit.EMBER_SIZE and (t.w._puddles[ember].get_child(0) as Node3D).scale.y < 0.3, "embers, not a wall of flame")
 	t.p.velocity = Vector3.ZERO
 	z = foe(2.5)
 	r.aloft = 0.6

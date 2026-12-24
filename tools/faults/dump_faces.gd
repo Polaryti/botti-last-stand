@@ -88,8 +88,8 @@ func _write(g: GeometryInstance3D, out: FileAccess, flies: bool) -> int:
 			var kind := (mat as ShaderMaterial).shader.resource_path.get_file().get_basename()
 			if kind in ["ground", "water", "sky", "sea", "sea_ice", "mist", "aurora"]:
 				continue
-			solid = kind in ["still", "turning", "flora_sway"]
-			apart = kind in ["still", "turning"]
+			solid = kind in ["still", "still_clear", "turning", "flora_sway"]
+			apart = kind in ["still", "still_clear", "turning"]
 		if not solid:
 			continue
 		var a := mesh.surface_get_arrays(s)

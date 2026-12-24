@@ -557,6 +557,8 @@ static func plant_island(b: MapBuilder, radius: float) -> void:
 		var kept: Dictionary = _memo[key]
 		for m: Mesh in kept["cliffs"]:
 			_place_mesh(b, m)
+		if kept.has("hard"):
+			CampanaCity.harden(b, kept["hard"])
 		field(b, radius, kept)
 		return
 	_recording = {"cliffs": [], "terraces": [], "carpet": [], "herbs": []}

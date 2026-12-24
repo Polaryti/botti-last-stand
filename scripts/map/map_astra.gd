@@ -116,7 +116,7 @@ func _crystal(b: MapBuilder, l: LowPoly) -> MeshInstance3D:
 
 
 static func fine() -> LowPoly:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	l.fine = true
 	return l
 
@@ -245,7 +245,8 @@ func _sea(w: World) -> void:
 ## The broken face of a plate: a cliff of pale stone in beds, as tall as a cathedral, and under it the torn root.
 func _underside(b: MapBuilder, i: int) -> void:
 	var g := AstraLand.REGIONS[i]
-	var l := LowPoly.new()
+	var l := LowPoly.built()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var glass := LowPoly.new()
 	const SIDES := 60
 	var depth := 74.0
@@ -294,7 +295,7 @@ func _underside(b: MapBuilder, i: int) -> void:
 	b.add(l).name = "Root%d" % i
 	_crystal(b, glass).name = "RootCrystal%d" % i
 	# Stones that broke off the rim and stayed near it.
-	var loose := LowPoly.new()
+	var loose := LowPoly.built()
 	for n in 13:
 		var a := _rng.randf() * TAU
 		var reach := b.terrain.island_edge(i, a) + _rng.randf_range(3.0, 9.0)
@@ -326,7 +327,8 @@ func _far_lands(b: MapBuilder) -> void:
 		var far := _rng.randf_range(235.0, 385.0)
 		var r := _rng.randf_range(12.0, 36.0)
 		var at := Vector3(cos(a) * far, _rng.randf_range(-22.0, 58.0), sin(a) * far)
-		var l := LowPoly.new()
+		var l := LowPoly.built()
+		l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 		var tone := Color(0.46, 0.55, 0.36).lerp(Color(0.62, 0.62, 0.42), _rng.randf())
 		l.prism(at, at + Vector3.UP * r * 0.08, r, r * 0.9, 9, tone.lightened(0.12))
 		var stone := ROCK.lerp(Color(0.7, 0.74, 0.78), clampf((far - 235.0) / 220.0, 0.1, 0.7))
@@ -359,7 +361,7 @@ func _bridges(b: MapBuilder) -> void:
 			var at2: Vector2 = deck["a"] if end == 0 else deck["b"]
 			var into: Vector2 = (deck["along"] as Vector2) * (-1.0 if end == 0 else 1.0)
 			var side := Vector3(into.y, 0, -into.x)
-			var l := LowPoly.new()
+			var l := LowPoly.built()
 			var at := Vector3(at2.x, float(deck["ya"] if end == 0 else deck["yb"]), at2.y)
 			var inward := Vector3(into.x, 0, into.y)
 			# The step leans from the bridge's end down (or up) to the ground a little further in: level, its inner
@@ -484,7 +486,7 @@ func _grows(u: float, v: float) -> bool:
 func _ruins(b: MapBuilder) -> void:
 	for i in AstraLand.RING:
 		_begin(i)
-		var l := LowPoly.new()
+		var l := LowPoly.built()
 		var g := AstraLand.REGIONS[i]
 		var placed: Array[Vector3] = []
 		for tries in 260:
@@ -537,7 +539,7 @@ static var _grown := {}
 static func grown(kind: String) -> ArrayMesh:
 	if _grown.has(kind):
 		return _grown[kind]
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(kind)
 	var bark := Color(0.82, 0.78, 0.7) if kind == "gold" else Color(0.36, 0.25, 0.2)
@@ -619,7 +621,7 @@ const FALLS := [[AstraLand.ORCHARD, 28.0, 2.6], [AstraLand.ORCHARD, 152.0, 1.7],
 func _waters(b: MapBuilder) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var banks := LowPoly.new()
+	var banks := LowPoly.built()
 	for f: Array in FALLS:
 		_begin(f[0])
 		var out := (_f.basis * Vector3(sin(deg_to_rad(f[1])), 0, cos(deg_to_rad(f[1])))).normalized()
@@ -664,8 +666,8 @@ func _waters(b: MapBuilder) -> void:
 func _quay(b: MapBuilder) -> void:
 	_begin(AstraLand.QUAY)
 	var w: World = b.w
-	var l := LowPoly.new()
-	var s := LowPoly.new()
+	var l := LowPoly.built()
+	var s := LowPoly.built()
 	var glass := LowPoly.new()
 	var mid := _p(b, 0, 0)
 	_paving(b, l, mid, 0.0, 5.0, IVORY, IVORY.darkened(0.06), 24)
@@ -795,7 +797,7 @@ func _box_round(b: MapBuilder, u: float, v: float, long: float, deep: float) -> 
 
 ## Posts with a crystal held over them, and the light they throw.
 func _lamps(b: MapBuilder, places: Array, col: Color, high := 3.0) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var glass := LowPoly.new()
 	for at: Vector2 in places:
 		var foot := _p(b, at.x, at.y)
@@ -811,7 +813,7 @@ func _lamps(b: MapBuilder, places: Array, col: Color, high := 3.0) -> void:
 
 ## A ship of theirs: a long porcelain hull like a seed, a gold keel, and three glass sails.
 func _sky_ship(b: MapBuilder, at: Vector3, along: Vector3, size: float) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var glass := LowPoly.new()
 	var side := Vector3.UP.cross(along).normalized()
 	var turn := Transform3D(Basis(side, Vector3.UP, along) * size, at)
@@ -877,8 +879,8 @@ static func tree(l: LowPoly, glass: LowPoly, at: Vector3, high: float, hue: Colo
 func _orchard(b: MapBuilder) -> void:
 	_begin(AstraLand.ORCHARD)
 	var w: World = b.w
-	var l := LowPoly.new()
-	var s := LowPoly.new()
+	var l := LowPoly.built()
+	var s := LowPoly.built()
 	var glass := LowPoly.new()
 	var mid := _p(b, 4, 0)
 	# The rows: five arcs round the pavilion where the wind was tuned. Each tree is its own, for it can burst.
@@ -894,7 +896,7 @@ func _orchard(b: MapBuilder) -> void:
 			var at := _p(b, u, v)
 			var high := _rng.randf_range(4.4, 6.6)
 			var hue := AMBER.lerp(CYAN, _rng.randf()) if n % 3 else ROSE
-			var crown := LowPoly.new()
+			var crown := LowPoly.built()
 			crown.base = Transform3D(Basis.IDENTITY, -at)
 			tree(l, crown, at, high, hue, _rng)
 			var leaves := MeshInstance3D.new()
@@ -940,8 +942,8 @@ func _orchard(b: MapBuilder) -> void:
 func _lake(b: MapBuilder) -> void:
 	_begin(AstraLand.LAKE)
 	var w: World = b.w
-	var l := LowPoly.new()
-	var s := LowPoly.new()
+	var l := LowPoly.built()
+	var s := LowPoly.built()
 	var mid := _p(b, AstraLand.LAKE_AT.x, AstraLand.LAKE_AT.y)
 	var top := mid.y + AstraLand.LAKE_TOP
 	var water := MeshInstance3D.new()
@@ -983,7 +985,7 @@ func _lake(b: MapBuilder) -> void:
 			var tangent := (_f.basis * Vector3(cos(a2), 0, -sin(a2))).normalized()
 			l.turned_box(Vector3(beam.x, y, beam.z), Vector3(5.2, 0.55, 0.9), IVORY, Basis(tangent, Vector3.UP, tangent.cross(Vector3.UP)).rotated(tangent, _rng.randf_range(-0.12, 0.12)))
 	# The stones over the water, each a jump above the last.
-	var bottom := LowPoly.new()
+	var bottom := LowPoly.built()
 	for n in AstraLand.LAKE_STONES.size():
 		var q := AstraLand.LAKE_STONES[n]
 		var at := _f * Vector3(q.y, 0, q.x)
@@ -1024,8 +1026,8 @@ func _lake(b: MapBuilder) -> void:
 func _observatory(b: MapBuilder) -> void:
 	_begin(AstraLand.OBSERVATORY)
 	var w: World = b.w
-	var l := LowPoly.new()
-	var s := LowPoly.new()
+	var l := LowPoly.built()
+	var s := LowPoly.built()
 	var glass := LowPoly.new()
 	var foot := _p(b, AstraLand.TOWER.x, AstraLand.TOWER.y)
 	var r := AstraLand.TOWER_R
@@ -1134,8 +1136,8 @@ func _observatory(b: MapBuilder) -> void:
 func _court(b: MapBuilder) -> void:
 	_begin(AstraLand.COURT)
 	var w: World = b.w
-	var l := LowPoly.new()
-	var s := LowPoly.new()
+	var l := LowPoly.built()
+	var s := LowPoly.built()
 	var glass := LowPoly.new()
 	# The avenue, and a floor for each file of the guard.
 	for k in 13:
@@ -1220,8 +1222,8 @@ func _court(b: MapBuilder) -> void:
 func _foundry(b: MapBuilder) -> void:
 	_begin(AstraLand.FOUNDRY)
 	var w: World = b.w
-	var l := LowPoly.new()
-	var s := LowPoly.new()
+	var l := LowPoly.built()
+	var s := LowPoly.built()
 	var glass := LowPoly.new()
 	var ember := Color(1.0, 0.56, 0.24)
 	# The anvil under each hammer: a disc of gold let into basalt, and the frame the hammer hangs in.
@@ -1320,8 +1322,8 @@ static func _on_works(at: Vector2, room: float) -> bool:
 func _orrery(b: MapBuilder) -> void:
 	_begin(AstraLand.ORRERY)
 	var w: World = b.w
-	var l := LowPoly.new()
-	var s := LowPoly.new()
+	var l := LowPoly.built()
+	var s := LowPoly.built()
 	var mid := _p(b, 0, 0)
 	var tones := [[0.0, 5.0, NIGHT, DUSK], [5.0, 11.5, IVORY.darkened(0.26), PORCELAIN.darkened(0.32)], [11.5, 13.0, NIGHT, NIGHT.lightened(0.06)],
 		[13.0, 20.5, PORCELAIN.darkened(0.26), IVORY.darkened(0.33)], [20.5, 22.0, NIGHT, DUSK], [22.0, 33.0, IVORY.darkened(0.3), PORCELAIN.darkened(0.36)]]

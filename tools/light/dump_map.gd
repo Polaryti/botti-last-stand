@@ -97,7 +97,7 @@ func _gather(g: GeometryInstance3D, out: PackedVector3Array, reach: float) -> vo
 			if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED or m.disable_fog or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 				continue
 		elif mat is ShaderMaterial:
-			if not (mat as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["still", "ground", "flora_sway"]:
+			if not (mat as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["still", "still_clear", "ground", "flora_sway"]:
 				continue
 		else:
 			continue

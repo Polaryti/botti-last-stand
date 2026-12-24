@@ -13133,6 +13133,9 @@ msgstr "Gremi de Fonedors, a Campanara: campanes que sonen abans, més soldats, 
 msgid "The Navy's soldiers and airships are drawn again, in blue enamel, gold and crystal, each soldier with a weapon of its own."
 msgstr "Els soldats i les aeronaus de l'Armada estan redibuixats, amb esmalt blau, or i cristall, i cada soldat amb una arma pròpia."
 
+msgid "Walls are made of something: stone laid in blocks, plaster, brick, boards and shingles, on every map, with wood that runs along each beam. The fort's gates are of real planks."
+msgstr "Les parets són d'alguna cosa: blocs de pedra, arrebossat, rajola, taulons i teules, en tots els mapes, amb la fusta que corre al llarg de cada biga. Les portes del fort són de taulons de veritat."
+
 msgid "Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from."
 msgstr "L'herba, la terra i la roca tenen el seu propi gra i es fonen l'una en l'altra. Les plantes agafen el color del terreny on creixen."
 
@@ -13189,6 +13192,9 @@ msgstr "Agafar una arma en lloc d'una altra ja no li costa mai al Magitechià la
 
 msgid "Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say."
 msgstr "Infanteria Pesada: Últims sagraments i Falla, de la Botiga, ara fan el que diuen."
+
+msgid "Campanara: its ramparts and their parapets are solid. You could walk into the walls and out through the battlements."
+msgstr "Campanara: les muralles i els seus parapets són sòlids. Podies entrar caminant dins dels murs i eixir a través dels merlets."
 
 msgid "Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed."
 msgstr "Campanara: estan tancats els forats entre bancals, darrere de les parets i davall del sostre del temple on podies caure i quedar-te."
