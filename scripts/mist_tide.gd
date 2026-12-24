@@ -318,7 +318,7 @@ func _open(c: Dictionary, p: Player, n: int) -> void:
 	var coins := randi_range(8, 20)
 	if Game.mode != Game.Mode.SANDBOX:
 		Game.doubloons += coins
-		Game.save_settings()
+		Game.save_soon()
 	p.add_xp(SALVAGE_XP)
 	var got := "%d doubloons" % coins
 	var roll := randf()

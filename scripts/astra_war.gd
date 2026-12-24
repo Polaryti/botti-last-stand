@@ -326,10 +326,6 @@ func waypoint(from: Vector3, to: Vector3) -> Vector3:
 	return at
 
 
-func route(from: Vector3, to: Vector3) -> PackedVector3Array:
-	return world.grid.route(from, waypoint(from, to))
-
-
 # --- The ships -------------------------------------------------------------------------------------------
 
 func ship_clock() -> float:
@@ -1565,7 +1561,7 @@ func _pay(doubloons: int, xp: int) -> void:
 		return
 	if Game.mode != Game.Mode.SANDBOX:
 		Game.doubloons += doubloons
-		Game.save_settings()
+		Game.save_soon()
 	me.add_xp(xp)
 	me.say("[objective]+%d doubloons, +%d XP[/objective]" % [doubloons, xp])
 

@@ -682,7 +682,7 @@ func _rung(i: int) -> void:
 	if not me.dead and Vector2(me.global_position.x - rope.x, me.global_position.z - rope.z).length() <= RING_REACH + 1.5:
 		if Game.mode != Game.Mode.SANDBOX:
 			Game.doubloons += RING_DOUBLOONS
-			Game.save_settings()
+			Game.save_soon()
 		me.add_xp(RING_XP)
 		me.say("You rang %s!\n[objective]+%d doubloons, +%d XP[/objective]" % [short_name(i), RING_DOUBLOONS, RING_XP])
 
@@ -2476,11 +2476,13 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			if to.length() > 6.0:
 				var way: PackedVector3Array = a.get_meta("way", PackedVector3Array())
 				var aim: Vector3 = a.get_meta("way_to", Vector3.INF)
-				if way.is_empty() or w.now >= float(a.get_meta("way_at", 0.0)) or aim.distance_to(home) > 4.0:
-					way = w.astra_war.route(a.position, home) if w.astra_war else w.grid.route(a.position, home)
-					a.set_meta("way", way)
+				if w.now >= float(a.get_meta("way_at", 0.0)) or aim.distance_to(home) > 4.0:
 					a.set_meta("way_to", home)
 					a.set_meta("way_at", w.now + (2.0 if to.length() < 40.0 else 4.0) + randf() * 1.5)
+					w.grid.ask(a.position, w.astra_war.waypoint(a.position, home) if w.astra_war else home, false, func(found: PackedVector3Array) -> void:
+						if is_instance_valid(a):
+							a.set_meta("way", found))
+					way = a.get_meta("way", PackedVector3Array())
 				while way.size() > 1 and Vector2(way[0].x - a.position.x, way[0].z - a.position.z).length() < 1.2:
 					way.remove_at(0)
 				if way.size() > 0:

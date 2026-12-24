@@ -3,10 +3,11 @@ shader_type canvas_item;
 
 uniform vec2 box = vec2(160.0);
 uniform float radius = 14.0;
+uniform vec2 shift = vec2(0.0); // where the sheet drawn lies on the minimap: its land slides under the marks
 varying vec2 local;
 
 void vertex() {
-	local = VERTEX;
+	local = VERTEX + shift;
 }
 
 void fragment() {

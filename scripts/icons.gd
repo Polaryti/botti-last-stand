@@ -35,21 +35,36 @@ static func draw(c: CanvasItem, r: Rect2, icon: String, col: Color, dim := false
 	if own_outline:
 		c.draw_texture_rect(glyph(parts[0]), r, false, shade)
 	else:
-		var disc := Color(0.1, 0.11, 0.16).lerp(col, 0.22)
-		Ink.circle(c, r.get_center(), r.size.x * 0.49, disc.darkened(0.25) if dim else disc)
-		var inset := r.size.x * 0.14
-		var glyph_rect := r.grow(-inset)
-		if parts.size() > 1:
-			glyph_rect.position -= Vector2(r.size.x * 0.06, r.size.y * 0.06)
-		c.draw_texture_rect(glyph(parts[0]), glyph_rect, false, shade)
-		if ring:
-			Ink.arc(c, r.get_center(), r.size.x * 0.48, 0.0, TAU, 40, col.darkened(0.45) if dim else col.lightened(0.15), maxf(1.5, r.size.x * 0.035), true)
+		draw_back(c, r, col, dim, ring)
+		c.draw_texture_rect(glyph(parts[0]), face_of(r, parts.size() > 1), false, shade)
 	if parts.size() > 1:
-		var size := r.size.x * 0.46
-		var badge := Rect2(r.end - Vector2.ONE * size * 0.98, Vector2.ONE * size)
-		Ink.circle(c, badge.get_center(), size * 0.5, UiTheme.NIGHT)
-		Ink.arc(c, badge.get_center(), size * 0.5, 0.0, TAU, 24, UiTheme.STEEL if dim else UiTheme.EMBER, maxf(1.0, r.size.x * 0.02), true)
-		c.draw_texture_rect(glyph(parts[1]), badge.grow(-size * 0.12), false, shade)
+		draw_badge(c, r, parts[1], dim)
+
+
+## The dark disc an icon sits on, and the ring round it.
+static func draw_back(c: CanvasItem, r: Rect2, col: Color, dim := false, ring := true) -> void:
+	var disc := Color(0.1, 0.11, 0.16).lerp(col, 0.22)
+	Ink.circle(c, r.get_center(), r.size.x * 0.49, disc.darkened(0.25) if dim else disc)
+	if ring:
+		Ink.arc(c, r.get_center(), r.size.x * 0.48, 0.0, TAU, 40, col.darkened(0.45) if dim else col.lightened(0.15), maxf(1.5, r.size.x * 0.035), true)
+
+
+## Where on its disc the picture goes: a little up and left, if a badge is to come at the corner.
+static func face_of(r: Rect2, badged: bool) -> Rect2:
+	var face := r.grow(-r.size.x * 0.14)
+	if badged:
+		face.position -= r.size * 0.06
+	return face
+
+
+## The little sign at an icon's corner, over it.
+static func draw_badge(c: CanvasItem, r: Rect2, sign_: String, dim := false) -> void:
+	var shade := Color(0.56, 0.56, 0.6, 0.92) if dim else Color.WHITE
+	var size := r.size.x * 0.46
+	var badge := Rect2(r.end - Vector2.ONE * size * 0.98, Vector2.ONE * size)
+	Ink.circle(c, badge.get_center(), size * 0.5, UiTheme.NIGHT)
+	Ink.arc(c, badge.get_center(), size * 0.5, 0.0, TAU, 24, UiTheme.STEEL if dim else UiTheme.EMBER, maxf(1.0, r.size.x * 0.02), true)
+	c.draw_texture_rect(glyph(sign_), badge.grow(-size * 0.12), false, shade)
 
 
 static func weapon(id: String) -> String:

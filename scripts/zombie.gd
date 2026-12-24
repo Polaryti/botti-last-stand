@@ -113,6 +113,8 @@ var _capsule: CapsuleShape3D
 var _shadow: MeshInstance3D
 var _shadow_at := Vector2(INF, INF)
 var _shadow_floor := 0.0
+var _stood_at := Vector2(INF, INF) # where its last step ended, and how high the ground is there (_move)
+var _stood_on := 0.0
 var _shadow_walkable := false
 var _shadow_asked := Vector2(INF, INF)
 var _shadow_terrain: Terrain
@@ -127,6 +129,8 @@ var _path := PackedVector3Array()
 var _path_i := 0
 var _needs_path := false
 var _full_path := false
+var _way_no := 0 # which of the ways it asked for it still wants (PathGrid.ask)
+var _way_due := false # and whether that one is still to come
 var _marching := false # in a fort with long lanes, running up its lane to the gate
 ## About a fort's business (its gate, its lane, the portal) rather than fighting someone: it looks
 ## where it is going, or at what it strikes, not at whoever it can see off to the side.
@@ -916,6 +920,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_has_goal = false
 	_needs_path = false
 	_full_path = false
+	_forget_way()
 	_next_plan = 0.0
 	_path = PackedVector3Array()
 	_path_i = 0
@@ -941,7 +946,7 @@ func _show_mount(on: bool, falls := false) -> void:
 	var was := _mounted
 	_mounted = on
 	if on and _horse_node == null and def.get("mount", "") in RIGGED_MOUNTS:
-		_make_bear_mount()
+		give_mount(def["mount"])
 	var bear := _horse_node != null and not (_horse_node is MeshInstance3D)
 	if _horse_node:
 		_mount_fall = 0.0
@@ -1083,14 +1088,20 @@ func _mount_size() -> float:
 	return FontaModels.MOUNT_SIZE if def.get("mount", "") == "ostrich" else GelmarModels.PONY_SIZE if def.get("mount", "") == "pony" else MesenllaModels.CAVALRY_SIZE
 
 
-func _make_bear_mount() -> void:
-	_horse_node = FontaModels.mount_ostrich() if def.get("mount", "") == "ostrich" else GelmarModels.pony() if def.get("mount", "") == "pony" else MesenllaModels.cavalry_bear()
+func has_mount() -> bool:
+	return _horse_node != null and not (_horse_node is MeshInstance3D)
+
+
+## A mount of its own, kept for good: World.prepare_mounts makes them while the map loads, since each takes some
+## twelve milliseconds to put together.
+func give_mount(kind: String) -> void:
+	_horse_node = FontaModels.mount_ostrich() if kind == "ostrich" else GelmarModels.pony() if kind == "pony" else MesenllaModels.cavalry_bear()
 	_horse_node.visible = false
 	add_child(_horse_node)
 	MesenllaModels.remember_pose(_horse_node)
 	var pieces: Array[MeshInstance3D] = []
 	pieces.assign(_horse_node.find_children("*", "MeshInstance3D", true, false))
-	var fuse := RigFuse.follow(_horse_node, pieces, "mount_" + str(def.get("mount", "bear")))
+	var fuse := RigFuse.follow(_horse_node, pieces, "mount_" + kind)
 	if fuse:
 		pieces.append_array(fuse.drawn())
 	for piece in pieces:
@@ -2589,6 +2600,7 @@ func _set_goal(at: Vector3) -> void:
 func _clear_goal() -> void:
 	_has_goal = false
 	_needs_path = false
+	_forget_way()
 	_path = PackedVector3Array()
 	_path_i = 0
 
@@ -3738,10 +3750,10 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 		elif _has_goal:
 			if _needs_path and world.take_path_budget():
 				var aim := world.portals.waypoint(position, _goal) if world.portals else world.astra_war.waypoint(position, _goal) if world.astra_war else _goal
-				_path = world.grid.path(position, aim) if _full_path else world.grid.route(position, aim)
+				var whole := _full_path
 				_full_path = false
-				_path_i = 0
 				_needs_path = false
+				_ask_way(aim, whole)
 			while _path_i < _path.size() and Vector2(_path[_path_i].x - position.x, _path[_path_i].z - position.z).length() < 0.65:
 				_path_i += 1
 			# A long journey is planned one stretch at a time, the next one asked for a few steps before
@@ -3749,7 +3761,7 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 			var leg_ending := _path.size() > 0 and _path_i < _path.size() \
 					and Vector2(_path[-1].x - position.x, _path[-1].z - position.z).length() < 3.0 \
 					and Vector2(_path[-1].x - _goal.x, _path[-1].z - _goal.z).length() > 1.3
-			if (_path_i >= _path.size() or leg_ending) and not _arrived() and not _needs_path and world.now >= _next_plan:
+			if (_path_i >= _path.size() or leg_ending) and not _arrived() and not _needs_path and not _way_due and world.now >= _next_plan:
 				_next_plan = world.now + 0.4
 				_needs_path = true
 				_full_path = _path.is_empty() # the stretches led nowhere, so plan the whole way once
@@ -3772,6 +3784,8 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 		move_and_slide()
 	var floor_y := world.ground_at(position)
 	position.y = floor_y + (0.25 if phases else 0.0)
+	_stood_at = Vector2(position.x, position.z)
+	_stood_on = floor_y
 	_face(to, dist, dir, delta)
 	if _anim != null and _attack_left <= 0.0:
 		if velocity.length_squared() < 0.04:
@@ -3782,7 +3796,25 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 			_play("Walking_C" if type_id == "normal" else "Walking_A", maxf(0.5, velocity.length() / 1.8))
 
 
+func _ask_way(aim: Vector3, whole: bool) -> void:
+	_way_no += 1
+	_way_due = true
+	var no := _way_no
+	world.grid.ask(position, aim, whole, func(way: PackedVector3Array) -> void:
+		if no == _way_no:
+			_way_due = false
+			_path = way
+			_path_i = 0)
+
+
+## Whatever it was waiting for, it no longer wants.
+func _forget_way() -> void:
+	_way_no += 1
+	_way_due = false
+
+
 func _clear_path_only() -> void:
+	_forget_way()
 	_needs_path = true
 	_path = PackedVector3Array()
 	_path_i = 0
@@ -3983,7 +4015,7 @@ func _update_ground_shadow() -> void:
 		return
 	var at := Vector2(position.x, position.z)
 	if at != _shadow_at or _shadow_terrain != world.terrain or _shadow_revision != world.terrain.bake_revision:
-		_shadow_floor = world.ground_at(position)
+		_shadow_floor = _stood_on if at == _stood_at else world.ground_at(position)
 		if at.distance_squared_to(_shadow_asked) > 0.09 or _shadow_terrain != world.terrain or _shadow_revision != world.terrain.bake_revision:
 			_shadow_asked = at # (whether the land here can be stood on is a dozen heights: once a foot)
 			_shadow_walkable = world.terrain.is_walkable(position.x, position.z)

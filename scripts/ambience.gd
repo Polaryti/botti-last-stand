@@ -14,6 +14,7 @@ const WIND := Vector3(0.9, 0.0, 0.35)
 
 var world: World
 var _wisps: Array[MeshInstance3D] = []
+var _turn := 0
 var _motes: CPUParticles3D
 var _falling: CPUParticles3D
 var _storm: CPUParticles3D # a blizzard over Gelmar, a sandstorm over Alhora: only while `wild`
@@ -291,9 +292,11 @@ func _process(delta: float) -> void:
 		if _storm.emitting != wild:
 			_storm.emitting = wild
 	var t := world.now
-	for wisp in _wisps:
+	_turn += 1
+	for i in range(_turn % 2, _wisps.size(), 2): # (each every other frame: they drift a hand's breadth a second)
+		var wisp := _wisps[i]
 		var drift: float = wisp.get_meta("drift")
-		wisp.global_position += WIND * drift * delta
+		wisp.global_position += WIND * drift * delta * 2.0
 		# Round again on the far side when it has drifted out of reach.
 		var off := wisp.global_position - eye
 		if absf(off.x) > WISP_REACH:

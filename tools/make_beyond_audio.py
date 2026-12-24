@@ -9,7 +9,9 @@ from scipy.signal import butter, sosfilt, fftconvolve
 
 SR = 22050
 rng = np.random.default_rng(122)
-SND = "assets/sounds/"
+SND = "assets/sounds/" # then: python3 tools/pack_sounds.py
+LOOP_DIR = "assets/loops/"
+ALWAYS_ON = ("night", "rain", "wind_breeze", "battle_far", "falls_roar") # these stream; the rest are packed
 
 
 def n(s):
@@ -97,7 +99,7 @@ def write(path, x, gain=0.8, q=2, loop=False):
 
 
 def save(name, x, gain=0.8):
-    write(SND + name + ".ogg", x, gain)
+    write((LOOP_DIR if name in ALWAYS_ON else SND) + name + ".ogg", x, gain)
 
 
 # --- Weapons ------------------------------------------------------------------
@@ -900,7 +902,7 @@ if __name__ == "__main__" and os.environ.get("ONLY"):
     # ONLY=a,b remakes just those sounds (the others are left exactly as they are).
     for name in os.environ["ONLY"].split(","):
         if name in LOOPS:
-            write(SND + name + ".ogg", globals()[name](), 0.6, loop=True)
+            write(LOOP_DIR + name + ".ogg", globals()[name](), 0.6, loop=True)
         else:
             save(name, globals()[name](), 0.7)
     raise SystemExit
@@ -934,5 +936,5 @@ if __name__ == "__main__":
                        ("woods_death", 0.55), ("frost_warning", 0.55), ("frost_burst", 0.75), ("owl_screech", 0.6), ("boar_snort", 0.7), ("dawn_mists", 0.7), ("dawn_valleys", 0.7), ("dawn_bastion", 0.7), ("command", 0.8)):
         save(name, globals()[name](), gain)
     for name in LOOPS:
-        write(SND + name + ".ogg", globals()[name](), 0.6, loop=True)
+        write(LOOP_DIR + name + ".ogg", globals()[name](), 0.6, loop=True)
     print("Beyond the Mists sounds written to", SND)

@@ -618,7 +618,7 @@ func press(p: Player) -> void:
 func draw_state(h: Hud, s: Vector2, top: float) -> float:
 	const W := 236.0
 	var x := s.x * 0.5 - W * 0.5
-	Ink.style_box(h, h._backing, Rect2(x, top, W, 48.0))
+	Ink.style_box(h.pen, h._backing, Rect2(x, top, W, 48.0))
 	for g in 3:
 		var at := Vector2(x + W * (g + 0.5) / 3.0, top + 24.0)
 		var whole := Color(0.72, 0.9, 1.0)
@@ -626,23 +626,23 @@ func draw_state(h: Hud, s: Vector2, top: float) -> float:
 		if crack_left[g] > 0.0:
 			r += 2.0 * sin(Time.get_ticks_msec() * 0.03)
 			whole = Color(1.0, 0.8, 0.45)
-		Ink.circle(h, at, r, Color(0.02, 0.05, 0.09, 0.95))
+		Ink.circle(h.pen, at, r, Color(0.02, 0.05, 0.09, 0.95))
 		if open_left[g] > 0.0:
-			Ink.arc(h, at, r - 2.0, -PI * 0.5, -PI * 0.5 + TAU * open_left[g] / open_time(), 24, Color(0.3, 0.62, 0.9), 4.0, true)
+			Ink.arc(h.pen, at, r - 2.0, -PI * 0.5, -PI * 0.5 + TAU * open_left[g] / open_time(), 24, Color(0.3, 0.62, 0.9), 4.0, true)
 		else:
-			Ink.circle(h, at, r - 2.5, Color(whole, 0.85))
+			Ink.circle(h.pen, at, r - 2.5, Color(whole, 0.85))
 			for k in 3:
 				var a := 0.6 + k * 2.1
-				h.draw_line(at, at + Vector2(cos(a), sin(a)) * (r - 3.0), Color(0.2, 0.42, 0.58, 0.8), 1.4, true)
+				h.pen.draw_line(at, at + Vector2(cos(a), sin(a)) * (r - 3.0), Color(0.2, 0.42, 0.58, 0.8), 1.4, true)
 		var name := Lingo.initial(["S", "E", "W"][g])
 		h._text(name, at + Vector2(20.0, 1.0), h.HUD_SMALL, UiTheme.BONE)
 		# Its gun: gold when it is loaded, filling while it is not.
 		var gun := at + Vector2(27.0, 11.0)
 		if _gun_ready(g) or (reload[g] <= 0.0 and open_left[g] <= 0.0):
-			Ink.circle(h, gun, 4.5, Color(1.0, 0.8, 0.36) if powder <= 0.0 else Color(0.62, 0.5, 0.28))
+			Ink.circle(h.pen, gun, 4.5, Color(1.0, 0.8, 0.36) if powder <= 0.0 else Color(0.62, 0.5, 0.28))
 		else:
-			Ink.circle(h, gun, 4.5, Color(0.25, 0.22, 0.18))
-			Ink.arc(h, gun, 4.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - reload[g] / reload_time()), 12, Color(1.0, 0.8, 0.36), 2.0, true)
+			Ink.circle(h.pen, gun, 4.5, Color(0.25, 0.22, 0.18))
+			Ink.arc(h.pen, gun, 4.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - reload[g] / reload_time()), 12, Color(1.0, 0.8, 0.36), 2.0, true)
 	return top + 52.0
 
 
@@ -693,39 +693,43 @@ func draw_land(panel: MapPanel) -> void:
 		var col := Color(0.02, 0.1, 0.2) if ice.open[g] else Color(0.46, 0.64, 0.78)
 		if crack_left[g] > 0.0:
 			col = col.lerp(Color(1.0, 0.72, 0.36), 0.35 + 0.3 * sin(Time.get_ticks_msec() * 0.02))
-		Ink.colored_polygon(panel, field, col)
+		Ink.colored_polygon(panel.pen, field, col)
 		var ridge := GelmarLand.ridge(g)
 		var line := PackedVector2Array()
 		for k in 9:
 			line.append(panel.spot(GelmarLand.at(ridge, lerpf(GelmarLand.RIDGE_NEAR, GelmarLand.RIDGE_FAR, k / 8.0)) + GelmarLand.side(ridge) * (2.2 if k % 2 else -2.2)))
-		Ink.polyline(panel, line, Color(0.9, 0.96, 1.0), maxf(2.0, 3.2 * panel._ppm), true)
+		Ink.polyline(panel.pen, line, Color(0.9, 0.96, 1.0), maxf(2.0, 3.2 * panel._ppm), true)
 	var wall := PackedVector2Array()
 	for p in GelmarLand.outline():
 		wall.append(panel.spot(Vector3(p.x, 0, p.y)))
-	Ink.colored_polygon(panel, wall, Color(0.4, 0.42, 0.52))
+	Ink.colored_polygon(panel.pen, wall, Color(0.4, 0.42, 0.52))
 	for g in 3:
 		var a := GelmarLand.ridge(g)
 		var hall := PackedVector2Array()
 		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			hall.append(panel.spot(GelmarLand.at(a, 33.5 + c.y * 3.6) + GelmarLand.side(a) * c.x * 6.0))
-		Ink.colored_polygon(panel, hall, Color(0.62, 0.5, 0.38))
+		Ink.colored_polygon(panel.pen, hall, Color(0.62, 0.5, 0.38))
 	wall.append(wall[0])
-	Ink.polyline(panel, wall, Color(0.09, 0.1, 0.14), maxf(3.0, 3.4 * panel._ppm), true)
-	Ink.polyline(panel, wall, Color(0.78, 0.74, 0.68), maxf(1.4, 1.7 * panel._ppm), true)
+	Ink.polyline(panel.pen, wall, Color(0.09, 0.1, 0.14), maxf(3.0, 3.4 * panel._ppm), true)
+	Ink.polyline(panel.pen, wall, Color(0.78, 0.74, 0.68), maxf(1.4, 1.7 * panel._ppm), true)
 
 
 func keys() -> Array[String]:
 	return ["great_gun", "open_water", "longship"]
 
 
+func map_moves() -> bool:
+	return crack_left[0] > 0.0 or crack_left[1] > 0.0 or crack_left[2] > 0.0
+
+
 func draw_map(panel: MapPanel) -> void:
 	for g in 3:
 		if _gun_ready(g):
-			Ink.circle(panel, panel.spot(GelmarLand.by_gate(g, GelmarLand.CURTAIN + (5.5 if panel.follow else 13.0), 0.0)), 3.5, Color(1.0, 0.8, 0.36))
+			Ink.circle(panel.pen, panel.spot(GelmarLand.by_gate(g, GelmarLand.CURTAIN + (5.5 if panel.follow else 13.0), 0.0)), 3.5, Color(1.0, 0.8, 0.36))
 	for berth: int in ships:
 		var ship := _ship(berth)
 		if ship:
-			Ink.circle(panel, panel.spot(ship._hull.position), 5.0, Color(1.0, 0.5, 0.3))
+			Ink.circle(panel.pen, panel.spot(ship._hull.position), 5.0, Color(1.0, 0.5, 0.3))
 
 
 ## A bot goes to a loaded gun when there are enough of them out on its ice, and to a rope that holds.

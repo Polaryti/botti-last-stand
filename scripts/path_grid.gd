@@ -24,6 +24,11 @@ const LEG := 32.0
 var sealed := Callable()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _task >= 0:
+		close()
+
+
 func _init(world_size: int) -> void:
 	size = world_size
 	half = world_size * 0.5
@@ -167,10 +172,12 @@ func block_steep(t: Terrain, rise: float) -> int:
 func set_box(centre: Vector3, box: Vector3, solid: bool) -> void:
 	var a := to_cell(centre - box * 0.5 + Vector3(0.02, 0, 0.02))
 	var b := to_cell(centre + box * 0.5 - Vector3(0.02, 0, 0.02))
+	hold()
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
 			shut(Vector2i(x, y), solid)
 	_mend_mid(a, b)
+	let_go()
 
 
 func mark_crops(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -251,8 +258,12 @@ func build_far_grid() -> void:
 ## The way to somewhere. Far away, this only plans the next stretch: the walker asks again when it
 ## gets there. A full path across this map costs as much as the rest of the frame put together.
 func route(from: Vector3, to: Vector3) -> PackedVector3Array:
+	return path(from, _next_leg(from, to))
+
+
+func _next_leg(from: Vector3, to: Vector3) -> Vector3:
 	if fine_only or Vector2(from.x - to.x, from.z - to.z).length() <= LONG_TRIP:
-		return path(from, to)
+		return to
 	var a := _far_nearest(from)
 	var b := _far_nearest(to)
 	var travelled := 0.0
@@ -268,7 +279,7 @@ func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 		stop = Vector3(p.x, 0.0, p.y)
 		if travelled > LEG * 0.6:
 			break
-	return path(from, stop)
+	return stop
 
 
 func _far_nearest(p: Vector3) -> Vector2i:
@@ -298,9 +309,109 @@ func _stop_short(from: Vector3, to: Vector3) -> Vector3:
 
 
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	to = _open_side(from, to)
+	hold()
+	var way := _search(from, to)
+	let_go()
+	return way
+
+
+func _open_side(from: Vector3, to: Vector3) -> Vector3:
+	return _stop_short(from, to) if sealed.is_valid() and sealed.call(from, to) else to
+
+
+# --- Ways worked out beside the game ---------------------------------------------------------------
+# A way across Campanara takes 3 to 12 ms and the first after a gate has shut 25 (know_parts), all of it on one frame:
+# the stops Mario felt where the fight was thick (LL-131). Whoever walks asks here instead, goes on with what it has,
+# and is told a frame or two later, on the game's own thread. One search at a time, in the order they were asked.
+
+static var at_once := DisplayServer.get_name() == "headless" # tests and simulated nights run faster than the clock: answered on the spot
+
+var _wanted := false # the game's own thread is waiting for the ground
+const ASK_EVERY := 0.3 # seconds: whoever finds no way does not ask again sooner
+
+var _ground := Mutex.new() # held while the squares are searched or changed
+var _desk := Mutex.new() # held to put down or take up a question or an answer
+var _asked: Array[Array] = [] # [from, to, who to tell]
+var _answers: Array[Array] = [] # [who to tell, the way]
+var _busy := false
+var _task := -1
+
+
+## The way to somewhere, given to `then` when it is known: the next stretch of it (route), or all of it (`whole`).
+func ask(from: Vector3, to: Vector3, whole: bool, then: Callable) -> void:
+	if at_once:
+		then.call(path(from, to) if whole else route(from, to))
+		return
+	to = _open_side(from, to if whole else _next_leg(from, to))
+	_desk.lock()
+	_asked.append([from, to, then])
+	var idle := not _busy
+	_busy = true
+	_desk.unlock()
+	if idle:
+		if _task >= 0:
+			WorkerThreadPool.wait_for_task_completion(_task)
+		_task = WorkerThreadPool.add_task(_answer_all, true, "ways")
+
+
+## The ground kept from the searching thread, for the game's own to search or to change. (They may be nested: a change
+## of many squares holds it once round them all.)
+func hold() -> void:
+	_wanted = true
+	_ground.lock()
+	_wanted = false
+
+
+func let_go() -> void:
+	_ground.unlock()
+
+
+func _answer_all() -> void:
+	while true:
+		_desk.lock()
+		if _asked.is_empty():
+			_busy = false
+			_desk.unlock()
+			return
+		var q: Array = _asked.pop_front()
+		_desk.unlock()
+		while _wanted: # (the game goes first)
+			OS.delay_usec(20)
+		_ground.lock()
+		var way := _search(q[0], q[1])
+		_ground.unlock()
+		_desk.lock()
+		_answers.append([q[2], way])
+		_desk.unlock()
+
+
+## Tells whoever asked. World calls it at the start of every step.
+func deliver() -> void:
+	if _task < 0:
+		return
+	_desk.lock()
+	var ready := _answers
+	_answers = []
+	_desk.unlock()
+	for a: Array in ready:
+		if (a[0] as Callable).is_valid():
+			(a[0] as Callable).call(a[1])
+
+
+## Before the world goes: nothing is left searching a land that is being freed.
+func close() -> void:
+	_desk.lock()
+	_asked.clear()
+	_desk.unlock()
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	_answers.clear()
+
+
+func _search(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	if sealed.is_valid() and sealed.call(from, to):
-		to = _stop_short(from, to)
 	var a := nearest_free(to_cell(from))
 	var b := nearest_free(to_cell(to))
 	if a == b or not is_free(a) or not is_free(b):
@@ -333,8 +444,10 @@ const PART_REACH := 48 # cells
 ## Shuts a cell or opens it, for good or until the next change. Everything that does so goes through here.
 func shut(c: Vector2i, on: bool) -> void:
 	if astar.is_point_solid(c) != on:
+		hold()
 		astar.set_point_solid(c, on)
 		_parts_known = false
+		let_go()
 
 
 ## Said once the map is whole, and again after a change the first time a search fails.
@@ -460,6 +573,7 @@ func build_mid_grid(decks: Array = []) -> void:
 func _mend_mid(from: Vector2i, to: Vector2i) -> void:
 	if _mid == null:
 		return
+	hold()
 	for y in range(maxi(0, from.y / 2), mini(size / 2 - 1, to.y / 2) + 1):
 		for x in range(maxi(0, from.x / 2), mini(size / 2 - 1, to.x / 2) + 1):
 			var c := Vector2i(x * 2, y * 2)
@@ -469,6 +583,7 @@ func _mend_mid(from: Vector2i, to: Vector2i) -> void:
 			_mid.set_point_solid(Vector2i(x, y), shut)
 			if not shut:
 				_mid.set_point_weight_scale(Vector2i(x, y), astar.get_point_weight_scale(c))
+	let_go()
 
 
 func _deck_square(m: Vector2i, c: Vector2i) -> void:
@@ -572,11 +687,13 @@ func reach_from(starts: Array[Vector3], open: Callable) -> PackedByteArray:
 func weigh_disc(centre: Vector3, radius: float, weight: float) -> void:
 	var c := to_cell(centre)
 	var r := ceili(radius)
+	hold()
 	for dy in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var n := c + Vector2i(dx, dy)
 			if astar.is_in_boundsv(n) and Vector2(dx, dy).length() <= radius and not astar.is_point_solid(n):
 				astar.set_point_weight_scale(n, weight)
+	let_go()
 	_mend_mid(c - Vector2i(r, r), c + Vector2i(r, r))
 	var far_r := ceili(radius / FAR_CELL)
 	var fc := Vector2i(c.x / FAR_CELL, c.y / FAR_CELL)

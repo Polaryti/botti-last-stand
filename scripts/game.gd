@@ -141,7 +141,17 @@ func _ready() -> void:
 
 
 
+func _process(_delta: float) -> void:
+	QuietFile.tick()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		QuietFile.finish() # the phone may close the game from here
+
+
 func _exit_tree() -> void:
+	QuietFile.finish()
 	Lingo.fall_silent()
 
 
@@ -379,7 +389,7 @@ func note_killed(kind: String) -> void:
 	if mode == Mode.SANDBOX or kind == "" or killed_kinds.has(kind):
 		return
 	killed_kinds[kind] = true
-	save_settings()
+	save_soon()
 
 
 func magitech_killed(big: bool, so_far := 0) -> void:
@@ -391,14 +401,14 @@ func magitech_killed(big: bool, so_far := 0) -> void:
 func magitech_discover(synergy: String) -> bool:
 	if mode == Mode.SANDBOX or not workshop.discover(synergy):
 		return false
-	save_settings()
+	save_soon()
 	return true
 
 
 func magitech_attuned(form: String) -> void:
 	if mode != Mode.SANDBOX:
 		workshop.attuned(form)
-		save_settings()
+		save_soon()
 
 
 func has_killed(kind: String) -> bool:
@@ -454,7 +464,7 @@ func _earn(id: String) -> void:
 	if ClassDefs.disabled(id): return
 	unlocked[id] = true
 	fresh_unlocks.append(id)
-	save_settings()
+	save_soon()
 
 
 func buy_class(id: String) -> bool:
@@ -662,6 +672,7 @@ static func _saved(config: ConfigFile, section: String, key: String, fallback: V
 
 
 func load_settings() -> void:
+	QuietFile.finish()
 	var c := ConfigFile.new()
 	if c.load(SAVE_PATH) != OK:
 		return
@@ -736,7 +747,24 @@ func award_support_mastery(id: String, credit: int) -> int:
 	return total
 
 
+## Saves at once, holding the game until it is done: for menus, and the end of a match.
 func save_settings() -> void:
+	QuietFile.finish()
+	# Replace only after the complete file is written, so a failed write keeps the previous save.
+	var temporary := SAVE_PATH + ".tmp"
+	var error := _to_save().save(temporary)
+	if error == OK:
+		error = DirAccess.rename_absolute(temporary, SAVE_PATH)
+	if error != OK:
+		push_error("Could not save settings: %s" % error_string(error))
+
+
+## The same in the middle of a match, written while the game goes on.
+func save_soon() -> void:
+	QuietFile.write(SAVE_PATH, _to_save().encode_to_text())
+
+
+func _to_save() -> ConfigFile:
 	var c := ConfigFile.new()
 	c.set_value("input", "sensitivity", sensitivity)
 	c.set_value("progress", "player_class", player_class)
@@ -780,13 +808,7 @@ func save_settings() -> void:
 	c.set_value("progress", "best_time", best_time)
 	c.set_value("progress", "best_kills", best_kills)
 	c.set_value("progress", "nights_survived", nights_survived)
-	# Replace only after the complete file is written, so a failed write keeps the previous save.
-	var temporary := SAVE_PATH + ".tmp"
-	var error := c.save(temporary)
-	if error == OK:
-		error = DirAccess.rename_absolute(temporary, SAVE_PATH)
-	if error != OK:
-		push_error("Could not save settings: %s" % error_string(error))
+	return c
 
 
 func record_run(seconds: float, kills: int, won: bool) -> bool:

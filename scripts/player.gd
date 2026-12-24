@@ -2924,6 +2924,10 @@ func _arrange_familiars() -> void:
 
 
 func _tick_powers(delta: float) -> void:
+	if powers.is_empty() and _familiars.is_empty() and not stone_ward:
+		_tick_mistberry(delta) # (what it left behind goes on without it)
+		_tick_ability_timers(delta)
+		return
 	if has_power(PowerDefs.CROWN) and not dead:
 		hp = minf(max_hp(), hp + PowerDefs.CROWN_REGEN * delta)
 	if has_power(PowerDefs.HART) and not dead:

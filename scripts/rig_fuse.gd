@@ -23,6 +23,11 @@ var _pieces: Array[MeshInstance3D] = []
 var _shown := PackedByteArray()
 var _bones: RID
 var _root: Node3D
+static var _looked := -1
+static var _eye_of := 0
+static var _eye := false
+static var _eye_at := Vector3.ZERO
+static var _eye_way := Vector3.FORWARD
 var _drawn: Array[MeshInstance3D] = []
 var _count := 0
 
@@ -170,7 +175,18 @@ func _init() -> void:
 
 
 func _enter_tree() -> void:
+	if not _root.visibility_changed.is_connected(_seen_or_not):
+		_root.visibility_changed.connect(_seen_or_not)
+	set_process(_root.is_visible_in_tree())
 	_attach.call_deferred() # (a MeshInstance3D lets go of any skeleton it has not found itself as it enters)
+
+
+## One that is hidden (some fifty wait in the pools) takes no time at all; shown again, it is posed at once.
+func _seen_or_not() -> void:
+	var on := _root.is_visible_in_tree()
+	set_process(on)
+	if on:
+		_pose()
 
 
 func _attach() -> void:
@@ -185,12 +201,19 @@ func _notification(what: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	if not _root.is_visible_in_tree():
-		return
 	_count += 1
-	var eye := get_viewport().get_camera_3d()
-	if eye:
-		var off := _root.global_position - eye.global_position
+	var now := Engine.get_process_frames()
+	var view := get_viewport()
+	if now != _looked or view.get_instance_id() != _eye_of: # (where the eye is, asked once a frame for all of them)
+		_looked = now
+		_eye_of = view.get_instance_id()
+		var cam := view.get_camera_3d()
+		_eye = cam != null
+		if cam:
+			_eye_at = cam.global_position
+			_eye_way = -cam.global_basis.z
+	if _eye:
+		var off := _root.global_position - _eye_at
 		var d2 := off.length_squared()
 		if d2 > FAR * FAR:
 			if (_count + get_instance_id()) % 4 != 0:
@@ -198,7 +221,7 @@ func _process(_delta: float) -> void:
 		elif d2 > NEAR * NEAR and (_count + get_instance_id()) % 2 != 0:
 			return
 		# Behind the eye, and not near enough to reach into view.
-		if d2 > 144.0 and off.dot(-eye.global_basis.z) < 0.0 and _count % 8 != 0:
+		if d2 > 144.0 and off.dot(_eye_way) < 0.0 and _count % 8 != 0:
 			return
 	_pose()
 

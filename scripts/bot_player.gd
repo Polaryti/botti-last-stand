@@ -746,8 +746,9 @@ func _walk_dir(delta: float) -> Vector3:
 	var direct := crossing or (_clear_way and _no_shortcut <= 0.0 and aim == _goal)
 	if not direct and _repath <= 0.0:
 		_repath = REPATH_EVERY
-		_path = world.grid.route(here, aim)
-		_path_at = 0
+		world.grid.ask(here, aim, false, func(way: PackedVector3Array) -> void:
+			_path = way
+			_path_at = 0)
 	var next := aim
 	if not direct and _path_at < _path.size():
 		next = _path[_path_at]

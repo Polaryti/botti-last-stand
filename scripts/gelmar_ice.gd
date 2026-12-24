@@ -51,8 +51,10 @@ func set_open(g: int, on: bool) -> void:
 	if open[g] == on:
 		return
 	open[g] = on
+	world.grid.hold()
 	for c: Vector2i in _cells[g]:
 		world.grid.shut(c, on)
+	world.grid.let_go()
 
 
 func set_cracking(g: int, how: float) -> void:

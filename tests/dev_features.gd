@@ -25,8 +25,11 @@ func _ready() -> void:
 	p.set_physics_process(false)
 	p.position = Vector3(0, w.ground_at(Vector3(0, 0, 36)), 36)
 	p.guard_left = 0
-	if OS.get_environment("ONLY") == "lands":
-		await preload("res://tests/two_lands_checks.gd").new(self).run()
+	if OS.get_environment("ONLY") in ["lands", "speed"]:
+		if OS.get_environment("ONLY") == "lands":
+			await preload("res://tests/two_lands_checks.gd").new(self).run()
+		else:
+			await preload("res://tests/speed_checks.gd").new(self).run()
 		print("RESULT: %d checks, %d failures" % [checks, failures])
 		get_tree().quit()
 		return
@@ -54,6 +57,7 @@ func _ready() -> void:
 	_lingo()
 	await _astravale()
 	await preload("res://tests/two_lands_checks.gd").new(self).run()
+	await preload("res://tests/speed_checks.gd").new(self).run()
 	_grain()
 	await _selva_kept()
 	await _drowned_court()
@@ -1230,7 +1234,7 @@ func _maps_weather_and_balance() -> void:
 	var was_kind := w.weather.kind
 	w.weather.set_kind(Weather.Kind.WINDY)
 	check(not w.weather.is_wet() and w.weather._wind != null and w.weather._wind.visible and w.weather._wind.get_child_count() == 2, "a windy night has wind streaks and leaves, and is not wet")
-	check(ResourceLoader.exists("res://assets/sounds/wind_breeze.ogg") and Sfx._wind != null and Sfx._wind_target > -30.0, "and the breeze is heard")
+	check(ResourceLoader.exists("res://assets/loops/wind_breeze.ogg") and Sfx._wind != null and Sfx._wind_target > -30.0, "and the breeze is heard")
 	w.weather._process(0.016)
 	var cam := w._player_camera_position()
 	check(Vector2(w.weather._wind.global_position.x - cam.x, w.weather._wind.global_position.z - cam.z).length() < 0.1, "the wind blows wherever you are")
@@ -3527,7 +3531,7 @@ func _astravale() -> void:
 	var middle: Vector2 = (over["a"] as Vector2).lerp(over["b"], 0.5)
 	check(land.ground_at(Vector3(middle.x, 60.0, middle.y)) > 0.0, "a lit bridge can be stood on (%.1f)" % land.ground_at(Vector3(middle.x, 60.0, middle.y)))
 	var next := war.standard_at(AstraLand.QUAY)
-	var path := war.route(war.standard_at(AstraLand.FOUNDRY), next)
+	var path := land.grid.route(war.standard_at(AstraLand.FOUNDRY), war.waypoint(war.standard_at(AstraLand.FOUNDRY), next))
 	check(path.size() > 2, "and guardians find their way over it (%d steps)" % path.size())
 	# The Armada comes; a strike; a region lost; the end of its resolve.
 	war._muster = 0.0

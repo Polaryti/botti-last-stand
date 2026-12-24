@@ -354,13 +354,21 @@ func ground() -> void:
 		mat.set_shader_parameter("tint", Vector3(0.96, 1.02, 0.86))
 		mat.set_shader_parameter("dirt", Vector3(0.46, 0.33, 0.24))
 	_ground_material = mat
-	var j := 0
-	while j < terrain.vertices_per_side - 1:
-		var i := 0
-		while i < terrain.vertices_per_side - 1:
-			_ground_mesh(terrain.patch_mesh(i, j, CELLS), mat)
-			i += CELLS
-		j += CELLS
+	var name_of := terrain.signature()
+	var patches := MapStore.ground_of(name_of)
+	if patches.is_empty():
+		var j := 0
+		while j < terrain.vertices_per_side - 1:
+			var i := 0
+			while i < terrain.vertices_per_side - 1:
+				patches.append(terrain.patch_mesh(i, j, CELLS))
+				i += CELLS
+			j += CELLS
+		MapStore.keep_ground(name_of, patches, terrain.tones)
+	else:
+		terrain.tones = MapStore.tones_of()
+	for m: Mesh in patches:
+		_ground_mesh(m, mat)
 	if not terrain.has_islands() and look != "gelmar": # (its sea goes on: GelmarIce)
 		for sector in 4:
 			_ground_mesh(terrain.skirt_mesh(sector), mat)

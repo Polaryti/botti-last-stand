@@ -369,8 +369,11 @@ func setup(game_mode: int) -> void:
 	half_size = float(map.land_half)
 	HALF_SIZE = half_size
 	grid = PathGrid.new(int(half_size * 2.0))
+	var kept := MapStore.open(file, Game.quality)
 	if not _lands.has(file):
 		var t := Terrain.new()
+		if kept:
+			t.known_shape = kept.heights
 		map.plan_land(t)
 		_lands[file] = t
 	terrain = _lands[file]
@@ -408,7 +411,10 @@ func setup(game_mode: int) -> void:
 	if mode == Game.Mode.MENU:
 		builder.grass_tufts *= 2 # and seen from up there, thin grass looks like none
 	var built_from := get_child_count()
+	if kept:
+		FontaFlora.remember(builder, map.look, kept)
 	builder.build(map)
+	MapStore.close()
 	for solid: StaticBody3D in [_body, _barriers, _windows, _enemy_blocks]:
 		add_child(solid)
 	flush_glows()
@@ -515,6 +521,7 @@ func setup(game_mode: int) -> void:
 		fog = ClosingFog.new(self, Net.fog_centre)
 		add_child(fog)
 	_build_zombie_pools()
+	_prepare_mounts()
 	prepare_allies("ghost", 1)
 	if map_id == "bastion" and fort:
 		garrison = Garrison.new(self)
@@ -591,6 +598,13 @@ func _tick_shrines() -> void:
 			fx_mist(at + Vector3.UP * 1.2, 1.4)
 
 
+func _ruin_of(tower: Dictionary) -> Mesh:
+	if not tower.has("wreck"): # (made as the map loads, _load_ahead)
+		var at: Vector3 = tower["at"]
+		tower["wreck"] = MesenllaBuilder.tower_ruin(float(tower["high"]), int(at.x * 31.0 + at.z * 7.0))
+	return tower["wreck"]
+
+
 ## A watchtower brought down: its body and lamp gone, its stumps and wreckage left where it stood.
 func ruin_tower(tower: Dictionary) -> void:
 	for part: Variant in tower["parts"]:
@@ -598,7 +612,7 @@ func ruin_tower(tower: Dictionary) -> void:
 			(part as Node3D).visible = false
 	var at: Vector3 = tower["at"]
 	var wreck := MeshInstance3D.new()
-	wreck.mesh = MesenllaBuilder.tower_ruin(float(tower["high"]), int(at.x * 31.0 + at.z * 7.0))
+	wreck.mesh = _ruin_of(tower)
 	wreck.transform = Transform3D(tower["basis"], at)
 	add_child(wreck)
 	fx_blast(at + Vector3.UP * 2.0, 4.0, Color(0.85, 0.5, 1.0, 0.7))
@@ -1780,10 +1794,16 @@ func _player_camera_position() -> Vector3:
 	return menu_camera.global_position if menu_camera else Vector3.ZERO
 
 
+func _exit_tree() -> void:
+	if grid:
+		grid.close()
+
+
 # --- Frame update ------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	_path_budget = PATHS_PER_FRAME
+	grid.deliver()
 	_crowd_index_dirty = true
 	now += delta
 
@@ -2018,8 +2038,9 @@ func nearest_player(from: Vector3) -> Target:
 		if p.dead:
 			continue
 		var d := from.distance_squared_to(p.global_position)
-		if selva_hunt:
-			d *= selva_hunt.pull(p) * selva_hunt.pull(p) # Selvaria's hunt goes for its quarry first
+		if selva_hunt and selva_hunt.quarry != 0 and players.size() > 1:
+			var pull := selva_hunt.pull(p) # Selvaria's hunt goes for its quarry first
+			d *= pull * pull
 		if d < best_d:
 			best_d = d
 			best = p
@@ -3229,6 +3250,32 @@ func _build_zombie_pools() -> void:
 			(_pools[model] as Array).append(z)
 
 
+const MOUNTS_READY := 3 # bodies with a mount already, of a kind that also walks
+
+## Riders come mounted: their mounts used to be put together the first time each body rode, twelve milliseconds
+## apiece, and Gelmar's Horse Lords ride in by the dozen (LL-130). The bodies that have one wait at the front of their
+## pool, where whoever needs none does not take them.
+func _prepare_mounts() -> void:
+	for id: String in ZombieDefs.ALL:
+		var d: Dictionary = ZombieDefs.ALL[id]
+		if not d.get("mount", "") in Zombie.RIGGED_MOUNTS or not (d.get("maps", []) as Array).has(map_id):
+			continue
+		var model: String = d["models"][0]
+		var pool: Array = _pools.get(model, [])
+		var others := ZombieDefs.ALL.values().any(func(o: Dictionary) -> bool: return o != d and (o["models"] as Array).has(model))
+		for i in mini(pool.size(), MOUNTS_READY if others else pool.size()):
+			if not (pool[i] as Zombie).has_mount():
+				(pool[i] as Zombie).give_mount(d["mount"])
+
+
+func _take_body(pool: Array, id: String) -> Zombie:
+	if ZombieDefs.def_of(id).get("mount", "") in Zombie.RIGGED_MOUNTS:
+		for i in pool.size():
+			if (pool[i] as Zombie).has_mount():
+				return pool.pop_at(i)
+	return pool.pop_back()
+
+
 func spawn_map() -> String:
 	if mode == Game.Mode.SANDBOX: return ""
 	return map_id
@@ -3257,7 +3304,7 @@ func spawn_zombie(id: String, at := Vector3.INF, chase: Target = null) -> bool:
 				at = _pick_spawn_point() # nowhere free on that side right now: rise anywhere, and keep the gate
 	if at == Vector3.INF:
 		return false
-	var z: Zombie = pool.pop_back()
+	var z := _take_body(pool, id)
 	zombies.append(z)
 	_crowd_index_dirty = true
 	var minute := director.minute() if director else 0
@@ -3807,7 +3854,10 @@ func _pick_spawn_point(fort_gate := -1) -> Vector3:
 
 func recycle_zombie(z: Zombie) -> void:
 	zombies.erase(z)
-	(_pools[z.model_id] as Array).append(z)
+	if z.has_mount():
+		(_pools[z.model_id] as Array).push_front(z)
+	else:
+		(_pools[z.model_id] as Array).append(z)
 
 
 func on_zombie_killed(z: Zombie) -> void:
@@ -5040,6 +5090,11 @@ func _load_ahead() -> void:
 	for id: String in PowerDefs.FOODS:
 		PowerDefs.mesh(id)
 	PowerDefs.mesh("arrows")
+	for tower: Dictionary in watchtowers:
+		_ruin_of(tower)
+	if selva_hunt:
+		for kind: String in SelvaModels.BEASTS:
+			SelvaModels.beast(kind, null).free()
 	var t := player.tree_data()
 	var groups: Array = (t["core"] as Array).duplicate()
 	for spec: Dictionary in t["specs"]:

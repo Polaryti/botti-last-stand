@@ -802,7 +802,7 @@ func press(p: Player) -> void:
 func draw_state(h: Hud, s: Vector2, top: float) -> float:
 	const W := 292.0
 	var x := s.x * 0.5 - W * 0.5
-	Ink.style_box(h, h._backing, Rect2(x, top, W, 48.0))
+	Ink.style_box(h.pen, h._backing, Rect2(x, top, W, 48.0))
 	var t := elapsed()
 	var till := maxf(0.0, turns_in(t))
 	var then := times.shown == THEN
@@ -810,24 +810,24 @@ func draw_state(h: Hud, s: Vector2, top: float) -> float:
 	var hue := Color(1.0, 0.76, 0.36) if then else Color(0.55, 0.78, 1.0)
 	if till < WARN and act == 0:
 		hue = hue.lerp(Color.WHITE, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012))
-	Ink.circle(h, c, 18.0, Color(0.05, 0.09, 0.15, 0.95))
+	Ink.circle(h.pen, c, 18.0, Color(0.05, 0.09, 0.15, 0.95))
 	if act == 0:
 		var long := then_time() if then else NOW_TIME
-		Ink.arc(h, c, 15.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(till / long, 0.0, 1.0), 28, hue, 4.0, true)
+		Ink.arc(h.pen, c, 15.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(till / long, 0.0, 1.0), 28, hue, 4.0, true)
 	else:
-		Ink.arc(h, c, 15.5, 0.0, TAU, 28, hue, 4.0, true)
+		Ink.arc(h.pen, c, 15.5, 0.0, TAU, 28, hue, 4.0, true)
 	var left := ("%d" % ceili(till)) if act == 0 else "!"
 	h._text(left, c + Vector2(-h.font.get_string_size(left, HORIZONTAL_ALIGNMENT_LEFT, -1, h.HUD_SMALL).x * 0.5, 5.0), h.HUD_SMALL, UiTheme.BONE)
 	h._text("Then" if then else "Now", Vector2(x + 54.0, top + 29.0), h.HUD_SMALL, hue)
 	for k in 4:
 		var at := Vector2(x + 136.0 + k * 40.0, top + 24.0)
 		var on := done(k)
-		Ink.circle(h, at, 16.0, Color(0.16, 0.4, 0.3, 0.95) if on else Color(0.05, 0.07, 0.11, 0.9))
-		h.draw_texture_rect(Icons.glyph(DEEDS[k]["icon"]), Rect2(at - Vector2.ONE * 12.0, Vector2.ONE * 24.0), false, Color.WHITE if on or then and act == 0 else Color(1, 1, 1, 0.35))
+		Ink.circle(h.pen, at, 16.0, Color(0.16, 0.4, 0.3, 0.95) if on else Color(0.05, 0.07, 0.11, 0.9))
+		h._sign(Icons.glyph(DEEDS[k]["icon"]), Rect2(at - Vector2.ONE * 12.0, Vector2.ONE * 24.0), Color.WHITE if on or then and act == 0 else Color(1, 1, 1, 0.35))
 		if not on and act == 0:
 			var far: float = [(work[0] + work[1]) * 0.5, work[2], 0.5 if carrier != 0 else 0.0, work[3]][k]
 			if far > 0.0:
-				Ink.arc(h, at, 15.0, -PI * 0.5, -PI * 0.5 + TAU * far, 20, Color(1.0, 0.82, 0.42), 3.0, true)
+				Ink.arc(h.pen, at, 15.0, -PI * 0.5, -PI * 0.5 + TAU * far, 20, Color(1.0, 0.82, 0.42), 3.0, true)
 	return top + 52.0
 
 
@@ -903,14 +903,14 @@ func draw_land(panel: MapPanel) -> void:
 	_edge(panel, AlhoraLand.HALL, Color(0.86, 0.62, 0.24), 2.4)
 	if not then:
 		for s: Array in AlhoraLand.HEAPS:
-			Ink.circle(panel, panel.spot(Vector3(s[0], 0, s[1])), maxf(2.0, minf(s[2], s[3]) * panel._ppm), Color(0.72, 0.56, 0.36))
+			Ink.circle(panel.pen, panel.spot(Vector3(s[0], 0, s[1])), maxf(2.0, minf(s[2], s[3]) * panel._ppm), Color(0.72, 0.56, 0.36))
 	for f in AlhoraLand.FOUNTAINS:
-		Ink.circle(panel, panel.spot(f), maxf(2.0, 2.2 * panel._ppm), Color(0.35, 0.85, 1.0) if done(Deed.SLUICES) else Color(0.3, 0.36, 0.42))
+		Ink.circle(panel.pen, panel.spot(f), maxf(2.0, 2.2 * panel._ppm), Color(0.35, 0.85, 1.0) if done(Deed.SLUICES) else Color(0.3, 0.36, 0.42))
 
 
 static func _block(panel: MapPanel, r: Rect2, col: Color) -> void:
 	var a := panel.spot(Vector3(r.position.x, 0, r.position.y))
-	panel.draw_rect(Rect2(a, r.size * panel._ppm), col)
+	panel.pen.draw_rect(Rect2(a, r.size * panel._ppm), col)
 
 
 static func _edge(panel: MapPanel, r: Rect2, col: Color, width: float, broken := false) -> void:
@@ -919,10 +919,10 @@ static func _edge(panel: MapPanel, r: Rect2, col: Color, width: float, broken :=
 		var a := panel.spot(c[k])
 		var b := panel.spot(c[(k + 1) % 4])
 		if broken:
-			panel.draw_line(a, a.lerp(b, 0.36), col, width)
-			panel.draw_line(a.lerp(b, 0.66), b, col, width)
+			panel.pen.draw_line(a, a.lerp(b, 0.36), col, width)
+			panel.pen.draw_line(a.lerp(b, 0.66), b, col, width)
 		else:
-			panel.draw_line(a, b, col, width)
+			panel.pen.draw_line(a, b, col, width)
 
 
 func keys() -> Array[String]:

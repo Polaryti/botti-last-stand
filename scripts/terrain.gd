@@ -48,7 +48,9 @@ var _pads: Array[Dictionary] = [] # levelled at a height given by the map
 var _auto_pads: Array[Dictionary] = [] # levelled at whatever height the land has there
 var _cuts: Array[Dictionary] = []
 var _bridges: Array[Dictionary] = []
+var _hung: Array[Dictionary] = [] # those of them that hang free (suspended_deck_y): most maps have none
 var bake_revision := 0
+var known_shape := PackedFloat32Array() # the land as an earlier day worked it out (MapStore), for bake()
 var _fords: Array[Dictionary] = []
 
 
@@ -301,6 +303,8 @@ func bridge(a: Vector2, b: Vector2, hump: float, half := 5.0, suspended := false
 	var deck := {"a": a, "b": b, "hump": hump, "ya": 0.0, "yb": 0.0, "half": half, "suspended": suspended}
 	_cache_deck(deck)
 	_bridges.append(deck)
+	if deck.get("suspended", false):
+		_hung.append(deck)
 
 
 ## A jetty: a deck that runs out from the land at `a` and ends over nothing at `b`, level all the way.
@@ -313,6 +317,11 @@ func ford(centre: Vector2, half: Vector2, yaw: float) -> void:
 	_fords.append(_pad(centre, half, yaw, 0.0, 1.0))
 
 
+## The same for the same land, whichever day it is worked out.
+func signature() -> String:
+	return "%d.%d.%d" % [hash(visual), hash(walk), bake_revision]
+
+
 func bake() -> void:
 	_pad_cells.clear()
 	for p: Dictionary in _auto_pads:
@@ -320,11 +329,17 @@ func bake() -> void:
 	# Which pads reach each square of the land, in their order: a vertex then weighs only those near it
 	# (Campanara has some two hundred; weighing each at every vertex took seconds).
 	_pad_cells = {"auto": _bucket(_auto_pads), "fixed": _bucket(_pads)}
-	for j in vertices_per_side:
-		for i in vertices_per_side:
-			var h := _shape(i * CELL - half_extent, j * CELL - half_extent)
-			visual[j * vertices_per_side + i] = h
-			walk[j * vertices_per_side + i] = h
+	if known_shape.size() == visual.size():
+		visual = known_shape.duplicate()
+		walk = known_shape.duplicate()
+	else:
+		for j in vertices_per_side:
+			for i in vertices_per_side:
+				var h := _shape(i * CELL - half_extent, j * CELL - half_extent)
+				visual[j * vertices_per_side + i] = h
+				walk[j * vertices_per_side + i] = h
+		MapStore.keep_land(visual.duplicate())
+	known_shape = PackedFloat32Array()
 	_fill_trenches()
 	if seen.is_valid():
 		for j in vertices_per_side:
@@ -796,7 +811,14 @@ func _sample(a: PackedFloat32Array, x: float, z: float) -> float:
 
 ## Standing height at a point. Called very often, so it is only a little arithmetic.
 func height(x: float, z: float) -> float:
-	return _sample(walk, x, z)
+	# (_sample written out: this is asked some forty times a frame)
+	var fx := clampf((x + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
+	var fz := clampf((z + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var u := fx - i
+	var k := j * vertices_per_side + i
+	return lerpf(lerpf(walk[k], walk[k + 1], u), lerpf(walk[k + vertices_per_side], walk[k + vertices_per_side + 1], u), fz - j)
 
 
 func ground_height(x: float, z: float) -> float:
@@ -886,9 +908,11 @@ func over_water_on_deck(x: float, z: float) -> bool:
 ## The deck of a suspended bridge over this spot (Campanara's Bell Bridge), or NAN: what walks on it
 ## stands at this height (World.ground_at), what walks under it on the land.
 func suspended_deck_y(x: float, z: float) -> float:
+	if _hung.is_empty():
+		return NAN
 	var point := Vector2(x, z)
-	for b: Dictionary in _bridges:
-		if not b.get("suspended", false) or not Rect2(b["bounds"]).has_point(point):
+	for b: Dictionary in _hung:
+		if not Rect2(b["bounds"]).has_point(point):
 			continue
 		var q := _deck_place(b, x, z)
 		var length: float = b["length"]
@@ -924,13 +948,23 @@ func open_cells() -> PackedByteArray:
 		return _open
 	_open_for = key
 	var side := half_extent * 2
+	var name_of := "%s|%s" % [signature(), key]
+	_open = MapStore.cells_for(name_of)
+	if _open.size() == side * side:
+		return _open
+	_work_out_open(side)
+	MapStore.keep_cells(name_of, _open)
+	return _open
+
+
+func _work_out_open(side: int) -> void:
 	_open = PackedByteArray()
 	_open.resize(side * side)
 	if not islands.is_empty():
 		for z in side:
 			for x in side:
 				_open[z * side + x] = int(is_walkable(x - half_extent + 0.5, z - half_extent + 0.5))
-		return _open
+		return
 	var wide := side + 1
 	var h := PackedFloat32Array()
 	h.resize(wide * wide)
@@ -963,7 +997,6 @@ func open_cells() -> PackedByteArray:
 						open = on_deck(px, pz)
 						break
 			_open[z * side + x] = int(open)
-	return _open
 
 
 ## Water too deep to wade: only in the river's own bed. Low ground anywhere else (Mist Bastion has

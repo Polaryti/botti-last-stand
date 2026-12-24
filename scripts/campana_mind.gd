@@ -46,6 +46,7 @@ var muffling := 0.0
 var _strike := 0.0
 var _route := PackedVector3Array()
 var _route_i := 0
+var _route_next := 0.0 # before when it does not ask again: with no way there, it used to ask every step
 var _route_left := 0.0
 var deck_local := Vector3.ZERO # a Kite-Raider on a ferry's deck: where, in the deck's frame
 var deck_ship := -1 # ...and which ship (CampanaWar.ships)
@@ -363,10 +364,12 @@ func _nearest_ringing(z: Zombie, war: CampanaWar) -> int:
 ## The way toward `goal` round whatever stands between (PathGrid.route, worked out every REROUTE).
 func _routed(z: Zombie, goal: Vector3, delta: float) -> Vector3:
 	_route_left -= delta
-	if _route_left <= 0.0 or _route_i >= _route.size():
+	if (_route_left <= 0.0 or _route_i >= _route.size()) and z.world.now >= _route_next:
 		_route_left = REROUTE if z.position.distance_to(goal) < 40.0 else FAR_REROUTE * randf_range(0.8, 1.2)
-		_route = z.world.grid.route(z.position, goal)
-		_route_i = 0
+		_route_next = z.world.now + PathGrid.ASK_EVERY
+		z.world.grid.ask(z.position, goal, false, func(way: PackedVector3Array) -> void:
+			_route = way
+			_route_i = 0)
 	while _route_i < _route.size() and Vector2(_route[_route_i].x - z.position.x, _route[_route_i].z - z.position.z).length() < 1.2:
 		_route_i += 1
 	var next := goal if _route_i >= _route.size() else _route[_route_i]

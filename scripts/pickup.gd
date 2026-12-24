@@ -182,6 +182,8 @@ func _process(delta: float) -> void:
 		var speed := 3.0 if life > 3.0 else 7.0
 		_spin.visible = fmod(life * speed, 1.0) > 0.35
 	# Hide the beacon up close, so the camera never ends up inside it.
-	var cam := get_viewport().get_camera_3d()
-	if cam:
-		_beam.visible = global_position.distance_squared_to(cam.global_position) > 7.0
+	var w := get_parent() as World
+	if w:
+		var show := position.distance_squared_to(w.view_at) > 7.0
+		if _beam.visible != show:
+			_beam.visible = show

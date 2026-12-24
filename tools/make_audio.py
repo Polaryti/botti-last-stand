@@ -8,7 +8,8 @@ from scipy.signal import butter, sosfilt, fftconvolve
 
 SR = 22050
 rng = np.random.default_rng(23)
-SND = "assets/sounds/"
+SND = "assets/sounds/" # then: python3 tools/pack_sounds.py
+LOOPS = "assets/loops/"
 
 def n(s):
     return int(SR * s)
@@ -306,7 +307,7 @@ for s in range(0, m, n(1.25)):
     for j in range(5):
         q = n(0.03); p = s + j * n(0.055)
         crick[p:p + q] += np.sin(2 * np.pi * 4300 * t_(q)) * bell_env(q)
-write(SND + "night.ogg", looped(wind * 2.2 + crick * 0.13, n(2)), 0.5, loop=True)
+write(LOOPS + "night.ogg", looped(wind * 2.2 + crick * 0.13, n(2)), 0.5, loop=True)
 
 # --- Rain and far-off thunder ------------------------------------------------
 
@@ -325,7 +326,7 @@ for i in range(420):
     q = n(rng.uniform(0.004, 0.014))
     p = rng.integers(0, m - q)
     drops[p:p + q] += band(noise(q), rng.uniform(900, 2400), rng.uniform(3000, 7000)) * env(q, 0.05, 2) * rng.uniform(0.3, 1.5)
-write(SND + "rain.ogg", crossfaded(hiss * swell + drops * 0.7, n(1.5)), 0.6, loop=True)
+write(LOOPS + "rain.ogg", crossfaded(hiss * swell + drops * 0.7, n(1.5)), 0.6, loop=True)
 
 m = n(4.2)
 roll = lowp(noise(m), 150, 3) * 5

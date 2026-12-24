@@ -78,6 +78,10 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Surfaces no longer flicker through one another, on every map.
 - Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
 
+### Speed
+- Smoother fights with fewer stutters on every map, above all on Campanara and Gelmar.
+- Maps load two to four times faster from your second match on each.
+
 ### Fixes
 - If the game ever closes by itself, the title screen offers a report to copy.
 - Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.

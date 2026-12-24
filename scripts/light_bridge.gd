@@ -137,10 +137,12 @@ func _set_way(open: bool) -> void:
 	deck["dark"] = not open
 	_body.collision_layer = Terrain.LAYER if open else 0
 	var half: float = deck["half"]
+	world.grid.hold()
 	for c in _cells:
 		var at := world.grid.to_world(c)
 		var q := world.terrain._deck_place(deck, at.x, at.z)
 		world.grid.shut(c, not open or q.y > half - CLEAR)
+	world.grid.let_go()
 
 
 func set_lit(on: bool, at_once := false) -> void:

@@ -142,9 +142,17 @@ func kindled() -> bool:
 
 
 func in_thicket(at: Vector3) -> bool:
-	for i in world.thickets.size():
-		var t: Vector3 = world.thickets[i]
-		if Vector2(at.x - t.x, at.z - t.y).length() < t.z * THICKET_DEPTH and not torn.has(i):
+	var x := at.x
+	var z := at.z
+	var i := -1
+	for t: Vector3 in world.thickets:
+		i += 1
+		var dx := x - t.x
+		if absf(dx) >= t.z: # (most of them: a cheap look first)
+			continue
+		var dz := z - t.y
+		var r := t.z * THICKET_DEPTH
+		if dx * dx + dz * dz < r * r and not torn.has(i):
 			return true
 	for c: Vector3 in world.smoke_cover: # (the charcoal clamp's smoke, DEC-027)
 		if Vector2(at.x - c.x, at.z - c.y).length() < c.z:

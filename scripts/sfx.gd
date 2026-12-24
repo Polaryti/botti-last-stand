@@ -123,11 +123,11 @@ var _rain_target := -60.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_buses()
-	for n: String in NAMES:
-		_streams[n] = load("res://assets/sounds/%s.ogg" % n)
-	for group: String in VARIANTS:
-		for n: String in VARIANTS[group]:
-			_streams[n] = load("res://assets/sounds/%s.ogg" % n)
+	if ResourceLoader.exists(SoundPack.FILE):
+		_streams = (load(SoundPack.FILE) as SoundPack).sounds.duplicate()
+	for n in SoundPack.names():
+		if not _streams.has(n): # made and not packed yet (the features suite asks for it)
+			_streams[n] = load(SoundPack.ORIGINAL % n)
 	for kind in ["warning", "burst", "regent"]:
 		_streams["mist_" + kind] = _mist_sound(kind)
 	for sound in ["warning", "fall", "impact"]:
@@ -141,7 +141,7 @@ func _ready() -> void:
 		p.bus = SOUND_BUS
 		add_child(p)
 		_players.append(p)
-	var loop: AudioStreamOggVorbis = load("res://assets/sounds/night.ogg")
+	var loop: AudioStreamOggVorbis = load("res://assets/loops/night.ogg")
 	loop.loop = true
 	_entrance = AudioStreamPlayer.new()
 	_entrance.bus = SOUND_BUS
@@ -261,7 +261,7 @@ func ambient(on: bool) -> void:
 ## A steady loop while it rains. The volume changes smoothly, so walking indoors sounds right.
 func rain(on: bool, volume_db: float) -> void:
 	if on and _rain == null:
-		var loop: AudioStreamOggVorbis = load("res://assets/sounds/rain.ogg")
+		var loop: AudioStreamOggVorbis = load("res://assets/loops/rain.ogg")
 		loop.loop = true
 		_rain = AudioStreamPlayer.new()
 		_rain.stream = loop
@@ -278,7 +278,7 @@ func rain(on: bool, volume_db: float) -> void:
 ## A windy night's breeze, looping, faded in and out like the rain.
 func wind(on: bool, volume_db: float) -> void:
 	if on and _wind == null:
-		var loop: AudioStreamOggVorbis = load("res://assets/sounds/wind_breeze.ogg")
+		var loop: AudioStreamOggVorbis = load("res://assets/loops/wind_breeze.ogg")
 		loop.loop = true
 		_wind = AudioStreamPlayer.new()
 		_wind.stream = loop
@@ -305,7 +305,10 @@ func _process(delta: float) -> void:
 	var duck := 14.0 if _entrance.playing else 0.0
 	_entrance_duck = move_toward(_entrance_duck, duck, delta * (85.0 if duck > 0.0 else 12.0))
 	for i in _music.size():
-		level(STEMS[i], move_toward(level_of(STEMS[i]), _targets[i] - _entrance_duck, delta * (65.0 if _entrance.playing else 14.0)))
+		var want: float = _targets[i] - _entrance_duck
+		var now := level_of(STEMS[i])
+		if not is_equal_approx(now, want):
+			level(STEMS[i], move_toward(now, want, delta * (65.0 if _entrance.playing else 14.0)))
 	if _rain and _rain.playing:
 		level("Rain", move_toward(level_of("Rain"), _rain_target, delta * 24.0))
 		if level_of("Rain") <= -59.0 and _rain_target <= -59.0:

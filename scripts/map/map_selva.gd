@@ -523,7 +523,7 @@ func _falls(b: MapBuilder) -> void:
 		b.w.add_child(spray)
 		spray.global_position = rows[STEPS] + Vector3.UP * 0.4
 	# The roar, heard from 45 m, louder the nearer.
-	var stream := load("res://assets/sounds/falls_roar.ogg") as AudioStreamOggVorbis
+	var stream := load("res://assets/loops/falls_roar.ogg") as AudioStreamOggVorbis
 	if stream:
 		stream = stream.duplicate() as AudioStreamOggVorbis
 		stream.loop = true

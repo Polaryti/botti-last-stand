@@ -822,6 +822,12 @@ static func _land_key(b: MapBuilder) -> String:
 	return "%d|%d" % [b.terrain.get_instance_id(), b.quality]
 
 
+## This land's planting is there before anything is planted on it.
+static func expect(b: MapBuilder, key: String) -> void:
+	if not _planted.has(_land_key(b)):
+		_planted[_land_key(b)] = key
+
+
 ## Forgets what was kept (FontaFlora.forget_planting).
 static func forget_planting() -> void:
 	_planted.clear()
@@ -849,6 +855,7 @@ static func plant_island(b: MapBuilder, radius: float) -> void:
 	_plant(b, radius)
 	FontaFlora._memo[key] = made
 	_planted[_land_key(b)] = key
+	MapStore.keep_planting(key, made)
 
 
 ## The trees, then the forest floor in drifts and the grass; or, with a kept planting, the trees and

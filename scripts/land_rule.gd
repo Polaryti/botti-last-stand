@@ -162,6 +162,11 @@ func draw_land(_panel: MapPanel) -> void:
 	pass
 
 
+## Whether that ground is changing before one's eyes, and the minimap must draw it again each time.
+func map_moves() -> bool:
+	return false
+
+
 func draw_map(_panel: MapPanel) -> void:
 	pass
 

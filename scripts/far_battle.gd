@@ -61,7 +61,7 @@ func _ready() -> void:
 	rng.seed = 7070
 	for i in PER_SIDE:
 		_jitter.append(rng.randf())
-	var loop: AudioStreamOggVorbis = load("res://assets/sounds/battle_far.ogg") if ResourceLoader.exists("res://assets/sounds/battle_far.ogg") else null
+	var loop: AudioStreamOggVorbis = load("res://assets/loops/battle_far.ogg") if ResourceLoader.exists("res://assets/loops/battle_far.ogg") else null
 	if loop:
 		loop.loop = true
 		_din = AudioStreamPlayer.new()

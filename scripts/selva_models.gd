@@ -277,6 +277,23 @@ const GALLOP := {"LegFL": 0.0, "LegFR": 0.12, "LegHL": 0.52, "LegHR": 0.64}
 ## A beast of light (`kind` in BEASTS), on joints: Body, Neck, Head, and for each leg an upper and a lower
 ## pivot (LegFL/Knee...). Every part shares `look`, so the herd fades as one.
 static func beast(kind: String, look: Material) -> Node3D:
+	if not _beasts.has(kind):
+		var made := _make_beast(kind)
+		for n in made.find_children("*", "", true, false):
+			n.owner = made
+		var kept := PackedScene.new()
+		kept.pack(made)
+		made.free()
+		_beasts[kind] = kept
+	var b := (_beasts[kind] as PackedScene).instantiate() as Node3D
+	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = look
+	return b
+
+
+static var _beasts := {} # kind -> PackedScene: a herd of nine made anew stopped the picture for 40 ms at every stampede (LL-130)
+
+static func _make_beast(kind: String) -> Node3D:
 	var size: Array = BEASTS[kind]
 	var length: float = size[0]
 	var high: float = size[1]
@@ -294,13 +311,13 @@ static func beast(kind: String, look: Material) -> Node3D:
 		b.ovoid(Vector3(0, 0, 0), Vector3(length * 0.18, high * 0.2, length * 0.5), SPIRIT, SPIRIT_DEEP, 4, 10)
 		b.ovoid(Vector3(0, 0.05, length * 0.3), Vector3(length * 0.17, high * 0.21, length * 0.2), SPIRIT_BRIGHT, SPIRIT, 3, 8)
 		b.ovoid(Vector3(0, 0.05, -length * 0.42), Vector3(length * 0.07, high * 0.06, 0.08), SPIRIT_BRIGHT, SPIRIT, 2, 6) # the scut
-	_mesh(body, b).material_override = look
+	_mesh(body, b)
 	var neck := _pivot(body, "Neck", Vector3(0, 0.1 if kind == "boar" else high * 0.12, length * (0.5 if kind == "boar" else 0.42)))
 	var n := LowPoly.new()
 	var head_at := Vector3(0, 0.05, 0.22) if kind == "boar" else Vector3(0, high * 0.42, length * 0.2)
 	if kind != "boar":
 		n.prism(Vector3.ZERO, head_at, length * 0.1, length * 0.065, 7, SPIRIT)
-	_mesh(neck, n).material_override = look
+	_mesh(neck, n)
 	var head := _pivot(neck, "Head", head_at)
 	var h := LowPoly.new()
 	if kind == "boar":
@@ -329,7 +346,7 @@ static func beast(kind: String, look: Material) -> Node3D:
 				h.prism(top + (mid - top) * 0.3, top + Vector3(sx * 0.16, 0.12, 0.04) * span, 0.018 * span, 0.005, 4, SPIRIT_BRIGHT)
 				if kind == "great_stag":
 					h.prism(top + (mid - top) * 0.55, top + Vector3(-sx * 0.04, 0.2, -0.02) * span, 0.018 * span, 0.005, 4, SPIRIT_BRIGHT)
-	_mesh(head, h).material_override = look
+	_mesh(head, h)
 	for leg_name: String in GALLOP:
 		var front := leg_name.begins_with("LegF")
 		var sx := -1.0 if leg_name.ends_with("L") else 1.0
@@ -338,12 +355,12 @@ static func beast(kind: String, look: Material) -> Node3D:
 		var u := LowPoly.new()
 		var thick := 0.09 if kind == "boar" else length * 0.05
 		u.prism(Vector3.ZERO, Vector3(0, -(high - 0.05) * 0.52, 0), thick * (1.4 if not front else 1.1), thick * 0.8, 6, SPIRIT)
-		_mesh(hip, u).material_override = look
+		_mesh(hip, u)
 		var knee := _pivot(hip, "Knee", Vector3(0, -(high - 0.05) * 0.52, 0))
 		var l := LowPoly.new()
 		l.prism(Vector3.ZERO, Vector3(0, -(high - 0.05) * 0.48, 0), thick * 0.7, thick * 0.5, 5, SPIRIT)
 		l.ovoid(Vector3(0, -(high - 0.05) * 0.48, 0.02), Vector3(thick * 0.6, thick * 0.4, thick * 0.8), SPIRIT_DEEP, SPIRIT_DEEP, 2, 5) # the hoof
-		_mesh(knee, l).material_override = look
+		_mesh(knee, l)
 	return root
 
 

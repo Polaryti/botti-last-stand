@@ -32,7 +32,7 @@ static func draw_state(h: Hud, s: Vector2, top: float) -> float:
 	var war := h.player.world.astra_war
 	const W := 300.0
 	var x := s.x * 0.5 - W * 0.5
-	Ink.style_box(h, h._backing, Rect2(x - 12.0, top, W + 24.0, 62.0))
+	Ink.style_box(h.pen, h._backing, Rect2(x - 12.0, top, W + 24.0, 62.0))
 	var left := war.resolve / AstraWar.RESOLVE_FULL
 	var low := left <= 0.3
 	var col := AstraWar.FLAG_BLUE if not low else UiTheme.BLOOD.lightened(0.2 + 0.15 * sin(Time.get_ticks_msec() * 0.008))
@@ -50,18 +50,18 @@ static func draw_state(h: Hud, s: Vector2, top: float) -> float:
 		if war.strike == i:
 			r += 1.5 + sin(Time.get_ticks_msec() * 0.01) * 1.5
 			c = Color(1.0, 0.6, 0.25)
-		Ink.circle(h, at, r, Color(0.05, 0.05, 0.09, 0.9))
-		Ink.circle(h, at, r - 2.0, Color(c, 0.95 if war.owned[i] else 0.3 if reach else 0.1))
+		Ink.circle(h.pen, at, r, Color(0.05, 0.05, 0.09, 0.9))
+		Ink.circle(h.pen, at, r - 2.0, Color(c, 0.95 if war.owned[i] else 0.3 if reach else 0.1))
 		if not war.owned[i]:
 			for k in 3: # its ward-stones, still standing
 				if war.broken[i] & (1 << k) == 0 and i != AstraLand.ORRERY:
 					var a := -PI * 0.5 + TAU * k / 3.0
-					Ink.arc(h, at, r, a - 0.8, a + 0.8, 8, Color(c, 1.0 if reach else 0.45), 2.5, true)
+					Ink.arc(h.pen, at, r, a - 0.8, a + 0.8, 8, Color(c, 1.0 if reach else 0.45), 2.5, true)
 			if war.wards_left(i) == 0:
-				Ink.arc(h, at, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(war.hold[i], 0.0, 1.0), 20, GOLD, 3.0, true)
+				Ink.arc(h.pen, at, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(war.hold[i], 0.0, 1.0), 20, GOLD, 3.0, true)
 		elif war.hold[i] < 1.0:
-			Ink.arc(h, at, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(war.hold[i], 0.0, 1.0), 20, Color(1.0, 0.6, 0.25), 3.0, true)
-		h.draw_texture_rect(Icons.glyph(ICONS[i]), Rect2(at - Vector2.ONE * 8.0, Vector2.ONE * 16.0), false, Color(1, 1, 1, 1.0 if reach or war.owned[i] else 0.5))
+			Ink.arc(h.pen, at, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(war.hold[i], 0.0, 1.0), 20, Color(1.0, 0.6, 0.25), 3.0, true)
+		h._sign(Icons.glyph(ICONS[i]), Rect2(at - Vector2.ONE * 8.0, Vector2.ONE * 16.0), Color(1, 1, 1, 1.0 if reach or war.owned[i] else 0.5))
 	return top + 66.0
 
 
@@ -156,13 +156,13 @@ static func _mark(h: Hud, at3: Vector3, glyph: String, col: Color, words: String
 		return
 	at = h.clear(at, 24.0)
 	var r := 13.0 + (1.5 * sin(Time.get_ticks_msec() * 0.006) if edge else 0.0)
-	Ink.circle(h, at, r + 2.0, Color(0.05, 0.04, 0.07, 0.75))
-	Ink.circle(h, at, r, Color(col, 0.9))
-	h.draw_texture_rect(Icons.glyph(glyph), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.08, 0.05, 0.08))
+	Ink.circle(h.pen, at, r + 2.0, Color(0.05, 0.04, 0.07, 0.75))
+	Ink.circle(h.pen, at, r, Color(col, 0.9))
+	h._sign(Icons.glyph(glyph), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), Color(0.08, 0.05, 0.08))
 	var font := UiTheme.bold_font()
 	var text := ("%s %d m" % [Lingo.say(words), roundi(h.player.global_position.distance_to(at3))]).strip_edges()
-	h.draw_string_outline(font, at + Vector2(-90, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 4, Color(0, 0, 0, 0.85))
-	h.draw_string(font, at + Vector2(-90, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color.WHITE)
+	h.pen.draw_string_outline(font, at + Vector2(-90, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, 4, Color(0, 0, 0, 0.85))
+	h.pen.draw_string(font, at + Vector2(-90, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, Color.WHITE)
 
 
 ## Whether the choice of a landing is open to this phone.
@@ -186,15 +186,15 @@ static func draw_choice(h: Hud, s: Vector2) -> Array[Rect2]:
 		var i: int = AstraLand.LANDFALL[k]
 		var r := Rect2(x0 + k * (w + 12.0), y, w, tall)
 		out.append(r)
-		h.draw_rect(r, Color(0.05, 0.05, 0.11, 0.88))
-		Ink.rect(h, r, GOLD if mine == i else Color(AstraLand.LIGHTS[i], 0.6), false, 3.0 if mine == i else 1.5)
-		Icons.draw(h, Rect2(r.position + Vector2(8, 8), Vector2(34, 34)), ICONS[i], AstraLand.LIGHTS[i])
+		h.pen.draw_rect(r, Color(0.05, 0.05, 0.11, 0.88))
+		Ink.rect(h.pen, r, GOLD if mine == i else Color(AstraLand.LIGHTS[i], 0.6), false, 3.0 if mine == i else 1.5)
+		Icons.draw(h.pen, Rect2(r.position + Vector2(8, 8), Vector2(34, 34)), ICONS[i], AstraLand.LIGHTS[i])
 		h._text(AstraLand.SHORT[i], r.position + Vector2(50, 31), h.HUD_TEXT, UiTheme.BONE)
 		var lines := h._wrap(war.gift(i), w - 20.0, h.HUD_SMALL - 1)
 		for n in mini(lines.size(), 3):
 			h._text(lines[n], r.position + Vector2(10, 60 + n * 17.0), h.HUD_SMALL - 1, Color(UiTheme.BONE, 0.88))
 		for n in war.votes_for(i):
-			Ink.circle(h, r.position + Vector2(w - 14.0 - n * 13.0, 14.0), 5.0, GOLD)
+			Ink.circle(h.pen, r.position + Vector2(w - 14.0 - n * 13.0, 14.0), 5.0, GOLD)
 	return out
 
 

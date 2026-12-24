@@ -9,7 +9,7 @@ const SIZES := [16, 32, 64, 128, 256]
 const SHARP := 2.2 # texels for each unit of the 1280-wide canvas: a phone's screen is about twice that
 const KEPT := 96 # textures kept
 
-static var _discs := {} # size -> Texture2D
+static var _discs: Texture2D # (_disc_sheet)
 static var _rings := {} # Vector2i(size, thickness in 48ths of the radius) -> Texture2D
 static var _edges := {} # width in halves -> Texture2D, soft at both sides
 static var _p := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -27,7 +27,7 @@ static func circle(ci: CanvasItem, at: Vector2, r: float, col: Color, filled := 
 		arc(ci, at, r, 0.0, TAU, 32, col, width)
 		return
 	var out := r + 0.4
-	ci.draw_texture_rect(_disc(out), Rect2(at.x - out, at.y - out, out * 2.0, out * 2.0), false, col)
+	ci.draw_texture_rect_region(_disc_sheet(), Rect2(at.x - out, at.y - out, out * 2.0, out * 2.0), _disc_on(out), col)
 
 
 static func arc(ci: CanvasItem, at: Vector2, r: float, from: float, to: float, points: int, col: Color, width := 1.0, _soft := false) -> void:
@@ -175,27 +175,31 @@ static func style_box(ci: CanvasItem, style: StyleBox, box_: Rect2) -> void:
 	ci.draw_rect(Rect2(p.x + r, e.y - w, box_.size.x - r * 2.0, w), col)
 	ci.draw_rect(Rect2(p.x, p.y + r, w, box_.size.y - r * 2.0), col)
 	ci.draw_rect(Rect2(e.x - w, p.y + r, w, box_.size.y - r * 2.0), col)
-	_corners(ci, _ring(r, w), box_, r, col)
+	var ring := _ring(r, w)
+	_corners(ci, ring, Rect2(Vector2.ZERO, ring.get_size()), box_, r, col)
 
 
 static func _round(ci: CanvasItem, b: Rect2, r: float, col: Color) -> void:
 	if r < 0.5:
 		ci.draw_rect(b, col)
 		return
-	ci.draw_rect(Rect2(b.position.x + r, b.position.y, b.size.x - r * 2.0, b.size.y), col)
-	ci.draw_rect(Rect2(b.position.x, b.position.y + r, r, b.size.y - r * 2.0), col)
-	ci.draw_rect(Rect2(b.end.x - r, b.position.y + r, r, b.size.y - r * 2.0), col)
-	_corners(ci, _disc(r), b, r, col)
+	# (Its middle out of the discs' sheet as well: from one texture a whole panel of boxes goes to the graphics chip at once.)
+	var sheet := _disc_sheet()
+	ci.draw_texture_rect_region(sheet, Rect2(b.position.x + r, b.position.y, b.size.x - r * 2.0, b.size.y), WHITE, col)
+	ci.draw_texture_rect_region(sheet, Rect2(b.position.x, b.position.y + r, r, b.size.y - r * 2.0), WHITE, col)
+	ci.draw_texture_rect_region(sheet, Rect2(b.end.x - r, b.position.y + r, r, b.size.y - r * 2.0), WHITE, col)
+	_corners(ci, sheet, _disc_on(r), b, r, col)
 
 
 ## The four quarters of a round texture in the four corners of a box.
-static func _corners(ci: CanvasItem, tex: Texture2D, b: Rect2, r: float, col: Color) -> void:
-	var h := tex.get_size() * 0.5
+static func _corners(ci: CanvasItem, tex: Texture2D, on: Rect2, b: Rect2, r: float, col: Color) -> void:
+	var h := on.size * 0.5
+	var at := on.position
 	var q := Vector2(r, r)
-	ci.draw_texture_rect_region(tex, Rect2(b.position, q), Rect2(Vector2.ZERO, h), col)
-	ci.draw_texture_rect_region(tex, Rect2(Vector2(b.end.x - r, b.position.y), q), Rect2(Vector2(h.x, 0), h), col)
-	ci.draw_texture_rect_region(tex, Rect2(Vector2(b.position.x, b.end.y - r), q), Rect2(Vector2(0, h.y), h), col)
-	ci.draw_texture_rect_region(tex, Rect2(b.end - q, q), Rect2(h, h), col)
+	ci.draw_texture_rect_region(tex, Rect2(b.position, q), Rect2(at, h), col)
+	ci.draw_texture_rect_region(tex, Rect2(Vector2(b.end.x - r, b.position.y), q), Rect2(at + Vector2(h.x, 0), h), col)
+	ci.draw_texture_rect_region(tex, Rect2(Vector2(b.position.x, b.end.y - r), q), Rect2(at + Vector2(0, h.y), h), col)
+	ci.draw_texture_rect_region(tex, Rect2(b.end - q, q), Rect2(at + h, h), col)
 
 
 static func _size_for(r: float) -> int:
@@ -205,11 +209,25 @@ static func _size_for(r: float) -> int:
 	return SIZES[-1]
 
 
-static func _disc(r: float) -> Texture2D:
+## The discs of every size side by side on one texture, so that boxes and discs of any size are drawn in one go.
+const DISC_AT := {256: Vector2(0, 0), 128: Vector2(256, 0), 64: Vector2(384, 0), 32: Vector2(448, 0), 16: Vector2(480, 0)}
+const WHITE := Rect2(124, 124, 8, 8) # the middle of the biggest
+
+static func _disc_sheet() -> Texture2D:
+	if _discs == null:
+		var sheet := Image.create(512, 256, false, Image.FORMAT_RGBA8)
+		sheet.fill(Color(1, 1, 1, 0))
+		for s: int in SIZES:
+			var one := _round_texture(s, PackedFloat32Array([0.0, 1.0 - 3.0 / s, 1.0]), PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])).get_image()
+			one.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(one, Rect2i(0, 0, s, s), Vector2i(DISC_AT[s]))
+		_discs = ImageTexture.create_from_image(sheet)
+	return _discs
+
+
+static func _disc_on(r: float) -> Rect2:
 	var s := _size_for(r)
-	if not _discs.has(s):
-		_discs[s] = _round_texture(s, PackedFloat32Array([0.0, 1.0 - 3.0 / s, 1.0]), PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]))
-	return _discs[s]
+	return Rect2(DISC_AT[s], Vector2(s, s))
 
 
 ## A ring that fills a square to its edges: `r` is its outer radius.

@@ -147,3 +147,9 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - Towers, long walls and the fort, which no fog may hide, wear the same (`still_clear.gdshader`), and have the baked shadows they lacked; the forts' gates too (`StaticBatch.wear`).
 - **Cost:** one more reading of a picture for each point of a wall, two from Medium up (5 to 10% of a frame in software), 2 MB. Not measured on a phone.
 - **Hot Soles** (the Magitechian's; "a very large trail of fire, which is visually distracting"): embers ankle high every 1.5 m, 0.85 m wide, in place of whole fires. A small patch of fire smoulders, whoever leaves it.
+
+**DEC-056 · What keeps the game quick** (24 Dec, Mario: "Improve the performance"). Measured first, by timing every function in whole simulated matches on all thirteen maps and counting the driver's calls; then the dearest things were changed without changing what is seen or how anything plays.
+- Sounds in one ready-to-play file (LL-127), files written on another thread (LL-128), the overlay and minimap in sheets (LL-129), what a match brings made while it loads (LL-130), ways looked for on another thread (LL-131), maps kept on the phone (LL-132).
+- Here, at the same moment of the same match, the script's work a frame fell by 13 to 27%; frames over 8 ms on Campanara from 155 to 38 in the stretch measured, over 16 ms from 14 to none. Nothing measured on a phone yet.
+- Kept as it was: enemies' minds still run every step, and nothing is drawn worse to be quicker.
+- Next if more is wanted: Selvaria draws some 650 things a frame, which is the driver's work, not the script's.

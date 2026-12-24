@@ -534,7 +534,7 @@ static var _replay_herbs: Array[Mesh] = []
 
 ## What decides how the island is planted: its land, the quality, its roads and every place kept clear.
 static func memo_key(b: MapBuilder, radius: float) -> String:
-	var parts := PackedStringArray([b.look, str(b.terrain.get_instance_id()), str(b.quality), "%.1f" % radius])
+	var parts := PackedStringArray([b.look, b.terrain.signature(), str(b.quality), "%.1f" % radius])
 	for c: Vector3 in b._plant_clearings:
 		parts.append("c%.2f,%.2f,%.2f" % [c.x, c.y, c.z])
 	for c: Vector3 in b.tree_clearings:
@@ -570,12 +570,28 @@ static func plant_island(b: MapBuilder, radius: float) -> void:
 	var made: Dictionary = _recording
 	field(b, radius)
 	_memo[key] = made
+	MapStore.keep_planting(key, made)
+
+
+## What an earlier day planted on this land (MapStore), as if this session had.
+static func remember(b: MapBuilder, look: String, kept: MapStore) -> void:
+	if kept.key != "":
+		_memo[kept.key] = kept.planting
+		if look == "selvaria":
+			SelvaFlora.expect(b, kept.key)
+
+
+## One of them forgotten (MapStore has it on the phone).
+static func let_go(key: String) -> void:
+	_memo.erase(key)
 
 
 ## Kept meshes, back in a world: drawn from the origin, as they were made.
 static func _place_mesh(b: MapBuilder, m: Mesh) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
+	if m.get_surface_count() > 0 and m.surface_get_material(0) == MesenllaBuilder.glow_material():
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # (lamplight, as CampanaCity.ramparts sets it)
 	b.w.add_child(mi)
 	return mi
 

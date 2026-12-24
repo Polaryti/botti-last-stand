@@ -412,19 +412,19 @@ func _show_altar() -> void:
 		light.position.y = 4.0
 		light.name = "Light"
 		_altar_fx.add_child(light)
+		# (its looks are made once and coloured: two new ones each step were a buffer each, thrown away, LL-108)
+		var made := StandardMaterial3D.new()
+		made.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		made.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		beam.material_override = made
+		_altar_ring.material_override = made
+		_altar_fill.material_override = made.duplicate()
 	_altar_fx.visible = true
 	_altar_fx.global_position = at
 	var col: Color = GOD_COLOURS.get(altar_god, Color.WHITE)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	glow.albedo_color = Color(col.r, col.g, col.b, 0.28 + 0.08 * sin(world.now * 3.0))
-	(_altar_fx.get_node("Beam") as MeshInstance3D).material_override = glow
-	_altar_ring.material_override = glow
-	var fill := glow.duplicate() as StandardMaterial3D
-	fill.albedo_color = Color(col.r, col.g, col.b, 0.35)
-	_altar_fill.material_override = fill
+	(_altar_ring.material_override as StandardMaterial3D).albedo_color = Color(col, 0.28 + 0.08 * sin(world.now * 3.0))
+	(_altar_fill.material_override as StandardMaterial3D).albedo_color = Color(col, 0.35)
 	var k := clampf(altar_hold / ALTAR_HOLD, 0.0, 1.0)
 	_altar_fill.scale = Vector3(maxf(k, 0.01), 1.0, maxf(k, 0.01))
 	(_altar_fx.get_node("Light") as OmniLight3D).light_color = col

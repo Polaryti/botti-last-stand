@@ -13181,6 +13181,12 @@ msgstr "Les superfícies ja no parpellegen unes a través d'altres, en cap mapa.
 msgid "Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone."
 msgstr "A Selvaria s'hi veu millor, Fontanova és més verda, i ja no hi ha ratlles als tossals de Mesenlla i Port Vael."
 
+msgid "Smoother fights with fewer stutters on every map, above all on Campanara and Gelmar."
+msgstr "Combats més fluids i amb menys parades a tots els mapes, sobretot a Campanara i a Gelmar."
+
+msgid "Maps load two to four times faster from your second match on each."
+msgstr "Els mapes es carreguen entre dues i quatre vegades més ràpid a partir de la segona partida en cada u."
+
 msgid "If the game ever closes by itself, the title screen offers a report to copy."
 msgstr "Si alguna vegada el joc es tanca tot sol, la pantalla de títol t'oferix un informe per a copiar."
 

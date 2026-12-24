@@ -7,11 +7,14 @@ const FILE := "user://flight.txt"
 const BEFORE := "user://flight_before.txt"
 const EVERY := 5.0
 const KEEP := 40 # lines
+const WEIGH_EVERY := 60.0 # seconds between two readings of the memory: on Android each goes through Java, on the game's own time
 
 static var _lines: PackedStringArray = []
 static var _open := false
 var main: Node
 var _t := 0.0
+var _weighed := -INF
+var _weight := ""
 
 
 func _init(m: Node) -> void:
@@ -27,15 +30,12 @@ static func before() -> String:
 	return FileAccess.get_file_as_string(BEFORE) if FileAccess.file_exists(BEFORE) else "(no log)"
 
 
-## Something worth knowing happened. Written at once.
+## Something worth knowing happened. Written on another thread, so the match does not wait for it.
 static func note(what: String) -> void:
 	_lines.append("%d %s" % [Time.get_ticks_msec() / 1000, what])
 	if _lines.size() > KEEP:
 		_lines = _lines.slice(_lines.size() - KEEP)
-	var f := FileAccess.open(FILE, FileAccess.WRITE)
-	if f:
-		f.store_string("\n".join(_lines))
-		f.close()
+	QuietFile.write(FILE, "\n".join(_lines))
 
 
 func _process(delta: float) -> void:
@@ -47,8 +47,12 @@ func _process(delta: float) -> void:
 	if w == null or w.mode == Game.Mode.MENU or w.player == null or not w.is_inside_tree():
 		return
 	var p := w.player
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _weighed >= WEIGH_EVERY:
+		_weighed = now
+		_weight = _phone_memory()
 	var line := "%s %d:%02d · %s l%d · foes %d friends %d · %d fps q%d · %s · tex %d buf %d · nodes %d objects %d" % [w.map_id, int(w.director.elapsed) / 60, int(w.director.elapsed) % 60,
-		Game.player_class, p.level, w.count_living(), w.allies.size(), Engine.get_frames_per_second(), Game.quality, _phone_memory(),
+		Game.player_class, p.level, w.count_living(), w.allies.size(), Engine.get_frames_per_second(), Game.quality, _weight,
 		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) / 1048576, int(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)) / 1048576,
 		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.OBJECT_COUNT))]
 	if p.rig:

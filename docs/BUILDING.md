@@ -187,6 +187,7 @@ Everything generated is made by the scripts in `tools/`. They need Python 3 with
 | `tools/make_icons.py` | Every icon |
 | `tools/make_ui.py` | Discs, slider knob, menu shade, the Botti Doubloon and the wordmark |
 | `tools/make_launcher.py` | Launcher icon and splash (defaults to Beyond the Mists) |
+| `tools/pack_sounds.py` | Every effect in one ready-to-play file, `assets/sounds/effects.res` (LL-127). Run it after changing any sound; `assets/loops/` holds the long loops, which stay out of it |
 | `tools/make_vael_sky_audio.py` | Deterministic Wreck Gull, Storm Ray and Bell Wraith voices and impact sounds |
 | `tools/make_assets.py` | The ground texture |
 | `tools/slim_characters.mjs` | Strips the KayKit characters down and joins them into one mesh per material |
