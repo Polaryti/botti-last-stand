@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure every class and profession with tests/trial.gd, and set them side by side.
 
-  python3 tools/balance.py run --godot godot --out nights.jsonl [--part early|late] [--seeds 4] [--jobs 2] [--only ranger,monk]
+  python3 tools/balance.py run --godot godot --out nights.jsonl [--part early|late] [--seeds 4] [--jobs 2] [--only ranger,monk:2]
   python3 tools/balance.py show nights.jsonl [before.jsonl]
 
 early: from the first minute, level 1, four minutes: what the class itself is worth.
@@ -60,9 +60,9 @@ def run(a):
     for part in ([a.part] if a.part else list(PARTS)):
         for seed in range(a.first, a.first + a.seeds):
             for cls in classes():
-                if a.only and cls not in a.only.split(","):
-                    continue
                 for spec in ([0] if part == "early" or cls == "magitechian" else range(SPECS.get(cls, 3))):
+                    if a.only and cls not in a.only.split(",") and f"{cls}:{spec}" not in a.only.split(","):
+                        continue
                     if (cls, spec, seed, part) not in have:
                         jobs.append((cls, spec, seed, part))
     with ThreadPoolExecutor(a.jobs) as pool, open(a.out, "a") as out:

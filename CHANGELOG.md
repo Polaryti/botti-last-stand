@@ -84,6 +84,14 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - The horse is drawn again, and gallops. Twenty-two older weapons are forged again, from the Greatsword to the Bo.
 - Places to go to have the same sign on every map, with the distance: altars, gates, lodges, bells, ropes to cut, ward-stones.
 
+### Classes and professions
+- Every profession was measured over many simulated nights, and the weakest were made stronger. None was made weaker.
+- Cartographer: each beacon bursts into light and strikes what is close, and marked enemies take more damage. Star Stones strike round each of them, gates lash out at enemies, and Pathfinders hit harder.
+- Ascendant: more health, a heavier axe, health from each kill, and every ability stronger and sooner.
+- Monk of the Iron Mountain: each blow you land grows Stone Skin, so you no longer have to stand still.
+- Adept: health from each kill, and stronger transitions. Trapper: traps come sooner, and weaken what they catch.
+- Also stronger: Shadow Blade, Highwayman, Lancer, Paladin, Illusionist, Summoner and Deepcaller.
+
 ### Buttons and effects
 - An ability you cannot use now has a dark button that says what it lacks: an enemy in reach, more arrows, a skeleton or two.
 - One that is recharging has a dark button too, with a clock and the seconds left, and lights up with a ring when it is back.
@@ -103,6 +111,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.
 - Assists and interruptions in multiplayer are counted without a message.
 - The summary after a match always fits the screen, whatever you earned.
+- A burst of light around you no longer covers the whole screen.
 - Campanara: the Armada's call to arms is played by real horns and drums, and once for all who come.
 - No message, name or mark covers the minimap any more, on any map.
 

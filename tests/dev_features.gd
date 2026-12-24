@@ -25,11 +25,11 @@ func _ready() -> void:
 	p.set_physics_process(false)
 	p.position = Vector3(0, w.ground_at(Vector3(0, 0, 36)), 36)
 	p.guard_left = 0
-	if OS.get_environment("ONLY") in ["lands", "speed", "bars"]:
+	if OS.get_environment("ONLY") in ["lands", "speed", "bars", "classes"]:
 		if OS.get_environment("ONLY") == "lands":
 			await preload("res://tests/two_lands_checks.gd").new(self).run()
 		else:
-			await load("res://tests/bar_checks.gd" if OS.get_environment("ONLY") == "bars" else "res://tests/speed_checks.gd").new(self).run()
+			await load("res://tests/%s_checks.gd" % {"bars": "bar", "classes": "class", "speed": "speed"}[OS.get_environment("ONLY")]).new(self).run()
 		print("RESULT: %d checks, %d failures" % [checks, failures])
 		get_tree().quit()
 		return
@@ -59,6 +59,7 @@ func _ready() -> void:
 	await preload("res://tests/two_lands_checks.gd").new(self).run()
 	await preload("res://tests/speed_checks.gd").new(self).run()
 	await preload("res://tests/bar_checks.gd").new(self).run()
+	await preload("res://tests/class_checks.gd").new(self).run()
 	_grain()
 	await _selva_kept()
 	await _drowned_court()

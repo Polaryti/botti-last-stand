@@ -894,12 +894,12 @@ func test_version_18() -> void:
 	ok(after_hit < 80.0, "Mirror Step: the hit lands")
 	pl.use_art()
 	await seconds(0.4)
-	ok(pl.hp >= minf(pl.max_hp(), 89.0), "and changing stance straight after undoes it and heals (%.0f)" % pl.hp)
+	ok(pl.hp >= minf(pl.max_hp(), 80.0 + AbilityNumbers.UNDO_HEAL + AbilityNumbers.MIRROR_HEAL - 1.0), "and changing stance straight after undoes it and heals (%.0f)" % pl.hp)
 	var hp3: float = pl.hp
 	pl.art_cd_left = 0.0
 	pl.use_art()
 	await seconds(0.4)
-	ok(pl.hp == hp3, "with no hit to undo it does nothing")
+	ok(is_equal_approx(pl.hp, minf(pl.max_hp(), hp3 + AbilityNumbers.MIRROR_HEAL)), "with no hit to undo it gives only the change's own healing (%.0f then %.0f)" % [hp3, pl.hp])
 	pl.guard_left = 0.0
 	pl.hurt(10.0, pl.global_position + Vector3.FORWARD)
 	var hp4: float = pl.hp
@@ -907,7 +907,7 @@ func test_version_18() -> void:
 	pl.art_cd_left = 0.0
 	pl.use_art()
 	await seconds(0.4)
-	ok(pl.hp < hp4 + 1.0, "and after a second it is too late")
+	ok(pl.hp < hp4 + AbilityNumbers.MIRROR_HEAL + 1.0, "and after a second it is too late")
 	# Void Walker.
 	await _path("adept", 2)
 	var target_z := spawn("normal", front(1.6), true)
@@ -929,8 +929,8 @@ func test_version_18() -> void:
 	ok(pl.stance == "void" and pl.is_unseen(), "the next change enters Void: unseen")
 	var void_dmg: float = pl.melee_stats(pl.weapon_def())["damage"]
 	ok(void_dmg > plain_damage * 1.9, "and double damage (%.0f, was %.0f)" % [void_dmg, plain_damage])
-	await seconds(5.5)
-	ok(pl.stance == "wind" and not pl.is_unseen(), "after 5 s it ends in Wind")
+	await seconds(Player.VOID_TIME + 0.5)
+	ok(pl.stance == "wind" and not pl.is_unseen(), "after %.0f s it ends in Wind" % Player.VOID_TIME)
 	target_z.release()
 	# Every class wears something of its own.
 	for class_id: String in ClassDefs.ALL:

@@ -18,7 +18,7 @@ const RIFT_REACH := 16.0
 const ARTS := {
 	"leaper": {"name": "Mist Leap", "cost": 18.0, "cast": 0.12, "cd": 2.5, "icon": "leap"},
 	"rift": {"name": "Rift Jump", "cost": 30.0, "cast": 0.3, "cd": 6.0, "icon": "rift"},
-	"summoner": {"name": "Call Revenant", "cost": 50.0, "cast": 0.7, "cd": 18.0, "icon": "ghost"},
+	"summoner": {"name": "Call Revenant", "cost": 40.0, "cast": 0.7, "cd": 18.0, "icon": "ghost"},
 	"guardian": {"name": "Shield Dome", "cost": 0.0, "cast": 0.15, "cd": 24.0, "icon": "shield_rect"},
 	"pyromaniac": {"name": "Incendiary Bomb", "cost": 0.0, "cast": 0.25, "cd": 7.0, "icon": "bomb"},
 	"inventor": {"name": "Invention", "cost": 0.0, "cast": 0.3, "cd": 6.0, "icon": "gear"},

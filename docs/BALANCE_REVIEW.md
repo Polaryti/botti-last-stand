@@ -181,3 +181,37 @@ need human testing before another pass.
 | revenant | leaper | 338 | 0 | 77 | 482 | 3 | 123 |
 | revenant | rift | 483 | 3 | 135 | — | — | — |
 | revenant | summoner | 414 | 0 | 115 | — | — | — |
+
+## 24 December 2026: every path measured, the weak raised (DEC-059)
+
+**Method.** `tools/balance.py` and `tests/trial.gd`: the best bot plays each path alone on the Village, Normal, from 6:00 to 9:20 (200 s) at level 10, with loot but no weapons picked up (a Pathfinder's finds apart). When it falls it gets up again, so a night never ends early and falls can be counted. **Worth** = (kills − 12 × falls) in ten minutes, over the average of every path before (228): 100 is that average. Every path was played before (one to three nights); those changed, three nights after. Raw nights: [nights-2026-12-24.csv](balance/nights-2026-12-24.csv) (`oldbot`: the two Adorers with the old numbers and the mended bot, LL-135).
+
+**How much to trust it.** Two Magician paths nobody touched were played again and moved by 25 and 32 points. So this finds what is far behind and says nothing about 10 or 20 points. It is one bot, one map, one difficulty, no team: a Paladin's or an Adorer's help to others is not counted. No person has played it.
+
+| Path | Before: worth (kills, falls) | After | What changed |
+| --- | --- | --- | --- |
+| Worlds Traveler | -18 (104, 12.0) | 80 (195, 1.0) | Each linked gate lashes the nearest enemy (30, every 2 s, 8 m); coming out strikes 25; Grand Arrival +30 and wider |
+| Star Reader | 15 (196, 13.5) | 96 (231, 1.0) | Starlight 15 → 22, and within 5 m of any stone, not only inside the constellation |
+| Pathfinder | 76 (210, 3.0) | 96 (266, 4.0) | +20% melee damage |
+| *all Cartographers* | | | 100 → 115 health; 2 health a kill; a planted beacon strikes 35 within 4 m; marked enemies take 15% more |
+| Godslayer | -3 (192, 16.5) | 100 (275, 4.0) | Deicide 70 → 85; a kill gives 4 s of its wait back |
+| Adorer of Al'quimelea | 14 (177, 12.0) | 121 (299, 2.0) | Changed 8 → 10 s, poison 5 → 9 and 8 → 12, wait 15 → 13 s |
+| Adorer of Venadora | 23 (208, 13.0) | 103 (271, 3.0) | The Pack strikes 25% faster; Brought Low 45 → 60; wait 16 → 14 s |
+| Adorer of Pelagros | 83 (274, 7.0) | 126 (323, 3.0) | Feast heals 18 → 25, strikes 38 → 50, wait 16 → 14 s |
+| *all Ascendants* | | | 110 → 125 health; 15% less damage taken; 4 health a kill; Ascend 35 → 45, stuns 1 s, wait 10 → 8 s; axe 1.6 → 1.8 |
+| Lancer | 58 (258, 10.5) | 121 (325, 4.0) | +40% melee damage riding; kills heal 2 |
+| Paladin | 85 (241, 4.0) | 103 (259, 2.0) | Heals 1 a second (was 0.5), double riding |
+| Mirror Step | 59 (225, 7.5) | 103 (259, 2.0) | Each transition heals 8, an undone hit 15; +20% melee damage |
+| Void Walker | 89 (258, 4.5) | 95 (265, 4.0) | Void 5 → 6 s and heals 25; +15% melee damage |
+| Blade Dancer | 86 (281, 7.0) | 121 (312, 3.0) | Only what all Adepts got: 100 → 115 health, 2 health a kill, three blows give 20% (was 15%) |
+| Summoner | 61 (230, 7.5) | 94 (251, 3.0) | A Revenant called stays 14 s (was 10), costs 40 (was 50); allies strike 20% harder |
+| Shadow Blade | 64 (229, 7.0) | 97 (281, 5.0) | +30% melee damage, 25% dodge, each backstab heals 3 |
+| Iron Mountain | 69 (230, 6.0) | 109 (272, 2.0) | Each blow landed gives 5% of Stone Skin; walking wears it at under half the speed |
+| Deepcaller | 70 (231, 6.0) | 92 (270, 5.0) | Serpent 170 → 260 health, bites harder; its caller takes 15% less; cheaper and sooner |
+| Trapper | 77 (259, 7.0) | 116 (313, 4.0) | A trap every 7 s, 90 damage, and what it holds takes 35% more for 4 s |
+| Highwayman | 79 (234, 4.5) | 109 (296, 4.0) | Knives 0.8 → 1.0 of a blow; plunder 15% |
+| Illusionist | 107 (291, 4.0) | 119 (308, 3.0) | Swap strikes 80 (was 50) |
+
+**Not touched:** Gunner 88, Warlock 88 (one a match, one night each), Stormcaller 105, Guardian 108, Mercenary 109, Apothecary 112, Thief 114, Magitechian 116, Elementalist 120, Pyromaniac 121, Necromancer 129, Tidewarden 130, Spirit Walker 134, Vanguard 137, Leaper 140, Rat King 140, Sharpshooter 142, Inventor 145, Rift 145, Beastmaster 148, Horse Archer 150, Berserker 153, Bo Master 154, Warlord 157, Pestilence 158, Warpriest 159, Duelist 165, Mechanic 174.
+
+**Next, if Mario wants it:** the same from 0:00 at level 1 (`--part early`); the strong seven looked at by people before any is lowered.

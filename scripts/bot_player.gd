@@ -885,9 +885,20 @@ func _magitech_skills(p: Player, has_target: bool, dist: float) -> void:
 ## An Ascendant bot: Ascend into a crowd a few steps off; as a Godslayer, Deicide on what it fights,
 ## soonest when that is readying an attack or is a boss; as an Adorer, the Elixir when the fight is on it.
 func _ascendant_skills(p: Player, has_target: bool, dist: float) -> void:
-	if p._cast_kind != "" or p.art_cd_left > 0.0 or p._leap_t >= 0.0 or not has_target:
+	if p._cast_kind != "" or p._leap_t >= 0.0 or not has_target:
+		return
+	if not ProfessionCapstone.follow_up(p).is_empty() and dist < 8.0:
+		p.use_art()
+		return
+	if p.art_cd_left > 0.0:
 		return
 	match p.spec_id:
+		"adorer_pelagros":
+			if _enemies_within(AscendantKit.FEAST_RADIUS) >= 2 or (p.hp < p.max_hp() * 0.6 and dist < AscendantKit.FEAST_RADIUS):
+				p.use_art()
+		"adorer_venadora":
+			if dist < 9.0:
+				p.use_art()
 		"godslayer":
 			if dist < AscendantKit.deicide_reach(p) - 1.0:
 				_face(_target_point(), false)
@@ -1037,7 +1048,7 @@ func _use_skills() -> void:
 			var survey: SurveyNet = world.surveys.get(p.net_id()) if world.surveys.has(p.net_id()) else null
 			var fresh_ground := survey == null or not is_instance_valid(survey) or not survey.near_beacon(p.global_position, 9.0)
 			var find_due := p.spec_id == "pathfinder" and p.find_rest_left <= 0.0 and (p.last_find == Vector3.INF or p.last_find.distance_to(p.global_position) > CartographerKit.FIND_GAP + p.m("find_gap"))
-			if fresh_ground and ((has_target and dist < 20.0) or find_due):
+			if (fresh_ground and ((has_target and dist < 20.0) or find_due)) or near >= (2 if p.spec_id != "star_reader" else 4):
 				p.use_art()
 		"lancer":
 			if has_target and dist < UpgradeKit.CHARGE_REACH - 1.0:

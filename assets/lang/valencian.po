@@ -168,11 +168,11 @@ msgstr "En tornar esclates des del teu cos: 80 de dany i 1,5 s d'atordiment a me
 msgid "Iron Mountain"
 msgstr "Muntanya de Ferro"
 
-msgid "Stand still to gain Stone Skin. Spend it on a stronger Mountain Stomp"
-msgstr "Queda't quiet per a guanyar Pell de Pedra. Gasta-la en una Trepitjada de la Muntanya més forta"
+msgid "Land blows or stand still to gain Stone Skin. Spend it on a stronger Mountain Stomp"
+msgstr "Pega o queda't quiet per a guanyar Pell de Pedra. Gasta-la en una Trepitjada de la Muntanya més forta"
 
-msgid "Stand still to grow Stone Skin, up to 60% less damage. Walking wears it away. Unlocks Mountain Stomp: spend Ki and all your Stone Skin on a shockwave, the more skin the wider and harder"
-msgstr "Queda't quiet perquè cresca la Pell de Pedra, fins a un 60% menys de dany. Caminar la desgasta. Desbloqueja la Trepitjada de la Muntanya: gasta Ki i tota la Pell de Pedra en una ona de xoc, més ampla i forta com més pell tingues"
+msgid "Stand still to grow Stone Skin, up to 60% less damage; each blow you land grows it by 5%. Walking slowly wears it away. Unlocks Mountain Stomp: spend Ki and all your Stone Skin on a shockwave, the more skin the wider and harder"
+msgstr "Queda't quiet perquè cresca la Pell de Pedra, fins a un 60% menys de dany; cada colp que encertes la fa créixer un 5%. Caminar la desgasta a poc a poc. Desbloqueja la Trepitjada de la Muntanya: gasta Ki i tota la Pell de Pedra en una ona de xoc, més ampla i forta com més pell tingues"
 
 msgid "Deep Roots"
 msgstr "Arrels profundes"
@@ -327,8 +327,8 @@ msgstr "Pas d'Espill"
 msgid "Change stance just after a hit to undo it. Transitions reduce incoming damage and strengthen your next strike"
 msgstr "Canvia de postura just després d'un colp per a desfer-lo. Les transicions reduïxen el dany que reps i reforcen el teu pròxim colp"
 
-msgid "Changing stance within 1 s of a hit undoes it and heals 10. Each transition grants 70% protection for 1.2 s and a 50% stronger next blow; three blows extend protection to 1.8 s"
-msgstr "Canviar de postura en menys d'1 s després d'un colp el desfà i cura 10. Cada transició dona un 70% de protecció durant 1,2 s i un pròxim colp un 50% més fort; tres colps allarguen la protecció fins a 1,8 s"
+msgid "Changing stance within 1 s of a hit undoes it and heals 15. Each transition heals 8 and grants 70% protection for 1.2 s and a 50% stronger next blow; three blows extend protection to 1.8 s. +20% melee damage"
+msgstr "Canviar de postura en menys d'1 s després d'un colp el desfà i cura 15. Cada transició cura 8 i dona un 70% de protecció durant 1,2 s i un pròxim colp un 50% més fort; tres colps allarguen la protecció fins a 1,8 s. +20% de dany cos a cos"
 
 msgid "Long Mirror"
 msgstr "Espill llarg"
@@ -384,8 +384,8 @@ msgstr "Caminant del Buit"
 msgid "Hit an enemy in each stance to unlock Void on your next change. Void heals you, turns you invisible and doubles damage"
 msgstr "Pega a un enemic en cada postura per a obrir el Buit en el pròxim canvi. El Buit et cura, et fa invisible i duplica el dany"
 
-msgid "Land a hit in each of the three stances, and the next change opens Void stance: heal 15, then 5 s invisible, with double damage"
-msgstr "Encerta un colp en cada una de les tres postures i el pròxim canvi obri la postura del Buit: cura 15 i després 5 s invisible, amb el doble de dany"
+msgid "Land a hit in each of the three stances, and the next change opens Void stance: heal 25, then 6 s invisible, with double damage. +15% melee damage"
+msgstr "Encerta un colp en cada una de les tres postures i el pròxim canvi obri la postura del Buit: cura 25 i després 6 s invisible, amb el doble de dany. +15% de dany cos a cos"
 
 msgid "Deeper Void"
 msgstr "Buit més profund"
@@ -807,8 +807,8 @@ msgstr "Invocador"
 msgid "Call a Revenant to fight at your side"
 msgstr "Crida un Renascut perquè lluite al teu costat"
 
-msgid "Unlocks Call Revenant: another Revenant fights by your side for 10 s"
-msgstr "Desbloqueja Cridar Renascut: un altre Renascut lluita al teu costat durant 10 s"
+msgid "Unlocks Call Revenant: another Revenant fights by your side for 14 s, and hits 20% harder"
+msgstr "Desbloqueja Cridar Renascut: un altre Renascut lluita al teu costat durant 14 s, i pega un 20% més fort"
 
 msgid "Long Stay"
 msgstr "Estada llarga"
@@ -1248,14 +1248,14 @@ msgstr "Fulla de l'ombra"
 msgid "Deal more melee damage, hit harder from behind or against unaware enemies and sometimes dodge hits"
 msgstr "Fes més dany cos a cos, pega més fort per l'esquena o a enemics desprevinguts i esquiva colps de tant en tant"
 
-msgid "+20% melee damage, +80% on unaware enemies or from behind, and 15% chance to avoid any hit"
-msgstr "+20% de dany cos a cos, +80% a enemics desprevinguts o per l'esquena, i 15% de possibilitats d'esquivar qualsevol colp"
+msgid "+30% melee damage, +80% on unaware enemies or from behind, and 25% chance to avoid any hit. Each backstab heals 3"
+msgstr "+30% de dany cos a cos, +80% a enemics desprevinguts o per l'esquena, i 25% de possibilitats d'esquivar qualsevol colp. Cada colp per l'esquena cura 3"
 
 msgid "Cutthroat"
 msgstr "Tallacolls"
 
-msgid "Each backstab heals 6"
-msgstr "Cada colp per l'esquena cura 6"
+msgid "Each backstab heals 6 more"
+msgstr "Cada colp per l'esquena cura 6 més"
 
 msgid "Shadowstep"
 msgstr "Pas de l'ombra"
@@ -1398,8 +1398,8 @@ msgstr "Parador de trampes"
 msgid "Automatically drop traps that damage and stun enemies"
 msgstr "Deixa caure paranys que ferixen i atordixen els enemics"
 
-msgid "Every 10 s a trap drops at your feet: 70 damage and a 2 s stun"
-msgstr "Cada 10 s cau un parany als teus peus: 70 de dany i 2 s d'atordiment"
+msgid "Every 7 s a trap drops at your feet: 90 damage and a 2 s stun, and what it catches takes 35% more damage for 4 s"
+msgstr "Cada 7 s cau un parany als teus peus: 90 de dany i 2 s d'atordiment, i el que hi cau rep un 35% més de dany durant 4 s"
 
 msgid "Barbed Traps"
 msgstr "Paranys amb pues"
@@ -1422,8 +1422,8 @@ msgstr "Tin 3 paranys més a terra, i porta'n 3 més a la Bossa de Paranys"
 msgid "Quick Setup"
 msgstr "Muntatge ràpid"
 
-msgid "Traps come 4 s sooner"
-msgstr "Els paranys venen 4 s abans"
+msgid "Traps come 2 s sooner"
+msgstr "Els paranys venen 2 s abans"
 
 msgid "Snare Net"
 msgstr "Xarxa de llaços"
@@ -1761,8 +1761,8 @@ msgstr "Llancer"
 msgid "Gain lance reach and deal more melee damage while mounted"
 msgstr "Guanya abast amb la llança i fes més dany cos a cos quan vas a cavall"
 
-msgid "+1 m lance reach, +30% melee damage while riding"
-msgstr "+1 m d'abast de la llança, +30% de dany cos a cos mentre cavalques"
+msgid "+1 m lance reach, +40% melee damage while riding, and kills heal 2"
+msgstr "+1 m d'abast de la llança, +40% de dany cos a cos mentre cavalques, i cada baixa cura 2"
 
 msgid "Spur"
 msgstr "Esperó"
@@ -1821,8 +1821,8 @@ msgstr "Paladí"
 msgid "Regenerate health, heal faster in the saddle and heal again when mounting"
 msgstr "Recupera vida, cura't més ràpid a la sella i cura't una altra vegada en muntar"
 
-msgid "Heal 0.5 per second, twice that while riding, and 10 on mounting"
-msgstr "Cura 0,5 per segon, el doble mentre cavalques, i 10 en muntar"
+msgid "Heal 1 per second, twice that while riding, and 10 on mounting"
+msgstr "Cura 1 per segon, el doble mentre cavalques, i 10 en muntar"
 
 msgid "Lay on Hands"
 msgstr "Imposició de mans"
@@ -2481,8 +2481,8 @@ msgstr "Bandoler"
 msgid "Dagger Fan throws knives in an arc. Kills can drop supplies"
 msgstr "El Ventall de Dagues llança ganivets en arc. Les baixes poden deixar provisions"
 
-msgid "Unlocks Dagger Fan, a second ability beside Into the Shadows: throw five knives in a fan. Plunder: 12% of your kills leave food, arrows or a potion"
-msgstr "Desbloqueja el Ventall de Dagues, una segona habilitat al costat de Cap a les Ombres: llança cinc ganivets en ventall. Botí: el 12% de les teues baixes deixen menjar, fletxes o una poció"
+msgid "Unlocks Dagger Fan, a second ability beside Into the Shadows: throw five knives in a fan. Plunder: 15% of your kills leave food, arrows or a potion"
+msgstr "Desbloqueja el Ventall de Dagues, una segona habilitat al costat de Cap a les Ombres: llança cinc ganivets en ventall. Botí: el 15% de les teues baixes deixen menjar, fletxes o una poció"
 
 msgid "More Blades"
 msgstr "Més fulles"
@@ -2568,8 +2568,8 @@ msgstr "Lector d'estels"
 msgid "Link Star Stones into a constellation that boosts allied damage and strikes enemies inside"
 msgstr "Enllaça Pedres Estel·lars en una constel·lació que augmenta el dany dels aliats i colpeja els enemics de dins"
 
-msgid "Your beacons are Star Stones. Three stones linked to each other hold a constellation: friends inside deal 20% more damage, and every 2 s starlight strikes each enemy inside for 15"
-msgstr "Les teues fites són Pedres Estel·lars. Tres pedres enllaçades entre si formen una constel·lació: els amics de dins fan un 20% més de dany, i cada 2 s la llum dels estels colpeja amb 15 cada enemic de dins"
+msgid "Your beacons are Star Stones. Three stones linked to each other hold a constellation: you and friends inside deal 20% more damage, and every 2 s starlight strikes each enemy inside for 22, and each within 5 m of any stone"
+msgstr "Les teues fites són Pedres Estel·lars. Tres pedres enllaçades entre si formen una constel·lació: tu i els amics de dins feu un 20% més de dany, i cada 2 s la llum dels estels colpeja amb 22 cada enemic de dins, i cada un a menys de 5 m de qualsevol pedra"
 
 msgid "Bright Signs"
 msgstr "Signes brillants"
@@ -2628,8 +2628,8 @@ msgstr "Viatger de mons"
 msgid "Link Waygates so allies can teleport between them and gain speed on arrival"
 msgstr "Enllaça Portes de Camí perquè els aliats es teletransporten entre elles i guanyen velocitat en arribar"
 
-msgid "Your beacons are Waygates. You and friends step into one to come out of the next linked gate with 30% more speed for 2 s. Each traveller can pass again after 3 s"
-msgstr "Les teues fites són Portes de Camí. Tu i els amics entreu en una i eixiu per la següent porta enllaçada amb un 30% més de velocitat durant 2 s. Cada viatger pot tornar a passar al cap de 3 s"
+msgid "Your beacons are Waygates. You and friends step into one to come out of the next linked gate with 30% more speed for 2 s, striking what is within 3 m for 25. Each traveller can pass again after 3 s. Every 2 s each linked gate lashes the nearest enemy within 8 m for 30"
+msgstr "Les teues fites són Portes de Camí. Tu i els amics entreu en una i eixiu per la següent porta enllaçada amb un 30% més de velocitat durant 2 s, i pegueu 25 al que hi ha a menys de 3 m. Cada viatger pot tornar a passar al cap de 3 s. Cada 2 s, cada porta enllaçada fustiga amb 30 l'enemic més pròxim a menys de 8 m"
 
 msgid "Light Luggage"
 msgstr "Equipatge lleuger"
@@ -2646,8 +2646,8 @@ msgstr "Torna a passar al cap d'1,5 s"
 msgid "Grand Arrival"
 msgstr "Gran arribada"
 
-msgid "Arriving deals 30 damage within 3 m and throws enemies back"
-msgstr "Arribar fa 30 de dany a menys de 3 m i llança els enemics arrere"
+msgid "Arriving strikes 30 harder, and everything within 4.5 m"
+msgstr "En arribar pegues 30 més fort, i a tot el que hi ha a menys de 4,5 m"
 
 msgid "Veiled Passage"
 msgstr "Pas velat"
@@ -2691,8 +2691,8 @@ msgstr "Obridor de camins"
 msgid "Place beacons on new ground to uncover equipment only you can use"
 msgstr "Planta fites en terreny nou per a descobrir equip que només pots usar tu"
 
-msgid "A beacon planted 15 m or more from your last find unearths a Pathfinder find, once every 30 s: the Machete, the Bolas or the Wayfinder's Lantern. Only Pathfinders can use them"
-msgstr "Una fita plantada a 15 m o més de l'última troballa desenterra una troballa d'Obridor de Camins, una vegada cada 30 s: el Matxet, les Boles o el Fanal del Caminant. Només els Obridors de Camins les poden usar"
+msgid "A beacon planted 15 m or more from your last find unearths a Pathfinder find, once every 30 s: the Machete, the Bolas or the Wayfinder's Lantern. Only Pathfinders can use them. +20% melee damage"
+msgstr "Una fita plantada a 15 m o més de l'última troballa desenterra una troballa d'Obridor de Camins, una vegada cada 30 s: el Matxet, les Boles o el Fanal del Caminant. Només els Obridors de Camins les poden usar. +20% de dany cos a cos"
 
 msgid "Keen Eye"
 msgstr "Vista fina"
@@ -3108,8 +3108,8 @@ msgstr "Cridador del Fons"
 msgid "Summon a sea serpent that attacks and draws nearby enemies away from you"
 msgstr "Invoca una serp marina que ataca i atrau lluny de tu els enemics pròxims"
 
-msgid "Call the Tide becomes Call of the Deep: a sea serpent with 170 health rises beside you for 20 s and bites what is near, and everything within 8 m turns on it. Called again, it rises anew and whole"
-msgstr "Cridar la Marea es convertix en la Crida del Fons: una serp marina amb 170 de vida s'alça al teu costat durant 20 s i mossega el que té prop, i tot el que hi ha a menys de 8 m va contra ella. Si la tornes a cridar, s'alça de nou i sencera"
+msgid "Call the Tide becomes Call of the Deep: a sea serpent with 260 health rises beside you for 20 s and bites what is near, and everything within 8 m turns on it. While it lives you take 15% less damage. Called again, it rises anew and whole"
+msgstr "Cridar la Marea es convertix en la Crida del Fons: una serp marina amb 260 de vida s'alça al teu costat durant 20 s i mossega el que té prop, i tot el que hi ha a menys de 8 m va contra ella. Mentre viu, reps un 15% menys de dany. Si la tornes a cridar, s'alça de nou i sencera"
 
 msgid "Thick Scales"
 msgstr "Escates grosses"
@@ -3192,8 +3192,8 @@ msgstr "Matadeus"
 msgid "Deicide leaps at a target, interrupts attacks and finishes weakened enemies below miniboss rank"
 msgstr "El Deïcidi salta sobre un objectiu, interromp atacs i remata els enemics debilitats per davall del rang de cap menor"
 
-msgid "Ascend becomes Deicide: you leap on the enemy you face, up to 10 m away, and strike it for 70. It ends anything but a boss or miniboss below 25% health. Strike something as it readies an attack and the attack is broken, even a god's"
-msgstr "Ascendir es convertix en el Deïcidi: saltes sobre l'enemic que mires, fins a 10 m, i li pegues 70. Acaba amb tot el que no siga un cap o cap menor per davall del 25% de vida. Pega-li mentre prepara un atac i l'atac es trenca, fins i tot el d'un déu"
+msgid "Ascend becomes Deicide: you leap on the enemy you face, up to 10 m away, and strike it for 85. It ends anything but a boss or miniboss below 25% health, and an enemy it kills gives back 4 s of its wait. Strike something as it readies an attack and the attack is broken, even a god's"
+msgstr "Ascendir es convertix en el Deïcidi: saltes sobre l'enemic que mires, fins a 10 m, i li pegues 85. Acaba amb tot el que no siga un cap o cap menor per davall del 25% de vida, i un enemic que mata torna 4 s de l'espera. Pega-li mentre prepara un atac i l'atac es trenca, fins i tot el d'un déu"
 
 msgid "Long Leap"
 msgstr "Bot llarg"
@@ -3255,8 +3255,8 @@ msgstr "Adorador d'Al'quimelea"
 msgid "Drink the Elixir of Change to move faster and poison with your attacks. It leaves a field that poisons and roots enemies"
 msgstr "Beu l'Elixir del Canvi per a moure't més ràpid i enverinar amb els teus atacs. Deixa un camp que enverina i immobilitza els enemics"
 
-msgid "Ascend becomes Elixir of Change: you drink and are Changed for 8 s: 20% faster, and your blows poison for 5 a second over 3 s. A field of change opens where you stand: enemies still in it 0.8 s later are poisoned for 8 a second over 3 s and held fast for 1.2 s"
-msgstr "Ascendir es convertix en l'Elixir del Canvi: beus i estàs Canviat 8 s: un 20% més ràpid, i els teus colps enverinen 5 per segon durant 3 s. Un camp de canvi s'obri on estàs: els enemics que hi continuen 0,8 s després queden enverinats, 8 per segon durant 3 s, i retinguts 1,2 s"
+msgid "Ascend becomes Elixir of Change: you drink and are Changed for 10 s: 20% faster, and your blows poison for 9 a second over 3 s. A field of change opens where you stand: enemies still in it 0.8 s later are poisoned for 12 a second over 3 s and held fast for 1.2 s"
+msgstr "Ascendir es convertix en l'Elixir del Canvi: beus i estàs Canviat 10 s: un 20% més ràpid, i els teus colps enverinen 9 per segon durant 3 s. Un camp de canvi s'obri on estàs: els enemics que hi continuen 0,8 s després queden enverinats, 12 per segon durant 3 s, i retinguts 1,2 s"
 
 msgid "Long Draught"
 msgstr "Glop llarg"
@@ -3312,8 +3312,8 @@ msgstr "Adorador de Pelagros"
 msgid "Feast of Embers heals you and nearby allies and damages enemies in the same area"
 msgstr "El Festí de Brases et cura a tu i als aliats pròxims i ferix els enemics de la mateixa zona"
 
-msgid "Ascend becomes Feast of Embers. Within 7 m, heal yourself and allies for 18 and strike enemies for 38."
-msgstr "Ascendir es convertix en el Festí de Brases. A menys de 7 m, cura't i cura els aliats 18 i pega 38 als enemics."
+msgid "Ascend becomes Feast of Embers. Within 7 m, heal yourself and allies for 25 and strike enemies for 50."
+msgstr "Ascendir es convertix en el Festí de Brases. A menys de 7 m, cura't i cura els aliats 25 i pega 50 als enemics."
 
 msgid "Open Table"
 msgstr "Taula parada"
@@ -3375,8 +3375,8 @@ msgstr "Adorador de Venadora"
 msgid "Venadora's Horn makes you and nearby allies the Pack. Hit the same enemy together to bring it down"
 msgstr "El Corn de Venadora us convertix a tu i als aliats pròxims en la Bandada. Pegueu junts al mateix enemic per a tombar-lo"
 
-msgid "Ascend becomes Venadora's Horn. You and allies within 10 m join the Pack for 8 s, moving 20% faster. Each Pack hit marks an enemy Harried, 2 marks when the last was another member's. At 3 marks it is Brought Down: knocked down for 1 s and struck for 45. Bosses and minibosses are only struck."
-msgstr "Ascendir es convertix en el Corn de Venadora. Tu i els aliats a menys de 10 m formeu la Bandada durant 8 s i us moveu un 20% més ràpid. Cada colp de la Bandada marca un enemic com a Acaçat, 2 marques quan l'última era d'un altre membre. Amb 3 marques queda Tombat: a terra 1 s i 45 de dany. Els caps i caps menors només reben el dany."
+msgid "Ascend becomes Venadora's Horn. You and allies within 10 m join the Pack for 8 s, moving 20% faster and striking 25% faster. Each Pack hit marks an enemy Harried, 2 marks when the last was another member's. At 3 marks it is Brought Down: knocked down for 1 s and struck for 60. Bosses and minibosses are only struck."
+msgstr "Ascendir es convertix en el Corn de Venadora. Tu i els aliats a menys de 10 m formeu la Bandada durant 8 s, us moveu un 20% més ràpid i pegueu un 25% més de pressa. Cada colp de la Bandada marca un enemic com a Acaçat, 2 marques quan l'última era d'un altre membre. Amb 3 marques queda Tombat: a terra 1 s i 60 de dany. Els caps i caps menors només reben el dany."
 
 msgid "Long Call"
 msgstr "Crida llarga"
@@ -3693,7 +3693,7 @@ msgid "No room to vault"
 msgstr "No hi ha lloc per a botar"
 
 msgid "Stand by an armed trap"
-msgstr "Posa't vora una trampa armada"
+msgstr "Posa't vora un parany armat"
 
 msgid "Mount to throw"
 msgstr "Munta per a llançar"
@@ -4552,8 +4552,8 @@ msgstr "Mestre del Ki. Cada colp ompli la barra de Ki, i el Ki paga l'habilitat 
 msgid "Adept"
 msgstr "Adepte"
 
-msgid "Master of stances. Commit to each stance for 6 seconds; changing takes a moment. Land three blows for +15% melee damage until you switch, and an empowered transition. Wind: 25% faster, and each blow strikes twice for less. Stone: 30% less damage, and blows throw enemies back. Flame: blows burn, and you take 15% more. Starts with a Sword. No ranged weapons."
-msgstr "Mestre de les postures. Cada postura dura almenys 6 segons, i canviar-ne costa un moment. Encerta tres colps per a tindre +15% de dany cos a cos fins que canvies, i una transició potenciada. Vent: un 25% més ràpid, i cada colp pega dos vegades per menys. Pedra: un 30% menys de dany, i els colps llancen els enemics arrere. Flama: els colps cremen, i reps un 15% més. Comença amb una Espasa. Sense armes a distància."
+msgid "Master of stances. Commit to each stance for 6 seconds; changing takes a moment. Land three blows for +20% melee damage until you switch, and an empowered transition. Wind: 25% faster, and each blow strikes twice for less. Stone: 30% less damage, and blows throw enemies back. Flame: blows burn, and you take 15% more. Heals 2 from each kill. Starts with a Sword. No ranged weapons."
+msgstr "Mestre de les postures. Cada postura dura almenys 6 segons, i canviar-ne costa un moment. Encerta tres colps per a tindre +20% de dany cos a cos fins que canvies, i una transició potenciada. Vent: un 25% més ràpid, i cada colp pega dos vegades per menys. Pedra: un 30% menys de dany, i els colps llancen els enemics arrere. Flama: els colps cremen, i reps un 15% més. Cura 2 per cada baixa. Comença amb una Espasa. Sense armes a distància."
 
 msgid "Plague Doctor"
 msgstr "Metge de la Pesta"
@@ -4576,8 +4576,8 @@ msgstr "Viu dels camins i de la foscor. Comença amb una Daga, un Arc Llarg i 20
 msgid "Cartographer"
 msgstr "Cartògraf"
 
-msgid "Maps the way through. Starts with a Spear and plants up to three linked beacons: friends near one run faster, friends on the lines between them mend, and enemies near one are marked. Uses melee and ranged weapons."
-msgstr "Dibuixa el camí. Comença amb una Pica i planta fins a tres fites enllaçades: els amics prop d'una corren més, els que estan a les línies entre fites es curen, i els enemics pròxims queden marcats. Usa armes cos a cos i a distància."
+msgid "Maps the way through. Starts with a Spear and plants up to three linked beacons, each in a burst of light that strikes for 35 within 4 m: friends near one run faster, friends on the lines between them mend, and enemies near one are marked and take 15% more damage. Heals 2 from each kill. Uses melee and ranged weapons."
+msgstr "Dibuixa el camí. Comença amb una Pica i planta fins a tres fites enllaçades, cada una amb un esclat de llum que pega 35 a menys de 4 m: els amics prop d'una corren més, els que estan a les línies entre fites es curen, i els enemics pròxims queden marcats i reben un 15% més de dany. Cura 2 per cada baixa. Usa armes cos a cos i a distància."
 
 msgid "Harpooner"
 msgstr "Arponer"
@@ -4600,8 +4600,8 @@ msgstr "Porta els morts a l'altra banda de l'estret. Comença amb un Rem de Barq
 msgid "Ascendant"
 msgstr "Ascendent"
 
-msgid "Climbs toward what the gods were, to bring them down. Starts with a Ruin-Breaker Greataxe, and strikes bosses, minibosses and mutants 15% harder. Ascend leaps up to 8 m and comes down on everything within 3 m for 35, stunning it for 0.6 s. A Godslayer leaps on what it hunts; an Adorer of Al'quimelea drinks its god's elixir. Uses melee, two-handed and ranged weapons."
-msgstr "Puja cap al que van ser els déus, per a fer-los caure. Comença amb una Gran Destral Trencaruïnes i pega un 15% més fort a caps, caps menors i mutants. Ascendir salta fins a 8 m i cau amb 35 sobre tot el que hi ha a menys de 3 m, i ho atordix 0,6 s. Un Matadeus salta sobre la presa; un Adorador d'Al'quimelea beu l'elixir del seu déu. Usa armes cos a cos, de dos mans i a distància."
+msgid "Climbs toward what the gods were, to bring them down. Starts with a Ruin-Breaker Greataxe, and strikes bosses, minibosses and mutants 15% harder. Takes 15% less damage, and heals 4 from each kill. Ascend leaps up to 8 m and comes down on everything within 3 m for 45, stunning it for 1 s. A Godslayer leaps on what it hunts; an Adorer of Al'quimelea drinks its god's elixir. Uses melee, two-handed and ranged weapons."
+msgstr "Puja cap al que van ser els déus, per a fer-los caure. Comença amb una Gran Destral Trencaruïnes i pega un 15% més fort a caps, caps menors i mutants. Rep un 15% menys de dany i cura 4 per cada baixa. Ascendir salta fins a 8 m i cau amb 45 sobre tot el que hi ha a menys de 3 m, i ho atordix 1 s. Un Matadeus salta sobre la presa; un Adorador d'Al'quimelea beu l'elixir del seu déu. Usa armes cos a cos, de dos mans i a distància."
 
 msgid "Magitechian"
 msgstr "Magitechià"
@@ -13246,6 +13246,27 @@ msgstr "El cavall s'ha tornat a dibuixar, i galopa. Vint-i-dos armes antigues s'
 msgid "Places to go to have the same sign on every map, with the distance: altars, gates, lodges, bells, ropes to cut, ward-stones."
 msgstr "Els llocs on has d'anar porten el mateix senyal a tots els mapes, amb la distància: altars, portes, refugis, campanes, cordes per a tallar, pedres de guarda."
 
+msgid "Classes and professions"
+msgstr "Classes i professions"
+
+msgid "Every profession was measured over many simulated nights, and the weakest were made stronger. None was made weaker."
+msgstr "S'han mesurat totes les professions en moltes nits simulades, i les més fluixes ara són més fortes. No se n'ha afeblit cap."
+
+msgid "Cartographer: each beacon bursts into light and strikes what is close, and marked enemies take more damage. Star Stones strike round each of them, gates lash out at enemies, and Pathfinders hit harder."
+msgstr "Cartògraf: cada fita esclata en llum i pega al que té prop, i els enemics marcats reben més dany. Les Pedres Estel·lars peguen al voltant de cada una, les portes fustiguen els enemics i els Obridors de Camins peguen més fort."
+
+msgid "Ascendant: more health, a heavier axe, health from each kill, and every ability stronger and sooner."
+msgstr "Ascendent: més vida, una destral més pesada, vida per cada baixa, i totes les habilitats més fortes i més sovint."
+
+msgid "Monk of the Iron Mountain: each blow you land grows Stone Skin, so you no longer have to stand still."
+msgstr "Monjo de la Muntanya de Ferro: cada colp que encertes fa créixer la Pell de Pedra, i ja no cal quedar-se quiet."
+
+msgid "Adept: health from each kill, and stronger transitions. Trapper: traps come sooner, and weaken what they catch."
+msgstr "Adepte: vida per cada baixa i transicions més fortes. Parador de trampes: les trampes venen abans i debiliten el que hi cau."
+
+msgid "Also stronger: Shadow Blade, Highwayman, Lancer, Paladin, Illusionist, Summoner and Deepcaller."
+msgstr "També més forts: Fulla de l'Ombra, Bandoler, Llancer, Paladí, Il·lusionista, Invocador i Cridador del Fons."
+
 msgid "Buttons and effects"
 msgstr "Botons i efectes"
 
@@ -13290,6 +13311,9 @@ msgstr "Les assistències i les interrupcions en multijugador es compten sense c
 
 msgid "The summary after a match always fits the screen, whatever you earned."
 msgstr "El resum de després d'una partida cap sempre en la pantalla, hages guanyat el que hages guanyat."
+
+msgid "A burst of light around you no longer covers the whole screen."
+msgstr "Un esclat de llum al teu voltant ja no tapa tota la pantalla."
 
 msgid "Campanara: the Armada's call to arms is played by real horns and drums, and once for all who come."
 msgstr "Campanara: la crida a les armes de l'Armada la toquen trompes i tambors de veritat, i una sola vegada per a tots els que venen."

@@ -26,7 +26,8 @@ const SPIRIT_SPEED := 1.3
 const SKIN_MAX := 0.6
 const SKIN_UNMOVED := 0.8
 const SKIN_GROWS := 0.1 # a second
-const SKIN_WEARS := 0.3 # a second
+const SKIN_WEARS := 0.12 # a second
+const SKIN_BLOW := 0.05 # each blow that lands
 const SKIN_STRONG := 0.3 # from here Recoil and Rooted Blows work
 const SKIN_WAITS := 0.4 # standing still this long before it starts
 # The Adept.
@@ -37,7 +38,7 @@ const STANCE_ICONS := {"wind": "wind", "stone": "mountain", "flame": "flame", "v
 const STANCE_COLOURS := {"wind": Color(0.75, 0.95, 1.0), "stone": Color(0.72, 0.68, 0.6), "flame": Color(1.0, 0.55, 0.15), "void": Color(0.62, 0.36, 0.95)}
 const ECHO_POWER := 0.5
 const ECHO_AFTER := 0.13
-const VOID_TIME := 5.0
+const VOID_TIME := 6.0
 const MIRROR_WINDOW := 1.0
 const SHIELD_BASE := 0.3
 const HORSE_KILLS := 10
@@ -120,12 +121,12 @@ const BASE_MODS := {"melee_damage": 1.0, "melee_rate": 1.0, "melee_reach": 0.0, 
 	"ally_damage": 1.0, "ally_hp": 1.0, "ally_time": 1.0, "ally_cap": 4.0, "summon_extra": 0.0, "wolves": 0.0,
 	"trap_damage": 50.0, "trap_cd": 0.0, "trap_cap": 3.0, "trap_carry": 0.0, "trap_stun": 0.0,
 	"burst_damage": 45.0, "burst_radius": 6.0, "burst_cost": 35.0, "burst_cd": 7.0, "art_cost": 1.0, "art_cd": 1.0,
-	"leap_range": 9.0, "leap_damage": 0.0, "rift_hops": 3.0, "rift_damage": 40.0, "summon_n": 1.0, "summon_time": 10.0,
+	"leap_range": 9.0, "leap_damage": 0.0, "rift_hops": 3.0, "rift_damage": 40.0, "summon_n": 1.0, "summon_time": 14.0,
 	"cover": 0.0, "cover_radius": 0.0, "dome_time": 3.0, "dome_radius": 6.0,
 	"bomb_damage": 70.0, "bomb_radius": 4.5, "bomb_fire": 4.0, "bomb_count": 1.0, "bomb_throw": 1.0,
 	"turret_rate": 1.0, "turret_damage": 1.0,
 	"volley_darts": 7.0, "volley_jumps": 3.0, "flask_time": 3.0, "flask_radius": 6.0, "inv_damage": 1.0, "inv_heal": 0.0,
-	"swap_range": 9.0, "swap_burst": 50.0, "swap_radius": 4.0, "swap_decoys": 1.0, "swap_decoy_time": 5.0,
+	"swap_range": 9.0, "swap_burst": 80.0, "swap_radius": 4.0, "swap_decoys": 1.0, "swap_decoy_time": 5.0,
 	"shadow_time": 0.0, "steal_range": 0.0, "steal_damage": 1.0, "steal_hide": 0.0, "night_radius": 0.0, "night_time": 0.0, "night_linger": 0.0,
 	"fan_knives": 0.0, "fan_damage": 1.0, "fan_bounces": 0.0, "plunder": 0.0,
 	"beacons": 0.0, "link_range": 0.0, "beacon_radius": 0.0, "line_heal": 0.0, "mark_range": 0.0, "star_bonus": 0.0, "star_power": 0.0,
@@ -1369,6 +1370,8 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 		var drained := minf(mana, dmg * 0.5)
 		mana -= drained
 		dmg -= drained
+	if spec_id == "deepcaller" and TidecallerKit.serpent_of(self) != null:
+		dmg *= 1.0 - TidecallerKit.SERPENT_GUARD
 	if stone_skin > 0.0:
 		dmg *= 1.0 - stone_skin
 		if attacker and has_flag("recoil") and stone_skin >= SKIN_STRONG:
@@ -3643,6 +3646,12 @@ func _tick_stone_skin(delta: float) -> void:
 		_skin_step = int(stone_skin / 0.2 + 0.001)
 
 
+## A blow landed hardens too.
+func _harden() -> void:
+	if has_flag("iron_mountain"):
+		stone_skin = minf(SKIN_UNMOVED if has_flag("unmoved") else SKIN_MAX, stone_skin + SKIN_BLOW * (2.0 if has_flag("deep_roots") else 1.0))
+
+
 ## All around at once: the Bo's third hit, a change of stance, a landing.
 func _sweep(radius: float, power: float, stun_secs := 0.0, col := Color(0.95, 0.85, 0.6)) -> int:
 	var d := weapon_def()
@@ -3848,6 +3857,7 @@ func _change_stance() -> void:
 	say("%s stance" % STANCE_NAMES[next])
 	if has_flag("mirror_step"):
 		mirror_guard_left = AbilityNumbers.MIRROR_GUARD_LONG if _transition_power > 1.0 else AbilityNumbers.MIRROR_GUARD_TIME
+		heal(AbilityNumbers.MIRROR_HEAL)
 		_next_hit_mult = maxf(_next_hit_mult, AbilityNumbers.MIRROR_NEXT_BLOW)
 		_undo_hit()
 	if has_flag("blade_dancer"):
@@ -5139,6 +5149,8 @@ func attack_interval(d: Dictionary) -> float:
 		rate /= RAGE_SPEED
 	if flurry_left > 0.0:
 		rate /= FLURRY_RATE
+	if pack_left > 0.0:
+		rate /= 1.0 + AscendantKit.PACK_RATE
 	if d["kind"] == WeaponDefs.Kind.MELEE:
 		rate /= m("melee_rate")
 		if d.get("momentum", false):
@@ -5618,6 +5630,7 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 	if class_id == "harpooner":
 		HarpoonerKit.on_blow(self)
 	fire("hit", {"z": z, "was_soaked": was_soaked})
+	_harden()
 
 
 ## A melee blow that lands on another player brings its rules along.
@@ -5642,6 +5655,7 @@ func on_melee_rival(peer: int, d: Dictionary) -> void:
 	if class_id == "harpooner":
 		HarpoonerKit.on_blow(self)
 	fire("hit", {"rival": peer})
+	_harden()
 
 
 ## Arrows and bolts likewise.

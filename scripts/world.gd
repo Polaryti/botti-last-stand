@@ -4923,6 +4923,8 @@ func _spring_trap(i: int, z: Zombie, at: Vector3) -> void:
 	sfx_at("trap", at, 0.0)
 	z.stun(2.0 + p.m("trap_stun"))
 	z.take_damage(p.m("trap_damage"), Vector3.UP, 0.0, z.centre())
+	if p.spec_id == "trapper" and z.is_alive():
+		z.mark(1.0 + AbilityNumbers.SNARED, AbilityNumbers.SNARED_TIME)
 	if p.has_flag("trap_bleed"):
 		z.add_dot(AbilityNumbers.TRAP_BLEED, AbilityNumbers.TRAP_BLEED_TIME, true)
 	if p.has_flag("trap_fire"):
@@ -5658,12 +5660,17 @@ func _mote() -> SphereMesh:
 	return _mote_mesh
 
 
+## A burst: a ball of light, or, to whoever it goes off around, a wave along the ground (the ball would paint
+## the whole screen).
 func fx_blast(at: Vector3, radius: float, col: Color) -> void:
-	_blast_mat.albedo_color = col
-	_blast.global_position = at
-	_blast.scale = Vector3.ONE * radius * 0.7
-	_blast.visible = true
-	_blast_life = 0.18
+	if not _warming and _player_camera_position().distance_to(at) < radius:
+		show_ring(at, radius, col)
+	else:
+		_blast_mat.albedo_color = col
+		_blast.global_position = at
+		_blast.scale = Vector3.ONE * radius * 0.7
+		_blast.visible = true
+		_blast_life = 0.18
 	if ground_marks and not _warming and GroundMarks.burns(col):
 		ground_marks.lay(at, radius)
 
