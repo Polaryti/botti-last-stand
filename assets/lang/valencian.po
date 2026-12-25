@@ -14025,6 +14025,12 @@ msgstr "La pantalla final d'Endins parla d'Endins."
 msgid "The notes of version 0.23.5 are in Valencian again."
 msgstr "Les notes de la versió 0.23.5 tornen a estar en valencià."
 
+msgid "On Endins, fields, mill sails and statues no longer appear and vanish in the distance."
+msgstr "En Endins, els camps, les veles dels molins i les estàtues ja no apareixen i desapareixen a la llunyania."
+
+msgid "Lamplight and light shafts no longer go out before your eyes at the edge of a square."
+msgstr "La llum dels fanals i els rajos de llum ja no s'apaguen davant dels teus ulls a la vora d'una plaça."
+
 msgid "On iPhone, you stop walking and attacking as soon as you lift your finger."
 msgstr "En l'iPhone, deixes de caminar i d'atacar tan prompte com alces el dit."
 

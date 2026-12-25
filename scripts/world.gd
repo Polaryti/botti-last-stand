@@ -1404,7 +1404,7 @@ func flush_beams() -> void:
 			_beam_look.shader = load("res://assets/shaders/beam.gdshader")
 		mi.material_override = _beam_look
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = 75.0
+		mi.visibility_range_end = 75.0 + mi.mesh.get_aabb().size.length() * 0.5
 		add_child(mi)
 
 
@@ -1429,7 +1429,8 @@ func flush_glows() -> void:
 		mmi.multimesh = mm
 		mmi.position = middle
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = float(key[1])
+		if float(key[1]) > 0.0: # from the middle of them all: and half of what they spread over, or those near by go too (LL-157)
+			mmi.visibility_range_end = float(key[1]) + mm.get_aabb().size.length() * 0.5
 		add_child(mmi)
 	_glow_batches.clear()
 

@@ -48,11 +48,14 @@ func _ready() -> void:
 		node.multimesh = mm
 		node.material_override = EndinsModels.stone_material()
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.visibility_range_end = [70.0, 95.0, 120.0][clampi(Game.quality, 0, 2)]
 		add_child(node)
 		_groups[key] = [node, list]
+		var over := AABB()
 		for n in list.size():
 			mm.set_instance_transform(n, _stands(list[n]))
+			over = AABB(_stands(list[n]).origin, Vector3.ZERO) if n == 0 else over.expand(_stands(list[n]).origin)
+		# Measured from the middle of them all: without half of what they spread over, those near by went too (LL-157).
+		node.visibility_range_end = [110.0, 150.0, 200.0][clampi(Game.quality, 0, 2)] + over.size.length() * 0.5
 
 
 func _stands(k: int) -> Transform3D:

@@ -61,6 +61,46 @@ static func sunflower(full: bool) -> Mesh:
 	return _made[key]
 
 
+## As each is seen from across the valley: a few faces of the same colours and size. One sees all of Endins from
+## anywhere in it, so its fields are never put away (LL-157).
+static func distant(kind: String) -> Mesh:
+	var key := "distant_" + kind
+	if _made.has(key):
+		return _made[key]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var face := func(a: Vector3, b: Vector3, c: Vector3, tone: Color, part := Vector2.ZERO) -> void:
+		for at: Vector3 in [a, b, c]:
+			st.set_color(tone)
+			st.set_normal(Vector3(0, 0.6, 0.8))
+			st.set_uv2(part)
+			st.add_vertex(at)
+	match kind:
+		"sunflower":
+			var green := Color(0.23, 0.4, 0.13)
+			face.call(Vector3(-0.09, 0, 0), Vector3(0.09, 0, 0), Vector3(0, 3.4, 0.05), green)
+			face.call(Vector3(-0.5, 2.0, 0), Vector3(0.5, 1.7, 0.2), Vector3(0, 0.9, 0), green.lightened(0.05))
+			var c := Vector3(0, 0.34, 0.4)
+			for turn: float in [0.0, PI]: # two triangles over one another: a flower of six petals
+				var at := []
+				for k in 3:
+					var a := turn + TAU * k / 3.0
+					at.append(c + Vector3(sin(a), cos(a), 0) * 1.12 + Vector3(0, 0, turn * 0.01))
+				face.call(at[0], at[1], at[2], Color(1.0, 0.76, 0.12), Vector2(1, 1))
+			var heart := []
+			for k in 3:
+				heart.append(c + Vector3(sin(TAU * k / 3.0), cos(TAU * k / 3.0), 0) * 0.55 + Vector3(0, 0, 0.1))
+			face.call(heart[0], heart[1], heart[2], Color(0.25, 0.14, 0.06), Vector2(1, 0))
+		"lavender":
+			face.call(Vector3(-0.46, 0.0, 0.1), Vector3(0.46, 0.0, 0.1), Vector3(0, 0.55, 0), Color(0.32, 0.4, 0.29))
+			face.call(Vector3(-0.55, 0.8, 0), Vector3(0.0, 0.2, 0.12), Vector3(0.55, 0.85, 0), Color(0.53, 0.38, 0.84))
+			face.call(Vector3(0, 0.82, -0.5), Vector3(0.05, 0.2, 0), Vector3(0, 0.86, 0.5), Color(0.5, 0.34, 0.8))
+		"rice":
+			face.call(Vector3(-0.2, 0.55, 0), Vector3(0, 0, 0), Vector3(0.2, 0.62, 0), Color(0.42, 0.61, 0.2))
+	_made[key] = st.commit()
+	return _made[key]
+
+
 static func sunflower_look() -> ShaderMaterial:
 	if not _made.has("sunflower_look"):
 		var m := ShaderMaterial.new()

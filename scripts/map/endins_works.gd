@@ -37,7 +37,9 @@ func _moving(b: MapBuilder, l: LowPoly, at: Transform3D, how: int, axis := Vecto
 	mi.mesh = l.commit()
 	StaticBatch.wear(mi)
 	mi.transform = at
-	mi.visibility_range_end = [90.0, 130.0, 180.0][clampi(b.quality, 0, 2)]
+	# What is large is seen from across the valley (a mill's sails, a wheel): only the small is put away.
+	var size := mi.mesh.get_aabb().size.length()
+	mi.visibility_range_end = 0.0 if size > 2.5 else maxf([90.0, 130.0, 180.0][clampi(b.quality, 0, 2)], size * 90.0)
 	var life := _life(b)
 	life.add_child(mi)
 	life.add(mi, how, axis, rate, from)

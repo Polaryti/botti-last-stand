@@ -289,7 +289,7 @@ func _sunflowers(b: MapBuilder) -> void:
 	for at: Array in [[-9, 6.5], [7.5, -9.5], [-15, -4.5]]:
 		_post_lamp(b, at[0], at[1])
 	var head := EndinsGrown.sunflower_look()
-	_sow(b, EndinsGrown.sunflower(true), EndinsGrown.sunflower(false), _rows(_r, 1, 9, 2.1, 2.3, 0.9, Vector2(0.72, 1.12)), head, [18.0, 22.0, 34.0][b.quality], [80.0, 112.0, 150.0][b.quality])
+	_sow(b, EndinsGrown.distant("sunflower"), EndinsGrown.sunflower(true), EndinsGrown.sunflower(false), _rows(_r, 1, 9, 2.1, 2.3, 0.9, Vector2(0.72, 1.12)), head, [18.0, 22.0, 34.0][b.quality], [80.0, 112.0, 150.0][b.quality])
 	for k in 16:
 		var a := EndinsLand.bearing(_r) + _rng.randf_range(-0.44, 0.44)
 		var t := _tread(1 + k % 8, a, 0.5)
@@ -689,7 +689,7 @@ func _rice(b: MapBuilder) -> void:
 	mi.material_override = look
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	w.add_child(mi)
-	_sow(b, EndinsGrown.rice(), null, shoots, EndinsGrown.sway_look(), 0.0, [55.0, 75.0, 95.0][b.quality])
+	_sow(b, EndinsGrown.distant("rice"), EndinsGrown.rice(), null, shoots, EndinsGrown.sway_look(), 0.0, [55.0, 75.0, 95.0][b.quality])
 	# Houses of reed and white plaster, steep as hands in prayer.
 	for h: Array in [[13.5, 3.8, -1.75], [0.5, 19.0, 3.0], [-3.0, -13.5, 0.2]]:
 		_take(h[0], h[1], 3.6)
@@ -997,14 +997,14 @@ func _lavender(b: MapBuilder) -> void:
 		if _free(at[0], at[1], 0.8):
 			_tree(b, _p(b, at[0], at[1]), "cypress", _rng.randf_range(9.0, 12.0))
 			_take(at[0], at[1], 0.9)
-	_sow(b, EndinsGrown.lavender(true), EndinsGrown.lavender(false), _rows(_r, 1, 9, 1.35, 1.7, 0.6, Vector2(0.85, 1.25)), EndinsGrown.sway_look(), 34.0, [70.0, 100.0, 130.0][b.quality])
+	_sow(b, EndinsGrown.distant("lavender"), EndinsGrown.lavender(true), EndinsGrown.lavender(false), _rows(_r, 1, 9, 1.35, 1.7, 0.6, Vector2(0.85, 1.25)), EndinsGrown.sway_look(), 34.0, [70.0, 100.0, 130.0][b.quality])
 	var beds: Array[Transform3D] = []
 	for k in 260:
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(9.0, 23.5)
 		if _free(cos(a) * d, sin(a) * d, 0.5):
 			beds.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.1)), _p(b, cos(a) * d, sin(a) * d, -0.04)))
-	_sow(b, EndinsGrown.lavender(true), EndinsGrown.lavender(false), beds, EndinsGrown.sway_look(), 34.0, 90.0)
+	_sow(b, EndinsGrown.distant("lavender"), EndinsGrown.lavender(true), EndinsGrown.lavender(false), beds, EndinsGrown.sway_look(), 34.0, 90.0)
 
 
 func _pool(b: MapBuilder, u: float, v: float, r: float) -> void:
