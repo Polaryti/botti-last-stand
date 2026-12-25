@@ -255,7 +255,7 @@ func apply_pose(at: Vector3, yaw: float, pitch: float, vel: Vector3, sight: floa
 		_weapon = weapon
 		_hand.arm(weapon, _fit, self)
 		if machine.size() > 0:
-			MagitechLook.arm(_hand, weapon, machine[0])
+			MagitechLook.arm(_hand, weapon, machine[0], 1, machine[1])
 
 	if attacked:
 		_hand.attack()
@@ -263,12 +263,12 @@ func apply_pose(at: Vector3, yaw: float, pitch: float, vel: Vector3, sight: floa
 
 ## A Magitechian's machine, as its own phone last said: the upgrades on its weapon and its back, its
 ## drones and its saws.
-var machine := [] # [the upgrades]
+var machine := [] # [the upgrades, what its weapon has become]
 
 
-func set_machine(weapon: String, cards: Array, drones: int, saws: int) -> void:
-	machine = [cards]
-	MagitechLook.arm(_hand, _weapon if _weapon != "" else weapon, cards)
+func set_machine(weapon: String, evo: String, cards: Array, drones: int, saws: int) -> void:
+	machine = [cards, evo]
+	MagitechLook.arm(_hand, _weapon if _weapon != "" else weapon, cards, 1, evo)
 	MagitechLook.wear(_skeleton, cards)
 	world.spark_field().crew(self, drones, saws)
 

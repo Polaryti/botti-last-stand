@@ -160,3 +160,5 @@ Beast
 Chain%d
 InnerSun
 Statues
+GreatShots
+Grown0

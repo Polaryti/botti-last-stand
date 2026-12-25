@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 106 # (106: Endins) (105: a room says which land its Conquest is for; the Magitechian's Mist) (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
+const PROTOCOL := 107 # (107: the Magitechian's big shots, and what its weapon becomes) (106: Endins) (105: a room says which land its Conquest is for; the Magitechian's Mist) (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -1965,23 +1965,34 @@ func _magi_coil(owner_peer: int, at: Vector3, seconds: float) -> void:
 		world.spark_field().set_coil(null, at, clampf(seconds, 0.5, 60.0), 0.0)
 
 
-## A machine as it is now: told each time something is fitted, and again now and then for whoever joined since.
-func magi_look(owner_peer: int, frame: String, cards: PackedStringArray, drones: int, saws: int) -> void:
-	_magi_look.rpc(owner_peer, frame, cards, drones, saws)
+## A big shot, as every other phone sees it. What it strikes is its owner's to say.
+func magi_great(owner_peer: int, what: String, at: Vector3, to: Vector3) -> void:
+	_magi_great.rpc(owner_peer, what, at, to)
 
 
 @rpc("any_peer", "reliable", "call_remote")
-func _magi_look(owner_peer: int, frame: String, cards: PackedStringArray, drones: int, saws: int) -> void:
+func _magi_great(owner_peer: int, what: String, at: Vector3, to: Vector3) -> void:
+	if _from_tidecaller(owner_peer) and Magitech.GREATS.has(what) and at.is_finite() and to.is_finite() and at.distance_to(to) < 80.0:
+		world.spark_field().greats.show_great(what, null, at, to)
+
+
+## A machine as it is now: told each time something is fitted, and again now and then for whoever joined since.
+func magi_look(owner_peer: int, frame: String, evo: String, cards: PackedStringArray, drones: int, saws: int) -> void:
+	_magi_look.rpc(owner_peer, frame, evo, cards, drones, saws)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _magi_look(owner_peer: int, frame: String, evo: String, cards: PackedStringArray, drones: int, saws: int) -> void:
 	if not _from_tidecaller(owner_peer) or not Magitech.FRAMES.has(frame) or cards.size() > Magitech.DECK_MAX:
 		return
-	show_machine(owner_peer, frame, Array(cards), drones, saws)
+	show_machine(owner_peer, frame, evo if Magitech.EVOLUTIONS.has(evo) else "", Array(cards), drones, saws)
 
 
 ## On the body others see: a friend's, or on the host a bot's.
-func show_machine(owner_peer: int, frame: String, cards: Array, drones: int, saws: int) -> void:
+func show_machine(owner_peer: int, frame: String, evo: String, cards: Array, drones: int, saws: int) -> void:
 	var a: Avatar = _avatars.get(owner_peer)
 	if a != null and is_instance_valid(a):
-		a.set_machine(frame, cards.filter(func(c: String) -> bool: return Magitech.CARDS.has(c)), clampi(drones, 0, 6), clampi(saws, 0, 4))
+		a.set_machine(frame, evo, cards.filter(func(c: String) -> bool: return Magitech.CARDS.has(c)), clampi(drones, 0, 6), clampi(saws, 0, 4))
 
 
 # --- The Tidecaller --------------------------------------------------------------------------------

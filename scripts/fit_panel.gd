@@ -66,7 +66,13 @@ func _fill() -> void:
 		c.queue_free()
 	var r := player.rig
 	var picking := player.points > 0 and r.style != "wild" and not r.deck.is_empty()
-	if picking:
+	var changing := r.may_evolve(player)
+	if changing: # the weapon first: what is on offer after it may go with what it has become
+		picking = false
+		_head.text = "Your %s changes. Choose what it becomes" % Magitech.title(r.frame)
+		for evo: String in Magitech.evolutions_of(r.frame):
+			_cards.add_child(_evolution_card(evo))
+	elif picking:
 		_head.text = "Fit an upgrade"
 		var offer := r.deal()
 		for i in offer.size():
@@ -115,9 +121,55 @@ func _machine() -> Control:
 	if r.cards.is_empty():
 		right.add_child(_words("None yet: each level offers you three.", UiTheme.FS_BODY, UiTheme.ASH))
 	right.add_child(_heading("Weapon, ability and playstyle", "sword", Color("9fb2cc")))
-	for id: String in [r.frame, r.core, r.style]:
+	for id: String in ([r.frame] if r.evo == "" else [r.evo]) + [Magitech.great_of(r.frame), r.core, r.style]:
 		right.add_child(_plain_row(id))
 	return both
+
+
+## One of the two things the weapon may become: itself, turned slowly in the light, over its name and what changes.
+func _evolution_card(evo: String) -> Button:
+	var col := UiTheme.EMBER
+	var b := Button.new()
+	b.name = "Evolution_" + evo
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_stylebox_override("normal", UiTheme.flat(UiTheme.DUSK, col.darkened(0.15), 10, 0.0))
+	b.add_theme_stylebox_override("hover", UiTheme.flat(UiTheme.DUSK, col.darkened(0.15), 10, 0.0))
+	b.add_theme_stylebox_override("pressed", UiTheme.flat(Color(col, 0.28), col, 10, 0.0))
+	b.pressed.connect(func() -> void:
+		if player.choose_evolution(evo):
+			if player.points <= 0:
+				closed.emit()
+			else:
+				refresh(true))
+	var inside := MarginContainer.new()
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		inside.add_theme_constant_override("margin_" + side, 14)
+	b.add_child(inside)
+	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 6)
+	inside.add_child(box)
+	box.add_child(_turntable(evo))
+	var title := _words(Magitech.title(evo), UiTheme.FS_HEAD, col)
+	title.add_theme_font_override("font", UiTheme.bold_font())
+	box.add_child(title)
+	var says := EffectText.label(Magitech.says(evo), UiTheme.FS_LEAD, UiTheme.BONE, true)
+	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(says)
+	return b
+
+
+## A weapon in what it has become, on a small stage of its own.
+func _turntable(evo: String) -> Control:
+	var stage := ModelView.new(Vector2(200, 120))
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.show_form(player.rig.frame, evo)
+	return stage
 
 
 func _chip(id: String) -> Control:

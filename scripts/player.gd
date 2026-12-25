@@ -2199,12 +2199,29 @@ func choose_upgrade(card: String) -> bool:
 	return true
 
 
+## What its weapon becomes. False if it may not, or not that.
+func choose_evolution(evo: String) -> bool:
+	if rig == null or not rig.may_evolve(self) or not Magitech.evolutions_of(rig.frame).has(evo):
+		return false
+	MagitechianKit.evolve(self, evo)
+	return true
+
+
+## Choices to be made on the upgrade screen: points, and a weapon that may become something else.
+func waiting() -> int:
+	return points + int(rig != null and rig.may_evolve(self))
+
+
 func _fit_call() -> String:
+	if level == Magitech.EVOLVES and rig.evo == "":
+		return "Level %d! Your weapon is ready to change" % level
 	return "Level %d! Fit an upgrade" % level if rig.extra == 0 else "Fit another upgrade"
 
 
 ## Wild Current: the deck fits itself.
 func fit_wild() -> void:
+	if rig.may_evolve(self):
+		choose_evolution(Magitech.evolutions_of(rig.frame).pick_random())
 	while points > 0:
 		points -= 1
 		chosen[chosen.size()] = "wild"
@@ -2229,9 +2246,9 @@ func magitech_dress() -> void:
 	if _vm_mesh == null or bot_peer != 0:
 		return
 	if weapon_def().get("magitech", false):
-		MagitechLook.arm(_vm_mesh, weapon_id(), rig.cards, 2)
+		MagitechLook.arm(_vm_mesh, weapon_id(), rig.cards, 2, rig.evo)
 		for part in _vm_mesh.get_children():
-			if part is MeshInstance3D and str(part.name) == "Fitted0" and (part as MeshInstance3D).mesh:
+			if part is MeshInstance3D and str(part.name) in ["Fitted0", "Grown0"] and (part as MeshInstance3D).mesh:
 				HeldLook.dress(part)
 	else:
 		MagitechLook.arm(_vm_mesh, "", [], 2)
@@ -3298,6 +3315,8 @@ func path_art_def() -> Dictionary:
 		return BanditKit.path_art(self)
 	if class_id == "harpooner":
 		return HarpoonerKit.path_art(self)
+	if rig:
+		return MagitechianKit.great_def(self)
 	if ProfessionCapstone.on_extra_button(self):
 		return ProfessionCapstone.added_art(self)
 	return {}
@@ -3315,6 +3334,8 @@ func art_cd_scale() -> float:
 
 ## ...and the second button's.
 func path_cd_scale() -> float:
+	if rig:
+		return 1.0
 	return m("path_cd") if class_id == "harpooner" else m("art_cd")
 
 
@@ -3338,6 +3359,7 @@ func use_path_art() -> void:
 		return
 	if ProfessionCapstone.press(self, true) or d.get("finale_action", false) or _is_moved_by_mist():
 		return
+	mana -= path_art_cost(d)
 	path_art_cd_left = art_cooldown(d, true)
 	_cast_kind = class_id + "_path"
 	_cast_left = float(d["cast"])
@@ -3534,6 +3556,11 @@ func art_cost(definition: Dictionary = {}) -> float:
 	return float(definition.get("cost", 0.0)) * m("art_cost")
 
 
+## The second button costs only a Magitechian anything.
+func path_art_cost(definition: Dictionary) -> float:
+	return float(definition.get("cost", 0.0)) if rig else 0.0
+
+
 func art_cooldown(definition: Dictionary, path := false) -> float:
 	var seconds := float(definition.get("cd", 0.0))
 	if definition.get("finale_action", false):
@@ -3548,7 +3575,7 @@ func art_fuel() -> String:
 		return "Ki"
 	if class_id == "tidecaller":
 		return "tide"
-	return "mist" if has_burst() else "mana"
+	return "mist" if has_burst() else "Mist" if rig else "mana"
 
 
 ## Mist Burst: gather the mist for a moment, then let it go.
@@ -4048,6 +4075,7 @@ func _tick_mist(delta: float) -> void:
 		"ferryman": FerrymanKit.cast(self)
 		"ascendant": AscendantKit.cast(self)
 		"magitechian": MagitechianKit.cast(self)
+		"magitechian_path": MagitechianKit.cast_great(self)
 		"apothecary": _healing_tonic()
 		"trapper":
 			trap_charges -= 1

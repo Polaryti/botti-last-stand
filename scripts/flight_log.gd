@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) / 1048576, int(Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)) / 1048576,
 		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.OBJECT_COUNT))]
 	if p.rig:
-		line += " · %s/%s/%s %s" % [p.rig.frame, p.rig.core, p.rig.style, ",".join(p.rig.cards)]
+		line += " · %s/%s/%s %s" % [p.rig.frame + ("+" + p.rig.evo if p.rig.evo != "" else ""), p.rig.core, p.rig.style, ",".join(p.rig.cards)]
 	note(line)
 
 

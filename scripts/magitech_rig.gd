@@ -5,6 +5,7 @@ extends RefCounted
 ## (tune()) so that a spark in flight has only plain numbers to read.
 
 var frame := "spark_pistol"
+var evo := "" # what the weapon has become (Magitech.EVOLUTIONS)
 var core := "discharge"
 var style := "steady"
 var deck: Array[String] = [] # still to be drawn from
@@ -39,6 +40,10 @@ var chain_reach := 6.0
 var chain_share := 0.45
 var helper_dmg := 1.0 # what its Seekers, blades, coils and mines do, over what they would
 var lob := 0.0 # how hard its sparks are pulled down
+var thirst := 1.0 # the Mist it draws, over what its first form did
+var shell_r := 0.0 # its sparks burst where they end, this wide, and
+var shell_share := 0.0 # for this much of their damage
+var shell_size := 0.3 # (the size that goes with that)
 
 # --- What goes on as it fights
 var attacks := 0
@@ -62,6 +67,9 @@ var haste := 0.0 # how much faster it attacks: sums of what each upgrade says
 var dry := false # the last attack had no Mist to draw on
 var drew := {} # Clean Through: attack number -> [Mist it drew, the enemies it has hit]
 var dry_told := 0
+var healed := -1 # Hundred Hands: the attack that has healed already
+var stare_id := 0 # Sun Glass: the enemy it is on, and how many hits in a row
+var stare := 0
 var dry_said := -99.0
 var saw_left := 0.0
 var sun_left := 0.0
@@ -239,6 +247,14 @@ func tune() -> void:
 	lob = float(f.get("lob", 0.0))
 	rate = 1.0
 	drones = 0
+	thirst = 1.0
+	shell_r = 0.0
+	if frame == "star_mortar":
+		shell_r = f["v"]["r"]
+		shell_share = f["v"]["share"] * 0.01
+		shell_size = size
+	if evo != "":
+		_evolve()
 	if has("fork"):
 		count += int(v("fork", "more"))
 		dmg *= 1.0 - v("fork", "less") * 0.01
@@ -320,6 +336,9 @@ func tune() -> void:
 		chain += int(v("conductor", "n"))
 		chain_reach += v("conductor", "r")
 	chain_share = v("superconductor" if alive("superconductor") else "arc", "share") * 0.01
+	if evo == "grand_harp":
+		chain += int(v("grand_harp", "n"))
+		chain_share = maxf(chain_share, v("grand_harp", "share") * 0.01)
 	colours = _palette()
 	colour = colours[colours.size() - 1]
 
@@ -340,6 +359,43 @@ func next_colour() -> Color:
 	return colours[_turn % colours.size()]
 
 
+## Whether its weapon may become something else now.
+func may_evolve(p: Player) -> bool:
+	return evo == "" and p.level >= Magitech.EVOLVES
+
+
+## The weapon's own numbers, as what it has become. Upgrades come over these as they did over the first ones.
+func _evolve() -> void:
+	var d: Dictionary = Magitech.EVOLUTIONS[evo]
+	var says: Dictionary = d["v"]
+	var how: Dictionary = d["set"]
+	count = int(how.get("count", count))
+	pierce = int(how.get("pierce", pierce))
+	lob = float(how.get("lob", lob))
+	size *= float(how.get("size", 1.0))
+	speed *= float(how.get("speed", 1.0))
+	spread *= float(how.get("spread", 1.0))
+	knock *= float(how.get("knock", 1.0))
+	homing *= float(how.get("homing", 1.0))
+	thirst = float(how.get("mist", 1.0))
+	reach = float(says.get("reach", reach))
+	rate *= (1.0 + float(says.get("fast", 0)) * 0.01) * (1.0 - float(says.get("slow", 0)) * 0.01)
+	dmg *= 1.0 - float(says.get("less", 0)) * 0.01
+	match evo:
+		"star_rifle", "skybreaker", "long_horn": dmg *= 1.0 + float(says["dmg"]) * 0.01
+		"titan_fist": dmg = says["dmg"]
+		"prism_lens", "war_harp": dmg *= float(says["share"]) * 0.01
+		"dragon_horn", "swarm_pipe": count += int(says["more"])
+		"comet":
+			shell_r = says["r"]
+			shell_share = float(says["share"]) * 0.01
+		"great_pipe":
+			dmg = says["dmg"]
+			shell_r = says["r"]
+			shell_share = float(says["share"]) * 0.01
+			shell_size = size
+
+
 ## How hard a spark hits, over what it carries: all there is to add, with what it was made with.
 func whole(p: Player, z: Zombie, besides := 0.0) -> float:
 	return (1.0 + gain + besides + more_now(p) + (more_against(p, z) if z else 0.0)) / (1.0 + gain)
@@ -349,7 +405,7 @@ func whole(p: Player, z: Zombie, besides := 0.0) -> float:
 ## (Magitech.DRY). It comes back as anyone's does, so whoever never stops firing runs dry in half a minute, sooner with
 ## faster attacks or the ability, and later with whatever brings Mist (DEC-062, DEC-064).
 func draw_mist(p: Player) -> bool:
-	var cost: float = Magitech.FRAMES[frame]["mist"]
+	var cost: float = Magitech.FRAMES[frame]["mist"] * thirst
 	dry = p.mana < cost
 	if not dry:
 		p.mana -= cost

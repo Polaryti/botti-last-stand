@@ -435,7 +435,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	_panel_left -= delta
-	var marks := [ceili(player.hp), player.level, player.points, player.arrows, player.weapon_id(), player.nearby_weapon, player.powers.size(), player.kills, player.dead, _fingers.hash(), size]
+	var marks := [ceili(player.hp), player.level, player.waiting(), player.arrows, player.weapon_id(), player.nearby_weapon, player.powers.size(), player.kills, player.dead, _fingers.hash(), size]
 	if _panel_left <= 0.0 or marks != _panel_marks or not _panel.visible:
 		_panel_marks = marks
 		_panel_left = 1.0 / (LIVELY_FPS if _lively else PANEL_FPS)
@@ -1735,7 +1735,7 @@ func _draw_weapon(s: Vector2) -> void:
 	var d := player.weapon_def()
 	if d.is_empty():
 		return
-	var name_text := str(d["name"])
+	var name_text := Magitech.title(player.rig.evo) if player.rig and player.rig.evo != "" else str(d["name"])
 	var extra := ""
 	var extra_col := UiTheme.BONE
 	if d["kind"] == WeaponDefs.Kind.SPELL:
@@ -1864,7 +1864,7 @@ func _draw_controls() -> void:
 					tint = UiTheme.EMBER
 			"tree":
 				tint = Color(1.0, 0.82, 0.45)
-				if player.points > 0:
+				if player.waiting() > 0:
 					tint = Color(1.0, 0.62 + sin(Time.get_ticks_msec() * 0.008) * 0.2, 0.25)
 		if wait.x > 0.0:
 			_waited[id] = true
@@ -1876,7 +1876,7 @@ func _draw_controls() -> void:
 		faces.append([id, pos, r, held, rect, OFF_GLASS if off else tint, off, wait, need])
 	# All the glasses, then all the rims (one texture each), then what is each one's own.
 	for f: Array in faces:
-		if f[0] == "tree" and player.points > 0:
+		if f[0] == "tree" and player.waiting() > 0:
 			_lively = true
 			_draw_points_call(f[1], f[2])
 	for f: Array in faces:
@@ -1918,9 +1918,9 @@ func _draw_controls() -> void:
 			"tree":
 				# Always marked out from the other buttons, with the level under it.
 				Ink.arc(pen, pos, r + 2.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.9), 3.0)
-				_centered(("Build  Lv %d" if player.rig else "Skills  Lv %d") % player.level, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.points > 0 else UiTheme.BONE)
-				if player.points > 0:
-					_draw_points_badge(pos + Vector2(r * 0.74, -r * 0.62), player.points)
+				_centered(("Build  Lv %d" if player.rig else "Skills  Lv %d") % player.level, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.waiting() > 0 else UiTheme.BONE)
+				if player.waiting() > 0:
+					_draw_points_badge(pos + Vector2(r * 0.74, -r * 0.62), player.waiting())
 
 
 ## The seconds left on a button, with a shade over it that shrinks like a clock's hand; and a ring that

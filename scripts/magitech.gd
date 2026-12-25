@@ -46,6 +46,46 @@ const FRAMES := {
 		"v": {"dmg": 15.0, "reach": 18.0, "n": 2}, "mist": 5.5, "count": 1, "spread": 8.0, "speed": 110.0, "size": 0.12, "knock": 0.6, "chain": 2, "kick": 0.5},
 }
 
+## Each weapon's big shot, on the second button (DEC-065): a great part of the Mist at once, for one great thing. Its
+## damage grows with everything that makes sparks hit harder, and it carries their fire, frost and blight (GreatShots).
+const GREAT_COST := 40.0
+const GREAT_CD := 8.0
+const GREATS := {
+	"deadeye": {"name": "Deadeye", "of": "spark_pistol", "icon": "target+star", "say": "{n} sparks, one after another, that find the enemies in front of you by themselves. Each does {times} times its damage.", "v": {"n": 8, "times": 1.5}},
+	"thunderclap": {"name": "Thunderclap", "of": "thunder_gauntlet", "icon": "quake+bolt", "say": "Leap {far} m ahead and strike the ground: {dmg} damage to everything within {r} m, stunned for {secs} s.", "v": {"far": 5.0, "dmg": 85.0, "r": 5.5, "secs": 1.2}},
+	"horizon": {"name": "Horizon", "of": "coil_lance", "icon": "spear+star", "say": "A beam to the far end of the field, up to {far} m. {dmg} damage to everything it goes through.", "v": {"far": 60.0, "dmg": 170.0}},
+	"fanfare": {"name": "Fanfare", "of": "scatter_horn", "icon": "song+up", "say": "One great note: {dmg} damage to everything up to {r} m in front of you, thrown back and slowed for {secs} s.", "v": {"dmg": 80.0, "r": 10.0, "secs": 3.0}},
+	"great_saw": {"name": "Great Saw", "of": "disc_thrower", "icon": "chakram+up", "say": "A disc taller than you, that stays spinning up to {far} m ahead for {secs} s. {dmg} damage {n} times a second within {r} m.", "v": {"far": 12.0, "secs": 5.0, "dmg": 13.0, "n": 4, "r": 2.4}},
+	"noon": {"name": "Noon", "of": "burning_lens", "icon": "sun+up", "say": "A pillar of sun comes down up to {far} m ahead and walks after your enemies for {secs} s. It burns, and does {dmg} damage {n} times a second within {r} m.", "v": {"far": 14.0, "secs": 4.0, "dmg": 14.0, "n": 4, "r": 2.4}},
+	"meteor": {"name": "Meteor", "of": "star_mortar", "icon": "region_star+skull", "say": "Up to {far} m ahead, a whole star comes down: {dmg} damage within {r} m, and the ground burns.", "v": {"far": 22.0, "dmg": 160.0, "r": 5.5}},
+	"great_bubble": {"name": "Great Bubble", "of": "mist_pipe", "icon": "orb+wind", "say": "A bubble rolls ahead for {secs} s and carries off everything within {r} m, unable to fight. Then it bursts: {dmg} damage.", "v": {"secs": 2.6, "r": 2.6, "dmg": 110.0}},
+	"crescendo": {"name": "Crescendo", "of": "storm_harp", "icon": "storm+up", "say": "Lightning leaps {n} times from enemy to enemy. {dmg} damage at first, and {per}% more with each leap.", "v": {"n": 12, "dmg": 34.0, "per": 12}},
+}
+
+## What a weapon may become, once in a match: two ways for each, chosen at this level (DEC-065). `v` is what its text
+## tells; `set` is how it is done (MagitechRig._evolve).
+const EVOLVES := 5
+const EVOLUTIONS := {
+	"twin_sparks": {"name": "Twin Sparks", "of": "spark_pistol", "badge": "swap", "say": "A second barrel. Attacks {fast}% faster, and each spark does {less}% less damage.", "v": {"fast": 90, "less": 20}, "set": {"mist": 0.55}},
+	"star_rifle": {"name": "Star Rifle", "of": "spark_pistol", "badge": "target", "say": "Slower by {slow}%, but each spark does {dmg}% more damage, goes through {n} enemies and reaches {reach} m.", "v": {"slow": 40, "dmg": 130, "n": 3, "reach": 50.0}, "set": {"mist": 1.6, "pierce": 2, "speed": 1.7, "size": 1.4, "spread": 0.7}},
+	"titan_fist": {"name": "Titan Fist", "of": "thunder_gauntlet", "badge": "up", "say": "One great fist: {dmg} damage to everything it goes through, which is thrown back and stunned for {secs} s.", "v": {"dmg": 24.0, "secs": 0.3}, "set": {"count": 1, "pierce": 99, "size": 2.4, "knock": 2.2}},
+	"hundred_hands": {"name": "Hundred Hands", "of": "thunder_gauntlet", "badge": "flurry", "say": "Attacks {fast}% faster, and each attack that hits heals you {heal}.", "v": {"fast": 45, "heal": 1}, "set": {"mist": 0.75}},
+	"skybreaker": {"name": "Skybreaker", "of": "coil_lance", "badge": "up", "say": "{dmg}% more damage. Its bolt goes through everything, and does {per}% more for each enemy it has been through, up to {most}%.", "v": {"dmg": 30, "per": 25, "most": 150}, "set": {"pierce": 99, "size": 1.5, "speed": 1.3}},
+	"star_nail": {"name": "Star Nail", "of": "coil_lance", "badge": "anchor", "say": "What it hits is nailed to the spot for {secs} s, and takes {more}% more damage from everyone meanwhile.", "v": {"secs": 1.0, "more": 35}, "set": {}},
+	"dragon_horn": {"name": "Dragon Horn", "of": "scatter_horn", "badge": "flame", "say": "{more} more sparks every attack, and all of them set fire to what they hit.", "v": {"more": 4}, "set": {}},
+	"long_horn": {"name": "Long Horn", "of": "scatter_horn", "badge": "target", "say": "Half as wide a cone, that reaches {reach} m and does {dmg}% more damage.", "v": {"reach": 22.0, "dmg": 35}, "set": {"spread": 0.5, "speed": 1.4, "size": 1.25}},
+	"twin_discs": {"name": "Twin Discs", "of": "disc_thrower", "badge": "swap", "say": "Two discs that cross on their way out and back. Each does {less}% less damage.", "v": {"less": 10}, "set": {"count": 2, "spread": 1.1}},
+	"moon_disc": {"name": "Moon Disc", "of": "disc_thrower", "badge": "moon", "say": "The disc stops over the first enemy it strikes and hangs there for {secs} s, cutting {n} times a second with {share}% of its damage.", "v": {"secs": 1.0, "n": 3, "share": 30}, "set": {"size": 1.3}},
+	"prism_lens": {"name": "Prism Lens", "of": "burning_lens", "badge": "swap", "say": "Its light parts in {n}, each with {share}% of the damage.", "v": {"n": 3, "share": 75}, "set": {"count": 3, "spread": 1.2}},
+	"sun_glass": {"name": "Sun Glass", "of": "burning_lens", "badge": "sun", "say": "Every hit in a row on the same enemy does {per}% more damage, up to {most}%.", "v": {"per": 5, "most": 80}, "set": {}},
+	"cluster_mortar": {"name": "Cluster Mortar", "of": "star_mortar", "badge": "star", "say": "Where a star comes down, {n} small ones burst around it, each with {share}% of its damage within {r} m.", "v": {"n": 4, "share": 15, "r": 2.2}, "set": {}},
+	"comet": {"name": "Comet", "of": "star_mortar", "badge": "wind", "say": "Its star flies straight and fast. It bursts for {share}% of its damage within {r} m.", "v": {"share": 85, "r": 4.2}, "set": {"lob": 0.0, "speed": 2.2}},
+	"swarm_pipe": {"name": "Swarm Pipe", "of": "mist_pipe", "badge": "flurry", "say": "{more} more bubbles, twice as fast and quick to turn.", "v": {"more": 2}, "set": {"speed": 2.0, "homing": 2.2, "size": 0.75}},
+	"great_pipe": {"name": "Great Pipe", "of": "mist_pipe", "badge": "orb", "say": "One great bubble: {dmg} damage, and it bursts for {share}% of that within {r} m.", "v": {"dmg": 26.0, "share": 60, "r": 2.6}, "set": {"count": 1, "size": 2.0}},
+	"grand_harp": {"name": "Grand Harp", "of": "storm_harp", "badge": "link", "say": "Its lightning leaps to {n} more enemies, each time with {share}% of the damage.", "v": {"n": 3, "share": 70}, "set": {}},
+	"war_harp": {"name": "War Harp", "of": "storm_harp", "badge": "up", "say": "Plucks {n} strings at once, each with {share}% of the damage.", "v": {"n": 3, "share": 75}, "set": {"count": 3}},
+}
+
 ## The one ability it brings. `cost` is Mist, `cd` seconds.
 const CORES := {
 	"discharge": {"name": "Discharge", "icon": "burst", "cost": 35.0, "cd": 10.0, "cast": 0.2, "say": "{n} sparks burst out of you in every direction, with all your upgrades.", "v": {"n": 12}},
@@ -365,7 +405,7 @@ static func is_kit(id: String) -> bool:
 
 
 static func thing(id: String) -> Dictionary:
-	for shelf: Dictionary in [CARDS, FRAMES, CORES, STYLES, SYNERGIES, FORMS, FEATS]:
+	for shelf: Dictionary in [CARDS, FRAMES, CORES, STYLES, SYNERGIES, FORMS, FEATS, EVOLUTIONS, GREATS]:
 		if shelf.has(id):
 			return shelf[id]
 	return {}
@@ -391,7 +431,26 @@ static func number(x: Variant) -> String:
 
 
 static func icon(id: String) -> String:
+	if EVOLUTIONS.has(id):
+		return "%s+%s" % [EVOLUTIONS[id]["of"], EVOLUTIONS[id]["badge"]]
 	return id if FRAMES.has(id) else str(thing(id).get("icon", "gear"))
+
+
+## A weapon's big shot.
+static func great_of(frame: String) -> String:
+	for id: String in GREATS:
+		if GREATS[id]["of"] == frame:
+			return id
+	return ""
+
+
+## What a weapon may become.
+static func evolutions_of(frame: String) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in EVOLUTIONS:
+		if EVOLUTIONS[id]["of"] == frame:
+			out.append(id)
+	return out
 
 
 static func colour(id: String) -> Color:

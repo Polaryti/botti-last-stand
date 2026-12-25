@@ -462,12 +462,12 @@ static func join(solid: ArrayMesh, light: ArrayMesh) -> ArrayMesh:
 # --- Putting them on
 
 ## Two meshes (the gold and the crystal) as nodes under something; asked again, they are changed in place.
-static func put_on(under: Node3D, meshes: Array, layers := 1) -> void:
+static func put_on(under: Node3D, meshes: Array, layers := 1, called := "Fitted") -> void:
 	for i in 2:
-		var part := under.get_node_or_null("Fitted%d" % i) as MeshInstance3D
+		var part := under.get_node_or_null("%s%d" % [called, i]) as MeshInstance3D
 		if part == null:
 			part = MeshInstance3D.new()
-			part.name = "Fitted%d" % i
+			part.name = "%s%d" % [called, i]
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			under.add_child(part)
 		part.layers = layers
@@ -477,7 +477,7 @@ static func put_on(under: Node3D, meshes: Array, layers := 1) -> void:
 
 
 ## The weapon's own crystal and every upgrade on it, for the hand that holds it.
-static func arm(under: Node3D, frame: String, cards: Array, layers := 1) -> void:
+static func arm(under: Node3D, frame: String, cards: Array, layers := 1, evo := "") -> void:
 	var glow := under.get_node_or_null("Shine") as MeshInstance3D
 	if glow == null:
 		glow = MeshInstance3D.new()
@@ -489,6 +489,8 @@ static func arm(under: Node3D, frame: String, cards: Array, layers := 1) -> void
 	var mine := Magitech.FRAMES.has(frame)
 	glow.mesh = weapon_glow(frame) if mine else null
 	put_on(under, fitted(frame, cards) if mine else [], layers)
+	if evo != "" or under.has_node("Grown0"): # what the weapon has become, about it
+		put_on(under, MagitechForms.meshes(evo) if mine and evo != "" else [], layers, "Grown")
 
 
 ## The rings behind its shoulders, with every upgrade set on them. Asked again, they take the new ones.

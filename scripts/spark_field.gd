@@ -52,6 +52,8 @@ class Spark:
 	var wisp := false # waits, circling, to be sent
 	var traps := 0 # Trapdoors it has been through
 	var shell := false # a mortar's: bursts where it ends
+	var hang := 0.0 # a Moon Disc at the end of its reach: seconds it still hangs there
+	var hung := false
 	var ball := 0.0 # ball lightning: seconds to its next stroke, or 0 for what is no ball
 
 var world: World
@@ -62,6 +64,7 @@ var later: Array = [] # {z, left, dmg, r, kind, p}: what comes to an enemy a mom
 var mines: Array = [] # {at, r, dmg, left, arm, p, node}
 var crews := {} # a body -> {drones, saws, colour}: whose drones and saws to draw
 var struck := 0 # (for tests)
+var greats: GreatShots # the big shots
 var _bodies: Array[Zombie] = []
 var _centres := PackedVector3Array()
 var _wide := PackedFloat32Array()
@@ -76,6 +79,8 @@ static var _shot_look: ShaderMaterial
 func _init(w: World) -> void:
 	world = w
 	name = "SparkField"
+	greats = GreatShots.new(self)
+	add_child(greats)
 
 
 func _ready() -> void:
@@ -123,7 +128,7 @@ func add(s: Spark) -> Spark:
 
 
 ## A leap of lightning, drawn for a moment in a few crooked pieces.
-func arc(a: Vector3, b: Vector3, col: Color) -> void:
+func arc(a: Vector3, b: Vector3, col: Color, thick := 0.07) -> void:
 	var last := a
 	for i in 3:
 		var to := a.lerp(b, (i + 1) / 3.0)
@@ -133,7 +138,7 @@ func arc(a: Vector3, b: Vector3, col: Color) -> void:
 		s.at = last
 		s.tail = to - last
 		s.arc = ARC_LIFE
-		s.size = 0.07
+		s.size = thick
 		s.colour = col.lerp(Color.WHITE, 0.3)
 		add(s)
 		last = to
@@ -189,6 +194,17 @@ func _step(s: Spark, delta: float, looks: bool) -> bool:
 			_strike(s, world.now)
 			s.from = s.at
 		return s.orbit > 0.0
+	if s.hang > 0.0:
+		var before := s.hang
+		s.hang -= delta
+		var beat := 1.0 / s.rig.v("moon_disc", "n")
+		if floori(before / beat) != floori(s.hang / beat):
+			s.hit.clear()
+			_strike(s, world.now)
+			s.hit.clear()
+		if s.hang <= 0.0:
+			s.size /= 1.5
+		return true
 	var pace := s.vel.length()
 	if s.homeward and s.p != null:
 		var home := s.p.eye_position() + Vector3.DOWN * 0.3 - s.at
@@ -221,14 +237,31 @@ func _step(s: Spark, delta: float, looks: bool) -> bool:
 		if not _strike(s, world.now):
 			return _over(s, true)
 		s.from = s.at
+		if not s.hit.is_empty() and not s.homeward and _hangs(s):
+			return true
 	if s.left <= 0.0:
 		return _turn_or_end(s)
+	return true
+
+
+## A Moon Disc stops, once, over the first thing it strikes, or where its reach ends. Then it goes home.
+func _hangs(s: Spark) -> bool:
+	if not s.disc or s.hung or s.gen > 0 or s.rig == null or s.rig.evo != "moon_disc":
+		return false
+	s.hung = true
+	s.hang = s.rig.v("moon_disc", "secs")
+	s.size *= 1.5
+	s.vel = Vector3.ZERO
+	s.left = 0.0
+	s.from = s.at
 	return true
 
 
 ## At the end of its reach: home again, round its owner, or out.
 func _turn_or_end(s: Spark) -> bool:
 	if s.back and not s.homeward:
+		if _hangs(s):
+			return true
 		s.homeward = true
 		s.back = false
 		s.left = 60.0

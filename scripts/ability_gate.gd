@@ -34,7 +34,7 @@ static func held(p: Player) -> bool:
 static func cost(p: Player, id: String) -> float:
 	match id:
 		"burst": return p.burst_cost()
-		"path_art": return 0.0
+		"path_art": return p.path_art_cost(p.path_art_def())
 	return p.art_cost() if ProfessionCapstone.follow_up(p).is_empty() else 0.0
 
 
@@ -92,6 +92,8 @@ static func _art_need(p: Player) -> String:
 
 
 static func _path_need(p: Player) -> String:
+	if p.rig:
+		return MagitechianKit.great_need(p)
 	match p.spec_id:
 		"thief":
 			if BanditKit.steal_target(p) == null:

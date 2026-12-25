@@ -2034,6 +2034,21 @@ func _magitechian() -> void:
 	await wait(0.6)
 	await sync(646)
 	ok(w.spark_field().coils.size() == 1, "its Sentry Coil stands on this phone")
+	if not host:
+		pl.level = Magitech.EVOLVES
+		ok(pl.choose_evolution("star_rifle"), "its weapon becomes a Star Rifle")
+	await wait(0.5)
+	await sync(6461)
+	if host:
+		var a := _avatar()
+		ok(str(a.machine[1]) == "star_rifle" and a._hand.get_node_or_null("Grown0") != null and (a._hand.get_node("Grown0") as MeshInstance3D).mesh != null, "and is seen as one here")
+	await sync(6462)
+	if not host:
+		w.spark_field().greats._tell(pl, "noon", pl.global_position, pl.global_position + Vector3(0, 0, 9))
+	await wait(0.5)
+	if host:
+		ok(w.spark_field().greats.going.any(func(g: Dictionary) -> bool: return g["what"] == "noon" and g["p"] == null), "its big shot stands on this phone too, and is nobody's to strike with")
+	await sync(6463)
 	var kills_before := pl.kills # (its coil may be the one to finish it, as soon as it is weak)
 	await sync(6465)
 	if host and w.zombie_by_id(mine):

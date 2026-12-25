@@ -5396,6 +5396,9 @@ msgstr "Nivell %d"
 msgid "%d upgrades to fit"
 msgstr "%d millores per muntar"
 
+msgid "Your %s changes. Choose what it becomes"
+msgstr "%s canvia. Tria en què es convertix"
+
 msgid "Fit an upgrade"
 msgstr "Munta una millora"
 
@@ -6083,6 +6086,159 @@ msgstr "Arpa de Tempesta"
 
 msgid "A plucked string of lightning, almost at once where you aim, that leaps on to {n} more enemies. {dmg} damage, reaches {reach} m."
 msgstr "Una corda de llamp polsada, quasi a l'instant on apuntes, que salta a {n} enemics més. {dmg} de dany, abast de {reach} m."
+
+msgid "{n} sparks, one after another, that find the enemies in front of you by themselves. Each does {times} times its damage."
+msgstr "{n} espurnes, una darrere d'una altra, que troben soles els enemics que tens davant. Cada una fa {times} vegades el seu dany."
+
+msgid "Thunderclap"
+msgstr "Tro"
+
+msgid "Leap {far} m ahead and strike the ground: {dmg} damage to everything within {r} m, stunned for {secs} s."
+msgstr "Bota {far} m avant i colpeja el terra: {dmg} de dany a tot el que hi haja a menys de {r} m, atordit durant {secs} s."
+
+msgid "Horizon"
+msgstr "Horitzó"
+
+msgid "A beam to the far end of the field, up to {far} m. {dmg} damage to everything it goes through."
+msgstr "Un raig fins a l'altra punta del camp, a {far} m com a màxim. {dmg} de dany a tot el que travessa."
+
+msgid "Fanfare"
+msgstr "Fanfàrria"
+
+msgid "One great note: {dmg} damage to everything up to {r} m in front of you, thrown back and slowed for {secs} s."
+msgstr "Una gran nota: {dmg} de dany a tot el que tens davant fins a {r} m, que ix cap arrere i va lent durant {secs} s."
+
+msgid "Great Saw"
+msgstr "Gran Serra"
+
+msgid "A disc taller than you, that stays spinning up to {far} m ahead for {secs} s. {dmg} damage {n} times a second within {r} m."
+msgstr "Un disc més alt que tu, que es queda girant fins a {far} m avant durant {secs} s. {dmg} de dany {n} vegades per segon a menys de {r} m."
+
+msgid "Noon"
+msgstr "Migdia"
+
+msgid "A pillar of sun comes down up to {far} m ahead and walks after your enemies for {secs} s. It burns, and does {dmg} damage {n} times a second within {r} m."
+msgstr "Una columna de sol baixa fins a {far} m avant i camina darrere dels enemics durant {secs} s. Crema, i fa {dmg} de dany {n} vegades per segon a {r} m."
+
+msgid "Up to {far} m ahead, a whole star comes down: {dmg} damage within {r} m, and the ground burns."
+msgstr "Fins a {far} m avant, cau un estel sencer: {dmg} de dany a menys de {r} m, i el terra crema."
+
+msgid "Great Bubble"
+msgstr "Gran Bambolla"
+
+msgid "A bubble rolls ahead for {secs} s and carries off everything within {r} m, unable to fight. Then it bursts: {dmg} damage."
+msgstr "Una bambolla roda avant durant {secs} s i s'emporta tot el que hi ha a menys de {r} m, sense poder lluitar. Després esclata: {dmg} de dany."
+
+msgid "Crescendo"
+msgstr "Crescendo"
+
+msgid "Lightning leaps {n} times from enemy to enemy. {dmg} damage at first, and {per}% more with each leap."
+msgstr "Un llamp bota {n} vegades d'enemic a enemic. {dmg} de dany al principi, i un {per}% més a cada bot."
+
+msgid "Twin Sparks"
+msgstr "Espurnes Bessones"
+
+msgid "A second barrel. Attacks {fast}% faster, and each spark does {less}% less damage."
+msgstr "Un segon canó. Ataca un {fast}% més ràpid, i cada espurna fa un {less}% menys de dany."
+
+msgid "Star Rifle"
+msgstr "Rifle Estelar"
+
+msgid "Slower by {slow}%, but each spark does {dmg}% more damage, goes through {n} enemies and reaches {reach} m."
+msgstr "Un {slow}% més lent, però cada espurna fa un {dmg}% més de dany, travessa {n} enemics i arriba a {reach} m."
+
+msgid "Titan Fist"
+msgstr "Puny de Tità"
+
+msgid "One great fist: {dmg} damage to everything it goes through, which is thrown back and stunned for {secs} s."
+msgstr "Un gran puny: {dmg} de dany a tot el que travessa, que ix cap arrere i queda atordit durant {secs} s."
+
+msgid "Attacks {fast}% faster, and each attack that hits heals you {heal}."
+msgstr "Ataca un {fast}% més ràpid, i cada atac que encerta et cura {heal}."
+
+msgid "Skybreaker"
+msgstr "Trencacels"
+
+msgid "{dmg}% more damage. Its bolt goes through everything, and does {per}% more for each enemy it has been through, up to {most}%."
+msgstr "Un {dmg}% més de dany. El raig ho travessa tot, i fa un {per}% més per cada enemic que ha travessat, fins a un {most}%."
+
+msgid "Star Nail"
+msgstr "Clau Estelar"
+
+msgid "What it hits is nailed to the spot for {secs} s, and takes {more}% more damage from everyone meanwhile."
+msgstr "El que toca queda clavat al lloc durant {secs} s, i mentrestant rep un {more}% més de dany de tots."
+
+msgid "Dragon Horn"
+msgstr "Corn de Drac"
+
+msgid "{more} more sparks every attack, and all of them set fire to what they hit."
+msgstr "{more} espurnes més per atac, i totes calen foc al que toquen."
+
+msgid "Long Horn"
+msgstr "Corn Llarg"
+
+msgid "Half as wide a cone, that reaches {reach} m and does {dmg}% more damage."
+msgstr "Un con la mitat d'ample, que arriba a {reach} m i fa un {dmg}% més de dany."
+
+msgid "Twin Discs"
+msgstr "Discos Bessons"
+
+msgid "Two discs that cross on their way out and back. Each does {less}% less damage."
+msgstr "Dos discos que es creuen a l'anada i a la tornada. Cada un fa un {less}% menys de dany."
+
+msgid "Moon Disc"
+msgstr "Disc de Lluna"
+
+msgid "The disc stops over the first enemy it strikes and hangs there for {secs} s, cutting {n} times a second with {share}% of its damage."
+msgstr "El disc es para damunt del primer enemic que toca i s'hi queda {secs} s, tallant {n} vegades per segon amb el {share}% del seu dany."
+
+msgid "Prism Lens"
+msgstr "Lent de Prisma"
+
+msgid "Its light parts in {n}, each with {share}% of the damage."
+msgstr "La llum es partix en {n}, cada una amb el {share}% del dany."
+
+msgid "Sun Glass"
+msgstr "Vidre de Sol"
+
+msgid "Every hit in a row on the same enemy does {per}% more damage, up to {most}%."
+msgstr "Cada impacte seguit al mateix enemic fa un {per}% més de dany, fins a un {most}%."
+
+msgid "Cluster Mortar"
+msgstr "Morter de Raïm"
+
+msgid "Where a star comes down, {n} small ones burst around it, each with {share}% of its damage within {r} m."
+msgstr "On cau un estel, {n} de xicotets esclaten al voltant, cada un amb el {share}% del seu dany a menys de {r} m."
+
+msgid "Comet"
+msgstr "Cometa"
+
+msgid "Its star flies straight and fast. It bursts for {share}% of its damage within {r} m."
+msgstr "L'estel vola recte i ràpid. Esclata amb el {share}% del seu dany a menys de {r} m."
+
+msgid "Swarm Pipe"
+msgstr "Pipa d'Eixam"
+
+msgid "{more} more bubbles, twice as fast and quick to turn."
+msgstr "{more} bambolles més, el doble de ràpides i que giren de pressa."
+
+msgid "Great Pipe"
+msgstr "Gran Pipa"
+
+msgid "One great bubble: {dmg} damage, and it bursts for {share}% of that within {r} m."
+msgstr "Una gran bambolla: {dmg} de dany, i esclata amb el {share}% d'això a menys de {r} m."
+
+msgid "Grand Harp"
+msgstr "Gran Arpa"
+
+msgid "Its lightning leaps to {n} more enemies, each time with {share}% of the damage."
+msgstr "El llamp bota a {n} enemics més, cada vegada amb el {share}% del dany."
+
+msgid "War Harp"
+msgstr "Arpa de Guerra"
+
+msgid "Plucks {n} strings at once, each with {share}% of the damage."
+msgstr "Polsa {n} cordes alhora, cada una amb el {share}% del dany."
 
 msgid "Discharge"
 msgstr "Descàrrega"
@@ -7648,6 +7804,9 @@ msgstr "Pedra"
 
 msgid "Flame"
 msgstr "Flama"
+
+msgid "Your %s is now %s"
+msgstr "%s és ara %s"
 
 msgid "Still not done"
 msgstr "Encara no he acabat"
@@ -9879,6 +10038,9 @@ msgstr "Nivell 10! Acaba el teu arbre d'habilitats"
 
 msgid "Level %d! Choose an ability"
 msgstr "Nivell %d! Tria una habilitat"
+
+msgid "Level %d! Your weapon is ready to change"
+msgstr "Nivell %d! La teua arma està a punt de canviar"
 
 msgid "Level %d! Fit an upgrade"
 msgstr "Nivell %d! Munta una millora"
@@ -12211,6 +12373,12 @@ msgstr "%s atacs per segon"
 msgid "Each attack uses %s Mist. Without it, sparks do %d%% of their damage."
 msgstr "Cada atac gasta %s de Boira. Sense Boira, les espurnes fan el %d%% del seu dany."
 
+msgid "Big shot: %s"
+msgstr "Gran tret: %s"
+
+msgid "At level %d it becomes one of these"
+msgstr "Al nivell %d es convertix en una d'estes"
+
 msgid "%s, with %s. %s"
 msgstr "%s, amb %s. %s"
 
@@ -14000,6 +14168,12 @@ msgstr "134 millores canvien com volen les espurnes i què fan. Algunes estan ma
 
 msgid "Each level offers three from your deck, and there are five more after level 10."
 msgstr "Cada nivell n'oferix tres de la baralla, i n'hi ha cinc més després del nivell 10."
+
+msgid "**Big shots:** each weapon has one of its own, on a second button. It takes a great part of your Mist: a beam across the field, a pillar of sun, a star brought down on a crowd."
+msgstr "**Grans trets:** cada arma en té un de propi, en un segon botó. Gasta bona part de la teua Boira: un raig que travessa el camp, una columna de sol, un estel que cau damunt d'una multitud."
+
+msgid "**Your weapon changes:** at level 5 it becomes one of two others, and you choose which. Eighteen in all, each with its own look."
+msgstr "**La teua arma canvia:** al nivell 5 es convertix en una de dos, i tries quina. Díhuit en total, cada una amb el seu aspecte."
 
 msgid "82 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else."
 msgstr "82 sinergies per descobrir entre elles, i deu afinacions: munta quatre millores d'una família i et convertixes en una altra cosa."

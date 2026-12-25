@@ -39,12 +39,31 @@ func _ready() -> void:
 			pawn(Magitech.ID)
 			for c: String in SETS[s]:
 				MagitechianKit.fit(p, c)
+			if s == "strong": # and as each thing it may become
+				for evo: String in Magitech.evolutions_of(frame):
+					p.rig.evo = evo
+					p.rig.tune()
+					await _tell(frame, "+" + evo, minf(5.0, float(Magitech.FRAMES[frame]["v"]["reach"]) * 0.65))
+				p.rig.evo = ""
+				p.rig.tune()
+			if s == "bare":
+				for evo: String in Magitech.evolutions_of(frame):
+					p.rig.evo = evo
+					p.rig.tune()
+					await _tell(frame, evo, minf(5.0, float(Magitech.FRAMES[frame]["v"]["reach"]) * 0.65))
+				p.rig.evo = ""
+				p.rig.tune()
+				_greats = true
+				await _tell(frame, "big shot", minf(5.0, float(Magitech.FRAMES[frame]["v"]["reach"]) * 0.65))
+				_greats = false
 			await _tell(frame, s, minf(5.0, float(Magitech.FRAMES[frame]["v"]["reach"]) * 0.65))
 	for c: Array in BESIDE:
 		pawn(c[0], c[1], true)
 		await _tell(c[0], p.spec_id, c[2])
 	get_tree().quit()
 
+
+var _greats := false # with the big shot too, each time it is ready and there is Mist
 
 func _tell(who: String, how: String, near: float) -> void:
 	print("DPS %-17s %-14s %6.0f %6.0f" % [who, how, await _measure(near, [Vector2.ZERO]),
@@ -67,6 +86,8 @@ func _measure(near: float, stand: Array[Vector2]) -> float:
 		await get_tree().physics_frame
 		t += 1.0 / 60.0
 		p.input_fire = true
+		if _greats and p.path_art_cd_left <= 0.0 and p.mana >= Magitech.GREAT_COST:
+			p.use_path_art()
 		p.hp = p.max_hp()
 		p.guard_left = 9.0
 		p.arrows = 90

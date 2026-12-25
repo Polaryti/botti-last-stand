@@ -91,6 +91,24 @@ func show_class(id: String) -> void:
 			_anim.play("Idle")
 
 
+## A Magitechian's weapon in what it has become (MagitechForms), as large as its stage allows.
+func show_form(frame: String, evo: String) -> void:
+	var weapon := MeshInstance3D.new()
+	weapon.mesh = WeaponDefs.mesh(frame)
+	MagitechLook.arm(weapon, frame, [], 1, evo)
+	var all := weapon.mesh.get_aabb()
+	for m: Mesh in MagitechForms.meshes(evo):
+		all = all.merge(m.get_aabb())
+	var root := _begin(all.size.length())
+	root.add_child(weapon)
+	weapon.position = -all.get_center()
+	_camera.fov = 26.0
+	_camera.position = Vector3(0, all.size.length() * 0.42, maxf(all.size.length() * 1.75, 0.6))
+	_camera.look_at_from_position(_camera.position, Vector3.ZERO)
+	# What is wide shows its face first, and what is long its side.
+	root.rotation.y = 0.45 if frame in ["storm_harp", "thunder_gauntlet", "burning_lens", "disc_thrower"] else 0.95
+
+
 func show_pet(id: String) -> void:
 	var root := _begin(1.5)
 	var demonstration := UpgradePreview.new()

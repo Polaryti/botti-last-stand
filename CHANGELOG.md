@@ -64,6 +64,8 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or build something that brings you more. Nine abilities and nine playstyles.
 - 134 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
 - Each level offers three from your deck, and there are five more after level 10.
+- **Big shots:** each weapon has one of its own, on a second button. It takes a great part of your Mist: a beam across the field, a pillar of sun, a star brought down on a crowd.
+- **Your weapon changes:** at level 5 it becomes one of two others, and you choose which. Eighteen in all, each with its own look.
 - 82 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
 - Every other class earns points of its own. Spend them on the one upgrade that class has to give the Magitechian.

@@ -135,6 +135,8 @@ func run() -> void:
 	await _curses()
 	await _attunements()
 	await _legacies()
+	await _evolutions()
+	await _greats()
 	await _more_kits()
 	_a_full_deck()
 	await _levels()
@@ -148,7 +150,7 @@ func _data() -> void:
 	t.check(ClassDefs.ALL.has(Magitech.ID) and ClassDefs.ALL[Magitech.ID]["name"] == "Magitechian" and ClassDefs.ALL[Magitech.ID]["earned"] == "conquest" and Game.earn_text(Magitech.ID).contains("Times of Conquest") and Game.CONQUEST_MAPS.has("astravale"), "the Magitechian is earned on any map of its expansion")
 	t.check(Avatar.MODELS.has(Magitech.ID) and ClassGear._pieces(Magitech.ID).has("chest:crystal") and ClassPresentation.COPY.has(Magitech.ID) and Icons.exists("crest_magitechian"), "dressed, seen by others, and described")
 	t.check(Magitech.CARDS.size() >= 110 and Magitech.SYNERGIES.size() >= 70 and Magitech.FORMS.size() == Magitech.TAGS.size(), "%d upgrades and %d synergies" % [Magitech.CARDS.size(), Magitech.SYNERGIES.size()])
-	for id: String in Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.CARDS.keys() + Magitech.SYNERGIES.keys() + Magitech.FORMS.keys() + Magitech.FEATS.keys():
+	for id: String in Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.CARDS.keys() + Magitech.SYNERGIES.keys() + Magitech.FORMS.keys() + Magitech.FEATS.keys() + Magitech.EVOLUTIONS.keys() + Magitech.GREATS.keys():
 		var says := Magitech.says(id)
 		if says == "" or says.contains("{") or says.contains("—") or not says.ends_with("."):
 			t.check(false, "%s says what it does: %s" % [id, says])
@@ -1265,6 +1267,165 @@ func _more_kits() -> void:
 	t.check(near(lost(others[0]), float(Magitech.FRAMES["star_mortar"]["v"]["dmg"]) * float(Magitech.FRAMES["star_mortar"]["v"]["share"]) * 0.01, 0.05), "the Star Mortar bursts (%.1f)" % lost(others[0]))
 
 
+## One attack of a weapon that has become something else, on one enemy.
+func _as(evo: String, ahead := 5.0, hp := 10000.0) -> Zombie:
+	var r := rig([], Magitech.EVOLUTIONS[evo]["of"])
+	r.evo = evo
+	r.tune()
+	return foe(ahead, 0.0, hp)
+
+
+## What a weapon may become (DEC-065): two ways each, at one level, once; and each does what it says.
+func _evolutions() -> void:
+	for frame: String in Magitech.FRAMES:
+		var two := Magitech.evolutions_of(frame)
+		t.check(two.size() == 2 and Magitech.great_of(frame) != "", "the %s may become %s, and has %s" % [Magitech.title(frame), " or ".join(two.map(func(e: String) -> String: return Magitech.title(e))), Magitech.title(Magitech.great_of(frame))])
+		for evo: String in two:
+			var made := MagitechForms.meshes(evo)
+			t.check(made.all(func(m: Mesh) -> bool: return m.get_surface_count() > 0) and MagitechRig.new().v(evo, Magitech.EVOLUTIONS[evo]["v"].keys()[0]) > 0.0, "%s is drawn" % Magitech.title(evo))
+	var r := rig([])
+	t.p.level = Magitech.EVOLVES - 1
+	t.check(not r.may_evolve(t.p) and not t.p.choose_evolution("twin_sparks"), "not before level %d" % Magitech.EVOLVES)
+	t.p.level = Magitech.EVOLVES
+	t.p.points = 0
+	t.check(r.may_evolve(t.p) and t.p.waiting() == 1 and not t.p.choose_evolution("comet"), "then it waits to be chosen, and only its own two")
+	t.check(t.p.choose_evolution("twin_sparks") and r.evo == "twin_sparks" and t.p.waiting() == 0 and not t.p.choose_evolution("star_rifle"), "one, and once")
+	t.check(near(r.rate, 1.0 + q("twin_sparks", "fast"), 0.001) and near(r.dmg, P * (1.0 - q("twin_sparks", "less")), 0.001), "Twin Sparks")
+	MagitechianKit.fit(t.p, "slug")
+	t.check(near(r.dmg, P * (1.0 - q("twin_sparks", "less")) * (1.0 + q("slug", "dmg")), 0.001) and r.evo == "twin_sparks", "and upgrades come over it")
+	var z := _as("star_rifle")
+	var behind: Array[Zombie] = [foe(7.0), foe(9.0), foe(11.0)]
+	attack()
+	await settle()
+	t.check(near(lost(z), P * (1.0 + q("star_rifle", "dmg"))) and lost(behind[1]) > 0.0 and lost(behind[2]) == 0.0 and t.p.rig.reach == num("star_rifle", "reach"), "Star Rifle, through three (%.1f)" % lost(z))
+	z = _as("titan_fist", 3.0)
+	z._stun = 0.0
+	attack()
+	await settle()
+	t.check(near(lost(z), num("titan_fist", "dmg")) and z._stun > 0.0 or lost(z) > 22.0, "Titan Fist (%.1f)" % lost(z))
+	z = _as("hundred_hands", 3.0)
+	t.p.hp = 50.0
+	attack()
+	await settle()
+	t.check(near(t.p.hp, 50.0 + num("hundred_hands", "heal"), 0.02), "Hundred Hands heals once an attack (%.1f)" % t.p.hp)
+	z = _as("skybreaker")
+	behind = [foe(7.0), foe(9.0)]
+	attack()
+	await settle()
+	var first := 48.0 * (1.0 + q("skybreaker", "dmg"))
+	t.check(near(lost(z), first) and near(lost(behind[1]), first * (1.0 + 2.0 * q("skybreaker", "per"))), "Skybreaker grows (%.1f, %.1f)" % [lost(z), lost(behind[1])])
+	z = _as("star_nail")
+	attack()
+	await settle()
+	t.check(near(z._mark_mult, 1.0 + q("star_nail", "more"), 0.001), "Star Nail marks what it nails")
+	z = _as("dragon_horn")
+	attack()
+	await settle()
+	t.check(z.burn_time > 0.0 and t.p.rig.count == 6 + int(num("dragon_horn", "more")), "Dragon Horn burns")
+	r = rig([], "scatter_horn")
+	r.evo = "long_horn"
+	r.tune()
+	t.check(r.reach == num("long_horn", "reach") and near(r.dmg, 9.0 * (1.0 + q("long_horn", "dmg")), 0.001) and r.spread < 3.0, "Long Horn")
+	z = _as("twin_discs")
+	attack()
+	t.check(t.w.spark_field().sparks.size() == 2, "Twin Discs")
+	z = _as("moon_disc", 7.0)
+	attack()
+	await settle(900)
+	var cut := 14.0
+	var hung := cut * q("moon_disc", "share") * num("moon_disc", "secs") * num("moon_disc", "n")
+	t.check(lost(z) > cut + hung * 0.7 and lost(z) < cut * 2.0 + hung * 1.3, "Moon Disc hangs and cuts (%.1f)" % lost(z))
+	z = _as("prism_lens")
+	attack()
+	t.check(t.w.spark_field().sparks.size() == 3 and near(t.p.rig.dmg, 6.0 * q("prism_lens", "share"), 0.001), "Prism Lens")
+	z = _as("sun_glass")
+	for i in 3:
+		attack()
+		await settle()
+	t.check(near(lost(z), 6.0 * (3.0 + 3.0 * q("sun_glass", "per")), 0.02), "Sun Glass warms to one enemy (%.1f)" % lost(z))
+	z = _as("cluster_mortar", 6.0)
+	attack()
+	await settle()
+	await t.frames(40)
+	t.check(lost(z) > 32.0 * (1.0 + q("cluster_mortar", "share")), "Cluster Mortar (%.1f)" % lost(z))
+	z = _as("comet", 8.0)
+	var by := foe(8.0, num("comet", "r") - 0.6)
+	attack()
+	await settle()
+	t.check(near(lost(by), 32.0 * q("comet", "share"), 0.05) and t.p.rig.lob == 0.0, "Comet bursts wide (%.1f)" % lost(by))
+	r = rig([], "mist_pipe")
+	r.evo = "swarm_pipe"
+	r.tune()
+	t.check(r.count == 3 + int(num("swarm_pipe", "more")) and near(r.speed, 16.0, 0.001), "Swarm Pipe")
+	z = _as("great_pipe", 4.0)
+	by = foe(4.0, 1.6)
+	attack()
+	await settle(900)
+	t.check(lost(z) >= num("great_pipe", "dmg") and near(lost(by), num("great_pipe", "dmg") * q("great_pipe", "share"), 0.05), "Great Pipe (%.1f, %.1f)" % [lost(z), lost(by)])
+	z = _as("grand_harp")
+	by = foe(5.0, 2.0)
+	attack()
+	await settle()
+	t.check(near(lost(by), 15.0 * q("grand_harp", "share"), 0.05) and t.p.rig.chain == 2 + int(num("grand_harp", "n")), "Grand Harp (%.1f)" % lost(by))
+	z = _as("war_harp")
+	attack()
+	t.check(t.w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.arc <= 0.0).size() == 3 and near(t.p.rig.dmg, 15.0 * q("war_harp", "share"), 0.001), "War Harp")
+
+
+## Fires its big shot, and waits until all of it is over.
+func _great(frame: String, cards := []) -> void:
+	t.p.path_art_cd_left = 0.0
+	t.p.mana = 100.0
+	t.p.use_path_art()
+	for i in 700:
+		await t.frames(1)
+		if t.p._cast_kind == "" and t.w.spark_field().greats.going.is_empty() and t.w.spark_field().sparks.is_empty():
+			return
+
+
+## The big shot of each weapon does what it says, costs what it says, and waits as long.
+func _greats() -> void:
+	for frame: String in Magitech.FRAMES:
+		var what := Magitech.great_of(frame)
+		rig([], frame)
+		var them: Array[Zombie] = [foe(4.0), foe(4.6, 1.2), foe(5.2, -1.2)]
+		t.p.path_art_cd_left = 0.0
+		t.p.mana = Magitech.GREAT_COST - 1.0
+		t.p.use_path_art()
+		t.check(t.p._cast_kind == "" and AbilityGate.need(t.p, "path_art") == "Not enough Mist", "%s is not for want of Mist" % Magitech.title(what))
+		var before: float = t.p.max_mana()
+		await _great(frame)
+		var hurt := them.filter(func(z: Zombie) -> bool: return lost(z) > 0.0 or not z.is_alive()).size()
+		var sum := 0.0
+		for z in them:
+			sum += lost(z)
+		t.check((hurt == 3 or what == "horizon" and hurt > 0) and sum < 1300.0, "%s strikes %d of three (%.0f in all)" % [Magitech.title(what), hurt, sum])
+		t.check(t.p.path_art_cd_left > 0.5 and t.p.path_art_cd_left < Magitech.GREAT_CD and before > 0.0, "and is not ready again at once")
+	# As hard as its sparks are made to hit, and with what they carry.
+	rig([], "coil_lance")
+	var plain := foe(6.0)
+	await _great("coil_lance")
+	t.check(near(lost(plain), num("horizon", "dmg")), "Horizon does what it says (%.1f)" % lost(plain))
+	rig(["glass_lens", "ember"], "coil_lance")
+	var harder := foe(6.0)
+	await _great("coil_lance")
+	t.check(lost(harder) >= num("horizon", "dmg") * (1.0 + q("glass_lens", "dmg")) - 1.0 and t.p.rig.touched.size() > 0, "harder with what makes sparks harder, and it burns (%.1f)" % lost(harder))
+	rig([], "storm_harp")
+	t.check(AbilityGate.need(t.p, "path_art") == "Nothing in reach", "Crescendo needs somebody")
+	var alone := foe(6.0)
+	await _great("storm_harp")
+	t.check(near(lost(alone), num("crescendo", "dmg") * (3.0 + 3.0 * q("crescendo", "per"))), "and strikes one alone three times (%.1f)" % lost(alone))
+	# Seen from another phone: it is played, and strikes nobody.
+	rig([])
+	var safe := foe(5.0)
+	var greats: GreatShots = t.w.spark_field().greats
+	for what: String in Magitech.GREATS:
+		if what not in ["deadeye", "crescendo"]:
+			greats.show_great(what, null, t.p.global_position + Vector3.UP, safe.global_position)
+	await t.frames(360)
+	t.check(lost(safe) == 0.0 and greats.going.is_empty(), "another phone's are only seen")
+
+
 func _a_full_deck() -> void:
 	var b := MagitechBench.new()
 	for c: String in Magitech.CARDS: b.owned[c] = true
@@ -1347,7 +1508,7 @@ func _in_a_match() -> void:
 	# What others see.
 	var a := Avatar.new(t.w, 77, {"name": "Mate", "class": Magitech.ID, "team": 0})
 	t.w.add_child(a)
-	a.set_machine("spark_pistol", ["ember", "rime", "drone"], 1, 2)
+	a.set_machine("spark_pistol", "", ["ember", "rime", "drone"], 1, 2)
 	t.check(a._skeleton.get_node_or_null("MagitechAura") != null and (a._skeleton.get_node("MagitechAura") as MagitechAura).cards.size() == 3 and t.w.spark_field().crews.has(a), "a friend's build is seen: on its rings, with its Seekers and its blades")
 	await t.frames(3)
 	t.check(t.w.spark_field()._saw_draw.visible_instance_count >= 2, "drawn")

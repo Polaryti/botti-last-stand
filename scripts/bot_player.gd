@@ -225,6 +225,8 @@ func _live(delta: float) -> void:
 ## Each level brings a choice, as for a person: one of the options on its path, its branch included.
 func _spend_points() -> void:
 	if pawn.rig:
+		if pawn.rig.may_evolve(pawn):
+			pawn.choose_evolution(MagitechRig.bot_wants.get("evo", Magitech.evolutions_of(pawn.rig.frame).pick_random()))
 		while pawn.points > 0 and not pawn.rig.deal().is_empty():
 			if not pawn.choose_upgrade(pawn.rig.deal().pick_random()):
 				return
@@ -874,6 +876,13 @@ func _bandit_skills(p: Player, has_target: bool, dist: float) -> void:
 
 ## A Magitechian bot: the ability its machine has, when it would do something.
 func _magitech_skills(p: Player, has_target: bool, dist: float) -> void:
+	# Its big shot, on a crowd or on something large, with enough left in the bar to go on firing.
+	if has_target and p._cast_kind == "" and p.path_art_cd_left <= 0.0 and p.mana > Magitech.GREAT_COST * 1.4 and AbilityGate.need(p, "path_art").is_empty():
+		var near := {"thunderclap": 6.0, "fanfare": 8.0, "great_bubble": 9.0}.get(Magitech.great_of(p.rig.frame), 14.0) as float
+		if dist < near and _enemies_within(near) >= 3:
+			_face(_target_point(), false)
+			p.use_path_art()
+			return
 	if p._cast_kind != "" or p.art_cd_left > 0.0 or p.mana < p.art_cost() or not has_target:
 		return
 	var use := false

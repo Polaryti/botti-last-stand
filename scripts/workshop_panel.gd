@@ -271,6 +271,13 @@ func _pick(id: String) -> void:
 	if Magitech.FRAMES.has(id):
 		prose.add_child(_text("%s attacks a second" % Magitech.number(snappedf(1.0 / float(WeaponDefs.ALL[id]["rate"]), 0.1)), UiTheme.FS_BODY, UiTheme.ASH))
 		prose.add_child(_text("Each attack uses %s Mist. Without it, sparks do %d%% of their damage." % [Magitech.number(Magitech.FRAMES[id]["mist"]), Magitech.DRY], UiTheme.FS_BODY, UiTheme.MIST))
+		var great := Magitech.great_of(id)
+		prose.add_child(_text("Big shot: %s" % Magitech.title(great), UiTheme.FS_LEAD, UiTheme.EMBER, true))
+		prose.add_child(EffectText.label(Magitech.says(great), UiTheme.FS_BODY))
+		prose.add_child(_text("%d Mist, ready every %d s" % [int(Magitech.GREAT_COST), int(Magitech.GREAT_CD)], UiTheme.FS_BODY, UiTheme.MIST))
+		prose.add_child(_text("At level %d it becomes one of these" % Magitech.EVOLVES, UiTheme.FS_LEAD, UiTheme.EMBER, true))
+		for evo: String in Magitech.evolutions_of(id):
+			prose.add_child(EffectText.label("%s. %s" % [Magitech.title(evo), Magitech.says(evo)], UiTheme.FS_BODY))
 	if Magitech.CARDS.has(id):
 		var known: Array = Magitech.synergies_of(id).filter(func(s: String) -> bool: return b.seen.has(s))
 		var hidden := Magitech.synergies_of(id).size() - known.size()

@@ -107,6 +107,13 @@ func _tour(how: String) -> void:
 			m.toggle_tree(); await _look(how, "offer of " + ", ".join(four)); m.close_tree()
 			four.push_back(four.pop_front())
 	p.points = 0
+	var had := [p.rig.frame, p.level]
+	for frame: String in Magitech.FRAMES: # (what each weapon may become)
+		p.rig.frame = frame
+		p.level = Magitech.EVOLVES
+		m.toggle_tree(); await _look(how, "what the %s becomes" % frame); m.close_tree()
+	p.rig.frame = had[0]
+	p.level = had[1]
 	m.show_pause(); await _look(how, "pause"); m._resume()
 	m.hud.map_requested.emit(); await _look(how, "map"); m._resume()
 	# The end of a match, with little and with all that one match could ever earn.
