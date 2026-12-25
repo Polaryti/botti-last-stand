@@ -12,7 +12,7 @@ extends LandMind
 ##   lidkeeper    the boss. In the light it is stone, and nothing hurts it nor does it hurt; it is fought in the dark.
 
 const KINDS := ["sleeper", "lampbearer", "reaper", "roof_runner", "rice_heron", "millstone", "sun_stone", "lidkeeper"]
-const STONE_TAKES := 3.0 # of any blow, to one that is stone: they are smashed by day
+const STONE_TAKES := 0.7 # of any blow, to one that is stone: it stands still for it, and that is enough
 const LAMP_REACH := 9.0
 const LOOK_EVERY := 0.3
 const BAR_EVERY := 7.5

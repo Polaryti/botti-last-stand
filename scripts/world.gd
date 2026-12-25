@@ -118,6 +118,7 @@ var day_fog := 0.006
 var night_sky_shows := true
 var daylight := false # a land where it is never night (Astravale)
 var inner_sun: InnerSun # Endins: the sun in the middle of it, and whose half of it is in the light
+var endins_life: EndinsLife # what moves on it by itself (EndinsWorks)
 var endins_statues: EndinsStatues # and its guardians as they stand by day (MapEndins, EndinsWar)
 var day_here := 1.0 # there: how much of its day there is where whoever plays here stands
 var night_moon_colour := Color(0.6, 0.7, 1.0)
@@ -377,6 +378,7 @@ func setup(game_mode: int) -> void:
 		var t := Terrain.new()
 		if kept:
 			t.known_shape = kept.heights
+			t.known_cut = kept.cut
 		map.plan_land(t)
 		_lands[file] = t
 	terrain = _lands[file]
@@ -402,6 +404,13 @@ func setup(game_mode: int) -> void:
 	ground_shape.shape = terrain.collision_shape()
 	ground.add_child(ground_shape)
 	add_child(ground)
+	if terrain.tier.is_valid(): # its walls stop those who walk by the height of the ground, too
+		var walls := ConcavePolygonShape3D.new()
+		walls.backface_collision = true
+		walls.set_faces(LandCut.wall_faces(terrain, LandCut.STEP))
+		var stands := CollisionShape3D.new()
+		stands.shape = walls
+		_body.add_child(stands)
 	_build_environment()
 	var builder := MapBuilder.new(self, terrain)
 	builder.quality = Game.quality

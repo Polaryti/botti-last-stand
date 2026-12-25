@@ -179,7 +179,7 @@ static func draw_choice(h: Hud, s: Vector2) -> Array[Rect2]:
 			h._text(lines[n], r.position + Vector2(10, 60 + n * 17.0), h.HUD_SMALL - 1, Color(UiTheme.BONE, 0.88))
 		var hour := war.hour_words(i)
 		if hour != "":
-			h._text(hour, r.position + Vector2(10, tall - 9.0), h.HUD_SMALL - 1, GOLD if war.world.day_at(war.standard_at(i)) > 0.5 else Color(0.62, 0.7, 1.0))
+			h._text(hour, r.position + Vector2(10, tall - 9.0), h.HUD_SMALL - 1, GOLD if (war as EndinsWar).light(i) else Color(0.62, 0.7, 1.0))
 		for n in war.votes_for(i):
 			Ink.circle(h.pen, r.position + Vector2(w - 14.0 - n * 13.0, 14.0), 5.0, GOLD)
 	return out

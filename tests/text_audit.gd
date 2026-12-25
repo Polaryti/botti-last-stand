@@ -345,7 +345,7 @@ static func facts() -> Dictionary:
 		"enemy:astrarch": [pct(AstraMind.ACT_TWO), pct(AstraMind.ACT_THREE)],
 		"enemy:sandbound": [AlhoraMind.HEAP_TIME],
 		"enemy:astrologer": [AlhoraMind.HOUR_SLOW],
-		"enemy:sleeper": [EndinsMind.STONE_TAKES],
+		"enemy:sleeper": [(1.0 - EndinsMind.STONE_TAKES) * 100.0],
 		"enemy:lampbearer": [EndinsMind.LAMP_REACH],
 		"enemy:reaper": [EndinsMind.WHIRL_TELL, EndinsMind.GIDDY],
 		"enemy:roof_runner": [EndinsMind.LEAP.y],

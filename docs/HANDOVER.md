@@ -1,18 +1,18 @@
 # Handover
 
-**Updated:** 25 Dec 2026: **Endins, built and playable on `dev`** (DEC-063, `docs/ENDINS.md`). With it Times of Conquest has its five maps: Astravale, Gelmar, Alhora, Rodamón, Endins. Before it the same day: the Magitechian brought down, his Mist runs out, weapons on the ground speak briefly, the night refills as fast as it is emptied (DEC-062, LL-140). `main` is 0.23.5.
+**Updated:** 25 Dec 2026: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.24.0 — Times of Conquest** goes to `main`.
 
 ## State
-- `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
+- `main`: see `docs/PROJECT_STATE.md`, "Production".
 - **The crash at the eighth minute is gone, confirmed by Mario on his phone** (LL-110: 3D MSAA on Android with Godot 4.7). MSAA stays off there on 4.8 until a phone has tried it (DEC-049).
 - **Gelmar and Alhora are whole and playable.** Mario has looked at Gelmar once; his list of 23 Dec is done, and nothing of it seen on a phone yet. Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-065 (the Magitechian's big shots, and weapons that change at level 5). Latest lesson LL-148.
+- Latest decision DEC-066 (Endins mended). Latest lesson LL-150.
 
 ## Immediate next task
-0. **Mario plays Endins** (chart of the Magitechian Navy, then Conquest) on the development build: is it clear within the first minutes that the light goes round and that it is what one goes after? Does he take a region in one day at level 1? Is the night a fright or a wait? Does it run smoothly in the Sunflowers and beside the tower, from where the whole land is in sight? Numbers to turn: `HOSTS` in `endins_war.gd`, `InnerSun.ROUND`, and `ALONE_*` in `astra_war.gd` (Astravale's too).
+0. **Mario plays Endins again:** is he held anywhere (his places: walls, the foot and head of a stair)? Does what is said of the hour agree with what he sees, also as the line passes over him? Do statues last as he wanted (`EndinsMind.STONE_TAKES`, 0.7)? Does it run smoothly in the Sunflowers, where most is drawn, and how long does it take to load the first time after an update? Numbers to turn: `HOSTS` in `endins_war.gd`, `InnerSun.ROUND`, and `ALONE_*` in `astra_war.gd` (Astravale's too).
 0. **Mario plays the Magitechian again** (he found DEC-062 too much; DEC-064 lowers what an attack draws by a third): does the Mist last as it should (`Magitech.DRY`, `mist` in `FRAMES`), and is he strong enough? Then **the big shots and the eighteen forms** (DEC-065): are they fun, does he find the second button, is a big shot worth its 40 Mist (`GREAT_COST`, `GREAT_CD`), does a form hide too much of the view? Two more ideas wait for his word: a way of moving for each family, and wagers. And any class on Normal: is the night full enough now, or too full (`Director.THIN`, `GAP`)?
 0. **Mario plays Rodamón** on the development build: does the road go past smoothly, do the two beasts and the crowd at the end slow the phone, is it clear that legs, gong and fodder are what to look after, and does a fork feel like a choice?
 1. **Mario looks at the last two rounds on his phone:**
@@ -22,7 +22,7 @@
    - *Classes:* the Cartographer, the Ascendant, the Iron Mountain and the Trapper changed most (`docs/BALANCE_REVIEW.md`, last section). Measured with bots only.
    - *Speed:* loading, and whether Selvaria and Campanara still slow down where the fight is thick; walls (is the grain too strong? `GRAIN_DEPTH` in `still.gdshaderinc`); Campanara's solid ramparts; plants at a distance. The fifteen class upgrades have been played by nobody.
 1. **He plays both maps** on the development build and says how they look, run and feel: on Gelmar the riders, the ships and whether anything still flickers behind the guns; on any map the scorched ground after a blast (decals, new in 4.8 on phones: a hitch at the first one, or a slower picture, means `GroundMarks` goes off on Medium); then the turn of Alhora's clock (a hitch?), the living city's frame rate, the ice breaking on Gelmar and its third and fourth armies.
-2. He judges Times of Conquest as a whole and gives the release its number.
+2. He judges Times of Conquest as a whole, now released.
 3. Open ideas in graphics, if he asks: 120 pictures a second as an option; 3D MSAA on Android. **Redrawing the zombies is off the list for good** (he said no three times on 24 Dec), and so are the five gameplay ideas he was given that day.
 4. Then, if he wants it, 3D MSAA on Android tried again on 4.8, on his phone, before it is switched on for anyone.
 
@@ -45,6 +45,8 @@
 `docs/SELVARIA.md`; `tools/make_selvaria_map.py` (the map is generated: never edit `maps/selvaria.tscn`); `scripts/selva_hunt.gd`, `selva_mind.gd`, `selva_wild_mind.gd`, `selva_hall.gd`, `selva_gear.gd`; `scripts/map_panel.gd` and `scripts/hud.gd` for the map, minimap and touch buttons.
 
 ## Warnings
+- **Endins's land:** a new surface goes into `EndinsLand.tier` and `tier_height`, both; `tier_height` is also asked a little outside its surface (the corner of a square). A stair is level at both ends (`LANDING`). Then `tests/endins_walk.tscn`, `crawl`, `arrive`, `bake_light`. Wheels and what else turns go to `EndinsLife`, plain in grain (`LowPoly.new()`): a grain laid by the world swims over what moves.
+- The Git tag `v0.24.0` of 1 Dec points at an old commit; only Mario can delete it. While it stands, the release of that name has the right files and the old source.
 - A solid put on a map with `collider_turned` or `add_collider_xf` is unknown to the grid of ways: shut its cells, then run `tests/arrive.tscn` (LL-138).
 - Two matches on one machine share the LAN port: a bots' night beside `gameplay --group recent` fails it, unless one runs under `unshare -rn` (bring `lo` up inside).
 - After changing a map or its land, rebake its light (`tools/bake_light.py`), or `_graphics_round` fails and shadows stand where nothing does.

@@ -43,6 +43,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 ### New map: Endins, for Conquest
 - A country on the inside of the world, with fields and towns overhead and a sun in the middle of it all. The sun has an eyelid of iron, and as it turns the day goes round the land.
 - By day its guardians are statues you can smash, and the sun-stones that hold each region are open. By night the stones are shut, and every statue still standing gets up.
+- Water runs down its terraces, turns a mill and goes from field to field. Wheels, mirrors and the hand of a sundial follow the day.
 - Go with the day, or hold out until it comes back. The map shows where it is night, and the screen how long for.
 - The regions give you health in the sunlight, a beam of day to call down where you look, or the winch that stops the Eyelid.
 - Seven new enemies and a new weapon: the Sun Sickle, whose kills turn to stone and burst.

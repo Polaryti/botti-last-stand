@@ -413,7 +413,9 @@ func boundary(h: float) -> void:
 	for r in terrain.blocked_rects():
 		var c := Vector2(r.position) + Vector2(r.size) * 0.5 - Vector2.ONE * terrain.half_extent
 		var y := terrain.height(c.x, c.y)
-		if terrain.has_islands():
+		if terrain.tier.is_valid():
+			w.grid.block_box(Vector3(c.x, y, c.y), Vector3(r.size.x, 4.0, r.size.y)) # (what stops them is the wall itself: LandCut)
+		elif terrain.has_islands():
 			# You can walk off the edge. Mobs know better.
 			w.add_enemy_block(Vector3(c.x, 0.0, c.y), Vector3(r.size.x, 120.0, r.size.y))
 		else:

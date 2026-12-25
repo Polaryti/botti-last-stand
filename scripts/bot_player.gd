@@ -409,11 +409,11 @@ func _astra_errand() -> bool:
 			_errand = "hold"
 			_has_goal = here.distance_to(_goal) > 1.5
 			return true
-		if war is EndinsWar and not (war as EndinsWar).light(i):
-			return false # (its sun-stones are shut: with the others, until day)
 		var best := INF
 		for k in 3:
 			var at := war.ward_at(i, k)
+			if war is EndinsWar and not (war as EndinsWar).day_there(at):
+				continue # (shut until day: with the others till then)
 			if war.broken[i] & (1 << k) == 0 and (war.land.walked or at.y - here.y < 4.0) and here.distance_to(at) < best:
 				best = here.distance_to(at)
 				_goal = at

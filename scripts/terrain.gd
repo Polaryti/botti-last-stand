@@ -40,6 +40,14 @@ var visual := PackedFloat32Array()
 var shape := Callable() # (x, z, noise -1..1) -> height
 var seen := Callable() # (x, z, height) -> the height it is drawn at
 var paint := Callable() # (x, z, height, fine 0..1, broad 0..1, steep) -> Color
+## A land of levels (Endins, LandCut): which of its surfaces a place lies on, and how high that surface is there. Then
+## the squares a border crosses are cut along it, and between two heights stands a wall.
+var tier := Callable() # (x, z) -> which surface, or -1 where there is nothing
+var tier_height := Callable() # (surface, x, z) -> its height
+var mixed := PackedByteArray() # the squares that are cut
+var pieces := {} # such a square -> the ground in it, in triangles
+var borders := PackedFloat32Array() # and what runs between two surfaces (LandCut.FLOATS each)
+var known_cut := {} # as an earlier day worked it out (MapStore)
 var tones := PackedColorArray() # the ground's colour at each vertex drawn so far (patch_mesh)
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -357,6 +365,15 @@ func bake() -> void:
 		_lay_deck(b)
 	for f: Dictionary in _fords:
 		_lay_ford(f)
+	if tier.is_valid():
+		if known_cut.is_empty():
+			LandCut.run(self)
+			MapStore.keep_cut({"mixed": mixed, "pieces": pieces, "borders": borders})
+		else:
+			mixed = known_cut["mixed"]
+			pieces = known_cut["pieces"]
+			borders = known_cut["borders"]
+		known_cut = {}
 	bake_revision += 1
 
 
@@ -818,17 +835,21 @@ func height(x: float, z: float) -> float:
 	var j := int(fz)
 	var u := fx - i
 	var k := j * vertices_per_side + i
+	if not mixed.is_empty() and mixed[k]:
+		return tier_height.call(tier.call(x, z), x, z)
 	return lerpf(lerpf(walk[k], walk[k + 1], u), lerpf(walk[k + vertices_per_side], walk[k + vertices_per_side + 1], u), fz - j)
 
 
 func ground_height(x: float, z: float) -> float:
-	return _sample(visual, x, z)
+	return _sample(visual, x, z) if mixed.is_empty() else height(x, z)
 
 
 ## The height of the ground as it is drawn (patch_mesh's two triangles to a cell), which on a steep
 ## cell can stand well off the smooth sample above: what anything meant to hide the ground (a wall's
 ## facing) must stand clear of.
 func mesh_height(x: float, z: float) -> float:
+	if not mixed.is_empty():
+		return height(x, z)
 	var fx := clampf((x + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
 	var fz := clampf((z + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
 	var i := int(fx)
@@ -960,6 +981,9 @@ func open_cells() -> PackedByteArray:
 func _work_out_open(side: int) -> void:
 	_open = PackedByteArray()
 	_open.resize(side * side)
+	if tier.is_valid():
+		_open = LandCut.open_cells(self)
+		return
 	if not islands.is_empty():
 		for z in side:
 			for x in side:
@@ -1016,7 +1040,14 @@ func by_river(x: float, z: float) -> bool:
 
 
 ## The physics ground, 1 m a sample, as big as the map.
-func collision_shape() -> HeightMapShape3D:
+func collision_shape() -> Shape3D:
+	if tier.is_valid():
+		var whole := LandCut.ground_faces(self)
+		whole.append_array(LandCut.wall_faces(self))
+		var cut := ConcavePolygonShape3D.new()
+		cut.backface_collision = true
+		cut.set_faces(whole)
+		return cut
 	var side := half_extent * 2 + 1
 	var data := PackedFloat32Array()
 	data.resize(side * side)
@@ -1132,6 +1163,11 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 			var b := visual[maxi(j - 1, 0) * vertices_per_side + i]
 			var f := visual[mini(j + 1, vertices_per_side - 1) * vertices_per_side + i]
 			var up := Vector3(l - r, 2.0 * CELL, b - f).normalized()
+			var steep := _vertex_steep(i, j)
+			if not mixed.is_empty() and _by_a_cut(i, j): # its neighbours may be on another level: only its own surface tells
+				var own: int = tier.call(x, z)
+				up = Vector3(float(tier_height.call(own, x - 0.5, z)) - float(tier_height.call(own, x + 0.5, z)), 1.0, float(tier_height.call(own, x, z - 0.5)) - float(tier_height.call(own, x, z + 0.5))).normalized()
+				steep = Vector2(up.x, up.z).length() / maxf(up.y, 0.1)
 			if floating:
 				var rim := _rim_vertex(x, z)
 				if rim != Vector3.INF:
@@ -1141,7 +1177,7 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 					z = rim.z
 					h = rim.y
 			st.set_normal(up)
-			var tone := _tint(x, z, h, _vertex_steep(i, j), river_distance(x, z))
+			var tone := _tint(x, z, h, steep, river_distance(x, z))
 			tones[j * vertices_per_side + i] = tone
 			st.set_color(tone)
 			st.set_uv(Vector2(x, z) / 4.0)
@@ -1153,10 +1189,14 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 					if Vector2(x, z).distance_to(rotunda[0]) < float(rotunda[1]) + 7.0: covered = true
 			st.add_vertex(Vector3(x, h - (0.24 if covered else 0.0), z))
 	var faces := 0
+	var cut: Array[PackedVector3Array] = []
 	for j in d - 1:
 		for i in w - 1:
 			var a := j * w + i
 			if not islands.is_empty() and _all_void(i0 + i, j0 + j):
+				continue
+			if not mixed.is_empty() and mixed[(j0 + j) * vertices_per_side + i0 + i]:
+				cut.append(pieces[(j0 + j) * vertices_per_side + i0 + i])
 				continue
 			if shape.is_valid() and _drawn_nowhere(i0 + i, j0 + j):
 				continue
@@ -1167,9 +1207,41 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 			st.add_index(a + w + 1)
 			st.add_index(a + w)
 			faces += 2
+	var next := w * d
+	var toned := {} # a corner of a piece -> its colour: each is a corner of several
+	for piece in cut:
+		for q in range(0, piece.size(), 3):
+			var n := (piece[q + 2] - piece[q]).cross(piece[q + 1] - piece[q]).normalized()
+			if piece[q].y < VOID_Y + 1.0:
+				continue
+			for v in 3:
+				var at := piece[q + v]
+				st.set_normal(n)
+				# (its colour is its own surface's: that is told by its height)
+				var tone: Variant = toned.get(at)
+				if tone == null:
+					tone = _tint(at.x, at.z, at.y, 0.0, INF)
+					toned[at] = tone
+				st.set_color(tone)
+				st.set_uv(Vector2(at.x, at.z) / 4.0)
+				st.add_vertex(at)
+				st.add_index(next)
+				next += 1
+			faces += 1
 	if faces == 0:
 		return null # nothing but void: without an index its points would be drawn as slivers (LL-084)
 	return st.commit()
+
+
+## Whether any of the squares about a point of the land is cut.
+func _by_a_cut(i: int, j: int) -> bool:
+	for dj in 2:
+		for di in 2:
+			var x := i - di
+			var z := j - dj
+			if x >= 0 and z >= 0 and mixed[z * vertices_per_side + x]:
+				return true
+	return false
 
 
 ## A land by its own rule (`shape`) is not drawn where that rule says there is nothing (Rodamón's back).

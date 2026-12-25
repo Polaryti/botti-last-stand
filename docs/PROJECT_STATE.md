@@ -1,6 +1,6 @@
 # Project state
 
-**Verified on:** 25 Dec 2026, Godot 4.8 (DEC-049), on `dev` with the Magitechian's big shots and forms (DEC-065): features 3,137, fit 1,242, rework 1,687, gameplay core 244, recent 658, legacy 927, classes 718 and world 484, no failures; LAN magitechian, coop and ffa; pytest 18; production check. Creatures, regressions, board and the other LAN modes run in CI. Before it `a7440ce` (DEC-064; CI green).
+**Verified on:** 25 Dec 2026, Godot 4.8 (DEC-049), on `dev` with Endins mended (DEC-066): features 3,141, fit 1,242, rework 1,687, creatures 498, regressions 83, gameplay core 245, recent 658, legacy 927, classes 718 and world 484, no failures; LAN endins, astravale, coop and magitechian; pytest 18; production check; on Endins the walker (205 ways, 2 held), the crawl (no trap), the march (nobody held). Board and the other LAN modes run in CI.
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
 **Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043), Times of Conquest (DEC-044 to DEC-048), Godot 4.8 (DEC-049) and its maps Gelmar and Alhora (DEC-050 to DEC-053), the rounds of 24 Dec (DEC-054 to DEC-059) Rodamón (DEC-061), the Magitechian brought down (DEC-062, its Mist eased in DEC-064, his big shots and changing weapons in DEC-065) and Endins (DEC-063), not released. `Net.PROTOCOL` 107.
 
@@ -18,7 +18,7 @@
 
 ## Implemented but not confirmed on a phone (tests and renders only)
 - 25 Dec: the Magitechian's nine big shots and eighteen weapon forms (DEC-065): how they feel and read on a phone, and their cost in frames.
-- 25 Dec: **Endins** whole: its look, frame rate, memory, length and difficulty (bots only), and whether its rule is understood; the Sun Sickle, the Eyelid, the Lamplighters; the key beside the map on every map.
+- 25 Dec: **Endins** as mended (DEC-066): its look, frame rate, first loading, length and difficulty (bots only); the Sun Sickle, the Eyelid, the Lamplighters; the key beside the map on every map.
 - 25 Dec: the Magitechian's new numbers and his Mist (DEC-062); nights that refill (LL-140).
 - 24 Dec, night: **Rodamón** whole: its look, frame rate, memory and difficulty; friends seeing every clothed enemy walk and strike (LL-137).
 - 24 Dec, last rounds: the balance (bots only, DEC-059); dark buttons and the effects bar (DEC-057); medals, weapons, horse, charts and marks (DEC-058); the frame's work and loading (DEC-056).

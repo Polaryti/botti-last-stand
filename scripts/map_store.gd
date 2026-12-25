@@ -12,6 +12,7 @@ const OPENING := "user://maps/opening.txt" # which one is being read: still ther
 static var on := OS.has_feature("template")
 
 @export var heights := PackedFloat32Array() # the land before anything is laid on it (Terrain.bake)
+@export var cut := {} # how its surfaces are parted from one another (LandCut)
 @export var open_for := "" # what the next was worked out for
 @export var cells := PackedByteArray() # which square metres can be walked (Terrain.open_cells)
 @export var ground_for := ""
@@ -89,6 +90,12 @@ static func close() -> void:
 static func keep_land(shape: PackedFloat32Array) -> void:
 	if _now:
 		_now.heights = shape
+		_new = true
+
+
+static func keep_cut(parts: Dictionary) -> void:
+	if _now:
+		_now.cut = parts
 		_new = true
 
 

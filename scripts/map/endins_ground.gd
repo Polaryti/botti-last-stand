@@ -25,6 +25,8 @@ var _taken: Array[Vector3] = [] # what stands on the level being built already: 
 
 func land(t: Terrain, _at: Transform3D) -> void:
 	t.shape = EndinsLand.height
+	t.tier = EndinsLand.tier
+	t.tier_height = EndinsLand.tier_height
 	t.seen = EndinsLand.seen
 	t.paint = EndinsLand.colour
 
@@ -54,7 +56,7 @@ func _small(b: MapBuilder, u: float, v: float, turn := 0.0, up := 0.0) -> LowPol
 
 ## What is seen from near: shutters, the ribs of a roof, flags, jars. The whole bowl is in sight from anywhere in it, so
 ## the small of it is kept in meshes of its own, one a square, that are not drawn from the far side (StaticBatch, TILL).
-const DETAIL_SIGHT: Array[float] = [60.0, 85.0, 130.0] # by Game.quality
+const DETAIL_SIGHT: Array[float] = [52.0, 72.0, 130.0] # by Game.quality
 var _details := {}
 
 func _fine(b: MapBuilder) -> LowPoly:
@@ -65,11 +67,28 @@ func _fine(b: MapBuilder) -> LowPoly:
 	return _details[key]
 
 
+## And what is only seen from close by: what lies about, the stones of the roads, the back of a coping.
+const CLOSE_SIGHT: Array[float] = [30.0, 44.0, 70.0]
+var _closer := {}
+
+func _close(b: MapBuilder) -> LowPoly:
+	var key := Vector2i(floori(b.xf.origin.x / 24.0), floori(b.xf.origin.z / 24.0))
+	if not _closer.has(key):
+		_closer[key] = LowPoly.built()
+	(_closer[key] as LowPoly).base = b.xf
+	return _closer[key]
+
+
 func _lay_details(b: MapBuilder) -> void:
 	b.xf = Transform3D.IDENTITY
 	for key: Vector2i in _details:
 		b.add(_details[key]).set_meta(StaticBatch.TILL, DETAIL_SIGHT[clampi(Game.quality, 0, 2)])
+	for key: Vector2i in _closer:
+		var mi := b.add(_closer[key])
+		mi.set_meta(StaticBatch.TILL, CLOSE_SIGHT[clampi(Game.quality, 0, 2)])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_details.clear()
+	_closer.clear()
 
 
 func _done(b: MapBuilder, l: LowPoly) -> void:
@@ -99,7 +118,7 @@ func _on_tread(x: float, z: float, room: float) -> bool:
 		return false
 	var i := EndinsLand.sector(x, z)
 	var at := EndinsLand.within(i, x, z)
-	if at.length() < EndinsLand.LEVEL + 4.0 + room or EndinsLand.in_the_way(i, at.x, at.y, room):
+	if at.length() < EndinsLand.LEVEL + 4.0 + room or EndinsLand.in_the_way(i, at.x, at.y, room) or EndinsLand.flight_at(x, z, room + 1.0) >= 0:
 		return false
 	var h := EndinsLand.height(x, z, 0.0)
 	for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
@@ -127,7 +146,7 @@ func _post_lamp(b: MapBuilder, u: float, v: float, turn := 0.0) -> void:
 		var a0 := PI * k / 5.0
 		var a1 := PI * (k + 1) / 5.0
 		l.prism(Vector3(cos(a0) * 0.27, 3.24 + sin(a0) * 0.27, -0.03), Vector3(cos(a1) * 0.27, 3.24 + sin(a1) * 0.27, -0.03), 0.045, 0.045, 5, BRASS)
-	b.collider(Vector3(0, 1.4, 0), Vector3(0.24, 2.8, 0.24))
+	b.solid(Vector3(0, 1.4, 0), Vector3(0.24, 2.8, 0.24))
 	_lamp(b, b.xf * Vector3(0, 3.24, 0))
 	b.xf = Transform3D.IDENTITY
 
@@ -148,92 +167,129 @@ func _herb(b: MapBuilder, at: Vector3, kind: String) -> void:
 	b.xf = Transform3D.IDENTITY
 
 
-# --- The walls of the terraces ----------------------------------------------------------------------------
+# --- The walls between one level and the next ----------------------------------------------------------------
 
-const THICK := 3.0 # of a terrace's wall and the slabs on it: over all of the slope the land makes of a step
+const COPED := 0.6 # a wall as high as this has a coping along it
 
-## One length of dry wall from `a` to `c` (its foot), so high at each end, its face towards `out`: laid in courses, with
-## through-stones standing out of it, slabs over it that one walks on, and here and there something growing.
-func _dry_wall(b: MapBuilder, a: Vector3, c: Vector3, ha: float, hc: float, out: Vector3, tone: Color, thick := THICK) -> void:
-	var mid := (a + c) * 0.5
-	b.xf = Transform3D(Basis.IDENTITY, mid)
-	var l := b.cell()
-	l.base = Transform3D.IDENTITY
-	var lean := out * 0.22
-	var a1 := a + Vector3.UP * ha - lean
-	var c1 := c + Vector3.UP * hc - lean
-	var under := mid - out * 8.0
-	var foot := Vector3.DOWN * 0.7
-	var way := (c - a).normalized()
-	l.stuff = Grain.BLOCKS
-	l._tri(a + foot, c + foot, c1, under, tone)
-	l._tri(a + foot, c1, a1, under, tone)
-	l.stuff = Grain.PLAIN
-	var long := a.distance_to(c)
-	var along := (c1 - a1).normalized()
-	var turn := Basis(along, along.cross(out).normalized() * signf(along.cross(out).y), Vector3.ZERO)
-	turn.z = turn.x.cross(turn.y)
-	# Over it, flags one walks on, set deep enough that no daylight shows under them where the ground dips.
-	var over := (a1 + c1) * 0.5
-	var half := along * (a1.distance_to(c1) * 0.5 + 0.03)
-	l.stuff = Grain.BLOCKS
-	_shelf(l, over + turn.y * 0.05, half, out * 0.1, out * (0.2 - thick), 0.74, DRY.lightened(0.02 + 0.07 * _rng.randf()), under)
-	l.stuff = Grain.PLAIN
-	_shelf(l, over + turn.y * 0.15, half, out * 0.17, out * -0.5, 0.2, DRY.lightened(0.14 + 0.08 * _rng.randf()), under) # and its coping
-	var tall := maxf(ha, hc)
-	b.w.add_collider_xf(Transform3D(turn, (a1 + c1) * 0.5 - out * (thick * 0.5 - 0.2) - turn.y * (tall * 0.5 - 0.05)), Vector3(a1.distance_to(c1) + 0.1, tall, thick))
-	# To whoever finds their way it is a line along its face: what is behind that is ground to walk on.
-	var flat := Vector3(way.x, 0, way.z).normalized()
-	b.w.grid.block_turned(Transform3D(Basis(flat, Vector3.UP, flat.cross(Vector3.UP)), mid - out * 0.4), Vector3(long, 1.0, 0.4))
-	if _rng.randf() < 0.45:
-		var at := a.lerp(c, _rng.randf_range(0.2, 0.8)) + Vector3.UP * ha * _rng.randf_range(0.2, 0.7) - lean * 0.4
-		l.turned_box(at, Vector3(_rng.randf_range(0.4, 0.8), 0.2, 0.5), DRY.lightened(0.05), Basis(way, Vector3.UP, way.cross(Vector3.UP)))
-	if _rng.randf() < 0.16 and long > 2.0:
-		_herb(b, a.lerp(c, _rng.randf()) + Vector3.UP * (ha + 0.15) - out * 0.4, ["rosemary", "lentisk", "thyme", "rockrose"][_rng.randi() % 4])
-
-
-## The faces of a slab that are ever seen: its top, its two long edges, and what overhangs the wall from below.
-func _shelf(l: LowPoly, mid: Vector3, half: Vector3, front: Vector3, back: Vector3, deep: float, col: Color, under: Vector3) -> void:
-	var down := Vector3.DOWN * deep
-	for f: Array in [[mid + front, mid + back, col], [mid + front, mid + front + down, col.darkened(0.06)], [mid + back, mid + back + down, col.darkened(0.06)]]:
-		var from := under if f[0] == mid + front else mid - Vector3.UP * 4.0 + (front - back) * 6.0
-		l._tri(f[0] - half, f[0] + half, f[1] + half, from, f[2])
-		l._tri(f[0] - half, f[1] + half, f[1] - half, from, f[2])
-
-
-## Whether a place is on one of the stairs up to the high terraces, or before its top: no wall crosses those.
-func _on_stair(at: Vector3) -> bool:
-	var i := EndinsLand.sector(at.x, at.z)
-	var uv := EndinsLand.within(i, at.x, at.z)
-	var s: Array = EndinsLand.STAIRS[i]
-	return uv.distance_to(Geometry2D.get_closest_point_to_segment(uv, s[0], (s[0] as Vector2).lerp(s[1], 1.12))) < EndinsLand.STAIR_HALF + 0.3
-
-
-func _terrace_walls(b: MapBuilder) -> void:
-	for k in 10:
-		var n := int(TAU * ring(k, 0.0, 1.0) / 4.2)
-		var foot: Array[Vector3] = []
-		var tall := PackedFloat32Array()
-		for i in n:
-			var a := TAU * i / n
-			var way := Vector3(sin(a), 0, cos(a))
-			var at := way * (ring(k, a, 1.0) - 1.15)
-			var low := EndinsLand.height(at.x - way.x * 0.5, at.z - way.z * 0.5, 0.0)
-			var top := way * (ring(k + 1, a) + 0.6)
-			tall.append(EndinsLand.height(top.x, top.z, 0.0) - low)
-			foot.append(Vector3(at.x, low, at.z))
-		for i in n:
-			var j := (i + 1) % n
-			var mid := (foot[i] + foot[j]) * 0.5
-			if minf(tall[i], tall[j]) < 1.3 or absf(foot[i].y - foot[j].y) > 1.2 or absf(tall[i] - tall[j]) > 1.6:
-				continue
-			var at := EndinsLand.within(EndinsLand.sector(mid.x, mid.z), mid.x, mid.z)
-			if at.length() < EndinsLand.LEVEL + 2.2 or _on_stair(foot[i]) or _on_stair(foot[j]) or _on_stair(mid):
-				continue
-			_dry_wall(b, foot[i], foot[j], tall[i], tall[j], -Vector3(mid.x, 0, mid.z).normalized(), DRY.lerp(DRY_DARK, _rng.randf() * 0.6))
+## Every wall of the land, from the borders its surfaces were cut along (LandCut): the same lines the ground ends at and
+## a body is stopped by, so that none stands open at an end, or before a ditch (LL-149).
+func _walls(b: MapBuilder) -> void:
+	var c := b.terrain.borders
+	var seams := {} # an end of a coping -> [which way the wall looks there, how many lengths of it meet there]
+	for k in range(0, c.size(), LandCut.FLOATS):
+		if minf(absf(c[k + 4] - c[k + 6]), absf(c[k + 5] - c[k + 7])) < COPED or (c[k + 4] - c[k + 6]) * (c[k + 5] - c[k + 7]) < 0.0:
+			continue
+		var out := Vector2(c[k + 8], c[k + 9]) * signf(c[k + 4] - c[k + 6])
+		for q: Vector2 in [Vector2(c[k], c[k + 1]), Vector2(c[k + 2], c[k + 3])]:
+			var key := Vector2i((q * 40.0).round())
+			var had: Array = seams.get(key, [Vector2.ZERO, 0])
+			seams[key] = [(had[0] as Vector2) + out, int(had[1]) + 1]
+	for k in range(0, c.size(), LandCut.FLOATS):
+		var a := int(c[k + 10])
+		var d := int(c[k + 11])
+		var mid := Vector3((c[k] + c[k + 2]) * 0.5, 0, (c[k + 1] + c[k + 3]) * 0.5)
+		var i := EndinsLand.sector(mid.x, mid.z)
+		# What people laid to walk on is walled in pale stone, the fields in what came out of them.
+		var worked := mini(a, d) < EndinsLand.TERRACE and mini(a, d) != EndinsLand.ROAD
+		var tone: Color = LIME_SHADE.lerp(DRY, 0.45) if worked else DRY.lerp([DRY_DARK, LIME_SHADE, DRY_DARK, Color(0.52, 0.36, 0.24), LIME_SHADE, IRON.lightened(0.3)][i], 0.32)
+		tone = tone.lightened(0.05 * sin(mid.x * 0.21 + mid.z * 0.17))
+		var faces := LandCut.faces(c, k)
+		if faces.is_empty():
+			continue
+		b.xf = Transform3D(Basis.IDENTITY, mid)
+		var l := b.cell()
+		l.base = Transform3D.IDENTITY
+		for f: Array in faces:
+			_flat(l, f[0], f[1], tone, Grain.BLOCKS)
+		var tall := minf(absf(c[k + 4] - c[k + 6]), absf(c[k + 5] - c[k + 7]))
+		if tall < COPED or (c[k + 4] - c[k + 6]) * (c[k + 5] - c[k + 7]) < 0.0:
+			continue
+		if (a if c[k + 4] > c[k + 6] else d) == EndinsLand.STAIR: # (a parapet stands on it: _ways)
+			continue
+		# Its coping: flat stones along the edge, standing out a little over the face, one piece from end to end.
+		var edge: Array = []
+		for e in 2:
+			var at := Vector2(c[k + e * 2], c[k + 1 + e * 2])
+			var seam: Array = seams[Vector2i((at * 40.0).round())]
+			var out := (seam[0] as Vector2).normalized()
+			var up := 0.16 if int(seam[1]) > 1 else 0.02 # (its last stone sinks into the ground)
+			edge.append([Vector3(at.x, maxf(c[k + 4 + e], c[k + 6 + e]), at.y), Vector3(out.x, 0, out.y), up])
+		var cap := tone.lightened(0.16)
+		var out: Vector3 = ((edge[0][1] as Vector3) + (edge[1][1] as Vector3)).normalized()
+		var f0: Vector3 = edge[0][0] + edge[0][1] * 0.11 + Vector3.UP * edge[0][2]
+		var f1: Vector3 = edge[1][0] + edge[1][1] * 0.11 + Vector3.UP * edge[1][2]
+		var b0: Vector3 = edge[0][0] - edge[0][1] * 0.42 + Vector3.UP * edge[0][2]
+		var b1: Vector3 = edge[1][0] - edge[1][1] * 0.42 + Vector3.UP * edge[1][2]
+		var low := Vector3.DOWN * 0.24
+		_flat(l, [f0, f1, b1, f0, b1, b0], Vector3.UP, cap, Grain.STONE)
+		_flat(l, [f0, f1, f1 + low, f0, f1 + low, f0 + low], out, cap.darkened(0.12), Grain.STONE)
+		var back := _close(b)
+		back.base = Transform3D.IDENTITY
+		var in0: Vector3 = edge[0][0] - edge[0][1] * 0.05 + low + Vector3.UP * edge[0][2]
+		var in1: Vector3 = edge[1][0] - edge[1][1] * 0.05 + low + Vector3.UP * edge[1][2]
+		_flat(back, [f0 + low, f1 + low, in1, f0 + low, in1, in0], Vector3.DOWN, cap.darkened(0.35), Grain.STONE)
+		_flat(back, [b0, b1, b1 + low, b0, b1 + low, b0 + low], -out, cap.darkened(0.08), Grain.STONE)
+		_on_wall(b, l, edge, minf(c[k + 4], c[k + 6]), tall, tone, worked)
+	b.xf = Transform3D.IDENTITY
 
 
-## Where a region's level was cut into the terraces: above it a tall wall of blind arches, below it one that holds it up.
+## Triangles in one plane, looking one way: what LowPoly does one by one, for the thousands of these.
+static func _flat(l: LowPoly, points: Array, out: Vector3, tone: Color, stuff: int) -> void:
+	var n := ((points[2] as Vector3) - (points[0] as Vector3)).cross((points[1] as Vector3) - (points[0] as Vector3))
+	var over := n.dot(out) < 0.0
+	l._st.set_color(Color(tone, Grain.code(stuff)))
+	l._st.set_normal((-n if over else n).normalized())
+	for k in range(0, points.size(), 3):
+		l._st.add_vertex(points[k])
+		l._st.add_vertex(points[k + 2] if over else points[k + 1])
+		l._st.add_vertex(points[k + 1] if over else points[k + 2])
+
+
+## What a wall has gathered in its time: stones left standing out to climb by, a spout with its stain under it, a niche
+## with a light in it, capers and rosemary hanging from the joints.
+func _on_wall(b: MapBuilder, l: LowPoly, edge: Array, foot: float, tall: float, tone: Color, worked: bool) -> void:
+	var a: Vector3 = edge[0][0]
+	var c: Vector3 = edge[1][0]
+	if tall < 1.6 or a.distance_to(c) < 0.7:
+		return
+	var out := ((edge[0][1] as Vector3) + (edge[1][1] as Vector3)).normalized()
+	var turn := Basis(Vector3.UP.cross(out), Vector3.UP, out)
+	var at := (a + c) * 0.5
+	var chance := _rng.randf()
+	if chance < 0.05 and tall > 2.4:
+		for n in int(tall / 0.62) - 1: # a farmer's way up: too narrow for boots and armour
+			var f := lerpf(-0.6, 0.6, float(n) / maxf(1.0, int(tall / 0.62) - 2.0))
+			l.turned_box(at + turn.x * f + out * 0.12 - Vector3.UP * (at.y - foot - 0.55 - n * 0.6), Vector3(0.5, 0.13, 0.34), tone.lightened(0.12), turn)
+	elif chance < 0.09 and tall > 2.0:
+		l.turned_box(at + out * 0.14 - Vector3.UP * 0.7, Vector3(0.24, 0.16, 0.5), tone.lightened(0.2), turn)
+		l.stuff = Grain.BLOCKS # its stain is the wall's own stone, darker
+		var high := at + out * 0.02 - Vector3.UP * 0.76
+		var low := at + out * 0.02 - Vector3.UP * (tall - 0.05)
+		l._tri_shaded(high - turn.x * 0.12, high + turn.x * 0.12, low + turn.x * 0.3, at - out * 5.0, tone.darkened(0.34), tone.darkened(0.34), tone.darkened(0.08))
+		l._tri_shaded(high - turn.x * 0.12, low + turn.x * 0.3, low - turn.x * 0.3, at - out * 5.0, tone.darkened(0.34), tone.darkened(0.08), tone.darkened(0.08))
+		l.stuff = Grain.PLAIN
+	elif chance < 0.105 and tall > 2.6 and worked:
+		l.turned_box(at + out * 0.02 - Vector3.UP * 1.3, Vector3(0.6, 0.85, 0.1), OAK_DARK.darkened(0.3), turn)
+		l.turned_box(at + out * 0.1 - Vector3.UP * 1.78, Vector3(0.8, 0.1, 0.32), LIME, turn)
+		l.stuff = Grain.LIT
+		l.ovoid(at + out * 0.14 - Vector3.UP * 1.55, Vector3(0.1, 0.15, 0.1), Color(1.0, 0.84, 0.5), WARM, 4, 7)
+		l.stuff = Grain.PLAIN
+		_lamp(b, at + out * 0.5 - Vector3.UP * 1.4, 1.5, 6.0, 0.6)
+	elif chance < 0.195:
+		var fine := _fine(b)
+		fine.base = Transform3D.IDENTITY
+		var green := Color(0.24, 0.36, 0.14).lerp(Color(0.36, 0.42, 0.24), _rng.randf())
+		var from := at + turn.x * _rng.randf_range(-0.4, 0.4)
+		for n in 5: # hanging down its face
+			var x := _rng.randf_range(-0.45, 0.45)
+			var deep := _rng.randf_range(0.5, minf(1.9, tall - 0.4))
+			fine.prism(from + turn.x * x + out * 0.16 + Vector3.UP * 0.12, from + turn.x * x * 1.4 + out * 0.2 - Vector3.UP * deep, 0.2, 0.02, 3, green.darkened(0.12 * (n % 2)), 0)
+	elif chance < 0.25:
+		_herb(b, at - out * 0.75 + Vector3.UP * 0.02, ["rosemary", "lentisk", "thyme", "rockrose"][_rng.randi() % 4])
+
+
+## What adorns a region's level: blind arches in the tall wall behind it, and a balustrade where it stands high over the
+## land below.
 func _level_walls(b: MapBuilder, i: int) -> void:
 	_begin(i)
 	const N := 46
@@ -243,46 +299,33 @@ func _level_walls(b: MapBuilder, i: int) -> void:
 	var c := _f.origin
 	for k in N:
 		var a := TAU * k / N
-		var wob := 1.6 * sin(a * 5.0 + i) + 1.1 * sin(a * 9.0 + i * 2.0)
 		var way := (_f.basis * Vector3(sin(a), 0, cos(a))) # (within() is (u, v): its angle is from +u towards +v)
-		var r0 := EndinsLand.LEVEL - wob
-		var out := c + way * (r0 + 1.9)
-		var h := EndinsLand.height(out.x, out.z, 0.0) - g
-		var at := c + way * (r0 + (-1.0 if h > 0.0 else 2.2))
-		foot.append(Vector3(at.x, g if h > 0.0 else g + h, at.z))
-		tall.append(h)
-	var open_pier := false # the last arch has nothing under its other end yet
+		var r := EndinsLand.LEVEL - 1.6 * sin(a * 5.0 + i) - 1.1 * sin(a * 9.0 + i * 2.0) # where the level ends (EndinsLand.tier)
+		var out := c + way * (r + 0.5)
+		foot.append(Vector3(c.x, g, c.z) + way * r)
+		tall.append(-99.0 if EndinsLand.tier(out.x, out.z) < EndinsLand.TERRACE else EndinsLand.height(out.x, out.z, 0.0) - g)
 	for k in N:
 		var j := (k + 1) % N
-		var stood := open_pier
-		if open_pier:
-			_pier(b, foot[k], tall[k], (foot[k] - foot[k - 1]).normalized())
-			open_pier = false
-		# Where it runs out, or the land beside it steps up a terrace, it is finished low rather than left open.
-		if signf(tall[k]) != signf(tall[j]) or maxf(absf(tall[k]), absf(tall[j])) < 0.9 or absf(tall[k] - tall[j]) > 5.0:
+		if minf(tall[k], tall[j]) < -90.0:
+			continue
+		if _open_at((foot[k] + foot[j]) * 0.5, foot[k].distance_to(foot[j]) * 0.5):
+			continue
+		if maxf(tall[k], tall[j]) < -1.5:
+			_balustrade(b, foot[k], foot[j])
+			continue
+		if minf(tall[k], tall[j]) < 5.0 or _by_the_stair(i, foot[k]) or _by_the_stair(i, foot[j]):
 			continue
 		var mid := (foot[k] + foot[j]) * 0.5
-		var out := Vector3(c.x - mid.x, 0, c.z - mid.z).normalized() * signf(tall[k])
-		var uv := EndinsLand.within(i, mid.x, mid.z)
-		var s: Array = EndinsLand.STAIRS[i]
-		if uv.distance_to(Geometry2D.get_closest_point_to_segment(uv, s[0], s[1])) < EndinsLand.STAIR_HALF + 1.6 or (uv.x < -EndinsLand.DOWN + 6.0 and absf(uv.y) < 4.4):
-			continue
-		_dry_wall(b, foot[k], foot[j], absf(tall[k]), absf(tall[j]), out, LIME_SHADE.lerp(DRY, 0.35 + 0.3 * _rng.randf()))
-		if tall[k] < 5.0:
-			continue
-		# A blind arch between two buttresses in each length of the tall ones.
+		var out := Vector3(c.x - mid.x, 0, c.z - mid.z).normalized()
 		var way := (foot[j] - foot[k]).normalized()
 		var turn := Basis(way, Vector3.UP, way.cross(Vector3.UP))
+		var high := minf(tall[k], tall[j])
+		if tall[posmod(k - 1, N)] < 5.0:
+			_pier(b, foot[k], tall[k], way)
+		_pier(b, foot[j], high, way)
 		b.xf = Transform3D(Basis.IDENTITY, mid)
 		var l := b.cell()
 		l.base = Transform3D.IDENTITY
-		var high := minf(tall[k], tall[j])
-		if not stood:
-			_pier(b, foot[k], high, way)
-		b.xf = Transform3D(Basis.IDENTITY, mid)
-		l = b.cell()
-		l.base = Transform3D.IDENTITY
-		open_pier = true
 		var wide := foot[k].distance_to(foot[j]) - 0.9
 		var spring := minf(high - wide * 0.5 - 1.1, 3.4)
 		for q in 6:
@@ -291,12 +334,48 @@ func _level_walls(b: MapBuilder, i: int) -> void:
 			l.prism(mid + way * cos(t0) * wide * 0.5 + Vector3.UP * (spring + sin(t0) * wide * 0.5) + out * 0.1, mid + way * cos(t1) * wide * 0.5 + Vector3.UP * (spring + sin(t1) * wide * 0.5) + out * 0.1, 0.24, 0.24, 4, LIME.darkened(0.06 * (q % 2)))
 		if k % 3 == 1: # and in some, a window: they lived behind these
 			l.stuff = Grain.LIT
-			l.turned_box(mid + Vector3.UP * (spring + 0.2) + out * 0.02, Vector3(1.0, 1.5, 0.24), Color(1.0, 0.76, 0.42), turn)
+			l.turned_box(mid + Vector3.UP * (spring + 0.2) + out * 0.06, Vector3(1.0, 1.5, 0.24), Color(1.0, 0.76, 0.42), turn)
 			l.stuff = Grain.PLAIN
-			l.turned_box(mid + Vector3.UP * (spring + 0.2) + out * 0.1, Vector3(0.1, 1.5, 0.24), OAK_DARK, turn)
-			l.turned_box(mid + Vector3.UP * (spring - 0.65) + out * 0.24, Vector3(1.4, 0.14, 0.5), LIME, turn)
+			l.turned_box(mid + Vector3.UP * (spring + 0.2) + out * 0.14, Vector3(0.1, 1.5, 0.24), OAK_DARK, turn)
+			l.turned_box(mid + Vector3.UP * (spring - 0.65) + out * 0.28, Vector3(1.4, 0.14, 0.5), LIME, turn)
 			_lamp(b, mid + Vector3.UP * (spring + 0.2) + out * 1.0, 1.6, 7.0, 0.0)
 	b.xf = Transform3D.IDENTITY
+
+
+func _by_the_stair(i: int, at: Vector3) -> bool:
+	var s := EndinsLand.stair(i)
+	var uv := EndinsLand.within(i, at.x, at.z)
+	return uv.distance_to(Geometry2D.get_closest_point_to_segment(uv, s[0], s[1])) < EndinsLand.STAIR_EDGE + 1.2
+
+
+## Whether something goes over the edge of the level here (EndinsWorks).
+func _open_at(_at: Vector3, _room: float) -> bool:
+	return false
+
+
+## A length of balustrade along the edge of a level, just inside it: small pillars under a rail, breast high.
+func _balustrade(b: MapBuilder, from: Vector3, to: Vector3) -> void:
+	var c := Vector3(_f.origin.x, from.y, _f.origin.z)
+	var a := from + (c - from).normalized() * 0.36
+	var d := to + (c - to).normalized() * 0.36
+	var way := (d - a).normalized()
+	var long := a.distance_to(d)
+	var turn := Basis(way, Vector3.UP, way.cross(Vector3.UP))
+	var mid := (a + d) * 0.5
+	b.xf = Transform3D(Basis.IDENTITY, mid)
+	var l := b.cell()
+	l.base = Transform3D.IDENTITY
+	l.turned_box(mid + Vector3.UP * 0.1, Vector3(long + 0.12, 0.24, 0.42), LIME_SHADE, turn)
+	l.turned_box(mid + Vector3.UP * 0.93, Vector3(long + 0.12, 0.14, 0.4), LIME, turn)
+	l.turned_box(a + Vector3.UP * 0.55, Vector3(0.44, 1.12, 0.5), LIME.darkened(0.04), turn)
+	var fine := _fine(b)
+	fine.base = Transform3D.IDENTITY
+	var many := int(long / 0.5)
+	for k in many:
+		var p := a.lerp(d, (k + 0.7) / (many + 0.4))
+		fine.prism(p + Vector3.UP * 0.2, p + Vector3.UP * 0.5, 0.07, 0.12, 6, LIME)
+		fine.prism(p + Vector3.UP * 0.5, p + Vector3.UP * 0.88, 0.12, 0.06, 6, LIME)
+	b.w.add_solid_xf(Transform3D(turn, mid + Vector3.UP * 0.5), Vector3(long + 0.3, 1.0, 0.42))
 
 
 ## A buttress between two blind arches, at the foot of a wall that runs `way`.
@@ -313,62 +392,65 @@ func _pier(b: MapBuilder, foot: Vector3, high: float, way: Vector3) -> void:
 ## The stair of a region up to its high terraces, and the paved way down to the square.
 func _ways(b: MapBuilder, i: int) -> void:
 	_begin(i)
-	var s: Array = EndinsLand.STAIRS[i]
+	var s := EndinsLand.stair(i)
 	var from: Vector2 = s[0]
 	var to: Vector2 = s[1]
 	var top := float(s[2]) * EndinsLand.STEP
 	var long := from.distance_to(to)
-	var steps := int(top / 0.34)
+	var steps := int(top / 0.3)
 	var a := _f * Vector3(from.y, 0, from.x)
 	var c := _f * Vector3(to.y, 0, to.x)
 	var way := (c - a).normalized()
-	var turn := Basis(way.cross(Vector3.UP), Vector3.UP, -way)
-	for k in steps:
+	a += way * EndinsLand.LANDING
+	c -= way * EndinsLand.LANDING
+	long -= 2.0 * EndinsLand.LANDING
+	var beam := way.cross(Vector3.UP)
+	var turn := Basis(beam, Vector3.UP, -way)
+	var wide := EndinsLand.STAIR_EDGE * 2.0 - 0.03 # (inside the walls beside it, or its ends show through them)
+	for k in steps: # each tread half over and half under the way one walks, from wall to wall
 		var f := (k + 0.5) / steps
-		var at := a.lerp(c, f)
+		var at := a.lerp(c, f) + Vector3.UP * f * top
 		b.xf = Transform3D(Basis.IDENTITY, at)
 		var l := b.cell()
 		l.base = Transform3D.IDENTITY
-		var tall := f * top
-		l.turned_box(at + Vector3.UP * (tall - 0.35), Vector3(EndinsLand.STAIR_HALF * 2.0 + 0.5, 1.1, long / steps + 0.03), LIME_SHADE.lightened(0.05 * (k % 2)), turn)
-		l.turned_box(at + Vector3.UP * (tall + 0.1) - way * (long / steps * 0.5 - 0.05), Vector3(EndinsLand.STAIR_HALF * 2.0 + 0.55, 0.1, 0.12), TILE if k % 4 == 0 else LIME, turn)
-	# The bank it was cut into, and what holds it up on the other side, walled as everything here is.
-	for side: float in [-1.0, 1.0]:
-		var off := way.cross(Vector3.UP) * side
-		var feet: Array[Vector3] = []
-		var rise := PackedFloat32Array()
-		const CUTS := 9
-		for k in CUTS + 1:
-			var f := lerpf(0.02, 1.02, float(k) / CUTS)
-			var at := a.lerp(c, f)
-			var here := EndinsLand.level(i) + minf(1.0, f) * top
-			var far := at + off * (EndinsLand.STAIR_HALF + 2.7)
-			var there := EndinsLand.height(far.x, far.z, 0.0)
-			rise.append(there - here)
-			var foot := at + off * (EndinsLand.STAIR_HALF + (0.75 if there > here else 1.7))
-			feet.append(Vector3(foot.x, minf(here, there), foot.z))
+		l.stuff = Grain.STONE
+		l.turned_box(at - Vector3.UP * 0.12, Vector3(wide, 0.42, long / steps + 0.02), LIME_SHADE.lightened(0.05 * (k % 2)), turn)
+		l.stuff = Grain.PLAIN
+		if k % 4 == 0:
+			_fine(b).turned_box(-way * (long / steps * 0.5 + 0.01) + Vector3.UP * 0.02, Vector3(wide - 0.9, 0.14, 0.03), TILE, turn)
+	# Its parapets, where the land beside it falls away: solid from end to end, a pot on every pillar.
+	const CUTS := 10
+	var pitch := (turn * Basis(Vector3.RIGHT, atan2(top, long))).orthonormalized()
+	var run := sqrt(long * long + top * top) / CUTS
+	for q: float in [-1.0, 1.0]:
+		var had := false
 		for k in CUTS:
-			if signf(rise[k]) != signf(rise[k + 1]) or maxf(absf(rise[k]), absf(rise[k + 1])) < 0.9:
-				continue
-			var up := rise[k] > 0.0
-			_dry_wall(b, feet[k], feet[k + 1], maxf(0.3, absf(rise[k])), maxf(0.3, absf(rise[k + 1])), -off if up else off, LIME_SHADE.lerp(DRY, 0.45 + 0.3 * _rng.randf()), 2.4 if up else 1.4)
-	for side: float in [-1.0, 1.0]: # its parapets, a pot on every pillar
-		for k in 6:
-			var f := (k + 0.5) / 6.0
-			var at := a.lerp(c, f) + way.cross(Vector3.UP) * side * (EndinsLand.STAIR_HALF + 0.45)
-			var y := f * top
-			b.xf = Transform3D(Basis.IDENTITY, at)
-			var l := b.cell()
-			l.base = Transform3D.IDENTITY
-			var pitch := (turn * Basis(Vector3.RIGHT, atan2(top, long))).orthonormalized()
-			l.turned_box(at + Vector3.UP * (y + 0.3), Vector3(0.36, 0.95, sqrt(long * long + top * top) / 6.0), LIME.darkened(0.05), pitch)
-			l.turned_box(at + Vector3.UP * (y + 0.82), Vector3(0.5, 0.12, sqrt(long * long + top * top) / 6.0), LIME, pitch)
-			var end := a.lerp(c, float(k + 1) / 6.0) + way.cross(Vector3.UP) * side * (EndinsLand.STAIR_HALF + 0.45)
-			var ey := (k + 1) / 6.0 * top
-			l.box(end + Vector3.UP * (ey + 0.3), Vector3(0.62, 1.6, 0.62), LIME.darkened(0.03))
-			l.prism(end + Vector3.UP * (ey + 1.1), end + Vector3.UP * (ey + 1.5), 0.2, 0.32, 8, CLAY)
-			_herb(b, end + Vector3.UP * (ey + 1.45), ["rosemary", "thyme", "borage"][k % 3])
-			b.w.add_solid_xf(Transform3D(pitch, at + Vector3.UP * (y + 0.35)), Vector3(0.4, 1.15, sqrt(long * long + top * top) / 6.0))
+			var f := (k + 0.5) / CUTS
+			var at := a.lerp(c, f) + Vector3.UP * f * top + beam * q * (EndinsLand.STAIR_EDGE - 0.15)
+			var over := false # does it stand over what lies beside it, anywhere along this length?
+			for e: float in [0.1, 0.5, 0.9]:
+				var g := (k + e) / CUTS
+				var beside := a.lerp(c, g) + beam * q * (EndinsLand.STAIR_EDGE + 0.4)
+				over = over or EndinsLand.height(beside.x, beside.z, 0.0) < EndinsLand.level(i) + g * top - 0.45
+			if over:
+				b.xf = Transform3D(Basis.IDENTITY, at)
+				var l := b.cell()
+				l.base = Transform3D.IDENTITY
+				l.turned_box(at + Vector3.UP * 0.35, Vector3(0.4, 1.3, run + 0.02), LIME.darkened(0.05), pitch)
+				l.turned_box(at + Vector3.UP * 1.05, Vector3(0.52, 0.12, run + 0.02), LIME, pitch)
+				b.w.add_solid_xf(Transform3D(pitch, at + Vector3.UP * 0.4), Vector3(0.42, 1.4, run + 0.05))
+			for end: int in ([k, k + 1] if over and not had else [k + 1] if over else []):
+				var e := float(end) / CUTS
+				var p := a.lerp(c, e) + Vector3.UP * e * top + beam * q * (EndinsLand.STAIR_EDGE - 0.15)
+				b.xf = Transform3D(Basis.IDENTITY, p)
+				var l := b.cell()
+				l.base = Transform3D.IDENTITY
+				l.turned_box(p + Vector3.UP * 0.45, Vector3(0.62, 1.7, 0.62), LIME.darkened(0.03), turn)
+				l.prism(p + Vector3.UP * 1.3, p + Vector3.UP * 1.7, 0.2, 0.32, 8, CLAY)
+				_herb(b, p + Vector3.UP * 1.65, ["rosemary", "thyme", "borage"][end % 3])
+			had = over
+	b.xf = Transform3D.IDENTITY
+	_flights_of(b, i)
 	# Down to the square: flags between two kerbs, and lamps.
 	var foot := -(EndinsLand.OUT[i] - EndinsLand.CORE - 1.0)
 	var many := int((-EndinsLand.DOWN - foot) / 1.1)
@@ -385,6 +467,35 @@ func _ways(b: MapBuilder, i: int) -> void:
 			_post_lamp(b, lerpf(foot, -EndinsLand.DOWN + 1.0, f), side * 3.9)
 
 
+## The short stairs from terrace to terrace (EndinsLand.flights): treads of rough stone between two low cheeks, with a
+## stone set on end at the foot of each.
+func _flights_of(b: MapBuilder, i: int) -> void:
+	for f in EndinsLand.flights():
+		if int(f[3]) != i:
+			continue
+		var way := Vector3(sin(f[0]), 0, cos(f[0]))
+		var beam := way.cross(Vector3.UP)
+		var turn := Basis(beam, Vector3.UP, -way)
+		var foot := way * f[2] + Vector3.UP * f[1] * EndinsLand.STEP
+		const STEPS := 11
+		const RUN := (EndinsLand.FLIGHT_LONG - 2.0 * EndinsLand.LANDING) / STEPS
+		b.xf = Transform3D(Basis.IDENTITY, foot + way * EndinsLand.FLIGHT_LONG * 0.5)
+		var l := b.cell()
+		l.base = Transform3D.IDENTITY
+		var tone := LIME_SHADE.lerp(DRY, 0.4)
+		l.stuff = Grain.STONE
+		for k in STEPS:
+			var g := (k + 0.5) / STEPS
+			l.turned_box(foot + way * (EndinsLand.LANDING + RUN * STEPS * g) + Vector3.UP * (g * EndinsLand.STEP - 0.1), Vector3(EndinsLand.FLIGHT_HALF * 2.0 - 0.03, 0.4, RUN + 0.04), tone.lightened(0.07 * (k % 2) + _rng.randf_range(-0.03, 0.03)), turn)
+		for s: float in [-1.0, 1.0]:
+			var post := foot + beam * s * (EndinsLand.FLIGHT_HALF + 0.24) - way * 0.1
+			l.turned_box(post + Vector3.UP * 0.55, Vector3(0.42, 1.5, 0.36), tone.lightened(0.12), turn * Basis(Vector3.RIGHT, _rng.randf_range(-0.05, 0.05)))
+			b.w.add_solid_xf(Transform3D(turn, post + Vector3.UP * 0.5), Vector3(0.42, 1.2, 0.36))
+		l.stuff = Grain.PLAIN
+		_herb(b, foot + beam * (EndinsLand.FLIGHT_HALF + 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0) - way * 0.7, ["rosemary", "thyme", "lentisk"][_rng.randi() % 3])
+	b.xf = Transform3D.IDENTITY
+
+
 ## A way of flags across a region's level, laid by hand.
 func _path(b: MapBuilder, points: Array[Vector2], wide := 2.6) -> void:
 	for i in points.size() - 1:
@@ -397,6 +508,9 @@ func _path(b: MapBuilder, points: Array[Vector2], wide := 2.6) -> void:
 			var at := a.lerp(c, (k + 0.5) / n)
 			for q in 3:
 				var p := at + side * ((q - 1) * wide / 3.0 + _rng.randf_range(-0.1, 0.1))
+				var on := _f * Vector3(p.y, 0, p.x)
+				if EndinsLand.tier(on.x, on.z) != EndinsLand.YARD: # (not up the first steps)
+					continue
 				var l := _small(b, p.x, p.y, atan2(way.y, way.x) + _rng.randf_range(-0.12, 0.12), 0.0)
 				l.stuff = Grain.STONE
 				l.box(Vector3(0, 0.0, 0), Vector3(wide / 3.0 * _rng.randf_range(0.84, 0.97), 0.1, _rng.randf_range(0.7, 0.9)), LIME_SHADE.lerp(DRY, _rng.randf() * 0.7))
@@ -418,7 +532,7 @@ func _roads(b: MapBuilder) -> void:
 				var at := way * r + side * s * (EndinsLand.ROAD_HALF + 1.5)
 				at.y = EndinsLand.height(at.x, at.z, 0.0)
 				var off := EndinsLand.within(EndinsLand.sector(at.x, at.z), at.x, at.z)
-				if off.length() < EndinsLand.LEVEL + 2.0:
+				if off.length() < EndinsLand.LEVEL + 2.0 or absf(at.y - EndinsLand.height(way.x * r, way.z * r, 0.0)) > 0.8: # (no slot between a trunk and the road's wall)
 					continue
 				if k % 3 == 1:
 					b.xf = Transform3D(Basis(side * -s, Vector3.UP, (side * -s).cross(Vector3.UP)), at)

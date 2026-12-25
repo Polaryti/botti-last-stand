@@ -1,10 +1,13 @@
 @tool
 class_name MapEndins
-extends EndinsGround
+extends EndinsWorks
 ## Endins (docs/ENDINS.md): the floor of the inside of the world. In the middle a square that is a sundial, and on it the
 ## tower that holds the sun; round it six regions cut into terraces of dry stone: sunflowers taller than a man, a white
 ## town, flooded rice that mirrors the land overhead, olives, lavender and springs, and the winch that turned the
 ## eyelid. What every region shares is EndinsGround; what is out of reach is InnerSun.
+
+
+var _gaps: Array[Vector3] = [] # where a channel goes through the bank of a field
 
 
 func build(b: MapBuilder) -> void:
@@ -17,23 +20,37 @@ func build(b: MapBuilder) -> void:
 	_begin(EndinsLand.SUNFLOWERS)
 	for n in 4:
 		w.start_spots.append(_p(b, 4.0 + n * 1.5, -10.0 + n * 1.5))
-	_terrace_walls(b)
+	_walls(b)
 	for i in EndinsLand.RING:
-		_level_walls(b, i)
 		_ways(b, i)
 	_aqueduct(b)
 	_square(b)
 	_tower(b)
 	_sunflowers(b)
+	_yard(b)
 	_town(b)
+	_yard(b)
 	_rice(b)
+	_yard(b)
 	_olives(b)
+	_yard(b)
 	_lavender(b)
+	_yard(b)
 	_winch(b)
+	_yard(b)
+	for i in EndinsLand.RING:
+		_level_walls(b, i)
 	_roads(b)
+	_road_stones(b)
+	# What is solid, picked up or stands guard is in the same place on every phone, whatever its graphics: so nothing whose
+	# number goes by them may draw from the same lot before it.
+	_rng.seed = 617
+	_about(b)
 	_wild(b)
+	_rng.seed = 618
 	_scatter(b)
 	_guardians(b)
+	_lay_works(b)
 	_lay_details(b)
 
 
@@ -59,6 +76,20 @@ func _square(b: MapBuilder) -> void:
 	_inlay_ring(b, s, c, 24.6, 0.1, BRASS)
 	_signs(b, s, c, 30.5, 36, BRASS.lightened(0.15), 0.9)
 	b.w.add_child(_mesh_of(s))
+	# Its hand goes round with the day, over the stones: a sun of brass at the one end, at the other the moon.
+	var hand := LowPoly.new()
+	hand.box(Vector3(0, 0, 24.6), Vector3(0.34, 0.05, 9.2), BRASS.lightened(0.1))
+	hand.prism(Vector3(0, -0.03, 30.5), Vector3(0, 0.07, 30.5), 0.95, 0.9, 16, Color(1.0, 0.8, 0.36))
+	for k in 16:
+		var t := TAU * k / 16.0
+		var d := Vector3(sin(t), 0, cos(t))
+		hand.gable(Vector3(0, 0.05, 30.5) + d * 1.02 + d.cross(Vector3.UP) * 0.2, Vector3(0, 0.05, 30.5) + d * 1.02 - d.cross(Vector3.UP) * 0.2, Vector3(0, 0.05, 30.5) + d * (1.75 if k % 2 else 1.4), Color(1.0, 0.76, 0.3))
+	hand.box(Vector3(0, 0, -24.6), Vector3(0.2, 0.05, 9.2), Color(0.5, 0.56, 0.7))
+	for k in 9:
+		var t := lerpf(-0.5, PI + 0.5, k / 8.0)
+		var wide := 0.42 * sin(PI * (k + 0.5) / 9.0) + 0.06
+		hand.box(Vector3(cos(t) * 0.8, 0.02, -30.5 - sin(t) * 0.8), Vector3(wide, 0.07, 0.42), Color(0.72, 0.8, 0.95), Vector3(0, rad_to_deg(t), 0))
+	_moving(b, hand, Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 0)), EndinsLife.HAND, Vector3.UP, 0.0).visibility_range_end = 0.0
 	# At each road, its arch; between them, orange trees in tubs, seats, and a basin the water never stops falling into.
 	for q in EndinsLand.RING:
 		var a := TAU * q / EndinsLand.RING
@@ -218,6 +249,7 @@ func _sunflowers(b: MapBuilder) -> void:
 	# The threshing floor, of flags, where the standard goes; its roller stands where it was left.
 	var st := EndinsLand.STANDARDS[_r]
 	var l := LowPoly.built()
+	l.stuff = Grain.STONE
 	_paving(b, l, _p(b, st.x, st.y), 0.0, 5.6, LIME_SHADE.lerp(DRY, 0.4), DRY.lightened(0.1), 24, 0.06)
 	_paving(b, l, _p(b, st.x, st.y), 5.6, 6.3, DRY_DARK, DRY, 40, 0.09)
 	w.add_child(_mesh_of(l))
@@ -245,19 +277,19 @@ func _sunflowers(b: MapBuilder) -> void:
 	h = _stand(b, 2.0, -17.0, 0.8)
 	_casa(b, h, 7.0, 5.2, 3.8, 1)
 	_done(b, h)
-	_windmill(b, 1.5, 17.5)
-	_noria_wheel(b, -11, 12.5, 0.6)
-	for at: Array in [[-13, -13, 1.5], [-17, -8, 1.2], [-7, -14, 1.3], [5, 9, 1.2], [18, -9, 1.4]]:
+	_watermill(b)
+	_windmill(b, -9.5, 10.5)
+	for at: Array in [[-13, -13, 1.5], [-17, -8, 1.2], [-7, -14, 1.3], [18, -9, 1.4]]:
 		if _free(at[0], at[1], at[2] + 0.3):
 			_rick(b, at[0], at[1], at[2])
 			_take(at[0], at[1], at[2])
 	for k in 5:
-		_hive(b, -15.5 + k * 1.5, 7.2 + 0.2 * (k % 2), PI)
+		_hive(b, -16.5 + k * 1.5, -18.2 + 0.2 * (k % 2), 0.4)
 	_cart(b, 3.5, 5.2, 0.7, Color(0.85, 0.62, 0.2))
 	for at: Array in [[-9, 6.5], [7.5, -9.5], [-15, -4.5]]:
 		_post_lamp(b, at[0], at[1])
 	var head := EndinsGrown.sunflower_look()
-	_sow(b, EndinsGrown.sunflower(true), EndinsGrown.sunflower(false), _rows(_r, 1, 9, 1.9, 2.1, 0.9, Vector2(0.72, 1.12)), head, [20.0, 25.0, 34.0][b.quality], [80.0, 112.0, 150.0][b.quality])
+	_sow(b, EndinsGrown.sunflower(true), EndinsGrown.sunflower(false), _rows(_r, 1, 9, 2.1, 2.3, 0.9, Vector2(0.72, 1.12)), head, [18.0, 22.0, 34.0][b.quality], [80.0, 112.0, 150.0][b.quality])
 	for k in 16:
 		var a := EndinsLand.bearing(_r) + _rng.randf_range(-0.44, 0.44)
 		var t := _tread(1 + k % 8, a, 0.5)
@@ -288,35 +320,152 @@ func _windmill(b: MapBuilder, u: float, v: float) -> void:
 	l.prism(Vector3(0, -0.1, 0), Vector3(0, 0.6, 0), 3.12, 3.1, 14, TILE.lerp(LIME, 0.1))
 	l.prism(Vector3(0, 9.0, 0), Vector3(0, 9.3, 0), 2.6, 2.6, 14, OAK)
 	l.prism(Vector3(0, 9.3, 0), Vector3(0, 11.7, 0), 2.7, 0.1, 14, ROOF.darkened(0.3))
-	l.box(Vector3(0, 1.2, 2.86), Vector3(1.2, 2.4, 0.4), OAK)
+	l.box(Vector3(0, 1.2, 2.95), Vector3(1.2, 2.4, 0.44), OAK)
 	for k in 3:
 		_window(b, l, Vector3(sin(k * 1.9 + 0.9), 0, cos(k * 1.9 + 0.9)) * 2.55 + Vector3.UP * (4.2 + k * 1.3), k * 1.9 + 0.9, false)
-	var hub := Vector3(0, 9.2, 3.1)
-	l.prism(Vector3(0, 9.2, 1.0), hub + Vector3(0, 0, 0.5), 0.26, 0.2, 8, OAK_DARK)
+	l.prism(Vector3(0, 9.2, 1.0), Vector3(0, 9.2, 2.75), 0.26, 0.24, 8, OAK_DARK)
+	var sails := LowPoly.new()
+	sails.prism(Vector3(0, 0, -0.35), Vector3(0, 0, 0.5), 0.36, 0.2, 10, OAK_DARK)
 	for k in 8:
-		var a := TAU * k / 8.0 + 0.2
+		var a := TAU * k / 8.0
 		var d := Vector3(cos(a), sin(a), 0)
 		var s := Vector3(-sin(a), cos(a), 0)
-		l.prism(hub, hub + d * 5.6, 0.09, 0.05, 5, OAK)
-		if k % 2 == 0: # sails, set
-			l.gable(hub + d * 0.9, hub + d * 5.4, hub + d * 5.0 + s * 2.0 - Vector3(0, 0, 0.3), CLOTHS[3])
-			l.gable(hub + d * 0.9, hub + d * 5.0 + s * 2.0 - Vector3(0, 0, 0.3), hub + d * 1.6 + s * 0.9, CLOTHS[3].darkened(0.06))
+		sails.prism(Vector3.ZERO, d * 5.6, 0.1, 0.05, 5, OAK)
+		sails.prism(d * 5.3, Vector3(cos(a + TAU / 8.0), sin(a + TAU / 8.0), 0) * 5.3, 0.025, 0.025, 3, OAK_DARK) # the rope round their ends
+		if k % 2 == 0: # set, each full of the wind; the others furled along their poles
+			var c := d * 3.4 + s * 1.0 - Vector3(0, 0, 0.55)
+			for q: Array in [[d * 0.9, d * 5.4], [d * 5.4, d * 4.9 + s * 2.1 - Vector3(0, 0, 0.2)], [d * 4.9 + s * 2.1 - Vector3(0, 0, 0.2), d * 1.5 + s * 0.8 - Vector3(0, 0, 0.1)], [d * 1.5 + s * 0.8 - Vector3(0, 0, 0.1), d * 0.9]]:
+				sails.gable(q[0], q[1], c, CLOTHS[3].darkened(0.03 * (k % 4)))
+		else:
+			sails.prism(d * 1.2 + s * 0.12, d * 5.2 + s * 0.1, 0.16, 0.1, 5, CLOTHS[3].darkened(0.1))
+	_moving(b, sails, b.xf * Transform3D(Basis.IDENTITY, Vector3(0, 9.2, 3.1)), EndinsLife.TURN, Vector3.BACK, -0.55)
 	b.solid(Vector3(0, 5.0, 0), Vector3(4.6, 10.0, 4.6))
 	_lamp(b, b.xf * Vector3(1.0, 2.6, 3.4), 2.0, 8.0, 0.9)
 	_done(b, l)
 
 
-func _noria_wheel(b: MapBuilder, u: float, v: float, turn: float) -> void:
-	_take(u, v, 3.6)
-	var l := _stand(b, u, v, turn)
+## The mill: water comes down the terraces from the aqueduct and along a flume on trestles, and falls on a wheel as tall as
+## two men; what it has done with runs off across the farm and over the edge.
+func _watermill(b: MapBuilder) -> void:
+	const V := 12.6
+	const U := 11.6
+	const R := 2.95
+	const AXLE := 3.2
+	_take(U, V + 1.6, 5.4)
+	var a := EndinsLand.bearing(_r) + atan2(V + 2.2, EndinsLand.OUT[_r] + 22.0)
+	var brink := _cascade(b, a, 8, 1.2)
+	var g := EndinsLand.level(_r)
+	# The flume, a little down from the brink to over the wheel's shoulder.
+	var lip := _p(b, U + 1.1, V, 0.0)
+	lip.y = g + AXLE + R + 0.55
+	var way := ((lip - brink) * Vector3(1, 0, 1)).normalized()
+	brink.y -= 0.12
+	brink += way * 0.1
+	b.xf = Transform3D(Basis.IDENTITY, (brink + lip) * 0.5)
+	var l := b.cell()
+	l.base = Transform3D.IDENTITY
+	var run := (lip - brink).normalized()
+	var side := run.cross(Vector3.UP).normalized()
+	var turn := Basis(side, side.cross(run) * -1.0, -run).orthonormalized()
+	var long := brink.distance_to(lip)
+	var mid := (brink + lip) * 0.5
+	l.turned_box(mid - Vector3.UP * 0.2, Vector3(1.3, 0.1, long), OAK, turn)
 	for s: float in [-1.0, 1.0]:
-		l.box(Vector3(s * 1.1, 1.3, 0), Vector3(0.55, 3.4, 1.2), LIME_SHADE)
-		b.solid(Vector3(s * 1.1, 1.3, 0), Vector3(0.55, 2.8, 1.4))
-	MapAlhora._noria(l, Vector3(0, 2.6, 0), Basis.IDENTITY)
-	l.box(Vector3(0, 0.3, 0), Vector3(1.6, 0.9, 7.0), LIME_SHADE)
-	l.box(Vector3(0, 0.77, 0), Vector3(1.0, 0.06, 6.6), Color(0.3, 0.52, 0.6))
-	b.solid(Vector3(0, 0.3, 0), Vector3(1.6, 0.9, 7.0))
+		l.turned_box(mid + side * s * 0.62 + Vector3.UP * 0.05, Vector3(0.1, 0.5, long), OAK_DARK.lightened(0.05), turn)
+	for k in int(long / 1.1):
+		l.turned_box(brink + run * (0.5 + k * 1.1) + Vector3.UP * 0.32, Vector3(1.5, 0.09, 0.12), OAK_DARK, turn)
+	_run_water([brink + Vector3.UP * 0.1, brink.lerp(lip, 0.5) + Vector3.UP * 0.08, lip + Vector3.UP * 0.06], 1.12, 0.8, 0.0)
+	for k in 3: # the trestles
+		var top := brink.lerp(lip, [0.3, 0.6, 0.9][k])
+		var down := Vector3(top.x, g, top.z)
+		for s: float in [-1.0, 1.0]:
+			l.prism(down + side * s * 1.35 - Vector3.UP * 0.2, top + side * s * 0.55 - Vector3.UP * 0.2, 0.13, 0.11, 6, OAK_DARK)
+			b.w.add_solid_xf(Transform3D(turn, down + side * s * 1.2 + Vector3.UP * 1.0), Vector3(0.35, 2.0, 0.35))
+		l.turned_box(top - Vector3.UP * 0.32, Vector3(1.7, 0.18, 0.2), OAK, turn)
+		for s: float in [-1.0, 1.0]:
+			l.prism(down.lerp(top, 0.15) + side * s * 1.2, down.lerp(top, 0.78) - side * s * 0.72, 0.06, 0.06, 4, OAK)
+	# The wheel and the pit it stands in.
+	b.xf = Transform3D(_f.basis, _p(b, U, V))
+	l = b.mesh()
+	l.stuff = Grain.BLOCKS
+	for s: float in [-1.0, 1.0]:
+		l.box(Vector3(s * 1.15, 0.3, -0.2), Vector3(0.45, 1.5, 8.0), LIME_SHADE.lerp(DRY, 0.3))
+		b.solid(Vector3(s * 1.15, 0.4, -0.2), Vector3(0.5, 1.3, 8.0))
+	l.box(Vector3(0, 0.3, 3.9), Vector3(2.6, 1.5, 0.45), LIME_SHADE.lerp(DRY, 0.3))
+	b.solid(Vector3(0, 0.4, 0), Vector3(2.2, 1.3, 7.6))
+	l.box(Vector3(-1.15, 2.0, 0), Vector3(0.6, 2.3, 1.1), LIME_SHADE)
+	l.stuff = Grain.STONE
+	for s: float in [-1.0, 1.0]:
+		l.box(Vector3(s * 1.15, 1.09, -0.2), Vector3(0.62, 0.12, 8.1), LIME_SHADE.lightened(0.08))
+	l.box(Vector3(0, 0.5, -4.05), Vector3(1.9, 0.22, 0.3), LIME_SHADE)
+	l.stuff = Grain.PLAIN
 	_done(b, l)
+	var at := Transform3D(_f.basis, _p(b, U, V, AXLE))
+	_moving(b, water_wheel(R, 1.35), at, EndinsLife.TURN, Vector3.RIGHT, -0.75)
+	var pit := func(u: float, up: float) -> Vector3: return _p(b, U + u, V, up)
+	_run_water([pit.call(3.6, 0.62), pit.call(1.5, 0.62), pit.call(-1.6, 0.62), pit.call(-4.1, 0.63)] as Array[Vector3], 1.85, 0.6, 0.5)
+	_spill(lip + Vector3.UP * 0.04 + way * 0.1, _p(b, U - 1.5, V, AXLE + R * 0.82), 1.1, 0.25)
+	_spill(_p(b, U - 2.75, V, AXLE + 0.9), _p(b, U - 3.1, V, 0.62), 1.15, 0.9, 0.75) # what the buckets spill as they come round
+	_spill(_p(b, U - 1.7, V, 1.4), _p(b, U - 2.0, V, 0.62), 1.15, 1.0, 0.6)
+	_splash(_p(b, U - 2.9, V, 0.65), 0.92, 9)
+	_spill(_p(b, U - 4.12, V, 0.64), _p(b, U - 4.55, V, 0.1), 1.6, 0.4)
+	_splash(_p(b, U - 4.7, V, 0.1), 0.75, 4)
+	_runnel(b, [Vector2(U - 4.5, V), Vector2(3.0, V), Vector2(-2.0, 16.2), Vector2(-10.0, 17.6), Vector2(-16.6, 17.8)], 1.15, 0.5, false, 1.0)
+	_over_the_edge(b, Vector2(-16.6, 17.8), Vector2(-1, 0.03), 1.05)
+	for u in [6.0, 4.0, 1.0, -2.0, -5.0, -8.0, -11.0, -14.0]:
+		_take(u, V if u > 2.0 else 17.0, 0.9)
+	# The house beside it, its axle going in at the wall; in front, sacks and the stones it wore out.
+	var h := _stand(b, U, V + 4.2, PI)
+	_casa(b, h, 4.6, 5.6, 5.4, 1)
+	h.stuff = Grain.STONE
+	h.box(Vector3(2.32, 2.6, 0), Vector3(0.2, 1.6, 1.6), LIME_SHADE)
+	h.stuff = Grain.PLAIN
+	for k in 2:
+		var x := -2.9 + k * 0.5
+		h.prism(Vector3(x, 0.72, 3.2 + k * 0.4), Vector3(x + 0.26, 0.76, 3.2 + k * 0.4), 0.75, 0.75, 14, DRY.lightened(0.18))
+	_done(b, h)
+	for k in 6:
+		_sack(b, U - 3.5 - 0.5 * (k % 3), V + 5.6 + 0.62 * (k / 3), 0.5 if k == 5 else 0.0)
+
+
+## Where a channel comes to the brink of a level: a lip in the coping, and the water over it to whatever lies below.
+func _over_the_edge(b: MapBuilder, from: Vector2, way: Vector2, wide: float) -> void:
+	way = way.normalized()
+	var at := from
+	for k in 80: # on to where the level ends
+		var p := _p(b, at.x, at.y)
+		if EndinsLand.tier(p.x, p.z) != EndinsLand.YARD:
+			break
+		at += way * 0.1
+	var brink := _f * Vector3(at.y, 0, at.x) + Vector3.UP * 0.2
+	_outs.append(brink)
+	var out := _f.basis * Vector3(way.y, 0, way.x)
+	var side := out.cross(Vector3.UP).normalized()
+	var near: Array[Vector3] = [_p(b, from.x, from.y, 0.075), brink - out * 0.5 - Vector3.UP * 0.02, brink + out * 0.3]
+	_run_water(near, wide, 0.6)
+	var turn := Basis(side, Vector3.UP, -out)
+	b.xf = Transform3D(Basis.IDENTITY, brink)
+	var l := b.cell()
+	l.base = Transform3D.IDENTITY
+	l.stuff = Grain.STONE
+	l.turned_box(brink + out * 0.02 - Vector3.UP * 0.12, Vector3(wide + 0.5, 0.2, 0.7), LIME_SHADE, turn)
+	for s: float in [-1.0, 1.0]:
+		l.turned_box(brink + side * s * (wide * 0.5 + 0.22) - out * 0.1 + Vector3.UP * 0.3, Vector3(0.36, 1.0, 0.9), LIME_SHADE.lightened(0.08), turn)
+	l.stuff = Grain.PLAIN
+	var low := brink + out * 1.1
+	low.y = EndinsLand.height(low.x, low.z, 0.0) + 0.1
+	_spill(brink + out * 0.3, low, wide * 0.92)
+	_splash(low, 1.0, 6)
+	# A trough of rough stones to take it.
+	for k in 9:
+		var t := TAU * k / 9.0
+		var p := low + Vector3(cos(t), 0, sin(t)) * _rng.randf_range(1.05, 1.25)
+		if absf(EndinsLand.height(p.x, p.z, 0.0) + 0.1 - low.y) > 0.3:
+			continue
+		l.stuff = Grain.STONE
+		l.ovoid(p, Vector3(0.36, 0.3, 0.36) * _rng.randf_range(0.8, 1.2), LIME_SHADE.lerp(DRY, _rng.randf()), DRY_DARK, 4, 6)
+		l.stuff = Grain.PLAIN
+	b.xf = Transform3D.IDENTITY
 
 
 func _rick(b: MapBuilder, u: float, v: float, s: float) -> void:
@@ -384,6 +533,11 @@ func _town(b: MapBuilder) -> void:
 		_post_lamp(b, at[0], at[1])
 	_washing(b, Vector3(-11.0, 4.6, -8.4), Vector3(-12.0, 4.6, 7.2))
 	_washing(b, Vector3(1.4, 5.6, -12.8), Vector3(9.4, 4.2, -11.2))
+	for s: Array in [[Vector3(-11.6, 4.2, -9.0), Vector3(0.4, 5.6, -14.2)], [Vector3(-12.4, 4.2, 8.2), Vector3(-7.6, 5.8, 15.4)], [Vector3(3.4, 4.2, 16.4), Vector3(12.4, 4.2, 6.6)], [Vector3(-3.4, 5.8, 14.8), Vector3(2.4, 4.2, 16.8)]]:
+		_bunting(b, s[0], s[1])
+	# The fountain runs over into a gutter that goes down the street, past the square, and out under the edge.
+	_runnel(b, [Vector2(4.9, -6.0), Vector2(1.0, -8.8), Vector2(-7.0, -8.2), Vector2(-10.6, -6.0), Vector2(-20.4, -5.2)], 0.6, 0.45, true, 0.6)
+	_over_the_edge(b, Vector2(-20.4, -5.2), Vector2(-1, 0), 0.6)
 	for k in 6:
 		var a := _rng.randf() * TAU
 		var d := _rng.randf_range(8.0, 20.0)
@@ -432,8 +586,13 @@ func _belfry(b: MapBuilder, u: float, v: float) -> void:
 	l.box(Vector3(x, 18.5, -1.6), Vector3(3.0, 0.4, 3.0), LIME_SHADE)
 	l.ovoid(Vector3(x, 18.7, -1.6), Vector3(1.4, 1.9, 1.4), TILE, TILE.darkened(0.2), 6, 10)
 	l.prism(Vector3(x, 20.4, -1.6), Vector3(x, 21.8, -1.6), 0.12, 0.02, 5, BRASS)
-	l.prism(Vector3(x, 16.0, -1.6), Vector3(x, 16.9, -1.6), 0.75, 0.42, 10, BRASS.darkened(0.2))
-	l.prism(Vector3(x, 16.9, -1.6), Vector3(x, 17.3, -1.6), 0.42, 0.2, 10, BRASS.darkened(0.1))
+	var bell := LowPoly.new()
+	bell.prism(Vector3(0, -1.45, 0), Vector3(0, -1.3, 0), 0.82, 0.76, 12, BRASS.lightened(0.05))
+	bell.prism(Vector3(0, -1.32, 0), Vector3(0, -0.45, 0), 0.72, 0.42, 12, BRASS.darkened(0.2))
+	bell.prism(Vector3(0, -0.45, 0), Vector3(0, -0.12, 0), 0.42, 0.18, 12, BRASS.darkened(0.1))
+	bell.box(Vector3(0, 0, 0), Vector3(1.7, 0.24, 0.24), OAK_DARK)
+	bell.prism(Vector3(0, -0.6, 0), Vector3(0, -1.62, 0), 0.05, 0.13, 6, IRON)
+	_moving(b, bell, b.xf * Transform3D(Basis.IDENTITY, Vector3(x, 17.6, -1.6)), EndinsLife.BELL, Vector3.RIGHT, 2.5)
 	# The hours, on its face: a sun that is half shut.
 	l.prism(Vector3(x, 12.6, -0.36), Vector3(x, 12.6, -0.16), 1.0, 1.0, 16, TILE_PALE)
 	for k in 12:
@@ -449,40 +608,21 @@ func _fountain(b: MapBuilder, u: float, v: float, r: float) -> void:
 	var l := _small(b, u, v)
 	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.62, 0), r, r, 8, TILE.lerp(LIME, 0.1))
 	l.prism(Vector3(0, 0.6, 0), Vector3(0, 0.74, 0), r + 0.16, r + 0.16, 8, LIME)
-	l.prism(Vector3(0, 0.72, 0), Vector3(0, 0.77, 0), r - 0.2, r - 0.2, 8, Color(0.3, 0.55, 0.66))
 	l.prism(Vector3(0, 0.6, 0), Vector3(0, 1.9, 0), 0.26, 0.18, 8, LIME)
 	l.prism(Vector3(0, 1.85, 0), Vector3(0, 2.05, 0), 0.4, 0.85, 8, LIME)
 	l.prism(Vector3(0, 2.05, 0), Vector3(0, 2.7, 0), 0.12, 0.02, 6, BRASS)
 	b.solid(Vector3(0, 0.5, 0), Vector3(r * 1.75, 1.0, r * 1.75))
-	var fall := b.mesh()
-	fall.base = b.xf
-	for k in 8:
-		var a := TAU * k / 8.0
-		var d := Vector3(cos(a), 0, sin(a))
-		fall.prism(d * 0.8 + Vector3.UP * 1.98, d * 1.0 + Vector3.UP * 1.4, 0.03, 0.04, 4, Color(0.75, 0.9, 1.0))
-		fall.prism(d * 1.0 + Vector3.UP * 1.4, d * 1.1 + Vector3.UP * 0.78, 0.04, 0.05, 4, Color(0.75, 0.9, 1.0))
-	b.shine(fall)
-	b.xf = Transform3D.IDENTITY
-
-
-func _washing(b: MapBuilder, a: Vector3, c: Vector3) -> void:
-	var from := _p(b, a.x, a.z, a.y)
-	var to := _p(b, c.x, c.z, c.y)
-	b.xf = Transform3D(Basis.IDENTITY, (from + to) * 0.5)
-	var l := b.cell()
-	l.base = Transform3D.IDENTITY
-	var way := (to - from).normalized()
-	var turn := Basis(way, Vector3.UP, way.cross(Vector3.UP))
-	var last := from
-	for k in 8:
-		var f := (k + 1) / 8.0
-		var p := from.lerp(to, f) - Vector3.UP * sin(f * PI) * 0.6
-		l.prism(last, p, 0.02, 0.02, 3, OAK_DARK)
-		if k > 0 and k < 7:
-			var m := (last + p) * 0.5
-			var tall := _rng.randf_range(0.6, 1.1)
-			l.turned_box(m - Vector3.UP * tall * 0.5, Vector3(from.distance_to(to) / 8.0 * 0.7, tall, 0.03), CLOTHS[k % 4], turn)
-		last = p
+	var c := b.xf.origin
+	_basin(c + Vector3.UP * 0.66, r - 0.1, 0.5, 0.16)
+	_basin(c + Vector3.UP * 2.07, 0.8, 0.8, 0.2, 9)
+	for k in 6: # over the rim of the cup, in as many threads
+		var d := Vector3(cos(TAU * k / 6.0), 0, sin(TAU * k / 6.0))
+		_spill(c + d * 0.82 + Vector3.UP * 2.05, c + d * 1.12 + Vector3.UP * 0.68, 0.34, 0.35)
+	for k in 4: # and up out of the brass, and down again
+		var d := Vector3(cos(TAU * k / 4.0 + 0.4), 0, sin(TAU * k / 4.0 + 0.4))
+		_spill(c + d * 0.05 + Vector3.UP * 2.95, c + d * 0.5 + Vector3.UP * 2.08, 0.14, 0.7)
+	for k in 5:
+		_sprays.append([c + Vector3(_rng.randf_range(-0.9, 0.9), 0.7, _rng.randf_range(-0.9, 0.9)), 0.4, 0.6, _rng.randf_range(0.7, 1.0)])
 	b.xf = Transform3D.IDENTITY
 
 
@@ -496,8 +636,22 @@ func _rice(b: MapBuilder) -> void:
 	var shoots: Array[Transform3D] = []
 	_path(b, [Vector2(-23, 0), Vector2(-7.4, 0)])
 	_path(b, [Vector2(-0.6, 5.6), Vector2(1.6, 13), Vector2(10.6, 20)], 2.0)
+	# The water for all of it comes over the wall behind, four terraces high, and goes from field to field by its own weight.
+	var a_fall := EndinsLand.bearing(_r) + atan2(-14.4, EndinsLand.OUT[_r] + 24.0)
+	var brink := _cascade(b, a_fall, 9, 1.8)
+	var foot := EndinsLand.within(_r, brink.x, brink.z) - Vector2(1.1, -0.2)
+	_spill(brink, _p(b, foot.x, foot.y, 0.1), 1.75)
+	_splash(_p(b, foot.x, foot.y, 0.12), 1.7, 14)
+	_gaps.assign([_p(b, 18.4, -10.4), _p(b, 9.8, -8.4), _p(b, -8.9, -9.4), _p(b, -17.2, -12.4)])
+	_runnel(b, [foot, Vector2(18.2, -10.2)], 1.3, 0.6, false, 1.0)
+	_runnel(b, [Vector2(10.4, -8.2), Vector2(4.6, -10.6), Vector2(-4.6, -8.4), Vector2(-9.4, -9.6)], 1.0, 0.4)
+	_runnel(b, [Vector2(-16.6, -12.4), Vector2(-21.0, -13.2)], 1.0, 0.45)
+	_over_the_edge(b, Vector2(-21.0, -13.2), Vector2(-1, -0.1), 1.0)
+	for q: Vector2 in [Vector2(foot.x - 1.0, foot.y), Vector2(20.0, -11.6), Vector2(7.5, -9.4), Vector2(4.6, -10.6), Vector2(1.0, -9.7), Vector2(-3.0, -8.8), Vector2(-6.5, -8.8)]:
+		_take(q.x, q.y, 0.8)
+	_little_noria(b, Vector2(0.6, -9.65), Vector2(-9.2, 2.2).normalized())
 	# Four fields on the level, a bank between each, and strips of them up every terrace.
-	for f: Array in [[-13.0, -11.0, 4.6], [-14.0, 9.5, 5.2], [6.5, 11.5, 4.4], [14.5, -7.0, 5.0], [8.4, -15.8, 3.1], [-6.6, 15.6, 2.9], [17.4, 9.4, 2.5]]:
+	for f: Array in [[-13.0, -11.0, 4.6], [-14.0, 9.5, 5.2], [6.5, 11.5, 4.4], [14.5, -7.0, 5.0], [8.4, -15.8, 3.1], [-6.6, 15.6, 2.9]]:
 		_paddy(b, water, shoots, f[0], f[1], f[2])
 	var mid := EndinsLand.bearing(_r)
 	for k in range(1, 9):
@@ -587,7 +741,23 @@ static func _water(st: SurfaceTool, p: Array[Vector3]) -> void:
 	_tri(st, p[0], p[2], p[3])
 
 
+## A wheel the runnel turns by itself, and its cups that fill a trough on a post: for whoever was thirsty.
+func _little_noria(b: MapBuilder, at: Vector2, way: Vector2) -> void:
+	var run := _f.basis * Vector3(way.y, 0, way.x)
+	var side := run.cross(Vector3.UP)
+	b.xf = Transform3D(Basis(side, Vector3.UP, -run), _p(b, at.x, at.y))
+	var l := _fine(b)
+	for s: float in [-1.0, 1.0]:
+		l.box(Vector3(s * 0.95, 0.85, 0), Vector3(0.22, 2.1, 0.3), OAK_DARK)
+		l.prism(Vector3(s * 0.95, 0.1, 0.9), Vector3(s * 0.95, 1.5, 0.05), 0.07, 0.07, 4, OAK)
+		b.solid(Vector3(s * 0.95, 0.9, 0), Vector3(0.3, 1.8, 0.5))
+	_moving(b, water_wheel(1.5, 0.8, 8), b.xf * Transform3D(Basis.IDENTITY, Vector3(0, 1.55, 0)), EndinsLife.TURN, Vector3.RIGHT, 0.9)
+	b.xf = Transform3D.IDENTITY
+
+
 func _bank(b: MapBuilder, a: Vector3, c: Vector3) -> void:
+	if _gaps.any(func(g: Vector3) -> bool: return g.distance_to((a + c) * 0.5) < 1.5):
+		return
 	b.xf = Transform3D(Basis.IDENTITY, (a + c) * 0.5)
 	var l := b.cell()
 	l.base = Transform3D.IDENTITY
@@ -627,21 +797,30 @@ func _heliostat(b: MapBuilder, u: float, v: float, turn: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		l.prism(Vector3(s * 0.4, 0.7, 0), Vector3(s * 1.65, 2.9, 0), 0.13, 0.1, 6, BRASS.darkened(0.15))
 		l.prism(Vector3(s * 1.65, 2.9, 0), Vector3(s * 1.3, 2.9, 0), 0.16, 0.16, 6, IRON)
-	var c := Vector3(0, 2.9, 0)
-	var f := Basis(Vector3.RIGHT, -0.7)
-	for k in 12:
-		var t0 := TAU * k / 12.0
-		var t1 := TAU * (k + 1) / 12.0
-		var p0 := c + f * Vector3(cos(t0) * 1.3, sin(t0) * 1.3, 0.32)
-		var p1 := c + f * Vector3(cos(t1) * 1.3, sin(t1) * 1.3, 0.32)
-		l.gable(p0, p1, c, Color(0.95, 0.8, 0.5).lightened(0.06 * (k % 2)))
-		l.prism(p0, p1, 0.09, 0.09, 5, BRASS.darkened(0.2))
+	var dish := LowPoly.new() # it follows the day (EndinsLife.MIRROR), its face to +Z
+	for k in 16:
+		var t0 := TAU * k / 16.0
+		var t1 := TAU * (k + 1) / 16.0
+		var last := [Vector3.ZERO, Vector3.ZERO]
+		for ring_ in 2:
+			var r := [0.72, 1.36][ring_] as float
+			var p := [Vector3(cos(t0) * r, sin(t0) * r, r * r * 0.19), Vector3(cos(t1) * r, sin(t1) * r, r * r * 0.19)]
+			var tone := Color(1.0, 0.87, 0.6).lightened(0.12 * ((k + ring_) % 2))
+			dish.gable(last[0], p[0], p[1], tone)
+			if ring_:
+				dish.gable(last[0], p[1], last[1], tone)
+				dish.prism(p[0], p[1], 0.08, 0.08, 5, BRASS.darkened(0.2))
+			last = p
+	dish.prism(Vector3(0, 0, -0.3), Vector3(0, 0, 0.02), 0.2, 0.34, 8, BRASS.darkened(0.25))
+	dish.prism(Vector3(-1.5, 0, -0.1), Vector3(1.5, 0, -0.1), 0.07, 0.07, 6, IRON)
+	_moving(b, dish, b.xf * Transform3D(Basis.IDENTITY, Vector3(0, 2.9, 0)), EndinsLife.MIRROR)
 	b.solid(Vector3(0, 1.6, 0), Vector3(2.0, 3.2, 2.0))
 	_done(b, l)
 
 
 func _boat(b: MapBuilder, u: float, v: float, turn: float, sail: bool) -> void:
-	var l := _stand(b, u, v, turn, 0.1)
+	b.xf = Transform3D(_f.basis * Basis(Vector3.UP, turn), _p(b, u, v, 0.1))
+	var l := LowPoly.new()
 	for s: float in [-1.0, 1.0]:
 		for k in 6:
 			var z0 := -2.6 + k * 0.87
@@ -655,7 +834,8 @@ func _boat(b: MapBuilder, u: float, v: float, turn: float, sail: bool) -> void:
 		l.prism(Vector3(0, 1.4, -2.4), Vector3(0, 5.4, 1.6), 0.05, 0.03, 5, OAK_DARK)
 		l.gable(Vector3(0, 1.5, -2.3), Vector3(0, 5.3, 1.5), Vector3(0.35, 1.0, 1.9), CLOTHS[3])
 	b.solid(Vector3(0, 0.4, 0), Vector3(1.4, 0.8, 5.0))
-	_done(b, l)
+	_moving(b, l, b.xf, EndinsLife.BOB, Vector3.BACK, 0.035, u)
+	b.xf = Transform3D.IDENTITY
 
 
 # --- The Olive Stairs ---------------------------------------------------------------------------------------
@@ -664,6 +844,7 @@ func _olives(b: MapBuilder) -> void:
 	_begin(EndinsLand.OLIVES)
 	var l := LowPoly.built()
 	var st := EndinsLand.STANDARDS[_r]
+	l.stuff = Grain.STONE
 	_paving(b, l, _p(b, st.x, st.y), 0.0, 6.4, DRY.lightened(0.08), DRY_DARK.lightened(0.06), 28, 0.05)
 	b.w.add_child(_mesh_of(l))
 	_path(b, [Vector2(-23, 0), Vector2(-10.4, 1.4)])
@@ -710,12 +891,22 @@ func _mill_stones(b: MapBuilder, u: float, v: float) -> void:
 	var l := _stand(b, u, v, 0.4)
 	l.prism(Vector3(0, -0.3, 0), Vector3(0, 0.75, 0), 2.3, 2.2, 14, LIME_SHADE)
 	l.prism(Vector3(0, 0.73, 0), Vector3(0, 0.8, 0), 1.9, 1.9, 14, Color(0.3, 0.3, 0.12))
-	l.prism(Vector3(0, 0.6, 0), Vector3(0, 2.7, 0), 0.16, 0.12, 7, OAK_DARK)
+	var stones := LowPoly.new() # they go round by themselves, and have since the men left
+	stones.prism(Vector3(0, -0.8, 0), Vector3(0, 1.3, 0), 0.16, 0.12, 7, OAK_DARK)
 	for k in 3:
 		var f := Basis(Vector3.UP, TAU * k / 3.0)
-		l.prism(f * Vector3(0.75, 1.45, 0), f * Vector3(1.75, 1.3, 0), 0.35, 0.68, 12, DRY.lightened(0.15))
-		l.prism(f * Vector3(0.1, 1.5, 0), f * Vector3(1.95, 1.3, 0), 0.07, 0.07, 5, OAK)
-	l.prism(Vector3(0, 2.2, 0), Vector3(-3.4, 1.5, 0.6), 0.09, 0.07, 5, OAK)
+		stones.prism(f * Vector3(0.75, 0.05, 0), f * Vector3(1.75, -0.1, 0), 0.35, 0.68, 12, DRY.lightened(0.15))
+		stones.prism(f * Vector3(0.1, 0.1, 0), f * Vector3(1.95, -0.1, 0), 0.07, 0.07, 5, OAK)
+	stones.prism(Vector3(0, 1.2, 0), Vector3(0, 1.34, 0), 0.62, 0.62, 14, OAK)
+	for k in 14:
+		var d := Vector3(cos(TAU * k / 14.0), 0, sin(TAU * k / 14.0))
+		stones.prism(d * 0.56 + Vector3.UP * 1.3, d * 0.56 + Vector3.UP * 1.52, 0.045, 0.045, 4, OAK_DARK)
+	_moving(b, stones, b.xf * Transform3D(Basis.IDENTITY, Vector3(0, 1.4, 0)), EndinsLife.TURN, Vector3.UP, 0.42)
+	# What turns them: a cage of pegs on a shaft from the wall, and a frame that holds it.
+	for s: float in [-1.0, 1.0]:
+		l.box(Vector3(s * 2.75, 1.9, 0), Vector3(0.24, 4.4, 0.24), OAK_DARK)
+	l.box(Vector3(0, 4.1, 0), Vector3(5.8, 0.26, 0.26), OAK)
+	l.prism(Vector3(0, 2.6, 0), Vector3(0, 4.05, 0), 0.09, 0.09, 6, IRON)
 	b.solid(Vector3(0, 0.9, 0), Vector3(3.9, 1.8, 3.9))
 	_done(b, l)
 
@@ -781,9 +972,21 @@ func _lavender(b: MapBuilder) -> void:
 	b.solid(Vector3(0, 2.0, 0.2), Vector3(13.8, 4.4, 5.6))
 	_lamp(b, b.xf * Vector3(0, 2.6, 3.6), 2.6, 11.0, 1.2)
 	_done(b, h)
+	# Where the aqueduct breaks over them, the water comes down the terraces, over the wall, and to the pool; and out of it
+	# by a channel of tile, past the standard, to the edge.
+	var a_fall := EndinsLand.bearing(_r) + 0.19
+	var brink := _cascade(b, a_fall, 9, 1.9)
+	var foot := EndinsLand.within(_r, brink.x, brink.z) - Vector2(0.95, 0.35)
+	_spill(brink, _p(b, foot.x, foot.y, 0.1), 1.8)
+	_splash(_p(b, foot.x, foot.y, 0.12), 1.5, 12)
+	_runnel(b, [foot, Vector2(9.6, 13.8), Vector2(8.0, 12.7)], 1.2, 0.6, false, 1.0)
+	for q: Vector2 in [foot, foot.lerp(Vector2(9.6, 13.8), 0.5), Vector2(9.6, 13.8)]:
+		_take(q.x, q.y, 1.0)
 	_pool(b, 4.0, 11.0, 4.2)
+	_splash(_p(b, 7.4, 12.3, 0.49), 0.8, 5)
 	_fountain(b, 3.0, -9.5, 1.9)
-	_channel(b, Vector2(2.6, 7.4), Vector2(-22.0, 6.2))
+	_runnel(b, [Vector2(-0.3, 10.2), Vector2(-3.4, 8.4), Vector2(-22.0, 7.4)], 0.9, 0.35, true)
+	_over_the_edge(b, Vector2(-22.0, 7.4), Vector2(-1, 0), 0.9)
 	_still(b, -10.5, -10.0, 0.6)
 	for k in 6:
 		_hive(b, -16.0 + k * 1.4, -4.6, 0.0)
@@ -802,14 +1005,6 @@ func _lavender(b: MapBuilder) -> void:
 		if _free(cos(a) * d, sin(a) * d, 0.5):
 			beds.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * _rng.randf_range(0.8, 1.1)), _p(b, cos(a) * d, sin(a) * d, -0.04)))
 	_sow(b, EndinsGrown.lavender(true), EndinsGrown.lavender(false), beds, EndinsGrown.sway_look(), 34.0, 90.0)
-	# Where the aqueduct breaks over them, the water comes down the terraces in one white thread.
-	var mid := EndinsLand.bearing(_r) - 0.2
-	for k in range(4, 10):
-		var r1 := ring(k + 1, mid) + 0.1
-		var way := Vector3(sin(mid), 0, cos(mid))
-		if not _on_tread(way.x * (r1 - 4.0), way.z * (r1 - 4.0), 0.8):
-			continue
-		_little_fall(b, way * (r1 + 0.2) + Vector3.UP * ((k + 1) * EndinsLand.STEP + 0.1), way * (r1 - 1.9) + Vector3.UP * (k * EndinsLand.STEP + 0.12), 2.2)
 
 
 func _pool(b: MapBuilder, u: float, v: float, r: float) -> void:
@@ -818,8 +1013,6 @@ func _pool(b: MapBuilder, u: float, v: float, r: float) -> void:
 	b.xf = Transform3D(_f.basis, at)
 	var l := b.mesh()
 	const N := 12
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in N:
 		var a0 := TAU * k / N
 		var a1 := TAU * (k + 1) / N
@@ -828,42 +1021,14 @@ func _pool(b: MapBuilder, u: float, v: float, r: float) -> void:
 		var way := (p1 - p0).normalized()
 		l.turned_box((p0 + p1) * 0.5 + Vector3.UP * 0.2, Vector3(p0.distance_to(p1) + 0.3, 0.8, 0.5), TILE if k % 2 else TILE_PALE, Basis(way, Vector3.UP, way.cross(Vector3.UP)))
 		l.turned_box((p0 + p1) * 0.5 + Vector3.UP * 0.63, Vector3(p0.distance_to(p1) + 0.4, 0.12, 0.72), LIME, Basis(way, Vector3.UP, way.cross(Vector3.UP)))
-		b.collider((p0 + p1) * 0.5 + Vector3.UP * 0.3, Vector3(0.9, 0.7, 0.9))
-		_tri(st, b.xf * Vector3(0, 0.44, 0), b.xf * (p0 + Vector3.UP * 0.44), b.xf * (p1 + Vector3.UP * 0.44))
+		b.solid((p0 + p1) * 0.5 + Vector3.UP * 0.3, Vector3(0.9, 0.7, 0.9))
 		if k % 3 == 0:
 			l.prism(p0 * 1.12, p0 * 1.12 + Vector3.UP * 3.0, 0.2, 0.16, 7, LIME)
 			l.prism(p0 * 1.12 + Vector3.UP * 2.95, p0 * 1.12 + Vector3.UP * 3.2, 0.32, 0.32, 7, TILE)
-			b.collider(p0 * 1.12 + Vector3.UP * 1.5, Vector3(0.4, 3.0, 0.4))
+			b.solid(p0 * 1.12 + Vector3.UP * 1.5, Vector3(0.4, 3.0, 0.4))
 	b.solid(Vector3(0, 0.2, 0), Vector3(r * 1.5, 0.4, r * 1.5))
 	_done(b, l)
-	var mi := MeshInstance3D.new()
-	mi.name = "Pool"
-	mi.mesh = st.commit()
-	var look := ShaderMaterial.new()
-	look.shader = load("res://assets/shaders/paddy.gdshader")
-	look.set_shader_parameter("tint", Color(0.08, 0.3, 0.36))
-	mi.material_override = look
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	b.w.add_child(mi)
-
-
-## The water led across the level between two rows of tile, sunk so that one steps over it.
-func _channel(b: MapBuilder, from: Vector2, to: Vector2) -> void:
-	var n := int(from.distance_to(to) / 2.0)
-	for k in n:
-		var a := from.lerp(to, float(k) / n)
-		var c := from.lerp(to, float(k + 1) / n)
-		var p := _p(b, a.x, a.y)
-		var q := _p(b, c.x, c.y)
-		b.xf = Transform3D(Basis.IDENTITY, (p + q) * 0.5)
-		var l := b.cell()
-		l.base = Transform3D.IDENTITY
-		var way := (q - p).normalized()
-		var turn := Basis(way, Vector3.UP, way.cross(Vector3.UP))
-		for s: float in [-1.0, 1.0]:
-			l.turned_box((p + q) * 0.5 + turn.z * s * 0.5 + Vector3.UP * 0.02, Vector3(p.distance_to(q) + 0.05, 0.2, 0.3), TILE if k % 2 else LIME, turn)
-		l.turned_box((p + q) * 0.5 + Vector3.UP * 0.03, Vector3(p.distance_to(q) + 0.05, 0.08, 0.75), Color(0.3, 0.55, 0.66), turn)
-	b.xf = Transform3D.IDENTITY
+	_basin(at + Vector3.UP * 0.46, r - 0.1, 0.0, 0.1, 16)
 
 
 ## The copper they drew the oil of the flowers in.
@@ -886,27 +1051,6 @@ func _still(b: MapBuilder, u: float, v: float, turn: float) -> void:
 	b.solid(Vector3(2.6, 0.8, 0), Vector3(1.2, 1.7, 1.2))
 	_lamp(b, b.xf * Vector3(0, 0.6, 1.6), 1.6, 6.0, 0.0)
 	_done(b, l)
-
-
-func _little_fall(b: MapBuilder, from: Vector3, to: Vector3, wide: float) -> void:
-	var way := (to - from) * Vector3(1, 0, 1)
-	var side := way.normalized().cross(Vector3.UP) * wide * 0.5
-	var sheet := LowPoly.new()
-	for k in 5:
-		var t0 := k / 5.0
-		var t1 := (k + 1) / 5.0
-		var p0 := from.lerp(to, t0)
-		var p1 := from.lerp(to, t1)
-		p0.y = lerpf(from.y, to.y, t0 * t0)
-		p1.y = lerpf(from.y, to.y, t1 * t1)
-		var back := (p0 + p1) * 0.5 - way.normalized() * 3.0
-		sheet._tri(p0 - side, p0 + side, p1 + side, back, Color(0.7, 0.86, 0.95))
-		sheet._tri(p0 - side, p1 + side, p1 - side, back, Color(0.7, 0.86, 0.95))
-	var mi := MeshInstance3D.new()
-	mi.mesh = sheet.commit()
-	mi.material_override = MesenllaBuilder._falling_water()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	b.w.add_child(mi)
 
 
 # --- The Winch ----------------------------------------------------------------------------------------------
@@ -932,16 +1076,28 @@ func _winch(b: MapBuilder) -> void:
 		for k in 3:
 			m.prism(Vector3(s * 5.4, 7.7, (k - 1) * 1.8), Vector3(s * 5.4, 9.4, (k - 1) * 1.8), 0.5, 0.14, 8, TILE)
 		_window(b, m, Vector3(s * 5.4, 4.6, 2.8), 0.0, false)
-	m.prism(Vector3(-4.4, 4.6, 0), Vector3(4.4, 4.6, 0), 0.5, 0.5, 10, IRON)
-	m.prism(Vector3(-2.4, 4.6, 0), Vector3(2.4, 4.6, 0), 1.7, 1.7, 16, OAK_DARK)
+	var drum := LowPoly.new()
+	drum.prism(Vector3(-4.4, 0, 0), Vector3(4.4, 0, 0), 0.5, 0.5, 10, IRON)
+	drum.prism(Vector3(-2.4, 0, 0), Vector3(2.4, 0, 0), 1.7, 1.7, 16, OAK_DARK)
 	for x: float in [-2.6, 2.6]:
-		m.prism(Vector3(x - 0.2, 4.6, 0), Vector3(x + 0.2, 4.6, 0), 2.5, 2.5, 18, BRASS)
-	for k in 7: # the chain, lying in turns round it
-		m.prism(Vector3(-2.0 + k * 0.66, 4.6, 0), Vector3(-1.7 + k * 0.66, 4.6, 0), 1.95, 1.95, 14, IRON.lightened(0.08 * (k % 2)))
+		for k in 18:
+			var a := TAU * (k + 0.5) / 18.0
+			drum.turned_box(Vector3(x, cos(a) * 2.2, sin(a) * 2.2), Vector3(0.4, 0.7, 0.82), BRASS.darkened(0.1 * (k % 2)), Basis(Vector3.RIGHT, a))
+		for k in 6:
+			var a := TAU * k / 6.0
+			drum.turned_box(Vector3(x, cos(a) * 1.2, sin(a) * 1.2), Vector3(0.3, 1.7, 0.3), BRASS.darkened(0.25), Basis(Vector3.RIGHT, a))
+	for k in 7: # the chain, lying in turns round it, link after link
+		for q in 14:
+			var a := TAU * (q + 0.5 * (k % 2)) / 14.0
+			drum.turned_box(Vector3(-1.85 + k * 0.62, cos(a) * 1.84, sin(a) * 1.84), Vector3(0.3, 0.26, 0.62), IRON.lightened(0.12 * ((q + k) % 2)), Basis(Vector3.RIGHT, a))
+	_moving(b, drum, b.xf * Transform3D(Basis.IDENTITY, Vector3(0, 4.6, 0)), EndinsLife.LID, Vector3.RIGHT, 0.32)
+	# On the axle's end, before each house, what drives it.
+	for s: float in [-1.0, 1.0]:
+		var g := b.xf * Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * 7.05, 4.6, 0))
+		_gears(b, g, [[1.7, 13, 0], [0.95, 7, -128.0 if s > 0.0 else -52.0]], EndinsLife.LID, 0.32 * s, 0.34)
 	_done(b, m)
-	_cog(b, 9.0, -10.5, 3.2, 14, 0.5)
-	_cog(b, 7.2, -14.6, 1.9, 9, 0.9)
-	_cog(b, 9.4, 11.4, 2.7, 12, -0.6)
+	_works(b, Vector2(8.6, -12.4), 0.62, [[2.9, 18, 0], [1.6, 10, 12.0], [2.2, 14, 58.0]], 0.42)
+	_works(b, Vector2(9.0, 12.2), PI - 0.62, [[2.6, 16, 0], [1.45, 9, 168.0]], 0.5)
 	var g := _f.affine_inverse() * Vector3(0, EndinsLand.SUN.y - 20.0, 0)
 	_chain(b, _p(b, 15.0, 0.0, 6.4), Vector3(0, EndinsLand.SUN.y - 19.0, 0) + _f.basis * Vector3(0, 0, 3.0), 7.0, 2.3, g != Vector3.ZERO)
 	# The yard: spare links as tall as a man, weights, cables on their drums, and the capstan men once pushed.
@@ -979,22 +1135,27 @@ func _winch(b: MapBuilder) -> void:
 			b.xf = Transform3D.IDENTITY
 
 
-func _cog(b: MapBuilder, u: float, v: float, r: float, teeth: int, turn: float) -> void:
-	_take(u, v, 1.6)
-	var l := _stand(b, u, v, turn)
-	var c := Vector3(0, r * 0.82, 0)
-	l.prism(c - Vector3(0, 0, 0.28), c + Vector3(0, 0, 0.28), r * 0.86, r * 0.86, teeth * 2, BRASS.darkened(0.2))
-	l.prism(c - Vector3(0, 0, 0.34), c + Vector3(0, 0, 0.34), r * 0.6, r * 0.6, 14, IRON)
-	l.prism(c - Vector3(0, 0, 0.5), c + Vector3(0, 0, 0.5), r * 0.2, r * 0.2, 10, BRASS)
-	for k in teeth:
-		var a := TAU * k / teeth
-		l.turned_box(c + Vector3(cos(a), sin(a), 0) * r * 0.94, Vector3(r * 0.24, r * 0.2, 0.5), BRASS.darkened(0.1 * (k % 2)), Basis(Vector3.BACK, a))
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.2
-		l.prism(c + Vector3(cos(a), sin(a), 0) * r * 0.2, c + Vector3(cos(a), sin(a), 0) * r * 0.62, 0.16, 0.16, 5, BRASS)
-	for s: float in [-1.0, 1.0]:
-		l.box(Vector3(s * r * 0.5, 0.35, 0), Vector3(0.5, 0.9, 1.1), LIME_SHADE)
-	b.solid(Vector3(0, r * 0.8, 0), Vector3(r * 1.7, r * 1.6, 0.8))
+## A train of wheels standing in the yard, still turning, in the frame that bears them: [radius, teeth, which way from the
+## last], as in _gears.
+func _works(b: MapBuilder, at: Vector2, turn: float, train: Array, rate: float) -> void:
+	_take(at.x, at.y, 3.6)
+	var l := _stand(b, at.x, at.y, turn)
+	var r: float = train[0][0]
+	var hub := Vector3(0, r + 0.75, 0)
+	var low := b.xf
+	var centres := _gears(b, b.xf * Transform3D(Basis.IDENTITY, hub), train, EndinsLife.LID, rate)
+	var back := low.affine_inverse()
+	for c in centres:
+		var p := back * c
+		for s: float in [-1.0, 1.0]: # a post on either side of each, and its bearing
+			l.box(Vector3(p.x, p.y * 0.5 - 0.1, s * 0.78), Vector3(0.42, p.y + 0.5, 0.34), IRON.lightened(0.05))
+			l.box(Vector3(p.x, p.y, s * 0.74), Vector3(0.75, 0.75, 0.3), BRASS.darkened(0.3))
+			l.box(Vector3(p.x, 0.1, s * 0.78), Vector3(1.1, 0.5, 0.75), LIME_SHADE)
+		b.solid(Vector3(p.x, 1.5, 0), Vector3(1.0, 3.2, 2.1))
+	var far := back * centres[-1]
+	var near_ := back * centres[0]
+	b.solid(Vector3((far.x + near_.x) * 0.5, 1.4, 0), Vector3(absf(far.x - near_.x) + r * 1.5, 3.0, 0.9))
+	l.box(Vector3((far.x + near_.x) * 0.5, 0.02, 0), Vector3(absf(far.x - near_.x) + r * 2.2, 0.3, 2.3), LIME_SHADE.darkened(0.15))
 	_done(b, l)
 
 
@@ -1032,11 +1193,13 @@ func _capstan(b: MapBuilder, u: float, v: float) -> void:
 	_take(u, v, 2.8)
 	var l := _stand(b, u, v)
 	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.3, 0), 2.6, 2.5, 16, LIME_SHADE)
-	l.prism(Vector3(0, 0.3, 0), Vector3(0, 1.7, 0), 0.55, 0.42, 10, OAK_DARK)
-	l.prism(Vector3(0, 1.1, 0), Vector3(0, 1.4, 0), 0.7, 0.7, 10, BRASS)
+	var m := LowPoly.new()
+	m.prism(Vector3(0, 0, 0), Vector3(0, 1.4, 0), 0.55, 0.42, 10, OAK_DARK)
+	m.prism(Vector3(0, 0.8, 0), Vector3(0, 1.1, 0), 0.7, 0.7, 10, BRASS)
 	for k in 6:
 		var a := TAU * k / 6.0
-		l.prism(Vector3(cos(a) * 0.4, 1.25, sin(a) * 0.4), Vector3(cos(a) * 2.5, 1.15, sin(a) * 2.5), 0.08, 0.06, 5, OAK)
+		m.prism(Vector3(cos(a) * 0.4, 0.95, sin(a) * 0.4), Vector3(cos(a) * 2.3, 0.85, sin(a) * 2.3), 0.08, 0.06, 5, OAK)
+	_moving(b, m, b.xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.3, 0)), EndinsLife.LID, Vector3.UP, 0.12)
 	b.solid(Vector3(0, 0.8, 0), Vector3(1.6, 1.8, 1.6))
 	_done(b, l)
 

@@ -5266,11 +5266,11 @@ msgstr "%d s més de dia"
 msgid "Night for %d s more"
 msgstr "%d s més de nit"
 
-msgid "[objective]Day[/objective]\nThey are stone, and the sun-stones are open"
-msgstr "[objective]De dia[/objective]\nSón pedra, i les pedres de sol estan obertes"
+msgid "[objective]Day[/objective]\nHere they are stone, and the sun-stones are open"
+msgstr "[objective]De dia[/objective]\nAcí són pedra, i les pedres de sol estan obertes"
 
-msgid "[danger]Night[/danger]\nWhatever still stands is getting up"
-msgstr "[danger]De nit[/danger]\nTot el que encara està dret s'alça"
+msgid "[danger]Night[/danger]\nWhatever still stands here is getting up"
+msgstr "[danger]De nit[/danger]\nTot el que ací encara està dret s'alça"
 
 msgid "[danger]Two Lampbearers come[/danger]\nWhatever stands near them wakes: break them first"
 msgstr "[danger]Venen dos Portafanals[/danger]\nTot el que hi ha prop d'ells es desperta: trenca'ls primer"
@@ -13022,8 +13022,8 @@ msgstr "Era un xiquet quan va aprendre que s'agenollen si els fas mal dos vegade
 msgid "Sleeper"
 msgstr "Adormit"
 
-msgid "The line of Endins: a jar on two legs, with the bar of a door in its hands. By day it is stone and takes 3 times every blow, so smash what you can. By night it wakes, walks up to you, and brings the bar down with both hands: leave the ring."
-msgstr "La tropa d'Endins: una gerra amb dos cames i la barra d'una porta a les mans. De dia és pedra i rep 3 vegades cada colp: trenca tot el que pugues. De nit es desperta, s'acosta i descarrega la barra amb les dos mans: ix del cercle."
+msgid "The line of Endins: a jar on two legs, with the bar of a door in its hands. By day it is stone: it takes 30% less from every blow, but it stands still for them, so smash what you can. By night it wakes, walks up to you, and brings the bar down with both hands: leave the ring."
+msgstr "La tropa d'Endins: una gerra amb dos cames i la barra d'una porta a les mans. De dia és pedra: rep un 30% menys de cada colp, però no es mou, així que trenca tot el que pugues. De nit es desperta, s'acosta i descarrega la barra amb les dos mans: ix del cercle."
 
 msgid "They were made to stand behind doors. Nobody told them the doors had been left open."
 msgstr "Els van fer per a estar darrere de les portes. Ningú els va dir que les havien deixades obertes."
@@ -13067,8 +13067,8 @@ msgstr "Estaven a l'arrossar per a espantar les de veres. Ara ja no en queden, d
 msgid "Millstone"
 msgstr "Mola"
 
-msgid "A store jar as big as a cart, and the stone it ground with. It marks a line and pushes the stone along it over whoever is there; near, it lifts the stone and lets it fall. Hard to break awake. By day, not so hard."
-msgstr "Una tenalla tan gran com un carro, i la mola amb què molia. Marca una línia i empeny la pedra damunt de qui hi haja; de prop, alça la pedra i la deixa caure. Desperta costa molt de trencar. De dia, no tant."
+msgid "A store jar as big as a cart, and the stone it ground with. It marks a line and pushes the stone along it over whoever is there; near, it lifts the stone and lets it fall. By day it is stone, and stands still."
+msgstr "Una tenalla tan gran com un carro, i la mola amb què molia. Marca una línia i empeny la pedra damunt de qui hi haja; de prop, alça la pedra i la deixa caure. De dia és pedra, i no es mou."
 
 msgid "It held the grain for a winter that never came to a place with no winters."
 msgstr "Guardava el gra per a un hivern que no va arribar mai a un lloc sense hiverns."
@@ -14114,6 +14114,9 @@ msgstr "Un país a l'interior del món, amb camps i pobles damunt del cap i un s
 
 msgid "By day its guardians are statues you can smash, and the sun-stones that hold each region are open. By night the stones are shut, and every statue still standing gets up."
 msgstr "De dia els seus guardians són estàtues que pots trencar, i les pedres de sol que mantenen cada regió estan obertes. De nit les pedres es tanquen, i tota estàtua que quede dreta s'alça."
+
+msgid "Water runs down its terraces, turns a mill and goes from field to field. Wheels, mirrors and the hand of a sundial follow the day."
+msgstr "L'aigua baixa pels bancals, mou un molí i va de camp en camp. Rodes, espills i la busca d'un rellotge de sol seguixen el dia."
 
 msgid "Go with the day, or hold out until it comes back. The map shows where it is night, and the screen how long for."
 msgstr "Ves amb el dia, o resistix fins que torne. El mapa mostra on és de nit, i la pantalla, per quant de temps."

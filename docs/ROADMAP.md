@@ -14,7 +14,7 @@ Mario sets priorities request by request. There is no long-term plan beyond what
 - More Archipelago islands and gods (the uncharted islands on the sea chart), each with an Ascendant profession earned by slaying its god.
 - **Gelmar and Alhora** (DEC-050, DEC-051): built on `dev` on 23 Dec; tuning after Mario plays them.
 - **Rodamón** (DEC-061, `docs/RODAMON.md`): built on `dev` on 24 Dec; tuning after Mario plays it.
-- **Endins** (DEC-063, `docs/ENDINS.md`): built on `dev` on 25 Dec; tuning after Mario plays it. With it Times of Conquest has its five maps. Ideas he was also given: Menut (tiny, in a giant's house), Faràndula (a theatre whose acts change the rules).
+- **Endins** (DEC-063, `docs/ENDINS.md`): built on 25 Dec, mended the same day after Mario played it (DEC-066). With it Times of Conquest has its five maps. Ideas he was also given: Menut (tiny, in a giant's house), Faràndula (a theatre whose acts change the rules).
 - More maps; skins in the Store (cosmetics section exists: White Stag).
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.
 

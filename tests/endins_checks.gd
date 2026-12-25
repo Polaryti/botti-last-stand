@@ -54,6 +54,7 @@ func run() -> void:
 	w.director.running = true
 	check(war != null and w.inner_sun != null and w.light_bridges.is_empty() and war.land.walked and war.land.count == 7, "Endins: seven regions with nothing shut between them, and a sun")
 	_ground()
+	_land()
 	_day()
 	await _stone()
 	await _war()
@@ -80,12 +81,55 @@ func _ground() -> void:
 				var way := w.grid.path(begin, to)
 				if way.is_empty() or Vector2(way[-1].x - to.x, way[-1].z - to.z).length() > 2.2:
 					bad.append("%s of %s from %s" % [what, war.land.short[i], war.land.short[from]])
-	check(bad.is_empty(), "every standard and sun-stone can be walked to from every landing (%s)" % ", ".join(bad.slice(0, 6)))
+	check(bad.is_empty(), "every standard and sun-stone can be walked to from every landing (%s)" % ", ".join(bad.slice(0, 40)))
 	var apart := 0
 	for p: Dictionary in war.statues.places: # (some of the town's cats are on its roofs)
 		if p["kind"] != "roof_runner" and absf(w.ground_at(p["at"] as Vector3) - (p["at"] as Vector3).y) > 0.6:
 			apart += 1
 	check(apart == 0 and war.statues.places.size() >= 70 and war.statues.by_region.all(func(l: PackedInt32Array) -> bool: return l.size() <= 30), "%d statues stand on the ground, no more than 30 a region" % war.statues.places.size())
+
+
+## The land has no hole in it, no wall stands open at an end, and every stair and flight sets one down on level ground.
+func _land() -> void:
+	var land_ := w.terrain
+	var space := w.get_world_3d().direct_space_state
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var through := 0
+	for n in 4000:
+		var r := sqrt(rng.randf_range(1600.0, 20000.0))
+		var a := rng.randf() * TAU
+		var at := Vector3(sin(a) * r, 0, cos(a) * r)
+		at.y = EndinsLand.height(at.x, at.z, 0.0) + 0.4
+		var d := Vector3(sin(rng.randf() * TAU), 0, cos(rng.randf() * TAU)).normalized()
+		var to := at + d * 12.0
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 1.5, 1 | Terrain.LAYER)).is_empty():
+			continue # (a hair inside a wall)
+		# From half a metre over the ground, level: whoever goes under the land on the way has gone through a wall.
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, to, 1 | Terrain.LAYER))
+		var near := to - d * 0.6 # (the line it was cut along and the rule for it are not one to the last hand's breadth)
+		var under := minf(EndinsLand.height(to.x, to.z, 0.0), EndinsLand.height(near.x, near.z, 0.0)) > to.y + 0.3 and EndinsLand.tier(to.x, to.z) >= 0
+		if hit.is_empty() and under:
+			through += 1
+	check(through == 0, "no wall of the land can be gone through or round (%d of 4000)" % through)
+	var off := 0.0
+	for i in EndinsLand.RING:
+		var s := EndinsLand.stair(i)
+		var way: Vector2 = ((s[1] as Vector2) - (s[0] as Vector2)).normalized()
+		for q: float in [-1.0, 0.0, 1.0]: # all across, for more than a metre before and after
+			var by := Vector2(-way.y, way.x) * q * EndinsLand.STAIR_HALF
+			for e: Array in [[(s[0] as Vector2) - way * 0.4, 0.0], [(s[0] as Vector2) - way * 1.6, 0.0], [(s[1] as Vector2) + way * 0.4, float(s[2])], [(s[1] as Vector2) + way * 1.6, float(s[2])]]:
+				var at := war.land.spot(i, (e[0] as Vector2).x + by.x, (e[0] as Vector2).y + by.y)
+				off = maxf(off, absf(land_.height(at.x, at.z) - EndinsLand.level(i) - float(e[1]) * EndinsLand.STEP))
+	for f in EndinsLand.flights():
+		for e in 2:
+			var r := f[2] + (-0.3 if e == 0 else EndinsLand.FLIGHT_LONG + 0.3)
+			off = maxf(off, absf(land_.height(sin(f[0]) * r, cos(f[0]) * r) - (f[1] + e) * EndinsLand.STEP))
+	check(off < 0.05 and EndinsLand.flights().size() >= 70, "each stair and the %d flights begin and end level with the ground (%.2f m off)" % [EndinsLand.flights().size(), off])
+	var how := {}
+	for p in w.endins_life.parts:
+		how[p["how"]] = true
+	check(how.size() == 6, "wheels, the Winch, the mirrors, the sundial, the boats and the bell all move (%d ways)" % how.size())
 
 
 func _day() -> void:
@@ -101,6 +145,21 @@ func _day() -> void:
 	check(until.x < 0.0 and absf(until.y - InnerSun.ROUND * 0.25) < 2.0, "in the middle of its day a region has a quarter of a round left (%.0f s)" % until.y)
 	until = war.hours(war.standard_at(3))
 	check(until.y < 0.0 or until.x >= 0.0 and absf(until.x - InnerSun.ROUND * 0.25) < 2.0, "and the one across from it as long to wait (%.0f s)" % until.x)
+	# The hour of a region is that of where one stands in it, and each statue keeps its own.
+	var was := w.player.global_position
+	var sides: Array[Vector3] = []
+	for v: float in [-24.0, 24.0]:
+		sides.append(war.land.spot(0, 0.0, v))
+	war._set_lid(0.0)
+	war.lid_from = EndinsLand.bearing(0) + PI * 0.5 # the line of the day lies over the middle of it
+	war._turn_lid()
+	var told: Array[bool] = []
+	for at in sides:
+		w.player.global_position = at
+		told.append(war.light(0))
+	check(told[0] != told[1] and told[0] == (w.day_at(sides[0]) > 0.5) and told[1] == (w.day_at(sides[1]) > 0.5) and war.day_there(sides[0]) == told[0], "a region with the dusk over it has day on one side and night on the other, and says which where you stand")
+	w.player.global_position = was
+	hour(0, true)
 	check(not war.apart(here, war.standard_at(3)) and war.waypoint(here, war.standard_at(3)) == war.standard_at(3), "nobody is ever cut off")
 
 
@@ -113,7 +172,7 @@ func _stone() -> void:
 	var stone: Zombie = two.foe(w, "sun_stone", near + Vector3(3, 0, 0))
 	look(z)
 	look(stone)
-	check(mind(z).sleeps and is_equal_approx(mind(z).absorb(z, 10.0), 10.0 * EndinsMind.STONE_TAKES), "by day a Sleeper is stone, and takes %d times the damage" % int(EndinsMind.STONE_TAKES))
+	check(mind(z).sleeps and is_equal_approx(mind(z).absorb(z, 10.0), 10.0 * EndinsMind.STONE_TAKES), "by day a Sleeper is stone, and takes %d%% less damage" % roundi((1.0 - EndinsMind.STONE_TAKES) * 100.0))
 	check(not mind(stone).sleeps and is_equal_approx(mind(stone).absorb(stone, 10.0), 10.0), "and a sun-stone is open")
 	var bearer: Zombie = two.foe(w, "lampbearer", near + Vector3(0, 0, 5))
 	look(bearer)

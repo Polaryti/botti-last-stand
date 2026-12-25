@@ -5,8 +5,11 @@ extends AstraWar
 ##   The eyelid   goes round once in InnerSun.ROUND seconds, so that every region has two minutes of day and two of
 ##                night. Where it is open is worked out from the clock of the match alone (lid_at), so that every phone has
 ##                it in the same place.
-##   By day       a region's guardians are stone, but for the Lampbearers, and its sun-stones can be broken.
-##   By night     its sun-stones are shut, and every guardian still standing gets up.
+##   The line of the day goes through a region, and takes most of a minute over it: whatever stands in it keeps the hour
+##   of its own place (InnerSun.day_at), which is the hour that is seen there. What a region does as one goes by where
+##   you are in it (light).
+##   By day       a guardian is stone, but for the Lampbearers, and a sun-stone can be broken.
+##   By night     a sun-stone is shut, and every guardian still standing gets up.
 ##   Statues      each region has so many, and what is smashed stays smashed. One nobody is near is only a drawing
 ##                (EndinsStatues); near you it is a body, that can be struck, and that wakes.
 ##   They strike  in company only, and only in the dark: the day ends it.
@@ -59,7 +62,8 @@ var _lamps: Array[Zombie] = []
 var _lamp_wait := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
 var _wake_wait := 0.0
 var _look_wait := 0.0
-var _day_was := PackedByteArray([0, 0, 0, 0, 0, 0, 0])
+var _hour_was := -1 # what whoever plays here was told of the hour last: 1 day, 0 night, -1 nothing yet
+var _hour_in := -1 # and in which region
 var _shown := PackedInt32Array([-1, -1, -1, -1, -1, -1, -1])
 var _beam_nodes := {}
 var _mend := 0.0
@@ -103,9 +107,28 @@ func _set_lid(pace: float, held_until := 0.0) -> void:
 	_changed()
 
 
-## Whether it is day at a region's standard. (A beam of day is one place's, not a region's.)
+## Whether it is day in a region, for what it does as one: where the player in it nearest its standard is, or at the
+## standard while nobody is. (A beam of day is one place's, not a region's.)
 func light(i: int) -> bool:
-	return i >= 0 and (opened or elapsed() >= blink_until and sun.day_for(standard_at(i), lid_at(elapsed())) > 0.5)
+	return i >= 0 and day_there(hour_place(i))
+
+
+func hour_place(i: int) -> Vector3:
+	var at := standard_at(i)
+	var best := at
+	var least := INF
+	for p: Target in world.players:
+		if not p.dead and land.region_at(p.global_position) == i:
+			var d := p.global_position.distance_squared_to(at)
+			if d < least:
+				least = d
+				best = p.global_position
+	return best
+
+
+## The same for a place, beams aside.
+func day_there(at: Vector3) -> bool:
+	return opened or elapsed() >= blink_until and InnerSun.day_for(at, lid_at(elapsed())) > 0.5
 
 
 ## Seconds until day comes there, or until it goes: x is above 0 at night, y by day.
@@ -199,7 +222,7 @@ func chips(p: Player) -> Array:
 
 
 func hour_words(i: int) -> String:
-	return "" if opened else _hour(standard_at(i))
+	return "" if opened else _hour(hour_place(i))
 
 
 func _hour(at: Vector3) -> String:
@@ -266,15 +289,10 @@ func _tick_statues(delta: float) -> void:
 		_look_wait = 0.25
 		_lamps.assign(world.zombies.filter(func(z: Zombie) -> bool: return z.is_alive() and z.type_id == "lampbearer"))
 		_give_bodies()
-	for i in land.count:
-		var day := 1 if light(i) else 0
-		if day != _day_was[i]:
-			_day_was[i] = day
-			_told_hour(i, day == 1)
 
 
-## By day a statue near one of you has a body, to be struck. By night all that stand in a region somebody is in get
-## up, the nearest first.
+## By day a statue near one of you has a body, to be struck. By night all that stand in the dark of a region somebody is
+## in get up, the nearest first.
 func _give_bodies() -> void:
 	var stone := 0
 	for z: Zombie in bodies:
@@ -288,7 +306,6 @@ func _give_bodies() -> void:
 	for i in land.ring:
 		if owned[i] or _near(i, 14.0) == 0:
 			continue
-		var awake := not light(i) and stirred[i]
 		for k: int in statues.by_region[i]:
 			var bit := 1 << int(statues.places[k]["n"])
 			if stands[i] & bit == 0 or up[i] & bit:
@@ -296,7 +313,7 @@ func _give_bodies() -> void:
 			var at: Vector3 = statues.places[k]["at"]
 			var who := world.nearest_player(at)
 			var d := who.global_position.distance_to(at) if who else INF
-			if d < least and (awake and _wake_wait <= 0.0 and world.count_living() < crowd() or d < RAISE_NEAR and (stone < MOST_STONE or lamp_near(at, lamp_reach()))):
+			if d < least and (stirred[i] and not day_there(at) and _wake_wait <= 0.0 and world.count_living() < crowd() or d < RAISE_NEAR and (stone < MOST_STONE or lamp_near(at, lamp_reach()))):
 				least = d
 				best = k
 	if best >= 0:
@@ -304,15 +321,27 @@ func _give_bodies() -> void:
 		_raise(best)
 
 
-## The hour turns in a region: said to whoever is in it.
-func _told_hour(i: int, day: bool) -> void:
+## The line of the day goes over whoever plays here: said as it does, on their own phone, and by what is seen there. Not
+## as they walk into another hour's region (the chip says that), nor each time they step over the line and back.
+func _tell_hour() -> void:
 	var me := world.player
-	if phase != Phase.WAR or me == null or me.dead or i == land.capital or land.region_at(me.global_position) != i or owned[i]:
+	if phase != Phase.WAR or opened or me == null or me.dead:
+		_hour_was = -1
 		return
-	if day:
-		world.director.local_banner("[objective]Day[/objective]\nThey are stone, and the sun-stones are open", 3.2)
-	else:
-		world.director.local_banner("[danger]Night[/danger]\nWhatever still stands is getting up", 3.2)
+	var i := land.region_at(me.global_position)
+	var day := world.day_at(me.global_position)
+	if i != _hour_in or i < 0 or i == land.capital or owned[i] or elapsed() < blink_until or beamed(me.global_position):
+		_hour_in = i
+		_hour_was = -1
+		return
+	if _hour_was < 0:
+		_hour_was = 1 if day > 0.5 else 0
+	elif _hour_was == 0 and day > 0.8:
+		_hour_was = 1
+		world.director.local_banner("[objective]Day[/objective]\nHere they are stone, and the sun-stones are open", 3.2)
+	elif _hour_was == 1 and day < 0.2:
+		_hour_was = 0
+		world.director.local_banner("[danger]Night[/danger]\nWhatever still stands here is getting up", 3.2)
 
 
 # --- The regions -----------------------------------------------------------------------------------------------------
@@ -387,12 +416,24 @@ func waypoint(_from: Vector3, to: Vector3) -> Vector3:
 	return to
 
 
-## Where to go next: as in Astravale, but a region where it is night is only worth it for its standard. (The map's arrow,
-## and the bots.)
+## Where to go next: as in Astravale, but the nearest sun-stone that is open, or soon will be; and a region with none is only
+## worth it for its standard. (The map's arrow, and the bots.)
 func next_step(from: Vector3) -> Vector3:
 	var here := land.region_at(from)
-	if here >= 0 and here != land.capital and not owned[here] and (light(here) or wards_left(here) == 0 or hours(standard_at(here)).x < STAY_FOR):
-		return super(from)
+	if here >= 0 and here != land.capital and not owned[here]:
+		if wards_left(here) == 0:
+			return standard_at(here)
+		var next := Vector3.INF
+		var cost_of := INF
+		for k in 3:
+			if broken[here] & (1 << k) == 0:
+				var stone := ward_at(here, k)
+				var wait := maxf(0.0, hours(stone).x)
+				if wait < STAY_FOR and stone.distance_to(from) + wait * 5.0 < cost_of:
+					cost_of = stone.distance_to(from) + wait * 5.0
+					next = stone
+		if next != Vector3.INF:
+			return next
 	if open():
 		return standard_at(land.capital)
 	var best := Vector3.INF
@@ -657,6 +698,7 @@ func _physics_process(delta: float) -> void:
 	_turn_lid()
 	if deciding() and (world.director.running or world.director.sandbox) and phase == Phase.WAR:
 		_tick_statues(delta)
+	_tell_hour()
 	_show_statues()
 
 
