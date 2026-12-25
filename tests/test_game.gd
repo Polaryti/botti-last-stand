@@ -4052,8 +4052,9 @@ func _to_window(at: Vector2) -> Vector2:
 	return get_viewport().get_final_transform() * at
 
 
-func touch(i: int, at: Vector2, down: bool) -> void:
+func touch(i: int, at: Vector2, down: bool, long := false) -> void:
 	var e := InputEventScreenTouch.new()
+	e.long_press = long
 	e.index = i
 	e.position = _to_window(at)
 	e.pressed = down
@@ -4083,6 +4084,9 @@ func test_touch() -> void:
 	touch(1, fire, true)
 	await seconds(0.5)
 	ok(pl.input_fire, "ATTACK button holds attack while moving")
+	# As an iPhone does, half a second in (LL-153).
+	touch(0, left + Vector2(0, -80), true, true)
+	touch(1, fire, true, true)
 	var yaw0 := pl.yaw
 	drag(1, fire + Vector2(-30, 0), Vector2(-30, 0))
 	await frames(2)

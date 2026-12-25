@@ -1,5 +1,9 @@
 # Changelog
 
+## Development
+
+- On iPhone, you stop walking and attacking as soon as you lift your finger.
+
 ## 0.25.0 — Times of Conquest (25 December 2026)
 
 Five new maps, two of them to conquer region by region, a class you build yourself, and a new look for every map by moonlight.
