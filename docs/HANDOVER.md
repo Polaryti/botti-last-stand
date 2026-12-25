@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 25 Dec 2026: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.24.0 — Times of Conquest** goes to `main`.
+**Updated:** 25 Dec 2026: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.25.0 — Times of Conquest** goes to `main` (not 0.24.0: a tag of that name has stood on an old commit since 1 Dec).
 
 ## State
 - `main`: see `docs/PROJECT_STATE.md`, "Production".
@@ -46,7 +46,7 @@
 
 ## Warnings
 - **Endins's land:** a new surface goes into `EndinsLand.tier` and `tier_height`, both; `tier_height` is also asked a little outside its surface (the corner of a square). A stair is level at both ends (`LANDING`). Then `tests/endins_walk.tscn`, `crawl`, `arrive`, `bake_light`. Wheels and what else turns go to `EndinsLife`, plain in grain (`LowPoly.new()`): a grain laid by the world swims over what moves.
-- The Git tag `v0.24.0` of 1 Dec points at an old commit; only Mario can delete it. While it stands, the release of that name has the right files and the old source.
+- The number 0.24.0 is never used again: its Git tag, of 1 Dec, points at an old commit.
 - A solid put on a map with `collider_turned` or `add_collider_xf` is unknown to the grid of ways: shut its cells, then run `tests/arrive.tscn` (LL-138).
 - Two matches on one machine share the LAN port: a bots' night beside `gameplay --group recent` fails it, unless one runs under `unshare -rn` (bring `lo` up inside).
 - After changing a map or its land, rebake its light (`tools/bake_light.py`), or `_graphics_round` fails and shadows stand where nothing does.
