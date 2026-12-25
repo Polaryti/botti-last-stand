@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 25 Dec 2026, evening: **the iPhone's stick and ATTACK stayed held in 0.25.0** (Mario): mended on `dev` (LL-153), not yet released nor tried on an iPhone. With it, enemies no longer inherit a pull from the body's last owner (LL-154). Earlier that day: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.25.0 — Times of Conquest** went to `main` and is published for Android and iPhone (not 0.24.0: a tag of that name has stood on an old commit since 1 Dec).
+**Updated:** 25 Dec 2026, night: **0.25.1 is out for Android and iPhone** (the stick and ATTACK let go, LL-153; no pull inherited, LL-154). Then, on Mario's word, a search for more faults: random play over every map, class and mode (some 180 matches) and the engine's own warnings (LL-155). Found and mended on `dev`: the Feast's platter, Parthian Volley against rivals, rally and rescue on bots, coming back on Campanara, the last card of Endins, the older notes in Valencian (LL-156).
 
 ## State
 - `main`: see `docs/PROJECT_STATE.md`, "Production".
@@ -9,10 +9,10 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-066 (Endins mended). Latest lesson LL-154.
+- Latest decision DEC-066 (Endins mended). Latest lesson LL-156.
 
 ## Immediate next task
-0. **Release 0.25.1 when Mario says so:** iPhones get builds only from `main`, and 0.25.0 is hard to play there. Then he tries it on an iPhone: walk and attack for several seconds, aim while attacking, lift.
+0. **Mario tries 0.25.1 on an iPhone:** walk and attack for several seconds, aim while attacking, lift. Then, when he says so, 0.25.2 with the faults mended since.
 0. **Mario plays Endins again:** is he held anywhere (his places: walls, the foot and head of a stair)? Does what is said of the hour agree with what he sees, also as the line passes over him? Do statues last as he wanted (`EndinsMind.STONE_TAKES`, 0.7)? Does it run smoothly in the Sunflowers, where most is drawn, and how long does it take to load the first time after an update? Numbers to turn: `HOSTS` in `endins_war.gd`, `InnerSun.ROUND`, and `ALONE_*` in `astra_war.gd` (Astravale's too).
 0. **Mario plays the Magitechian again** (he found DEC-062 too much; DEC-064 lowers what an attack draws by a third): does the Mist last as it should (`Magitech.DRY`, `mist` in `FRAMES`), and is he strong enough? Then **the big shots and the eighteen forms** (DEC-065): are they fun, does he find the second button, is a big shot worth its 40 Mist (`GREAT_COST`, `GREAT_CD`), does a form hide too much of the view? Two more ideas wait for his word: a way of moving for each family, and wagers. And any class on Normal: is the night full enough now, or too full (`Director.THIN`, `GAP`)?
 0. **Mario plays Rodamón** on the development build: does the road go past smoothly, do the two beasts and the crowd at the end slow the phone, is it clear that legs, gong and fodder are what to look after, and does a fork feel like a choice?

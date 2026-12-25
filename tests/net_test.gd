@@ -594,6 +594,25 @@ func _with_bots() -> void:
 			Net.selva_latched(ids[1], 77)
 			ok(bot.pawn.tick_on == 77, "and a tick latches on to it there")
 			bot.pawn.latch_tick(0)
+			# A Commander's rally reaches it, and a Last Command raises it where it lies (LL-155).
+			var mine: String = Net.roster[Net.my_id()]["class"]
+			var was_dead := pl.dead
+			var stood := pl.global_position
+			pl.dead = false
+			Net.roster[Net.my_id()]["class"] = "commander"
+			pl.global_position = bot.pawn.global_position + Vector3(2, 0, 0)
+			Net._command_ready.clear()
+			Net._accept_rally(Net.my_id(), 10.0, false)
+			ok(bot.pawn._buffs.has("command_speed"), "a Commander's rally quickens a bot")
+			bot.pawn.guard_left = 0.0
+			bot.pawn._kill()
+			ok(bot.pawn.dead, "the bot falls")
+			Net._command_ready.clear()
+			Net._accept_rally(Net.my_id(), 10.0, true)
+			ok(not bot.pawn.dead and bot._respawn < 0.0 and not bot.body.dead, "and a Last Command raises it")
+			Net.roster[Net.my_id()]["class"] = mine
+			pl.dead = was_dead
+			pl.global_position = stood
 			bot.set_physics_process(true)
 
 	await sync(55)

@@ -4007,7 +4007,7 @@ func fleet() -> Node:
 func astra_ended() -> void:
 	director.running = false
 	if Net.is_host():
-		Net.finish("The Armada withdraws", "%d regions were yours after %s.\n%s" % [astra_war.owned_count(), Game.clock(director.elapsed), Net.score_lines()])
+		Net.finish("The Navy withdraws", "%d regions were yours after %s.\n%s" % [astra_war.owned_count(), Game.clock(director.elapsed), Net.score_lines()])
 	elif not Net.active():
 		astra_lost.emit()
 

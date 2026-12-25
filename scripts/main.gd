@@ -2100,7 +2100,7 @@ func start_game(mode: int) -> void:
 	# Nothing moves until the shaders are ready and the screen is showing the game.
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	await world.warm_up()
-	if world != current or not is_instance_valid(world):
+	if world != current or not is_instance_valid(world) or not is_instance_valid(loading):
 		return
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	if Net.active():
@@ -2473,7 +2473,7 @@ func _on_astra_lost() -> void:
 	var kills := world.player.kills
 	var taken := world.astra_war.owned_count()
 	var earned := Game.award_doubloons(seconds, kills, false, false)
-	_end_screen("The Navy withdraws", "%d of Astravale's regions were yours after %s, and you broke %d of its guardians.%s" % [taken, Game.clock(seconds), kills, _earned_line(earned) + _board_line(seconds, kills, false)])
+	_end_screen("The Navy withdraws", "%s: %d regions were yours after %s, and you broke %d of its guardians.%s" % [world.astra_war.land.name, taken, Game.clock(seconds), kills, _earned_line(earned) + _board_line(seconds, kills, false)])
 
 
 func _on_fort_lost() -> void:

@@ -1,11 +1,11 @@
 # Project state
 
 **Verified on:** 25 Dec 2026, Godot 4.8 (DEC-049), on `dev` with Endins mended (DEC-066): features 3,141, fit 1,242, rework 1,687, creatures 498, regressions 83, gameplay core 245, recent 658, legacy 927, classes 718 and world 484, no failures; LAN endins, astravale, coop and magitechian; pytest 18; production check; on Endins the walker (205 ways, 2 held), the crawl (no trap), the march (nobody held). Board and the other LAN modes run in CI.
-**Production:** `main` @ `1cb00ff`, version **0.25.0 — Times of Conquest** (25 Dec 2026, merged from `dev` `43b8c8f`), Android and iOS build code 42, `Net.PROTOCOL` 108. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.25.0) with the APK, `.sha256` and `.ipa`; Validate, Android and iOS succeeded, Leaderboard on the push before (`e79b5ad`, whose iOS build failed: LL-152). Before it 0.23.5 (`45cc05d`).
-**Development:** `dev` = 0.25.0 and the cure for the iPhone's held stick and ATTACK (LL-153): features 3,151, core 244, regressions 86, pytest 18, no failures. And enemies that no longer inherit a pull (LL-154): rework 1,688, twenty runs under load without a failure.
+**Production:** `main` @ `ebe097a`, version **0.25.1 — Times of Conquest** (25 Dec 2026, merged from `dev` `31a9711`), Android and iOS build code 43, `Net.PROTOCOL` 108. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.25.1) with the APK, `.sha256` and `.ipa`; Validate, Android and iOS succeeded (iOS on its second start: GitHub had no Mac free for 15 minutes and cancelled the first). Before it 0.25.0 (`1cb00ff`).
+**Development:** `dev` = 0.25.1 and the faults a random player found (LL-155), the notes in Valencian from 0.23.5 on (LL-156), and the suite `monkey`: features 3,154, core 244, classes 718, rework 1,688, regressions 86, monkey, LAN bots, no failures.
 
 ## Version history
-0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara), 0.25.0 (25 Dec, Times of Conquest: DEC-034 to DEC-066). The number 0.24.0 is skipped for its old tag. 0.23.1's one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
+0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara), 0.25.0 (25 Dec, Times of Conquest: DEC-034 to DEC-066), 0.25.1 (25 Dec, the iPhone's held stick and ATTACK). The number 0.24.0 is skipped for its old tag. 0.23.1's one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
 
 ## Verified working (tests or Mario on phones)
 - Modes: solo night, Defend the Fort, Sandbox, co-op, All vs All, Teams, Spectator Mode; LAN and Epic online (Mario on phones, Nov). iOS sideload works.
@@ -47,7 +47,7 @@
 
 ## Known bugs and technical debt
 - The game closed about eight minutes into a match on Mario's phone (dev builds of 22 and 23 Dec): Godot 4.7's MSAA leak on Android (LL-110), switched off, and confirmed by Mario on his phone. The engine is now 4.8, where it is mended; still off on Android until tried there.
-- LL-015: the rework Mists shrine-walk check fails on some CI runs (unresolved).
+- LL-015: the rework Mists shrine-walk check failed on some CI runs; cured 25 Dec, to be watched.
 - Flaky two-phone network checks occasionally need a rerun (mists storm island, chariot "null texture", spectate leak at exit).
 - On quit, the Epic plugin can corrupt memory during shutdown (valgrind; exit only).
 - Rotation and brightness controls are Android-only.

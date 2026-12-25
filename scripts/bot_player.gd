@@ -191,6 +191,16 @@ func _come_back() -> void:
 	_raining = -1.0
 
 
+## Back on its feet where it lies, by a friend's doing: a Paladin's rescue, a Last Command.
+func raised(hp := INF) -> void:
+	if not pawn.dead:
+		return
+	_respawn = -1.0
+	pawn.respawn(pawn.global_position)
+	pawn.hp = minf(hp, pawn.max_hp())
+	body.set_fallen(false)
+
+
 func _stop() -> void:
 	pawn.input_move = Vector2.ZERO
 	pawn.input_fire = false

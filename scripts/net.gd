@@ -3580,6 +3580,11 @@ func _accept_rally(peer: int, radius: float, last: bool) -> void:
 			continue
 		if target is Player:
 			_apply_rally_player(target, last)
+		elif is_bot(other): # (it has no phone to be told on: LL-155)
+			if _bots.has(other):
+				if last and (_bots[other] as BotPlayer).pawn.dead and not (fog_rules() and lives_of(other) <= 0):
+					(_bots[other] as BotPlayer).raised()
+				_apply_rally_player((_bots[other] as BotPlayer).pawn, last)
 		else:
 			_receive_rally.rpc_id(other, last)
 
@@ -3862,6 +3867,9 @@ func _accept_paladin_rescue(by: int, peer: int) -> void:
 	_paladin_ready[by] = world.now + 12.0
 	if peer == my_id():
 		_receive_paladin_rescue()
+	elif is_bot(peer):
+		if _bots.has(peer):
+			(_bots[peer] as BotPlayer).raised(float(ProfessionCapstone.TUNING["paladin"]["rescue_hp"]))
 	else:
 		_receive_paladin_rescue.rpc_id(peer)
 

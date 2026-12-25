@@ -1941,6 +1941,14 @@ func respawn(at: Vector3) -> void:
 	_cast_kind = ""
 	ride_behind = 0
 	passenger = 0
+	if at.distance_to(global_position) > 3.0: # back somewhere else: off the ladder or the deck you fell on (LL-155)
+		aboard = -1
+		_deck_yaw = INF
+		deck_climb = 0.0
+		canopy = false
+		climbing = -1
+		if has_meta("ladder_move"):
+			remove_meta("ladder_move")
 	if bot_peer == 0:
 		camera.current = true
 	global_position = Vector3(at.x, world.ground_at(at) + 0.05, at.z)
@@ -2577,7 +2585,8 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 		"pack_call":
 			return _pack_call()
 		"volley":
-			var targets: Array = world.zombies_near(here, 18.0, int(e["n"]))
+			var targets: Array[Node3D] = [] # (a list of enemies cannot hold a rival: LL-155)
+			targets.append_array(world.zombies_near(here, 18.0, int(e["n"])))
 			targets.append_array(world.rivals_near(here, 18.0))
 			if targets.is_empty():
 				return false

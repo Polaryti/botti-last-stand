@@ -1,5 +1,14 @@
 # Changelog
 
+## Development
+
+- The Adorer of Pelagros's platter strikes again at level 10.
+- Parthian Volley also reaches rival players.
+- A Commander's rally and a Paladin's rescue work on bots.
+- In Campanara, coming back to life no longer pulls you to the ladder or ship you fell on.
+- The last card of Endins speaks of Endins.
+- The notes of version 0.23.5 are in Valencian again.
+
 ## 0.25.1 — Times of Conquest (25 December 2026)
 
 - On iPhone, you stop walking and attacking as soon as you lift your finger.

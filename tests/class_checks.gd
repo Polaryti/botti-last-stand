@@ -18,6 +18,7 @@ func run() -> void:
 	await _iron()
 	await _trapper()
 	await _ascendant()
+	await _feast()
 	await _deepcaller()
 	Game.player_class = was[0]
 	Game.night_map = was[1]
@@ -133,6 +134,31 @@ func _ascendant() -> void:
 	var before := p.attack_interval(p.weapon_def())
 	p.pack_left = 5.0
 	t.check(is_equal_approx(p.attack_interval(p.weapon_def()), before / (1.0 + AscendantKit.PACK_RATE)), "the Pack strikes faster (%.2f s, was %.2f)" % [p.attack_interval(p.weapon_def()), before])
+	await _done()
+
+
+## Adorer of Pelagros at level 10: every swing of the platter strikes and counts a course (it stopped short of both, LL-155).
+func _feast() -> void:
+	var had := Game.earned_specs.duplicate()
+	Game.earned_specs["adorer_pelagros"] = true
+	await _play("ascendant", "adorer_pelagros")
+	Game.earned_specs = had
+	p.flags["profession_capstone"] = true
+	ProfessionCapstone.platter(p)
+	var z := _dummy(p.global_position - p.global_basis.z * 2.0)
+	await t.frames(2)
+	p._cooldown = 0.0
+	p.input_fire = true
+	p._handle_fire()
+	p.input_fire = false
+	# Fallen on a ladder or a deck, you come back where you come back.
+	p.climbing = 0
+	p.aboard = 0
+	p.set_meta("ladder_move", [Vector3.ZERO])
+	p.dead = true
+	p.respawn(p.global_position + Vector3(12, 0, 0))
+	t.check(p.climbing == -1 and p.aboard == -1 and not p.has_meta("ladder_move"), "coming back elsewhere lets go of the ladder and the deck")
+	t.check(z.hp < 10000.0 and int(p.capstone["courses"]) == 1, "the Feast's platter strikes, and counts a course (%.0f, %d)" % [10000.0 - z.hp, int(p.capstone["courses"])])
 	await _done()
 
 

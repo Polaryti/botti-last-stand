@@ -960,7 +960,7 @@ static func platter(p: Player) -> void:
 
 static func swing_platter(p: Player) -> void:
 	p._cooldown = 0.66
-	p.cast_anim("1H_Melee_Attack_Chop")
+	p._cast_anim("1H_Melee_Attack_Chop")
 	var prop: MeshInstance3D = p.capstone.get("platter_mesh")
 	if is_instance_valid(prop):
 		var swing := p.create_tween()

@@ -83,6 +83,8 @@ jobs:
             mode: coop
           - suite: fit
             mode: coop
+          - suite: monkey
+            mode: coop
           - suite: board
             mode: coop
           - suite: render
