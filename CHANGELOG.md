@@ -1,8 +1,8 @@
 # Changelog
 
-## Development
+## 0.24.0 — Times of Conquest (25 December 2026)
 
-Times of Conquest: a land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight.
+Five new maps, two of them to conquer region by region, a class you build yourself, and a new look for every map by moonlight.
 
 ### Settings: Valencian and English
 - The game now speaks Valencian. Choose Valencian or English in Settings, at any time.

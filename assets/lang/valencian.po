@@ -14010,8 +14010,8 @@ msgstr "Gual"
 
 # --- CHANGELOG.md
 
-msgid "Times of Conquest: a land in the sky to conquer, a class you build yourself, and a new look for every map by moonlight."
-msgstr "Temps de Conquesta: una terra al cel per a conquerir, una classe que construïxes tu, i un aspecte nou per a cada mapa a la llum de la lluna."
+msgid "Five new maps, two of them to conquer region by region, a class you build yourself, and a new look for every map by moonlight."
+msgstr "Cinc mapes nous, dos d'ells per a conquerir regió a regió, una classe que construïxes tu, i un aspecte nou per a cada mapa a la llum de la lluna."
 
 msgid "Settings: Valencian and English"
 msgstr "Configuració: valencià i anglés"
