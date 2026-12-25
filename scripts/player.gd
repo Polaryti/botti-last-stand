@@ -4832,7 +4832,7 @@ func _physics_step(delta: float) -> void:
 		_auto_jump_cd = 0.4
 	if is_on_floor():
 		if input_jump:
-			velocity.y = JUMP_SPEED * (1.2 if is_riding() else 1.0) * (world.astra_war.hazards.spring(global_position) if world.astra_war else 1.0)
+			velocity.y = JUMP_SPEED * (1.2 if is_riding() else 1.0) * (world.astra_war.spring(global_position) if world.astra_war else 1.0)
 			sfx("jump_a", -6.0)
 	else:
 		velocity.y -= GRAVITY * delta
@@ -4936,10 +4936,10 @@ func _tick_islands(delta: float) -> void:
 
 ## Astravale: off the edge of a region, an Armada canopy catches you (AstraWar.catch).
 func _tick_astra() -> void:
-	if dead or aboard >= 0:
+	if dead or aboard >= 0 or world.astra_war.land.walked:
 		return
-	var i := AstraLand.nearest_region(global_position)
-	if global_position.y < AstraLand.REGIONS[i].w - AstraWar.FALL_DEPTH:
+	var i := world.astra_war.land.nearest_region(global_position)
+	if global_position.y < world.astra_war.land.regions[i].w - AstraWar.FALL_DEPTH:
 		if spirit_left > 0.0:
 			_come_back()
 			return
@@ -5701,7 +5701,7 @@ func _animate_view(delta: float) -> void:
 		camera.rotation.z += sin(world.now * 1.7) * 0.06 # swinging on the cord
 	if climbing >= 0:
 		camera.rotation.z += climb_sway * 0.02 # hand over hand up a ladder
-	if world.astra_war and world.astra_war.slide() != Vector3.ZERO and AstraLand.region_at(global_position, 0.0) == AstraLand.ORRERY:
+	if world.astra_war and world.astra_war.slide() != Vector3.ZERO and world.astra_war.land.region_at(global_position, 0.0) == world.astra_war.land.capital:
 		camera.rotation.z += world.astra_war.slide().dot(global_basis.x) * 0.045 # the heavens lean, and the eye with them
 	if d.is_empty():
 		return

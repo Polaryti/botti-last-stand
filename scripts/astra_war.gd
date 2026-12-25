@@ -3,7 +3,7 @@ extends Node
 ## The conquest of Astravale (docs/ASTRAVALE.md), on the host or a phone alone; the others follow the state
 ## it sends (Net.astra_state) and work out from it what to show.
 ##   The flight     everyone starts aboard the flagship, which comes in along the land while Glasswings go for
-##                  it. Whoever is aboard votes at once for one of three regions to land on (AstraLand.LANDFALL);
+##                  it. Whoever is aboard votes at once for one of three regions to land on (land.landfall);
 ##                  it turns in over the one chosen, and they leap: ashore within 20 s.
 ##   A region       is held by three ward-stones and its guardians. With the stones broken, its standard can
 ##                  be raised: stand by it HOLD_TIME in all, while they come for it (PUSHES). Then it is yours, with what it gives (GIFTS),
@@ -102,6 +102,7 @@ const SEND_EVERY := 0.4
 const FLAG_BLUE := Color(0.42, 0.62, 1.0)
 
 var world: World
+var land: ConquestLand # which land this is, and all there is to ask of it
 var phase: int = Phase.FLIGHT
 var owned: Array[bool] = [false, false, false, false, false, false, false]
 var broken := PackedInt32Array([0, 0, 0, 0, 0, 0, 0]) # which of each region's ward-stones are gone (bits)
@@ -158,8 +159,16 @@ var _was_strike := -1
 var _end_wait := -1.0
 
 
+## The war for whichever land this is, or null where there is none to conquer.
+static func make(w: World) -> AstraWar:
+	match w.map_id:
+		"astravale": return AstraWar.new(w)
+	return null
+
+
 func _init(owner_world: World) -> void:
 	world = owner_world
+	land = ConquestLand.of(world.map_id)
 	name = "AstraWar"
 
 
@@ -174,16 +183,37 @@ func _ready() -> void:
 	for ship in ships:
 		world.add_child(ship)
 	_man_the_deck()
-	for i in AstraLand.COUNT:
+	for i in land.count:
 		standards.append(_build_standard(i))
-	hazards = AstraHazards.new(world, self)
-	add_child(hazards)
+	_raise_hazards()
 	world.grid.sealed = apart
 	for bridge in world.light_bridges:
 		bridge.set_lit(false, true)
 	if Game.mode == Game.Mode.SANDBOX or world.director.sandbox:
 		phase = Phase.WAR
 	_relight(true)
+
+
+## What the land itself does to whoever is on it.
+func _raise_hazards() -> void:
+	hazards = AstraHazards.new(world, self)
+	add_child(hazards)
+
+
+## How much higher one jumps from here.
+func spring(at: Vector3) -> float:
+	return hazards.spring(at) if hazards else 1.0
+
+
+## Whether the region that gives this is yours.
+func has(gives: String) -> bool:
+	var i := land.region_with(gives)
+	return i >= 0 and owned[i]
+
+
+## Who holds a region as you come to it: [kind, how many alone].
+func garrison(i: int) -> Array:
+	return GARRISONS[i]
 
 
 func deciding() -> bool:
@@ -196,7 +226,7 @@ func elapsed() -> float:
 
 func owned_count() -> int:
 	var n := 0
-	for i in AstraLand.RING:
+	for i in land.ring:
 		if owned[i]:
 			n += 1
 	return n
@@ -219,7 +249,7 @@ static func canopy_fall(high: float) -> float:
 
 
 func open() -> bool:
-	return owned_count() >= OPEN_AT
+	return owned_count() >= land.open_at
 
 
 func wards_left(i: int) -> int:
@@ -234,18 +264,20 @@ func wards_left(i: int) -> int:
 func reachable(i: int) -> bool:
 	if owned[i]:
 		return true
-	if i == AstraLand.ORRERY:
+	if i == land.capital:
 		return open()
+	if land.walked:
+		return true
 	if owned_count() == 0:
 		return i == chosen
-	return AstraLand.neighbours(i).any(func(n: int) -> bool: return owned[n] and n != AstraLand.ORRERY)
+	return land.neighbours(i).any(func(n: int) -> bool: return owned[n] and n != land.capital)
 
 
 ## The nearest thing that brings the next region closer, from here: a ward-stone still standing where you are,
 ## its standard, else the nearest region that can be gone for, or the Orrery once it is open. (The map's arrow.)
 func next_step(from: Vector3) -> Vector3:
-	var here := AstraLand.region_at(from, 4.0)
-	if here >= 0 and here != AstraLand.ORRERY and not owned[here]:
+	var here := land.region_at(from, 4.0)
+	if here >= 0 and here != land.capital and not owned[here]:
 		if wards_left(here) == 0:
 			return standard_at(here)
 		var best := Vector3.INF
@@ -254,9 +286,9 @@ func next_step(from: Vector3) -> Vector3:
 				best = ward_at(here, k)
 		return best
 	if open():
-		return standard_at(AstraLand.ORRERY)
+		return standard_at(land.capital)
 	var near := Vector3.INF
-	for i in AstraLand.RING:
+	for i in land.ring:
 		if not owned[i] and reachable(i) and standard_at(i).distance_to(from) < near.distance_to(from):
 			near = standard_at(i)
 	return near
@@ -265,7 +297,7 @@ func next_step(from: Vector3) -> Vector3:
 # --- The way from one region to another ----------------------------------------------------------------
 
 func bridge_lit(b: LightBridge) -> bool:
-	if b.ends.y == AstraLand.ORRERY:
+	if b.ends.y == land.capital:
 		return owned[b.ends.x] and open()
 	return owned[b.ends.x] or owned[b.ends.y]
 
@@ -302,24 +334,24 @@ func _regions_between(a: int, b: int) -> Array[int]:
 
 ## Whether no lit bridge leads from one place to the other (PathGrid.sealed).
 func apart(from: Vector3, to: Vector3) -> bool:
-	var a := AstraLand.nearest_region(from)
-	var b := AstraLand.nearest_region(to)
+	var a := land.nearest_region(from)
+	var b := land.nearest_region(to)
 	return a != b and _regions_between(a, b).is_empty()
 
 
 ## Where to walk to next, to get from one place to another: the place itself on the same region, else the far
 ## end of the next bridge.
 func waypoint(from: Vector3, to: Vector3) -> Vector3:
-	var a := AstraLand.nearest_region(from)
-	var b := AstraLand.nearest_region(to)
+	var a := land.nearest_region(from)
+	var b := land.nearest_region(to)
 	if a == b:
 		return to
 	var way := _regions_between(a, b)
 	if way.size() < 2:
 		return from
-	var bridge := world.light_bridges[AstraLand.bridge_between(way[0], way[1])]
+	var bridge := world.light_bridges[land.bridge_between(way[0], way[1])]
 	var end: Vector2 = bridge.deck["b"] if bridge.ends.y == way[1] else bridge.deck["a"]
-	var into := (AstraLand.centre(way[1]) - end).normalized() * 3.5
+	var into := (land.centre(way[1]) - end).normalized() * 3.5
 	var at := Vector3(end.x + into.x, 0, end.y + into.y)
 	if Vector2(from.x - at.x, from.z - at.z).length() < 4.0:
 		return to
@@ -342,8 +374,8 @@ func flagship_at(t: float) -> Transform3D:
 	var ahead: Vector3 = tour.call(minf(t, 90.0) + 1.0)
 	if chosen >= 0:
 		var k := smoothstep(0.0, 1.0, (t - chosen_at) / TURN_IN)
-		var o := AstraLand.outward(chosen)
-		var g := AstraLand.REGIONS[chosen]
+		var o := land.outward(chosen)
+		var g := land.regions[chosen]
 		var over := Vector3(g.x + o.x * 16.0, g.w + DECK_HIGH, g.y + o.y * 16.0)
 		var tail := over - Vector3(o.y, 0, -o.x) * 30.0
 		var here: Vector3 = tour.call(chosen_at + (t - chosen_at) * (1.0 - k * 0.5))
@@ -464,7 +496,7 @@ func fire_gun(p: Player) -> bool:
 
 ## A vote for where to land.
 func vote(region: int, peer := 0) -> void:
-	if not region in AstraLand.LANDFALL or phase != Phase.FLIGHT or chosen >= 0:
+	if not region in land.landfall or phase != Phase.FLIGHT or chosen >= 0:
 		return
 	if Net.is_client():
 		Net.astra_vote(region)
@@ -515,13 +547,13 @@ func _tick_flight(delta: float) -> void:
 		var people := (Net.humans() if Net.active() else 1)
 		if t >= CHOOSE_BY or (t >= CHOOSE_SOON and votes.size() >= people and voters > 0):
 			var best := -1
-			for region: int in AstraLand.LANDFALL:
+			for region: int in land.landfall:
 				if best < 0 or votes_for(region) > votes_for(best):
 					best = region
-			choose(best if votes_for(best) > 0 else int(AstraLand.LANDFALL[randi() % 3]))
+			choose(best if votes_for(best) > 0 else int(land.landfall[randi() % 3]))
 		return
 	var over := t >= chosen_at + TURN_IN
-	_say_once("leap", over, "[objective]%s below: leap![/objective]" % AstraLand.NAMES[chosen])
+	_say_once("leap", over, "[objective]%s below: leap![/objective]" % land.names[chosen])
 	if over and world.players.all(func(p: Target) -> bool: return p.dead or (p is Player and (p as Player).aboard < 0) or (p is Avatar and (p as Avatar).deck_ship < 0)):
 		_begin_war()
 
@@ -537,7 +569,7 @@ func _my_place() -> int:
 func choose(region: int) -> void:
 	chosen = region
 	chosen_at = maxf(elapsed(), 0.0)
-	world.director.show_banner("[objective]The Lauds turns in over %s[/objective]" % AstraLand.NAMES[region].replace("The ", "the "), 3.5)
+	world.director.show_banner("[objective]The Lauds turns in over %s[/objective]" % land.names[region].replace("The ", "the "), 3.5)
 
 
 func _send_flyer(kind: String, k: int) -> void:
@@ -556,7 +588,7 @@ func _begin_war() -> void:
 	_muster = 0.0 # your squad leaps with you
 	world.director.show_banner("[objective]Break its three ward-stones[/objective]\nThen hold the ring at its standard", 4.0)
 	# And a weapon comes down where you do: nobody takes a region with what they boarded with.
-	var ashore := AstraLand.spot(chosen, AstraLand.LANDINGS[chosen].x, AstraLand.LANDINGS[chosen].y)
+	var ashore := land.spot(chosen, land.landings[chosen].x, land.landings[chosen].y)
 	for k in world.players.size():
 		var at := ashore + Vector3(cos(k * 1.6), 0, sin(k * 1.6)) * 2.2
 		at.y = world.ground_at(at)
@@ -572,25 +604,24 @@ func _begin_war() -> void:
 # --- The regions ----------------------------------------------------------------------------------------
 
 func standard_at(i: int) -> Vector3:
-	var at := AstraLand.spot(i, AstraLand.STANDARDS[i].x, AstraLand.STANDARDS[i].y)
+	var at := land.spot(i, land.standards[i].x, land.standards[i].y)
 	at.y = world.terrain.ground_height(at.x, at.z)
 	return at
 
 
 func ward_at(i: int, k: int) -> Vector3:
-	var w: Vector3 = AstraLand.WARDS[i][k]
-	var at := AstraLand.spot(i, w.x, w.y)
-	at.y = world.terrain.ground_height(at.x, at.z)
-	if w.z > 0.0:
-		at.y = world.astra_lake.y + w.z if i == AstraLand.LAKE else world.astra_well.y + w.z + 0.05
+	var w: Vector3 = land.wards[i][k]
+	var at := land.spot(i, w.x, w.y)
+	var on := land.ward_floor(world, i, k)
+	at.y = on if on != INF else world.terrain.ground_height(at.x, at.z)
 	return at
 
 
 func _near(i: int, margin: float) -> int:
 	var n := 0
-	var g := AstraLand.REGIONS[i]
+	var g := land.regions[i]
 	for p: Target in world.players:
-		if not p.dead and AstraLand.past_rim(i, p.global_position.x, p.global_position.z) < margin and p.global_position.y > g.w - 12.0:
+		if not p.dead and land.past_rim(i, p.global_position.x, p.global_position.z) < margin and p.global_position.y > g.w - 12.0:
 			n += 1
 	return n
 
@@ -598,13 +629,13 @@ func _near(i: int, margin: float) -> int:
 func living_in(i: int) -> int:
 	var n := 0
 	for z: Zombie in world.zombies:
-		if z.is_alive() and z.type_id != "ward_stone" and AstraLand.past_rim(i, z.position.x, z.position.z) < 4.0:
+		if z.is_alive() and z.type_id != "ward_stone" and land.past_rim(i, z.position.x, z.position.z) < 4.0:
 			n += 1
 	return n
 
 
 func _tick_regions(delta: float) -> void:
-	for i in AstraLand.RING:
+	for i in land.ring:
 		if owned[i]:
 			continue
 		if reachable(i) and not _wards_up[i] and _near(i, 45.0) > 0:
@@ -620,7 +651,7 @@ func _tick_regions(delta: float) -> void:
 				_quiet[i] = 0.0
 				_pushes[i] = 0
 				for z: Zombie in world.zombies.duplicate():
-					if z.is_alive() and z.type_id != "ward_stone" and z.astra_march < 0 and AstraLand.region_at(z.position, 6.0) == i:
+					if z.is_alive() and z.type_id != "ward_stone" and z.astra_march < 0 and land.region_at(z.position, 6.0) == i:
 						z.release()
 			continue
 		_quiet[i] = 0.0
@@ -639,7 +670,7 @@ func _stir(i: int) -> void:
 	_wave[i] = 10.0
 	_quiet[i] = 0.0
 	var more := (1.0 if struck_back() else ALONE_FEWER) * (1.0 + 0.32 * (world.players.size() - 1) + 0.08 * owned_count())
-	for entry: Array in GARRISONS[i]:
+	for entry: Array in garrison(i):
 		for k in roundi(float(entry[1]) * more * (0.6 if owned_count() == 0 else 0.8 if owned_count() == 1 else 1.0)):
 			if world.count_living() >= crowd():
 				break
@@ -648,7 +679,7 @@ func _stir(i: int) -> void:
 
 ## One more guardian at a place of its own in a region, seen to come (a pillar of light).
 func _arrive(i: int, many: int) -> void:
-	var kinds: Array = GARRISONS[i]
+	var kinds: Array = garrison(i)
 	for k in many:
 		if world.count_living() >= crowd() or kinds.is_empty():
 			return
@@ -659,10 +690,10 @@ func _arrive(i: int, many: int) -> void:
 
 
 func _send(kind: String, i: int, march := -1) -> Zombie:
-	var g := AstraLand.REGIONS[i]
+	var g := land.regions[i]
 	for tries in 30:
 		var a := randf() * TAU
-		var d := randf_range(0.26, 0.86) * minf(AstraLand.rim(i, a), 46.0)
+		var d := randf_range(0.26, 0.86) * minf(land.rim(i, a), 46.0)
 		var at := Vector3(g.x + cos(a) * d, g.w, g.y + sin(a) * d)
 		if not world.grid.is_free(world.grid.to_cell(at)) or not world.terrain.is_walkable(at.x, at.z):
 			continue
@@ -672,7 +703,7 @@ func _send(kind: String, i: int, march := -1) -> Zombie:
 				crowded = true
 		if crowded:
 			continue
-		if i == AstraLand.COURT and march < 0 and kind == "warden":
+		if march < 0 and kind == "warden" and i == land.region_with("woken"):
 			at = _sleeper() # (not every one of them is a statue)
 		at.y = world.ground_at(at)
 		if not world.spawn_zombie(kind, at):
@@ -777,7 +808,7 @@ func _tick_standard(i: int, delta: float) -> void:
 
 ## They come for a standard going up, several at once and straight at it.
 func _push(i: int) -> void:
-	var kinds: Array = GARRISONS[i]
+	var kinds: Array = garrison(i)
 	if kinds.is_empty():
 		return
 	for k in (1 if struck_back() else 0) + owned_count() / 2 + world.players.size():
@@ -798,19 +829,19 @@ func take(i: int) -> void:
 	resolve = minf(RESOLVE_FULL, resolve + TAKEN_MENDS)
 	stirred[i] = false
 	for z: Zombie in world.zombies.duplicate():
-		if z.is_alive() and z.astra_march < 0 and not z.is_boss() and AstraLand.region_at(z.position, 8.0) == i:
+		if z.is_alive() and z.astra_march < 0 and not z.is_boss() and land.region_at(z.position, 8.0) == i:
 			z.next_hitter = -1
 			z.take_damage(99999.0, Vector3.UP, 0.0, z.centre()) # its light goes out, and they with it
-	if i == AstraLand.ORRERY:
+	if i == land.capital:
 		return
-	if i == AstraLand.COURT:
+	if i == land.region_with("woken"):
 		_muster = minf(_muster, 0.5)
 		_woken_at = 0.0
 	var n := owned_count()
-	world.director.show_banner("[objective]%s is yours[/objective]\n%s" % [AstraLand.NAMES[i], gift(i)], 5.0)
+	world.director.show_banner("[objective]%s is yours[/objective]\n%s" % [land.names[i], gift(i)], 5.0)
 	if n == 2:
 		_next_strike = elapsed() + STRIKE_FIRST
-	if n == OPEN_AT:
+	if n == land.open_at:
 		get_tree().create_timer(5.5).timeout.connect(func() -> void:
 			if is_instance_valid(self) and open():
 				world.director.show_banner("[objective]The way to the Orrery is lit[/objective]\nThe Astrarch is waiting. More regions, or its heart: you choose", 5.5))
@@ -834,13 +865,13 @@ func lose(i: int) -> void:
 	for z: Zombie in world.zombies:
 		if z.astra_march == i:
 			z.astra_march = -1
-	world.director.show_banner("[danger]%s is lost[/danger]\nResolve %d" % [AstraLand.NAMES[i], maxi(0, roundi(resolve))], 4.0)
+	world.director.show_banner("[danger]%s is lost[/danger]\nResolve %d" % [land.names[i], maxi(0, roundi(resolve))], 4.0)
 	_changed()
 	_check_resolve()
 
 
 func _supply_at(i: int) -> void:
-	var spots := world.loot_spots.filter(func(p: Vector3) -> bool: return AstraLand.region_at(p) == i)
+	var spots := world.loot_spots.filter(func(p: Vector3) -> bool: return land.region_at(p) == i)
 	if spots.is_empty():
 		return
 	var at: Vector3 = spots[randi() % spots.size()]
@@ -863,11 +894,11 @@ func struck_back() -> bool:
 
 ## What a region gives. The Mirror Lake's warning is worth nothing to somebody nobody strikes back at.
 func gift(i: int) -> String:
-	return LAKE_ALONE if i == AstraLand.LAKE and not struck_back() else str(GIFTS[i])
+	return LAKE_ALONE if i == land.region_with("spare") and not struck_back() else str(GIFTS[i])
 
 
 func strike_warning() -> float:
-	return STRIKE_WARN + (LAKE_WARN if owned[AstraLand.LAKE] else 0.0)
+	return STRIKE_WARN + (LAKE_WARN if has("spare") else 0.0)
 
 
 func _tick_strikes(delta: float) -> void:
@@ -880,7 +911,7 @@ func _tick_strikes(delta: float) -> void:
 	if strike < 0:
 		if struck_back() and owned_count() >= 2 and t >= _next_strike:
 			var choices: Array[int] = []
-			for i in AstraLand.RING:
+			for i in land.ring:
 				if owned[i]:
 					choices.append(i)
 					if _near(i, 4.0) == 0:
@@ -888,7 +919,7 @@ func _tick_strikes(delta: float) -> void:
 			strike = choices[randi() % choices.size()]
 			strike_lands = t + strike_warning()
 			strike_on = false
-			world.director.show_banner("[danger]They are coming for %s[/danger]\n%d s" % [AstraLand.NAMES[strike].replace("The ", "the "), roundi(strike_warning())], 4.5)
+			world.director.show_banner("[danger]They are coming for %s[/danger]\n%d s" % [land.names[strike].replace("The ", "the "), roundi(strike_warning())], 4.5)
 			world.sfx_at("war_horn", standard_at(strike), 6.0)
 		return
 	if not strike_on:
@@ -898,14 +929,14 @@ func _tick_strikes(delta: float) -> void:
 		return
 	var i := strike
 	var alive := 0
-	var g := AstraLand.REGIONS[i]
+	var g := land.regions[i]
 	var since := t - strike_lands
 	for z: Zombie in world.zombies.duplicate():
 		if not z.is_alive() or z.astra_march != i:
 			continue
 		# One that has lost its way (knocked off the land, or after somebody over a bridge) must not keep the
 		# strike going for ever: its light goes out. So does everyone's, in the end.
-		var astray := z.type_id != "skyray" and (AstraLand.past_rim(i, z.position.x, z.position.z) > 3.0 or absf(z.position.y - g.w) > 18.0)
+		var astray := z.type_id != "skyray" and (land.past_rim(i, z.position.x, z.position.z) > 3.0 or absf(z.position.y - g.w) > 18.0)
 		if since > STRIKE_LASTS or (astray and since > STRIKE_STRAY):
 			z.next_hitter = -1
 			z.take_damage(99999.0, Vector3.UP, 0.0, z.centre())
@@ -916,7 +947,7 @@ func _tick_strikes(delta: float) -> void:
 		strike_on = false
 		_next_strike = t + STRIKE_EVERY * randf_range(0.85, 1.1)
 		hold[i] = 1.0
-		world.director.show_banner("[objective]%s holds[/objective]" % AstraLand.NAMES[i], 3.0)
+		world.director.show_banner("[objective]%s holds[/objective]" % land.names[i], 3.0)
 		_pay(HELD_DOUBLOONS, 60)
 		if Net.is_host():
 			Net.astra_pay(HELD_DOUBLOONS, 60)
@@ -953,7 +984,7 @@ func _land_strike() -> void:
 		strike = -1
 		_next_strike = elapsed() + 30.0
 		return
-	world.director.show_banner("[danger]%s is under attack[/danger]" % AstraLand.NAMES[i], 3.5)
+	world.director.show_banner("[danger]%s is under attack[/danger]" % land.names[i], 3.5)
 
 
 ## One of a striking party: to the standard, fighting whatever is in its way (Zombie, before its own walk).
@@ -981,7 +1012,7 @@ func tick_march(z: Zombie, target: Target, dist: float, _delta: float) -> bool:
 func on_fallen(_p: Target) -> void:
 	if not deciding() or phase in [Phase.WON, Phase.LOST]:
 		return
-	resolve -= DEATH_COST[clampi(world.players.size() - 1, 0, 3)] * (LAKE_SPARES if owned[AstraLand.LAKE] and not struck_back() else 1.0)
+	resolve -= DEATH_COST[clampi(world.players.size() - 1, 0, 3)] * (LAKE_SPARES if has("spare") and not struck_back() else 1.0)
 	_check_resolve()
 
 
@@ -1002,13 +1033,13 @@ func _check_resolve() -> void:
 ## Where you come down as you come back: the Quay if it is yours, else the region of yours nearest where you
 ## fell, else where the landing was made.
 func home_region(from: Vector3) -> int:
-	if owned[AstraLand.QUAY]:
-		return AstraLand.QUAY
+	if has("home"):
+		return land.region_with("home")
 	var best := -1
 	var least := INF
-	for i in AstraLand.RING:
+	for i in land.ring:
 		if owned[i]:
-			var d := Vector2(from.x - AstraLand.REGIONS[i].x, from.z - AstraLand.REGIONS[i].y).length()
+			var d := Vector2(from.x - land.regions[i].x, from.z - land.regions[i].y).length()
 			if d < least:
 				least = d
 				best = i
@@ -1017,8 +1048,8 @@ func home_region(from: Vector3) -> int:
 
 func drop_point(from: Vector3, place := 0, region := -1) -> Vector3:
 	var i := region if region >= 0 else home_region(from)
-	var l := AstraLand.LANDINGS[i]
-	var at := AstraLand.spot(i, l.x + (place % 2) * 2.0, l.y + (place / 2) * 2.0 - 1.0)
+	var l := land.landings[i]
+	var at := land.spot(i, l.x + (place % 2) * 2.0, l.y + (place / 2) * 2.0 - 1.0)
 	return Vector3(at.x, world.terrain.ground_height(at.x, at.z) + DROP_HIGH, at.z)
 
 
@@ -1039,8 +1070,8 @@ func catch(p: Player) -> void:
 	p.hurt(FALL_HURT, p.global_position + Vector3.DOWN, null)
 	if p.dead:
 		return
-	var here := AstraLand.nearest_region(p.global_position)
-	drop(p, -1 if owned_count() > 0 or here == AstraLand.ORRERY else here)
+	var here := land.nearest_region(p.global_position)
+	drop(p, -1 if owned_count() > 0 or here == land.capital else here)
 	p.say("The Navy's canopy catches you")
 
 
@@ -1068,23 +1099,23 @@ func _tick_gifts(delta: float) -> void:
 	for p: Player in world.local_players():
 		if p.dead:
 			continue
-		if owned[AstraLand.FOUNDRY]:
+		if has("harder"):
 			for stat: String in ["melee_damage", "ranged_damage", "spell_damage"]:
 				p.keep_buff("astra_" + stat, stat, FOUNDRY_MORE)
-		if owned[AstraLand.ORCHARD]:
+		if has("haste"):
 			p.quicken(delta * ORCHARD_FASTER)
 	if not deciding():
 		return
-	if owned[AstraLand.QUAY]:
+	if has("home"):
 		_supply -= delta
 		if _supply <= 0.0:
 			_supply = QUAY_SUPPLY
-			_supply_at(AstraLand.QUAY)
-			_supply_at(AstraLand.QUAY)
+			_supply_at(land.region_with("home"))
+			_supply_at(land.region_with("home"))
 
 
 func can_broadside() -> bool:
-	return owned[AstraLand.OBSERVATORY] and phase == Phase.WAR and elapsed() >= broadside_ready
+	return has("guns") and phase == Phase.WAR and elapsed() >= broadside_ready
 
 
 ## Seconds until the next, and between two.
@@ -1151,11 +1182,11 @@ func _tick_muster(delta: float) -> void:
 	var lead := world.nearest_player(Vector3.ZERO)
 	if lead == null:
 		return
-	var here := AstraLand.region_at(lead.global_position)
+	var here := land.region_at(lead.global_position)
 	if squad < SQUAD and here >= 0:
 		_drop_soldier(here, ARMADA_SQUAD[_muster_turn % ARMADA_SQUAD.size()], false, lead)
 		_muster_turn += 1
-	if owned[AstraLand.COURT] and woken < COURT_WAKES and elapsed() >= _woken_at:
+	if has("woken") and woken < COURT_WAKES and elapsed() >= _woken_at:
 		_woken_at = elapsed() + (1.0 if woken + 1 < COURT_WAKES else COURT_AGAIN)
 		_muster = 0.5
 		var step := _sleeper()
@@ -1171,14 +1202,14 @@ func _tick_muster(delta: float) -> void:
 func _sleeper() -> Vector3:
 	var stand := world.astra_statues.filter(func(s: Dictionary) -> bool: return s["stands"])
 	if stand.is_empty():
-		return standard_at(AstraLand.COURT) + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
+		return standard_at(land.region_with("woken")) + Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
 	return stand[randi() % stand.size()]["step"]
 
 
 func _drop_soldier(i: int, kind: String, guards: bool, lead: Target = null) -> void:
 	var at := standard_at(i) if guards or lead == null else lead.global_position
 	at = world.spawn_point_near(at, 1.5, 6.0)
-	if at == Vector3.INF or AstraLand.region_at(at) < 0:
+	if at == Vector3.INF or land.region_at(at) < 0:
 		return
 	var a := world.spawn_garrison(kind, -1, at, Vector3.INF)
 	if a == null:
@@ -1211,7 +1242,7 @@ func armada_home(a: Ally) -> Vector3:
 			return Vector3.INF
 		a.set_meta("lead", lead)
 	var at := (lead as Target).global_position
-	if AstraLand.region_at(at, 1.0) < 0 and not world.terrain.on_deck(at.x, at.z):
+	if land.region_at(at, 1.0) < 0 and not world.terrain.on_deck(at.x, at.z):
 		return Vector3.INF
 	if Vector2(at.x - a.global_position.x, at.z - a.global_position.z).length() > 55.0 and not a.has_meta("drop_to"):
 		# Left behind: the ship brings it.
@@ -1225,7 +1256,7 @@ func armada_home(a: Ally) -> Vector3:
 
 
 func rally_at(_at: Vector3) -> float:
-	return 1.0 + (FOUNDRY_MORE if owned[AstraLand.FOUNDRY] else 0.0)
+	return 1.0 + (FOUNDRY_MORE if has("harder") else 0.0)
 
 
 # --- Those a Cantor sings back ---------------------------------------------------------------------------
@@ -1275,7 +1306,7 @@ func _tick_orrery(_delta: float) -> void:
 		return
 	if boss != null and (not is_instance_valid(boss) or not boss.is_alive() or boss.type_id != "astrarch"):
 		boss = null
-		if not owned[AstraLand.ORRERY]:
+		if not owned[land.capital]:
 			win()
 
 
@@ -1286,12 +1317,12 @@ func boss_act(act: int, z: Zombie) -> void:
 		1:
 			world.director.show_banner("[danger]The heavens lean[/danger]\nHold your ground: down is not where it was", 4.5)
 			for k in 2 + world.players.size():
-				_send("warden", AstraLand.ORRERY)
+				_send("warden", land.capital)
 		2:
 			set_tilt(Vector3.ZERO, 0.0)
 			world.director.show_banner("[danger]There is only the star left[/danger]\nFinish it", 4.5)
 			for k in 1 + world.players.size():
-				_send("lumen" if k % 2 == 0 else "prism", AstraLand.ORRERY)
+				_send("lumen" if k % 2 == 0 else "prism", land.capital)
 	if z:
 		world.sfx_at("astrarch_voice", z.position, 8.0)
 
@@ -1394,15 +1425,19 @@ func nova_shown(at: Vector3, reach: float, amount: float, source: int) -> void:
 			(t as Player).velocity += away.normalized() * 9.0 + Vector3.UP * 5.0
 
 
+func _won_words() -> String:
+	return "[objective]Astravale is taken[/objective]\nThe star is still at last"
+
+
 func win() -> void:
 	if phase == Phase.WON:
 		return
 	phase = Phase.WON
-	owned[AstraLand.ORRERY] = true
+	owned[land.capital] = true
 	set_tilt(Vector3.ZERO, 0.0)
 	if Net.is_host():
 		Net.astra_tilt(Vector3.ZERO)
-	world.director.show_banner("[objective]Astravale is taken[/objective]\nThe star is still at last", 6.0)
+	world.director.show_banner(_won_words(), 6.0)
 	_changed()
 
 
@@ -1510,17 +1545,17 @@ func follow(s: Array) -> void:
 	if s.size() != 13:
 		return
 	phase = clampi(int(s[0]), 0, 3)
-	for i in AstraLand.COUNT:
+	for i in land.count:
 		owned[i] = int(s[1]) & (1 << i) != 0
-	if s[2] is PackedInt32Array and (s[2] as PackedInt32Array).size() == AstraLand.COUNT:
+	if s[2] is PackedInt32Array and (s[2] as PackedInt32Array).size() == land.count:
 		broken = s[2]
-	if s[3] is PackedFloat32Array and (s[3] as PackedFloat32Array).size() == AstraLand.COUNT:
+	if s[3] is PackedFloat32Array and (s[3] as PackedFloat32Array).size() == land.count:
 		hold = s[3]
 	resolve = clampf(float(s[4]), 0.0, RESOLVE_FULL)
-	strike = clampi(int(s[5]), -1, AstraLand.COUNT - 1)
+	strike = clampi(int(s[5]), -1, land.count - 1)
 	strike_lands = float(s[6])
 	strike_on = bool(s[7])
-	chosen = clampi(int(s[8]), -1, AstraLand.COUNT - 1)
+	chosen = clampi(int(s[8]), -1, land.count - 1)
 	chosen_at = float(s[9])
 	broadside_ready = float(s[10])
 	_left_at = float(s[11])
@@ -1531,7 +1566,7 @@ func follow(s: Array) -> void:
 ## What has changed since the last step, shown and paid on this phone.
 func _show_changes() -> void:
 	var relight := false
-	for i in AstraLand.COUNT:
+	for i in land.count:
 		if owned[i] != _was_owned[i]:
 			_was_owned[i] = owned[i]
 			relight = true
@@ -1551,7 +1586,7 @@ func _taken_here(i: int) -> void:
 	var at := standard_at(i)
 	AstraBeam.hear(world, "region_taken", at, 10.0)
 	world.show_ring(at + Vector3.UP * 0.2, HOLD_REACH * 2.5, FLAG_BLUE)
-	if world.player and AstraLand.region_at(world.player.global_position, 12.0) == i or world.players.size() == 1:
+	if world.player and land.region_at(world.player.global_position, 12.0) == i or world.players.size() == 1:
 		_pay(TAKEN_DOUBLOONS, TAKEN_XP)
 
 
@@ -1580,7 +1615,7 @@ func _build_standard(i: int) -> Node3D:
 	root.name = "Standard%d" % i
 	root.position = standard_at(i)
 	world.add_child(root)
-	var hue: Color = AstraLand.LIGHTS[i]
+	var hue: Color = land.lights[i]
 	var l := MagitechLook.fine()
 	l.prism(Vector3(0, -0.3, 0), Vector3(0, 0.26, 0), 1.15, 0.95, 8, MapAstra.SHADE)
 	l.prism(Vector3(0, 0.26, 0), Vector3(0, 0.36, 0), 1.0, 1.0, 8, MapAstra.GOLD)
@@ -1632,7 +1667,7 @@ func _build_standard(i: int) -> Node3D:
 	disc.sorting_offset = 1.0
 	var emblem := ShaderMaterial.new()
 	emblem.shader = load("res://assets/shaders/sigil.gdshader")
-	emblem.set_shader_parameter("sign_", Icons.glyph(AstraHud.ICONS[i]))
+	emblem.set_shader_parameter("sign_", Icons.glyph(land.icons[i]))
 	emblem.set_shader_parameter("hue", Vector3(hue.r, hue.g, hue.b))
 	disc.material_override = emblem
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1736,12 +1771,12 @@ func beacon_colour(i: int) -> Color:
 func _tick_standards(delta: float) -> void:
 	for i in standards.size():
 		var root := standards[i]
-		if i == AstraLand.ORRERY:
+		if i == land.capital:
 			(root.get_node("Foot") as Node3D).visible = owned[i] # (until it is taken, somebody else stands there)
 		var up := hold[i] if not owned[i] else maxf(hold[i], 0.35)
 		var pole := root.get_node("Pole") as Node3D
 		# The mast is up within the first third; from there it is the sails that come down.
-		var want := lerpf(-7.4, 0.3, minf(1.0, up * 3.0)) if (wards_left(i) == 0 and i != AstraLand.ORRERY) or owned[i] else -10.6
+		var want := lerpf(-7.4, 0.3, minf(1.0, up * 3.0)) if (wards_left(i) == 0 and i != land.capital) or owned[i] else -10.6
 		pole.position.y = move_toward(pole.position.y, want, delta * 6.0)
 		pole.visible = pole.position.y > -10.4
 		if pole.visible and pole.is_visible_in_tree():
@@ -1751,7 +1786,7 @@ func _tick_standards(delta: float) -> void:
 		(beam.material_override as ShaderMaterial).set_shader_parameter("hue", Vector3(col.r, col.g, col.b))
 		(beam.material_override as ShaderMaterial).set_shader_parameter("strong", 1.0 if reachable(i) or owned[i] else 0.35)
 		var ring := root.get_node("Ring") as MeshInstance3D
-		ring.visible = i != AstraLand.ORRERY and ((wards_left(i) == 0 and not owned[i]) or strike == i)
+		ring.visible = i != land.capital and ((wards_left(i) == 0 and not owned[i]) or strike == i)
 		if ring.visible:
 			(ring.material_override as ShaderMaterial).set_shader_parameter("hue", Vector3(col.r, col.g, col.b))
 			(ring.material_override as ShaderMaterial).set_shader_parameter("done", hold[i])
@@ -1760,7 +1795,7 @@ func _tick_standards(delta: float) -> void:
 func _dress_standard(i: int, pole: Node3D, up: float, delta: float) -> void:
 	var let_down := clampf((up - 0.12) / 0.88, 0.0, 1.0)
 	var struck := strike == i and strike_on
-	var hue: Color = AstraLand.LIGHTS[i] if not struck else Color(1.0, 0.45, 0.2).lerp(AstraLand.LIGHTS[i], 0.5 + 0.5 * sin(world.now * 7.0))
+	var hue: Color = land.lights[i] if not struck else Color(1.0, 0.45, 0.2).lerp(land.lights[i], 0.5 + 0.5 * sin(world.now * 7.0))
 	for side: String in ["SailL", "SailR"]:
 		var look := (pole.get_node(side) as MeshInstance3D).material_override as ShaderMaterial
 		look.set_shader_parameter("out_", let_down)

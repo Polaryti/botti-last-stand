@@ -3,7 +3,6 @@ class_name AstraHud
 ## under the clock, where to go next in the world itself, the choice of a landing, the deck guns, and how
 ## long until you are back.
 
-const ICONS := ["anchor", "tree", "region_lake", "region_star", "region_statue", "region_forge", "region_orrery"]
 const RED := Color(1.0, 0.36, 0.42)
 const GOLD := Color(1.0, 0.84, 0.46)
 
@@ -15,8 +14,8 @@ static func clock_words(w: World) -> String:
 			if war.chosen < 0:
 				return "Landing chosen in %d" % maxi(0, ceili(AstraWar.CHOOSE_BY - war.elapsed()))
 			var left := war.chosen_at + AstraWar.TURN_IN - war.elapsed()
-			return "Over %s in %d" % [AstraLand.SHORT[war.chosen], ceili(left)] if left > 0.0 else "Leap!"
-		AstraWar.Phase.WON: return "Astravale is taken"
+			return "Over %s in %d" % [war.land.short[war.chosen], ceili(left)] if left > 0.0 else "Leap!"
+		AstraWar.Phase.WON: return war.land.taken
 		AstraWar.Phase.LOST: return "The Navy withdraws"
 	return Game.clock(war.elapsed())
 
@@ -41,7 +40,7 @@ static func draw_state(h: Hud, s: Vector2, top: float) -> float:
 	h._text("Resolve", Vector2(x, top + 20.0), h.HUD_SMALL, UiTheme.BONE)
 	h._text("%d" % ceili(war.resolve), Vector2(x + W - 28.0, top + 20.0), h.HUD_SMALL, UiTheme.BONE)
 	var step := W / 7.0
-	for n in AstraLand.COUNT:
+	for n in war.land.count:
 		var i := n
 		var at := Vector2(x + step * (n + 0.5), top + 43.0)
 		var c := colour(war, i)
@@ -54,14 +53,14 @@ static func draw_state(h: Hud, s: Vector2, top: float) -> float:
 		Ink.circle(h.pen, at, r - 2.0, Color(c, 0.95 if war.owned[i] else 0.3 if reach else 0.1))
 		if not war.owned[i]:
 			for k in 3: # its ward-stones, still standing
-				if war.broken[i] & (1 << k) == 0 and i != AstraLand.ORRERY:
+				if war.broken[i] & (1 << k) == 0 and i != war.land.capital:
 					var a := -PI * 0.5 + TAU * k / 3.0
 					Ink.arc(h.pen, at, r, a - 0.8, a + 0.8, 8, Color(c, 1.0 if reach else 0.45), 2.5, true)
 			if war.wards_left(i) == 0:
 				Ink.arc(h.pen, at, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(war.hold[i], 0.0, 1.0), 20, GOLD, 3.0, true)
 		elif war.hold[i] < 1.0:
 			Ink.arc(h.pen, at, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(war.hold[i], 0.0, 1.0), 20, Color(1.0, 0.6, 0.25), 3.0, true)
-		h._sign(Icons.glyph(ICONS[i]), Rect2(at - Vector2.ONE * 8.0, Vector2.ONE * 16.0), Color(1, 1, 1, 1.0 if reach or war.owned[i] else 0.5))
+		h._sign(Icons.glyph(war.land.icons[i]), Rect2(at - Vector2.ONE * 8.0, Vector2.ONE * 16.0), Color(1, 1, 1, 1.0 if reach or war.owned[i] else 0.5))
 	return top + 66.0
 
 
@@ -75,19 +74,19 @@ static func chips(p: Player) -> Array:
 		return out
 	if war.phase != AstraWar.Phase.WAR:
 		return out
-	var i := AstraLand.region_at(p.global_position, 2.0)
+	var i := war.land.region_at(p.global_position, 2.0)
 	if war.strike >= 0:
-		var name: String = AstraLand.SHORT[war.strike]
+		var name: String = war.land.short[war.strike]
 		if war.strike_on:
 			out.append(["%s under attack: %d%%" % [name, ceili(war.hold[war.strike] * 100.0)], "standard", RED])
 		else:
 			out.append(["They come for %s in %d s" % [name, maxi(0, ceili(war.strike_lands - war.elapsed()))], "standard", Color(1.0, 0.65, 0.35)])
-	if i >= 0 and i != AstraLand.ORRERY and not war.owned[i]:
+	if i >= 0 and i != war.land.capital and not war.owned[i]:
 		if war.wards_left(i) > 0:
-			out.append(["%s: %d ward-stones stand" % [AstraLand.SHORT[i], war.wards_left(i)] if war.wards_left(i) > 1 else "%s: 1 ward-stone stands" % AstraLand.SHORT[i], "ward_stone", RED])
+			out.append(["%s: %d ward-stones stand" % [war.land.short[i], war.wards_left(i)] if war.wards_left(i) > 1 else "%s: 1 ward-stone stands" % war.land.short[i], "ward_stone", RED])
 		else:
 			out.append(["Raise the standard: %d%%" % floori(war.hold[i] * 100.0), "standard", GOLD])
-	elif war.open() and war.boss == null and i != AstraLand.ORRERY:
+	elif war.open() and war.boss == null and i != war.land.capital:
 		out.append(["The Orrery is open", "region_orrery", GOLD])
 	if war.slide().length() > 0.4:
 		out.append(["The ground slides", "region_orrery", RED])
@@ -110,8 +109,8 @@ static func draw_marks(h: Hud) -> void:
 		return
 	if war.phase != AstraWar.Phase.WAR:
 		return
-	var i := AstraLand.region_at(p.global_position, 4.0)
-	if i >= 0 and not war.owned[i] and i != AstraLand.ORRERY:
+	var i := war.land.region_at(p.global_position, 4.0)
+	if i >= 0 and not war.owned[i] and i != war.land.capital:
 		if war.wards_left(i) > 0:
 			var near := -1
 			var best := INF
@@ -129,20 +128,20 @@ static func draw_marks(h: Hud) -> void:
 		return
 	# Between regions: the one under attack, else each that can be gone for.
 	if war.strike >= 0:
-		_mark(h, war.standard_at(war.strike) + Vector3.UP * 6.0, "standard", Color(1.0, 0.6, 0.25), AstraLand.SHORT[war.strike], true)
+		_mark(h, war.standard_at(war.strike) + Vector3.UP * 6.0, "standard", Color(1.0, 0.6, 0.25), war.land.short[war.strike], true)
 	if war.open() and war.boss == null:
-		_mark(h, war.standard_at(AstraLand.ORRERY) + Vector3.UP * 8.0, ICONS[AstraLand.ORRERY], GOLD, "Orrery", war.strike < 0)
+		_mark(h, war.standard_at(war.land.capital) + Vector3.UP * 8.0, war.land.icons[war.land.capital], GOLD, "Orrery", war.strike < 0)
 	var nearest := -1
 	var least := INF
-	for n in AstraLand.RING:
+	for n in war.land.ring:
 		if not war.owned[n] and war.reachable(n):
 			var d := war.standard_at(n).distance_to(p.global_position)
 			if d < least:
 				least = d
 				nearest = n
-	for n in AstraLand.RING:
+	for n in war.land.ring:
 		if not war.owned[n] and war.reachable(n):
-			_mark(h, war.standard_at(n) + Vector3.UP * 8.0, ICONS[n], RED, AstraLand.SHORT[n], n == nearest and war.strike < 0 and not war.open())
+			_mark(h, war.standard_at(n) + Vector3.UP * 8.0, war.land.icons[n], RED, war.land.short[n], n == nearest and war.strike < 0 and not war.open())
 
 
 static func _mark(h: Hud, at3: Vector3, glyph: String, col: Color, words: String, edge: bool) -> void:
@@ -166,14 +165,14 @@ static func draw_choice(h: Hud, s: Vector2) -> Array[Rect2]:
 	var y := s.y - tall - 16.0
 	var mine := int(war.votes.get(Net.my_id() if Net.active() else 1, -1))
 	h._centered("Where do you land?", Vector2(s.x * 0.5, y - 14.0), h.HUD_TEXT, GOLD)
-	for k in AstraLand.LANDFALL.size():
-		var i: int = AstraLand.LANDFALL[k]
+	for k in war.land.landfall.size():
+		var i: int = war.land.landfall[k]
 		var r := Rect2(x0 + k * (w + 12.0), y, w, tall)
 		out.append(r)
 		h.pen.draw_rect(r, Color(0.05, 0.05, 0.11, 0.88))
-		Ink.rect(h.pen, r, GOLD if mine == i else Color(AstraLand.LIGHTS[i], 0.6), false, 3.0 if mine == i else 1.5)
-		Icons.draw(h.pen, Rect2(r.position + Vector2(8, 8), Vector2(34, 34)), ICONS[i], AstraLand.LIGHTS[i])
-		h._text(AstraLand.SHORT[i], r.position + Vector2(50, 31), h.HUD_TEXT, UiTheme.BONE)
+		Ink.rect(h.pen, r, GOLD if mine == i else Color(war.land.lights[i], 0.6), false, 3.0 if mine == i else 1.5)
+		Icons.draw(h.pen, Rect2(r.position + Vector2(8, 8), Vector2(34, 34)), war.land.icons[i], war.land.lights[i])
+		h._text(war.land.short[i], r.position + Vector2(50, 31), h.HUD_TEXT, UiTheme.BONE)
 		var lines := h._wrap(war.gift(i), w - 20.0, h.HUD_SMALL - 1)
 		for n in mini(lines.size(), 3):
 			h._text(lines[n], r.position + Vector2(10, 60 + n * 17.0), h.HUD_SMALL - 1, Color(UiTheme.BONE, 0.88))

@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 104 # (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
+const PROTOCOL := 105 # (105: a room says which land its Conquest is for; the Magitechian's Mist) (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -131,6 +131,7 @@ var way: int = Way.LOCAL
 var night_map := "village" # which map a co-op night is played on: the host's choice
 var map_random := false # the host chose a random place: rolled each time a match starts
 var fort_map := "fort" # which stronghold Defend the Fort is played on: the host's choice
+var conquest_map := "astravale" # and which land Conquest is for
 var online: EpicNet # stays once made, because its system can only start once
 var room_code := ""
 var room_problem := "" # why there is no short code
@@ -324,7 +325,7 @@ func _balance_bots() -> void:
 func _share_lobby() -> void:
 	_room_dirty = true
 	_balance_bots()
-	_lobby.rpc(roster, rules, difficulty, night_map, fort_map)
+	_lobby.rpc(roster, rules, difficulty, night_map, fort_map, conquest_map)
 	lobby_changed.emit()
 
 
@@ -591,7 +592,7 @@ func _on_peer_disconnected(id: int) -> void:
 	_loaded.erase(id)
 	_remove_peer(id)
 	if in_game:
-		_lobby.rpc(roster, rules, difficulty, night_map, fort_map)
+		_lobby.rpc(roster, rules, difficulty, night_map, fort_map, conquest_map)
 		lobby_changed.emit()
 	else:
 		_share_lobby()
@@ -661,13 +662,13 @@ func _hello_spectator(protocol: int, watcher_name: String) -> void:
 	spectators[id] = {"name": watcher_name.substr(0, 16)}
 	_room_dirty = true
 	lobby_changed.emit()
-	_spectate_begin.rpc_id(id, rules, Game.difficulty, roster, weather, fog_centre, night_map, fort_map)
+	_spectate_begin.rpc_id(id, rules, Game.difficulty, roster, weather, fog_centre, night_map, fort_map, conquest_map)
 
 
 ## The host lets this phone watch: it builds the match's world as a player would, with nobody in it of
 ## its own.
 @rpc("authority", "reliable")
-func _spectate_begin(new_rules: int, new_difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2, new_map: String, new_fort_map: String) -> void:
+func _spectate_begin(new_rules: int, new_difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2, new_map: String, new_fort_map: String, new_land: String) -> void:
 	spectating = true
 	rules = new_rules
 	roster = new_roster
@@ -675,6 +676,7 @@ func _spectate_begin(new_rules: int, new_difficulty: int, new_roster: Dictionary
 	fog_centre = fog_at
 	night_map = new_map
 	fort_map = new_fort_map if Game.FORT_MAPS.has(new_fort_map) else "fort"
+	conquest_map = new_land if Game.CONQUEST_MAPS.has(new_land) else "astravale"
 	Game.difficulty = new_difficulty
 	last_winner = 0
 	_started_with = roster.size()
@@ -754,9 +756,10 @@ func _refused(reason: String) -> void:
 
 
 @rpc("authority", "reliable")
-func _lobby(new_roster: Dictionary, new_rules: int, new_difficulty: int, new_map: String, new_fort_map: String) -> void:
+func _lobby(new_roster: Dictionary, new_rules: int, new_difficulty: int, new_map: String, new_fort_map: String, new_land: String) -> void:
 	night_map = new_map
 	fort_map = new_fort_map if Game.FORT_MAPS.has(new_fort_map) else "fort"
+	conquest_map = new_land if Game.CONQUEST_MAPS.has(new_land) else "astravale"
 	roster = new_roster
 	if roster.has(my_id()):
 		Game.player_class = str(roster[my_id()]["class"])
@@ -1236,7 +1239,7 @@ func set_map_random() -> void:
 func listed_map() -> String:
 	if map_random and not in_game and rules != Rules.CONQUEST:
 		return "random"
-	return fort_map if rules == Rules.FORT else "astravale" if rules == Rules.CONQUEST else night_map
+	return fort_map if rules == Rules.FORT else conquest_map if rules == Rules.CONQUEST else night_map
 
 
 ## The places this room's game can be played on.
@@ -1252,6 +1255,12 @@ func set_fort_map(id: String) -> void:
 	if is_host() and not in_game and Game.FORT_MAPS.has(id):
 		fort_map = id
 		map_random = false
+		_share_lobby()
+
+
+func set_conquest_map(id: String) -> void:
+	if is_host() and not in_game and Game.CONQUEST_MAPS.has(id):
+		conquest_map = id
 		_share_lobby()
 
 
@@ -3399,7 +3408,7 @@ func on_dawn_reached() -> void:
 	_dawn_ending = true
 	match rules:
 		Rules.CONQUEST:
-			finish("Astravale is taken", "You took it together in %s.\n%s" % [Game.clock(world.director.elapsed if world else 0.0), score_lines()])
+			finish(world.astra_war.land.taken if world and world.astra_war else "Astravale is taken", "You took it together in %s.\n%s" % [Game.clock(world.director.elapsed if world else 0.0), score_lines()])
 		Rules.COOP, Rules.FORT:
 			if world and world.last_light:
 				finish("The lighthouse burns!", "You brought the Lantern Barge to the Isle of Lamps together.\n" + score_lines())

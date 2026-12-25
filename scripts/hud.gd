@@ -192,7 +192,7 @@ func _button_visible(id: String) -> bool:
 		"leap":
 			return _can_leap()
 		"broadside":
-			return player.world != null and player.world.astra_war != null and player.world.astra_war.owned[AstraLand.OBSERVATORY] and player.world.astra_war.phase == AstraWar.Phase.WAR
+			return player.world != null and player.world.astra_war != null and player.world.astra_war.has("guns") and player.world.astra_war.phase == AstraWar.Phase.WAR
 		"land":
 			return not player.dead and player.world != null and player.world.land != null and not player.world.land.button(player).is_empty()
 		"burst":
@@ -220,7 +220,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and AstraHud.choosing(player):
 		var pick := (event as InputEventKey).keycode - KEY_1
 		if pick >= 0 and pick < 3:
-			player.world.astra_war.vote(AstraLand.LANDFALL[pick])
+			player.world.astra_war.vote(player.world.astra_war.land.landfall[pick])
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_B and _button_visible("broadside"):
 		player.world.astra_war.call_broadside(player)
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_B and _button_visible("land"):
@@ -394,7 +394,7 @@ func _tap(id: String) -> void:
 			if id.begins_with("boon"):
 				var i := int(id.trim_prefix("boon"))
 				if AstraHud.choosing(player):
-					player.world.astra_war.vote(AstraLand.LANDFALL[clampi(i, 0, 2)])
+					player.world.astra_war.vote(player.world.astra_war.land.landfall[clampi(i, 0, 2)])
 				var ll := player.world.last_light
 				if ll and i < ll.offer.size():
 					ll.choose(ll.offer[i])

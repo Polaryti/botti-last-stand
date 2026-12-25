@@ -694,7 +694,7 @@ func _draw_astra_land() -> void:
 			pen.draw_line(pa, pb, Color(0.93, 0.86, 0.72), wide, true)
 		else:
 			Ink.dashed_line(pen, pa, pb, Color(0.8, 0.78, 0.7, 0.45), 1.5, 6.0)
-	for i in AstraLand.COUNT:
+	for i in war.land.count:
 		if follow and not _plate_shown(i):
 			continue
 		var ring := _plate(i)
@@ -710,17 +710,18 @@ func _draw_astra_land() -> void:
 
 
 func _plate_shown(i: int) -> bool:
-	return _view.grow(AstraLand.REGIONS[i].z * 1.3).has_point(Vector2(AstraLand.REGIONS[i].x, AstraLand.REGIONS[i].y))
+	var land := world.astra_war.land.regions[i]
+	return _view.grow(land.z * 1.3).has_point(Vector2(land.x, land.y))
 
 
 ## A region's own rim, a little in, on the panel.
 func _plate(i: int) -> PackedVector2Array:
-	var land := AstraLand.REGIONS[i]
-	var c := _to_map(land.x, land.y)
+	var plan := world.astra_war.land
+	var c := _to_map(plan.regions[i].x, plan.regions[i].y)
 	var edge := PackedVector2Array()
 	for k in 49:
 		var a := TAU * (k % 48) / 48.0
-		edge.append(c + Vector2(cos(a), sin(a)) * (AstraLand.rim(i, a) - 1.6) * _ppm)
+		edge.append(c + Vector2(cos(a), sin(a)) * (plan.rim(i, a) - 1.6) * _ppm)
 	return edge
 
 
@@ -735,17 +736,17 @@ func _draw_astravale() -> void:
 		Ink.colored_polygon(pen, struck, Color(1.0, 0.45, 0.2, 0.14 + 0.1 * sin(_t * 5.0)))
 		Ink.polyline(pen, struck, Color(1.0, 0.6, 0.25, 0.65 + 0.35 * sin(_t * 5.0)), 4.0, true)
 	var aloft := follow and war.phase == AstraWar.Phase.FLIGHT # (small on the minimap: the regions and the ship, no more)
-	for i in AstraLand.COUNT:
-		if aloft and i not in AstraLand.LANDFALL:
+	for i in war.land.count:
+		if aloft and i not in war.land.landfall:
 			continue
-		if i == AstraLand.ORRERY and not war.open():
+		if i == war.land.capital and not war.open():
 			if not follow:
-				_place_label(AstraLand.SHORT[i], _to_map(0, 0), fs, Color(0.85, 0.84, 0.8, 0.85), true)
+				_place_label(war.land.short[i], _to_map(0, 0), fs, Color(0.85, 0.84, 0.8, 0.85), true)
 			continue
 		var at := war.standard_at(i)
 		var p := _to_map(at.x, at.z)
 		var col := AstraHud.colour(war, i)
-		if i != AstraLand.ORRERY and not war.owned[i] and not aloft:
+		if i != war.land.capital and not war.owned[i] and not aloft:
 			for k in 3:
 				if war.broken[i] & (1 << k) == 0:
 					var ward := war.ward_at(i, k)
@@ -758,12 +759,12 @@ func _draw_astravale() -> void:
 			continue
 		Ink.circle(pen, p, r + 2.0, Color(0.05, 0.04, 0.09))
 		Ink.circle(pen, p, r, Color(col, 1.0 if war.owned[i] else 0.75))
-		pen.draw_texture_rect(Icons.glyph(AstraHud.ICONS[i]), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color.WHITE if war.owned[i] else Color(0.08, 0.05, 0.1))
+		pen.draw_texture_rect(Icons.glyph(war.land.icons[i]), Rect2(p - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color.WHITE if war.owned[i] else Color(0.08, 0.05, 0.1))
 		if war.hold[i] > 0.0 and war.hold[i] < 1.0:
 			Ink.arc(pen, p, r + 3.5, -PI * 0.5, -PI * 0.5 + TAU * war.hold[i], 24, AstraHud.GOLD, 3.0, true)
 		_reserve(p, r + 2.0)
 		if not follow:
-			_place_label(AstraLand.SHORT[i], p, fs, col.lightened(0.25), false, r + 4.0)
+			_place_label(war.land.short[i], p, fs, col.lightened(0.25), false, r + 4.0)
 	if war.phase == AstraWar.Phase.FLIGHT and war.flagship:
 		var at := war.flagship.global_position
 		var p := _to_map(at.x, at.z)

@@ -488,8 +488,9 @@ func setup(game_mode: int) -> void:
 		add_child(campana_war)
 		for kind: String in Ally.ARMADA: # (built now: built as they first dropped in, each stopped the picture, LL-124)
 			prepare_allies(kind, 3 if kind == "armada_bellringer" or kind == "steam_grenadier" else 4)
-	if map_id == "astravale" and mode != Game.Mode.MENU:
-		astra_war = AstraWar.new(self)
+	if mode != Game.Mode.MENU:
+		astra_war = AstraWar.make(self)
+	if astra_war:
 		add_child(astra_war)
 		for kind: String in ["armada_musketeer", "armada_halberdier", "steam_grenadier"]:
 			prepare_allies(kind, 1 if kind == "steam_grenadier" else 2)
@@ -919,8 +920,8 @@ func _map_file() -> String:
 				return "res://maps/selvaria.tscn"
 			if Game.current_map() == "campanara":
 				return "res://maps/campanara.tscn"
-			if Game.current_map() == "astravale":
-				return "res://maps/astravale.tscn"
+			if Game.CONQUEST_MAPS.has(Game.current_map()):
+				return "res://maps/%s.tscn" % Game.current_map()
 			if Game.current_map() == "alhora":
 				return "res://maps/alhora.tscn"
 	return "res://maps/village.tscn"

@@ -80,8 +80,8 @@ func _measure(place: String, level: int) -> Dictionary:
 		world.astra_war.phase = AstraWar.Phase.WAR
 		p.aboard = -1
 		p.canopy = false
-		p.global_position = world.astra_war.standard_at(AstraLand.QUAY) + Vector3.UP * 0.2
-		for i: int in [AstraLand.QUAY, AstraLand.LAKE, AstraLand.COURT]:
+		p.global_position = world.astra_war.standard_at(0) + Vector3.UP * 0.2
+		for i: int in [0, 2, 4]:
 			world.astra_war.owned[i] = true
 		for bridge in world.light_bridges:
 			bridge.set_lit(true, true)

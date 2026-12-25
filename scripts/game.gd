@@ -54,6 +54,7 @@ var pet := "wolf"
 var night_map := "village"
 var conquest := false # a match alone is a Conquest, not a night (internally a Mode.NIGHT on Astravale)
 var fort_map := "fort"
+var conquest_map := "astravale" # the land a Conquest alone is for
 ## A random place instead of a chosen one: rolled afresh each time a night or a siege begins.
 var night_random := false
 var fort_random := false
@@ -226,14 +227,14 @@ func current_map() -> String:
 		if Net.rules == Net.Rules.FORT:
 			return Net.fort_map if FORT_MAPS.has(Net.fort_map) else "fort"
 		if Net.rules == Net.Rules.CONQUEST:
-			return "astravale"
+			return Net.conquest_map
 		if Net.pvp():
 			return Net.night_map if Net.night_map in VERSUS_MAPS else "village"
 		return "vael" if Net.night_map == "lantern_road" else Net.night_map
 	if mode == Mode.FORT:
 		return fort_map
 	if conquest and mode == Mode.NIGHT:
-		return "astravale"
+		return conquest_map
 	return "vael" if night_map == "lantern_road" else night_map
 
 
@@ -736,6 +737,9 @@ func load_settings() -> void:
 	fort_map = _saved(c, "progress", "fort_map", "fort")
 	if not FORT_MAPS.has(fort_map):
 		fort_map = "fort"
+	conquest_map = _saved(c, "progress", "conquest_map", "astravale")
+	if not CONQUEST_MAPS.has(conquest_map):
+		conquest_map = "astravale"
 	night_random = bool(_saved(c, "progress", "night_random", false))
 	fort_random = bool(_saved(c, "progress", "fort_random", false))
 	if not ShopDefs.PETS.has(pet) or (pet != "wolf" and not owned_items.has(pet)):
@@ -810,6 +814,7 @@ func _to_save() -> ConfigFile:
 	c.set_value("progress", "pet", pet)
 	c.set_value("progress", "night_map", night_map)
 	c.set_value("progress", "fort_map", fort_map)
+	c.set_value("progress", "conquest_map", conquest_map)
 	c.set_value("progress", "night_random", night_random)
 	c.set_value("progress", "fort_random", fort_random)
 	c.set_value("progress", "best_time", best_time)

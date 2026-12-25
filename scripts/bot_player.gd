@@ -398,10 +398,10 @@ func _astra_errand() -> bool:
 	if war.phase != AstraWar.Phase.WAR:
 		return false
 	var here := pawn.global_position
-	var i := AstraLand.region_at(here, 3.0)
+	var i := war.land.region_at(here, 3.0)
 	if i < 0:
 		return false
-	if not war.owned[i] and i != AstraLand.ORRERY:
+	if not war.owned[i] and i != war.land.capital:
 		if war.wards_left(i) == 0:
 			_goal = war.standard_at(i) + Vector3(sin(peer * 1.7), 0, cos(peer * 1.7)) * 2.5
 			_errand = "hold"

@@ -941,7 +941,7 @@ func _show_atlas(mode: int) -> void:
 	panes.add_theme_constant_override("separation", 16)
 	box.add_child(panes)
 	var allowed: Array = (Game.FORT_MAPS if fort else Game.CONQUEST_MAPS if taking else Game.MAPS).keys()
-	var atlas := WorldAtlas.new(allowed, Game.fort_map if fort else str(allowed[0]) if taking else Game.night_map)
+	var atlas := WorldAtlas.new(allowed, Game.fort_map if fort else Game.conquest_map if taking else Game.night_map)
 	atlas.name = "WorldAtlas"
 	atlas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	atlas.size_flags_stretch_ratio = 1.9
@@ -979,7 +979,9 @@ func _show_atlas(mode: int) -> void:
 			if fort:
 				Game.fort_map = chosen
 				Game.fort_random = false
-			elif not taking:
+			elif taking:
+				Game.conquest_map = chosen
+			else:
 				Game.night_map = chosen
 				Game.night_random = false
 			Game.save_settings()
@@ -2433,7 +2435,7 @@ func _on_dawn() -> void:
 	if world.last_light:
 		line = "%s brought the Lantern Barge to the Isle of Lamps" % who
 	elif world.astra_war:
-		line = "%s took Astravale in %s" % [who, Game.clock(world.director.elapsed)]
+		line = world.astra_war.land.took % [who, Game.clock(world.director.elapsed)]
 	line += ": %d kills, level %d.%s" % [kills, world.player.level, _earned_line(earned)] # (once: it adds the rows too)
 	# The Mists can run past ten minutes, until the Regent falls.
 	line += _board_line(maxf(Game.night_length(), world.director.elapsed), kills, true)
@@ -2441,7 +2443,7 @@ func _on_dawn() -> void:
 	await get_tree().create_timer(3.5).timeout
 	if world != current or not is_inside_tree():
 		return
-	_end_screen("The lighthouse burns!" if world.last_light else "Astravale is taken" if world.astra_war else "Dawn!", line)
+	_end_screen("The lighthouse burns!" if world.last_light else world.astra_war.land.taken if world.astra_war else "Dawn!", line)
 
 
 ## The Navy has gone home (AstraWar): what was taken, and what it was worth.
@@ -3070,7 +3072,8 @@ func _fill_lobby(body: VBoxContainer) -> void:
 				maps.add_child(_choice(Game.FORT_MAPS[id]["name"], func() -> void: Net.set_fort_map(chosen_fort), Vector2(210, UiTheme.BTN_SHORT), Net.fort_map == id and not Net.map_random))
 		elif Net.rules == Net.Rules.CONQUEST:
 			for id: String in Game.CONQUEST_MAPS:
-				maps.add_child(_choice(Game.CONQUEST_MAPS[id]["name"], func() -> void: pass, Vector2(210, UiTheme.BTN_SHORT), true))
+				var chosen_land := id
+				maps.add_child(_choice(Game.CONQUEST_MAPS[id]["name"], func() -> void: Net.set_conquest_map(chosen_land), Vector2(210, UiTheme.BTN_SHORT), Net.conquest_map == id))
 		else:
 			for id: String in Game.MAPS:
 				if Net.pvp() and id not in Game.VERSUS_MAPS:
@@ -3547,7 +3550,7 @@ static func _map_word(map: String) -> String:
 ## and Mist Bastion "Fort · Mist Bastion".
 static func _match_word(mode: String, map: String) -> String:
 	var word: String = {"night": "Night", "coop": "Co-op", "fort": "Fort", "ffa": "All vs All", "teams": "Teams"}.get(mode, mode.capitalize())
-	if map == "astravale" and mode == "night":
+	if Game.CONQUEST_MAPS.has(map) and mode == "night":
 		word = "Conquest"
 	return word if map == "fort" or map == "" else word + " · " + _map_word(map)
 
