@@ -1083,7 +1083,8 @@ func _second_lives() -> void:
 	for id: String in lives:
 		var now := _drawn(lives[id])
 		var then: Vector3 = was[id]
-		if now.z != then.z or absf(now.x - then.x) > maxf(2.0, then.x * 0.2) or absf(now.y - then.y) > then.y * 0.25 + 0.5:
+		var own_arms := id == "child_of_woods" # (it carries whatever weapon it found: another each time, and as long as it is)
+		if now.z != then.z or absf(now.x - then.x) > maxf(2.0, then.x * 0.2) or not own_arms and absf(now.y - then.y) > then.y * 0.25 + 0.5:
 			gone.append("%s: %s, then %s" % [id, then, now])
 	check(lives.size() > 60 and gone.is_empty(), "each of %d kinds is drawn whole when its body is used again (%s)" % [lives.size(), "; ".join(gone)])
 	room.queue_free()

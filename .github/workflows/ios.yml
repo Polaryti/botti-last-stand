@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   ios:
-    if: github.ref == 'refs/heads/main'
+    # (By hand it builds any branch, to try it: only main is published.)
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     timeout-minutes: 55
     runs-on: macos-latest
     permissions:
@@ -31,7 +32,7 @@ jobs:
       - name: Fetch Godot and its export templates
         run: |
           base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
-          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.arm64.zip" # (4.8 has one for each processor; the runners are arm64)
           unzip -q godot.zip -d "$RUNNER_TEMP/godot"
           curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           unzip -q templates.tpz -d "$RUNNER_TEMP/tpz"
@@ -93,11 +94,13 @@ jobs:
 
       # The iPhone app goes on the version's release too, next to the Android one, so it is easy to find.
       - name: Require full validation before publishing
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/wait_for_validation.py
 
       - name: Add it to the release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
