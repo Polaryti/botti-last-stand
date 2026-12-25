@@ -23,7 +23,24 @@ const TERMS := {
 	"objective": "low tide|golden cornucopia|great portal|waystones?|return to the arena|altar|salvage|(?:gate )?repair(?:s|ed)?|refill(?:s|ed)? (?:up to [0-9]+ )?(?:arrows|mana)|resets? select cooldowns",
 }
 
+## The same in Valencian (Lingo): what is said there is coloured there.
+const TERMS_CA := {
+	"poison": "enverin\\w+|verí|antídot|pesta",
+	"burn": "crem(?:a|es|en|ar|ant|ades|at)|cremen|encén|encenen|encendre|calen? foc|(?:en )?flam\\w+|foc(?:s)?|incendi\\w+|foguera|brases?",
+	"bleed": "sagn\\w+",
+	"heal": "cur(?:a|es|en|ar|ació|ant|at|eu)|cura't|curen|recuper\\w+ vida|\\+\\d+ de vida màxima",
+	"defence": "(?:un )?\\d+% menys de dany|(?:la )?mitat del (?:dany|colp)|armadura|protecció|protegi\\w+|invulnerable|intocables?|absorbi\\w+|para (?:els atacs|un colp|el pròxim colp)|cúpula d'escut|mur d'escuts|pell de pedra|closca de marea|immunitat",
+	"freeze": "congel\\w+|gebre|gel|flascó criogènic",
+	"control": "alenti\\w+|atordi\\w+|trontoll\\w+|immobilitz\\w+|fa(?:n)? recular|recular|llanç\\w+ arrere|a terra|reten?\\w*|enceg\\w+|enlluern\\w+|rebot\\w+|arrossega\\w*",
+	"speed": "(?:un )?\\+?\\d+%? (?:de velocitat|més ràpid)(?: (?:d'atac|de tir|de conjur|en caminar|cavalcant|cos a cos))?|velocitat|més ràpids?",
+	"damage": "(?:[+−-]\\d+% |el doble |el triple |més )?(?:de )?dany (?:cos a cos|a distància|màgic)|crítics?|\\+\\d+% de dany|colps més forts|dany de llamp|travess\\w+|(?:un )?\\d+% més de dany|(?:el )?(?:doble|triple) de dany",
+	"stealth": "invisibl\\w+|invisibilitat|sense ser vist|descobert|marqu?en? (?:els )?enemics|marcats?",
+	"danger": "tempest(?:a|es) de boira|bombardeig|marea alta|puja la marea|ataquen|ha caigut la porta|t'ofegues|ofega|massa fondo|més de dany rebut|evacua|ix d'ací|ix de les (?:planes|platges)",
+	"objective": "marea baixa|cornucòpia d'or|gran portal|torna a l'arena|altars?|rescata|repar\\w+|ompli (?:fins a \\d+ )?(?:de )?(?:fletxes|el mana)",
+}
+
 static var _terms: RegEx
+static var _terms_ca: RegEx
 static var _marks: RegEx
 
 
@@ -74,15 +91,20 @@ static func spans(text: String) -> Array[Dictionary]:
 	return result
 
 
+static func _colours_of(terms: Dictionary) -> RegEx:
+	var groups := PackedStringArray()
+	for kind: String in terms:
+		groups.append("(?<%s>%s)" % [kind, terms[kind]])
+	return RegEx.create_from_string("(?i)(?<![\\w'’])(?:%s)(?![\\w])" % "|".join(groups))
+
+
 static func _found(text: String) -> Array[Dictionary]:
 	if _terms == null:
-		var groups := PackedStringArray()
-		for kind: String in TERMS:
-			groups.append("(?<%s>%s)" % [kind, TERMS[kind]])
-		_terms = RegEx.create_from_string("(?i)(?<![\\w])(?:%s)(?![\\w])" % "|".join(groups))
+		_terms = _colours_of(TERMS)
+		_terms_ca = _colours_of(TERMS_CA)
 	var result: Array[Dictionary] = []
 	var start := 0
-	for word: RegExMatch in _terms.search_all(text):
+	for word: RegExMatch in (_terms_ca if Lingo.on else _terms).search_all(text):
 		if start < word.get_start():
 			result.append({"text": text.substr(start, word.get_start() - start), "effect": "", "bold": false})
 		for kind: String in word.names:
@@ -93,7 +115,11 @@ static func _found(text: String) -> Array[Dictionary]:
 	return result
 
 
-static func label(text: String, size: int, base := UiTheme.BONE) -> RichTextLabel:
+static var _units := RegEx.create_from_string("(\\d) (m|s|%)(?![\\w])")
+
+
+## `tight`: a number and its unit stay on one line (the text then holds a space that does not break).
+static func label(text: String, size: int, base := UiTheme.BONE, tight := false) -> RichTextLabel:
 	var body := RichTextLabel.new()
 	body.fit_content = true
 	body.scroll_active = false
@@ -101,12 +127,15 @@ static func label(text: String, size: int, base := UiTheme.BONE) -> RichTextLabe
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("normal_font_size", size)
 	body.add_theme_color_override("default_color", base)
-	set_text(body, text)
+	set_text(body, text, tight)
 	return body
 
 
-static func set_text(body: RichTextLabel, text: String) -> void:
+static func set_text(body: RichTextLabel, text: String, tight := false) -> void:
 	body.clear()
+	text = Lingo.say(text)
+	if tight:
+		text = _units.sub(text, "$1\u00a0$2", true) # (never "3" at the end of a line and "m" on the next)
 	for span: Dictionary in spans(text):
 		if span["effect"] == "":
 			body.add_text(span["text"])

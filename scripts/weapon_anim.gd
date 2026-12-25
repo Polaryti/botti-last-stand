@@ -4,6 +4,7 @@ class_name WeaponAnim
 ## a quick wind-up, a fast strike that lands at Player.SWING_HIT, and a slower recovery.
 
 const SMEAR_TIME := 0.11
+const HAND := 0.78 # the hand on the weapon, over life size as the weapon is
 const HIT_MOMENT_START := 0.18 # a hit from another move joins the swing just before the blow
 
 ## Blade pointing direction for the weapons held upright, in the camera's frame.
@@ -191,6 +192,22 @@ static var _mist: Material
 
 
 ## Weapons with a right and a left: one strikes while the other waits.
+## Where on a held weapon's mesh the hand closes, or null for what is a hand already.
+static func grip(id: String, d: Dictionary) -> Variant:
+	if both_hands(d) or id in ["", "fists", "claws", "thunder_gauntlet"]:
+		return null
+	if id in ["flail", "censer_flail"]:
+		return Vector3(0, -0.12, 0)
+	return Vector3.ZERO
+
+
+## Held from below, by a stock or a tube: the hand closes this far under it, as the eye sees it.
+const STOCKED := ["crossbow", "resin_repeater", "blowgun", "flare_pistol", "musket", "spark_pistol", "coil_lance", "scatter_horn", "disc_thrower", "burning_lens", "star_mortar", "mist_pipe", "storm_harp"]
+const UNDER := Vector3(0.012, -0.062, 0.05)
+const SLUNG := ["bolas", "hunter_bolas", "axes"] # and these hang from it
+const SLUNG_UNDER := Vector3(0.01, -0.05, 0.02)
+
+
 static func both_hands(d: Dictionary) -> bool:
 	return d.get("swing", "") == "claw" or d.get("swing", "") == "punch"
 

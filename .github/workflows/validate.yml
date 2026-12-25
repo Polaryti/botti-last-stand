@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8"
 
 jobs:
   # 0.24.0 already passed the full matrix. Check only release metadata for its immediate correction.
@@ -81,6 +81,8 @@ jobs:
             mode: coop
           - suite: creatures
             mode: coop
+          - suite: fit
+            mode: coop
           - suite: board
             mode: coop
           - suite: render
@@ -95,6 +97,18 @@ jobs:
             mode: selvaria
           - suite: network
             mode: campanara
+          - suite: network
+            mode: astravale
+          - suite: network
+            mode: gelmar
+          - suite: network
+            mode: alhora
+          - suite: network
+            mode: rodamon
+          - suite: network
+            mode: endins
+          - suite: network
+            mode: magitechian
           - suite: network
             mode: coop
           - suite: network
@@ -157,6 +171,9 @@ jobs:
       - name: Run checks with isolated saves
         if: matrix.suite != 'render'
         run: python3 tools/run_checks.py ${{ matrix.suite }} --mode ${{ matrix.mode }} --group "${{ matrix.group || 'all' }}"
+      - name: Look for faces that flicker and things that hang in the air
+        if: matrix.suite == 'creatures'
+        run: python3 tools/map_faults.py
       - name: Check development packaging
         if: matrix.suite == 'regressions'
         run: |
@@ -175,7 +192,7 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1
           mkdir -p build/checks/screens
           for scene in weather_shots ui_shots rework_shots mist_review weapon_shots atmosphere_review village_review dev_feature_shots store_shots status_audit_shots creature_shots mesenlla_review bastion_review vael_sky_review coastal_review thalys_review; do
-            timeout 180s xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --path . \
+            timeout 420s xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT" --path . \
               --rendering-driver opengl3 --audio-driver Dummy "res://tests/$scene.tscn" \
               -- "$PWD/build/checks/screens" 2>&1 | tee "build/checks/$scene.log"
             if grep -E 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:' "build/checks/$scene.log"; then exit 1; fi

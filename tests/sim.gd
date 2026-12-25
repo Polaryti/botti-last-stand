@@ -24,6 +24,7 @@ var skill: Dictionary = SKILLS["good"]
 var skill_name := "good"
 var map_mode: int = Game.Mode.NIGHT
 var _heart_fell := false
+var _chore := 3.0
 
 var w: World
 var pl: Player
@@ -86,7 +87,9 @@ func _ready() -> void:
 				skill_name = kv[1]
 				skill = SKILLS[kv[1]]
 			"quality": Game.quality = int(kv[1])
-			"map": Game.night_map = kv[1]
+			"map":
+				Game.night_map = kv[1]
+				Game.fort_map = kv[1]
 			"difficulty": Game.set("difficulty", int(kv[1]))
 			"trace": _trace_every = float(kv[1])
 	# Keep every physics step at 1/60 of a game second while running it much faster.
@@ -172,7 +175,7 @@ func _night() -> void:
 		_tick(1.0 / 60.0)
 	var result := {
 		"seed": _night_seed, "map": w.map_id, "loadout": "full" if full_build else "progression", "class": cls, "spec": _spec_name(), "skill": skill_name, "won": _won, "time": snappedf(w.director.elapsed, 0.1),
-		"heart_fell": _heart_fell, "heart": snappedf(w.fort.heart_hp, 1.0) if w.fort else 0.0,
+		"land": w.land.state() if w.land else [], "heart_fell": _heart_fell, "heart": snappedf(w.fort.heart_hp, 1.0) if w.fort else 0.0,
 		"kills": pl.kills, "level": pl.level, "hp": snappedf(pl.hp, 1.0), "damage": _rounded(_damage), "heal": int(_heals),
 		"levels": _levels, "weapons": pl.slots, "by": str(pl.get("hit_by")), "hunters_max": _hunters_max,
 		"alive_avg": snappedf(_alive_sum / maxf(1.0, _alive_n), 0.1),
@@ -535,6 +538,14 @@ func _walk(dt: float, flee: bool) -> void:
 		else:
 			# Hold the range and step sideways so nothing lines up.
 			want = flat.normalized().rotated(Vector3.UP, PI * 0.5) * (0.5 if int(_now) % 6 < 3 else -0.5)
+	if w.land and not flee and _near3 < 2 and not (has_target and _target.position.distance_to(here) < (7.0 if melee else 11.0)):
+		var there := _land_goal(dt)
+		if there != Vector3.INF:
+			if Vector2(there.x - here.x, there.z - here.z).length() < 1.4:
+				pl.input_move = Vector2.ZERO
+				return
+			_set_goal(there)
+			want = _follow_path()
 	if want == Vector3.ZERO and (not has_target or not _can_attack()):
 		_repath -= dt
 		if _goal == Vector3.INF or _repath <= 0.0 or here.distance_to(_goal) < 1.5:
@@ -565,6 +576,36 @@ func _walk(dt: float, flee: bool) -> void:
 		want = _open_direction(_dodge_dir)
 	var local := pl.global_basis.inverse() * want
 	pl.input_move = Vector2(local.x, local.z).limit_length(1.0)
+
+
+## What a player who knows the land would be about (LandRule): Alhora's deeds and its Queen; on Gelmar the gate with
+## most of them at it, its gun when a warband is on the ice, and the ropes.
+func _land_goal(dt: float) -> Vector3:
+	if w.land.leap(pl):
+		pl.input_jump = true
+	if w.land is GelmarSiege:
+		var siege := w.land as GelmarSiege
+		_chore -= dt
+		if _chore <= 0.0:
+			_chore = 5.0
+			for g in 3:
+				if siege._gun_ready(g) and siege._worth(g) >= 5:
+					siege.asked("fire", [g], pl.net_id())
+					break
+			for berth: int in siege.ships:
+				var ship := siege._ship(berth)
+				if ship and ship.at_wall() and ship.ropes:
+					siege.asked("cut", [berth, 0 if ship.ropes & 1 else 1], pl.net_id())
+					break
+		var most := 0
+		var gate := -1
+		for g in 3:
+			var here := w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive() and z.fort_gate == g and Vector2(z.position.x, z.position.z).length() < 56.0).size()
+			if here > most:
+				most = here
+				gate = g
+		return GelmarLand.by_gate(gate, 21.0, 2.0) if gate >= 0 else Vector3.INF
+	return w.land.errand(pl)
 
 
 func _set_goal(at: Vector3) -> void:

@@ -74,6 +74,28 @@ static func _cell(l: LowPoly, at: Vector3, out: Vector3, r: float, col: Color) -
 	l.prism(at - out * 0.01, at + out * 0.02, r, r * 0.9, 6, col)
 
 
+## A cape that hangs round the back in folds, from `top` down `tall` metres: strips that lean out as they fall, a hem of
+## another colour or a torn one.
+static func _cape(l: LowPoly, top: float, tall: float, wide: float, col: Color, hem: Color, torn := false) -> void:
+	const FOLDS := 7
+	for q in FOLDS:
+		var a := PI + (q - (FOLDS - 1) * 0.5) * wide / FOLDS
+		var out := Vector3(sin(a), 0, cos(a))
+		var shade := col.darkened(0.14 if q % 2 else 0.0)
+		var last := out * Vector3(0.43, 0, 0.38) + Vector3.UP * top
+		for part in 3:
+			var down := tall / 3.0 * (part + 1)
+			var next := out * (Vector3(0.43, 0, 0.38) + Vector3(0.1, 0, 0.13) * pow((part + 1) / 3.0, 1.3) + Vector3(0.03, 0, 0.03) * (q % 2)) + Vector3.UP * (top - down)
+			var way := (last - next).normalized()
+			var span := wide / FOLDS * (0.45 + 0.05 * (part + 1)) * 1.12
+			l.turned_box((last + next) * 0.5, Vector3(span, last.distance_to(next) * 1.04, 0.03), shade, Basis(way.cross(out).normalized() * -1.0, way, out.slide(way).normalized()).orthonormalized())
+			last = next
+		if torn:
+			l.prism(last, last + Vector3(0, -0.12 - 0.07 * ((q * 3) % 4), 0) + out * 0.03, 0.07, 0.0, 4, shade)
+		else:
+			l.turned_box(last + Vector3(0, 0.03, 0), Vector3(wide / FOLDS * 0.68, 0.07, 0.04), hem, Basis(Vector3.UP, a))
+
+
 ## An elliptical band round the body between heights y0 and y1, (rx, rz) its half-width and half-depth
 ## at each end, centred `back` behind the bone: robes and cuirasses fitted to a torso that is wider
 ## than it is deep. Open at both ends.

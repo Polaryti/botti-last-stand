@@ -13,7 +13,7 @@ signal back_in_room
 signal public_rooms_changed
 
 enum Role { OFFLINE, HOST, CLIENT }
-enum Rules { COOP, FFA, TEAMS, FORT }
+enum Rules { COOP, FFA, TEAMS, FORT, CONQUEST } # new ones go at the end: they travel between phones
 enum Way { LOCAL, ONLINE } # how the phones reach each other
 
 const PORT := 27415
@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 95 # (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
+const PROTOCOL := 108 # (107: the Magitechian's big shots, and what its weapon becomes) (106: Endins) (105: a room says which land its Conquest is for; the Magitechian's Mist) (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -45,7 +45,7 @@ const TIMEOUT_MIN := 12000
 const TIMEOUT_MAX := 45000
 const PVP_DAMAGE := 0.55 # players hit each other less hard than they hit the undead
 const KILL_POINTS := 5
-const RULE_NAMES := ["Co-op Night", "All vs All", "Teams", "Defend the Fort"]
+const RULE_NAMES := ["Co-op Night", "All vs All", "Teams", "Defend the Fort", "Conquest"]
 const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "crow", "gargoyle", "leaper", "wraith", "banshee", "mimic", "creak",
 	"blast", "gallop", "hammer", "fireball", "bow", "thunk", "howl", "rooster", "bell", "wolf", "chakram_hit", "cleave", "vanish", "steal", "nightfall", "dagger_fan",
 	"beacon_plant", "waygate", "starlight", "falling_star", "unearth", "bolas_wrap",
@@ -92,7 +92,14 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death",
 	"sarcher_draw", "sarcher_loose", "sarcher_voice", "sarcher_hurt", "sarcher_death",
 	# Campanara (DEC-030): its bells, the Armada's guns and ships, the tribes' new fighters.
-	"campana_toll", "campana_peal", "campana_muffled", "campana_ring_rope", "great_peal", "dawn_campanara", "broadside_fire", "campana_shell", "airship_drone", "armada_volley", "armada_muster", "grenade_burst", "ship_crash", "flagship_horn", "swivel_shot", "canopy_open", "ladder_grab", "silencer_climb", "silencer_thud", "silencer_voice", "silencer_hurt", "silencer_death", "raider_glide", "raider_voice", "raider_hurt", "raider_death", "ram_roll", "ram_crash", "ram_hurt", "ram_death", "ram_voice", "blunderbuss_shot", "rocket_launch", "rocket_burst", "handbell_ring", "halberd_ring", "clockroom_open"]
+	"campana_toll", "campana_peal", "campana_muffled", "campana_ring_rope", "great_peal", "dawn_campanara", "broadside_fire", "campana_shell", "airship_drone", "armada_volley", "armada_muster", "grenade_burst", "ship_crash", "flagship_horn", "swivel_shot", "canopy_open", "ladder_grab", "silencer_climb", "silencer_thud", "silencer_voice", "silencer_hurt", "silencer_death", "raider_glide", "raider_voice", "raider_hurt", "raider_death", "ram_roll", "ram_crash", "ram_hurt", "ram_death", "ram_voice", "blunderbuss_shot", "rocket_launch", "rocket_burst", "handbell_ring", "halberd_ring", "clockroom_open",
+	# Astravale: its guardians, its star and its war.
+	"beam_draw", "beam_burn", "astra_bridge", "astra_bridge_out", "porcelain_tick", "porcelain_hurt", "porcelain_break", "warden_voice", "guardian_wake", "ward_hit", "ward_break", "ward_wave", "wardstone_hurt", "wardstone_break", "ward_hum", "lumen_voice", "glasswing_call", "glasswing_break", "prism_split", "prism_voice", "cantor_song", "cantor_voice", "colossus_rise", "colossus_groan", "colossus_hurt", "colossus_break", "skyray_call", "skyray_hurt", "skyray_death", "rune_hammer", "crystal_burst", "war_horn", "region_taken", "region_lost", "astra_won", "astrarch_voice", "astrarch_hurt", "astrarch_dash", "astrarch_end", "stars_fall", "star_strike", "star_nova", "planet_fall", "sky_lean", "boss_bells_astrarch", "glaive_swing", "glaive_crescent", "hoop_shot",
+	# Gelmar and Alhora.
+	"great_gun", "ice_crack", "ice_break", "ice_knit", "ice_splash", "ice_hit", "ice_shatter", "frozen_voice", "frozen_hurt", "frozen_death", "steppe_voice", "draugr_voice", "horn_legion", "horn_steppe", "horn_north", "horn_winter", "rope_throw", "rope_cut", "blizzard", "mammoth_call", "mammoth_step", "mammoth_hurt", "mammoth_death", "giant_grunt", "giant_hurt", "giant_death", "borer_rise", "borer_drill", "borer_hurt", "borer_death", "winter_king_voice", "winter_king_call", "winter_king_hurt", "winter_king_death", "dawn_gelmar", "clock_turn", "clock_warning", "deed_done", "deed_work", "sluice_open", "crypt_bar", "mirror_burn", "sand_voice", "sand_hurt", "sand_fall", "sand_rise", "scorpion_click", "scorpion_strike", "scorpion_hurt", "scorpion_death", "mirage_voice", "mirage_split", "mirage_hurt", "mirage_death", "lampguard_voice", "lampguard_alarm", "lampguard_hurt", "lampguard_death", "astrologer_voice", "astrologer_ring", "astrologer_death", "hour_eater_voice", "hour_eater_bite", "hour_eater_hurt", "hour_eater_death", "queen_voice", "queen_hurt", "queen_dash", "queen_rise", "queen_slam", "queen_break", "queen_death", "dawn_alhora", "boss_bells_queen", "armada_land",
+	# Rodamón: the beast, the Drovers and what lives along its roads (tools/make_rodamon_audio.py)
+	"beast_step", "beast_call", "beast_pain", "beast_mourn", "beast_eats", "beast_stamp", "beast_horn", "beast_gong", "bale", "horn_drovers", "plank_drop", "plank_crash", "herd_run", "herd_crash", "chained_call", "chain_break", "beasts_free", "dawn_rodamon", "drover_voice", "drover_hurt", "drover_death", "raider_whoop", "baron_voice", "baron_hurt", "baron_death", "mistress_voice", "mistress_hurt", "mistress_death", "ram_bleat", "mram_hurt", "mram_death", "ram_charge", "ibex_voice", "ibex_hurt", "ibex_death", "mudback_growl", "mudback_spit", "mud_land", "mudback_hurt", "mudback_death", "marrow_snarl", "marrow_hurt", "marrow_death", "bull_voice", "bull_charge", "bull_hurt", "bull_death", "vulture_voice", "vulture_scream", "vulture_wings", "vulture_hurt", "vulture_death", "great_voice", "great_hurt", "great_death",
+	"clay_tick", "clay_hurt", "clay_break", "sleeper_voice", "sleeper_wake", "sleeper_stone", "lamp_voice", "lamp_dark", "reaper_voice", "reaper_whirl", "runner_voice", "runner_hurt", "heron_call", "heron_break", "millstone_voice", "millstone_roll", "sunstone_hum", "sunstone_hurt", "sunstone_break", "eyelid_turn", "eyelid_shut", "day_beam", "endins_won", "lidkeeper_voice", "lidkeeper_hurt", "lidkeeper_stone", "lidkeeper_dash", "lidkeeper_plates", "lidkeeper_death", "boss_bells_lidkeeper"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -114,13 +121,18 @@ const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_
 	# A Trophy Thrall throwing its head back to bugle (BodyAnim).
 	"Bugle",
 	# An Archer of the Hunt drawing its longbow, and loosing (BodyAnim).
-	"BowDraw", "BowLoose"]
+	"BowDraw", "BowLoose",
+	# A Steppe Rider loosing from the saddle (BodyAnim).
+	"HorseBow",
+	# A Sandbound fallen to a heap (BodyAnim).
+	"Heap"]
 
 var role: int = Role.OFFLINE
 var way: int = Way.LOCAL
 var night_map := "village" # which map a co-op night is played on: the host's choice
 var map_random := false # the host chose a random place: rolled each time a match starts
 var fort_map := "fort" # which stronghold Defend the Fort is played on: the host's choice
+var conquest_map := "astravale" # and which land Conquest is for
 var online: EpicNet # stays once made, because its system can only start once
 var room_code := ""
 var room_problem := "" # why there is no short code
@@ -314,7 +326,7 @@ func _balance_bots() -> void:
 func _share_lobby() -> void:
 	_room_dirty = true
 	_balance_bots()
-	_lobby.rpc(roster, rules, difficulty, night_map, fort_map)
+	_lobby.rpc(roster, rules, difficulty, night_map, fort_map, conquest_map)
 	lobby_changed.emit()
 
 
@@ -581,7 +593,7 @@ func _on_peer_disconnected(id: int) -> void:
 	_loaded.erase(id)
 	_remove_peer(id)
 	if in_game:
-		_lobby.rpc(roster, rules, difficulty, night_map, fort_map)
+		_lobby.rpc(roster, rules, difficulty, night_map, fort_map, conquest_map)
 		lobby_changed.emit()
 	else:
 		_share_lobby()
@@ -651,13 +663,13 @@ func _hello_spectator(protocol: int, watcher_name: String) -> void:
 	spectators[id] = {"name": watcher_name.substr(0, 16)}
 	_room_dirty = true
 	lobby_changed.emit()
-	_spectate_begin.rpc_id(id, rules, Game.difficulty, roster, weather, fog_centre, night_map, fort_map)
+	_spectate_begin.rpc_id(id, rules, Game.difficulty, roster, weather, fog_centre, night_map, fort_map, conquest_map)
 
 
 ## The host lets this phone watch: it builds the match's world as a player would, with nobody in it of
 ## its own.
 @rpc("authority", "reliable")
-func _spectate_begin(new_rules: int, new_difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2, new_map: String, new_fort_map: String) -> void:
+func _spectate_begin(new_rules: int, new_difficulty: int, new_roster: Dictionary, tonight: int, fog_at: Vector2, new_map: String, new_fort_map: String, new_land: String) -> void:
 	spectating = true
 	rules = new_rules
 	roster = new_roster
@@ -665,6 +677,7 @@ func _spectate_begin(new_rules: int, new_difficulty: int, new_roster: Dictionary
 	fog_centre = fog_at
 	night_map = new_map
 	fort_map = new_fort_map if Game.FORT_MAPS.has(new_fort_map) else "fort"
+	conquest_map = new_land if Game.CONQUEST_MAPS.has(new_land) else "astravale"
 	Game.difficulty = new_difficulty
 	last_winner = 0
 	_started_with = roster.size()
@@ -744,9 +757,10 @@ func _refused(reason: String) -> void:
 
 
 @rpc("authority", "reliable")
-func _lobby(new_roster: Dictionary, new_rules: int, new_difficulty: int, new_map: String, new_fort_map: String) -> void:
+func _lobby(new_roster: Dictionary, new_rules: int, new_difficulty: int, new_map: String, new_fort_map: String, new_land: String) -> void:
 	night_map = new_map
 	fort_map = new_fort_map if Game.FORT_MAPS.has(new_fort_map) else "fort"
+	conquest_map = new_land if Game.CONQUEST_MAPS.has(new_land) else "astravale"
 	roster = new_roster
 	if roster.has(my_id()):
 		Game.player_class = str(roster[my_id()]["class"])
@@ -786,7 +800,7 @@ func set_difficulty(d: int) -> void:
 
 
 func set_rules(r: int) -> void:
-	if is_host() and not in_game and r >= Rules.COOP and r <= Rules.FORT:
+	if is_host() and not in_game and r >= Rules.COOP and r <= Rules.CONQUEST:
 		rules = r
 		_share_lobby()
 
@@ -986,7 +1000,7 @@ func start_match() -> void:
 		if _answer:
 			_answer.close()
 			_answer = null
-	if map_random:
+	if map_random and rules != Rules.CONQUEST:
 		# Where tonight is, told to everyone before it begins (the same reliable channel, in order).
 		if rules == Rules.FORT:
 			fort_map = Game.roll_map(playable_maps(), fort_map)
@@ -1224,15 +1238,17 @@ func set_map_random() -> void:
 
 ## The place a room's listing names: "random" while it waits on a random place, else where it plays.
 func listed_map() -> String:
-	if map_random and not in_game:
+	if map_random and not in_game and rules != Rules.CONQUEST:
 		return "random"
-	return fort_map if rules == Rules.FORT else night_map
+	return fort_map if rules == Rules.FORT else conquest_map if rules == Rules.CONQUEST else night_map
 
 
 ## The places this room's game can be played on.
 func playable_maps() -> Array:
 	if rules == Rules.FORT:
 		return Game.FORT_MAPS.keys()
+	if rules == Rules.CONQUEST:
+		return Game.CONQUEST_MAPS.keys()
 	return Game.VERSUS_MAPS.duplicate() if rules == Rules.FFA or rules == Rules.TEAMS else Game.MAPS.keys()
 
 
@@ -1240,6 +1256,12 @@ func set_fort_map(id: String) -> void:
 	if is_host() and not in_game and Game.FORT_MAPS.has(id):
 		fort_map = id
 		map_random = false
+		_share_lobby()
+
+
+func set_conquest_map(id: String) -> void:
+	if is_host() and not in_game and Game.CONQUEST_MAPS.has(id):
+		conquest_map = id
 		_share_lobby()
 
 
@@ -1557,6 +1579,7 @@ func _z_effect(net_id: int, what: int, a: float, b: float) -> void:
 		Zombie.Effect.BLIND: z.blind_for(clampf(a, 0.0, 20.0))
 		Zombie.Effect.UNGUARD: z.unguard()
 		Zombie.Effect.BREAK: z.break_rite()
+		Zombie.Effect.TOSS: z.toss_to(Vector3(a, 0.0, b))
 	z.effect_owner = 0
 
 
@@ -1656,8 +1679,8 @@ func _apply_pose(a: Avatar, b: PackedByteArray) -> void:
 	a.deck_ship = ship
 	a.deck_local = at
 	a.show_canopy(b[41] & 32 != 0)
-	if ship >= 0 and world and is_instance_valid(world) and world.campana_war:
-		at = world.campana_war.deck_point(ship, at)
+	if ship >= 0 and world and is_instance_valid(world) and world.fleet():
+		at = world.fleet().deck_point(ship, at)
 	a.apply_pose(at, b.decode_float(12), b.decode_float(16),
 		Vector3(b.decode_float(20), 0, b.decode_float(24)), b.decode_float(28), b[32], b[33], _weapon_ids[weapon - 1] if weapon > 0 else "", b[35] / 255.0)
 	a.cover_pct = b[36] / 100.0
@@ -1891,6 +1914,85 @@ func _souls(owner_peer: int, count: int) -> void:
 	var a := avatar(owner_peer)
 	if a:
 		a.set_souls(clampi(count, 0, 12))
+
+
+# --- The Magitechian ---------------------------------------------------------------------------------
+
+## A volley of sparks, so every phone sees it fly. What it strikes is its owner's to say.
+func magi_volley(owner_peer: int, from: Vector3, dirs: Array[Vector3], speed: float, reach: float, size: float, col: Color, through: bool, disc: bool) -> void:
+	var ways := PackedVector3Array(dirs)
+	_magi_volley.rpc(owner_peer, from, ways.slice(0, 16), speed, reach, size, col, through, disc)
+
+
+@rpc("any_peer", "unreliable", "call_remote")
+func _magi_volley(owner_peer: int, from: Vector3, dirs: PackedVector3Array, speed: float, reach: float, size: float, col: Color, through: bool, disc: bool) -> void:
+	if not _from_tidecaller(owner_peer) or not from.is_finite() or dirs.size() > 16:
+		return
+	var good := []
+	for d: Vector3 in dirs:
+		if d.is_finite() and d.length() < 1.6:
+			good.append(d)
+	world.spark_field().show_volley(from, good, clampf(speed, 1.0, 160.0), clampf(reach, 0.5, 140.0), clampf(size, 0.03, 3.0), col, through, disc)
+
+
+func magi_arc(owner_peer: int, a: Vector3, b: Vector3) -> void:
+	_magi_arc.rpc(owner_peer, a, b)
+
+
+@rpc("any_peer", "unreliable", "call_remote")
+func _magi_arc(owner_peer: int, a: Vector3, b: Vector3) -> void:
+	if _from_tidecaller(owner_peer) and a.is_finite() and b.is_finite() and a.distance_to(b) < 40.0:
+		world.spark_field().arc(a, b, Magitech.TAG_COLOURS["storm"])
+
+
+func magi_burst(owner_peer: int, at: Vector3, radius: float, col: Color) -> void:
+	_magi_burst.rpc(owner_peer, at, radius, col)
+
+
+@rpc("any_peer", "unreliable", "call_remote")
+func _magi_burst(owner_peer: int, at: Vector3, radius: float, col: Color) -> void:
+	if _from_tidecaller(owner_peer) and at.is_finite():
+		world.spark_field().flash(at, clampf(radius, 0.2, 12.0), col)
+
+
+func magi_coil(owner_peer: int, at: Vector3, seconds: float) -> void:
+	_magi_coil.rpc(owner_peer, at, seconds)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _magi_coil(owner_peer: int, at: Vector3, seconds: float) -> void:
+	if _from_tidecaller(owner_peer) and at.is_finite():
+		world.spark_field().set_coil(null, at, clampf(seconds, 0.5, 60.0), 0.0)
+
+
+## A big shot, as every other phone sees it. What it strikes is its owner's to say.
+func magi_great(owner_peer: int, what: String, at: Vector3, to: Vector3) -> void:
+	_magi_great.rpc(owner_peer, what, at, to)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _magi_great(owner_peer: int, what: String, at: Vector3, to: Vector3) -> void:
+	if _from_tidecaller(owner_peer) and Magitech.GREATS.has(what) and at.is_finite() and to.is_finite() and at.distance_to(to) < 80.0:
+		world.spark_field().greats.show_great(what, null, at, to)
+
+
+## A machine as it is now: told each time something is fitted, and again now and then for whoever joined since.
+func magi_look(owner_peer: int, frame: String, evo: String, cards: PackedStringArray, drones: int, saws: int) -> void:
+	_magi_look.rpc(owner_peer, frame, evo, cards, drones, saws)
+
+
+@rpc("any_peer", "reliable", "call_remote")
+func _magi_look(owner_peer: int, frame: String, evo: String, cards: PackedStringArray, drones: int, saws: int) -> void:
+	if not _from_tidecaller(owner_peer) or not Magitech.FRAMES.has(frame) or cards.size() > Magitech.DECK_MAX:
+		return
+	show_machine(owner_peer, frame, evo if Magitech.EVOLUTIONS.has(evo) else "", Array(cards), drones, saws)
+
+
+## On the body others see: a friend's, or on the host a bot's.
+func show_machine(owner_peer: int, frame: String, evo: String, cards: Array, drones: int, saws: int) -> void:
+	var a: Avatar = _avatars.get(owner_peer)
+	if a != null and is_instance_valid(a):
+		a.set_machine(frame, evo, cards.filter(func(c: String) -> bool: return Magitech.CARDS.has(c)), clampi(drones, 0, 6), clampi(saws, 0, 4))
 
 
 # --- The Tidecaller --------------------------------------------------------------------------------
@@ -2452,6 +2554,209 @@ func _selva_latched(peer: int, tick: int) -> void:
 
 
 ## A thicket torn up by a Bristle Sow's litter, on the host: torn on every phone (SelvaHunt.tear).
+## Astravale (AstraWar): everything the war is, and what happens in it.
+func astra_state(s: Array, urgent: bool) -> void:
+	if urgent:
+		_astra_state_sure.rpc(next_seq("astra"), s)
+	else:
+		_astra_state.rpc(next_seq("astra"), s)
+
+
+@rpc("authority", "unreliable")
+func _astra_state(seq: int, s: Array) -> void:
+	if world and is_instance_valid(world) and world.astra_war and fresh(["astra"], seq):
+		world.astra_war.follow(s)
+
+
+@rpc("authority", "reliable")
+func _astra_state_sure(seq: int, s: Array) -> void:
+	_astra_state(seq, s)
+
+
+## A land's own rules (LandRule): how it stands, what happens in it, and what a phone asks of it.
+func land_state(s: Array) -> void:
+	_land_state.rpc(next_seq("land"), s)
+
+
+@rpc("authority", "unreliable")
+func _land_state(seq: int, s: Array) -> void:
+	if world and is_instance_valid(world) and world.land and fresh(["land"], seq):
+		world.land.follow(s)
+
+
+func land_said(what: String, args: Array) -> void:
+	_land_said.rpc(what, args)
+
+
+@rpc("authority", "reliable")
+func _land_said(what: String, args: Array) -> void:
+	if world and is_instance_valid(world) and world.land:
+		world.land.said(what, args)
+
+
+func land_asked(what: String, args: Array) -> void:
+	_land_asked.rpc_id(1, what, args)
+
+
+@rpc("any_peer", "reliable")
+func _land_asked(what: String, args: Array) -> void:
+	if is_host() and world and is_instance_valid(world) and world.land and roster.has(multiplayer.get_remote_sender_id()):
+		world.land.asked(what, args, multiplayer.get_remote_sender_id())
+
+
+## A vote for where to land, to the host.
+func astra_vote(region: int) -> void:
+	_astra_vote.rpc_id(1, region)
+
+
+@rpc("any_peer", "reliable")
+func _astra_vote(region: int) -> void:
+	if is_host() and world and is_instance_valid(world) and world.astra_war and roster.has(multiplayer.get_remote_sender_id()):
+		world.astra_war.vote(region, multiplayer.get_remote_sender_id())
+
+
+## The Observatory's broadside, asked for where someone looks.
+func astra_call(at: Vector3) -> void:
+	_astra_call.rpc_id(1, at)
+
+
+@rpc("any_peer", "reliable")
+func _astra_call(at: Vector3) -> void:
+	if is_host() and at.is_finite() and world and is_instance_valid(world) and world.astra_war and roster.has(multiplayer.get_remote_sender_id()):
+		world.astra_war.broadside(at)
+
+
+## Endins's winch, asked for by whoever stands anywhere: the Eyelid held still.
+func astra_winch() -> void:
+	_astra_winch.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _astra_winch() -> void:
+	if is_host() and world and is_instance_valid(world) and world.astra_war is EndinsWar and roster.has(multiplayer.get_remote_sender_id()):
+		(world.astra_war as EndinsWar).winch()
+
+
+func astra_broadside(points: PackedVector3Array) -> void:
+	_astra_broadside.rpc(points)
+
+
+@rpc("authority", "reliable")
+func _astra_broadside(points: PackedVector3Array) -> void:
+	if world and is_instance_valid(world) and world.astra_war and points.size() <= 8:
+		world.astra_war.show_broadside(points)
+
+
+func astra_arrival(at: Vector3) -> void:
+	_astra_arrival.rpc(at)
+
+
+@rpc("authority", "unreliable")
+func _astra_arrival(at: Vector3) -> void:
+	if world and is_instance_valid(world) and world.astra_war:
+		world.astra_war.arrival(at)
+
+
+func astra_pay(doubloons: int, xp: int) -> void:
+	_astra_pay.rpc(doubloons, xp)
+
+
+@rpc("authority", "reliable")
+func _astra_pay(doubloons: int, xp: int) -> void:
+	if world and is_instance_valid(world) and world.astra_war:
+		world.astra_war._pay(clampi(doubloons, 0, 50), clampi(xp, 0, 500))
+
+
+func astra_tilt(way: Vector3) -> void:
+	_astra_tilt.rpc(way)
+
+
+@rpc("authority", "reliable")
+func _astra_tilt(way: Vector3) -> void:
+	if world and is_instance_valid(world) and world.astra_war and way.is_finite():
+		world.astra_war.set_tilt(way.limit_length(4.0), 8.0)
+
+
+## The Astrarch's planets called down (`far` over nothing), or sent home.
+func astra_planets(home: Vector3, far: float, a: float) -> void:
+	_astra_planets.rpc(home, far, a)
+
+
+@rpc("authority", "reliable")
+func _astra_planets(home: Vector3, far: float, a: float) -> void:
+	if world and is_instance_valid(world) and world.astra_war and world.astra_sights:
+		if far <= 0.0:
+			world.astra_sights.planet_goals.clear()
+		else:
+			world.astra_war.set_planets(home, far, a)
+
+
+func astra_nova(at: Vector3, reach: float, amount: float, source: int) -> void:
+	_astra_nova.rpc(at, reach, amount, source)
+
+
+@rpc("authority", "reliable")
+func _astra_nova(at: Vector3, reach: float, amount: float, source: int) -> void:
+	if world and is_instance_valid(world) and world.astra_war:
+		world.astra_war.nova_shown(at, reach, amount, source)
+
+
+## What a guardian's pose does not say of it (AstraMind.tell).
+func astra_sign(net_id: int, what: String, at: Vector3) -> void:
+	_astra_sign.rpc(net_id, what, at)
+
+
+@rpc("authority", "reliable")
+func _astra_sign(net_id: int, what: String, at: Vector3) -> void:
+	if world and is_instance_valid(world):
+		var z: Zombie = world.zombie_by_id(net_id)
+		if z and z.active:
+			AstraMind.sign_shown(z, what, at)
+
+
+func astra_beam(from: Vector3, to: Vector3, wait: float, wide: float, amount: float, source: int) -> void:
+	_astra_beam.rpc(from, to, wait, wide, amount, source)
+
+
+@rpc("authority", "reliable")
+func _astra_beam(from: Vector3, to: Vector3, wait: float, wide: float, amount: float, source: int) -> void:
+	if world and is_instance_valid(world):
+		AstraBeam.create(world, from, to, wait, wide, amount, source)
+
+
+func astra_sweep(at: Vector3, far: float, start: float, speed: float, seconds: float, amount: float, source: int) -> void:
+	_astra_sweep.rpc(at, far, start, speed, seconds, amount, source)
+
+
+@rpc("authority", "reliable")
+func _astra_sweep(at: Vector3, far: float, start: float, speed: float, seconds: float, amount: float, source: int) -> void:
+	if world and is_instance_valid(world):
+		AstraBeam.create_sweep(world, at, far, start, speed, seconds, amount, source)
+
+
+## An Orchard tree struck on another phone: the host bursts it, and tells everyone.
+func astra_tree(n: int) -> void:
+	_astra_tree.rpc_id(1, n)
+
+
+@rpc("any_peer", "reliable")
+func _astra_tree(n: int) -> void:
+	if is_host() and world and is_instance_valid(world) and world.astra_war:
+		if world.astra_war.hazards:
+			world.astra_war.hazards.burst(n)
+
+
+func astra_burst(n: int) -> void:
+	_astra_burst.rpc(n)
+
+
+@rpc("authority", "reliable")
+func _astra_burst(n: int) -> void:
+	if world and is_instance_valid(world) and world.astra_war:
+		if world.astra_war.hazards:
+			world.astra_war.hazards.burst_shown(n)
+
+
 ## Campanara (CampanaWar): which towers ring, how far each silent one's rope has been rung, where the front is.
 func campana_state(bits: int, ropes: PackedFloat32Array, front: float) -> void:
 	_campana_state.rpc(next_seq("campana"), bits, ropes, front)
@@ -2662,7 +2967,7 @@ func local_died(by_peer: int) -> void:
 		_respawn_left = -1.0
 		world.player.say("You are out")
 	else:
-		_respawn_left = FOG_RESPAWN if fog_rules() else RESPAWN_TIME
+		_respawn_left = FOG_RESPAWN if fog_rules() else AstraWar.RESPAWN if world.astra_war else RESPAWN_TIME
 		world.player.say("You fell")
 	_watching = 0
 	watch_next()
@@ -2684,6 +2989,8 @@ func _note_death(peer: int, by_peer: int) -> void:
 			world.director.show_banner("%s is out" % roster[peer]["name"], 3.0)
 	if _avatars.has(peer):
 		(_avatars[peer] as Avatar).set_fallen(true)
+	if world and world.astra_war:
+		world.astra_war.on_fallen(null)
 	_score.rpc(peer, roster[peer]["score"], roster[peer]["deaths"], lives_of(peer))
 	if by_peer > 0 and roster.has(by_peer):
 		roster[by_peer]["score"] = int(roster[by_peer]["score"]) + KILL_POINTS
@@ -2720,7 +3027,7 @@ func _score(peer: int, score: int, deaths: int, lives: int) -> void:
 
 ## In co-op, the game ends when nobody is left standing.
 func _check_everyone_down() -> void:
-	if not is_host() or pvp() or world == null or _over:
+	if not is_host() or pvp() or world == null or _over or world.astra_war: # (the Armada brings everyone back)
 		return
 	for p in world.players:
 		if not p.dead:
@@ -2774,6 +3081,11 @@ func _tick_respawn(delta: float) -> void:
 		_respawn_left = -1.0
 		_stop_watching()
 		world.player.respawn(world.far_from_rivals() if pvp() else world.near_friend())
+		if world.astra_war:
+			if world.astra_war.phase == AstraWar.Phase.FLIGHT:
+				world.astra_war.board(world.player, world.astra_war.flagship, Vector3(0, 0, 2))
+			else:
+				world.astra_war.drop(world.player)
 		var lives := lives_of(my_id())
 		world.player.say(("Your last life!" if lives == 1 else "Back on your feet. %d lives left" % lives) if fog_rules() else "Back on your feet")
 
@@ -2868,9 +3180,7 @@ func _support_credit(kind: int, by: int, for_peer: int) -> void:
 	var other_name := str(roster.get(for_peer, {}).get("name", "teammate"))
 	if helper:
 		helper.note_support(kind, other_name)
-	if other and kind == Support.ASSIST:
-		other.show_support("Kill assisted by %s" % helper_name)
-	elif other and kind == Support.SAVE:
+	if other and kind == Support.SAVE:
 		other.show_support("Saved by %s" % helper_name)
 
 
@@ -3122,6 +3432,8 @@ func on_dawn_reached() -> void:
 		return
 	_dawn_ending = true
 	match rules:
+		Rules.CONQUEST:
+			finish(world.astra_war.land.taken if world and world.astra_war else "Astravale is taken", "You took it together in %s.\n%s" % [Game.clock(world.director.elapsed if world else 0.0), score_lines()])
 		Rules.COOP, Rules.FORT:
 			if world and world.last_light:
 				finish("The lighthouse burns!", "You brought the Lantern Barge to the Isle of Lamps together.\n" + score_lines())

@@ -14,11 +14,13 @@ extends Node3D
 ## How thick the grass grows, as a share of the usual.
 @export var grass := 1.0
 ## How rough the land is away from the centre, in metres.
+## Trenches in its land that are filled (Terrain.fills), found by tests/crawl.gd.
+@export var fills := PackedVector3Array()
 @export var roughness := 5.5
 ## Inside this distance from the centre the land is smooth.
 @export var calm_radius := 30.0
 ## Which lands this is, for its light, mist, music and creatures. The Village, Fort and Mists maps leave it.
-@export_enum("village", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara") var look := "village"
+@export_enum("village", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins") var look := "village"
 ## Redraw the land by itself after a hill, a road or a building moves. Turn off if it gets in the way.
 @export var auto_redraw := true
 @export_tool_button("Redraw the whole map") var redraw_button := rebuild_preview
@@ -46,6 +48,7 @@ static func of(node: Node) -> MapRoot:
 func plan_land(t: Terrain) -> void:
 	t.roughness = roughness
 	t.calm_radius = calm_radius
+	t.fills = fills
 	_plan(self, Transform3D.IDENTITY, t)
 	t.bake()
 

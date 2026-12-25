@@ -25,6 +25,14 @@ func _ready() -> void:
 	p.set_physics_process(false)
 	p.position = Vector3(0, w.ground_at(Vector3(0, 0, 36)), 36)
 	p.guard_left = 0
+	if OS.get_environment("ONLY") in ["lands", "speed", "bars", "classes"]:
+		if OS.get_environment("ONLY") == "lands":
+			await preload("res://tests/two_lands_checks.gd").new(self).run()
+		else:
+			await load("res://tests/%s_checks.gd" % {"bars": "bar", "classes": "class", "speed": "speed"}[OS.get_environment("ONLY")]).new(self).run()
+		print("RESULT: %d checks, %d failures" % [checks, failures])
+		get_tree().quit()
+		return
 	await _ui_initialization()
 	_codex_and_concealment()
 	_prices()
@@ -44,12 +52,22 @@ func _ready() -> void:
 	await _fontanova()
 	await _selvaria()
 	await _campanara()
+	_after_a_crash()
+	await _island_aid()
+	_lingo()
+	await _astravale()
+	await preload("res://tests/two_lands_checks.gd").new(self).run()
+	await preload("res://tests/speed_checks.gd").new(self).run()
+	await preload("res://tests/bar_checks.gd").new(self).run()
+	await preload("res://tests/class_checks.gd").new(self).run()
+	_grain()
 	await _selva_kept()
 	await _drowned_court()
 	await _coastal_campaign()
 	await _feedback_and_numbers()
 	await _wilds_of_mesenlla()
 	await _attack_pacing()
+	await _graphics_round()
 	_text_audit()
 	Net.leave()
 	w.queue_free()
@@ -375,6 +393,21 @@ func _after_0212() -> void:
 	p.slots = ["mace", "sword"]
 	p.current = 1
 	p._equip()
+	# Messages keep off the minimap and the panels in the corners, on every shape of screen (DEC-041).
+	for shape: Vector2 in [Vector2(1280, 720), Vector2(1600, 720), Vector2(960, 720)]:
+		hud.size = shape
+		hud._layout()
+		var covered := 0
+		for top in range(60, 420, 20):
+			for tall: int in [30, 90, 160]:
+				var wide := hud.room(top, top + tall)
+				var spot := Rect2(shape.x * 0.5 - wide * 0.5, top, wide, tall)
+				if wide > 220.0 and hud.taken().any(func(r: Rect2) -> bool: return r.intersects(spot)): covered += 1
+		check(covered == 0 and hud.room(300.0, 340.0) >= 320.0, "no message covers the minimap at %d by %d (%d)" % [int(shape.x), int(shape.y), covered])
+		var mini := Rect2(hud.minimap.position, hud.minimap.size)
+		check(not mini.has_point(hud.clear(mini.get_center())), "nor does a mark pinned to a place")
+	hud.size = Vector2(1280, 720)
+	hud._layout()
 	var can_drop := p.can_drop_weapon()
 	hud._touch_down(5, drop)
 	hud._process(0.2)
@@ -1004,10 +1037,10 @@ func _together_store_and_dawn() -> void:
 			var o: Dictionary = hud._buttons[other]
 			check(b1.distance_to(o["pos"]) >= float(hud._buttons["path_art"]["r"]) + float(o["r"]), "the second ability button does not cover %s" % other)
 	for z: Zombie in w.zombies.duplicate(): z.release()
-	check(not p.path_art_has_use(), "with no one in reach, Steal's button stays grey and says so")
+	check(not AbilityGate.need(p, "path_art").is_empty(), "with no one in reach, Steal's button stays grey and says so")
 	w.spawn_zombie("normal", p.global_position + Vector3(0, 0, -2.0))
 	var target: Zombie = w.zombies.back()
-	check(p.path_art_has_use(), "with someone in reach, it lights up")
+	check(AbilityGate.need(p, "path_art").is_empty(), "with someone in reach, it lights up")
 	target.release()
 	hud.queue_free()
 	p.spec_id = was_spec
@@ -1203,7 +1236,7 @@ func _maps_weather_and_balance() -> void:
 	var was_kind := w.weather.kind
 	w.weather.set_kind(Weather.Kind.WINDY)
 	check(not w.weather.is_wet() and w.weather._wind != null and w.weather._wind.visible and w.weather._wind.get_child_count() == 2, "a windy night has wind streaks and leaves, and is not wet")
-	check(ResourceLoader.exists("res://assets/sounds/wind_breeze.ogg") and Sfx._wind != null and Sfx._wind_target > -30.0, "and the breeze is heard")
+	check(ResourceLoader.exists("res://assets/loops/wind_breeze.ogg") and Sfx._wind != null and Sfx._wind_target > -30.0, "and the breeze is heard")
 	w.weather._process(0.016)
 	var cam := w._player_camera_position()
 	check(Vector2(w.weather._wind.global_position.x - cam.x, w.weather._wind.global_position.z - cam.z).length() < 0.1, "the wind blows wherever you are")
@@ -1508,6 +1541,21 @@ func _changelog_and_atlas() -> void:
 	var m := Main.new()
 	add_child(m)
 	await frames(2)
+	# The title screen fits, down to its foot; what to do at each place is said in a line or two.
+	var tall := get_viewport().get_visible_rect().size
+	m.show_menu()
+	await frames(3)
+	var foot := m.panel.find_child("Foot", true, false) as Control
+	check(foot != null and foot.get_child_count() >= 7 and foot.get_global_rect().end.y <= tall.y and foot.get_global_rect().end.x <= tall.x + 1.0 and foot.get_children().all(func(c: Control) -> bool: return c.get_global_rect().end.y <= tall.y),
+		"every button of the title screen is on the screen (%s in %s)" % [foot.get_global_rect() if foot else Rect2(), tall])
+	check(Places.ALL.values().all(func(p: Dictionary) -> bool: return str(p.get("goal", "")).length() in range(30, 111) and (p["tips"] as Array).all(func(t: String) -> bool: return t.length() <= 90)),
+		"each place says what to do there in at most 110 characters, and its hints in 90")
+	m.show_conquest_picker()
+	await frames(3)
+	var sky := m.panel.find_child("WorldAtlas", true, false) as WorldAtlas
+	var titles := m.panel.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(sky.view == WorldAtlas.CONQUESTS and titles.has(Main.CONQUESTS) and titles.has(Places.ALL["astravale"]["goal"]) and not (m.panel.find_child("View_" + WorldAtlas.WORLD, true, false) as Control).is_visible_in_tree(), "Conquest has a chart of its own, under the Navy's name")
+	Game.conquest = false
 	m.show_changelog()
 	await frames(3)
 	var page := m.panel as ChangelogPanel
@@ -1768,7 +1816,7 @@ func _requests_1116() -> void:
 	check(child != null and child.type_id == "child_of_woods", "a Child of the Woods to freeze")
 	if child:
 		var worn := child._parts.filter(func(mi: MeshInstance3D) -> bool: return mi.has_meta("own_material"))
-		check(worn.size() >= 3, "its leaves, bark and eyes are of its body (%d parts)" % worn.size())
+		check(worn.size() >= 2, "its leaves, bark and eyes are of its body (%d parts)" % worn.size())
 		child.freeze(1.0)
 		check(child._parts.all(func(mi: MeshInstance3D) -> bool: return mi.material_override == Zombie.ice_material()), "frozen, every part of it is ice")
 		child._show_frozen(0.0)
@@ -1842,8 +1890,13 @@ func _fontanova() -> void:
 	check(PlaceVista.LOOKS.has("fontanova") and Icons.exists("map_fontanova"), "its loading view and its icon")
 	check(Sfx.MUSIC_SETS.has("fontanova") and (Sfx.MUSIC_SETS["fontanova"] as Array).all(func(n: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % n)), "its own music, night, hunted and dawn")
 	check(Director.DAWN_SOUNDS.get("fontanova", "") == "dawn_fontanova" and Sfx.NAMES.has("dawn_fontanova") and Net.SOUNDS.has("dawn_fontanova"), "and its own sound at dawn")
-	check(Sfx.MUSIC_SETS["menu"][0] == "menu_campanara" and ResourceLoader.exists("res://assets/music/menu_campanara.ogg"), "the main menu has Campanara's own theme")
-	check(World.MENU_TOUR_CAMPANARA.size() >= 6 and World.MENU_TOUR_CAMPANARA.all(func(p: Array) -> bool: return absf(p[0].x) < 170.0 and absf(p[0].z) < 170.0), "and its camera tours Campanara, inside the map")
+	check(Sfx.MUSIC_SETS["menu"][0] == "conquest_title" and ResourceLoader.exists("res://assets/music/conquest_title.ogg"), "the main menu has Times of Conquest's own theme")
+	var apart := true
+	for t in [0.0, 40.0, 300.0]: # (the title's ships keep clear of each other for ever)
+		for a in TitleFleet.SHIPS.size():
+			for b in a:
+				apart = apart and TitleFleet.keeps(t, TitleFleet.SHIPS[a][2], a).origin.distance_to(TitleFleet.keeps(t, TitleFleet.SHIPS[b][2], b).origin) > 24.0
+	check(apart and TitleFleet._curve(0, 0.0, 0) == TitleFleet.SHOTS[0][0] and TitleFleet._curve(TitleFleet.SHOTS.size() - 1, 1.0, 0).is_equal_approx(TitleFleet.SHOTS[0][0]), "the title's fleet keeps its places, and the camera comes round without a cut")
 	check(World.MENU_TOUR_FONTANOVA.size() >= 6 and World.MENU_TOUR_FONTANOVA.all(func(p: Array) -> bool: return absf(p[0].x) < 166.0 and absf(p[0].z) < 166.0), "Fontanova's tour is kept")
 	check("fontanova" in Weather.WINDY_MAPS, "the wind blows there some nights")
 	var was_map := Game.night_map
@@ -2394,7 +2447,7 @@ func _drowned_court() -> void:
 	# The Press Gang's net holds you where you stand.
 	check(vael.spawn_zombie("press_gang", ground.call(4.0, 20.0)), "a Press Gang man")
 	var press: Zombie = vael.zombies.back()
-	check(press.weapon_id == "boarding_hook" and press._parts.size() >= 5, "dressed for the work, a boarding hook in hand")
+	check(press.weapon_id == "boarding_hook" and press._parts.size() >= 3, "dressed for the work, a boarding hook in hand")
 	ready_you.call()
 	you.global_position = ground.call(0.0, 20.0)
 	strike.call(you.global_position, VaelMind.NET_RADIUS, MistSeal.Style.NET, press)
@@ -2781,6 +2834,8 @@ func _vael_weapons() -> void:
 	codex.add_child(codex._list)
 	codex._weapons()
 	var texts := codex._list.find_children("*", "RichTextLabel", true, false).map(func(l: RichTextLabel) -> String: return l.get_parsed_text())
+	var long := WeaponDefs.ALL.keys().filter(func(id: String) -> bool: return WeaponDefs.lies_around(id) and WeaponDefs.brief(id).length() > 60)
+	check(long.is_empty(), "a weapon on the ground says what it does in a few words (%s)" % ", ".join(long))
 	check(ids.all(func(id: String) -> bool: return texts.has(WeaponDefs.ALL[id]["desc"] + "\n" + WeaponDefs.ALL[id]["lore"])), "the Codex tells what each does and where it comes from")
 	codex.queue_free()
 	p.setup_class("infantry")
@@ -3259,18 +3314,340 @@ func _selva_hunt(isle: World) -> void:
 	await _selva_fixes(isle)
 
 
+## The game in Valencian (DEC-043): found whole, with what fills its holes, and shown without touching the text itself.
+func _lingo() -> void:
+	check(Game.language == "en" and not Lingo.on and Lingo.say("Settings") == "Settings", "the checks read English")
+	Lingo.speak("ca")
+	for pair: Array in [["Survive the Night", "Sobreviu a la Nit"], ["Level 3! Choose an ability", "Nivell 3! Tria una habilitat"], ["3.5 m", "3,5 m"], ["Version 0.24.0", "Versió 0.24.0"],
+			["[danger]The Sky Quay is lost[/danger]\nResolve 40", "[danger]Hem perdut el Moll del Cel[/danger]\nDeterminació: 40"], ["The east gate has fallen!", "Ha caigut la porta de l'est!"],
+			["EAST", "EST"], ["14 April 2026", "14 d'abril de 2026"], ["Bought: Snake. In the Store", "Comprat: Serp. A la Botiga"], ["Woodrunner", "Woodrunner"], ["12:30", "12:30"]]:
+		var said := Lingo.say(pair[0])
+		check(said == pair[1] and Lingo.say(said) == said, "\"%s\" is \"%s\"" % [str(pair[0]).replace("\n", " / "), said.replace("\n", " / ")])
+	# What is written with its numbers when it is shown is found too: every upgrade, and every ability of every class.
+	var lost: Array[String] = []
+	for id: String in Magitech.CARDS.keys() + Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.SYNERGIES.keys() + Magitech.FORMS.keys() + Magitech.FEATS.keys():
+		var says := Magitech.says(id)
+		var said := Lingo.say(says)
+		if said == says or said.contains("{") or RegEx.create_from_string("\\d+").search_all(says).size() != RegEx.create_from_string("\\d+").search_all(said).size():
+			lost.append(id)
+	for id: String in ClassDefs.ALL:
+		if id == Magitech.ID: continue
+		var t := AbilityData.tree(id)
+		var all: Array = []
+		for step: Variant in t["core"]: all.append_array(step)
+		for spec: Dictionary in t["specs"]:
+			all.append(spec["entry"])
+			for step: Variant in spec["path"]: all.append_array(step)
+			all.append(spec["final"])
+		for a: Dictionary in all:
+			for line: String in [a["name"], a["desc"]]:
+				if line != "" and Lingo.say(line) == line and not line in ["Berserker", "Napalm", "Eureka!", "Conductor", "Mutagen", "Meteor", "Miasma", "Inventor"]: lost.append("%s: %s" % [id, line])
+	for id: String in ZombieDefs.ALL:
+		for key: String in ["desc", "lore", "first_words", "last_words"]:
+			var line := str(ZombieDefs.ALL[id].get(key, ""))
+			if line != "" and Lingo.say(line) == line: lost.append("%s %s" % [id, key])
+	check(lost.is_empty(), "every description is told in Valencian (%d lost: %s)" % [lost.size(), ", ".join(lost.slice(0, 6))])
+	var label := Label.new()
+	label.text = "Level 7"
+	add_child(label)
+	check(label.text == "Level 7" and label.atr(label.text) == "Nivell 7", "a label shows it, and keeps its own words")
+	label.queue_free()
+	var effects := {}
+	for span: Dictionary in EffectText.spans(Lingo.say("Poisoned, heal 5, take 30% less damage")) + EffectText.spans("Els colps enverinen, cures 5, i reps un 30% menys de dany"):
+		effects[span["effect"]] = true
+	check(effects.has("poison") and effects.has("heal") and effects.has("defence"), "effects keep their colours (%s)" % ", ".join(effects.keys()))
+	var t0 := Time.get_ticks_usec()
+	for i in 500: Lingo.say("%d kills" % (900 + i))
+	var each := (Time.get_ticks_usec() - t0) / 500.0
+	check(each < 400.0, "a line never seen before takes %.0f millionths of a second" % each)
+	Lingo.speak("en")
+	check(Lingo.say("Settings") == "Settings" and label.atr("Settings") == "Settings", "and back to English")
+
+
+
 ## Selvaria's planting is kept between worlds, as Fontanova's is (step 9b): a second world places the
 ## first's floor and faces again, and thickets left for a kept planting that turns out not to fit (the
 ## land changed) are planted after all. Its trees have a far version, drawn past SelvaFlora.TREE_NEAR.
 
 ## Campanara (DEC-030, docs/CAMPANARA.md): offered, its place, its night of ten minutes with no god, its
 ## towers, the Arrival on the merchant ship, ringing and silencing, the Armada, the gunships and Vespers.
+## Astravale and its Conquest (docs/ASTRAVALE.md).
+func _astravale() -> void:
+	check(Game.CONQUEST_MAPS.has("astravale") and not Game.MAPS.has("astravale"), "Astravale is a land to conquer, not one of the night's maps")
+	var place: Dictionary = Places.ALL.get("astravale", {})
+	check("astravale" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() >= 3 and str(place.get("lore", "")).length() > 80,
+		"Astravale has its place: icon, lore and tips")
+	check(PlaceVista.LOOKS.has("astravale") and WorldAtlas.view_of("astravale") == WorldAtlas.CONQUESTS and not WorldAtlas.SEA_SPOTS.has("astravale") and not WorldAtlas.LINKS.any(func(l: Array) -> bool: return "astravale" in l), "its painted view, and a chart of the Navy's own, apart from the Archipelago's")
+	check(AstraMind.KINDS.all(func(id: String) -> bool: return ZombieDefs.ALL.has(id) and Icons.exists(str(ZombieDefs.ALL[id]["icon"]).split("+")[0]) and CodexPanel.enemy_group(id) in [9, 11] and Sfx.NAMES.has(Zombie.MESENLLA_VOICES[id]) and Sfx.NAMES.has(Zombie.MESENLLA_HURT[id]) and Sfx.NAMES.has(Zombie.MESENLLA_DEATHS[id])),
+		"each of its keepers has its words, icon, place in the Codex and voices")
+	var was_mode := Game.mode
+	var was := Game.conquest
+	Game.conquest = true
+	Game.mode = Game.Mode.NIGHT
+	check(Game.current_map() == "astravale", "Conquest is played on Astravale")
+	var space := SubViewport.new()
+	space.own_world_3d = true
+	add_child(space)
+	var land := World.new()
+	space.add_child(land)
+	land.setup(Game.Mode.NIGHT)
+	var war := land.astra_war
+	var you := land.player
+	you.guard_left = 99999.0
+	check(war != null and land.light_bridges.size() == 12 and Sfx.music_set == "astravale" and (Sfx.MUSIC_SETS["astravale"] as Array).all(func(n: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % n)),
+		"seven regions, twelve bridges, and music of its own")
+	# Every ward-stone, standard and landing is somewhere one can stand, and each region can be walked end to end.
+	var bad: Array[String] = []
+	for i in AstraLand.COUNT:
+		var stand := war.standard_at(i)
+		if absf(land.ground_at(stand + Vector3.UP * 0.5) - stand.y) > 0.4:
+			bad.append("%s's standard" % AstraLand.SHORT[i])
+		if i == AstraLand.ORRERY:
+			continue
+		var from := AstraLand.spot(i, AstraLand.LANDINGS[i].x, AstraLand.LANDINGS[i].y)
+		var way := land.grid.route(from, stand)
+		if way.is_empty() or way[way.size() - 1].distance_to(Vector3(stand.x, way[way.size() - 1].y, stand.z)) > 3.0:
+			bad.append("the way to %s's standard" % AstraLand.SHORT[i])
+	var walls: Array[String] = []
+	for b in land.light_bridges:
+		for far in 2:
+			var end: Vector2 = b.deck["b"] if far else b.deck["a"]
+			var on := (b.deck["along"] as Vector2) * (1.0 if far else -1.0)
+			for k in 6:
+				var q := end + on * 0.5 * k
+				if land.terrain.ground_height(q.x, q.y) > land.terrain.deck_y(b.deck, float(far)) + 0.45:
+					walls.append("%s-%s" % [AstraLand.SHORT[b.ends.x], AstraLand.SHORT[b.ends.y]])
+					break
+	# And walked onto, from the land, at both ends of each.
+	var was_phase := war.phase
+	war.phase = AstraWar.Phase.WAR
+	war.set_physics_process(false)
+	land.director.set_physics_process(false)
+	you.aboard = -1
+	for b in land.light_bridges:
+		b.set_lit(true, true)
+	await frames(2)
+	for b in land.light_bridges:
+		for far in 2:
+			var end: Vector2 = b.deck["b"] if far else b.deck["a"]
+			var out := (b.deck["along"] as Vector2) * (-1.0 if far else 1.0)
+			# Straight at it, and from either side, where the end of its curb used to hold whoever came (LL-099).
+			for aside: float in [0.0, 3.4, -3.4]:
+				var from := end - out * (6.0 if aside == 0.0 else 3.0) + out.orthogonal() * aside
+				you.canopy = false
+				you.velocity = Vector3.ZERO
+				you.global_position = Vector3(from.x, land.terrain.ground_height(from.x, from.y) + 0.1, from.y)
+				you.yaw = atan2(-out.x, -out.y)
+				you.rotation.y = you.yaw
+				you.input_move = Vector2(0, -1)
+				var gone := 0.0
+				for k in 140:
+					await frames(1)
+					gone = (Vector2(you.global_position.x, you.global_position.z) - end).dot(out)
+					if gone > 3.0:
+						break
+				if gone <= 3.0:
+					walls.append("onto %s-%s at end %d, from %.0f aside" % [AstraLand.SHORT[b.ends.x], AstraLand.SHORT[b.ends.y], far, aside])
+	you.input_move = Vector2.ZERO
+	for b in land.light_bridges:
+		b.set_lit(false, true)
+	war.phase = was_phase
+	war.set_physics_process(true)
+	land.director.set_physics_process(true)
+	check(walls.is_empty(), "no bridge ends against a bank of earth (%s)" % ", ".join(walls))
+	check(bad.is_empty(), "every region can be walked from its landing to its standard (%s)" % ", ".join(bad))
+	land.director.elapsed = 0.5
+	war.chosen = -1
+	await frames(4)
+	# The flight.
+	check(war.phase == AstraWar.Phase.FLIGHT and you.aboard == war.flagship.index and you.global_position.y > 50.0, "the match starts on the flagship's deck, high over the cloud (%s)" % you.global_position)
+	check(not war.may_leap(you), "nobody leaps before the landing is chosen")
+	you.deck = AstraWar.DECK_GUNS[0]
+	await frames(2)
+	check(war.gun_by(you) == 0 and war.fire_gun(you), "a deck gun fires for whoever stands at it")
+	war.vote(AstraLand.FOUNDRY)
+	land.director.elapsed = AstraWar.CHOOSE_SOON + 0.2
+	await frames(3)
+	check(war.chosen == AstraLand.FOUNDRY, "the landing chosen is the one asked for")
+	land.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.3
+	await frames(90)
+	var under := AstraLand.region_at(you.global_position, 10.0)
+	check(AstraWar.CHOOSE_SOON + AstraWar.TURN_IN + AstraWar.LEAP_WAIT < 15.0 and AstraWar.CHOOSE_BY + AstraWar.TURN_IN + AstraWar.LEAP_WAIT < 27.0, "nobody waits long to land: within 15 s of choosing at once, 27 s at the most")
+	check(war.may_leap(you) and under == AstraLand.FOUNDRY, "the ship stands over it, and you may leap (over %d)" % under)
+	war.leave(you, true)
+	await frames(3)
+	check(you.canopy and war.phase == AstraWar.Phase.WAR, "a canopy opens, and the war begins")
+	for z: Zombie in land.zombies.duplicate():
+		if z.type_id in ["glasswing", "skyray"]:
+			z.release()
+	# The two weapons of the land.
+	var held: Array = you.slots.duplicate()
+	for id: String in ["warden_glaive", "lumen_hoop"]:
+		check(WeaponDefs.ALL[id]["maps"] == ["astravale"] and WeaponDefs.mesh(id) != null and WeaponDefs.mesh(id).get_surface_count() == 2 and Icons.exists(Icons.weapon(id)) and Icons.weapon(id) == id,
+			"%s is found on Astravale, with its model and icon" % WeaponDefs.ALL[id]["name"])
+	you.canopy = false
+	you.global_position = war.standard_at(AstraLand.FOUNDRY) + Vector3(0, 0.1, 1.0)
+	you.slots = ["warden_glaive", "lumen_hoop"]
+	you.current = 0
+	you._equip()
+	var cut := [0]
+	for k in 3:
+		you._cleave_idle = 0.0
+		you._do_melee_hit()
+		cut[0] = land.find_children("*", "Projectile", true, false).filter(func(s: Projectile) -> bool: return s.visible and s.pierce == 99).size()
+		check(cut[0] == (1 if k == 2 else 0), "the glaive's blow %d lets %s crescent go" % [k + 1, "a" if k == 2 else "no"])
+	you.own_ammo.clear()
+	you.give_weapon("lumen_hoop")
+	check(you.own_ammo.get("lumen_hoop", 0) == 16, "the hoop holds 16 shots")
+	you.slots = held
+	you.current = 0
+	you._equip()
+	# A region: its garrison and its wards, then the standard.
+	you.canopy = false
+	you.global_position = war.standard_at(AstraLand.FOUNDRY) + Vector3(0, 0.1, 1.0)
+	you.velocity = Vector3.ZERO
+	await frames(30)
+	var stones := land.zombies.filter(func(z: Zombie) -> bool: return z.is_alive() and z.type_id == "ward_stone")
+	check(stones.size() >= 3 and war.wards_left(AstraLand.FOUNDRY) == 3 and war.living_in(AstraLand.FOUNDRY) > 3, "three ward-stones and a garrison hold it")
+	var before: float = war.hold[AstraLand.FOUNDRY]
+	await frames(20)
+	check(war.hold[AstraLand.FOUNDRY] <= before, "its standard cannot be raised while a ward-stone stands")
+	for z: Zombie in stones:
+		if AstraLand.region_at(z.position, 4.0) == AstraLand.FOUNDRY:
+			z.take_damage(99999.0, Vector3.FORWARD, 0.0, z.centre())
+	await frames(4)
+	check(war.wards_left(AstraLand.FOUNDRY) == 0, "broken, they are gone")
+	for z: Zombie in land.zombies.duplicate():
+		z.release()
+	var rate: float = war.hold[AstraLand.FOUNDRY]
+	for k in 60:
+		you.global_position = war.standard_at(AstraLand.FOUNDRY) + Vector3(0, 0.1, 1.0)
+		await frames(1)
+	check(war.hold[AstraLand.FOUNDRY] > rate, "standing by it raises it (%.3f)" % (war.hold[AstraLand.FOUNDRY] - rate))
+	var plain := you.m("melee_damage")
+	war.take(AstraLand.FOUNDRY)
+	await frames(3)
+	check(is_equal_approx(you.m("melee_damage") - plain, AstraWar.FOUNDRY_MORE), "the Foundry taken, you hit %d%% harder (%.2f, from %.2f)" % [int(AstraWar.FOUNDRY_MORE * 100.0), you.m("melee_damage"), plain])
+	var lit := land.light_bridges.filter(func(b: LightBridge) -> bool: return b.lit)
+	check(lit.size() == 2 and lit.all(func(b: LightBridge) -> bool: return AstraLand.FOUNDRY in [b.ends.x, b.ends.y] and not AstraLand.ORRERY in [b.ends.x, b.ends.y]), "taken, its two bridges round the ring are lit (%d)" % lit.size())
+	await frames(int(LightBridge.SPREAD * Engine.physics_ticks_per_second) + 10)
+	var over := (lit[0] as LightBridge).deck
+	var middle: Vector2 = (over["a"] as Vector2).lerp(over["b"], 0.5)
+	check(land.ground_at(Vector3(middle.x, 60.0, middle.y)) > 0.0, "a lit bridge can be stood on (%.1f)" % land.ground_at(Vector3(middle.x, 60.0, middle.y)))
+	var next := war.standard_at(AstraLand.QUAY)
+	var path := land.grid.route(war.standard_at(AstraLand.FOUNDRY), war.waypoint(war.standard_at(AstraLand.FOUNDRY), next))
+	check(path.size() > 2, "and guardians find their way over it (%d steps)" % path.size())
+	# The Armada comes; a strike; a region lost; the end of its resolve.
+	war._muster = 0.0
+	await frames(20)
+	check(land.allies.any(func(a: Ally) -> bool: return a.kind in Ally.ARMADA), "the Armada's soldiers come down beside you")
+	war.take(AstraLand.QUAY)
+	check(war.home_region(Vector3.ZERO) == AstraLand.QUAY, "with the Sky Quay, that is where you come back")
+	var raw := war.might()
+	check(is_equal_approx(raw.x, (1.0 + AstraWar.MIGHT_HP * war.owned_count()) * AstraWar.ALONE_HP) and is_equal_approx(raw.y, (1.0 + AstraWar.MIGHT_DAMAGE * war.owned_count()) * AstraWar.ALONE_DAMAGE), "each region taken wakes the rest further, and alone they are softer (%.2f, %.2f)" % [raw.x, raw.y])
+	# Alone, what is taken stays taken.
+	war.owned[AstraLand.COURT] = true
+	war._next_strike = 0.0
+	await frames(4)
+	check(not war.struck_back() and war.strike < 0 and war.gift(AstraLand.LAKE) != AstraWar.GIFTS[AstraLand.LAKE], "alone, nobody comes to take a region back")
+	land.players.append(you) # (as if there were two)
+	await frames(4)
+	check(war.struck_back() and war.strike >= 0 and war.gift(AstraLand.LAKE) == AstraWar.GIFTS[AstraLand.LAKE], "in company, they do")
+	land.players.pop_back()
+	war.strike = -1
+	war.owned[AstraLand.COURT] = false
+	check(war.strike_warning() == AstraWar.STRIKE_WARN, "a strike is seen %d s before" % int(AstraWar.STRIKE_WARN))
+	war.owned[AstraLand.LAKE] = true
+	check(war.strike_warning() == AstraWar.STRIKE_WARN + AstraWar.LAKE_WARN, "and %d s sooner with the Mirror Lake" % int(AstraWar.LAKE_WARN))
+	war.owned[AstraLand.LAKE] = false
+	# One of a strike that is lost somewhere does not keep it going for ever.
+	war.strike = AstraLand.QUAY
+	war.strike_on = true
+	war.strike_lands = war.elapsed() - AstraWar.STRIKE_STRAY - 1.0
+	land.spawn_zombie("warden", war.standard_at(AstraLand.FOUNDRY) + Vector3(3, 0, 0))
+	var astray: Zombie = land.zombies.back()
+	astray.astra_march = AstraLand.QUAY
+	await frames(6)
+	check(not astray.is_alive() and war.strike < 0 and war.owned[AstraLand.QUAY], "a strike ends when all that is left of it has lost its way")
+	war.resolve = 60.0
+	war.lose(AstraLand.QUAY)
+	check(is_equal_approx(war.resolve, 60.0 - AstraWar.LOST_COST) and war.wards_left(AstraLand.QUAY) == AstraWar.RETAKE_WARDS, "a region lost costs %d resolve, and %d ward-stone stands there again" % [int(AstraWar.LOST_COST), AstraWar.RETAKE_WARDS])
+	# A fall, and a death: both bring you back.
+	you.global_position = Vector3(-60, -8, 118)
+	await frames(4)
+	check(you.canopy and AstraLand.region_at(you.global_position, 0.0) >= 0, "falling off the land, a canopy sets you over it again")
+	you.canopy = false
+	var had := war.resolve
+	you.guard_left = 0.0
+	you._kill()
+	await frames(2)
+	check(you.dead and is_equal_approx(war.resolve, had - AstraWar.DEATH_COST[0]) and war.respawn_left > 0.0, "a death costs %d resolve, and you are on your way back" % int(AstraWar.DEATH_COST[0]))
+	war.respawn_left = 0.02
+	await frames(6)
+	check(not you.dead and you.hp > 0.0, "and are back")
+	you.guard_left = 99999.0
+	# The Orrery.
+	for i: int in [AstraLand.QUAY, AstraLand.ORCHARD, AstraLand.COURT]:
+		war.take(i)
+	check(war.open(), "four regions open the Orrery")
+	await frames(50)
+	check(land.astra_statues.any(func(s: Dictionary) -> bool: return not s["stands"]), "some of the Court's statues have stepped down from their plinths")
+	check(land.allies.any(func(a: Ally) -> bool: return a.kind == Ally.WOKEN), "guardians of the Sleeping Court have woken for you")
+	# Few beside you (Mario: "less allies at Astravale"): two of the Navy and two of the Court, however many regions.
+	var with_you := land.allies.filter(func(a: Ally) -> bool: return not a.dead and a.kind in Ally.ARMADA and not a.has_meta("guards")).size()
+	var of_court := land.allies.filter(func(a: Ally) -> bool: return not a.dead and a.kind == Ally.WOKEN).size()
+	check(AstraWar.SQUAD == 2 and AstraWar.COURT_WAKES == 2 and AstraWar.GUARDS == 1 and with_you <= 2 and of_court <= 2, "few allies fight beside you (%d of the Navy, %d of the Court)" % [with_you, of_court])
+	you.canopy = false
+	you.global_position = war.standard_at(AstraLand.ORRERY) + Vector3(0, 0.2, 14.0)
+	you.velocity = Vector3.ZERO
+	for k in 300:
+		await frames(1)
+		if war.boss:
+			break
+	check(war.boss != null and war.boss.type_id == "astrarch", "the Astrarch comes to whoever walks in")
+	if war.boss:
+		war.call_planets(war.standard_at(AstraLand.ORRERY), AstraMind.PLANET_FAR)
+		await frames(3)
+		check(war.boss.is_boss(), "and is a boss")
+		war.boss.take_damage(999999.0, Vector3.FORWARD, 0.0, war.boss.centre())
+	for k in 900:
+		await frames(1)
+		if war.phase == AstraWar.Phase.WON:
+			break
+	check(war.phase == AstraWar.Phase.WON and land.director._won, "with it broken, Astravale is taken")
+	space.queue_free()
+	await frames(3)
+	# And the other end: resolve gone.
+	var hall := SubViewport.new()
+	hall.own_world_3d = true
+	add_child(hall)
+	var other := World.new()
+	hall.add_child(other)
+	other.setup(Game.Mode.NIGHT)
+	other.player.guard_left = 99999.0
+	var home := [false]
+	other.astra_lost.connect(func() -> void: home[0] = true)
+	other.astra_war.phase = AstraWar.Phase.WAR
+	other.astra_war.take(AstraLand.QUAY)
+	other.astra_war.resolve = 5.0
+	other.astra_war.lose(AstraLand.QUAY)
+	for k in 600:
+		await frames(1)
+		if home[0]:
+			break
+	check(other.astra_war.phase == AstraWar.Phase.LOST and home[0] and not other.director._won, "with no resolve left, the Armada withdraws and the match is lost")
+	hall.queue_free()
+	await frames(3)
+	Game.conquest = was
+	Game.mode = was_mode
+
+
 func _campanara() -> void:
 	check("campanara" in SpawnRules.ARCHIPELAGO and Game.MAPS.has("campanara") and "campanara" in Game.ARCHIPELAGO_MAPS and not "campanara" in Game.VERSUS_MAPS,
 		"Campanara is an island of the Archipelago, for the night and co-op, never versus")
 	var place: Dictionary = Places.ALL.get("campanara", {})
-	check("campanara" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 80,
-		"Campanara has its place: icon, lore and three tips")
+	check("campanara" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() >= 3 and str(place.get("lore", "")).length() > 80,
+		"Campanara has its place: icon, lore and tips")
 	check(PlaceVista.LOOKS.has("campanara") and WorldAtlas.SEA_SPOTS.has("campanara") and WorldAtlas.LINKS.has(["selvaria", "campanara", false]) and not (load("res://scripts/world_atlas.gd") as Script).get_script_constant_map().has("UNCHARTED"),
 		"its painted view and its spot on the sea chart, sailed to from Selvaria, and no uncharted island left")
 	check(Director.DAWN_SOUNDS.get("campanara", "") == "dawn_campanara" and Sfx.NAMES.has("dawn_campanara") and Net.SOUNDS.has("dawn_campanara"), "the dawn sensed on Campanara has its own bells")
@@ -3445,7 +3822,7 @@ func _campanara() -> void:
 	var crowded: Array[String] = []
 	for b: String in hud._buttons:
 		var other: Dictionary = hud._buttons[b]
-		if b != "leap" and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
+		if b not in ["leap", "broadside", "land"] and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
 			crowded.append(b)
 	var mini := Rect2(hud.minimap.position, hud.minimap.size)
 	check(crowded.is_empty() and not mini.grow(float(leap["r"])).has_point(leap["pos"]), "the leap button overlaps no other button and not the map (%s)" % ", ".join(crowded))
@@ -3837,8 +4214,63 @@ func _campanara_fifth_look(isle: World, war: CampanaWar) -> void:
 ## The polish after Mario's fifth look (21 Dec 2026): the island's pieces merged into few meshes
 ## without losing any that move; the land baked faster with the same shape; the buildings' floors kept
 ## clear of plants.
+## What a wall is made of is told by its colour, or by whoever builds it (Grain, DEC-055).
+func _grain() -> void:
+	for said: Array in [[MapBuilder.BEAM, Grain.WOOD], [MapBuilder.FORT_PLANK, Grain.WOOD], [MapBuilder.PLASTER, Grain.PLASTER], [MapBuilder.CASTLE_STONE, Grain.STONE], [CampanaCity.ASHLAR, Grain.STONE], [CampanaCity.RENDERS[3], Grain.PLASTER],
+			[CampanaBuilder.BRICK, Grain.BRICK], [CampanaBuilder.BRASS, Grain.NONE], [MapAlhora.OCHRE, Grain.PLASTER], [MapAlhora.CEDAR, Grain.WOOD], [Color(0.2, 0.4, 0.15), Grain.NONE], [Color(1.0, 0.74, 0.4), Grain.NONE]]:
+		check(Grain.of(said[0]) == said[1] and Grain.of((said[0] as Color).darkened(0.08)) in [said[1], Grain.WOOD if said[1] == Grain.WOOD else said[1]], "%s is taken for what it is (%d)" % [said[0], Grain.of(said[0])])
+	var kind_of := func(m: Mesh, facing: Vector3) -> Array:
+		var a := m.surface_get_arrays(0)
+		for i in (a[Mesh.ARRAY_NORMAL] as PackedVector3Array).size():
+			if a[Mesh.ARRAY_NORMAL][i].dot(facing) > 0.9:
+				var code := roundi(a[Mesh.ARRAY_COLOR][i].a * 255.0)
+				return [code >> 5, code & 31] if code < 255 else [0, 0]
+		return [-1, 0]
+	check(kind_of.call(LowPoly.built().box(Vector3.ZERO, Vector3(8, 4, 0.5), MapBuilder.CASTLE_STONE).commit(), Vector3.BACK) == [Grain.BLOCKS, 0], "a great stone wall is laid in blocks")
+	check(kind_of.call(LowPoly.built().box(Vector3.ZERO, Vector3(0.6, 0.6, 0.6), MapBuilder.CASTLE_STONE).commit(), Vector3.BACK) == [Grain.STONE, 0], "and one stone is one stone")
+	check(kind_of.call(LowPoly.built().box(Vector3.ZERO, Vector3(0.2, 3, 0.2), MapBuilder.BEAM).commit(), Vector3.BACK) == [Grain.WOOD, 16], "a post's grain runs up it")
+	check(kind_of.call(LowPoly.built().box(Vector3.ZERO, Vector3(3, 0.2, 0.2), MapBuilder.BEAM).commit(), Vector3.BACK) == [Grain.WOOD, 0], "a beam's along it")
+	check(kind_of.call(LowPoly.new().box(Vector3.ZERO, Vector3(3, 0.2, 0.2), MapBuilder.BEAM).commit(), Vector3.BACK) == [0, 0], "and what is not a building has none")
+
+
 func _campanara_polish(isle: World, war: CampanaWar) -> void:
-	var meshes := isle.get_children().filter(func(n: Node) -> bool: return n.get_class() == "MeshInstance3D" and (n as MeshInstance3D).visibility_range_end == 0.0)
+	var meshes := isle.get_children().filter(func(n: Node) -> bool: return n.get_class() == "MeshInstance3D" and (n as MeshInstance3D).visibility_range_end == 0.0 and (n as MeshInstance3D).visibility_range_begin == 0.0)
+	# Its ramparts stop a body, at the foot and at the parapet, and nobody plans a way through them (LL-125).
+	var land := isle.terrain
+	var ops := CampanaCity._rim_openings(MapBuilder.new(isle, land))
+	var space := isle.get_world_3d().direct_space_state
+	var push := PhysicsShapeQueryParameters3D.new()
+	push.shape = CapsuleShape3D.new()
+	(push.shape as CapsuleShape3D).radius = 0.35
+	(push.shape as CapsuleShape3D).height = 1.75
+	push.collision_mask = 1 | Terrain.LAYER | Terrain.BARRIER
+	var tried := [0, 0]
+	var through := [0, 0]
+	for line: PackedVector2Array in CampanaCity._wall_lines(land, float(land.half_extent)):
+		for r: Array in CampanaCity._wall_runs(land, line, []):
+			for k in range(3, r.size() - 3, 6):
+				var s: Dictionary = r[k]
+				if float(s["hi"]) - float(s["lo"]) < 3.2:
+					continue
+				var out := Vector3((s["out"] as Vector2).x, 0, (s["out"] as Vector2).y)
+				var rim := CampanaCity._on_wall(s, s["hi"])
+				var foot := CampanaCity._on_wall(s, float(s["lo"]) + 1.0) + out * 2.5
+				foot.y = land.height(foot.x, foot.z) + 0.95
+				var behind := rim - out * 2.2
+				behind.y = land.height(behind.x, behind.z) + 0.95
+				var has_parapet: bool = absf(land.ground_height(rim.x - out.x * 3.5, rim.z - out.z * 3.5) - float(s["hi"])) < 0.5 and not [r[k - 1], s, r[k + 1]].any(func(n: Dictionary) -> bool: return CampanaCity._in_opening(ops, CampanaCity._on_wall(n, n["hi"]), land)) and absf(behind.y - 0.95 - float(s["hi"])) < 0.5
+				for side in 2:
+					if side == 0 and absf(foot.y - 0.95 - float(s["lo"])) > 1.0 or side == 1 and not has_parapet:
+						continue
+					push.transform.origin = foot if side == 0 else behind
+					push.motion = Vector3.ZERO
+					if not space.intersect_shape(push, 1).is_empty():
+						continue
+					push.motion = out * (-4.0 if side == 0 else 3.0)
+					tried[side] += 1
+					if push.motion.length() * space.cast_motion(push)[0] > (2.6 if side == 0 else 2.2):
+						through[side] += 1
+	check(tried[0] > 60 and tried[1] > 30 and through[0] == 0 and through[1] <= 1, "nobody walks through a rampart (%d of %d) or out through its parapet (%d of %d)" % [through[0], tried[0], through[1], tried[1]])
 	check(meshes.size() < 300, "the island's pieces are merged into few meshes (%d seen from anywhere, once nearly 600)" % meshes.size())
 	var alive := true
 	for t: Dictionary in isle.campana_towers:
@@ -3985,16 +4417,22 @@ func _selva_kept() -> void:
 		var far := 0
 		var near_tris := 0
 		var far_tris := 0
+		var plain := 0
+		var plain_tris := 0
 		for n: Node in isle.get_children():
-			if n is MeshInstance3D and is_equal_approx((n as MeshInstance3D).visibility_range_end, float(SelvaFlora.HERB_SIGHT[Game.quality])):
+			var level := int(n.get_meta("trees", -1))
+			if n is MeshInstance3D and n.has_meta("herbs"):
 				floor_verts += (n as MeshInstance3D).mesh.surface_get_array_len(0)
-			elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).visibility_range_begin > 0.0:
-				far += (n as MultiMeshInstance3D).multimesh.instance_count
-				far_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
-			elif n is MultiMeshInstance3D and is_equal_approx((n as MultiMeshInstance3D).visibility_range_end, float(SelvaFlora.TREE_NEAR[Game.quality])):
+			elif level == 1:
+				far += 1
+				far_tris += (n as MeshInstance3D).mesh.surface_get_array_len(0)
+			elif level == 2:
+				plain += 1
+				plain_tris += (n as MeshInstance3D).mesh.surface_get_array_len(0)
+			elif level == 0:
 				near += (n as MultiMeshInstance3D).multimesh.instance_count
 				near_tris += (n as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0) * (n as MultiMeshInstance3D).multimesh.instance_count
-		var out := {"ms": ms, "floor": floor_verts, "near": near, "far": far, "near_tris": near_tris, "far_tris": far_tris, "thickets": isle.thickets.size()}
+		var out := {"ms": ms, "floor": floor_verts, "near": near, "far": far, "near_tris": near_tris, "far_tris": far_tris, "plain": plain, "plain_tris": plain_tris, "thickets": isle.thickets.size()}
 		space.queue_free()
 		return out
 	FontaFlora.forget_planting()
@@ -4005,8 +4443,10 @@ func _selva_kept() -> void:
 	check(first["floor"] > 0 and second["floor"] == first["floor"] and second["thickets"] == first["thickets"],
 		"a second world places the first's forest floor again, thickets and all (%d vertices)" % first["floor"])
 	check(int(second["ms"]) * 2 < int(first["ms"]), "and builds in well under half the time (%d ms, the first %d ms)" % [second["ms"], first["ms"]])
-	check(first["near"] > 100 and first["far"] == first["near"] and second["near"] == first["near"] and float(first["far_tris"]) < float(first["near_tris"]) * 0.35,
-		"each tree has a far version, drawn past %.0f m, with %.0f%% of its triangles" % [SelvaFlora.TREE_NEAR[Game.quality], 100.0 * float(first["far_tris"]) / maxf(1.0, float(first["near_tris"]))])
+	check(first["near"] > 100 and first["far"] > 30 and first["far"] == first["plain"] and second["near"] == first["near"] and second["far_tris"] == first["far_tris"]
+		and float(first["far_tris"]) < float(first["near_tris"]) * 0.35 and float(first["plain_tris"]) < float(first["far_tris"]) * 0.6,
+		"%d trees in %d squares, each one mesh with %.0f%% of their triangles past %.0f m and %.0f%% past %.0f m" % [first["near"], first["far"],
+			100.0 * float(first["far_tris"]) / maxf(1.0, float(first["near_tris"])), SelvaFlora.TREE_NEAR[Game.quality], 100.0 * float(first["plain_tris"]) / maxf(1.0, float(first["near_tris"])), SelvaFlora.TREE_FAR[Game.quality]])
 	# A kept planting expected, but not there (the land changed): the thickets left for it are planted.
 	FontaFlora._memo.clear()
 	var third: Dictionary = built.call()
@@ -5063,7 +5503,7 @@ func _trophy_hall(isle: World) -> void:
 ## and the Hunter's Bolas (the first enemy hit rooted, a charging one stopped; bosses shrug them off).
 func _selva_weapons(isle: World) -> void:
 	var keys := WeaponDefs.ALL.keys()
-	check(keys.slice(keys.size() - 3) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS], "they are added after the older weapons (their numbers travel)")
+	check(keys.slice(keys.size() - 9) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS, "warden_glaive", "lumen_hoop", "frost_axe", "scimitar_queen", "drovers_crook", "sun_sickle"], "they are added after the older weapons (their numbers travel)")
 	var picks := {}
 	for k in 600:
 		picks[WeaponDefs.pick_random("selvaria")] = true
@@ -5418,7 +5858,7 @@ func _hounds_and_owls(isle: World) -> void:
 	var sounds := ["vhound_bay", "vhound_snarl", "vhound_bite", "vhound_hurt", "vhound_death", "nightowl_hoot", "nightowl_screech", "nightowl_hurt", "nightowl_death"]
 	check(sounds.all(func(n: String) -> bool: return Sfx.NAMES.has(n) and ResourceLoader.exists("res://assets/sounds/%s.ogg" % n))
 		and Net.SOUNDS.find("vhound_bay") == Net.SOUNDS.find("dawn_selvaria") + 1 and Net.SOUNDS.find("sarcher_draw") == Net.SOUNDS.find("nightowl_death") + 1, "their sounds are heard, added after the older ones")
-	check(MistSeal.Style.LUNGE == MistSeal.Style.size() - 1 and MistSeal.STRIKE_SOUNDS[MistSeal.Style.LUNGE] == "vhound_bite", "the hound's leap is the newest mark, and lands with a bite")
+	check(MistSeal.Style.LUNGE == MistSeal.Style.WARDWAVE - 1 and MistSeal.STRIKE_SOUNDS[MistSeal.Style.LUNGE] == "vhound_bite", "the hound's leap came before Astravale's marks, and lands with a bite")
 	for z: Zombie in isle.zombies.duplicate():
 		z.release()
 	await get_tree().process_frame
@@ -6329,14 +6769,15 @@ func _fonta_cult(isle: World) -> void:
 		isle.spawn_zombie(id, at + Vector3(0, 0, -12))
 		var c: Zombie = isle.zombies.back()
 		c.set_physics_process(false)
-		var held: MeshInstance3D = c._parts.filter(func(m: MeshInstance3D) -> bool: return m.get_parent() is BoneAttachment3D and (m.get_parent() as BoneAttachment3D).bone_name == "handslot.r").front()
+		# (What it holds is skinned to its hand with the rest of its gear: RigFuse.)
+		var hand := c._skeleton.find_bone("handslot.r")
 		c._current_anim = ""
 		c._play(c._blow_anim(), 1.0, 0.0)
 		var ahead := -1.0
 		for f: float in [0.3, 0.4, 0.5]:
 			c._anim.seek(c._anim.current_animation_length * f, true)
 			await frames(1)
-			ahead = maxf(ahead, (c.global_transform.basis.inverse() * held.global_transform.basis.y.normalized()).z)
+			ahead = maxf(ahead, (c.global_transform.basis.inverse() * (c._skeleton.global_transform * c._skeleton.get_bone_global_pose(hand)).basis.y.normalized()).z)
 		check(c._blow_anim() != "Unarmed_Melee_Attack_Punch_A" and ahead > 0.4, "%s swings what it holds head first at you (%.1f ahead)" % [id, ahead])
 		c.release()
 	await frames(1)
@@ -6353,7 +6794,7 @@ func _fonta_cult(isle: World) -> void:
 	var wall := func(cells: Array) -> void:
 		for c: Vector2i in cells:
 			if path_grid.is_free(c):
-				path_grid.astar.set_point_solid(c, true)
+				path_grid.shut(c, true)
 				shut.append(c)
 	var behind := path_grid.to_cell(by_wall + Vector3(0, 0, -1.2))
 	var row: Array = []
@@ -6378,7 +6819,7 @@ func _fonta_cult(isle: World) -> void:
 		var to := you.global_position - backer.position
 		backing._keep(backer, to, Vector2(to.x, to.z).length(), CultMind.PRIEST_RANGE, 1.0 / 30.0, you)
 	check(Vector2(backer.position.x - start.x, backer.position.z - start.z).length() < 0.2, "and cornered, it stands its ground")
-	for c in shut: path_grid.astar.set_point_solid(c, false)
+	for c in shut: path_grid.shut(c, false)
 	backer.release()
 	await frames(1)
 	for id: String in CultMind.CULT:
@@ -6394,6 +6835,10 @@ func _fonta_cult(isle: World) -> void:
 		var bones := {}
 		for n in z._visual.find_children("*", "BoneAttachment3D", true, false):
 			bones[(n as BoneAttachment3D).bone_name] = true
+		for piece in z._parts: # (what hung from the bones is one mesh skinned to them: RigFuse)
+			if piece.name.begins_with("Worn"):
+				for i in piece.skin.get_bind_count():
+					bones[str(piece.skin.get_bind_name(i))] = true
 		var limbs := bones.keys().filter(func(b: String) -> bool: return b.begins_with("upper") or b.begins_with("lower"))
 		check(bones.has("head") and bones.has("chest") and bones.has("hips") and limbs.size() >= 4, "%s wears its gear on its head, chest, hips and %d limbs" % [id, limbs.size()])
 		z.release()
@@ -7640,3 +8085,320 @@ func _attack_pacing() -> void:
 	check(you.frozen_left <= 0.0 and you._status_immune > 0.0, "the player gets a recovery window when the root wears off")
 	room.queue_free()
 	await frames(2)
+
+
+## The graphics and speed round after 0.23.5 (22 Dec 2026, DEC-034): each map's baked light belongs to the
+## map as it stands, what stands still is merged, bodies are drawn in few pieces and still flash and
+## freeze whole, and the benchmark measures without leaving a trace.
+func z_flags(z: Zombie) -> int:
+	return z.death_flags
+
+
+func _graphics_round() -> void:
+	var was := [Game.night_map, Game.mode, Game.test_map, Game.fort_map, Game.quality, Game.quality_auto]
+	# Bodies: at most a dozen draws each, however many pieces they are made of.
+	var most := ""
+	var worst := 0
+	var seen := {}
+	for id: String in ZombieDefs.ALL:
+		for model: String in ZombieDefs.ALL[id].get("models", []):
+			if seen.has(model):
+				continue
+			seen[model] = true
+			var z := Zombie.new(w, model)
+			w.add_child(z)
+			z.type_id = id
+			z.def = ZombieDefs.def_of(id)
+			z.visible = true
+			var drawn := 0
+			for piece: MeshInstance3D in z.find_children("*", "MeshInstance3D", true, false):
+				if piece.layers != 0 and piece.is_visible_in_tree():
+					drawn += 1
+			if drawn > worst and model != "hollow_sovereign":
+				worst = drawn
+				most = model
+			z._flash_on()
+			var lit := z._parts.all(func(piece: MeshInstance3D) -> bool: return piece.material_override == Zombie._flash_material)
+			z._restore_materials()
+			var back := z._parts.all(func(piece: MeshInstance3D) -> bool: return piece.material_override != Zombie._flash_material)
+			var covered := true
+			for piece: MeshInstance3D in z._visual.find_children("*", "MeshInstance3D", true, false):
+				if str(piece.name).begins_with("Worn") or str(piece.name).begins_with("Fused"):
+					covered = covered and z._parts.has(piece)
+			if not lit or not back or not covered:
+				check(false, "%s flashes whole when it is struck, and goes back to its own look" % model)
+			z.queue_free()
+	check(seen.size() > 60 and worst <= 12, "%d bodies are drawn in few pieces each (%s has the most, %d)" % [seen.size(), most, worst])
+	await frames(2)
+	# Pieces that follow their pivots: a hound's fused mesh is posed by the bones of its pieces.
+	var hound := Zombie.new(w, "brine_hound")
+	w.add_child(hound)
+	hound.visible = true
+	var fuse: RigFuse = null
+	for n in hound._visual.find_children("*", "", true, false):
+		if n is RigFuse:
+			fuse = n
+	check(fuse != null and fuse._pieces.size() > 10 and fuse.drawn().size() <= 3 and fuse._pieces.all(func(piece: MeshInstance3D) -> bool: return piece.layers == 0),
+		"a hound's %d pieces are drawn as %d" % [fuse._pieces.size() if fuse else 0, fuse.drawn().size() if fuse else 0])
+	hound.queue_free()
+	# The moon: where it hangs, where its light falls from, and where the water shows it, are one place.
+	var falls := Basis.from_euler(World.MOON_TURN * (PI / 180.0)).z
+	check(falls.distance_to(World.MOON_DIR) < 0.002, "the moon hangs where its light comes from")
+	var water := FileAccess.get_file_as_string("res://assets/shaders/water_light.gdshaderinc")
+	check(water.contains("vec3(%.4f, %.4f, %.4f)" % [World.MOON_DIR.x, World.MOON_DIR.y, World.MOON_DIR.z]), "and the water's glitter lies under it")
+	# Every map: its light was baked from the map as it is now, and what stands still is merged.
+	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "rodamon", "endins"]:
+		var file := "res://maps/%s.tscn" % place
+		Game.quality = 0
+		Game.mode = LightBake.mode_of(file)
+		Game.night_map = place
+		Game.fort_map = place
+		Game.test_map = file
+		var m := World.new()
+		add_child(m)
+		m.setup(Game.mode)
+		var bake: LightBake = load(LightBake.path_of(file)) if ResourceLoader.exists(LightBake.path_of(file)) else null
+		check(bake != null and bake.fits(m),
+			"%s's baked light is of the map as it stands (else run: python3 tools/bake_light.py %s)" % [place, place])
+		if bake and place == "village":
+			var solid := m._body.get_child(m._body.get_child_count() / 2) as Node3D
+			solid.position.x += 1.5
+			check(not bake.fits(m), "and a thing moved a step on the map is noticed")
+			solid.position.x -= 1.5
+		check(LightBake._held.size() >= 3 and LightBake._floor != null and LightBake.current == bake, "%s's light is in use" % place)
+		if m.lamps.size() >= LightBake.FEW:
+			# Lamplight: baked bright by its lamps and dark away from them, and no live light doubles it.
+			LightBake.set_lamps(1.0)
+			var lit := 0
+			for lamp: Array in m.lamps:
+				var by_it: Vector3 = lamp[0] + Vector3(0.6, -1.0, 0.6)
+				if (LightBake.at(by_it, m.terrain.ground_height(by_it.x, by_it.z))[2] as Color).get_luminance() > 0.03:
+					lit += 1
+			var doubled := m.find_children("*", "OmniLight3D", true, false).any(func(l: OmniLight3D) -> bool:
+				return l.light_cull_mask & StaticBatch.STILL != 0 and m.lamps.any(func(k: Array) -> bool: return (k[0] as Vector3).distance_to(l.global_position) < 0.4))
+			check(LightBake._held.size() >= 5 and lit >= m.lamps.size() * 0.7 and not doubled, "%s's lamps light it from the bake, once (%d of %d)" % [place, lit, m.lamps.size()])
+		if place == "fort":
+			# No way in while the gates are shut: a search must not look over the whole map for one.
+			var out_there := Vector3(Fort.HALF + 9.0, 0, 4.0)
+			var t0 := Time.get_ticks_usec()
+			var way := PackedVector3Array()
+			for i in 5:
+				way = m.grid.path(out_there, Vector3(6, 0, 3))
+			var took := (Time.get_ticks_usec() - t0) / 5000.0
+			check(took < 25.0 and not way.is_empty() and not m.fort.inside(way[-1]), "a walker shut out of the Fort stops at its wall, without searching the map (%.1f ms)" % took)
+			# Shut in by its walls it is a land apart: the way there is looked up, not searched for again and again (LL-124).
+			t0 = Time.get_ticks_usec()
+			for i in 20:
+				m.grid.path(out_there, Vector3(6, 0, 3))
+			check((Time.get_ticks_usec() - t0) / 20000.0 < 4.0, "and asking again costs next to nothing (%.2f ms)" % ((Time.get_ticks_usec() - t0) / 20000.0))
+			m.fort._set_closed(m.fort.gates[1], false)
+			way = m.grid.path(out_there, Vector3(6, 0, 3))
+			check(not way.is_empty() and m.fort.inside(way[-1]), "and walks in once a gate is open")
+		var loose := 0
+		var gathered := 0
+		for n in m.get_children():
+			if n is MeshInstance3D and (n as MeshInstance3D).mesh and (n as MeshInstance3D).mesh.get_surface_count() == 1 and (n as MeshInstance3D).mesh.surface_get_material(0) == StaticBatch.still():
+				gathered += 1
+			elif n.get_class() == "MultiMeshInstance3D" and (n as MultiMeshInstance3D).visibility_range_end == 0.0 and (n as MultiMeshInstance3D).visibility_range_begin == 0.0 and n.has_meta(Models.PLACES):
+				loose += 1
+		check(gathered > 0 and loose <= 12, "%s's pieces are merged (%d meshes, %d scatters left)" % [place, gathered, loose])
+		m.queue_free()
+		await frames(2)
+	# Falls: the way of the blow, further from a heavy one, and the same on every phone.
+	var fallen: Array[Zombie] = []
+	for knock: float in [1.0, 6.0]:
+		var z := Zombie.new(w, "clever")
+		w.add_child(z)
+		z.type_id = "normal"
+		z.def = ZombieDefs.def_of("normal")
+		z._blow = Vector3(1, 0, 0) * knock
+		z.death_flags = z._throw_bits()
+		z._thrown_by_flags()
+		fallen.append(z)
+	check(fallen[1]._thrown.length() > fallen[0]._thrown.length() * 3.0 and fallen[1]._lift > 0.5 and fallen[0]._lift == 0.0, "a heavy blow carries a body off its feet; a light one only turns it")
+	check(fallen[1]._thrown.normalized().dot(Vector3.RIGHT) > 0.98 and (z_flags(fallen[1]) & 0xff) == 0, "and it falls the way it was struck, as told to every phone in the death's own flags")
+	for z in fallen: z.queue_free()
+	# Rain wets the world, slowly.
+	if w.weather:
+		var was_kind := w.weather.kind
+		w.weather.kind = Weather.Kind.RAIN
+		w._wet = 0.0
+		var was_now := w.now
+		w.now = maxf(w.now, 10.0)
+		for i in 30: w._tick_wet()
+		check(w._wet > 0.1 and w._wet < 0.9, "rain wets the ground a little at a time (%.2f)" % w._wet)
+		w.weather.kind = was_kind
+		w.now = was_now
+		w._wet = 0.0
+	# The benchmark.
+	var times := PackedFloat32Array()
+	for i in 200:
+		times.append(50.0 if i < 2 else 10.0)
+	var sum := Bench.summary("village", 1, 1234, times, 200.0 * 150.0, 200.0 * 90000.0, 200.0 * 4.0)
+	check(is_equal_approx(sum["fps"], 96.2) and is_equal_approx(sum["low"], 20.0) and sum["draws"] == 150 and is_equal_approx(sum["game_ms"], 4.0), "the benchmark's sums are right (%s)" % sum)
+	Game.quality = 2
+	Game.quality_auto = true
+	Game.night_map = "mists"
+	Game.test_map = ""
+	Game.mode = Game.Mode.MENU
+	var kept := FileAccess.get_file_as_bytes(Bench.FILE) if FileAccess.file_exists(Bench.FILE) else PackedByteArray()
+	var gains := [Game.doubloons]
+	var bench := Bench.new()
+	bench.sample = 0.4
+	bench.places = ["village"]
+	add_child(bench)
+	await bench.run([0])
+	var result := Bench.saved()
+	check(result.get("rows", []).size() == 1 and float(result["rows"][0]["fps"]) > 0.0 and Bench.as_text(result).contains("The Village, Low"), "the benchmark measures a map and keeps what it found")
+	check(Game.quality == 2 and Game.quality_auto and Game.night_map == "mists" and Game.test_map == "" and Game.mode == Game.Mode.MENU and gains == [Game.doubloons], "and leaves the settings and the purse as they were")
+	bench.queue_free()
+	if kept.is_empty():
+		DirAccess.remove_absolute(Bench.FILE)
+	Game.night_map = was[0]
+	Game.mode = was[1]
+	Game.test_map = was[2]
+	Game.fort_map = was[3]
+	Game.quality = was[4]
+	Game.quality_auto = was[5]
+	Game.apply_quality()
+	await frames(2)
+
+
+## One field of a protocol buffer, as Android writes a crash's record.
+func _field(number: int, value: Variant) -> PackedByteArray:
+	var out := PackedByteArray()
+	var body := PackedByteArray()
+	if value is int:
+		_put_whole(out, number << 3)
+		_put_whole(out, value)
+		return out
+	body = (value as String).to_utf8_buffer() if value is String else value
+	_put_whole(out, number << 3 | 2)
+	_put_whole(out, body.size())
+	out.append_array(body)
+	return out
+
+
+func _put_whole(out: PackedByteArray, v: int) -> void:
+	while v >= 128:
+		out.append(v & 127 | 128)
+		v >>= 7
+	out.append(v)
+
+
+## What the game can say after it closed by itself (CrashReport), and the sounds that may have been why (LL-105).
+func _after_a_crash() -> void:
+	var frame := _field(1, 0x2ab31c) + _field(4, "AudioServer::_mix_step") + _field(5, 36) + _field(6, "/data/app/x/lib/arm64/libgodot_android.so")
+	var thread := _field(1, 4711) + _field(2, "AudioTrack") + _field(4, frame) + _field(4, _field(1, 16) + _field(6, "/system/lib64/libc.so"))
+	var record := _field(6, 4711) + _field(10, _field(1, 11) + _field(2, "SIGSEGV") + _field(4, "SEGV_MAPERR") + _field(9, 0x10)) + _field(14, "gone") + _field(16, _field(1, 12) + _field(2, _field(2, "main"))) + _field(16, _field(1, 4711) + _field(2, thread)) + _field(20, 495)
+	var said := CrashReport.tombstone(record)
+	check(said == "signal SIGSEGV SEGV_MAPERR at 10\nabort: gone\nran for 495 s\nthreads: 2\nthread AudioTrack\n#00 2ab31c libgodot_android.so (AudioServer::_mix_step+36)\n#01 10 libc.so", "a crash's record is read: what broke, for how long it had run, and where")
+	check(CrashReport.tombstone(record.slice(0, record.size() - 9)) != "" and CrashReport.tombstone(PackedByteArray([255, 255, 255])) == "threads: 0", "and half a record breaks nothing")
+	check(CrashReport.went_wrong({"reason": 5, "importance": 400}) and not CrashReport.went_wrong({"reason": 10, "importance": 100}) and not CrashReport.went_wrong({"reason": 3, "importance": 400}) and CrashReport.went_wrong({"reason": 3, "importance": 100}),
+		"leaving the game is no crash, nor is Android clearing it away unused")
+	check(CrashReport.exits().is_empty(), "off Android there is nothing to ask")
+	var odd: Array[String] = []
+	for file in DirAccess.get_files_at("res://scripts"):
+		if file.ends_with(".gd"):
+			for line in FileAccess.get_file_as_string("res://scripts/" + file).split("\n"):
+				var code := line.split("#")[0]
+				if "AudioStreamPlayer3D" in code or "set_volume_linear" in code:
+					odd.append(file)
+	check(odd.is_empty(), "no sound that moves its own volume while it plays: %s" % ", ".join(odd))
+	# What closed the game on Mario's phone after eight minutes (LL-110): smoothed edges, on Android, in a view that is
+	# scaled, glows or is graded. Only two places may ask for them: the game's own view, and the models on their stands.
+	check(Game.smooth_edges(1, "Android") == Viewport.MSAA_DISABLED and Game.smooth_edges(2, "Android") == Viewport.MSAA_DISABLED and Game.smooth_edges(2, "iOS") == Viewport.MSAA_2X and Game.smooth_edges(0, "iOS") == Viewport.MSAA_DISABLED,
+		"edges are never smoothed on Android, where Godot 4.7 loses memory by it")
+	odd.clear()
+	for file in DirAccess.get_files_at("res://scripts"):
+		if file.ends_with(".gd") and not file in ["game.gd", "model_view.gd"] and "msaa_3d" in FileAccess.get_file_as_string("res://scripts/" + file):
+			odd.append(file)
+	var stand := ModelView.new(Vector2(64, 64))
+	var stand_view := stand.find_children("*", "SubViewport", true, false)[0] as SubViewport
+	var stand_air := (stand_view.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
+	check(odd.is_empty() and stand_view.scaling_3d_scale == 1.0 and not stand_air.glow_enabled and not stand_air.adjustment_enabled and not stand_air.ssao_enabled,
+		"and the models' stands ask for them with no scale, glow or grade: %s" % ", ".join(odd))
+	stand.free()
+	# Two costs found on the way (LL-108): the block all shaders share, written every frame, and shapes
+	# that take a graphics buffer each time they are drawn, in what is drawn again every frame.
+	odd.clear()
+	for file in DirAccess.get_files_at("res://scripts"):
+		if not file.ends_with(".gd") or file in ["shared_look.gd", "ink.gd"]:
+			continue
+		var code := FileAccess.get_file_as_string("res://scripts/" + file)
+		if "global_shader_parameter_set" in code or "set_instance_shader_parameter" in code:
+			odd.append(file)
+		if file in ["hud.gd", "astra_hud.gd", "map_panel.gd", "world_atlas.gd", "place_vista.gd", "tree_panel.gd", "icons.gd", "spectator_view.gd"]:
+			for shape: String in ["circle", "arc", "polyline", "polygon", "colored_polygon", "style_box", "dashed_line", "multiline"]:
+				if "draw_%s(" % shape in code:
+					odd.append("%s (draw_%s)" % [file, shape])
+	check(odd.is_empty(), "nothing writes what all shaders share but SharedLook, and what is drawn every frame leaves no buffers: %s" % ", ".join(odd))
+	SharedLook.flush()
+	var was := SharedLook.writes
+	for i in 60: # (a second of a lamp-lit night, as World and the hand tell it)
+		SharedLook.put("lamp_level", 0.8 + 0.004 * sin(i))
+		SharedLook.put("rim_light", Vector3(0.2, 0.2, 0.3) + Vector3.ONE * 0.002 * cos(i))
+		SharedLook.tick()
+	check(SharedLook.writes <= was + 1, "a steady night writes it no more than once (%d)" % (SharedLook.writes - was))
+	var volumes := Sfx._music.map(func(p: AudioStreamPlayer) -> float: return p.volume_db)
+	for i in 30:
+		Sfx._process(0.05)
+	check(Sfx._music.map(func(p: AudioStreamPlayer) -> float: return p.volume_db) == volumes, "the music fades by its channels, its own volume untouched")
+
+
+## The Map Upgrades of the Archipelagos (IslandAid), each at its highest level.
+func _island_aid() -> void:
+	var was_map := Game.night_map
+	var was_fort := Game.fort_map
+	var was_mode := Game.mode
+	for map: String in IslandAid.BY_MAP:
+		var item: Dictionary = ShopDefs.ITEMS[IslandAid.BY_MAP[map]]
+		check((item["levels"] as Array).size() == 4 and (item["words"] as Array).size() == 4 and Icons.exists(str(item["icon"])), "%s: four levels, each with its words and its icon" % item["name"])
+		IslandAid.tried = 4
+		var forts := ["thalys", "gelmar", "rodamon"]
+		Game.mode = Game.Mode.FORT if map in forts else Game.Mode.NIGHT
+		Game.night_map = map if map not in forts else "village"
+		Game.fort_map = map if map in forts else "thalys"
+		var space := SubViewport.new()
+		space.own_world_3d = true
+		add_child(space)
+		var isle := World.new()
+		space.add_child(isle)
+		isle.setup(Game.mode)
+		IslandAid.tried = 0
+		isle.player.guard_left = 99999.0
+		var aid := isle.aid
+		if aid == null:
+			check(map == "campanara" and isle.aided(IslandAid.GUILD, 4) and not isle.aided(IslandAid.KEEPERS, 1), "%s is helped" % map)
+		else:
+			check(aid.level == 4 and aid.id() == IslandAid.BY_MAP[map], "%s is helped, at Level 4" % map)
+			var p := isle.player
+			match map:
+				"fontanova":
+					check(aid.springs.size() == 3 and aid.springs.all(func(s: Vector3) -> bool: return s.y >= IslandAid.DRY and not isle.terrain.in_water(s.x, s.z)), "three springs, all on dry land: %s" % str(aid.springs))
+					p.global_position = aid.springs[1] + Vector3(2, 0.2, 0)
+					p.hp = 20.0
+					aid._mend(p, 1.0)
+					check(is_equal_approx(p.hp, 20.0 + IslandAid.SPRING_HEAL), "a spring mends whoever stands by it")
+					var before := isle.pickups.size()
+					aid._tribute(aid.springs[1] + Vector3(6, 0, 0))
+					check(isle.pickups.size() == before + 3, "an altar held pays three things")
+				"thalys":
+					aid._man_the_gates()
+					check(aid.archers.size() >= isle.fort.gates.size() and aid.archers.all(func(a: Dictionary) -> bool: return a["ally"] != null and ((a["ally"] as Ally).hand == "longbow" or a["perch"] == Vector3.INF)), "an archer with a Long Bow on every gate")
+					isle.fort.gates[0]["hp"] = 100.0
+					aid._mend_in = 0.0
+					aid._basket_in = 0.0
+					var there := isle.pickups.size()
+					aid._militia(0.1)
+					check(is_equal_approx(float(isle.fort.gates[0]["hp"]), 100.0 + IslandAid.MEND) and isle.pickups.size() == there + 1, "the militia mends the gates, and leaves a basket")
+				"selvaria":
+					aid._wardens()
+					check(aid.archers.size() == IslandAid.LODGE_HUNTERS and aid.hides(1, SelvaHunt.HORN_EVERY + 5.0) and not aid.hides(1, SelvaHunt.HORN_EVERY + IslandAid.HIDE + 1.0) and not aid.hides(0, 3.0), "two hunters at the lit lodge, and a while unseen after each horn")
+		await frames(4)
+		isle.queue_free()
+		space.queue_free()
+		await frames(3)
+	Game.night_map = was_map
+	Game.fort_map = was_fort
+	Game.mode = was_mode

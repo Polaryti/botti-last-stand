@@ -69,11 +69,6 @@ static func cast(p: Player) -> void:
 		_: cross(p)
 
 
-## Guide the Souls has nothing to send without souls.
-static func has_use(p: Player) -> bool:
-	return p.spec_id != "psychopomp" or p.souls > 0
-
-
 static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z).normalized() if Vector2(v.x, v.z).length() > 0.05 else Vector3.FORWARD
 
@@ -84,16 +79,25 @@ static func cross_reach(p: Player) -> float:
 	return CROSS_REACH + p.m("cross_reach")
 
 
-## Set off: the way the stick points, or ahead. The skiff carries the Ferryman along the ground to the
-## furthest open spot in reach (Player._tick_cross), and everyone sees it.
-static func cross(p: Player) -> void:
+static func _far_shore(p: Player) -> Vector3:
 	var dir := p.global_basis * Vector3(p.input_move.x, 0, p.input_move.y)
 	if dir.length_squared() < 0.04:
 		dir = -p.global_basis.z
-	dir = _flat(dir)
+	return p.leap_landing(p.global_position, _flat(dir), cross_reach(p))
+
+
+static func has_room(p: Player, to := Vector3.INF) -> bool:
+	if to == Vector3.INF:
+		to = _far_shore(p)
+	return Vector2(to.x - p.global_position.x, to.z - p.global_position.z).length() >= 1.5
+
+
+## Set off: the way the stick points, or ahead. The skiff carries the Ferryman along the ground to the
+## furthest open spot in reach (Player._tick_cross), and everyone sees it.
+static func cross(p: Player) -> void:
 	var from := p.global_position
-	var to := p.leap_landing(from, dir, cross_reach(p))
-	if Vector2(to.x - from.x, to.z - from.z).length() < 1.5:
+	var to := _far_shore(p)
+	if not has_room(p, to):
 		p.say("No room to cross")
 		p.art_cd_left = 0.5
 		return
@@ -182,18 +186,20 @@ static func debt_time(p: Player) -> float:
 	return DEBT_TIME + p.m("debt_time")
 
 
-static func demand_the_toll(p: Player) -> void:
+## Who hears the bell: everyone in front of the Tollkeeper, or all round with Toll Round.
+static func in_toll(p: Player) -> Array[Zombie]:
 	var at := p.global_position
 	var ahead := _flat(-p.global_basis.z)
 	var limit := cos(deg_to_rad(TOLL_CONE * 0.5))
 	var round := p.has_flag("toll_round")
+	return p.world.zombies_near(at, toll_reach(p), 30).filter(func(z: Zombie) -> bool:
+		return z.is_alive() and (round or _flat(z.position - at).dot(ahead) >= limit))
+
+
+static func demand_the_toll(p: Player) -> void:
+	var at := p.global_position
 	var count := 0
-	for z: Zombie in p.world.zombies_near(at, toll_reach(p), 30):
-		if not z.is_alive():
-			continue
-		var to := _flat(z.position - at)
-		if not round and to.dot(ahead) < limit:
-			continue
+	for z: Zombie in in_toll(p):
 		z.mark(DEBT, debt_time(p))
 		if p.has_flag("cross_stun"):
 			z.stun(TOLL_BELL)

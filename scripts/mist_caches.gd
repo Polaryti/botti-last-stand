@@ -69,7 +69,7 @@ func open_cache(c: Dictionary, p: Player) -> void:
 	(c["lid"] as Node3D).rotation.x = -1.9
 	(c["beam"] as Node3D).visible = false
 	Game.doubloons += int(c["coins"])
-	Game.save_settings()
+	Game.save_soon()
 	p.add_xp(XP)
 	p.heal(30.0)
 	var got := "%d doubloons" % int(c["coins"])

@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qdjt25lan250"
-path.s3tc="res://.godot/imported/hexagons_medieval.png-81bc252f443d88ef96d37e00b5ef516c.s3tc.ctex"
-path.etc2="res://.godot/imported/hexagons_medieval.png-81bc252f443d88ef96d37e00b5ef516c.etc2.ctex"
+path="res://.godot/imported/hexagons_medieval.png-81bc252f443d88ef96d37e00b5ef516c.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/props/hexagons_medieval.png"
-dest_files=["res://.godot/imported/hexagons_medieval.png-81bc252f443d88ef96d37e00b5ef516c.s3tc.ctex", "res://.godot/imported/hexagons_medieval.png-81bc252f443d88ef96d37e00b5ef516c.etc2.ctex"]
+dest_files=["res://.godot/imported/hexagons_medieval.png-81bc252f443d88ef96d37e00b5ef516c.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
+compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -27,6 +26,8 @@ compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
 roughness/mode=0
 roughness/src_normal=""
 process/channel_remap/red=0

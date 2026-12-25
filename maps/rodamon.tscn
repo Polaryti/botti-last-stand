@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://scripts/map/map_rodamon.gd" id="2_rodamon"]
+
+[node name="Rodamon" type="Node3D"]
+script = ExtResource("1_root")
+play_half = 86.0
+land_half = 90
+forest_wall = false
+grass = 0.0
+look = "rodamon"
+
+[node name="Fort" type="Node3D" parent="."]
+script = ExtResource("2_rodamon")

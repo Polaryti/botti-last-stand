@@ -13,15 +13,17 @@ uniform vec3 glow_color = vec3(0.45, 0.95, 0.92);
 uniform float glow = 0.0;
 uniform float sheen = 0.5; // the rim of light along its edges
 
+uniform bool fused = false; // one mesh of many pieces on bones (RigFuse): each point's place and face in its own piece
+
 varying vec3 part_pos;
 varying vec3 part_normal;
 
 void vertex() {
-	part_pos = VERTEX;
-	part_normal = NORMAL;
+	part_pos = fused ? CUSTOM0.xyz : VERTEX;
+	part_normal = fused ? CUSTOM1.xyz : NORMAL;
 	float loose = 1.0 - COLOR.a;
 	vec3 world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	VERTEX += vec3(0.0, -0.4, -1.0) * sin(TIME * 2.6 + VERTEX.x * 7.0 + VERTEX.z * 5.0 + world.x) * 0.012 * loose;
+	VERTEX += vec3(0.0, -0.4, -1.0) * sin(TIME * 2.6 + part_pos.x * 7.0 + part_pos.z * 5.0 + world.x) * 0.012 * loose;
 }
 
 void fragment() {

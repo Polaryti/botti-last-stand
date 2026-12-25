@@ -4,6 +4,7 @@ extends MeshInstance3D
 
 enum Kind { ARROW, ENEMY_ARROW, FIREBALL, BOLT, AXE }
 
+const FLAME := Color(1.0, 0.5, 0.14)
 const HIT_PAD := 0.24 # how close to a body a shot has to pass to count as a hit
 
 static var _graze_shape: SphereShape3D
@@ -28,6 +29,11 @@ var on_burst := Callable() # thrown things: what happens where it lands
 var chaos_left := 0 # bomblets: how many more times it bounces off and goes on
 var sparks := 0 # darts: how many others the spark jumps to
 var poison_trail := false
+var _streak: MeshInstance3D # the light a spell or an enemy's arrow draws behind it
+var _streak_long := 0.0
+var _range := 0.0
+static var _streaks := {} # colour -> Mesh
+static var _streak_look: StandardMaterial3D
 var spins := false # a thrown ring turns flat as it flies
 var spin_axis := Vector3.UP # ...and a thrown knife tumbles end over end
 var hit_sound := ""
@@ -63,7 +69,7 @@ var glow := Color.TRANSPARENT: # a Flare: burns bright as it flies, its light on
 			_glow_light.light_energy = 2.4
 		if c.a > 0.0:
 			_flame.visible = true
-			_flame.modulate = c.lightened(0.2)
+			_flame.material_override = halo(c.lightened(0.2))
 var _glow_light: OmniLight3D
 var owner_player: Player # who shot it: this phone's player, or one of the host's bots
 var garrison := false
@@ -79,19 +85,22 @@ var _exclude: Array[RID] = []
 var _arrow_aura: MeshInstance3D
 static var _fire_tip: Mesh
 static var _poison_tip: Mesh
-var _flame: Sprite3D
+var _flame: MeshInstance3D # the glow round a fireball or a flare
+static var _halo_quad: QuadMesh
+static var _halos := {} # colour -> StandardMaterial3D
 
 
 func _init(owner_world: World) -> void:
 	world = owner_world
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visible = false
-	_flame = Sprite3D.new()
-	_flame.texture = load("res://assets/sprites/burst.png")
-	_flame.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_flame.shaded = false
-	_flame.pixel_size = 0.0035
-	_flame.modulate = Color(1.0, 0.6, 0.15)
+	if _halo_quad == null:
+		_halo_quad = QuadMesh.new()
+		_halo_quad.size = Vector2(1.5, 1.5)
+	_flame = MeshInstance3D.new()
+	_flame.mesh = _halo_quad
+	_flame.material_override = halo(FLAME)
+	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flame.visible = false
 	add_child(_flame)
 	# Arrows carry a narrow flame or venom trail, never the fireball sprite.
@@ -106,6 +115,10 @@ func _init(owner_world: World) -> void:
 	_arrow_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arrow_aura.visible = false
 	add_child(_arrow_aura)
+	_streak = MeshInstance3D.new()
+	_streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_streak.visible = false
+	add_child(_streak)
 
 
 func _ready() -> void:
@@ -167,7 +180,9 @@ func launch(k: int, m: Mesh, pos: Vector3, vel: Vector3, grav: float, max_range:
 	_flame.scale = Vector3.ONE * (0.3 if k in [Kind.ARROW, Kind.ENEMY_ARROW] else 1.0)
 	_flame.visible = k == Kind.FIREBALL or (on_fire and k not in [Kind.ARROW, Kind.ENEMY_ARROW])
 	_update_arrow_aura()
-	_flame.modulate = Color(1.0, 0.6, 0.15)
+	_flame.material_override = halo(FLAME)
+	_range = max_range
+	_draw_streak()
 	_orient()
 	set_physics_process(true)
 
@@ -203,6 +218,67 @@ func stop() -> void:
 
 func _is_friendly() -> bool:
 	return kind == Kind.ARROW or kind == Kind.BOLT or kind == Kind.AXE
+
+
+## A streak behind what flies: you see where a spell or an arrow came from. It is one still mesh, stretched: the shots
+## fly straight, and Godot 4.8's own Trail3D writes three buffers a frame for each trail (DEC-053).
+func _draw_streak() -> void:
+	var col := Color.TRANSPARENT
+	if kind == Kind.FIREBALL or fire and kind != Kind.AXE:
+		col = Color(1.0, 0.5, 0.12, 0.7)
+	elif kind == Kind.BOLT and mesh is SphereMesh:
+		col = Color(((mesh as SphereMesh).material as StandardMaterial3D).albedo_color, 0.6)
+	elif kind == Kind.ENEMY_ARROW:
+		col = Color(0.95, 0.85, 0.7, 0.28)
+	_streak.visible = col.a > 0.0
+	if not _streak.visible:
+		return
+	_streak.mesh = streak_mesh(col)
+	_streak_long = clampf(_speed * 0.11, 0.8, 3.2)
+	var wide := 1.9 if kind == Kind.FIREBALL else 1.0 if kind == Kind.BOLT else 0.4
+	_streak.scale = Vector3(wide, wide, 0.01)
+
+
+static func halo(col: Color) -> StandardMaterial3D:
+	col.a = 1.0
+	if not _halos.has(col):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
+		m.albedo_texture = load("res://assets/sprites/glow.png")
+		m.albedo_color = col
+		m.disable_fog = true
+		_halos[col] = m
+	return _halos[col]
+
+
+static func streak_mesh(col: Color) -> Mesh:
+	if _streaks.has(col):
+		return _streaks[col]
+	if _streak_look == null:
+		_streak_look = StandardMaterial3D.new()
+		_streak_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_streak_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_streak_look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_streak_look.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_streak_look.vertex_color_use_as_albedo = true
+		_streak_look.disable_fog = true
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gone := Color(col, 0.0)
+	for k in 3:
+		var side := Vector3(cos(PI * k / 3.0), sin(PI * k / 3.0), 0) * 0.11
+		for s: float in [1.0, -1.0]: # bright along the middle, nothing at the edge
+			for corner: Array in [[Vector3.ZERO, col], [side * s, gone], [Vector3.BACK, gone]]:
+				st.set_color(corner[1])
+				st.add_vertex(corner[0])
+	st.set_material(_streak_look)
+	var out := st.commit()
+	_streaks[col] = out
+	return out
 
 
 func _update_arrow_aura() -> void:
@@ -247,6 +323,9 @@ func _fly(delta: float) -> void:
 		else:
 			stop()
 		return
+	if _streak.visible:
+		_streak.visible = not spins
+		_streak.scale.z = clampf(_range - _left, 0.01, _streak_long)
 	var next := position + step
 	var mask := (Zombie.LAYER if _is_friendly() else Target.LAYER) | (0 if _returning else (1 | Terrain.LAYER))
 	if visual:
@@ -335,7 +414,7 @@ func _fly(delta: float) -> void:
 	if not _is_friendly() and c is Target:
 		var t := c as Target
 		if t is Player and source != "":
-			(t as Player).hit_by = source
+			(t as Player).hit_by = str(ZombieDefs.ALL[source]["name"]) if ZombieDefs.ALL.has(source) else source
 		t.hurt(damage, position)
 		if kind == Kind.FIREBALL or fire:
 			t.ignite(ZombieDefs.BURN_SECONDS)
@@ -344,6 +423,9 @@ func _fly(delta: float) -> void:
 		stop()
 		return
 	world.fx_impact(at)
+	if world.astra_war and not visual:
+		if world.astra_war.hazards:
+			world.astra_war.hazards.struck_at(at)
 	world.sfx_at(hit_sound if tether else "thunk", at, -6.0)
 	if _is_friendly() and not visual:
 		world.make_noise(at, 8.0)
@@ -413,8 +495,7 @@ func _grazed_body(from: Vector3, step: Vector3, ray_hit: Dictionary) -> Dictiona
 
 ## Whether a wall or the ground stands between two points.
 func _walled(a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1 | Terrain.LAYER)
-	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return world.walled(a, b, 1 | Terrain.LAYER)
 
 
 ## A thrown harpoon comes to rest here, and lies until its owner walks over it.

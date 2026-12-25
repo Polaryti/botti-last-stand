@@ -180,7 +180,12 @@ func land(t: Terrain, at: Transform3D) -> void:
 			var into := at.basis.z.normalized()
 			into.y = 0.0
 			into = into.normalized()
-			t.cut([at.origin + into * 3.0, at.origin - into * wide] as Array[Vector3], size * 0.32, 1.2)
+			# Three narrow ways side by side: one as wide as the hall ended in a half circle as wide again, out behind
+			# the hall and through the terrace over it (LL-102).
+			var along := Vector3(into.z, 0, -into.x)
+			for k: float in [-1.0, 0.0, 1.0]:
+				var lane := at.origin + along * k * (size * 0.32 - 2.3)
+				t.cut([lane + into * 3.0, lane - into * (wide - 1.0)] as Array[Vector3], 2.4, 1.2)
 		"bell_bridge":
 			var a := at * Vector3(0, 0, -size * 0.5)
 			var e := at * Vector3(0, 0, size * 0.5)

@@ -32,7 +32,11 @@ TARGET_RMS = {"night": -15.5, "hunted": -13.5, "dawn": -14.5,
     "lantern_night": -15.5, "lantern_hunted": -13.5, "lantern_dawn": -14.5,
     "fonta_night": -15.5, "fonta_hunted": -13.5, "fonta_dawn": -14.5, "menu_fontanova": -16.0,
     "selva_night": -15.5, "selva_hunted": -13.5, "selva_dawn": -14.5,
-    "campana_night": -14.5, "campana_hunted": -13.0, "campana_dawn": -14.0, "menu_campanara": -16.0}
+    "campana_night": -14.5, "campana_hunted": -13.0, "campana_dawn": -14.0, "menu_campanara": -16.0,
+    "astra_night": -15.0, "astra_hunted": -13.3, "astra_dawn": -14.3, "conquest_title": -15.5,
+    "gelmar_night": -15.3, "gelmar_hunted": -13.4, "gelmar_dawn": -14.4, "alhora_night": -15.6, "alhora_hunted": -13.5, "alhora_dawn": -14.5,
+    "rodamon_night": -15.4, "rodamon_hunted": -13.4, "rodamon_dawn": -14.3,
+    "endins_night": -15.4, "endins_hunted": -13.4, "endins_day": -14.4}
 
 NAMES = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11}
 SAMPLES = ""
@@ -2567,7 +2571,671 @@ def compose_menu_campanara(o):
     return s
 
 
-COMPOSERS = {"night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
+# --- Astravale: a conquest from the air (docs/ASTRAVALE.md). By day, and in arms: a marching song of the
+# fleet, quicker and longer than the night maps' music, in B minor and out into D. The tune is the brass's and
+# the drums never let go of it; a hornpipe for the piccolo and the fiddle in the middle. No choir, no harp
+# and no bells: those belong to the Mists and to Campanara.
+TEMPOS["astra"] = (132.0, 48)
+CHORDS["F#"] = (6, 10, 1)
+ASTRA_CHORDS = (["Bm", "Bm", "G", "A"]                       # 1-4 the call
+    + ["Bm", "Bm", "G", "A", "Bm", "D", "G", "F#"]           # 5-12 the song
+    + ["D", "A", "Bm", "G", "D", "A", "G", "A"]              # 13-20 the open sky
+    + ["Bm", "G", "D", "A", "Bm", "G", "Em", "F#"]           # 21-28 the song, climbing
+    + ["D", "G", "D", "A", "Bm", "G", "F#", "F#"]            # 29-36 the hornpipe
+    + ["Bm", "Bm", "G", "A", "Bm", "D", "G", "F#"]           # 37-44 all of it
+    + ["Em", "G", "F#", "F#"])                               # 45-48 and round
+ASTRA_CALL = "B3:.75 B3:.25 F#4:1 B4:2 | C#5:.5 D5:.5 C#5:.5 A4:.5 F#4:2 | G4:.75 G4:.25 B4:1 D5:2 | C#5:.5 B4:.5 A4:.5 B4:.5 C#5:2"
+ASTRA_SONG = ("B4:1.5 F#4:.5 B4:1 C#5:1 | D5:1.5 C#5:.5 B4:2 | D5:1.5 B4:.5 G4:1 B4:1 | C#5:1 D5:1 E5:2 | "
+    "F#5:1.5 E5:.5 D5:1 C#5:1 | D5:1 A4:1 F#5:2 | G5:1.5 F#5:.5 E5:1 D5:1 | C#5:1 A#4:1 F#4:2")
+ASTRA_SKY = ("A5:3 F#5:1 | E5:1.5 C#5:.5 A4:2 | D5:1.5 E5:.5 F#5:2 | B5:1 A5:1 G5:1 D5:1 | "
+    "A5:2 F#5:1 D5:1 | E5:1 A5:1 C#6:2 | B5:1.5 A5:.5 G5:1 F#5:1 | E5:4")
+ASTRA_CLIMB = ("B4:1.5 F#4:.5 B4:1 C#5:1 | D5:1.5 C#5:.5 B4:1 G4:1 | A4:1.5 D5:.5 F#5:2 | E5:1 C#5:1 A4:2 | "
+    "B4:1 D5:1 F#5:1 B5:1 | B5:1.5 A5:.5 G5:2 | G5:1 F#5:1 E5:1 G5:1 | F#5:2 A#4:1 C#5:1")
+ASTRA_PIPE = ("D5:.5 F#5:.5 A5:.5 F#5:.5 D5:.5 E5:.5 F#5:1 | G5:.5 F#5:.5 E5:.5 D5:.5 B4:1 D5:1 | A4:.5 D5:.5 F#5:.5 A5:.5 F#5:1 D5:1 | E5:.5 C#5:.5 A4:.5 C#5:.5 E5:2 | "
+    "F#5:.5 E5:.5 D5:.5 C#5:.5 B4:1 F#5:1 | G5:.5 A5:.5 B5:.5 A5:.5 G5:1 D5:1 | C#5:1 F#5:1 A#5:1 C#6:1 | F#5:1 C#5:1 A#4:1 F#4:1")
+
+
+def deck_drums(s, d, ch, bar, vel, hard):
+    """The side drum of a ship's band in a quick march: two bars that answer each other, with a roll into every
+    eighth; under fire the big drum and the timpani come in on the off beats."""
+    beat = (bar - 1) * 4.0
+    odd = bar % 2 == 1
+    hits = {0: 1.0, 3: 0.5, 4: 0.75, 6: 0.55, 7: 0.5, 8: 0.95, 10: 0.5, 12: 0.8, 14: 0.55, 15: 0.5} if odd else {0: 1.0, 2: 0.5, 3: 0.55, 4: 0.8, 8: 0.95, 9: 0.45, 10: 0.55, 11: 0.5, 12: 0.85, 13: 0.5, 14: 0.6, 15: 0.65}
+    for k, a in hits.items():
+        d.snare(s, beat + k * 0.25, vel * a * (0.9 if hard else 0.7))
+    if bar % 8 == 4:
+        d.snare_roll(s, beat + 2.0, 2.0, vel * 0.3, vel * 0.85)
+    d.boom(s, beat, vel)
+    d.boom(s, beat + 2.0, vel * 0.7)
+    if hard:
+        d.boom(s, beat + 1.5, vel * 0.7)
+        d.boom(s, beat + 3.5, vel * 0.66)
+        for k, a in ((0, 0.95), (1.5, 0.7), (2.0, 0.8), (3.0, 0.62), (3.5, 0.7)):
+            d.timp(s, root_in(ch, 38), beat + k, vel * a)
+
+
+def oom_pah(s, o, chords, first_bar, vel):
+    """Low, high, low, high: basses and cellos plucked on the beat, the violas and second fiddles off it."""
+    for i, c in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        root = root_in(c, 38)
+        fifth = root + 7 if root + 7 <= 50 else root - 5
+        for k in range(4):
+            s.note(o.cel_pizz, root if k % 2 == 0 else fifth, beat + k, 0.5, vel * (1.0 if k == 0 else 0.8))
+            s.note(o.bas_short, root_in(c, 33), beat + k, 0.4, vel * (0.7 if k % 2 == 0 else 0.3))
+            for m in tones(c, 57, 70)[:3]:
+                s.note(o.vln_pizz, m, beat + k + 0.5, 0.4, vel * 0.62)
+
+
+def astra_score(name, seed, o, fierce, dawn=False):
+    """The three stems share this shape and differ by how hard they fight: `fierce` 0 while nobody is near, 1
+    hunted. The dawn stem is the fleet home: slower to burn, all the brass, and a last phrase that ends in D."""
+    s = Score(name, seed)
+    d = o.drums
+    hard = fierce > 0.5
+    if hard:
+        s.dynamics = [(1, 0.9), (4, 0.94), (5, 0.9), (12, 0.96), (13, 1.0), (20, 0.98), (21, 0.94), (28, 1.0), (29, 0.88), (36, 0.98), (37, 1.0), (48, 0.94), (49, 0.9)]
+    else:
+        s.dynamics = [(1, 0.7), (4, 0.74), (5, 0.7), (12, 0.78), (13, 0.86), (20, 0.84), (21, 0.76), (28, 0.86), (29, 0.66), (36, 0.76), (37, 0.92), (44, 0.94), (48, 0.72), (49, 0.7)]
+    ch = list(ASTRA_CHORDS)
+    if dawn:
+        ch[44:] = ["G", "A", "D", "D"]
+    if hard:
+        drive_strings(s, o, ch, 1, 0.8, violins=True)
+        pulse_low(s, o, ch, 1, 0.7)
+    else:
+        oom_pah(s, o, ch, 1, 0.6)
+    for i, c in enumerate(ch):
+        deck_drums(s, d, c, i + 1, 0.84 if hard else 0.52, hard)
+    for bar in (5, 13, 21, 29, 37):
+        d.crash(s, (bar - 1) * 4.0, 0.62 if hard else 0.36)
+    for bar in (4, 12, 20, 28, 36, 44):
+        if hard:
+            drum_fill(s, d, ch[bar - 1], bar, 0.85)
+        else:
+            d.swell(s, bar * 4.0, 0.36, "Short")
+    # 1-4. The call: trombones and horns, and the trumpets an octave up on its second half.
+    s.play_line(o.horns, ASTRA_CALL, 1, vel=0.84 if hard else 0.7, players=3)
+    s.play_line(o.trombones, ASTRA_CALL, 1, shift=-12, vel=0.74 if hard else 0.5, players=2)
+    # 5-12. The song. Horns alone when it is quiet; hunted, trombones under them.
+    s.play_line(o.horns, ASTRA_SONG, 5, vel=0.88 if hard else 0.76, players=3)
+    s.play_line(o.bassoon, ASTRA_SONG, 5, shift=-12, vel=0.5)
+    if hard:
+        s.play_line(o.trombones, ASTRA_SONG, 5, shift=-12, vel=0.74, players=2)
+        for bar in (6, 8, 10, 12):
+            brass_stabs(s, o, ch[bar - 1], bar, 0.5)
+    # 13-20. The open sky: violins and trumpets, the horns answering a sixth below.
+    s.play_line(o.violins, ASTRA_SKY, 13, vel=0.96 if hard else 0.84, players=3)
+    s.play_line(o.trumpets, ASTRA_SKY, 13, vel=0.74 if hard else 0.5, players=2)
+    s.play_line(o.piccolo, ASTRA_SKY, 13, shift=12, vel=0.4)
+    play_pad(s, o.horns, ch[12:20], 13, 3, 54, 68, 0.54 if hard else 0.42)
+    # 21-28. The song climbing, on the trumpets, the low strings and trombones walking up after it.
+    s.play_line(o.trumpets, ASTRA_CLIMB, 21, vel=0.82 if hard else 0.62, players=2)
+    s.play_line(o.violas, ASTRA_CLIMB, 21, vel=0.7, players=2)
+    low_strings(s, o, ch[20:28], 21, 0.62)
+    if hard:
+        s.play_line(o.trombones, ASTRA_CLIMB, 21, shift=-12, vel=0.76, players=2)
+    # 29-36. The hornpipe, piccolo and fiddle, the horns calling across it.
+    s.play_line(o.piccolo, ASTRA_PIPE, 29, shift=12, vel=0.62, swell=False)
+    s.play_line(o.solo_violin, ASTRA_PIPE, 29, vel=0.9, swell=False)
+    s.play_line(o.flute, ASTRA_PIPE, 29, vel=0.5, swell=False)
+    if hard:
+        s.play_line(o.trombones, "D3:2 F#3:2 | G3:2 B3:2 | A3:2 F#3:2 | E3:2 A3:2 | B3:2 F#3:2 | G3:2 B3:2 | A#3:2 C#4:2 | F#3:4", 29, vel=0.86, players=3)
+    # 37-44. All of it: the song in every octave.
+    s.play_line(o.trumpets, ASTRA_SONG, 37, vel=0.86 if hard else 0.66, players=2)
+    s.play_line(o.violins, ASTRA_SONG, 37, shift=12, vel=0.98 if hard else 0.86, players=3)
+    s.play_line(o.horns, ASTRA_SONG, 37, vel=0.88 if hard else 0.74, players=3)
+    s.play_line(o.trombones, ASTRA_SONG, 37, shift=-12, vel=0.66 if hard else 0.56, players=2)
+    # 45-48. Round again; or, with the land taken, home.
+    if dawn:
+        end = "B4:1 D5:1 G5:2 | A5:1.5 G5:.5 E5:1 C#5:1 | D5:1 F#5:1 A5:2 | D6:3 r:1"
+        for inst, shift, vel, players in ((o.violins, 0, 0.94, 3), (o.trumpets, -12, 0.74, 2), (o.horns, -12, 0.8, 3), (o.trombones, -24, 0.66, 2)):
+            s.play_line(inst, end, 45, shift=shift, vel=vel, players=players)
+        d.crash(s, 46 * 4.0, 0.7)
+    else:
+        end = "E4:1 G4:1 B4:2 | D5:1 B4:1 G4:2 | F#4:1 A#4:1 C#5:1 E5:1 | F#5:2 F#4:2"
+        s.play_line(o.horns, end, 45, vel=0.84 if hard else 0.66, players=3)
+        s.play_line(o.cellos, end, 45, shift=-12, vel=0.7, players=2)
+        if hard:
+            s.play_line(o.trumpets, end, 45, vel=0.7, players=2)
+            for bar in (47, 48):
+                brass_stabs(s, o, "F#", bar, 0.8)
+    return s
+
+
+def compose_astra_night(o):
+    return astra_score("astra_night", 911, o, 0.0)
+
+
+def compose_astra_hunted(o):
+    return astra_score("astra_hunted", 912, o, 1.0)
+
+
+def compose_astra_dawn(o):
+    return astra_score("astra_dawn", 913, o, 0.4, dawn=True)
+
+
+# --- The title of Times of Conquest: the fleet's march as an overture, at half its pace. It begins with one horn
+# over an empty sky, and the whole Navy has joined by the end.
+TEMPOS["conquest"] = (92.0, 36)
+
+
+def compose_conquest_title(o):
+    s = Score("conquest_title", 921)
+    d = o.drums
+    ch = ASTRA_CHORDS[:28] + ASTRA_CHORDS[36:44]
+    s.dynamics = [(1, 0.5), (4, 0.58), (5, 0.62), (12, 0.74), (13, 0.84), (20, 0.9), (21, 0.8), (28, 1.0), (29, 1.0), (34, 0.98), (36, 0.6), (37, 0.5)]
+    # 1-4. The empty sky: the violas and cellos holding, one horn calling, another answering from far off.
+    play_pad(s, o.violas, ch[:12], 1, 3, 52, 68, 0.42, players=2)
+    low_strings(s, o, ch[:12], 1, 0.44)
+    s.play_line(o.horns, ASTRA_CALL, 1, vel=0.66)
+    s.play_line(o.flute, ASTRA_CALL, 1, shift=12, vel=0.3)
+    for bar in (1, 3):
+        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0, 0.36)
+    # 5-12. The song on the horns, the cellos singing under it, a slow drum far below.
+    s.play_line(o.horns, ASTRA_SONG, 5, vel=0.74, players=3)
+    s.play_line(o.cellos, ASTRA_SONG, 5, shift=-12, vel=0.62, players=2)
+    for bar in range(5, 13):
+        d.boom(s, (bar - 1) * 4.0, 0.3)
+        d.timp(s, root_in(ch[bar - 1], 38), (bar - 1) * 4.0 + 2.5, 0.28)
+    d.swell(s, 48.0, 0.5)
+    # 13-20. The clouds open: the violins over the top of everything, the brass spread wide under them.
+    d.crash(s, 48.0, 0.55)
+    s.play_line(o.violins, ASTRA_SKY, 13, vel=0.92, players=3)
+    s.play_line(o.violas, ASTRA_SKY, 13, shift=-12, vel=0.7, players=2)
+    s.play_line(o.piccolo, ASTRA_SKY, 13, shift=12, vel=0.3)
+    play_pad(s, o.horns, ch[12:20], 13, 3, 54, 68, 0.56, players=2)
+    low_strings(s, o, ch[12:20], 13, 0.7)
+    for bar in range(13, 21):
+        beat = (bar - 1) * 4.0
+        d.boom(s, beat, 0.62)
+        d.boom(s, beat + 2.5, 0.42)
+        for k, a in ((0, 0.6), (1.5, 0.36), (2.0, 0.44), (3.5, 0.4)):
+            d.timp(s, root_in(ch[bar - 1], 38), beat + k, a)
+    # 21-28. Under way: the strings begin to drive, the trumpets climb, the ship's drum comes in and grows.
+    drive_strings(s, o, ch[20:36], 21, 0.62, violins=False)
+    s.play_line(o.trumpets, ASTRA_CLIMB, 21, vel=0.68, players=2)
+    s.play_line(o.horns, ASTRA_CLIMB, 21, vel=0.66, players=3)
+    for bar in range(21, 29):
+        deck_drums(s, d, ch[bar - 1], bar, 0.4 + (bar - 21) * 0.05, bar >= 25)
+    drum_fill(s, d, ch[27], 28, 0.85)
+    d.swell(s, 112.0, 0.7)
+    # 29-36. All of them: the song in every octave, and then the horn alone again, which is the beginning.
+    d.crash(s, 112.0, 0.8)
+    d.crash(s, 128.0, 0.6)
+    s.play_line(o.violins, ASTRA_SONG, 29, shift=12, vel=0.98, players=3)
+    s.play_line(o.trumpets, ASTRA_SONG, 29, vel=0.84, players=2)
+    s.play_line(o.horns, ASTRA_SONG, 29, vel=0.86, players=3)
+    s.play_line(o.trombones, ASTRA_SONG, 29, shift=-12, vel=0.8, players=2)
+    low_strings(s, o, ch[28:36], 29, 0.8)
+    for bar in range(29, 36):
+        deck_drums(s, d, ch[bar - 1], bar, 0.86, True)
+    d.timp(s, root_in(ch[35], 38), 140.0, 0.7)
+    return s
+
+
+# --- Gelmar: a fort on the ice, and four armies under it (docs/GELMAR.md). E minor, slow and square, the pace of men
+# marching on something that may not hold. Over it one figure that never stops, the ice's: the glockenspiel and the
+# plucked violins, four notes going round. The tune is the horns', and it is a lament for whoever is coming.
+TEMPOS["gelmar"] = (96.0, 36)
+GELMAR_CHORDS = (["Em", "Em", "C", "D", "Em", "G", "Am", "B"]          # 1-8 the ice, and the first of them
+    + ["Em", "D", "C", "G", "Am", "Em", "C", "B"]                       # 9-16 the march
+    + ["G", "D", "Em", "C", "G", "D", "Am", "B"]                        # 17-24 what they came for
+    + ["Em", "C", "G", "D", "Em", "C", "Am", "B"]                       # 25-32 all of them
+    + ["Em", "C", "Am", "B"])                                            # 33-36 the ice again
+GELMAR_LAMENT = "E4:2 G4:1 F#4:1 | E4:2 B3:2 | C4:1.5 D4:.5 E4:1 G4:1 | F#4:4 | G4:2 F#4:1 E4:1 | D4:1 B3:1 D4:1 G4:1 | A4:1.5 G4:.5 E4:1 C4:1 | D#4:2 F#4:2"
+GELMAR_MARCH = "B4:1.5 E4:.5 G4:1 B4:1 | A4:1 F#4:1 D4:2 | E4:1 G4:1 C5:1.5 B4:.5 | B4:2 D5:2 | C5:1.5 B4:.5 A4:1 E4:1 | G4:1 F#4:1 E4:2 | E5:1.5 D5:.5 C5:1 G4:1 | F#4:2 B4:2"
+GELMAR_SEA = "D5:2 B4:1 G4:1 | A4:1.5 B4:.5 F#4:2 | G4:1 B4:1 E5:2 | E5:1 D5:1 C5:1 G4:1 | D5:1.5 E5:.5 G5:2 | F#5:1 D5:1 A4:2 | C5:1 E5:1 A5:1.5 G5:.5 | F#5:2 D#5:2"
+
+
+def ice_figure(s, o, chords, first_bar, vel, both=True):
+    """Four notes going round over every bar, each a little late, as ice ticks."""
+    for i, c in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        high = tones(c, 76, 90)[:4]
+        order = [0, 2, 1, 3] if i % 2 == 0 else [3, 1, 2, 0]
+        for k in range(8):
+            m = high[order[k % 4] % len(high)]
+            s.note(o.glock, m, beat + k * 0.5, 0.5, vel * (0.9 if k % 4 == 0 else 0.55))
+            if both and k % 2 == 1:
+                s.note(o.vln_pizz, m - 12, beat + k * 0.5, 0.4, vel * 0.8)
+
+
+def ice_drums(s, d, ch, bar, vel, hard):
+    """A drum on a sledge: one, and the and of two, and four; under fire the timpani walk with it."""
+    beat = (bar - 1) * 4.0
+    for k, a in ((0.0, 1.0), (1.5, 0.6), (3.0, 0.72)):
+        d.boom(s, beat + k, vel * a)
+        d.timp(s, root_in(ch, 38), beat + k, vel * a * 0.8)
+    if hard:
+        for k in range(16):
+            d.snare(s, beat + k * 0.25, vel * (0.85 if k % 4 == 0 else 0.3 + 0.2 * (k % 3 == 0)))
+        for k in (0.75, 2.0, 2.5, 3.5):
+            d.timp(s, root_in(ch, 38), beat + k, vel * 0.62)
+
+
+def gelmar_score(name, seed, o, fierce, dawn=False):
+    s = Score(name, seed)
+    d = o.drums
+    hard = fierce > 0.5
+    s.dynamics = [(1, 0.86), (8, 0.92), (9, 0.94), (16, 1.0), (17, 0.96), (24, 1.0), (25, 1.0), (32, 1.0), (33, 0.86), (36, 0.86)] if hard else [(1, 0.6), (8, 0.68), (9, 0.74), (16, 0.8), (17, 0.84), (24, 0.9), (25, 0.94), (32, 0.9), (33, 0.62), (36, 0.6)]
+    ch = list(GELMAR_CHORDS)
+    if dawn:
+        ch[24:] = ["G", "C", "G", "D", "Em", "C", "D", "D", "G", "C", "D", "G"]
+    ice_figure(s, o, ch, 1, 0.5 if hard else 0.62)
+    if hard:
+        drive_strings(s, o, ch, 1, 0.78)
+        pulse_low(s, o, ch, 1, 0.7)
+    else:
+        play_pad(s, o.violas, ch, 1, 3, 50, 66, 0.5, players=2)
+        low_strings(s, o, ch, 1, 0.5)
+    for i, c in enumerate(ch):
+        bar = i + 1
+        if hard or bar >= 9 or bar % 2 == 1:
+            ice_drums(s, d, c, bar, 0.86 if hard else 0.34 + 0.12 * (bar >= 17), hard)
+    for bar in (9, 17, 25):
+        d.crash(s, (bar - 1) * 4.0, 0.7 if hard else 0.34)
+        if hard:
+            drum_fill(s, d, ch[bar - 2], bar - 1, 0.85)
+        else:
+            d.swell(s, (bar - 1) * 4.0, 0.36, "Short")
+    # The lament: one horn, a bassoon under it; hunted, all of them and the trombones.
+    s.play_line(o.horns, GELMAR_LAMENT, 1, vel=0.86 if hard else 0.72, players=3 if hard else 1)
+    s.play_line(o.bassoon, GELMAR_LAMENT, 1, shift=-12, vel=0.5)
+    # The march.
+    s.play_line(o.trombones, GELMAR_MARCH, 9, shift=-12, vel=0.84 if hard else 0.6, players=2)
+    s.play_line(o.horns, GELMAR_MARCH, 9, vel=0.84 if hard else 0.62, players=2)
+    if hard:
+        for bar in (10, 12, 14, 16):
+            brass_stabs(s, o, ch[bar - 1], bar, 0.62)
+    # What they came for: a sea nobody had taken. Violins over the brass.
+    s.play_line(o.violins, GELMAR_SEA, 17, vel=0.94 if hard else 0.84, players=3)
+    s.play_line(o.cellos, GELMAR_SEA, 17, shift=-12, vel=0.7, players=2)
+    play_pad(s, o.horns, ch[16:24], 17, 3, 52, 67, 0.54 if hard else 0.44)
+    if hard:
+        s.play_line(o.trumpets, GELMAR_SEA, 17, shift=-12, vel=0.62, players=2)
+    if dawn:
+        end = "B4:1 D5:1 G5:2 | E5:1.5 D5:.5 C5:2 | D5:1 G5:1 B5:2 | A5:4 | G5:1.5 F#5:.5 E5:1 B4:1 | C5:1 E5:1 G5:2 | A5:1 F#5:1 D5:2 | A4:1 D5:1 F#5:2 | G5:2 D5:1 B4:1 | C5:1 E5:1 G5:2 | F#5:1 A5:1 D6:2 | G5:4"
+        s.play_line(o.violins, end, 25, vel=0.94, players=3)
+        s.play_line(o.horns, end, 25, shift=-12, vel=0.82, players=3)
+        s.play_line(o.flute, end, 25, shift=12, vel=0.4)
+        d.crash(s, 34 * 4.0, 0.5)
+        return s
+    # All of them at once: the march on the brass and the lament over the top of it.
+    s.play_line(o.violins, GELMAR_LAMENT, 25, shift=12, vel=0.98 if hard else 0.8, players=3)
+    s.play_line(o.trumpets, GELMAR_LAMENT, 25, shift=12, vel=0.7 if hard else 0.4, players=2)
+    s.play_line(o.horns, "E4:2 B3:2 | C4:1 E4:1 G4:2 | B3:1 D4:1 G4:2 | F#4:1.5 E4:.5 D4:2 | E4:2 G4:2 | E4:1 G4:1 C5:2 | A4:1 G4:1 E4:2 | F#4:2 D#4:2", 25, vel=0.84 if hard else 0.62, players=3)
+    s.play_line(o.trombones, "E3:2 G3:2 | C3:2 E3:2 | G3:2 B3:2 | D3:2 F#3:2 | E3:2 B3:2 | C3:2 G3:2 | A3:2 E3:2 | B3:4", 25, vel=0.8 if hard else 0.5, players=2)
+    # And the ice alone, going round to the start.
+    s.play_line(o.horns, "E4:3 F#4:1 | G4:4 | E4:2 C4:2 | B3:4", 33, vel=0.7 if hard else 0.5)
+    return s
+
+
+def compose_gelmar_night(o):
+    return gelmar_score("gelmar_night", 1201, o, 0.0)
+
+
+def compose_gelmar_hunted(o):
+    return gelmar_score("gelmar_hunted", 1202, o, 1.0)
+
+
+def compose_gelmar_dawn(o):
+    return gelmar_score("gelmar_dawn", 1203, o, 0.4, dawn=True)
+
+
+# --- Alhora: a city in two times (docs/ALHORA.md). D with a low second and a high third, the mode of the old south, in
+# three and three and two. A song everybody in the city knew: whole on the fiddle and the oboe where the city lives, and
+# elsewhere only pieces of it, on the harp, with a water clock dropping under them.
+TEMPOS["alhora"] = (100.0, 40)
+CHORDS["Ebm"] = (3, 6, 10)
+ALHORA_CHORDS = (["D", "D", "Eb", "D", "D", "Gm", "Eb", "D"]            # 1-8 the clock
+    + ["D", "Eb", "D", "Gm", "Cm", "Eb", "Gm", "D"]                      # 9-16 the song
+    + ["Gm", "Cm", "F", "Bb", "Gm", "Cm", "Eb", "D"]                     # 17-24 the Queen's
+    + ["D", "Eb", "D", "Gm", "Cm", "Eb", "D", "D"]                       # 25-32 the song again
+    + ["Gm", "Gm", "Eb", "D", "Cm", "Gm", "Eb", "D"])                    # 33-40 the water
+ALHORA_SONG = ("A4:1.5 Bb4:.5 A4:1 G4:1 | G4:.5 F#4:.5 Eb4:1 G4:2 | F#4:1 A4:1 D5:1.5 C5:.5 | Bb4:1 A4:.5 G4:.5 Bb4:2 | "
+    "C5:1.5 D5:.5 Eb5:1 D5:1 | C5:.5 Bb4:.5 G4:1 Bb4:2 | A4:1 G4:.5 F#4:.5 G4:1 Bb4:1 | A4:4")
+ALHORA_QUEEN = ("D5:3 Bb4:1 | C5:1.5 D5:.5 Eb5:2 | F5:2 Eb5:1 C5:1 | D5:4 | G5:2 F5:1 D5:1 | Eb5:1.5 D5:.5 C5:1 G4:1 | Bb4:1 G4:1 Eb5:1 C5:1 | D5:2 F#4:2")
+ALHORA_DROPS = ("D5:3 r:1 | r:2 A4:2 | G4:1 r:3 | F#4:3 r:1 | r:4 | Bb4:2 r:2 | r:1 G4:1 r:2 | A4:4")
+
+
+def water_clock(s, o, chords, first_bar, vel):
+    """A drop into a basin: two notes, never on the beat one waits for."""
+    for i, c in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        high = tones(c, 74, 90)
+        for k, at in enumerate((0.0, 1.5, 3.0)):
+            s.note(o.glock, high[(i + k) % len(high)], beat + at, 0.6, vel * (0.9 if k == 0 else 0.55))
+        s.note(o.harp, root_in(c, 50), beat, 1.8, vel * 0.8)
+
+
+def hands(s, d, bar, vel, busy):
+    """Clapping, in the threes: the side drum's rim standing for hands, and the frame drum under them."""
+    beat = (bar - 1) * 4.0
+    frame_drum(s, d, bar, vel, busy)
+    for k in ((0.75, 1.5, 2.25, 3.0, 3.75) if busy else (1.5, 3.0)):
+        d.snare(s, beat + k, vel * 0.4)
+
+
+def alhora_score(name, seed, o, fierce, dawn=False):
+    s = Score(name, seed)
+    d = o.drums
+    hard = fierce > 0.5
+    s.dynamics = [(1, 0.84), (8, 0.92), (9, 0.96), (16, 1.0), (17, 0.94), (24, 1.0), (25, 1.0), (32, 1.0), (33, 0.88), (40, 0.86)] if hard else [(1, 0.56), (8, 0.62), (9, 0.74), (16, 0.82), (17, 0.82), (24, 0.9), (25, 0.88), (32, 0.86), (33, 0.62), (40, 0.56)]
+    ch = list(ALHORA_CHORDS)
+    if dawn:
+        ch[24:] = ["D", "Eb", "D", "Gm", "Cm", "Bb", "A", "D", "D", "G", "D", "A", "G", "D", "A", "D"]
+    water_clock(s, o, ch, 1, 0.44 if hard else 0.62)
+    if hard:
+        drive_strings(s, o, ch, 1, 0.76)
+        pulse_low(s, o, ch, 1, 0.66)
+        guitars(s, o.cel_pizz, ch, 1, 0.7)
+    else:
+        play_pad(s, o.violas, ch, 1, 3, 50, 65, 0.42, players=2)
+        guitars(s, o.cel_pizz, ch[8:32], 9, 0.62)
+    for i, c in enumerate(ch):
+        bar = i + 1
+        if hard or 9 <= bar <= 32:
+            hands(s, d, bar, 0.84 if hard else 0.42, hard or bar >= 25)
+        if hard:
+            beat = i * 4.0
+            for k, a in ((0, 0.9), (1.5, 0.7), (3.0, 0.8)):
+                d.timp(s, root_in(c, 38), beat + k, 0.8 * a)
+    for bar in (9, 17, 25, 33):
+        d.crash(s, (bar - 1) * 4.0, 0.6 if hard else 0.26)
+        if hard:
+            drum_fill(s, d, ch[bar - 2], bar - 1, 0.8)
+    # The clock, and what is left of the song.
+    s.play_line(o.flute, ALHORA_DROPS, 1, vel=0.62)
+    if hard:
+        s.play_line(o.trombones, "D3:2 D3:2 | D3:3 A3:1 | Eb3:2 G3:2 | D3:4 | D3:2 A3:2 | G3:2 Bb3:2 | Eb3:2 Bb3:2 | D3:2 F#3:2", 1, vel=0.8, players=2)
+        s.play_line(o.horns, ALHORA_DROPS, 1, shift=-12, vel=0.7, players=2)
+    # The song, whole.
+    s.play_line(o.solo_violin, ALHORA_SONG, 9, vel=0.94)
+    s.play_line(o.oboe, ALHORA_SONG, 9, vel=0.62 if hard else 0.56)
+    if hard:
+        s.play_line(o.horns, ALHORA_SONG, 9, shift=-12, vel=0.84, players=3)
+        for bar in (10, 12, 14, 16):
+            brass_stabs(s, o, ch[bar - 1], bar, 0.58)
+    # The Queen's: long notes over the city, the choir with her.
+    s.play_line(o.violins, ALHORA_QUEEN, 17, vel=0.94 if hard else 0.82, players=3)
+    s.play_line(o.cellos, ALHORA_QUEEN, 17, shift=-12, vel=0.7, players=2)
+    for i in range(0, 8, 2):
+        sing(s, o.choir, root_in(ch[16 + i], 57), (16 + i) * 4.0, 7.6, 0.5 if hard else 0.4)
+    if hard:
+        s.play_line(o.trumpets, ALHORA_QUEEN, 17, vel=0.62, players=2)
+    if dawn:
+        end = ("A4:1.5 Bb4:.5 A4:1 G4:1 | G4:.5 F#4:.5 Eb4:1 G4:2 | F#4:1 A4:1 D5:1.5 C5:.5 | Bb4:1 A4:.5 G4:.5 Bb4:2 | C5:1.5 D5:.5 Eb5:1 D5:1 | D5:1 F5:1 Bb5:2 | A5:1.5 G5:.5 E5:1 C#5:1 | D5:4 | "
+            "F#5:1.5 G5:.5 F#5:1 D5:1 | B4:1 D5:1 G5:2 | F#5:1 A5:1 D6:1.5 A5:.5 | E5:4 | G5:1.5 F#5:.5 E5:1 D5:1 | F#5:1 D5:1 A4:2 | C#5:1 E5:1 A5:1 G5:1 | F#5:2 D5:2")
+        s.play_line(o.violins, end, 25, vel=0.92, players=3)
+        s.play_line(o.solo_violin, end, 25, vel=0.8)
+        s.play_line(o.horns, end, 25, shift=-12, vel=0.72, players=3)
+        s.play_line(o.oboe, end, 25, vel=0.5)
+        return s
+    s.play_line(o.violins, ALHORA_SONG, 25, shift=12, vel=0.96 if hard else 0.76, players=3)
+    s.play_line(o.solo_violin, ALHORA_SONG, 25, vel=0.86)
+    s.play_line(o.oboe, "F#4:2 D4:2 | Eb4:2 Bb3:2 | A3:1 D4:1 F#4:2 | G4:2 D4:2 | Eb4:2 G4:2 | G4:1 Eb4:1 Bb3:2 | F#4:2 D4:2 | F#4:4", 25, vel=0.5)
+    if hard:
+        s.play_line(o.trumpets, ALHORA_SONG, 25, vel=0.74, players=2)
+        s.play_line(o.trombones, ALHORA_SONG, 25, shift=-12, vel=0.76, players=2)
+    # The water, running down to the start.
+    s.play_line(o.cellos, "Bb3:2 G3:2 | D3:4 | Eb3:2 G3:2 | F#3:4 | C3:2 Eb3:2 | G3:2 D3:2 | Eb3:1 D3:1 C3:2 | D3:4", 33, vel=0.66, players=2)
+    s.play_line(o.flute, "D5:2 r:2 | Bb4:1 A4:1 G4:2 | r:2 Eb5:2 | D5:4 | r:1 C5:1 G4:2 | Bb4:3 r:1 | G4:1 F#4:1 Eb4:2 | D4:4", 33, vel=0.56)
+    return s
+
+
+def compose_alhora_night(o):
+    return alhora_score("alhora_night", 1301, o, 0.0)
+
+
+def compose_alhora_hunted(o):
+    return alhora_score("alhora_hunted", 1302, o, 1.0)
+
+
+def compose_alhora_dawn(o):
+    return alhora_score("alhora_dawn", 1303, o, 0.4, dawn=True)
+
+
+# --- Rodamón: a town on the back of a beast (docs/RODAMON.md). G with a low seventh, in twelve eighths: a walking tune for
+# shawm and small drum, as every village of that coast has one. The beast is the drummer: one of its feet comes down every
+# 2.2 seconds (RodamonBeast.PERIOD), and that is exactly one bar.
+TEMPOS["rodamon"] = (4 * 60.0 / 2.2, 40)
+RODAMON_CHORDS = (["G", "G", "F", "G", "G", "C", "F", "G"]              # 1-8 walking
+    + ["G", "F", "C", "G", "Em", "C", "D", "G"]                          # 9-16 the tune
+    + ["Em", "C", "G", "D", "Em", "Am", "C", "D"]                        # 17-24 the others, in their chains
+    + ["G", "F", "C", "G", "Em", "C", "F", "G"]                          # 25-32 the tune, all of them
+    + ["C", "G", "F", "C", "G", "F", "D", "G"])                          # 33-40 the road goes on
+# Lengths in eighths, twelve to a bar.
+RODAMON_TUNE = ("D5:2 B4:1 G4:2 A4:1 B4:3 G4:3 | A4:2 G4:1 F4:2 G4:1 A4:3 F4:3 | G4:2 A4:1 B4:2 C5:1 D5:2 E5:1 C5:3 | B4:3 D5:3 G4:6 | "
+    "E5:2 D5:1 B4:2 G4:1 E4:3 G4:3 | C5:2 B4:1 A4:2 G4:1 E4:3 C5:3 | A4:2 B4:1 A4:2 F#4:1 D4:3 F#4:3 | G4:9 r:3")
+RODAMON_TUNE_END = ("D5:2 B4:1 G4:2 A4:1 B4:3 D5:3 | C5:2 A4:1 F4:2 A4:1 C5:3 F5:3 | E5:2 D5:1 C5:2 B4:1 C5:2 D5:1 E5:3 | D5:3 B4:3 G4:6 | "
+    "E5:2 F#5:1 G5:2 F#5:1 E5:3 B4:3 | C5:2 D5:1 E5:2 D5:1 C5:3 G4:3 | A4:2 C5:1 F5:2 E5:1 D5:2 C5:1 A4:3 | G4:9 r:3")
+RODAMON_CHAINS = ("E5:6 B4:6 | C5:9 E5:3 | D5:6 B4:6 | A4:12 | G4:6 B4:6 | C5:9 B4:3 | A4:6 G4:3 E4:3 | F#4:12")
+RODAMON_ROAD = ("E4:3 G4:3 C5:6 | B4:6 D5:3 B4:3 | A4:3 C5:3 F5:6 | E5:6 C5:6 | D5:3 B4:3 G4:6 | A4:6 F4:6 | F#4:3 A4:3 D5:6 | G4:12")
+RODAMON_CALL = "G4:3 D5:9 | r:12 | F4:3 C5:9 | r:12 | G4:3 D5:6 E5:3 | C5:12 | A4:3 F4:9 | G4:12"
+
+
+def eighths(text):
+    """A tune told in eighths, in the beats play_line reads: three eighths to a beat."""
+    return re.sub(r":(\d+)", lambda m: ":%.5f" % (int(m.group(1)) / 3.0), text)
+
+
+def tread(s, d, chords, first_bar, vel, both):
+    """Its footfalls: one on every bar's first beat, and between them the other pair, softer."""
+    for i, c in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        d.boom(s, beat, vel)
+        d.timp(s, root_in(c, 38), beat, vel * 0.72)
+        if both:
+            d.boom(s, beat + 2.0, vel * 0.62)
+
+
+def small_drum(s, d, bar, vel, busy):
+    """The tabalet: long, short, long, short, with the roll the drummer cannot help before a new line."""
+    beat = (bar - 1) * 4.0
+    for k in range(12):
+        if k % 3 == 1 and not busy:
+            continue
+        a = 1.0 if k in (0, 6) else 0.72 if k % 3 == 0 else 0.46 if k % 3 == 2 else 0.26
+        d.snare(s, beat + k / 3.0, vel * a)
+    if bar % 8 == 0:
+        d.snare_roll(s, beat + 3.0, 1.0, vel * 0.3, vel * 0.85)
+
+
+def jogging(s, inst, chords, first_bar, vel, lo=43):
+    """Plucked or bowed short: root, fifth, octave, at a walk that swings."""
+    for i, c in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        r = root_in(c, lo)
+        fifth = (CHORDS[c][2] - CHORDS[c][0]) % 12
+        third = (CHORDS[c][1] - CHORDS[c][0]) % 12
+        for k, m in ((0, r), (2, r + fifth), (3, r + 12), (5, r + fifth), (6, r), (8, r + 12 + third if i % 2 else r + fifth), (9, r + 12), (11, r + fifth)):
+            s.note(inst, m, beat + k / 3.0, 0.4, vel * (1.0 if k in (0, 6) else 0.7))
+
+
+def rodamon_score(name, seed, o, fierce, dawn=False):
+    s = Score(name, seed)
+    d = o.drums
+    hard = fierce > 0.5
+    s.dynamics = [(1, 0.86), (8, 0.92), (9, 0.96), (16, 1.0), (17, 0.94), (24, 1.0), (25, 1.0), (32, 1.0), (33, 0.9), (40, 0.88)] if hard else [(1, 0.6), (8, 0.66), (9, 0.78), (16, 0.84), (17, 0.76), (24, 0.88), (25, 0.94), (32, 0.9), (33, 0.68), (40, 0.6)]
+    ch = list(RODAMON_CHORDS)
+    if dawn:
+        ch[16:24] = ["C", "G", "Am", "Em", "C", "G", "D", "D"]
+    tread(s, d, ch, 1, 0.94 if hard else 0.74, hard)
+    jogging(s, o.cel_pizz if not hard else o.cel_short, ch, 1, 0.8 if hard else 0.62)
+    if hard:
+        jogging(s, o.vla_short, ch, 1, 0.66, 55)
+        pulse_low(s, o, ch, 1, 0.6)
+    else:
+        play_pad(s, o.violas, ch, 1, 3, 50, 65, 0.42, players=2)
+    # The drone a shawm's piper would have under him.
+    for i in range(0, 40, 2):
+        s.note(o.bassoon, root_in(ch[i], 43), i * 4.0, 8.1, 0.5 if hard else 0.4, legato=i > 0)
+    for bar in range(1, 41):
+        if hard or 9 <= bar <= 16 or 25 <= bar <= 36:
+            small_drum(s, d, bar, 1.0 if hard else 0.66, hard or bar >= 25)
+    for bar in (9, 17, 25, 33):
+        d.crash(s, (bar - 1) * 4.0, 0.62 if hard else 0.28)
+        if hard:
+            drum_fill(s, d, ch[bar - 2], bar - 1, 0.8)
+    # The horn on the prow, and something a long way off that answers it.
+    s.play_line(o.horns, eighths(RODAMON_CALL), 1, vel=0.8 if hard else 0.66, players=2)
+    s.play_line(o.flute, eighths("r:12 | D5:3 G5:9 | r:12 | C5:3 F5:9 | r:12 | G5:3 E5:9 | r:12 | D5:12"), 1, vel=0.4)
+    if hard:
+        s.play_line(o.trombones, eighths("G3:9 D3:3 | G3:12 | F3:9 C3:3 | G3:12 | G3:9 B3:3 | C3:12 | F3:9 A3:3 | G3:12"), 1, vel=0.72, players=2)
+    # The tune: the shawm first (an oboe pushed hard, the piccolo an octave over), then everybody.
+    s.play_line(o.oboe, eighths(RODAMON_TUNE), 9, vel=0.96)
+    s.play_line(o.piccolo, eighths(RODAMON_TUNE), 9, vel=0.34 if hard else 0.24)
+    if hard:
+        s.play_line(o.trumpets, eighths(RODAMON_TUNE), 9, vel=0.6, players=2)
+        for bar in (10, 12, 14, 16):
+            brass_stabs(s, o, ch[bar - 1], bar, 0.56)
+    # The others of its kind: long notes low in the strings, and voices.
+    chains = "E5:6 G5:6 | D5:9 B4:3 | C5:6 E5:6 | B4:12 | C5:6 E5:6 | D5:9 G5:3 | F#5:6 A5:3 F#5:3 | D5:12" if dawn else RODAMON_CHAINS
+    s.play_line(o.violins, eighths(chains), 17, vel=0.94 if hard else 0.8, players=3)
+    s.play_line(o.cellos, eighths(chains), 17, shift=-12, vel=0.74, players=2)
+    for i in range(0, 8, 2):
+        sing(s, o.choir, root_in(ch[16 + i], 52), (16 + i) * 4.0, 7.6, 0.56 if hard else 0.46)
+        sing(s, o.choir, root_in(ch[16 + i], 52) + 7, (16 + i) * 4.0, 7.6, 0.4 if hard else 0.3)
+    if hard:
+        s.play_line(o.horns, eighths(chains), 17, shift=-12, vel=0.6, players=2)
+    # The tune again, over the top.
+    s.play_line(o.violins, eighths(RODAMON_TUNE_END), 25, shift=12 if dawn else 0, vel=0.96 if hard or dawn else 0.8, players=3)
+    s.play_line(o.oboe, eighths(RODAMON_TUNE_END), 25, vel=0.86)
+    s.play_line(o.piccolo, eighths(RODAMON_TUNE_END), 25, vel=0.36 if hard or dawn else 0.26)
+    s.play_line(o.horns, eighths("B3:6 D4:6 | A3:6 C4:6 | G3:6 E4:6 | D4:12 | B3:6 E4:6 | C4:6 G3:6 | A3:6 C4:6 | B3:12"), 25, vel=0.66 if hard else 0.56, players=2)
+    if hard:
+        s.play_line(o.trumpets, eighths(RODAMON_TUNE_END), 25, vel=0.78, players=2)
+        s.play_line(o.trombones, eighths("G3:6 D3:6 | F3:6 C3:6 | C3:6 E3:6 | G3:12 | E3:6 B3:6 | C3:6 E3:6 | F3:6 A3:6 | G3:12"), 25, vel=0.78, players=2)
+    # And the road, going on to where it began.
+    s.play_line(o.solo_violin if not hard else o.violins, eighths(RODAMON_ROAD), 33, vel=0.8, players=1 if not hard else 2)
+    s.play_line(o.cellos, eighths("C3:6 E3:6 | G3:12 | F3:6 A3:6 | C3:12 | G3:6 B3:6 | F3:12 | D3:6 F#3:6 | G3:12"), 33, vel=0.6, players=2)
+    if dawn:
+        s.play_line(o.horns, eighths(RODAMON_ROAD), 33, vel=0.66, players=3)
+        for i in range(8):
+            harp_bar(s, o.harp, ch[32 + i], 33 + i, 0.4)
+    return s
+
+
+def compose_rodamon_night(o):
+    return rodamon_score("rodamon_night", 1401, o, 0.0)
+
+
+def compose_rodamon_hunted(o):
+    return rodamon_score("rodamon_hunted", 1402, o, 1.0)
+
+
+def compose_rodamon_dawn(o):
+    return rodamon_score("rodamon_dawn", 1403, o, 0.4, dawn=True)
+
+# --- Endins: the inside of the world (docs/ENDINS.md). One tune for the whole of it, in A minor with the E major of the
+# south, and the three stems share every chord: by day guitars have it, with a flute and a violin; by night the same tune
+# is low, on a bassoon and a glockenspiel, over clay drums. The game goes from one to the other as the line of the day
+# passes whoever listens (World, Sfx.mood), so they must be the same bars.
+TEMPOS["endins"] = (4 * 60.0 / 2.5, 40)
+ENDINS_CHORDS = (["Am", "G", "F", "E", "Am", "G", "F", "E"]             # 1-8 four steps down, as every guitar there goes
+    + ["Am", "G", "F", "E", "Am", "G", "C", "E"]                        # 9-16 the tune
+    + ["F", "C", "Dm", "Am", "F", "G", "E", "E"]                        # 17-24 the fields overhead
+    + ["Am", "G", "F", "E", "Am", "G", "C", "E"]                        # 25-32 the tune, higher
+    + ["F", "G", "Am", "Am", "Dm", "F", "E", "E"])                      # 33-40 and round
+ENDINS_TUNE = ("E5:1.5 D5:.5 C5:1 B4:1 | D5:1.5 C5:.5 B4:1 G4:1 | C5:1.5 B4:.5 A4:1 F4:1 | B4:.5 C5:.5 B4:.5 A4:.5 G#4:2 | "
+    "A4:1 C5:1 E5:2 | D5:1 G5:1 F5:.5 E5:.5 D5:1 | E5:1.5 D5:.5 C5:1 G4:1 | B4:2 G#4:1 E4:1")
+ENDINS_OVER = ("A5:2 F5:1 C5:1 | G5:1.5 F5:.5 E5:2 | F5:1 E5:1 D5:1 F5:1 | E5:3 C5:1 | A4:1 C5:1 F5:2 | G5:1 F5:.5 D5:.5 B4:2 | "
+    "G#4:1 B4:1 E5:1 D5:.5 C5:.5 | B4:4")
+ENDINS_ROUND = "C5:1 A4:1 F4:2 | B4:1 D5:1 G5:2 | E5:1.5 D5:.5 C5:1 A4:1 | E4:4 | F4:1 A4:1 D5:2 | C5:1 A4:1 F4:2 | G#4:1 B4:1 E5:2 | E5:4"
+
+
+def clay_drums(s, d, chords, first_bar, vel, busy):
+    """Jars struck with the flat of the hand: two big ones that answer each other, and small ones between."""
+    for i, c in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        for k, a, up in ((0, 1.0, 0), (1.5, 0.6, 7), (2.5, 0.72, 0), (3, 0.5, 7)) if not busy else ((0, 1.0, 0), (.75, 0.5, 7), (1.5, 0.8, 0), (2, 0.6, 7), (2.75, 0.8, 0), (3.5, 0.6, 7)):
+            d.timp(s, root_in(c, 40) + up, beat + k, vel * a)
+        d.boom(s, beat, vel * 0.7)
+
+
+def endins_score(name, seed, o, fierce, day=False):
+    s = Score(name, seed)
+    d = o.drums
+    hard = fierce > 0.5
+    s.dynamics = [(1, 0.86), (8, 0.92), (9, 0.96), (16, 1.0), (17, 0.94), (24, 1.0), (25, 1.0), (32, 1.0), (33, 0.9), (40, 0.88)] if hard else [(1, 0.6), (8, 0.68), (9, 0.8), (16, 0.86), (17, 0.8), (24, 0.9), (25, 0.94), (32, 0.9), (33, 0.7), (40, 0.6)]
+    ch = list(ENDINS_CHORDS)
+    if day:
+        guitars(s, o.cel_pizz, ch, 1, 0.78)
+        for bar in range(1, 41):
+            harp_bar(s, o.harp, ch[bar - 1], bar, 0.42 if bar < 9 or bar > 32 else 0.56)
+            if 9 <= bar <= 32:
+                hands(s, d, bar, 0.4, bar >= 25)
+        for i in range(0, 40, 2):
+            s.note(o.basses, root_in(ch[i], 33), i * 4.0, 3.9, 0.5, legato=i > 0)
+        s.play_line(o.vln_pizz, ENDINS_TUNE, 1, shift=-12, vel=0.5)
+        s.play_line(o.vln_pizz, ENDINS_TUNE, 9, vel=0.9)
+        s.play_line(o.flute, ENDINS_TUNE, 9, vel=0.82)
+        s.play_line(o.solo_violin, ENDINS_OVER, 17, vel=0.95)
+        s.play_line(o.violins, ENDINS_OVER, 17, vel=0.6, players=3)
+        s.play_line(o.cellos, ENDINS_OVER, 17, shift=-12, vel=0.52, players=2)
+        play_pad(s, o.violas, ch[8:32], 9, 3, 52, 67, 0.4, players=2)
+        s.play_line(o.flute, ENDINS_TUNE, 25, shift=12, vel=0.66)
+        s.play_line(o.violins, ENDINS_TUNE, 25, vel=0.82, players=3)
+        s.play_line(o.vln_pizz, ENDINS_TUNE, 25, vel=0.9)
+        s.play_line(o.oboe, ENDINS_TUNE, 25, vel=0.5)
+        s.play_line(o.solo_violin, ENDINS_ROUND, 33, vel=0.8)
+        s.play_line(o.vln_pizz, ENDINS_ROUND, 33, vel=0.6)
+        return s
+    clay_drums(s, d, ch, 1, 0.95 if hard else 0.72, hard)
+    if hard:
+        drive_strings(s, o, ch, 1, 0.78)
+        pulse_low(s, o, ch, 1, 0.66)
+        for bar in range(1, 41):
+            hands(s, d, bar, 0.8, True)
+        for bar in (9, 17, 25, 33):
+            d.crash(s, (bar - 1) * 4.0, 0.62)
+            drum_fill(s, d, ch[bar - 2], bar - 1, 0.8)
+        s.play_line(o.trombones, "A3:3 E3:1 | G3:3 D3:1 | F3:3 C3:1 | E3:2 G#3:2 | A3:3 E3:1 | G3:3 D3:1 | F3:2 A3:2 | E3:4", 1, vel=0.76, players=2)
+    else:
+        play_pad(s, o.cel_trem, ch, 1, 2, 40, 55, 0.4)
+        for bar in range(9, 33):
+            hands(s, d, bar, 0.34, bar >= 25)
+    # The tune, under its breath: low, and with the small bells of the lamps over it.
+    s.play_line(o.glock, "E5:1 r:3 | D5:1 r:3 | C5:1 r:1 A4:1 r:1 | B4:1 r:3 | E5:1 r:3 | D5:1 r:3 | C5:1 r:1 A4:1 r:1 | G#4:1 r:3", 1, vel=0.5)
+    s.play_line(o.bassoon, ENDINS_TUNE, 9, shift=-12, vel=0.94)
+    s.play_line(o.horns if hard else o.cellos, ENDINS_TUNE, 9, shift=-12, vel=0.86 if hard else 0.62, players=3 if hard else 2)
+    s.play_line(o.glock, ENDINS_TUNE, 9, vel=0.34)
+    if hard:
+        for bar in (10, 12, 14, 16):
+            brass_stabs(s, o, ch[bar - 1], bar, 0.58)
+    for i in range(0, 8, 2):
+        sing(s, o.choir, root_in(ch[16 + i], 50), (16 + i) * 4.0, 7.6, 0.6 if hard else 0.5)
+        sing(s, o.choir, root_in(ch[16 + i], 50) + 7, (16 + i) * 4.0, 7.6, 0.44 if hard else 0.34)
+    s.play_line(o.violas, ENDINS_OVER, 17, shift=-12, vel=0.86, players=3)
+    s.play_line(o.oboe, ENDINS_OVER, 17, vel=0.5)
+    if hard:
+        s.play_line(o.violins, ENDINS_OVER, 17, vel=0.92, players=3)
+        s.play_line(o.trumpets, ENDINS_TUNE, 25, vel=0.76, players=2)
+        s.play_line(o.trombones, ENDINS_TUNE, 25, shift=-12, vel=0.76, players=2)
+        s.play_line(o.violins, ENDINS_TUNE, 25, shift=12, vel=0.94, players=3)
+    s.play_line(o.bassoon, ENDINS_TUNE, 25, shift=-12, vel=0.9)
+    s.play_line(o.cellos, ENDINS_TUNE, 25, shift=-12, vel=0.8, players=2)
+    s.play_line(o.glock, ENDINS_TUNE, 25, vel=0.4)
+    s.play_line(o.horns, ENDINS_ROUND, 33, shift=-12, vel=0.8 if hard else 0.5, players=2)
+    s.play_line(o.glock, ENDINS_ROUND, 33, vel=0.36)
+    return s
+
+
+def compose_endins_night(o):
+    return endins_score("endins_night", 1501, o, 0.0)
+
+
+def compose_endins_hunted(o):
+    return endins_score("endins_hunted", 1502, o, 1.0)
+
+
+def compose_endins_day(o):
+    return endins_score("endins_day", 1503, o, 0.0, day=True)
+
+
+
+COMPOSERS = {"conquest_title": compose_conquest_title, "night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
     "mists_night": compose_mists_night, "mists_hunted": compose_mists_hunted, "mists_dawn": compose_mists_dawn,
     "fort_night": compose_fort_night, "fort_hunted": compose_fort_hunted, "fort_dawn": compose_fort_dawn,
     "mesenlla_night": compose_mesenlla_night, "mesenlla_hunted": compose_mesenlla_hunted, "mesenlla_dawn": compose_mesenlla_dawn,
@@ -2580,7 +3248,12 @@ COMPOSERS = {"night": compose_night, "hunted": compose_hunted, "dawn": compose_d
     "menu_fontanova": compose_menu_fontanova,
     "selva_night": compose_selva_night, "selva_hunted": compose_selva_hunted, "selva_dawn": compose_selva_dawn,
     "campana_night": compose_campana_night, "campana_hunted": compose_campana_hunted, "campana_dawn": compose_campana_dawn,
-    "menu_campanara": compose_menu_campanara}
+    "menu_campanara": compose_menu_campanara,
+    "astra_night": compose_astra_night, "astra_hunted": compose_astra_hunted, "astra_dawn": compose_astra_dawn,
+    "gelmar_night": compose_gelmar_night, "gelmar_hunted": compose_gelmar_hunted, "gelmar_dawn": compose_gelmar_dawn,
+    "alhora_night": compose_alhora_night, "alhora_hunted": compose_alhora_hunted, "alhora_dawn": compose_alhora_dawn,
+    "rodamon_night": compose_rodamon_night, "rodamon_hunted": compose_rodamon_hunted, "rodamon_dawn": compose_rodamon_dawn,
+    "endins_night": compose_endins_night, "endins_hunted": compose_endins_hunted, "endins_day": compose_endins_day}
 
 
 def main():

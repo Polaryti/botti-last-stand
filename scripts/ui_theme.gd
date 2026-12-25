@@ -176,6 +176,18 @@ static func plain(b: Button) -> void:
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
 		b.remove_theme_color_override(state)
 
+## Words that must stay on one line in the room they have: they are written smaller, down to `least`, before a letter of
+## them is lost (Godot 4.8's own fitting: DEC-053). The room they take does not change.
+static func keep_whole(l: Label, most: int, least := FS_TINY) -> void:
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS # what is longer still, a player's own name
+	l.maximum_font_size = most
+	l.minimum_font_size = mini(least, most)
+	l.resize_font_to_fit = true
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.custom_minimum_size.y = maxf(l.custom_minimum_size.y, l.get_theme_font("font").get_height(most))
+
+
 static func fit_safe_area(margin: MarginContainer, horizontal := 24, vertical := 16) -> void:
 	if not margin.is_inside_tree():
 		margin.tree_entered.connect(func() -> void: fit_safe_area(margin, horizontal, vertical), CONNECT_ONE_SHOT)

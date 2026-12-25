@@ -69,6 +69,16 @@ const POSES := {
 		[0.5, {"r": RIDE_BOW, "l": [Vector3(0.9, 0.3, -0.1), Vector3(0.6, 0.35, -0.6)], "leg_r": RIDE_LEG_R, "leg_l": RIDE_LEG_L, "chest": Vector3(-0.05, -0.35, 0.0), "drop": 0.08}],
 		[0.9, RIDE_AIM],
 		[2.4, RIDE_AIM]],
+	# A Horse Lord's shot from the saddle: the bow out in the left hand, the string drawn to the ear and loosed.
+	"HorseBow": [0.9,
+		[0.0, HORSE_AIM],
+		[0.42, {"l": HORSE_BOW, "r": [Vector3(-0.85, 0.2, 0.4), Vector3(0.75, 0.15, -0.3)], "leg_r": RIDE_LEG_R, "leg_l": RIDE_LEG_L, "chest": Vector3(-0.05, 0.35, 0.0), "drop": 0.08}],
+		[0.5, {"l": HORSE_BOW, "r": [Vector3(-0.9, 0.3, -0.1), Vector3(-0.6, 0.35, -0.6)], "leg_r": RIDE_LEG_R, "leg_l": RIDE_LEG_L, "chest": Vector3(-0.05, 0.35, 0.0), "drop": 0.08}],
+		[0.9, HORSE_AIM]],
+	# A Sandbound come down to a heap of sand and rags, before it gathers itself up (AlhoraNight squashes it).
+	"Heap": [1.0,
+		[0.0, {"r": [Vector3(-0.5, -0.8, 0.3), Vector3(0.4, -0.5, 0.7)], "l": [Vector3(0.5, -0.8, 0.3), Vector3(-0.4, -0.5, 0.7)], "leg_r": [Vector3(-0.3, -0.25, 0.92), Vector3(0.2, -0.4, -0.9)], "leg_l": [Vector3(0.3, -0.25, 0.92), Vector3(-0.2, -0.4, -0.9)], "chest": Vector3(0.7, 0.0, 0.0), "drop": 0.3}],
+		[1.0, {"r": [Vector3(-0.5, -0.8, 0.3), Vector3(0.4, -0.5, 0.7)], "l": [Vector3(0.5, -0.8, 0.3), Vector3(-0.4, -0.5, 0.7)], "leg_r": [Vector3(-0.3, -0.25, 0.92), Vector3(0.2, -0.4, -0.9)], "leg_l": [Vector3(0.3, -0.25, 0.92), Vector3(-0.2, -0.4, -0.9)], "chest": Vector3(0.7, 0.0, 0.0), "drop": 0.3}]],
 	# In the saddle, reins in both hands.
 	"Ride": [1.0, [0.0, RIDE_REINS], [1.0, RIDE_REINS]],
 	# In the saddle at the charge: leaning in, the right forearm along the lance.
@@ -154,6 +164,8 @@ const POSES := {
 const RIDE_LEG_R := [Vector3(-0.8, -0.35, 0.5), Vector3(-0.25, -0.95, 0.1)]
 const RIDE_LEG_L := [Vector3(0.8, -0.35, 0.5), Vector3(0.25, -0.95, 0.1)]
 const RIDE_BOW := [Vector3(-0.15, 0.2, 1.0), Vector3(-0.05, 0.15, 1.0)]
+const HORSE_BOW := [Vector3(0.15, 0.2, 1.0), Vector3(0.05, 0.15, 1.0)]
+const HORSE_AIM := {"l": HORSE_BOW, "r": [Vector3(-0.45, 0.1, 0.9), Vector3(0.3, 0.1, 0.95)], "leg_r": RIDE_LEG_R, "leg_l": RIDE_LEG_L, "chest": Vector3(-0.05, 0.25, 0.0), "drop": 0.08}
 const RIDE_AIM := {"r": RIDE_BOW, "l": [Vector3(0.45, 0.1, 0.9), Vector3(-0.3, 0.1, 0.95)], "leg_r": RIDE_LEG_R, "leg_l": RIDE_LEG_L, "chest": Vector3(-0.05, -0.25, 0.0), "drop": 0.08}
 const RIDE_REINS := {"r": [Vector3(-0.2, -0.6, 0.75), Vector3(0.15, -0.15, 0.98)], "l": [Vector3(0.2, -0.6, 0.75), Vector3(-0.15, -0.15, 0.98)], "leg_r": RIDE_LEG_R, "leg_l": RIDE_LEG_L, "chest": Vector3(0.06, 0.0, 0.0), "drop": 0.08}
 const RIDE_RAISED := {"r": [Vector3(-0.35, 0.88, 0.25), Vector3(-0.1, 0.92, 0.36)], "l": [Vector3(0.2, -0.6, 0.75), Vector3(-0.15, -0.15, 0.98)], "wrist": ALONG, "leg_r": RIDE_LEG_R, "leg_l": RIDE_LEG_L, "chest": Vector3(-0.12, 0.15, 0.0), "drop": 0.08}
@@ -277,7 +289,7 @@ static func attack_for(weapon: String, count := 0) -> String:
 		WeaponDefs.Kind.RANGED:
 			if d.get("gun", false):
 				return "Spellcast_Shoot" # a pistol, held out at arm's length
-			return "Throw" if d.has("shot") or d.get("returning", false) else "2H_Ranged_Shoot"
+			return "Throw" if d.has("shot") and d["shot"] != "light" or d.get("returning", false) else "2H_Ranged_Shoot"
 	match str(d.get("swing", "")):
 		"thrust", "stab": return "Thrust"
 		"overhead", "smash", "slam": return "Overhead"

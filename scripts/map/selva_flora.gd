@@ -12,10 +12,11 @@ class_name SelvaFlora
 
 const NOMINAL := {"oak": 10.5, "beech": 15.0, "birch": 10.0, "giant_oak": 21.0, "yew": 8.5, "pine": 14.0, "alder": 9.0, "snag": 7.0}
 const VARIANTS := 3
-const TREE_NEAR := [42.0, 54.0, 68.0] # by quality: within this of a square's middle its trees are drawn in full
+const TREE_NEAR := [34.0, 40.0, 58.0] # by quality: up to here a tree is drawn in full, and in the next metres changes (flora_sway "shown")
 const FAR_SIDES := 5
 const FAR_GROW := 1.25 # the far tree's clumps are this much larger, to fill the crown with fewer
-const HERB_SIGHT := [36.0, 48.0, 64.0] # by quality: how far the forest floor's plants are drawn
+const TREE_FAR := [78.0, 104.0, 140.0] # and beyond this, in its plainest
+const HERB_SIGHT := [36.0, 50.0, 72.0] # by quality: how far the last of the forest floor's plants are drawn
 
 const OAK_BARK := Color(0.22, 0.19, 0.15)
 const OAK_LEAF := Color(0.15, 0.26, 0.11)
@@ -93,8 +94,9 @@ static func girth(path: String) -> float:
 	return 0.35
 
 
-static func tree_mesh(key: String, far := false) -> Mesh:
-	var kept := key + ("|far" if far else "")
+## `plain`: the far tree again with fewer faces, for beyond TREE_FAR.
+static func tree_mesh(key: String, far := false, plain := false) -> Mesh:
+	var kept := key + ("|plain" if plain else "|far" if far else "")
 	if _meshes.has(kept):
 		return _meshes[kept]
 	var kind := key.get_slice(".", 0)
@@ -102,6 +104,7 @@ static func tree_mesh(key: String, far := false) -> Mesh:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(key) ^ 9157
 	_far_rng.seed = hash(key) ^ 2711
+	FontaFlora.plain = plain
 	match kind:
 		"oak": _oak(l, r, far)
 		"beech": _beech(l, r, far)
@@ -111,6 +114,7 @@ static func tree_mesh(key: String, far := false) -> Mesh:
 		"pine": _pine(l, r, far)
 		"alder": _alder(l, r, far)
 		"snag": _snag(l, r, far)
+	FontaFlora.plain = false
 	_scratch = LowPoly.new()
 	var m := l.commit()
 	if m.get_surface_count() > 0:
@@ -818,6 +822,12 @@ static func _land_key(b: MapBuilder) -> String:
 	return "%d|%d" % [b.terrain.get_instance_id(), b.quality]
 
 
+## This land's planting is there before anything is planted on it.
+static func expect(b: MapBuilder, key: String) -> void:
+	if not _planted.has(_land_key(b)):
+		_planted[_land_key(b)] = key
+
+
 ## Forgets what was kept (FontaFlora.forget_planting).
 static func forget_planting() -> void:
 	_planted.clear()
@@ -845,6 +855,7 @@ static func plant_island(b: MapBuilder, radius: float) -> void:
 	_plant(b, radius)
 	FontaFlora._memo[key] = made
 	_planted[_land_key(b)] = key
+	MapStore.keep_planting(key, made)
 
 
 ## The trees, then the forest floor in drifts and the grass; or, with a kept planting, the trees and

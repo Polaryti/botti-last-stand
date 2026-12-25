@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
 // The Mist Tide: grey-green water with mist moving over it, foam where it meets the land, clearer in
 // the shallows and darker in the deep. Each vertex carries the height of the ground under it (UV2.x),
 // so the water knows how deep it is without reading the depth buffer (too costly on a phone).
+#include "res://assets/shaders/water_light.gdshaderinc"
 uniform float level = 0.0;
 uniform float dawn = 0.0;
 uniform vec3 deep = vec3(0.03, 0.08, 0.1);
@@ -47,8 +48,16 @@ void fragment() {
 	float alpha = 0.9;
 	if (depth < 1.6) {
 		water = mix(shallow, deep, smoothstep(0.0, 1.6, depth));
-		float lap = 0.06 + 0.05 * sin(TIME * 1.4 + at.x * 0.35 + at.y * 0.2);
-		edge = 1.0 - smoothstep(lap * 0.4 - shore_aa, lap + 0.12 + shore_aa, depth);
+		// How far off the water's edge is, not how deep it is: over a flat ford a hand's depth reaches
+		// for metres, and all of it was white.
+		float slope = fwidth(depth) / max(ripple_step, 0.0001);
+		float off = depth / clamp(slope, 0.05, 0.6);
+		float lap = 0.35 + 0.22 * sin(TIME * 1.4 + at.x * 0.35 + at.y * 0.2) + 0.3 * (textureLod(clouds, at * 0.09 + TIME * 0.004, 0.0).b - 0.5);
+		edge = 1.0 - smoothstep(lap * 0.35, lap + 0.45 + ripple_step, off);
+		// A second line of foam comes in behind the first and fades as it reaches it.
+		float come = fract(TIME * 0.11 + textureLod(clouds, at * 0.02, 0.0).b * 0.7);
+		float second = 1.0 - smoothstep(0.0, 0.32 + ripple_step, abs(off - mix(3.4, 0.7, come)));
+		edge = max(edge, second * come * (1.0 - come) * 1.9);
 		if (detail > 0.0 && edge > 0.0) {
 			froth += detail * 0.4 * sin(at.x * 3.1 + TIME * 2.0) * sin(at.y * 2.7 - TIME * 1.6);
 		}
@@ -62,6 +71,9 @@ void fragment() {
 		alpha = clamp(0.45 + depth * 0.5, 0.0, 0.9) * mix(1.0, 0.55, edge * 0.6) + edge * froth * 0.3;
 	}
 	water += mist * threads * 0.22;
+	if (edge * froth < 0.95) {
+		water = mix(water_light(water, at, normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), vec2(TIME * 0.006, TIME * 0.004), 0.38, 0.0), water, edge * froth);
+	}
 	vec3 morning = mix(vec3(0.42, 0.46, 0.5), vec3(0.96, 0.74, 0.55), threads * 0.6 + edge * 0.4);
 	ALBEDO = mix(water, morning, dawn * 0.6);
 	ALPHA = alpha * smoothstep(-shore_aa, shore_aa, depth);

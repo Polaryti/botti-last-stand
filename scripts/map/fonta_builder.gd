@@ -529,7 +529,7 @@ static func sailboat(b: MapBuilder, size: float, docked := false) -> void:
 	var depth := size * 0.15
 	var heel := Basis(Vector3.FORWARD, deg_to_rad(-22.0)) * Basis(Vector3.RIGHT, deg_to_rad(-3.0))
 	var base := b.xf if docked else b.xf * Transform3D(heel, Vector3(0, -depth * 0.35, 0))
-	var hull := LowPoly.new()
+	var hull := LowPoly.built()
 	hull.base = base
 	const STATIONS := 18
 	const ROUND := 6
@@ -773,7 +773,7 @@ static func rope_bridge(b: MapBuilder, _piece: Node3D) -> void:
 	var length := from.distance_to(to)
 	var half := BRIDGE_HALF
 	var side := Vector3(along.y, 0, -along.x)
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var rng := b.seeded()
 	const STEP := 0.55
 	var parts := maxi(2, int(length / STEP))
@@ -871,12 +871,12 @@ static func grotto(b: MapBuilder, size: float, wide: float) -> void:
 			var x := rng.randf_range(-w * 0.42, w * 0.42)
 			var drop := rng.randf_range(0.3, 1.4)
 			l.prism(Vector3(x, floor_y + h - 0.1, z + rng.randf_range(-0.4, 0.4)), Vector3(x + rng.randf_range(-0.05, 0.05), floor_y + h - 0.1 - drop, z), rng.randf_range(0.12, 0.26), 0.0, 5, CAVE_ROCK.lightened(0.1))
-		# The floor: bare stone under everything, worn flags down the middle, loose stones to either side.
+		# The floor: bare stone under everything, worn flags down the middle (none level with the next, or they flicker where they overlap), loose stones to either side.
 		l.box(Vector3(0, floor_y + 0.01, z), Vector3(w + 1.6, 0.04, step + 0.12), CAVE_FLOOR.darkened(0.3 + rng.randf() * 0.1))
 		if absf(z) < half_len:
 			for k in 2:
 				var fx := rng.randf_range(-w * 0.25, w * 0.25)
-				l.box(Vector3(fx, floor_y + 0.03, z + rng.randf_range(-0.3, 0.3)), Vector3(rng.randf_range(0.8, 1.4), 0.08, rng.randf_range(0.6, 1.0)), CAVE_FLOOR.darkened(rng.randf_range(0.0, 0.2)), Vector3(0, rng.randf() * 40, 0))
+				l.box(Vector3(fx, floor_y + 0.03 + 0.012 * ((roundi((z + half_len) / step) * 2 + k) % 5), z + rng.randf_range(-0.3, 0.3)), Vector3(rng.randf_range(0.8, 1.4), 0.08, rng.randf_range(0.6, 1.0)), CAVE_FLOOR.darkened(rng.randf_range(0.0, 0.2)), Vector3(0, rng.randf() * 40, 0))
 			for k in 3:
 				var fx := rng.randf_range(-w * 0.48, w * 0.48)
 				l.ovoid(Vector3(fx, floor_y + 0.06, z + rng.randf_range(-0.5, 0.5)), Vector3(rng.randf_range(0.1, 0.3), 0.1, rng.randf_range(0.1, 0.3)), CAVE_ROCK, CAVE_DARK, 2, 5)
@@ -992,6 +992,7 @@ static func horizon_isle(b: MapBuilder, size: float) -> void:
 static func sea_stack(b: MapBuilder, size: float) -> void:
 	var rng := b.seeded()
 	var l := b.cell()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var base_y := Terrain.ISLE_FLOOR + 1.0 - b.xf.origin.y
 	for k in 3:
 		var at := Vector3(rng.randf_range(-0.6, 0.6), base_y, rng.randf_range(-0.6, 0.6))
@@ -1067,6 +1068,7 @@ static func cliff_faces(b: MapBuilder, radius: float, mossy := false, skip := Ca
 			var key := Vector2i(int(floor(x / 40.0)), int(floor(z / 40.0)))
 			if not chunks.has(key):
 				chunks[key] = b.mesh()
+				(chunks[key] as LowPoly).reads = {Grain.STONE: Grain.ROCK}
 			var l: LowPoly = chunks[key]
 			var yaw := rad_to_deg(atan2(out.x, out.z))
 			# Level courses of limestone, each at its own height everywhere on the island, so the
@@ -1132,6 +1134,7 @@ static func _mossy_colour(k: int) -> Color:
 static func limestone(b: MapBuilder, size: float) -> void:
 	var rng := b.seeded()
 	var l := b.cell()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	for k in rng.randi_range(3, 5):
 		var at := Vector3(rng.randf_range(-size * 0.35, size * 0.35), 0, rng.randf_range(-size * 0.35, size * 0.35))
 		var h := size * rng.randf_range(0.25, 0.6)

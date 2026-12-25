@@ -4,7 +4,7 @@ extends CharacterBody3D
 ## searches where the player was last seen. Animation is throttled with distance.
 
 enum State { ROAM, INVESTIGATE, CHASE, SEARCH }
-enum Effect { STUN, SLOW, IGNITE, MARK, DOT, FORGET, FREEZE, TAUNT, PULL, BLEED, DISARM, FLINCH, ROOT, PIN, REVEAL, HAUL, DRIFT, BLIND, UNGUARD, BREAK } # new ones go at the end: the number travels
+enum Effect { STUN, SLOW, IGNITE, MARK, DOT, FORGET, FREEZE, TAUNT, PULL, BLEED, DISARM, FLINCH, ROOT, PIN, REVEAL, HAUL, DRIFT, BLIND, UNGUARD, BREAK, TOSS } # new ones go at the end: the number travels
 
 const DIVE_WARNING := 0.6
 
@@ -23,7 +23,10 @@ const BODY_FILES := {"woods_child": "normal_b", "fallen_revenant": "clever", # a
 	"press_gang": "normal_b", "tide_witch": "magic", "harbourmaster": "normal_a", "lighthouse_keeper": "clever", "hollow_sovereign": "normal_a",
 	"cult_worshipper": "normal_b", "cult_priest": "normal_a", "cult_guardian": "normal_a", "hierophant": "normal_a", "polemarch": "normal_a", # the cult of Fontanova, dressed by CultGear
 	"selva_beater": "normal_b", "selva_master": "normal_a", "trophy_thrall": "normal_b", "selva_archer": "normal_b", # Selvaria's hunt, dressed by SelvaGear
-	"bell_silencer": "normal_b", "kite_raider": "normal_b"} # Campanara's, dressed by CampanaGear (through SelvaGear)
+	"bell_silencer": "normal_b", "kite_raider": "normal_b", # Campanara's, dressed by CampanaGear (through SelvaGear)
+	"legionary": "normal_a", "legate": "normal_a", "steppe_rider": "normal_b", "steppe_khan": "normal_a", "draugr": "normal_a", "jarl": "normal_a", "frost_thrall": "normal_b", # Gelmar's (GelmarGear)
+	"sandbound": "normal_b", "mirage": "normal_b", "lamp_guard": "normal_a", "astrologer": "normal_b", # Alhora's (AlhoraGear)
+	"drover": "normal_a", "hookclimber": "normal_b", "bough_raider": "normal_b", "salt_baron": "normal_a", "herdmistress": "normal_b"} # and Rodamón's (RodamonGear)
 const FAR := 34.0
 const DUMMY_WINDOW := 5.0
 
@@ -31,7 +34,7 @@ static var _scenes := {}
 static var _fit := {}
 static var _shader: Shader
 static var _materials := {}
-static var _flash_material: StandardMaterial3D
+static var _flash_material: ShaderMaterial
 static var _ice_material: StandardMaterial3D
 static var _eye_mesh: Mesh
 static var _claw_mesh: Mesh
@@ -43,10 +46,13 @@ const HOP_THINK := 0.4
 const HOP_LOOK := 30.0
 
 var mist_mind: MistMind
+var petrified := false # held as ice holds it, and in stone to look at (the Magitechian's Eyelid, on his own phone)
+var stone := false # Endins: asleep, in stone where it stands (EndinsMind; every phone shows it)
 var mesenlla_mind: MesenllaMind # (a VaelMind for the drowned court of Port Vael)
 var _court_light: OmniLight3D # the Lighthouse Keeper's great lamp
 const KEEPER_LAMP := 1.4 # its light, until he lifts it and it blazes
 var mesenlla_warning := false # a creature of Mesenlla is showing the tell of a special move
+var astra_march := -1 # Astravale: the region this one marches to take back (AstraWar.tick_march), or -1
 var campana_rope := -1 # Campanara: the ringing tower this one is sent against (CampanaWar)
 var campana_cut := false # ...to cut its rope (a warband); else a raid, to fight whoever holds it
 var elite := false # Campanara: one of an elite assault, bigger, gilded and much harder (make_elite)
@@ -92,6 +98,8 @@ const DEATH_ALLY := 4
 var death_flags := 0
 var last_hitter := 0 # which player gets the kill
 var next_hitter := 0
+var _sabre: MeshInstance3D # a Horse Lord's two hands (GelmarGear.steppe)
+var _bow: MeshInstance3D
 var harried := 0 # Venadora's Pack: marks of Harried (AscendantKit.harry), whose the last, and when
 var harried_by := 0
 var harried_at := -99.0
@@ -108,7 +116,10 @@ var _capsule: CapsuleShape3D
 var _shadow: MeshInstance3D
 var _shadow_at := Vector2(INF, INF)
 var _shadow_floor := 0.0
+var _stood_at := Vector2(INF, INF) # where its last step ended, and how high the ground is there (_move)
+var _stood_on := 0.0
 var _shadow_walkable := false
+var _shadow_asked := Vector2(INF, INF)
 var _shadow_terrain: Terrain
 var _shadow_revision := -1
 var _parts: Array[MeshInstance3D] = []
@@ -121,6 +132,8 @@ var _path := PackedVector3Array()
 var _path_i := 0
 var _needs_path := false
 var _full_path := false
+var _way_no := 0 # which of the ways it asked for it still wants (PathGrid.ask)
+var _way_due := false # and whether that one is still to come
 var _marching := false # in a fort with long lanes, running up its lane to the gate
 ## About a fort's business (its gate, its lane, the portal) rather than fighting someone: it looks
 ## where it is going, or at what it strikes, not at whoever it can see off to the side.
@@ -145,7 +158,13 @@ var _sees := false
 var _hold := false
 var _alerted_at := -100.0
 var _move_dir := Vector3.ZERO
+const THROW_MOST := 7.0 # how hard a last blow can throw a body, and
+const THROW_SPEED := 0.72 # metres a second for each of it
 var _knock := Vector3.ZERO
+var _blow := Vector3.ZERO
+var _thrown := Vector3.ZERO
+var _lift := 0.0
+var _height := 0.0
 var _think := 0.0
 var _attack_cd := 0.0
 var _attack_left := 0.0
@@ -298,9 +317,8 @@ static func _setup_static() -> void:
 	if _shader:
 		return
 	_shader = load("res://assets/shaders/rotten.gdshader")
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.albedo_color = Color(1, 0.9, 0.8)
+	_flash_material = ShaderMaterial.new()
+	_flash_material.shader = load("res://assets/shaders/flash.gdshader")
 	_ice_material = StandardMaterial3D.new()
 	_ice_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ice_material.albedo_color = Color(0.62, 0.86, 0.96)
@@ -340,6 +358,8 @@ static func _skin(model: String, id: String, source: Material) -> ShaderMaterial
 ## {"node", "anim", "parts"}.
 static func show_body(model: String, id := "normal") -> Dictionary:
 	_setup_static()
+	if id == "normal" and ZombieDefs.ALL.has(model):
+		id = model
 	if not _scenes.has(model):
 		_scenes[model] = load("res://assets/characters/%s.glb" % BODY_FILES.get(model, model))
 	var visual: Node3D = (_scenes[model] as PackedScene).instantiate()
@@ -367,6 +387,20 @@ static func show_body(model: String, id := "normal") -> Dictionary:
 	eyes.position = Vector3(0, 0.42, 0.49)
 	eyes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.add_child(eyes)
+	if model in SelvaGear.GEARED: # and what it wears
+		eyes.visible = false
+		var gear := SelvaGear.gear_for(model)
+		for key: String in gear:
+			var a := BoneAttachment3D.new()
+			a.bone_name = key.get_slice(":", 0)
+			skeleton.add_child(a)
+			var piece := MeshInstance3D.new()
+			piece.mesh = gear[key]
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if key.ends_with(":glow"):
+				piece.material_override = MesenllaModels.glow_material()
+			a.add_child(piece)
+			parts.append(piece)
 	return {"node": visual, "anim": anim, "parts": parts}
 
 
@@ -514,6 +548,10 @@ func _build_visual() -> void:
 					piece.material_override = MesenllaModels.glow_material()
 					if bone == "head":
 						_eyes = piece
+				if model_id.begins_with("steppe_") and bone == "handslot.r":
+					_sabre = piece
+				elif model_id.begins_with("steppe_") and bone == "handslot.l":
+					_bow = piece
 				worn.append(piece)
 			for piece in worn:
 				piece.set_meta("own_material", piece.material_override)
@@ -537,8 +575,45 @@ func _build_visual() -> void:
 				piece.set_meta("own_material", piece.material_override)
 				_parts.append(piece)
 	if model_id == "hollow_sovereign": SovereignRegalia.install(self)
+	_fuse_parts()
 	_shadow = World.make_blob_shadow(1.0)
 	add_child(_shadow)
+
+
+## Its many pieces drawn as one for each material (RigFuse), all but those handled by themselves: eyes
+## (hidden far off), what drops at its death or is put away, and the Mists' few-pieced creatures.
+func _fuse_parts() -> void:
+	var fused: Array[MeshInstance3D] = []
+	if not _custom:
+		if _skeleton == null:
+			return
+		var worn: Array[MeshInstance3D] = []
+		for piece in _parts:
+			if piece != _eyes and piece.has_meta("own_material") and not piece.has_meta("cult_held") and not piece.has_meta("selva_drop"):
+				worn.append(piece)
+		if worn.size() > 1 and model_id != "hollow_sovereign":
+			var kept := _parts.duplicate()
+			fused = RigFuse.wear(_skeleton, worn, model_id)
+			_parts.clear()
+			for piece: Variant in kept:
+				if is_instance_valid(piece):
+					_parts.append(piece)
+	elif not model_id in MistModels.KINDS:
+		var all: Array[MeshInstance3D] = []
+		for mi in _visual.find_children("*", "MeshInstance3D", true, false):
+			if not mi.has_meta("no_flash"):
+				all.append(mi as MeshInstance3D)
+		var fuse := RigFuse.follow(_visual, all, model_id)
+		if fuse:
+			fused = fuse.drawn()
+	for mi in fused:
+		mi.set_meta("own_material", mi.material_override)
+		_parts.append(mi)
+	# What stayed in pieces wears the bodies' look too.
+	for piece in _parts:
+		if piece.layers != 0 and piece.material_override == null and piece.mesh and piece.mesh.get_surface_count() == 1 and piece.mesh.surface_get_material(0) == LowPoly.material():
+			piece.material_override = LowPoly.body_material()
+			piece.set_meta("own_material", piece.material_override)
 
 
 ## A mimic pretends to be a pickup: same spinning item and beacon as real loot.
@@ -605,6 +680,9 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	fort_gate = -1
 	fort_air_goal = Vector3.INF
 	type_id = id
+	if stone: # it went as one (the Sun Sickle)
+		stone = false
+		_restore_materials()
 	element = ""
 	haste_left = 0.0
 	root_left = 0.0
@@ -632,13 +710,25 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 			VaelModels.bury(_visual) # it lies in wait in the sand
 	campana_rope = -1
 	campana_cut = false
+	astra_march = -1
+	if model_id in AstraModels.KINDS:
+		AstraModels.restore(_visual)
+	elif model_id in GelmarModels.KINDS:
+		GelmarModels.restore(_visual)
+	elif model_id in AlhoraModels.KINDS:
+		AlhoraModels.restore(_visual)
+	elif model_id in RodamonModels.KINDS:
+		RodamonModels.restore(_visual)
+	elif model_id in EndinsModels.KINDS:
+		stone = false
+		EndinsModels.restore(_visual)
 	if elite:
 		elite = false
 		_visual.scale /= ELITE_SCALE
 		if _elite_glow:
 			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = EndinsMind.new(id) if EndinsMind.handles(id) else RodamonMind.new(id) if RodamonMind.handles(id) else GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -665,7 +755,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_caster = def.get("caster", false)
 	_is_scarecrow = def.get("scarecrow", false)
 	_leaps = def.get("leaps", false) or (id == "hero_infantry" and minute >= 4)
-	_can_hop = world.terrain.has_islands() and not flies and not phases and not _is_dormant_type and not _is_scarecrow and not def.get("rider", false)
+	_can_hop = world.map_id == "mists" and not flies and not phases and not _is_dormant_type and not _is_scarecrow and not def.get("rider", false)
 	_hop_reach = float(def.get("hop_reach", HOP_REACH))
 	_hop_up = float(def.get("hop_up", HOP_UP))
 	_hop_cd = randf() * HOP_THINK
@@ -710,6 +800,11 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		hp *= might
 		_damage *= might
 		_armed_damage *= might
+	if world.astra_war and (type_id in AstraMind.KINDS or type_id in EndinsMind.KINDS) and not is_boss():
+		# Astravale and Endins: every region taken wakes the rest of it further.
+		var might := world.astra_war.might()
+		hp *= might.x
+		_damage *= might.y
 	_hero_extra = (hero_minute * 0.8) * Game.enemy_damage()
 	_speed *= Game.enemy_speed()
 	max_hp = hp
@@ -721,6 +816,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_windup = 0.0
 	net_warning = false
 	_frozen = 0.0
+	petrified = false
 	_flock_left = ZombieDefs.CROW_STAY
 	_separation = Vector3.ZERO
 	_direct = false
@@ -824,6 +920,10 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_attack_hit_pending = false
 	_groan_cd = randf_range(2.0, 10.0)
 	_dying = 0.0
+	_blow = Vector3.ZERO
+	_thrown = Vector3.ZERO
+	_height = 0.0
+	_lift = 0.0
 	_flash = 0.0
 	_hold = false
 	_sees = false
@@ -832,6 +932,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_has_goal = false
 	_needs_path = false
 	_full_path = false
+	_forget_way()
 	_next_plan = 0.0
 	_path = PackedVector3Array()
 	_path_i = 0
@@ -847,6 +948,8 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_set_enabled(true)
 	if _anim == null:
 		_visual.rotation = Vector3.ZERO
+	else:
+		_visual.rotation.x = 0.0
 	if mesenlla_mind:
 		mesenlla_mind.start(self)
 
@@ -855,7 +958,7 @@ func _show_mount(on: bool, falls := false) -> void:
 	var was := _mounted
 	_mounted = on
 	if on and _horse_node == null and def.get("mount", "") in RIGGED_MOUNTS:
-		_make_bear_mount()
+		give_mount(def["mount"])
 	var bear := _horse_node != null and not (_horse_node is MeshInstance3D)
 	if _horse_node:
 		_mount_fall = 0.0
@@ -991,25 +1094,36 @@ func _tick_rider(target: Target, to: Vector3, dist: float, delta: float) -> void
 ## The Woodland Cavalry's bear, the first time this body rides one.
 ## Mounts with joints of their own, that a rider sits astride (def "mount"), and how big each is beside
 ## its rider, and where its saddle is.
-const RIGGED_MOUNTS := ["bear", "ostrich"]
+const RIGGED_MOUNTS := ["bear", "ostrich", "pony"]
 const MOUNT_SADDLES := {"bear": "Rig/Hind/Torso/Saddle", "ostrich": "Rig/Saddle"}
 func _mount_size() -> float:
-	return FontaModels.MOUNT_SIZE if def.get("mount", "") == "ostrich" else MesenllaModels.CAVALRY_SIZE
+	return FontaModels.MOUNT_SIZE if def.get("mount", "") == "ostrich" else GelmarModels.PONY_SIZE if def.get("mount", "") == "pony" else MesenllaModels.CAVALRY_SIZE
 
 
-func _make_bear_mount() -> void:
-	_horse_node = FontaModels.mount_ostrich() if def.get("mount", "") == "ostrich" else MesenllaModels.cavalry_bear()
+func has_mount() -> bool:
+	return _horse_node != null and not (_horse_node is MeshInstance3D)
+
+
+## A mount of its own, kept for good: World.prepare_mounts makes them while the map loads, since each takes some
+## twelve milliseconds to put together.
+func give_mount(kind: String) -> void:
+	_horse_node = FontaModels.mount_ostrich() if kind == "ostrich" else GelmarModels.pony() if kind == "pony" else MesenllaModels.cavalry_bear()
 	_horse_node.visible = false
 	add_child(_horse_node)
 	MesenllaModels.remember_pose(_horse_node)
-	for mi in _horse_node.find_children("*", "MeshInstance3D", true, false):
-		var piece := mi as MeshInstance3D
+	var pieces: Array[MeshInstance3D] = []
+	pieces.assign(_horse_node.find_children("*", "MeshInstance3D", true, false))
+	var fuse := RigFuse.follow(_horse_node, pieces, "mount_" + kind)
+	if fuse:
+		pieces.append_array(fuse.drawn())
+	for piece in pieces:
 		piece.set_meta("own_material", piece.material_override)
 		_parts.append(piece)
 	if _frozen > 0.0 or _flash > 0.0:
 		_restore_materials()
 
 
+const REST_TIME := 0.5 # seconds at the end of a body's fall in which it sinks away
 const MOUNT_FALL_TIME := 1.8 # seconds the cavalry's bear takes to roll over and sink away, brought down
 func _mount_fall_time() -> float:
 	return FontaModels.MOUNT_FALL_TIME if def.get("mount", "") == "ostrich" else MOUNT_FALL_TIME
@@ -1050,6 +1164,8 @@ func _tick_mount(delta: float, pace: float) -> void:
 		return
 	if def.get("mount", "") == "ostrich":
 		FontaModels.ride_ostrich(self, _horse_node, delta, pace, _current_anim)
+	elif def.get("mount", "") == "pony":
+		GelmarModels.ride_pony(self, _horse_node, delta, pace, _current_anim)
 	else:
 		MesenllaModels.ride_bear(self, _horse_node, delta, pace, _current_anim)
 	_seat_rider()
@@ -1113,10 +1229,28 @@ func _show_weapon(id: String) -> void:
 		_hand_mesh.hold(self, true, WeaponDefs.held_size(id) * _scale)
 
 
+## Wearing what it will when it is sent, to be drawn once behind the loading screen (World._warm_own):
+## its own cloth and skin are put on as it spawns, which sets all of this again.
+func dress_as_first(map: String) -> void:
+	if active:
+		return
+	for id: String in ZombieDefs.ALL:
+		var d: Dictionary = ZombieDefs.ALL[id]
+		if (d["models"] as Array).has(model_id) and (d.get("maps", [map]) as Array).has(map):
+			type_id = id
+			def = d
+			_restore_materials()
+			return
+
+
 func _restore_materials() -> void:
+	if stone:
+		for p in _parts:
+			p.material_override = EndinsModels.stone_material()
+		return
 	if _frozen > 0.0:
 		for p in _parts:
-			p.material_override = _ice_material
+			p.material_override = EndinsModels.stone_material() if petrified else _ice_material
 		return
 	if _custom or model_id == "fallen_revenant":
 		for p in _parts:
@@ -1160,6 +1294,9 @@ func _play(anim_name: String, speed := 1.0, blend := 0.2) -> void:
 	_current_anim = anim_name
 	_anim.speed_scale = speed
 	_anim.play(anim_name, blend)
+	if _sabre: # a Horse Lord: the bow in the saddle, the sabre at the charge and on foot
+		_sabre.visible = not anim_name in ["Ride", "HorseBow"]
+		_bow.visible = not _sabre.visible
 
 
 ## One of an elite assault (Campanara): its health and blows raised, its body bigger, a gold light over it.
@@ -1353,12 +1490,17 @@ func reveal(seconds: float) -> void:
 
 
 func control_immune() -> bool:
-	return is_boss() or def.get("siege", false) # (Campanara's Godsbreaker Ram rolls on whatever strikes it)
+	return is_boss() or def.get("siege", false) or climbs() # (Campanara's Godsbreaker Ram rolls on whatever strikes it)
+
+
+## On its way up Rodamón (RodamonMind.take_way): over nothing, where a stagger would be a fall.
+func climbs() -> bool:
+	return mesenlla_mind is RodamonMind and (mesenlla_mind as RodamonMind).held()
 
 
 ## A Boarding Hook needs a target it can physically drag.
 func draggable() -> bool:
-	return not is_boss() and not def.get("miniboss", false) and _scale < 1.5 and not flies and carrier == null
+	return not is_boss() and not climbs() and not def.get("miniboss", false) and _scale < 1.5 and not flies and carrier == null
 
 
 ## Pinned by a Toll knife, on this phone (only the Highwayman's phone counts it).
@@ -1508,6 +1650,16 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		if away.length_squared() > 0.001 and look.dot(away.normalized()) > 0.3:
 			amount *= float(def.get("shield_cut", 0.5))
 			world.sfx_at("block", position, -6.0)
+	if mesenlla_mind is AstraMind:
+		amount = (mesenlla_mind as AstraMind).absorb(self, amount, from_dir, hit_pos)
+	elif mesenlla_mind is GelmarMind:
+		amount = GelmarMind.guarded(self, amount)
+	elif mesenlla_mind is AlhoraMind:
+		amount = (mesenlla_mind as AlhoraMind).absorb(self, amount, hit_pos)
+	elif mesenlla_mind is RodamonMind:
+		amount = (mesenlla_mind as RodamonMind).absorb(self, amount, from_dir)
+	elif mesenlla_mind is EndinsMind:
+		amount = (mesenlla_mind as EndinsMind).absorb(self, amount)
 	if dot != "":
 		_show_dot(amount, dot)
 	elif ours:
@@ -1526,6 +1678,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		_recover = maxf(_recover, 0.8)
 	if not control_immune() and not def.get("rooted", false): # (a Kraken's Arm stands in the sea floor)
 		_knock += Vector3(from_dir.x, 0, from_dir.z).normalized() * knock / _scale
+	_blow = Vector3(from_dir.x, 0, from_dir.z).normalized() * clampf(knock / _scale + amount / maxf(max_hp, 1.0) * 1.5, 0.0, THROW_MOST)
 	world.fx_gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
 	if Net.is_host():
 		Net.gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
@@ -1533,6 +1686,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		credit_interrupt(last_hitter)
 		_cancel_windup()
 		death_flags = (DEATH_BURN if burn_time > 0.0 or dot == "fire" else 0) | (DEATH_POISON if poison_left > 0.0 else 0) | (DEATH_ALLY if ally_strike else 0)
+		death_flags |= _throw_bits()
 		_die()
 		return
 	if _is_dummy:
@@ -1548,7 +1702,10 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 
 
 ## The voices of Mesenlla: for an alert, an idle sound, and a death.
-const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", "mist_bear": "bear_roar", "eagle": "eagle_cry", "mist_eagle": "eagle_cry",
+const MESENLLA_VOICES := {"sleeper": "sleeper_voice", "lampbearer": "lamp_voice", "reaper": "reaper_voice", "roof_runner": "runner_voice", "rice_heron": "heron_call", "millstone": "millstone_voice", "sun_stone": "sunstone_hum", "lidkeeper": "lidkeeper_voice",
+	"drover": "drover_voice", "hookclimber": "drover_voice", "bough_raider": "raider_whoop", "salt_baron": "baron_voice", "herdmistress": "mistress_voice", "ram_rider": "ram_bleat", "ibex_king": "ibex_voice", "mudback": "mudback_growl", "marrow_hound": "marrow_snarl", "thunder_bull": "bull_voice", "bonepicker": "vulture_voice", "great_drover": "great_voice",
+	"legionary": "frozen_voice", "legate": "frozen_voice", "steppe_rider": "steppe_voice", "steppe_khan": "steppe_voice", "draugr": "draugr_voice", "jarl": "draugr_voice", "frost_thrall": "frozen_voice", "frost_giant": "giant_grunt", "mammoth": "mammoth_call", "ice_borer": "borer_drill", "winter_king": "winter_king_voice", "sandbound": "sand_voice", "tile_scorpion": "scorpion_click", "mirage": "mirage_voice", "lamp_guard": "lampguard_voice", "astrologer": "astrologer_voice", "hour_eater": "hour_eater_voice", "last_queen": "queen_voice",
+	"wyvern_rider": "woods_chatter", "bear": "bear_roar", "mist_bear": "bear_roar", "eagle": "eagle_cry", "mist_eagle": "eagle_cry",
 	"shapeshifter": "shapeshift", "child_of_woods": "woods_chatter", "woodland_cavalry": "woods_chatter", "earth_elemental": "stone_grind",
 	"mist_elemental": "mist_blink", "storm_elemental": "storm_call", "wyvern": "wyvern_roar", "great_revenant_elemental": "stone_grind",
 	"war_wyvern": "wyvern_roar",
@@ -1558,12 +1715,16 @@ const MESENLLA_VOICES := {"wyvern_rider": "woods_chatter", "bear": "bear_roar", 
 	"kraken_arm": "kraken_rise", "hollow_sovereign": "sovereign_voice", "leviathan": "leviathan_roar", "kraken": "kraken_roar",
 	"mutant_bee": "bee_buzz", "beehive": "hive_hum", "mutant_wasp": "wasp_buzz", "mutant_snail": "snail_squelch", "wasp_hive_snail": "snail_squelch",
 	"mutant_spider": "spider_hiss", "battle_ostrich": "ostrich_hiss", "ember_moth": "moth_flutter", "thornback": "thornback_grunt",
+	"warden": "warden_voice", "lumen": "lumen_voice", "glasswing": "glasswing_call", "prism": "prism_voice", "cantor": "cantor_voice", "colossus": "colossus_groan", "skyray": "skyray_call", "ward_stone": "ward_hum", "astrarch": "astrarch_voice",
 	"bell_silencer": "silencer_voice", "kite_raider": "raider_voice", "godsbreaker_ram": "ram_voice",
 	"selva_beater": "beater_clatter", "trophy_thrall": "thrall_voice", "selva_archer": "sarcher_voice", "bristle_sow": "sow_grunt", "bloodtick": "tick_quest", "white_hart": "hart_voice", "venadora_hound": "vhound_snarl", "night_owl": "nightowl_hoot", "tuskling": "tuskling_squeak", "venadora": "venadora_voice", "selva_master": "master_voice", "springbough": "springbough_creak", "glowcap": "glowcap_shuffle", "cult_worshipper": "cult_chant", "cult_priest": "priest_intone", "cult_guardian": "guardian_shout", "ostrich_rider": "guardian_shout", "hierophant": "hierophant_voice", "polemarch": "polemarch_voice", "alquimelea": "alq_voice", "pelagros": "pelagros_charge", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 
 
 ## How each of them sounds when struck, and when it dies.
-const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist_bear": "bear_hurt", "eagle": "eagle_hurt", "mist_eagle": "eagle_hurt",
+const MESENLLA_HURT := {"sleeper": "clay_hurt", "lampbearer": "clay_hurt", "reaper": "clay_hurt", "roof_runner": "runner_hurt", "rice_heron": "clay_hurt", "millstone": "clay_hurt", "sun_stone": "sunstone_hurt", "lidkeeper": "lidkeeper_hurt",
+	"drover": "drover_hurt", "hookclimber": "drover_hurt", "bough_raider": "drover_hurt", "salt_baron": "baron_hurt", "herdmistress": "mistress_hurt", "ram_rider": "mram_hurt", "ibex_king": "ibex_hurt", "mudback": "mudback_hurt", "marrow_hound": "marrow_hurt", "thunder_bull": "bull_hurt", "bonepicker": "vulture_hurt", "great_drover": "great_hurt",
+	"legionary": "frozen_hurt", "legate": "frozen_hurt", "steppe_rider": "frozen_hurt", "steppe_khan": "frozen_hurt", "draugr": "frozen_hurt", "jarl": "frozen_hurt", "frost_thrall": "ice_hit", "frost_giant": "giant_hurt", "mammoth": "mammoth_hurt", "ice_borer": "borer_hurt", "winter_king": "winter_king_hurt", "sandbound": "sand_hurt", "tile_scorpion": "scorpion_hurt", "mirage": "mirage_hurt", "lamp_guard": "lampguard_hurt", "astrologer": "lampguard_hurt", "hour_eater": "hour_eater_hurt", "last_queen": "queen_hurt",
+	"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist_bear": "bear_hurt", "eagle": "eagle_hurt", "mist_eagle": "eagle_hurt",
 	"child_of_woods": "woods_hurt", "woodland_cavalry": "woods_hurt", "earth_elemental": "stone_hit", "great_revenant_elemental": "stone_hit",
 	"mist_elemental": "mist_hurt", "storm_elemental": "storm_hurt", "wyvern": "wyvern_hurt", "war_wyvern": "wyvern_hurt",
 	"wreck_gull": "wreck_gull_hurt", "storm_ray": "storm_ray_hurt", "bell_wraith": "bell_wraith_hurt",
@@ -1572,9 +1733,13 @@ const MESENLLA_HURT := {"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist
 	"kraken_arm": "kraken_hurt", "hollow_sovereign": "sovereign_hurt", "leviathan": "leviathan_hurt", "kraken": "kraken_hurt",
 	"mutant_bee": "insect_hurt", "beehive": "hive_hurt", "mutant_wasp": "insect_hurt", "mutant_snail": "snail_hurt", "wasp_hive_snail": "snail_hurt",
 	"mutant_spider": "spider_hurt", "battle_ostrich": "ostrich_hurt", "ember_moth": "insect_hurt", "thornback": "thornback_grunt",
+	"warden": "porcelain_hurt", "lumen": "porcelain_hurt", "glasswing": "glasswing_break", "prism": "ward_hit", "cantor": "porcelain_hurt", "colossus": "colossus_hurt", "skyray": "skyray_hurt", "ward_stone": "wardstone_hurt", "astrarch": "astrarch_hurt",
 	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
-const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
+const MESENLLA_DEATHS := {"sleeper": "clay_break", "lampbearer": "clay_break", "reaper": "clay_break", "roof_runner": "clay_break", "rice_heron": "heron_break", "millstone": "clay_break", "sun_stone": "sunstone_break", "lidkeeper": "lidkeeper_death",
+	"drover": "drover_death", "hookclimber": "drover_death", "bough_raider": "drover_death", "salt_baron": "baron_death", "herdmistress": "mistress_death", "ram_rider": "mram_death", "ibex_king": "ibex_death", "mudback": "mudback_death", "marrow_hound": "marrow_death", "thunder_bull": "bull_death", "bonepicker": "vulture_death", "great_drover": "great_death",
+	"legionary": "frozen_death", "legate": "frozen_death", "steppe_rider": "frozen_death", "steppe_khan": "frozen_death", "draugr": "frozen_death", "jarl": "frozen_death", "frost_thrall": "ice_shatter", "frost_giant": "giant_death", "mammoth": "mammoth_death", "ice_borer": "borer_death", "winter_king": "winter_king_death", "sandbound": "sand_fall", "tile_scorpion": "scorpion_death", "mirage": "mirage_death", "lamp_guard": "lampguard_death", "astrologer": "astrologer_death", "hour_eater": "hour_eater_death", "last_queen": "queen_death",
+	"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
 	"great_revenant_elemental": "revenant_death", "mist_elemental": "mist_dissipate", "storm_elemental": "storm_burst", "wyvern": "wyvern_death",
 	"war_wyvern": "wyvern_death",
@@ -1584,6 +1749,7 @@ const MESENLLA_DEATHS := {"wyvern_rider": "woods_death", "bear": "bear_death", "
 	"kraken_arm": "kraken_death", "hollow_sovereign": "sovereign_death", "leviathan": "leviathan_death", "kraken": "kraken_end",
 	"mutant_bee": "insect_death", "beehive": "hive_break", "mutant_wasp": "insect_death", "mutant_snail": "snail_death", "wasp_hive_snail": "snail_death",
 	"mutant_spider": "spider_death", "battle_ostrich": "ostrich_death", "ember_moth": "insect_death", "thornback": "thornback_death",
+	"warden": "porcelain_break", "lumen": "porcelain_break", "glasswing": "glasswing_break", "prism": "ward_break", "cantor": "porcelain_break", "colossus": "colossus_break", "skyray": "skyray_death", "ward_stone": "wardstone_break", "astrarch": "astrarch_voice",
 	"bell_silencer": "silencer_death", "kite_raider": "raider_death", "godsbreaker_ram": "ram_death",
 	"selva_beater": "beater_death", "trophy_thrall": "thrall_death", "selva_archer": "sarcher_death", "bristle_sow": "sow_death", "bloodtick": "tick_death", "white_hart": "hart_death", "venadora_hound": "vhound_death", "night_owl": "nightowl_death", "tuskling": "tuskling_death", "venadora": "venadora_death", "selva_master": "master_death", "springbough": "springbough_death", "glowcap": "glowcap_death", "cult_worshipper": "worshipper_death", "cult_priest": "priest_death", "cult_guardian": "guardian_death", "ostrich_rider": "guardian_death", "hierophant": "hierophant_death", "polemarch": "polemarch_death", "alquimelea": "alq_death", "pelagros": "pelagros_fall", "pipburst": "pipburst_pop", "ovenback": "ovenback_crash", "pepperwing": "pepperwing_blast"}
 
@@ -1798,9 +1964,38 @@ func freeze(seconds: float) -> void:
 	_show_frozen(maxf(_frozen, seconds * (0.5 if is_miniboss() else 1.0)))
 
 
+## Turned to stone where it stands, or awake again (EndinsModels, which reads it from its state on every phone).
+func be_stone(on: bool) -> void:
+	if stone == on:
+		return
+	stone = on
+	_restore_materials()
+	if world.astra_war is EndinsWar:
+		(world.astra_war as EndinsWar).turned(self, on)
+
+
+## Dead and in stone: it does not lie there, it is gone in a moment.
+func crumble(seconds: float) -> void:
+	if not is_alive():
+		_dying = minf(_dying, seconds)
+		if _anim:
+			_anim.pause()
+
+
+## Stone for a moment (the Eyelid): it is held as by ice, on every phone.
+func petrify(seconds: float) -> void:
+	freeze(seconds)
+	if not is_alive() or control_immune():
+		return
+	petrified = true
+	_show_frozen(maxf(_frozen, 0.3))
+	_restore_materials()
+
+
 func _show_frozen(seconds: float) -> void:
 	var was := _frozen > 0.0
 	_frozen = seconds
+	petrified = petrified and seconds > 0.0
 	if (seconds > 0.0) != was:
 		_restore_materials()
 
@@ -1919,6 +2114,51 @@ func net_die() -> void:
 		_hand_mesh.equip("")
 
 
+## Which way and how hard the last blow threw it, small enough to go with the word of its death (every
+## phone sees the same fall): five bits of direction, three of force.
+func _throw_bits() -> int:
+	var force := clampi(roundi(_blow.length()), 0, 7)
+	return (posmod(roundi(atan2(_blow.x, _blow.z) / TAU * 32.0), 32) << 8) | (force << 13)
+
+
+func _thrown_by_flags() -> void:
+	var force := float((death_flags >> 13) & 7)
+	var way := float((death_flags >> 8) & 31) / 32.0 * TAU
+	_thrown = Vector3(sin(way), 0, cos(way)) * force * THROW_SPEED
+	_lift = maxf(0.0, force - 2.0) * 0.5 # a light blow only turns it; a heavy one takes it off its feet
+	_height = 0.0
+
+
+## The fall goes the way of the blow: the body is turned to face where it came from, carried off by its
+## force until the ground stops it, and tipped by it while in the air. Walls stop it.
+func _tick_throw(delta: float) -> void:
+	if _thrown == Vector3.ZERO and _height <= 0.0 and _lift == 0.0:
+		_visual.rotation.x = move_toward(_visual.rotation.x, 0.0, delta * 1.6)
+		return
+	var speed := _thrown.length()
+	if speed > 0.5:
+		rotation.y = lerp_angle(rotation.y, atan2(-_thrown.x, -_thrown.z), minf(1.0, delta * 11.0))
+	var to := position + _thrown * delta
+	if world.grid.is_free(world.grid.to_cell(to)) and absf(world.ground_at(to) - world.ground_at(position)) < 0.7:
+		position = to
+	else:
+		_thrown = Vector3.ZERO
+	if _lift != 0.0 or _height > 0.0:
+		_lift -= 9.0 * delta
+		_height += _lift * delta
+		if _height <= 0.0:
+			_height = 0.0
+			if _lift < -1.6:
+				world.fx_dust(position, minf(-_lift * 0.3, 1.2))
+			_lift = -_lift * 0.25 if _lift < -2.2 else 0.0
+	else:
+		_thrown = _thrown.lerp(Vector3.ZERO, minf(1.0, delta * 7.0))
+		if _thrown.length_squared() < 0.04:
+			_thrown = Vector3.ZERO
+	_visual.position.y = _height
+	_visual.rotation.x = move_toward(_visual.rotation.x, -0.8 if _height > 0.0 else 0.0, delta * (2.6 if _height > 0.0 else 1.6))
+
+
 func _show_death() -> void:
 	if world and not is_boss():
 		world.note_fall(position)
@@ -1936,8 +2176,11 @@ func _show_death() -> void:
 	_shape.set_deferred("disabled", true)
 	_shadow.visible = false
 	_knock = Vector3.ZERO
+	_thrown = Vector3.ZERO
+	if not _custom and not _mounted and _anim != null:
+		_thrown_by_flags()
 	_current_anim = ""
-	_play("Death_A" if randf() < 0.5 else "Death_B", 1.2, 0.1)
+	_play("Death_A" if randf() < 0.5 else "Death_B", 1.2 + _lift * 0.35, 0.1)
 	if model_id in SelvaGear.GEARED:
 		SelvaGear.drop_on_death(self, _parts)
 	if model_id in MistModels.KINDS:
@@ -2312,6 +2555,25 @@ func pull_to(at: Vector3) -> void:
 		return
 	_pull_at = at
 	_pull_left = 0.7
+	_toss_from = Vector3.INF
+
+
+const TOSS_TIME := 0.55
+var _toss_from := Vector3.INF
+
+## Thrown over somebody's shoulder (the Drover's Crook), to land at a place: over an edge, if there is one there.
+func toss_to(at: Vector3) -> void:
+	if control_immune() or not is_alive() or not draggable():
+		return
+	if puppet:
+		Net.effect_zombie(self, Effect.TOSS, at.x, at.z)
+		return
+	_cancel_windup()
+	if mesenlla_mind:
+		mesenlla_mind.interrupt(self)
+	_toss_from = position
+	_pull_at = at
+	_pull_left = TOSS_TIME
 
 
 ## Drawn by an Adept's Event Horizon: carried slowly toward a point for a moment, while it still walks and
@@ -2417,6 +2679,7 @@ func _set_goal(at: Vector3) -> void:
 func _clear_goal() -> void:
 	_has_goal = false
 	_needs_path = false
+	_forget_way()
 	_path = PackedVector3Array()
 	_path_i = 0
 
@@ -2796,6 +3059,14 @@ func _physics_process(delta: float) -> void:
 			_visual.position.x = -0.7 * over * _scale
 			if not bear:
 				HorseModel.set_gait(_horse_node as MeshInstance3D, 0.0)
+		if not _custom and not _mounted:
+			_tick_throw(delta)
+			# What held it up leaves it: motes rise from the body as the ground takes it.
+			if _dying < REST_TIME and _dying + delta >= REST_TIME:
+				var skin: Variant = def.get("tint")
+				world.fx_rest(position, (skin as Color).lightened(0.3) if skin is Color else Color(0.6, 0.8, 0.9))
+			if _dying < REST_TIME:
+				_visual.position.y -= delta * 0.9
 		if _dying <= 0.0:
 			release()
 		return
@@ -2814,6 +3085,16 @@ func _physics_process(delta: float) -> void:
 		_pull_left -= delta
 		_tick_flash(delta) # a blow's flash fades as usual while it is dragged
 		_drift_left = 0.0
+		if _toss_from != Vector3.INF:
+			var k := clampf(1.0 - _pull_left / TOSS_TIME, 0.0, 1.0)
+			var land := world.ground_at(_pull_at)
+			position = _toss_from.lerp(_pull_at, k)
+			position.y = lerpf(_toss_from.y, land if land > _toss_from.y - 12.0 else _toss_from.y, k) + sin(k * PI) * 2.8
+			if k >= 1.0:
+				_toss_from = Vector3.INF
+				world.fx_dust(position, 0.9)
+				stun(0.7)
+			return
 		var to_pull := Vector3(_pull_at.x - position.x, 0.0, _pull_at.z - position.z)
 		if to_pull.length() > 1.0:
 			position += to_pull.normalized() * minf(16.0 * delta, to_pull.length())
@@ -2837,7 +3118,7 @@ func _physics_process(delta: float) -> void:
 	var target := world.nearest_target(position)
 	if is_warning() and is_instance_valid(attack_target) and not attack_target.dead and not is_boss():
 		target = attack_target
-	if target == null and ((mesenlla_mind is CampanaMind and mesenlla_mind.phase != "") or campana_rope >= 0):
+	if target == null and ((mesenlla_mind is CampanaMind and mesenlla_mind.phase != "") or campana_rope >= 0 or world.astra_war or world.land):
 		target = world.nearest_player(position) # (Campanara's sappers, raiders and ram have somewhere to be, seen or not)
 	if target == null:
 		return
@@ -2897,6 +3178,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			position += velocity * delta
 		return
+	if mesenlla_mind is EndinsMind and (mesenlla_mind as EndinsMind).rest(self, delta):
+		velocity = Vector3.ZERO
+		_animate_custom(delta, 0.0)
+		return
 	if dormant:
 		if _lure:
 			_lure.rotation.y += delta * 1.6
@@ -2922,6 +3207,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if campana_rope >= 0 and world.campana_war and world.campana_war.tick_retaker(self, target, dist, delta):
 		return
+	if astra_march >= 0 and world.astra_war:
+		world.astra_war.tick_march(self, target, dist, delta)
 	if mesenlla_mind:
 		var warning := mesenlla_warning
 		# An animation or attack already underway owns its timing. Idle enemies can reposition
@@ -3555,11 +3842,11 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 			_clear_path_only()
 		elif _has_goal:
 			if _needs_path and world.take_path_budget():
-				var aim := world.portals.waypoint(position, _goal) if world.portals else _goal
-				_path = world.grid.path(position, aim) if _full_path else world.grid.route(position, aim)
+				var aim := world.portals.waypoint(position, _goal) if world.portals else world.astra_war.waypoint(position, _goal) if world.astra_war else _goal
+				var whole := _full_path
 				_full_path = false
-				_path_i = 0
 				_needs_path = false
+				_ask_way(aim, whole)
 			while _path_i < _path.size() and Vector2(_path[_path_i].x - position.x, _path[_path_i].z - position.z).length() < 0.65:
 				_path_i += 1
 			# A long journey is planned one stretch at a time, the next one asked for a few steps before
@@ -3567,7 +3854,7 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 			var leg_ending := _path.size() > 0 and _path_i < _path.size() \
 					and Vector2(_path[-1].x - position.x, _path[-1].z - position.z).length() < 3.0 \
 					and Vector2(_path[-1].x - _goal.x, _path[-1].z - _goal.z).length() > 1.3
-			if (_path_i >= _path.size() or leg_ending) and not _arrived() and not _needs_path and world.now >= _next_plan:
+			if (_path_i >= _path.size() or leg_ending) and not _arrived() and not _needs_path and not _way_due and world.now >= _next_plan:
 				_next_plan = world.now + 0.4
 				_needs_path = true
 				_full_path = _path.is_empty() # the stretches led nowhere, so plan the whole way once
@@ -3590,6 +3877,8 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 		move_and_slide()
 	var floor_y := world.ground_at(position)
 	position.y = floor_y + (0.25 if phases else 0.0)
+	_stood_at = Vector2(position.x, position.z)
+	_stood_on = floor_y
 	_face(to, dist, dir, delta)
 	if _anim != null and _attack_left <= 0.0:
 		if velocity.length_squared() < 0.04:
@@ -3600,7 +3889,25 @@ func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
 			_play("Walking_C" if type_id == "normal" else "Walking_A", maxf(0.5, velocity.length() / 1.8))
 
 
+func _ask_way(aim: Vector3, whole: bool) -> void:
+	_way_no += 1
+	_way_due = true
+	var no := _way_no
+	world.grid.ask(position, aim, whole, func(way: PackedVector3Array) -> void:
+		if no == _way_no:
+			_way_due = false
+			_path = way
+			_path_i = 0)
+
+
+## Whatever it was waiting for, it no longer wants.
+func _forget_way() -> void:
+	_way_no += 1
+	_way_due = false
+
+
 func _clear_path_only() -> void:
+	_forget_way()
 	_needs_path = true
 	_path = PackedVector3Array()
 	_path_i = 0
@@ -3801,11 +4108,13 @@ func _update_ground_shadow() -> void:
 		return
 	var at := Vector2(position.x, position.z)
 	if at != _shadow_at or _shadow_terrain != world.terrain or _shadow_revision != world.terrain.bake_revision:
+		_shadow_floor = _stood_on if at == _stood_at else world.ground_at(position)
+		if at.distance_squared_to(_shadow_asked) > 0.09 or _shadow_terrain != world.terrain or _shadow_revision != world.terrain.bake_revision:
+			_shadow_asked = at # (whether the land here can be stood on is a dozen heights: once a foot)
+			_shadow_walkable = world.terrain.is_walkable(position.x, position.z)
 		_shadow_at = at
 		_shadow_terrain = world.terrain
 		_shadow_revision = world.terrain.bake_revision
-		_shadow_floor = world.ground_at(position)
-		_shadow_walkable = world.terrain.is_walkable(position.x, position.z)
 	var gap := maxf(0.0, position.y - _shadow_floor)
 	var transform := Transform3D(Basis.IDENTITY.scaled(Vector3(_scale, 1, _scale) / (1.0 + gap * 0.08)), Vector3(position.x, _shadow_floor + 0.035, position.z))
 	if _shadow.global_transform != transform: _shadow.global_transform = transform

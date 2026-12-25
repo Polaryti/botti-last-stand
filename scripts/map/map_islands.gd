@@ -73,6 +73,7 @@ func _init() -> void:
 func land(t: Terrain, _at: Transform3D) -> void:
 	for n in ISLANDS.size():
 		t.add_island(ISLANDS[n], WOBBLE[n], ROUGH[n])
+	t.ramps = RAMPS
 	# The arena is a bowl: stone seats going up from a flat floor to the rim.
 	t.terrace(Vector2.ZERO, 30.0, 54.0, 10.0, 18.0)
 	# The rotundas stand on low mounds you can walk straight up.
@@ -274,7 +275,8 @@ func _sea(w: World) -> void:
 
 ## Great spurs of rock against the cliffs, reaching down into the mist.
 func _cliffs(b: MapBuilder, i: Vector4) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	for n in int(i.z / 3.0):
 		var a := _rng.randf() * TAU
 		var reach := i.z * _rng.randf_range(0.98, 1.1)
@@ -289,7 +291,8 @@ func _cliffs(b: MapBuilder, i: Vector4) -> void:
 
 ## Lumps of rock hanging in the air between the islands, for nobody to stand on.
 func _floaters(b: MapBuilder) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var placed := 0
 	var tries := 0
 	while placed < 46 and tries < 400:
@@ -348,7 +351,7 @@ static func _column(l: LowPoly, at: Vector3, h: float, r: float, col: Color) -> 
 ## A white hall of columns under a ribbed dome of pale glass, like those of the Mists.
 func _rotunda(b: MapBuilder, c: Vector3, r: float, h: float, ribs := 12) -> void:
 	var w: World = b.w
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	_ground_ring(b, l, c, 0.0, r + 1.6, MARBLE)
 	_ground_ring(b, l, c, r + 1.6, r + 6.5, STONE)
 	var floor_y := c.y + 0.1
@@ -402,7 +405,7 @@ func _rotunda(b: MapBuilder, c: Vector3, r: float, h: float, ribs := 12) -> void
 
 ## A glowing ring on the ground, with marks around it.
 func _rune(b: MapBuilder, c: Vector3, r: float) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	for band: Vector2 in [Vector2(r - 0.28, r), Vector2(r * 0.5 - 0.12, r * 0.5)]:
 		for n in 64:
 			var points: Array[Vector3] = []
@@ -523,7 +526,7 @@ func _brazier(b: MapBuilder, x: float, z: float) -> void:
 # --- The places ---------------------------------------------------------------------------------------
 
 func _arena(b: MapBuilder) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var c := Vector3.ZERO
 	# A green in the middle, a ring of paving, then the seats going up to the rim.
 	_annulus(l, c, 12.95, 30.1, 10.06, 10.06, STONE.lerp(MARBLE, 0.35), 40)
@@ -592,7 +595,7 @@ func _rotunda_island(b: MapBuilder) -> void:
 	for n in 4:
 		var a := TAU * n / 4.0 + 0.7
 		_brazier(b, cos(a) * 19.0, -122.0 + sin(a) * 19.0)
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	# Broken columns along the shelf, and a stair down the ramp.
 	for n in 5:
 		var p := Vector2(-56, -104).lerp(Vector2(-12, -120), n / 4.0) + Vector2(0, 5.5)
@@ -635,7 +638,7 @@ func _great_tree_small(b: MapBuilder, x: float, z: float) -> void:
 
 
 func _battlements(b: MapBuilder) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	_wall(b, l, Vector2(92, -34), Vector2(150, -34), 13.0)
 	_wall(b, l, Vector2(150, -34), Vector2(154, 8), 13.0)
 	_wall(b, l, Vector2(96, 16), Vector2(114, 22), 10.0)
@@ -655,7 +658,7 @@ func _battlements(b: MapBuilder) -> void:
 
 
 func _forest(b: MapBuilder) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var leaf := Color(0.26, 0.56, 0.44)
 	_great_tree(b, l, _at(b, -124, 8), 1.35, leaf)
 	var placed := 0
@@ -692,7 +695,7 @@ func _forest(b: MapBuilder) -> void:
 
 
 func _monument(b: MapBuilder) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var c := _at(b, 8, 124)
 	_plinth(b, l, c, 7.0, 3.0, 2.4, 4)
 	b.w.add_solid(c + Vector3(0, 10.7, 0), Vector3(3.0, 16.6, 3.0))
@@ -719,7 +722,7 @@ func _monument(b: MapBuilder) -> void:
 ## all the way down to the mist.
 func _falls(b: MapBuilder) -> void:
 	_terrain_now = b.terrain
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var c := _at(b, 76, -112)
 	_great_tree(b, l, _at(b, 72, -130), 0.9, Color(0.3, 0.6, 0.46))
 	_great_tree(b, l, _at(b, 78, -100), 0.8, Color(0.26, 0.52, 0.44))
@@ -737,6 +740,7 @@ func _falls(b: MapBuilder) -> void:
 		b.w.pois.append(at)
 	var water := ShaderMaterial.new()
 	water.shader = load("res://assets/shaders/island_water.gdshader")
+	water.set_shader_parameter("clouds", World.CLOUDS)
 	for w: Array in WATERS:
 		_pool(b, w, water)
 
@@ -824,7 +828,7 @@ func _waterfall(w: World, top: Vector3, out: Vector2, width: float) -> void:
 
 
 func _hollow(b: MapBuilder) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var c := _at(b, -96, 100)
 	for n in 10:
 		var a := TAU * n / 10.0
@@ -845,7 +849,7 @@ func _hollow(b: MapBuilder) -> void:
 func _terrace_island(b: MapBuilder) -> void:
 	var c := _at(b, -92, -100)
 	_rotunda(b, c, 6.5, 6.5, 10)
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	for n in 6:
 		var a := TAU * n / 6.0 + 0.2
 		var at := c + Vector3(cos(a) * 18.0, 0, sin(a) * 18.0)
@@ -862,7 +866,7 @@ func _terrace_island(b: MapBuilder) -> void:
 func _harbour(b: MapBuilder) -> void:
 	var c := _at(b, 112, 108)
 	_rotunda(b, c, 5.5, 5.5, 8)
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	_wall(b, l, Vector2(88, 122), Vector2(118, 130), 7.0)
 	_great_tree(b, l, _at(b, 94, 92), 0.9, Color(0.28, 0.54, 0.42))
 	b.add(l)
@@ -884,7 +888,7 @@ func _bridge(b: MapBuilder, br: Array) -> void:
 	var along := (to - from).normalized()
 	var yaw := atan2(along.x, along.y)
 	var length := from.distance_to(to)
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var side := Vector3(along.y, 0, -along.x)
 	const STEP := 1.6
 	var parts := int(length / STEP)
@@ -943,7 +947,7 @@ func _bridge(b: MapBuilder, br: Array) -> void:
 
 
 func _stone_line(b: MapBuilder, line: Dictionary, caches: MistCaches) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var rings := LowPoly.new()
 	var w: World = b.w
 	var stones := stones_of(line)
@@ -967,7 +971,7 @@ func _stone_line(b: MapBuilder, line: Dictionary, caches: MistCaches) -> void:
 	if line.has("coins"):
 		var spot: Vector3 = line.get("landing", Vector3(stones[stones.size() - 1].x, stones[stones.size() - 1].y, stones[stones.size() - 1].z))
 		if line.has("landing"):
-			var landing := LowPoly.new()
+			var landing := LowPoly.built()
 			landing.prism(spot - Vector3.UP * 0.26, spot, LANDING_RADIUS * 1.05, LANDING_RADIUS, 8, STONE)
 			landing.prism(spot - Vector3.UP * 0.26, spot - Vector3.UP * 1.5, LANDING_RADIUS * 1.05, 0.25, 8, DARK_STONE)
 			b.add(landing)
@@ -1037,7 +1041,7 @@ static func _surface_collision(w: World, mesh: Mesh, label: String) -> void:
 func _ground_ring(b: MapBuilder, l: LowPoly, c: Vector3, inner: float, outer: float, col: Color) -> void:
 	# Subdivide radially as well, so the surface follows ramp joins instead of bridging over grass.
 	var rings := maxi(1, ceili((outer - inner) / 1.0))
-	var floor_mesh := LowPoly.new()
+	var floor_mesh := LowPoly.built()
 	for ring in rings:
 		for n in 64:
 			var points: Array[Vector3] = []
@@ -1088,7 +1092,7 @@ func _reseat_gates(b: MapBuilder) -> void:
 
 ## Small supply shrines give each outer island an identifiable resting point and loot anchor.
 func _waystations(b: MapBuilder) -> void:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var placed: Array[int] = []
 	for island in range(1, 9):
 		var land := ISLANDS[island]
@@ -1121,7 +1125,7 @@ static func plinth_height(at: Vector3, centre: Vector3, outer: float, inner: flo
 	return centre.y + rise * clampf((outer - extent) / (outer - inner), 0.0, 1.0)
 
 func _plinth(b: MapBuilder, l: LowPoly, c: Vector3, outer: float, inner: float, rise: float, bands: int) -> void:
-	var ramp := LowPoly.new()
+	var ramp := LowPoly.built()
 	for band in bands:
 		var f0 := float(band) / bands
 		var f1 := float(band + 1) / bands

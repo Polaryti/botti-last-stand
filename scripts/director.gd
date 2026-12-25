@@ -23,7 +23,7 @@ const FIRST_AMBUSH := 90.0
 const AMBUSH_EVERY := 35.0
 const DAWN_GLOW := 120.0 # seconds before dawn when the sky starts to change
 ## What each land sounds like when the dead sense the dawn. The Village and the Fort keep the wolf.
-const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara"}
+const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara", "gelmar": "dawn_gelmar", "alhora": "dawn_alhora", "rodamon": "dawn_rodamon"}
 const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you
 const LAST_STAND_CALL := 18.0
 const FAR_AWAY := 92.0
@@ -159,13 +159,13 @@ func _extra_arrow_bundles() -> int:
 func begin(with_zombies: bool) -> void:
 	_waiting = false
 	running = with_zombies
-	for i in (10 if world.terrain.has_islands() else 6):
+	for i in (10 if world.map_id == "mists" else 6):
 		stock(Pickup.Kind.WEAPON)
-	for i in (9 if world.terrain.has_islands() else 4):
+	for i in (9 if world.map_id == "mists" else 4):
 		stock(Pickup.Kind.FOOD)
-	for i in (7 if world.terrain.has_islands() else 3) + _extra_arrow_bundles():
+	for i in (7 if world.map_id == "mists" else 3) + _extra_arrow_bundles():
 		stock(Pickup.Kind.ARROWS)
-	for i in (4 if world.terrain.has_islands() else 2):
+	for i in (4 if world.map_id == "mists" else 2):
 		stock(Pickup.Kind.POWER)
 	_spawn_familiar()
 	if world.fort:
@@ -182,17 +182,22 @@ func begin(with_zombies: bool) -> void:
 			if world.count_living() >= want:
 				break
 			_spawn_roamer()
-		show_banner(opening_line(), 4.0)
+		if opening_line() != "":
+			show_banner(opening_line(), 4.0)
 
 
 ## What the night asks of you, as it begins: to live until the dawn, or to keep something standing
 ## until then. Whatever else the night holds (a boss, a barrage) is not given away here.
 func opening_line() -> String:
 	var opening := "Survive until the dawn"
-	if world.last_light:
+	if world.astra_war:
+		opening = "" # (the captain has the word: AstraWar)
+	elif world.last_light:
 		opening = "Walk with the Lantern Barge to the Isle of Lamps"
 	elif world.map_id == "thalys":
 		opening = "Defend the Golden Cornucopia. Stop Pelagros."
+	elif world.land:
+		opening = world.land.opening_line()
 	elif world.map_id == "bastion":
 		opening = "Defend the Great Portal until the dawn"
 	elif world.fort:
@@ -215,6 +220,9 @@ const BOSS_CARDS := {
 	FeastMind.ID: {"name": "Pelagros", "line": "the god of food and feasts has come to collect", "color": Color("ffd075"), "glow": Color("b4482e"), "bells": "boss_bells_pelagros", "strikes": [0.0, 0.42, 0.75, 1.18, 1.75, 2.20, 2.85, 3.69]},
 	VenaMind.ID: {"name": "Venadora", "line": "the Huntress comes out of the forest", "color": Color(0.78, 1.0, 0.55), "glow": Color(0.25, 0.4, 0.12), "bells": "boss_bells_venadora", "strikes": [0.0, 0.5, 1.0, 1.25, 1.5, 2.4]},
 	ALQUIMELEA: {"name": "Al'quimelea", "line": "the god of change comes down from its temple", "color": Color(0.86, 0.6, 1.0), "glow": Color(0.2, 0.5, 0.18), "bells": "boss_bells_alquimelea", "strikes": [0.0, 0.4, 0.8, 1.4, 2.06, 2.6]},
+	"astrarch": {"name": "Astrarch", "line": "the order still stands", "color": Color(1.0, 0.88, 0.62), "glow": Color(0.42, 0.22, 0.7), "bells": "boss_bells_astrarch", "strikes": [0.0, 0.9, 1.8, 2.4, 3.0, 3.6]},
+	"lidkeeper": {"name": "Lidkeeper", "line": "it is long past everyone's bedtime", "color": Color(1.0, 0.78, 0.38), "glow": Color(0.12, 0.16, 0.5), "bells": "boss_bells_lidkeeper", "strikes": [0.0, 0.7, 1.4, 2.1, 2.8, 3.5]},
+	"last_queen": {"name": "The Last Queen", "line": "the night she would not let end", "color": Color(1.0, 0.8, 0.46), "glow": Color(0.05, 0.36, 0.52), "bells": "boss_bells_queen", "strikes": [0.0, 0.6, 1.2, 1.8, 2.4, 3.2]},
 	KRAKEN: {"name": "The Kraken", "line": "the last of Vael rises from the deep", "color": Color(0.45, 1.0, 0.8), "glow": Color(0.32, 0.06, 0.2), "bells": "boss_bells_kraken", "strikes": [0.0, 0.32, 1.2, 1.86, 2.3, 3.3]},
 }
 const BOSS_CARD_TIME := 7.0 # long enough to read what it says
@@ -323,22 +331,46 @@ func night_left() -> float:
 func dawn_amount() -> float:
 	if not running or Net.fog_rules():
 		return 0.0
+	if world.astra_war:
+		return 1.0 if world.astra_war.phase == AstraWar.Phase.WON else 0.0
 	if world.last_light:
 		# No clock on the Lantern Road: the sky pales a little as the Isle of Lamps comes near.
 		return 1.0 if world.last_light.lit else clampf(world.last_light.progress / world.last_light.length, 0.0, 1.0) * 0.3
+	if world.land and world.land.keeps_time():
+		return world.land.first_light()
 	var dawn := clampf(1.0 - night_left() / DAWN_GLOW, 0.0, 1.0)
+	if world.land and not world.land.over():
+		return minf(dawn, world.land.first_light())
 	return minf(dawn, 0.45) if requires_regent() and not _mist_boss_defeated else dawn
+
+
+## How long until the next one comes. One every GAP seconds was all there ever was, however many players were killing and
+## however fast: a strong class, or a company, emptied the map and it never filled again (LL-140). Now the ranks close
+## quicker the more of you there are, and twice as quickly while a third of them are missing.
+const GAP := 2.5
+const GAP_LAST := 1.25 # in the last stand
+const THIN := 0.7 # of the crowd there should be
+const EASY_START := 60.0 # seconds in which nobody hurries: you are looking for a weapon
+
+func spawn_gap(living: int, budget: int) -> float:
+	var gap := GAP_LAST if _last_stand else GAP
+	gap /= 1.0 + 0.35 * (world.players.size() - 1)
+	if living < budget * THIN and elapsed > EASY_START:
+		gap *= 0.5
+	return gap
 
 
 ## The night starts calm and fills toward the match’s enemy budget.
 func target_population() -> int:
 	var cap := Game.max_live_zombies()
-	var mists := world.terrain.has_islands() and not Net.fog_rules()
+	var mists := world.map_id == "mists" and not Net.fog_rules()
 	if mists: cap += 4
 	var bastion := world.map_id == "bastion"
 	if bastion:
 		# Three lanes to fill: Mist Bastion is fought against far bigger numbers.
 		cap = int(round(cap * BASTION_CROWD))
+	if world.land:
+		cap = int(round(cap * world.land.crowd()))
 	if world.campana_war:
 		# Campanara is a war: the island full of the tribes, at the bells as well as round you.
 		cap = int(round(cap * CAMPANA_CROWD))
@@ -354,6 +386,8 @@ func target_population() -> int:
 
 
 func stock(kind: int) -> void:
+	if kind in [Pickup.Kind.WEAPON, Pickup.Kind.ARROWS] and not world.arms_wanted():
+		kind = Pickup.Kind.POWER if randf() < 0.5 else Pickup.Kind.FOOD # (what they can use)
 	match kind:
 		Pickup.Kind.WEAPON: world.spawn_pickup_random(kind, WeaponDefs.pick_random(world.spawn_map()))
 		Pickup.Kind.FOOD: world.spawn_pickup_random(kind, PowerDefs.pick_weighted(PowerDefs.FOODS))
@@ -371,7 +405,7 @@ func _process(delta: float) -> void:
 		if running:
 			elapsed += delta
 		return
-	if _waiting or _won or _everyone_down():
+	if _waiting or _won or (_everyone_down() and world.astra_war == null): # (the Armada brings you back)
 		return
 	# The church bell tolls the minutes, and there is a church only in The Village.
 	_bell_timer -= delta
@@ -383,7 +417,7 @@ func _process(delta: float) -> void:
 			Net.bell(_bell_minute)
 	_stock_timer -= delta
 	if _stock_timer <= 0.0:
-		_stock_timer = 6.0 if world.terrain.has_islands() else 8.0
+		_stock_timer = 6.0 if world.map_id == "mists" else 8.0
 		_restock()
 	_wood_timer -= delta
 	if _wood_timer <= 0.0:
@@ -397,7 +431,7 @@ func _process(delta: float) -> void:
 	if not running:
 		return
 	elapsed += delta
-	if world.terrain.has_islands() and not Net.fog_rules() and not _mist_boss_spawned:
+	if world.map_id == "mists" and not Net.fog_rules() and not _mist_boss_spawned:
 		_tick_storms()
 	if not _follows_host and not sandbox and not world.cache_spots.is_empty():
 		_tick_caches()
@@ -410,13 +444,18 @@ func _process(delta: float) -> void:
 	_tick_last_stand(delta)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
-		_spawn_timer = 1.25 if _last_stand else 2.5
 		var budget := target_population()
+		var living := world.count_living()
+		_spawn_timer = spawn_gap(living, budget)
 		if world.vael_sites and not Net.fog_rules():
 			world.vael_sites.maintain_pressure(_pick_roamer(), budget, _spawn_timer)
-		elif world.count_living() < budget:
-			_spawn_roamer()
-	if world.map_id != "thalys" and elapsed >= _next_beast:
+		elif living < budget:
+			for again in 3: # (whoever was picked may have no body left, or nowhere to rise: then somebody else)
+				var were := world.zombies.size()
+				_spawn_roamer()
+				if world.zombies.size() > were or world.land or world.astra_war:
+					break
+	if world.map_id not in ["thalys", "astravale", "endins"] and world.land == null and elapsed >= _next_beast:
 		_next_beast = elapsed + (LAST_STAND_BEAST_EVERY if _last_stand else BEAST_EVERY)
 		if world.count_type("beast") < (LAST_STAND_BEASTS if _last_stand else MAX_BEASTS) and world.spawn_zombie("beast"):
 			_sound("howl", 0.0)
@@ -426,10 +465,11 @@ func _process(delta: float) -> void:
 		_far_timer = 4.0
 		if world.fort == null:
 			_clear_far_zombies()
-	var dawned := world.last_light.lit if world.last_light else elapsed >= match_length() and not Net.fog_rules() and (not requires_regent() or (_mist_boss_defeated and (world.map_id != "vael" or _kraken_fallen)))
+	var dawned := world.astra_war.phase == AstraWar.Phase.WON if world.astra_war else world.last_light.lit if world.last_light else world.land.over() if world.land and world.land.keeps_time() else elapsed >= match_length() and not Net.fog_rules() and (world.land == null or world.land.over()) and (not requires_regent() or (_mist_boss_defeated and (world.map_id != "vael" or _kraken_fallen)))
 	if dawned:
 		_won = true
-		_sound("rooster", 0.0)
+		if world.astra_war == null: # (nothing crows on Astravale: AstraWar.dawn)
+			_sound("rooster", 0.0)
 		if Net.is_host():
 			Net.dawn()
 		world.on_dawn()
@@ -457,6 +497,8 @@ func _clear_far_zombies() -> void:
 			continue # (a Campanara warband marching on a bell is somewhere to be, however far from anyone)
 		if world.campana_war and world.campana_war.fighting_armada(z):
 			continue # (nor one at grips with the Armada)
+		if z.def.get("fixture", false):
+			continue # (what holds a place stays in it: a sun-stone let go could never be broken, and its region never taken)
 		var near := INF
 		for p in world.players:
 			near = minf(near, z.position.distance_to(p.global_position))
@@ -477,7 +519,7 @@ func _spawn_familiar() -> void:
 
 ## The last two minutes: the sky starts to change, and everything still standing wants you dead.
 func _tick_last_stand(delta: float) -> void:
-	if Net.fog_rules() or world.last_light:
+	if Net.fog_rules() or world.last_light or world.astra_war:
 		return # (no dawn to sense on the Lantern Road, only the lighthouse)
 	if not _last_stand:
 		if elapsed >= match_length() - 120.0:
@@ -577,7 +619,7 @@ func _tick_mist_boss() -> void:
 	if not _follows_host and not sandbox and world.map_id == "fontanova" and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= ALQ_AT:
 		_raise_alquimelea()
 		return
-	if not _follows_host and not sandbox and world.terrain.has_islands() and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= _mist_boss_at:
+	if not _follows_host and not sandbox and world.map_id == "mists" and not Net.fog_rules() and not _mist_boss_spawned and elapsed >= _mist_boss_at:
 		var throne := world.grid.to_world(world.grid.nearest_free(world.grid.to_cell(Vector3.ZERO)))
 		throne.y = world.ground_at(throne)
 		if world.spawn_zombie("veil_regent", throne):
@@ -651,7 +693,16 @@ func _raise_sovereign() -> void:
 ## A boss has fallen: the Veil Regent, the Great Revenant Elemental, the War Wyvern or the Hollow
 ## Sovereign. Dawn can come now.
 func boss_fallen(_z: Zombie) -> void:
-	if _z.type_id == KRAKEN:
+	if _z.type_id in ["astrarch", "lidkeeper"]:
+		MistSeal.break_from(world, _z.net_id)
+		if world.astra_war and _z.type_id == "astrarch":
+			world.astra_war.planets_home()
+	elif _z.type_id == "last_queen":
+		_mist_boss_defeated = true
+		MistSeal.break_from(world, _z.net_id)
+		if world.land:
+			world.land.asked("fallen", [], 0)
+	elif _z.type_id == KRAKEN:
 		_kraken_fallen = true
 		show_banner("The Kraken is down. Port Vael is clear.", 6.0)
 	elif _z.type_id == FeastMind.ID:
@@ -1181,6 +1232,8 @@ func _tick_specials() -> void:
 	if world.campana_war:
 		_tick_campanara()
 		return
+	if world.astra_war or world.land:
+		return # (its guardians come when the war sends them)
 	if elapsed >= _next_rider and SpawnRules.allows(ZombieDefs.ALL["rider"], world.spawn_map()):
 		_next_rider = elapsed + RIDER_EVERY
 		if world.count_type("rider") < MAX_RIDERS + (1 if _last_stand else 0) and world.spawn_zombie("rider"):
@@ -1196,7 +1249,7 @@ func _tick_specials() -> void:
 		world.spawn_gargoyle()
 	if elapsed >= _next_harrier:
 		_next_harrier = elapsed + HARRIER_EVERY
-		if world.terrain.has_islands() and world.count_type("mist_harrier") < MAX_HARRIERS:
+		if world.map_id == "mists" and world.count_type("mist_harrier") < MAX_HARRIERS:
 			world.spawn_zombie("mist_harrier")
 	if elapsed >= _next_ambush:
 		_next_ambush = elapsed + AMBUSH_EVERY
@@ -1249,6 +1302,15 @@ func _spawn_roamer() -> void:
 		if at != Vector3.INF:
 			world.spawn_zombie(kind, at)
 		return
+	if world.land:
+		var kind := world.land.roamer()
+		if kind != "":
+			var at := world.land.spawn_point(kind)
+			if at != Vector3.INF:
+				world.spawn_zombie(kind, at)
+		return
+	if world.astra_war:
+		return # Astravale's guardians come when the war sends them (AstraWar)
 	if world.vael_sites and not Net.fog_rules():
 		world.vael_sites.maintain_pressure(_pick_roamer(), target_population(), 0.0)
 		return
@@ -1361,4 +1423,4 @@ func _sow_family(sow: Zombie) -> void:
 ## The Mists end only when the Veil Regent falls, and Mesenlla only when the Great Revenant Elemental does.
 func requires_regent() -> bool:
 	# Campanara has no god: its dawn comes on the clock (DEC-030).
-	return (world.terrain.has_islands() or world.map_id in SpawnRules.MESENLLA or world.map_id == "vael" or (world.map_id in SpawnRules.ARCHIPELAGO and world.map_id != "campanara")) and not sandbox and not Net.fog_rules()
+	return (world.map_id == "mists" or world.map_id in SpawnRules.MESENLLA or world.map_id == "vael" or (world.map_id in SpawnRules.ARCHIPELAGO and world.map_id != "campanara")) and not sandbox and not Net.fog_rules()

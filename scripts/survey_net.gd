@@ -19,8 +19,10 @@ const FALL_EVERY := 6.0
 const FALL_DAMAGE := 120.0
 const FALL_RADIUS := 3.0
 const FALL_STUN := 1.0
-const GATE_BURST := 30.0
-const GATE_BURST_RADIUS := 3.0
+const GATE_STRIKE := 25.0 # whoever comes out strikes what is close
+const GATE_STRIKE_RADIUS := 3.0
+const GATE_BURST := 30.0 # Grand Arrival: more, and further
+const GATE_BURST_RADIUS := 4.5
 const GATE_HIDE := 2.0
 const RIFT_STUN := 2.0
 const TICK := 0.25 # marks and constellations are looked at four times a second
@@ -37,6 +39,7 @@ var _lines: Array[Node3D] = []
 var _tick := 0.0
 var _star_clock := 0.0
 var _fall_clock := 0.0
+var _lash_clock := 0.0
 var _shower_n := -1 # Star Shower: the star falling next (of CrownUpgrades.SHOWER_STARS), or -1
 var _shower_clock := 0.0
 static var _glow: StandardMaterial3D
@@ -191,9 +194,9 @@ func near_beacon(at: Vector3, radius: float) -> bool:
 	return false
 
 
-## Where starlight falls: inside a constellation, and with Star Lines on any line between stones.
+## Where starlight falls: inside a constellation, close to any stone, and with Star Lines on any line between stones.
 func starlit(at: Vector3) -> bool:
-	return in_constellation(at) or (kind() == "stars" and has("star_lines") and on_line(at))
+	return kind() == "stars" and (in_constellation(at) or near_beacon(at, CartographerKit.STONE_REACH) or (has("star_lines") and on_line(at)))
 
 
 func _physics_process(delta: float) -> void:
@@ -222,6 +225,11 @@ func _physics_process(delta: float) -> void:
 			_shower_n += 1
 			if _shower_n >= CrownUpgrades.SHOWER_STARS:
 				_shower_n = -1
+	if kind() == "gates":
+		_lash_clock += delta
+		if _lash_clock >= CartographerKit.LASH_EVERY:
+			_lash_clock = 0.0
+			_lash()
 	if kind() == "stars":
 		_stars(delta)
 	elif kind() == "gates" and has("rift_road") and (Net.is_host() or not Net.active()):
@@ -234,7 +242,7 @@ func _tend(p: Player, delta: float) -> void:
 		return
 	var here := p.global_position
 	if near_beacon(here, float(cfg.get("radius", CartographerKit.RADIUS))):
-		p._act({"do": "buff", "key": "beacon_speed", "stat": "speed", "val": CartographerKit.SPEED, "secs": 0.3}, {})
+		p._act({"do": "buff", "key": "beacon_speed", "stat": "speed", "val": CartographerKit.SPEED, "secs": 0.3, "here": true}, {})
 	if p.hp < p.max_hp() and on_line(here):
 		p.mended_by_friend(float(cfg.get("heal", CartographerKit.LINE_HEAL)) * delta, owner_peer)
 	match kind():
@@ -242,16 +250,16 @@ func _tend(p: Player, delta: float) -> void:
 			if in_constellation(here):
 				var bonus := float(cfg.get("bonus", CartographerKit.STAR_BONUS))
 				for stat: String in ["melee_damage", "ranged_damage", "spell_damage"]:
-					p._act({"do": "buff", "key": "stars_" + stat, "stat": stat, "val": bonus, "secs": 0.3}, {})
+					p._act({"do": "buff", "key": "stars_" + stat, "stat": stat, "val": bonus, "secs": 0.3, "here": true}, {})
 				if has("stars_guard"):
-					p._act({"do": "buff", "key": "stars_guard", "stat": "damage_taken", "val": -STAR_GUARD, "secs": 0.3}, {})
+					p._act({"do": "buff", "key": "stars_guard", "stat": "damage_taken", "val": -STAR_GUARD, "secs": 0.3, "here": true}, {})
 				if has("stars_heal") and p.hp < p.max_hp():
 					p.mended_by_friend(STAR_HEAL * delta, owner_peer)
 		"gates":
 			_gate(p)
 
 
-## Enemies close to a beacon show through walls for everyone on the Cartographer's side.
+## Enemies close to a beacon show through walls for everyone on the Cartographer's side, and take more from all.
 func _mark() -> void:
 	if world.player == null or not is_friend(world.player):
 		return
@@ -259,6 +267,48 @@ func _mark() -> void:
 	for b: Dictionary in beacons:
 		for z: Zombie in world.zombies_near(b["at"], reach, 30):
 			z.reveal_left = maxf(z.reveal_left, TICK * 2.0)
+			if owner_is_here() and z.is_alive():
+				z.mark(1.0 + CartographerKit.MARK_MORE, TICK * 2.0)
+
+
+## Whoever comes out of a gate strikes what is close to it.
+func _step_out(p: Player, at: Vector3) -> void:
+	var grand := has("gate_burst")
+	var reach := GATE_BURST_RADIUS if grand else GATE_STRIKE_RADIUS
+	var damage := GATE_STRIKE + (GATE_BURST if grand else 0.0)
+	world.fx_ring(at, reach, AZURE)
+	var was := world.begin_act(p)
+	for z: Zombie in world.zombies_near(at, reach, 24):
+		if z.is_alive():
+			z.take_damage(damage, z.position - at, 5.0, z.centre())
+			p.on_hit(false)
+	for r: Target in world.rivals_near(at, reach):
+		world.hit_rival(r, damage, at)
+	world.end_act(was)
+
+
+## Out of each gate that leads somewhere, a lash of light at the enemy nearest to it. Every phone shows it; only
+## the Cartographer's deals it.
+func _lash() -> void:
+	var dealing := owner_is_here()
+	var who := owner_player() if dealing else null
+	for i in beacons.size():
+		if _next_gate(i) < 0:
+			continue
+		var mouth := (beacons[i]["at"] as Vector3) + Vector3.UP * 1.4
+		var best: Zombie = null
+		for z: Zombie in world.zombies_near(beacons[i]["at"], CartographerKit.LASH_REACH, 24):
+			if z.is_alive() and (best == null or z.position.distance_squared_to(mouth) < best.position.distance_squared_to(mouth)) and world.has_line_of_sight(mouth, z.centre()):
+				best = z
+		if best == null:
+			continue
+		world.fx_spark(mouth, best.centre())
+		if dealing:
+			var was := world.begin_act(who) if who else null
+			best.take_damage(CartographerKit.LASH_DAMAGE * (who.damage_multiplier() if who else 1.0), best.position - mouth, 1.0, best.centre())
+			if who:
+				world.end_act(was)
+			world.sfx_at("starlight", mouth, -12.0)
 
 
 # --- Star Reader ---------------------------------------------------------------
@@ -290,6 +340,7 @@ func _starlight() -> void:
 	var who := owner_player() if dealing else null
 	var dmg := float(cfg.get("power", CartographerKit.STAR_DAMAGE))
 	var struck := 0
+	var doing := world.begin_act(who) if who else null
 	for z: Zombie in creatures_starlit():
 		show_starlight(world, z.position, z.centre().y - z.position.y)
 		struck += 1
@@ -298,7 +349,6 @@ func _starlight() -> void:
 			if has("star_slow"):
 				z.slow(STAR_SLOW)
 	if dealing and who and Net.pvp():
-		var was := world.begin_act(who)
 		for r in world.rivals_near(_centre(), 60.0):
 			if starlit(r.global_position):
 				world.hit_rival(r, dmg, r.global_position + Vector3.UP * 6.0)
@@ -306,14 +356,15 @@ func _starlight() -> void:
 				if has("star_slow"):
 					world.status_rival(r, Net.Status.SLOW, STAR_SLOW)
 				struck += 1
-		world.end_act(was)
+	if who:
+		world.end_act(doing)
 	if struck > 0 and dealing:
 		world.sfx_at("starlight", _centre(), -6.0)
 
 
 func creatures_starlit() -> Array[Zombie]:
 	var out: Array[Zombie] = []
-	for z: Zombie in world.zombies_near(_centre(), _span() + 2.0, 40):
+	for z: Zombie in world.zombies_near(_centre(), _span() + CartographerKit.STONE_REACH, 40):
 		if z.is_alive() and starlit(z.position):
 			out.append(z)
 	return out
@@ -547,10 +598,7 @@ func _travel(p: Player, j: int) -> void:
 	world.fx_mist(from + Vector3.UP, 0.8)
 	world.fx_mist(to + Vector3.UP, 0.8)
 	world.sfx_at("waygate", to, -3.0)
-	if has("gate_burst"):
-		var was := world.begin_act(p)
-		world.blast(to, GATE_BURST_RADIUS, GATE_BURST)
-		world.end_act(was)
+	_step_out(p, to)
 	if p.net_id() == owner_peer:
 		p.fire("waygate_exit", {})
 	if p == world.player:

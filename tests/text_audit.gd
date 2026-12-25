@@ -17,7 +17,7 @@ static func facts() -> Dictionary:
 	var N := AbilityNumbers
 	return {
 		# Classes (ClassDefs descriptions)
-		"class:adept": [WorldLight.ARTS["stance"]["cd"], pct(N.STANCE_MASTERY), 3.0, pct(Player.STANCE_ADDS["wind"]["speed"]), pct(Player.STANCE_ADDS["stone"]["damage_taken"]), pct(Player.STANCE_ADDS["flame"]["damage_taken"])],
+		"class:adept": [WorldLight.ARTS["stance"]["cd"], pct(N.STANCE_MASTERY), 3.0, pct(Player.STANCE_ADDS["wind"]["speed"]), pct(Player.STANCE_ADDS["stone"]["damage_taken"]), pct(Player.STANCE_ADDS["flame"]["damage_taken"]), ClassDefs.ALL["adept"]["kill_heal"]],
 		"class:plague_doctor": [pct(1.0 - ClassDefs.ALL["plague_doctor"]["damage_taken"])],
 		"class:commander": [float(ClassDefs.MAX_LEVEL)],
 		# Infantry
@@ -30,7 +30,7 @@ static func facts() -> Dictionary:
 		"still_aim": [pct(N.STILL_AIM - 1.0)],
 		"overdraw": [float(N.OVERDRAW_EVERY)],
 		"killing_shot": [N.KILLING_SHOT_EVERY, N.KILLING_SHOT_DAMAGE],
-		"trapper": [Player.BASE_MODS["trap_damage"] + 20.0, 2.0],
+		"trapper": [Player.BASE_MODS["trap_damage"] + 40.0, 2.0, pct(N.SNARED), N.SNARED_TIME],
 		"barbed": [N.TRAP_BLEED, N.TRAP_BLEED_TIME],
 		"field_snares": [Player.BASE_MODS["trap_cap"] + 5.0, Player.TRAPS_CARRIED + 3.0],
 		"beastmaster": [15.0],
@@ -75,7 +75,7 @@ static func facts() -> Dictionary:
 		"mended": [N.MENDED_HEAL],
 		"haunting": [N.HAUNTING_SLOW],
 		"enlightenment": [N.ENLIGHTENED_DAMAGE, N.ENLIGHTENED_STUN, N.ENLIGHTENED_REACH],
-		"iron_mountain": [pct(Player.SKIN_MAX)],
+		"iron_mountain": [pct(Player.SKIN_MAX), pct(Player.SKIN_BLOW)],
 		"recoil": [pct(Player.SKIN_STRONG), N.RECOIL_DAMAGE],
 		"aftershock": [N.AFTERSHOCK_SLOW],
 		"rooted": [pct(N.ROOTED - 1.0), pct(Player.SKIN_STRONG)],
@@ -88,7 +88,7 @@ static func facts() -> Dictionary:
 		"dance_on": [pct(N.DANCE_ON), N.DANCE_ON_TIME, float(N.DANCE_ON_STACKS)],
 		"flowing_health": [N.FLOWING_HEAL],
 		"whirl": [pct(N.WHIRL - 1.0)],
-		"mirror_step": [Player.MIRROR_WINDOW, N.UNDO_HEAL, pct(N.MIRROR_GUARD), N.MIRROR_GUARD_TIME, pct(N.MIRROR_NEXT_BLOW - 1.0), N.MIRROR_GUARD_LONG],
+		"mirror_step": [Player.MIRROR_WINDOW, N.UNDO_HEAL, N.MIRROR_HEAL, pct(N.MIRROR_GUARD), N.MIRROR_GUARD_TIME, pct(N.MIRROR_NEXT_BLOW - 1.0), N.MIRROR_GUARD_LONG],
 		"long_mirror": [N.LONG_MIRROR],
 		"still_water": [N.STILL_REFLECTION],
 		"blinding_step": [N.BLINDING_STEP_REACH, N.BLINDING_STEP_STUN],
@@ -125,13 +125,14 @@ static func facts() -> Dictionary:
 		"point_blank": [pct(N.FAN_CLOSE - 1.0), N.FAN_CLOSE_REACH],
 		"highwayman_entry": [float(BanditKit.FAN_KNIVES)],
 		# Cartographer
-		"star_reader_entry": [pct(CartographerKit.STAR_BONUS), SurveyNet.STAR_EVERY, CartographerKit.STAR_DAMAGE],
+		"class:cartographer": [CartographerKit.PLANT_DAMAGE, CartographerKit.PLANT_RADIUS, pct(CartographerKit.MARK_MORE), ClassDefs.ALL["cartographer"]["kill_heal"]],
+		"star_reader_entry": [pct(CartographerKit.STAR_BONUS), SurveyNet.STAR_EVERY, CartographerKit.STAR_DAMAGE, CartographerKit.STONE_REACH],
 		"quick_stars": [SurveyNet.QUICK_STAR_EVERY],
 		"guiding_star": [pct(SurveyNet.STAR_GUARD)],
 		"north_star": [SurveyNet.STAR_HEAL],
 		"dazzle_star": [SurveyNet.STAR_SLOW],
 		"falling_star": [SurveyNet.FALL_EVERY, SurveyNet.FALL_DAMAGE, SurveyNet.FALL_RADIUS, SurveyNet.FALL_STUN],
-		"worlds_traveler_entry": [pct(CartographerKit.GATE_SPEED), 2.0, CartographerKit.GATE_REST],
+		"worlds_traveler_entry": [pct(CartographerKit.GATE_SPEED), 2.0, SurveyNet.GATE_STRIKE_RADIUS, SurveyNet.GATE_STRIKE, CartographerKit.GATE_REST, CartographerKit.LASH_EVERY, CartographerKit.LASH_REACH, CartographerKit.LASH_DAMAGE],
 		"light_luggage": [pct(CartographerKit.GATE_SPEED + 0.2)],
 		"grand_arrival": [SurveyNet.GATE_BURST, SurveyNet.GATE_BURST_RADIUS],
 		"veiled_passage": [SurveyNet.GATE_HIDE],
@@ -178,7 +179,7 @@ static func facts() -> Dictionary:
 		"rain_cloak": [TidecallerKit.RAIN_COUNT, TidecallerKit.RAIN_REACH, pct(TidecallerKit.RAIN_CLOAK)],
 		"downpour": [TidecallerKit.DOWNPOUR],
 		"maelstrom": [TidecallerKit.MAELSTROM_TIME, TidecallerKit.MAELSTROM_GAP, TidecallerKit.MAELSTROM_REACH, TidecallerKit.MAELSTROM_DAMAGE],
-		"deepcaller_entry": [TidecallerKit.SERPENT_HP, TidecallerKit.SERPENT_TIME, TidecallerKit.SERPENT_TAUNT],
+		"deepcaller_entry": [TidecallerKit.SERPENT_HP, TidecallerKit.SERPENT_TIME, TidecallerKit.SERPENT_TAUNT, pct(TidecallerKit.SERPENT_GUARD)],
 		"thick_scales": [pct(TidecallerKit.THICK_SCALES)],
 		"long_tide": [TidecallerKit.LONG_TIDE],
 		"pack_hunter": [pct(TidecallerKit.PACK_HUNTER)],
@@ -206,9 +207,9 @@ static func facts() -> Dictionary:
 		"reaping": [2.0],
 		"gate_of_the_dead": [float(FerrymanKit.GATE_SOULS)],
 		# Ascendant
-		"class:ascendant": [pct(AscendantKit.BANE), AscendantKit.ASCEND_REACH, AscendantKit.ASCEND_RADIUS, AscendantKit.ASCEND_DAMAGE, AscendantKit.ASCEND_STUN],
+		"class:ascendant": [pct(AscendantKit.BANE), AscendantKit.ASCEND_REACH, AscendantKit.ASCEND_RADIUS, AscendantKit.ASCEND_DAMAGE, AscendantKit.ASCEND_STUN, ClassDefs.ALL["ascendant"]["kill_heal"], pct(1.0 - ClassDefs.ALL["ascendant"]["damage_taken"])],
 		"ichor": [AscendantKit.ICHOR_HEAL],
-		"godslayer_entry": [AscendantKit.DEICIDE_REACH, AscendantKit.DEICIDE_DAMAGE, pct(AscendantKit.EXECUTE_BELOW)],
+		"godslayer_entry": [AscendantKit.DEICIDE_REACH, AscendantKit.DEICIDE_DAMAGE, pct(AscendantKit.EXECUTE_BELOW), AscendantKit.DEICIDE_BACK],
 		"heavy_fall": [AscendantKit.HEAVY_FALL_RADIUS, AscendantKit.HEAVY_FALL],
 		"headsman": [pct(AscendantKit.HEADSMAN_BELOW)],
 		"godmark": [pct(AscendantKit.GODMARK), AscendantKit.GODMARK_TIME],
@@ -225,7 +226,7 @@ static func facts() -> Dictionary:
 		"hearth_guard": [AscendantKit.FEAST_WARD],
 		"host_reward": [AscendantKit.FEAST_REFUND],
 		"last_course": [AscendantKit.FEAST_COURSE, AscendantKit.FEAST_LAST],
-		"adorer_venadora_entry": [AscendantKit.PACK_REACH, AscendantKit.PACK_TIME, pct(AscendantKit.PACK_SPEED), 2.0, float(AscendantKit.HARRIED_NEED), AscendantKit.BROUGHT_STUN, AscendantKit.BROUGHT_DAMAGE],
+		"adorer_venadora_entry": [AscendantKit.PACK_REACH, AscendantKit.PACK_TIME, pct(AscendantKit.PACK_SPEED), pct(AscendantKit.PACK_RATE), 2.0, float(AscendantKit.HARRIED_NEED), AscendantKit.BROUGHT_STUN, AscendantKit.BROUGHT_DAMAGE],
 		"blood_scent": [pct(AscendantKit.BLOOD_SCENT)],
 		"share_of_kill": [AscendantKit.SHARE_OF_KILL],
 		"brought_low": [AscendantKit.BROUGHT_LOW_STUN, AscendantKit.BROUGHT_LOW_DAMAGE],
@@ -286,10 +287,20 @@ static func facts() -> Dictionary:
 		"item:lucky_fingers": [float(CrownUpgrades.LUCKY_ONE_IN)],
 		"item:contract": [pct(CrownUpgrades.CONTRACT_MARK - 1.0), CrownUpgrades.CONTRACT_HEAL, CrownUpgrades.CONTRACT_REFUND],
 		"item:toll_road": [float(CrownUpgrades.TOLL_EVERY), CrownUpgrades.TOLL_PIN],
+		"item:altar_keepers": [IslandAid.SPRING_REACH, IslandAid.SPRING_HEAL, IslandAid.ALTAR_LONGER] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:harvest_militia": [IslandAid.MEND_EVERY, IslandAid.MEND, IslandAid.BASKET_EVERY, IslandAid.HORN_REACH, IslandAid.HORN_HEAL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:lodge_wardens": [IslandAid.HEARTH_MORE, IslandAid.HIDE] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:founders_guild": [IslandAid.RING_SECONDS, IslandAid.BLESS_FARTHER, IslandAid.BROADSIDE] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:harbour_watch": [IslandAid.GUN_LOADED, GelmarSiege.RELOAD, IslandAid.ICE_OPEN, GelmarSiege.OPEN] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:keepers_of_hours": [IslandAid.CITY_LONGER] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:the_carriers": [IslandAid.GONG_READY, RodamonWalk.GONG, IslandAid.BALE, RodamonWalk.FEED, IslandAid.KNEELS, RodamonWalk.KNEEL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:the_lamplighters": [IslandAid.LAMP_WAKES, EndinsMind.LAMP_REACH, IslandAid.BEAM_LASTS, EndinsWar.BEAM_TIME, pct(IslandAid.STONE_LESS)] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:trappers_guild": [TrappersGuild.SNARE_HOLD, TrappersGuild.SNARE_DAMAGE, TrappersGuild.SNARE_REARM, TrappersGuild.CACHE_EVERY, TrappersGuild.FIRE_REACH, TrappersGuild.FIRE_HEAL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		# Weapons whose rules are written in code
 		"weapon:flare_pistol": [Flare.BURN_RADIUS, Flare.TIME, Flare.REVEAL_RADIUS],
 		"weapon:blowgun": [pct(Player.POISON_HURT - 1.0)],
+		"weapon:scimitar_queen": [(WeaponDefs.ALL["scimitar_queen"]["again"] as Vector2).x, pct((WeaponDefs.ALL["scimitar_queen"]["again"] as Vector2).y)],
+		"weapon:sun_sickle": [(WeaponDefs.ALL["sun_sickle"]["sunset"] as Vector2).y, (WeaponDefs.ALL["sun_sickle"]["sunset"] as Vector2).x],
 		"weapon:boar_spear": [BoarSpear.POWER],
 		"weapon:venadora_recurve": [pct((WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x - 1.0), (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).y],
 		# Port Vael's foes (their special moves are VaelMind's), and the clock times they come at,
@@ -324,7 +335,22 @@ static func facts() -> Dictionary:
 		# The places' tips: the Great Revenant Elemental at about 8:30 (Director._mist_boss_at, 505 to 515 s)
 		"place:mesenlla": _clock(510.0),
 		# Campanara (Places tips)
-		"place:campanara": [float(CampanaWar.RING_DOUBLOONS), pct(CampanaWar.BLESS_DAMAGE), pct(CampanaWar.SILENT_MIGHT), CampanaWar.FERRY_GAP],
+		"place:gelmar": [GelmarSiege.OPEN],
+		"place:astravale": [AstraWar.HOLD_TIME],
+		"enemy:warden": [AstraMind.REEL_TIME],
+		"enemy:lumen": [AstraMind.LUMEN_TELL],
+		"enemy:prism": [AstraMind.SPLIT_TIME],
+		"enemy:cantor": [float(AstraMind.SONG_RAISES), AstraMind.SONG_REACH],
+		"enemy:colossus": [AstraMind.RISE_TIME],
+		"enemy:astrarch": [pct(AstraMind.ACT_TWO), pct(AstraMind.ACT_THREE)],
+		"enemy:sandbound": [AlhoraMind.HEAP_TIME],
+		"enemy:astrologer": [AlhoraMind.HOUR_SLOW],
+		"enemy:sleeper": [(1.0 - EndinsMind.STONE_TAKES) * 100.0],
+		"enemy:lampbearer": [EndinsMind.LAMP_REACH],
+		"enemy:reaper": [EndinsMind.WHIRL_TELL, EndinsMind.GIDDY],
+		"enemy:roof_runner": [EndinsMind.LEAP.y],
+		"enemy:lidkeeper": [pct(EndinsMind.ACT_TWO), pct(EndinsMind.ACT_THREE), EndinsMind.SHUT_TIME],
+		"place:campanara": [pct(CampanaWar.BLESS_DAMAGE), CampanaWar.FERRY_GAP],
 	}
 
 
@@ -398,7 +424,7 @@ func run() -> Array[String]:
 		_audit("item:" + id, str(item["desc"]) + " " + " ".join(PackedStringArray(item.get("levels", []))), [item.get("art", {}), item.get("effect", {})])
 	# Port Vael's foes and the Sunken Crown: what the Codex says of them is what they do.
 	for zid: String in ZombieDefs.ALL:
-		if SpawnRules.is_vael(ZombieDefs.ALL[zid]):
+		if SpawnRules.is_vael(ZombieDefs.ALL[zid]) or (ZombieDefs.ALL[zid].get("maps", []) as Array).any(func(m: String) -> bool: return m in Game.EXPANSION_MAPS):
 			_audit("enemy:" + zid, str(ZombieDefs.ALL[zid]["desc"]), [ZombieDefs.ALL[zid], [VaelSkyMind.REACH, VaelSkyMind.RECOVERY, 1.5, 2.0]] if zid in VaelSkyMind.KINDS else [ZombieDefs.ALL[zid]])
 	_audit("power:sunken_crown", str(PowerDefs.ALL[PowerDefs.CROWN]["desc"]), [PowerDefs.CROWN_DAMAGE])
 	_audit("power:white_hart_heart", str(PowerDefs.ALL[PowerDefs.HART]["desc"]), [roundf((PowerDefs.HART_SPEED - 1.0) * 100.0), PowerDefs.HART_REGEN])
@@ -410,7 +436,7 @@ func run() -> Array[String]:
 		_audit("boon:" + bid, str(Boons.ALL[bid]["desc"]), [Boons.ALL[bid].get("add", {})])
 	# The places' tips (the map screens): Campanara's quote its bells' worth.
 	for pid: String in Places.ALL:
-		_audit("place:" + pid, " ".join(PackedStringArray(Places.ALL[pid].get("tips", []))), [])
+		_audit("place:" + pid, str(Places.ALL[pid]["goal"]) + " " + " ".join(PackedStringArray(Places.ALL[pid].get("tips", []))), [])
 	# Weapons: every number a weapon's words quote (Codex, Armory) is one of its own, or a fact.
 	for wid: String in WeaponDefs.ALL:
 		var wd: Dictionary = WeaponDefs.ALL[wid]

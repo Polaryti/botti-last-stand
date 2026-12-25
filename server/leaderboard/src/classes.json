@@ -11,6 +11,7 @@
   "heavy": ["guardian", "warpriest", "warlord"],
   "infantry": ["duelist", "berserker", "shadow"],
   "magician": ["necromancer", "elementalist", "illusionist"],
+  "magitechian": [],
   "monk": ["bo_master", "spirit_walker", "iron_mountain"],
   "plague_doctor": ["apothecary", "pestilence", "rat_king"],
   "ranger": ["sharpshooter", "trapper", "beastmaster"],

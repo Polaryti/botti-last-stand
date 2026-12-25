@@ -6,6 +6,7 @@ extends Node3D
 signal player_died
 signal dawn_reached
 signal fort_lost
+signal astra_lost # the Armada has gone home (AstraWar), on a phone alone
 
 static var HALF_SIZE := 110.0 # default for legacy callers; each world keeps its own extent
 var half_size := 110.0
@@ -23,7 +24,7 @@ const SKY_EVERY := 0.15
 const BELL_GAP := 0.5
 const NIGHT_BG := Color(0.035, 0.055, 0.1)
 const DAWN_BG := Color(0.78, 0.6, 0.46)
-const NIGHT_AMBIENT := Color(0.34, 0.42, 0.62)
+const NIGHT_AMBIENT := Color(0.43, 0.51, 0.72)
 const DAWN_AMBIENT := Color(0.74, 0.66, 0.68)
 const NIGHT_FOG := Color(0.05, 0.08, 0.13)
 const DAWN_FOG := Color(0.92, 0.66, 0.46)
@@ -92,6 +93,21 @@ var stands: Array[Dictionary] = [] # the Sandbox's rows of things to try
 var _enemy_blocks: StaticBody3D
 var _windows: StaticBody3D
 var portals: MistPortals
+## Astravale (AstraWar, MapAstra): the war for it, or null; what moves there by itself; its bridges of light;
+## the Orchard's trees ({"at", "high", "hue", "seed"}), the Court's plinths ({"at", "yaw"}), the middle of the
+## Mirror Lake's water and the foot of the Observatory's well.
+var astra_war: AstraWar
+var land: LandRule # what makes Gelmar or Alhora its own (LandRule), or null
+var gelmar_ice: GelmarIce
+var times: AlhoraTimes # Alhora's two times
+var air: Ambience # Gelmar's and Alhora's: their storms
+var astra_sights: AstraSights
+var light_bridges: Array[LightBridge] = []
+var astra_trees: Array[Dictionary] = []
+var astra_statues: Array[Dictionary] = [] # the Sleeping Court's: where each stands, where it steps down to, whether it still stands
+var astra_guard: MultiMeshInstance3D # and all of them drawn
+var astra_lake := Vector3.INF
+var astra_well := Vector3.INF
 var caches: MistCaches
 var _ledge_body: StaticBody3D
 var night_bg := NIGHT_BG
@@ -100,8 +116,18 @@ var night_fog_colour := NIGHT_FOG
 var night_fog := 0.03
 var day_fog := 0.006
 var night_sky_shows := true
+var daylight := false # a land where it is never night (Astravale)
+var inner_sun: InnerSun # Endins: the sun in the middle of it, and whose half of it is in the light
+var endins_life: EndinsLife # what moves on it by itself (EndinsWorks)
+var endins_statues: EndinsStatues # and its guardians as they stand by day (MapEndins, EndinsWar)
+var day_here := 1.0 # there: how much of its day there is where whoever plays here stands
 var night_moon_colour := Color(0.6, 0.7, 1.0)
 var night_moon := 0.5
+var hollow_mist := 0.55 # how thick the mist lies in the hollows at night, for each land
+var _wet := -1.0 # (WETNESS in the shaders: not known yet)
+var _beams: Array = [] # lanterns' cones of light, gathered while the map is built (add_beam)
+static var _beam_look: ShaderMaterial
+var baked_dark := LightBake.DARK
 const FALL_DEATH := -12.0 # below this on the islands, you have fallen off the world
 var director: Director
 var player: Player
@@ -188,6 +214,7 @@ var _next_pickup_id := 1
 var _warming := false
 var _next_crow_dive := 0.0
 var fires: Array[Dictionary] = [] # {at, radius, heals, light}
+var lamps: Array = [] # every fire and lamp of the map, for the light bake: [where, colour, energy, reach, fall] (add_lamp)
 var _fire_timer := 0.0
 var _mist_pool: Array[CPUParticles3D] = []
 var _next_mist := 0
@@ -204,15 +231,24 @@ var _gore: Array[CPUParticles3D] = []
 var _bolt: MeshInstance3D
 var _bolt_life := 0.0
 var _next_impact := 0
+const IMPACT_TIME := 0.13 # seconds a blow's star shows
 var _next_gore := 0
+var _rests: Array[CPUParticles3D] = []
+var _next_rest := 0
+var _dusts: Array[CPUParticles3D] = []
+var _next_dust := 0
+var _mote_mesh: SphereMesh
 var _scan_timer := 0.0
 var _orbit := 0.0
 var _path_budget := 0
 var _env: Environment
 var _moon: DirectionalLight3D
+const CLOUDS := preload("res://assets/sprites/clouds.png") # clouds.gdshaderinc: the sky, the stars and every water
+const MOON_TURN := Vector3(-48.0, -32.0, 0.0) # degrees: the way the moonlight falls
+const MOON_DIR := Vector3(-0.3546, 0.7431, 0.5675) # and where it comes from: there the moon hangs, and shadows are baked by it
 var _sky_root: Node3D
 var _night_dome: MeshInstance3D
-var _star_material: StandardMaterial3D
+var _star_material: ShaderMaterial
 var _burn_lights: Array[OmniLight3D] = []
 var _burning: Array[Zombie] = []
 var _lit_burning: Array[Zombie] = []
@@ -221,6 +257,9 @@ var _bell_swing := 0.0
 var _bell_strokes := 0
 var _bell_wait := 0.0
 var _blast: MeshInstance3D
+var ground_marks: GroundMarks
+var _ray := PhysicsRayQueryParameters3D.new()
+var _ray_met := PhysicsIntersectRayResult3D.new()
 var _blast_mat: StandardMaterial3D
 var _blast_life := 0.0
 var _puddles: Array[MeshInstance3D] = []
@@ -236,6 +275,7 @@ var _sentries: Array[Dictionary] = []
 var _sentry_look: Mesh
 var _stand_items: Array[Dictionary] = []
 var _fire_puddle: StandardMaterial3D
+const PATCHES := 20 # of fire and poison on the ground at once (a Magitechian's Hot Soles leave some sixteen)
 var _rings: Array[Dictionary] = []
 var _aim_ring: MeshInstance3D
 var _next_ring := 0
@@ -268,6 +308,8 @@ var view_at := Vector3.ZERO
 var view_forward := Vector3.ZERO
 var surveys := {} # Cartographer's peer -> SurveyNet
 var map_id := "village" # which map: village, mists, fort, mesenlla
+var aid_level := 0 # the level of an Archipelago island's Map Upgrade in this match (IslandAid), or 0
+var aid: IslandAid
 var now := 0.0 # game seconds: unlike the system clock, these stop during a pause
 
 
@@ -323,15 +365,20 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "endins" if file.contains("endins") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
+	aid_level = IslandAid.level_for(map_id, mode)
 	Terrain.use_half(map.land_half)
 	half_size = float(map.land_half)
 	HALF_SIZE = half_size
 	grid = PathGrid.new(int(half_size * 2.0))
+	var kept := MapStore.open(file, Game.quality)
 	if not _lands.has(file):
 		var t := Terrain.new()
+		if kept:
+			t.known_shape = kept.heights
+			t.known_cut = kept.cut
 		map.plan_land(t)
 		_lands[file] = t
 	terrain = _lands[file]
@@ -357,6 +404,13 @@ func setup(game_mode: int) -> void:
 	ground_shape.shape = terrain.collision_shape()
 	ground.add_child(ground_shape)
 	add_child(ground)
+	if terrain.tier.is_valid(): # its walls stop those who walk by the height of the ground, too
+		var walls := ConcavePolygonShape3D.new()
+		walls.backface_collision = true
+		walls.set_faces(LandCut.wall_faces(terrain, LandCut.STEP))
+		var stands := CollisionShape3D.new()
+		stands.shape = walls
+		_body.add_child(stands)
 	_build_environment()
 	var builder := MapBuilder.new(self, terrain)
 	builder.quality = Game.quality
@@ -369,12 +423,20 @@ func setup(game_mode: int) -> void:
 	if mode == Game.Mode.MENU:
 		builder.grass_tufts *= 2 # and seen from up there, thin grass looks like none
 	var built_from := get_child_count()
+	if kept:
+		FontaFlora.remember(builder, map.look, kept)
 	builder.build(map)
+	MapStore.close()
 	for solid: StaticBody3D in [_body, _barriers, _windows, _enemy_blocks]:
 		add_child(solid)
 	flush_glows()
-	if map_id == "campanara":
-		_batch_statics(built_from)
+	flush_beams()
+	LightBake.use(file, terrain, builder.ground_tint(), baked_dark)
+	_part_lamplight()
+	StaticBatch.run(self, built_from)
+	_stand_in_baked_light(built_from)
+	if times:
+		times.settle(file, builder.ground_tint())
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
 	map.free()
@@ -392,12 +454,30 @@ func setup(game_mode: int) -> void:
 			grid.block_chasms(terrain)
 			grid.block_off_decks(terrain)
 			grid.fine_only = true
+		if map_id in ["gelmar", "alhora", "rodamon"]:
+			grid.fine_only = true # (its ways open and shut)
+		if map_id == "astravale":
+			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
+		if map_id == "endins":
+			grid.fine_only = true # a terrace's wall is a line between two levels, and the stairs are few
 		grid.astar.update()
 		grid.build_far_grid()
+		if map_id in ["selvaria", "campanara", "endins"]:
+			grid.build_mid_grid(terrain.bridges())
 		if map_id == "thalys" and not Net.is_client():
 			_prepare_feast_spawns()
 	prepare_forest_wood()
-	if terrain.has_islands():
+	if map_id == "astravale":
+		_astra_look()
+	elif map_id == "endins":
+		_endins_look()
+	elif map_id == "gelmar":
+		_gelmar_look()
+	elif map_id == "alhora":
+		_alhora_look()
+	elif map_id == "rodamon":
+		_rodamon_look()
+	elif terrain.has_islands():
 		_mists_look()
 	elif map_id in SpawnRules.MESENLLA:
 		_mesenlla_look()
@@ -422,6 +502,18 @@ func setup(game_mode: int) -> void:
 	if map_id == "campanara" and mode != Game.Mode.MENU:
 		campana_war = CampanaWar.new(self)
 		add_child(campana_war)
+		for kind: String in Ally.ARMADA: # (built now: built as they first dropped in, each stopped the picture, LL-124)
+			prepare_allies(kind, 3 if kind == "armada_bellringer" or kind == "steam_grenadier" else 4)
+	if mode != Game.Mode.MENU:
+		astra_war = AstraWar.make(self)
+	if astra_war:
+		add_child(astra_war)
+		for kind: String in ["armada_musketeer", "armada_halberdier", "steam_grenadier"]:
+			prepare_allies(kind, 1 if kind == "steam_grenadier" else 2)
+	if mode != Game.Mode.MENU:
+		land = LandRule.make(self)
+		if land:
+			add_child(land)
 	if map_id == "selvaria" and mode != Game.Mode.MENU:
 		selva_hunt = SelvaHunt.new(self)
 		add_child(selva_hunt)
@@ -434,8 +526,10 @@ func setup(game_mode: int) -> void:
 		menu_camera.far = 340.0
 		menu_camera.fov = 58.0
 		add_child(menu_camera)
-		if map_id == "campanara":
-			_menu_airships()
+		if map_id == "astravale":
+			menu_camera.far = 1500.0
+			title_fleet = TitleFleet.new(self)
+			add_child(title_fleet)
 		_menu_view()
 		director.set_process(false)
 		_apply_sky(0.0)
@@ -446,11 +540,17 @@ func setup(game_mode: int) -> void:
 		fog = ClosingFog.new(self, Net.fog_centre)
 		add_child(fog)
 	_build_zombie_pools()
+	_prepare_mounts()
 	prepare_allies("ghost", 1)
 	if map_id == "bastion" and fort:
 		garrison = Garrison.new(self)
 		for kind: String in Garrison.ORDER:
 			prepare_allies(kind, 3)
+	if aid_level > 0:
+		aid = IslandAid.new(self)
+		add_child(aid)
+		if map_id not in ["campanara", "endins"] and aid_level >= 2:
+			prepare_allies(IslandAid.kind_for(map_id), 3)
 	if TrappersGuild.wanted(self):
 		guild = TrappersGuild.new(self, ShopDefs.map_upgrade_level(TrappersGuild.ID))
 		add_child(guild)
@@ -473,6 +573,7 @@ func setup(game_mode: int) -> void:
 	_scan_pickups()
 	_apply_sky(0.0)
 	_start_weather()
+	grid.know_parts()
 
 
 ## The host picked tonight's weather for everyone. The Sandbox stays dry until you ask for rain.
@@ -516,6 +617,13 @@ func _tick_shrines() -> void:
 			fx_mist(at + Vector3.UP * 1.2, 1.4)
 
 
+func _ruin_of(tower: Dictionary) -> Mesh:
+	if not tower.has("wreck"): # (made as the map loads, _load_ahead)
+		var at: Vector3 = tower["at"]
+		tower["wreck"] = MesenllaBuilder.tower_ruin(float(tower["high"]), int(at.x * 31.0 + at.z * 7.0))
+	return tower["wreck"]
+
+
 ## A watchtower brought down: its body and lamp gone, its stumps and wreckage left where it stood.
 func ruin_tower(tower: Dictionary) -> void:
 	for part: Variant in tower["parts"]:
@@ -523,7 +631,7 @@ func ruin_tower(tower: Dictionary) -> void:
 			(part as Node3D).visible = false
 	var at: Vector3 = tower["at"]
 	var wreck := MeshInstance3D.new()
-	wreck.mesh = MesenllaBuilder.tower_ruin(float(tower["high"]), int(at.x * 31.0 + at.z * 7.0))
+	wreck.mesh = _ruin_of(tower)
 	wreck.transform = Transform3D(tower["basis"], at)
 	add_child(wreck)
 	fx_blast(at + Vector3.UP * 2.0, 4.0, Color(0.85, 0.5, 1.0, 0.7))
@@ -568,8 +676,11 @@ func in_reach(at: Vector3) -> bool:
 		var edge := REACH_EDGE
 		var side := grid.size
 		var half := grid.half
+		var walk_on := terrain.open_cells()
+		var land := terrain.half_extent * 2
+		var off := int(terrain.half_extent - half) # (the land may be bigger than the map laid on it)
 		_reach = grid.reach_from(starts, func(c: Vector2i) -> bool:
-			return c.x >= edge and c.y >= edge and c.x < side - edge and c.y < side - edge and terrain.is_walkable(c.x + 0.5 - half, c.y + 0.5 - half))
+			return c.x >= edge and c.y >= edge and c.x < side - edge and c.y < side - edge and walk_on[(c.y + off) * land + c.x + off] == 1)
 		if _reach.count(1) < 400 and map_id != "vael":
 			_reach.fill(1) # the start itself was on a ledge: better everything than nothing
 	var cell := grid.to_cell(at)
@@ -756,45 +867,14 @@ const MENU_TOUR_SELVARIA := [
 	[Vector3(-100, 44, 40), Vector3(-40, 14, 18)],
 	[Vector3(-36, 36, 50), Vector3(0, 24, -2)],
 ]
-## Campanara by night, the bell-founders' mountain (Mario, 21 Dec 2026: "change the main menu scene and
-## music to the new map"): in from the sea over the merchant ship's cove, up past the Founders' Bell
-## and the Kings' Stair, round the north of the mountain under the airships, over the Crown and the
-## Carillon, out east over the Bell of Thaleon, along the Bell Bridge to the Hermitage Crag and back
-## south over the harbour. Its tiers climb to 64 m, so the camera keeps high round the mountain.
-const MENU_TOUR_CAMPANARA := [
-	[Vector3(-150, 16, 150), Vector3(-60, 26, 40)],
-	[Vector3(-96, 22, 96), Vector3(-80, 30, -20)],
-	[Vector3(-132, 48, 4), Vector3(-30, 40, -20)],
-	[Vector3(-66, 80, -104), Vector3(20, 60, -10)],
-	[Vector3(60, 96, -84), Vector3(22, 64, -12)],
-	[Vector3(130, 58, -10), Vector3(60, 30, 20)],
-	[Vector3(76, 44, 140), Vector3(30, 22, 96)],
-	[Vector3(-14, 30, 150), Vector3(-40, 30, 20)],
-]
 const MENU_LEG := 22.0 # seconds from one point of the tour to the next
-var _menu_ships: Array[Airship] = []
+var title_fleet: TitleFleet
 
 
-## The title screen over Campanara: the Armada's airships out, on slow rounds of the mountain.
-func _menu_airships() -> void:
-	var rounds := [[Airship.KIND_GUN, "Matins", CampanaWar.MATINS_ORBIT, 56.0, 64.0, 0.012, 0.0],
-		[Airship.KIND_GUN, "Compline", CampanaWar.COMPLINE_ORBIT, 48.0, 58.0, -0.01, 2.0],
-		[Airship.KIND_FERRY, "Vespers", Vector3(-10, 74, 10), 110.0, 96.0, 0.008, 4.0],
-		[Airship.KIND_FERRY, "Nones", Vector3(-20, 58, 30), 92.0, 110.0, -0.009, 1.0]]
-	for r: Array in rounds:
-		var ship := Airship.new(int(r[0]), str(r[1]), _menu_ships.size())
-		var centre: Vector3 = r[2]
-		var rx: float = r[3]
-		var rz: float = r[4]
-		var speed: float = r[5]
-		var phase: float = r[6]
-		ship.route = func(t: float) -> Transform3D: return CampanaWar.orbit(t, centre, rx, rz, speed, phase)
-		add_child(ship)
-		_menu_ships.append(ship)
-		ship.place_at(0.0, 0.0)
-
-
-func _menu_view() -> void:
+func _menu_view(delta := 0.0) -> void:
+	if title_fleet:
+		title_fleet.fly(delta, menu_camera)
+		return
 	var tour := _menu_tour()
 	if tour.is_empty():
 		menu_camera.position = Vector3(cos(_orbit) * 38.0, 24.0, sin(_orbit) * 38.0)
@@ -817,7 +897,6 @@ func _menu_tour() -> Array:
 		"vael": return MENU_TOUR_VAEL
 		"fontanova": return MENU_TOUR_FONTANOVA
 		"selvaria": return MENU_TOUR_SELVARIA
-		"campanara": return MENU_TOUR_CAMPANARA
 	return []
 
 
@@ -837,7 +916,7 @@ func _map_file() -> String:
 	if Game.test_map != "":
 		return Game.test_map
 	match mode:
-		Game.Mode.MENU: return "res://maps/campanara.tscn" # the title screen: Campanara, the newest land (Mario, 21 Dec 2026)
+		Game.Mode.MENU: return "res://maps/astravale.tscn" # the title screen: the Navy's fleet over Astravale (TitleFleet)
 		Game.Mode.FORT:
 			var stronghold := Net.fort_map if Net.active() else Game.fort_map
 			return "res://maps/%s.tscn" % (stronghold if Game.FORT_MAPS.has(stronghold) else "fort")
@@ -857,6 +936,10 @@ func _map_file() -> String:
 				return "res://maps/selvaria.tscn"
 			if Game.current_map() == "campanara":
 				return "res://maps/campanara.tscn"
+			if Game.CONQUEST_MAPS.has(Game.current_map()):
+				return "res://maps/%s.tscn" % Game.current_map()
+			if Game.current_map() == "alhora":
+				return "res://maps/alhora.tscn"
 	return "res://maps/village.tscn"
 
 
@@ -864,6 +947,7 @@ func _map_file() -> String:
 
 func start_fort() -> void:
 	fort = Fort.new(self)
+	grid.sealed = fort.sealed
 	add_child(fort)
 	church_door = Vector3(0, 0, 8)
 
@@ -930,7 +1014,8 @@ func grid_mark_crops(t: Transform3D, size: Vector2) -> void:
 
 
 func ground_at(at: Vector3) -> float:
-	if terrain.has_islands():
+	var mists := map_id == "mists"
+	if mists:
 		var radius := Vector2(at.x, at.z).length()
 		if maxf(absf(at.x), absf(at.z)) < 6.0:
 			return MapIslands.plinth_height(at, Vector3(0, 10, 0), 6.0, 1.8, 2.7) + 0.08
@@ -941,7 +1026,7 @@ func ground_at(at: Vector3) -> float:
 		if radius >= 13.0 and radius < 30.0: return 10.06
 		if radius >= 30.0 and radius < 54.0:
 			return lerpf(10.06, 18.1, (radius - 30.0) / 24.0)
-	if terrain.has_islands():
+	if mists:
 		for shrine: Array in MapIslands.ROTUNDAS:
 			if Vector2(at.x, at.z).distance_to(shrine[0]) < float(shrine[1]) + 6.5:
 				return terrain.ground_height(at.x, at.z) + 0.1
@@ -985,9 +1070,49 @@ func take_dive_turn() -> bool:
 	return true
 
 
+## The live light of a lamp whose light is baked leaves alone what the bake lights already.
+func _part_lamplight() -> void:
+	if not LightBake.lamplit: # (mask 3)
+		for l: OmniLight3D in find_children("*", "OmniLight3D", true, false):
+			if l.light_cull_mask == 3:
+				l.light_cull_mask = 3 | StaticBatch.STILL
+		return
+	var spots := {}
+	for lamp: Array in lamps:
+		spots[(lamp[0] as Vector3).snappedf(0.05)] = true
+	for l: OmniLight3D in find_children("*", "OmniLight3D", true, false):
+		if spots.has(l.position.snappedf(0.05)):
+			l.light_cull_mask = 1 # (and what the player holds, which reads the bake too: HeldLook)
+
+
+## Buildings and plants stand on the layer that baked lamps do not light live (StaticBatch.STILL).
+func _stand_in_baked_light(from: int, under: Node3D = self) -> void:
+	for i in range(from, under.get_child_count()):
+		var g := under.get_child(i) as GeometryInstance3D
+		if g == null or g.layers != 1 or g.get_script() != null:
+			continue
+		var mat := g.material_override
+		var mesh: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else (g as MultiMeshInstance3D).multimesh.mesh if g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh else null
+		if mat == null and mesh and mesh.get_surface_count() > 0:
+			mat = (g as MeshInstance3D).get_active_material(0) if g is MeshInstance3D else mesh.surface_get_material(0)
+		if mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.get_file().get_basename() in ["still", "still_clear", "sway", "flora_sway"]:
+			g.layers = StaticBatch.STILL | (32 if (mat as ShaderMaterial).shader.resource_path.contains("/still") else 0) # (32: GroundMarks)
+
+
 ## Firelight: you can see in it, and you can be seen in it.
 func add_fire(at: Vector3, radius: float, light: OmniLight3D = null, heals := false) -> void:
 	fires.append({"at": at, "radius": radius, "light": light, "heals": heals, "phase": randf() * 6.0})
+
+
+## A lamp or a fire that never goes out: its light on the ground, the buildings and the plants is baked
+## (LightBake), at every graphics level. The live light a map may set beside it only reaches what moves.
+func add_lamp(at: Vector3, col: Color, energy: float, reach: float, fall: float) -> void:
+	lamps.append([at, col, energy, reach, fall])
+
+
+## The sky's own light just now, as a colour.
+func ambient_now() -> Color:
+	return _env.ambient_light_color * _env.ambient_light_energy if _env else Color(0.2, 0.25, 0.35)
 
 
 func in_firelight(p: Vector3) -> bool:
@@ -1020,6 +1145,16 @@ func add_scenery(node: Node3D, reach: float) -> void:
 	_scenery.append([node, node.global_position if node.is_inside_tree() else node.position, reach * reach])
 
 
+## Everything soaks in a quarter of a minute of rain and dries in a minute.
+func _tick_wet() -> void:
+	var to := 1.0 if weather != null and weather.is_wet() else 0.0
+	if _wet == to:
+		return
+	_wet = move_toward(_wet, to, 0.1 / (15.0 if to > 0.0 else 60.0)) if now > 3.0 else to
+	SharedLook.put("wetness", _wet)
+	HeldLook.set_wet(snappedf(_wet, 0.1))
+
+
 ## Only fires near the player cast light, because a phone can only afford a few.
 func _tick_fires(delta: float) -> void:
 	_fire_timer -= delta
@@ -1029,6 +1164,8 @@ func _tick_fires(delta: float) -> void:
 	var cam := _player_camera_position()
 	var t := Time.get_ticks_msec() * 0.001
 	var bright := smoothstep(0.25, 1.0, _sky_value) if _sky_value > 0.0 else 0.0
+	_tick_wet()
+	SharedLook.tick()
 	for item: Array in _scenery:
 		var node: Node3D = item[0]
 		var show: bool = cam.distance_squared_to(item[1]) < float(item[2])
@@ -1230,81 +1367,48 @@ func add_glow(at: Vector3, col: Color, size: float, fade_at := 0.0, own := false
 	return g
 
 
-## The halos gathered while the map was built, drawn a batch at a time.
-## Campanara's pieces (houses, towers, camps, lamps) are hundreds of small meshes, each a draw call
-## from anywhere on the mountain. The ones nothing refers to again (nothing moves them, nothing changes
-## them) are merged here, per BATCH_CELL square, material and look: some 400 fewer draw calls a frame.
-const BATCH_CELL := 48.0
-const BATCH_SMALL := 6.0
-const BATCH_SMALL_SIGHT := [70.0, 100.0, 140.0] # by Game.quality
-func _batch_statics(from: int) -> void:
-	var kept := {}
-	for prop: Dictionary in get_property_list():
-		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			_node_refs(get(prop["name"]), kept, 0)
-	var groups := {}
-	var merged: Array[MeshInstance3D] = []
-	for i in range(from, get_child_count()):
-		var n := get_child(i)
-		if n.get_class() != "MeshInstance3D" or n.get_script() != null or n.get_child_count() > 0 or kept.has(n.get_instance_id()):
-			continue
-		var mi := n as MeshInstance3D
-		if mi.mesh == null or not mi.visible or mi.visibility_range_end > 0.0 or mi.visibility_range_begin > 0.0 or not mi.mesh is ArrayMesh:
-			continue
-		var box := mi.transform * mi.mesh.get_aabb()
-		if maxf(box.size.x, box.size.z) > 40.0:
-			continue
-		var c := box.get_center()
-		var cell := Vector2i(int(floor(c.x / BATCH_CELL)), int(floor(c.z / BATCH_CELL)))
-		# Small things (lamps, crates, bells, railings) are not drawn from far off; buildings always are.
-		var small := maxf(box.size.x, maxf(box.size.y, box.size.z)) < BATCH_SMALL
-		for s in mi.mesh.get_surface_count():
-			var mat: Material = mi.material_override if mi.material_override else mi.mesh.surface_get_material(s)
-			const ATTRIBUTES := Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TEX_UV2 | Mesh.ARRAY_FORMAT_INDEX
-			var key := [cell, mat.get_instance_id() if mat else 0, mi.cast_shadow, mi.mesh.surface_get_format(s) & ATTRIBUTES, small]
-			if not groups.has(key):
-				groups[key] = [mat, mi.cast_shadow, [], small]
-			(groups[key][2] as Array).append([mi.mesh, s, mi.transform])
-		merged.append(mi)
-	for key: Array in groups:
-		var g: Array = groups[key]
+## A cone of light in the air under a lantern (beam.gdshader). Not on Low.
+func add_beam(at: Vector3, col: Color, long := 2.4, wide := 1.5) -> void:
+	if Game.quality > 0:
+		_beams.append([at, col, long, wide])
+
+
+func flush_beams() -> void:
+	var squares := {}
+	for b: Array in _beams:
+		var key := Vector2i(floori(b[0].x / 48.0), floori(b[0].z / 48.0))
+		if not squares.has(key):
+			squares[key] = []
+		(squares[key] as Array).append(b)
+	_beams.clear()
+	for key: Vector2i in squares:
 		var st := SurfaceTool.new()
-		for part: Array in g[2]:
-			st.append_from(part[0], part[1], part[2])
-		var mesh := st.commit()
-		if mesh.get_surface_count() == 0:
-			continue
-		if g[0]:
-			mesh.surface_set_material(0, g[0])
-		var out := MeshInstance3D.new()
-		out.name = "Batch"
-		out.mesh = mesh
-		out.cast_shadow = g[1]
-		if g[3]:
-			out.visibility_range_end = BATCH_SMALL_SIGHT[clampi(Game.quality, 0, 2)]
-			out.visibility_range_end_margin = 8.0
-			out.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		add_child(out)
-	for mi in merged:
-		remove_child(mi)
-		mi.free()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for b: Array in squares[key]:
+			var top: Vector3 = b[0]
+			var long: float = b[2]
+			var wide: float = b[3]
+			st.set_color(b[1])
+			for k in 14:
+				for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+					var a := TAU * (k + corner.x) / 14.0
+					var out := Vector3(cos(a), 0, sin(a))
+					st.set_uv(Vector2(corner.x, corner.y))
+					st.set_normal((out + Vector3.UP * wide / long).normalized())
+					st.add_vertex(top + out * lerpf(0.1, wide, corner.y) + Vector3.DOWN * long * corner.y)
+		var mi := MeshInstance3D.new()
+		mi.name = "Beams"
+		mi.mesh = st.commit()
+		if _beam_look == null:
+			_beam_look = ShaderMaterial.new()
+			_beam_look.shader = load("res://assets/shaders/beam.gdshader")
+		mi.material_override = _beam_look
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 75.0
+		add_child(mi)
 
 
-## Every node a value holds, however deep in arrays and dictionaries.
-static func _node_refs(v: Variant, out: Dictionary, depth: int) -> void:
-	if depth > 6:
-		return
-	if v is Node:
-		out[(v as Node).get_instance_id()] = true
-	elif v is Array:
-		for e: Variant in v:
-			_node_refs(e, out, depth + 1)
-	elif v is Dictionary:
-		for k: Variant in v:
-			_node_refs(k, out, depth + 1)
-			_node_refs((v as Dictionary)[k], out, depth + 1)
-
-
+## The halos gathered while the map was built, drawn a batch at a time.
 func flush_glows() -> void:
 	_glows_open = false
 	for key: Array in _glow_batches:
@@ -1344,8 +1448,8 @@ func _build_environment() -> void:
 	we.environment = _env
 	add_child(we)
 	_moon = DirectionalLight3D.new()
-	_moon.light_cull_mask = 7
-	_moon.rotation_degrees = Vector3(-48, -32, 0)
+	_moon.light_cull_mask = 7 | StaticBatch.STILL
+	_moon.rotation_degrees = MOON_TURN
 	_moon.shadow_enabled = Game.quality == 2
 	_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_moon.directional_shadow_max_distance = 45.0
@@ -1389,7 +1493,8 @@ func _mesenlla_look() -> void:
 	night_fog_colour = Color(0.26, 0.19, 0.31)
 	night_fog = 0.011 if Game.quality > 0 else 0.014
 	day_fog = 0.004 if Game.quality > 0 else 0.008
-	night_ambient = Color(0.5, 0.45, 0.66)
+	night_ambient = Color(0.6, 0.54, 0.76)
+	baked_dark = 0.42 # deep woods: their own shadows are enough
 	night_sky_shows = true
 	night_moon_colour = Color(1.0, 0.72, 0.6)
 	night_moon = 0.55
@@ -1477,9 +1582,10 @@ func _archipelago_look() -> void:
 		night_bg = Color(0.015, 0.03, 0.045)
 		night_fog_colour = Color(0.09, 0.13, 0.14)
 		night_fog = 0.0105 if Game.quality > 0 else 0.014
-		night_ambient = Color(0.36, 0.44, 0.5)
+		night_ambient = Color(0.86, 1.0, 1.0)
+		baked_dark = 0.28 # the forest is dark enough without it
 		night_moon_colour = Color(0.8, 0.88, 1.0)
-		night_moon = 0.78
+		night_moon = 0.95
 		selva_night = SelvaNight.new(self)
 		add_child(selva_night)
 	if map_id == "campanara":
@@ -1507,6 +1613,137 @@ func _archipelago_look() -> void:
 	isle_sea = IsleSea.new(self)
 	add_child(isle_sea)
 
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
+## Astravale: noon, the one day in the game (DEC-040). Blue overhead, a warm haze where the cloud meets it, all
+## of it lit by the broken star over the middle; no lamp or searchlight is lit.
+func _astra_look() -> void:
+	night_bg = Color(0.45, 0.62, 0.8)
+	night_fog_colour = Color(0.66, 0.79, 0.88)
+	night_fog = 0.0011 if Game.quality > 0 else 0.0015
+	day_fog = 0.0011
+	night_ambient = Color(0.72, 0.8, 0.92)
+	night_sky_shows = false # (there are no stars by day but the one)
+	night_moon_colour = Color(1.0, 0.93, 0.76)
+	night_moon = 1.25
+	daylight = true
+	baked_dark = 0.55
+	_sky_root.scale = Vector3.ONE * 4.6
+	_sky_material.set_shader_parameter("astra", 1.0)
+	if mode == Game.Mode.MENU: # first light, for the title: the same sky, with the sun just up
+		night_fog_colour = Color(0.93, 0.72, 0.56)
+		night_fog = 0.0009
+		night_ambient = Color(0.62, 0.6, 0.78)
+		night_moon_colour = Color(1.0, 0.74, 0.48)
+		night_moon = 1.7
+		_sky_material.set_shader_parameter("first_light", 1.0)
+		for sea in find_children("CloudSea", "MeshInstance3D", true, false):
+			((sea as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("first_light", 1.0)
+	add_child(Ambience.new(self))
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
+## Endins: no sky at all, only the rest of the land overhead, and its sun in the middle (InnerSun). The light is that of
+## its day everywhere; what lies in its night the shaders darken for themselves (day_at).
+func _endins_look() -> void:
+	night_bg = InnerSun.DAY_AIR
+	night_fog_colour = InnerSun.DAY_AIR
+	night_fog = 0.0 # (its air is in the shaders, by place: mist_tone. One fog for all would grey the dark half)
+	day_fog = 0.0
+	night_ambient = Color(0.66, 0.7, 0.8)
+	night_sky_shows = false
+	night_moon_colour = Color(1.0, 0.9, 0.7)
+	night_moon = 1.3
+	daylight = true
+	baked_dark = 0.55
+	_sky_root.visible = false
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+	inner_sun = InnerSun.new(self)
+	add_child(inner_sun)
+
+
+## By day or by night there, for who has no shader to work it out: 1 where there is no such sun.
+func day_at(at: Vector3) -> float:
+	return inner_sun.day_at(at) if inner_sun else 1.0
+
+
+## Endins: the way its sun is seen from here, and how much of its day there is.
+func light_from(way: Vector3) -> void:
+	_moon.look_at_from_position(_moon.position, _moon.position - way, Vector3.UP if absf(way.y) < 0.99 else Vector3.FORWARD)
+
+
+func inner_light(day: float) -> void:
+	day_here = day
+	night_fog_colour = Color(0.05, 0.075, 0.16).lerp(InnerSun.DAY_AIR, day)
+	_fog_colour_now = night_fog_colour
+	_env.background_color = night_fog_colour
+	apply_shade()
+	for l in _lanterns:
+		l.light_energy = lerpf(2.0, 0.25, day)
+	if player:
+		player.set_dawn_light(day)
+
+
+## Gelmar: a clear night of frost, bright with snow under a high small moon; the fog white and far.
+func _gelmar_look() -> void:
+	night_bg = Color(0.045, 0.075, 0.14)
+	night_fog_colour = Color(0.2, 0.27, 0.37)
+	night_fog = 0.0062 if Game.quality > 0 else 0.0085
+	day_fog = 0.003
+	night_ambient = Color(0.5, 0.57, 0.72)
+	night_sky_shows = true
+	night_moon_colour = Color(0.78, 0.88, 1.0)
+	night_moon = 1.0
+	baked_dark = 0.5
+	_sky_root.scale = Vector3.ONE * 3.0
+	_sky_material.set_shader_parameter("aurora", 1.25)
+	_sky_material.set_shader_parameter("aurora_round", 1.0)
+	_sky_material.set_shader_parameter("tint", Vector3(0.85, 1.05, 1.25))
+	air = Ambience.new(self)
+	add_child(air)
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
+## Alhora: a warm night on the desert's edge, the sand pale under a gold moon (and then, the city's lamps:
+## AlhoraNight changes the light with the time).
+func _alhora_look() -> void:
+	night_bg = Color(0.04, 0.05, 0.11)
+	night_fog_colour = Color(0.27, 0.21, 0.2)
+	night_fog = 0.0072 if Game.quality > 0 else 0.0098
+	day_fog = 0.0035
+	night_ambient = Color(0.62, 0.55, 0.62)
+	night_sky_shows = true
+	night_moon_colour = Color(1.0, 0.87, 0.66)
+	night_moon = 0.95
+	baked_dark = 0.5
+	_sky_root.scale = Vector3.ONE * 3.0
+	_sky_material.set_shader_parameter("tint", Vector3(1.12, 0.96, 1.05))
+	air = Ambience.new(self)
+	add_child(air)
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
+## Rodamón: a warm, clear night, high up, with the land going past below it (RodamonWalk changes its air road by road).
+func _rodamon_look() -> void:
+	night_bg = Color(0.05, 0.08, 0.15)
+	night_fog_colour = Color(0.14, 0.19, 0.29)
+	night_fog = 0.0042 if Game.quality > 0 else 0.0052
+	day_fog = 0.0024
+	night_ambient = Color(0.52, 0.58, 0.74)
+	night_sky_shows = true
+	night_moon_colour = Color(0.9, 0.92, 1.0)
+	night_moon = 1.15
+	baked_dark = 0.5
+	_sky_root.scale = Vector3.ONE * 4.6
+	_sky_material.set_shader_parameter("tint", Vector3(1.04, 1.0, 1.08))
+	air = Ambience.new(self)
+	add_child(air)
 	_sky_value = -1.0
 	_apply_sky(_last_dawn)
 
@@ -1552,19 +1789,18 @@ func _build_sky() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var l := LowPoly.new()
-	# Stars, and a moon placed where the light comes from.
+	# Stars. The moon and the clouds are the dome's own (sky.gdshader).
 	for i in 150:
 		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.08, 1), rng.randf_range(-1, 1)).normalized()
 		var s := rng.randf_range(0.14, 0.36)
 		l.box(d * 90.0, Vector3(s, s, s), Color(0.8, 0.85, 1.0) * rng.randf_range(0.55, 1.0))
-	var moon_dir := Vector3(0.4, 0.68, 0.61).normalized()
-	l.prism(moon_dir * 88.0, moon_dir * 89.0, 4.2, 4.2, 12, Color(0.92, 0.94, 1.0))
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.disable_fog = true
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/stars.gdshader")
 	mat.render_priority = -99
+	for m: ShaderMaterial in [mat, _sky_material]:
+		m.set_shader_parameter("clouds", load("res://assets/sprites/clouds.png"))
+	_sky_material.set_shader_parameter("moon_dir", MOON_DIR)
+	_sky_material.set_shader_parameter("streaks", Game.quality > 0)
 	_star_material = mat
 	var stars := l.commit()
 	stars.surface_set_material(0, mat)
@@ -1595,22 +1831,36 @@ func _apply_sky(dawn: float) -> void:
 	if isle_sea:
 		isle_sea.set_dawn(bright)
 	_sky_material.set_shader_parameter("sun_dir", _sun_direction(dawn))
-	_star_material.albedo_color = Color(1, 1, 1, clampf(1.0 - dawn * 1.8, 0.0, 1.0))
+	_star_material.set_shader_parameter("shown", clampf(1.0 - dawn * 1.8, 0.0, 1.0))
 	_night_dome.visible = dawn < 0.56 and not wet and night_sky_shows
 	_env.background_color = night_bg.lerp(DAWN_BG, bright)
 	_env.ambient_light_color = night_ambient.lerp(DAWN_AMBIENT, warm)
-	_ambient_now = lerpf(0.5, 0.8, bright) * (0.9 if wet else 1.0)
+	_ambient_now = lerpf(0.58, 0.8, bright) * (1.15 if wet else 1.0) # (cloud spreads what light there is)
 	_fog_colour_now = night_fog_colour.lerp(DAWN_FOG, warm)
 	_fog_now = lerpf(night_fog, day_fog, bright) * (1.35 if wet else 1.0)
-	_moon.rotation_degrees = Vector3(lerpf(-48.0, -13.0, bright), lerpf(-32.0, -150.0, bright), 0.0)
+	if map_id != "endins": # (its sun hangs in the middle of it: InnerSun)
+		_moon.rotation_degrees = Vector3(lerpf(MOON_TURN.x, -13.0, bright), lerpf(MOON_TURN.y, -150.0, bright), 0.0)
 	_moon_colour = night_moon_colour.lerp(Color(1.0, 0.68, 0.42), warm)
 	_moon.light_color = _moon_colour
-	_moon_now = lerpf(night_moon, 1.35, bright) * (0.55 if wet else 1.0)
+	_moon_now = lerpf(night_moon, 1.35, bright) * (0.65 if wet else 1.0)
+	# The rim of light on bodies: the moon's by night, much fainter by day.
+	var rim := _moon_colour * lerpf(0.7, 0.2, bright) * (0.7 if wet else 1.0)
+	SharedLook.put("rim_light", Vector3(rim.r, rim.g, rim.b))
+	LightBake.set_moon(LightBake.SHADOW * (1.0 - smoothstep(0.0, 0.3, bright)))
+	LightBake.set_lamps(lerpf(1.0, 0.14, bright))
+	var haze := _env.fog_light_color.lerp(Color(0.62, 0.7, 0.85) * lerpf(0.2, 0.9, bright), 0.55)
+	var thick := hollow_mist * (0.6 if wet else 1.0) * lerpf(1.0, 1.35, sin(bright * PI)) * (1.0 - smoothstep(0.8, 1.0, bright) * 0.6)
+	SharedLook.put("mist_colour", Vector4(haze.r, haze.g, haze.b, clampf(thick, 0.0, 0.9)))
+	if map_id == "endins": # its air, by day (mist_tone, in the shaders), and lamps that burn where it is night
+		SharedLook.put("mist_colour", Vector4(InnerSun.DAY_AIR.r, InnerSun.DAY_AIR.g, InnerSun.DAY_AIR.b, 0.0016))
+		LightBake.set_lamps(1.0)
+	elif daylight: # (Astravale: lamps are only for show, and nobody needs a light of their own)
+		LightBake.set_lamps(0.12)
 	apply_shade()
 	for l in _lanterns:
-		l.light_energy = lerpf(2.0, 0.25, bright)
+		l.light_energy = lerpf(2.0, 0.25, 1.0 if daylight else bright)
 	if player:
-		player.set_dawn_light(bright)
+		player.set_dawn_light(1.0 if daylight else bright)
 
 
 func _sun_direction(dawn: float) -> Vector3:
@@ -1628,10 +1878,16 @@ func _player_camera_position() -> Vector3:
 	return menu_camera.global_position if menu_camera else Vector3.ZERO
 
 
+func _exit_tree() -> void:
+	if grid:
+		grid.close()
+
+
 # --- Frame update ------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	_path_budget = PATHS_PER_FRAME
+	grid.deliver()
 	_crowd_index_dirty = true
 	now += delta
 
@@ -1694,11 +1950,11 @@ func _process(delta: float) -> void:
 	if not shrines.is_empty():
 		_tick_shrines()
 	_sky_root.position = view_at
+	if astra_sights:
+		_sky_material.set_shader_parameter("star_dir", (AstraLand.STAR - view_at).normalized())
 	if mode == Game.Mode.MENU:
 		_orbit += delta * 0.05
-		_menu_view()
-		for k in _menu_ships.size():
-			_menu_ships[k].place_at(_orbit / 0.05, delta)
+		_menu_view(delta)
 		return
 	if player and not player.dead:
 		player.poll_keyboard()
@@ -1715,7 +1971,7 @@ func _process(delta: float) -> void:
 			var d := 1.0 if _dawn_done else director.dawn_amount()
 			_apply_sky(d)
 			# The drums keep going through the last stand. The warm music waits for the very end.
-			Sfx.set_mood(1.0 if count_hunting() > 0 else 0.0, smoothstep(0.5, 1.0, d))
+			Sfx.set_mood(1.0 if count_hunting() > 0 else 0.0, smoothstep(0.5, 1.0, d) if inner_sun == null else day_here if count_hunting() == 0 else day_here * 0.25)
 		else:
 			Sfx.set_mood(0.0, 0.0)
 	_scan_timer -= delta
@@ -1729,6 +1985,10 @@ func _tick_fx(delta: float) -> void:
 	for i in _impacts.size():
 		if _impact_life[i] > 0.0:
 			_impact_life[i] -= delta
+			# It bursts open, whitest at the first, and is gone.
+			var k := 1.0 - clampf(_impact_life[i] / IMPACT_TIME, 0.0, 1.0)
+			_impacts[i].pixel_size = lerpf(0.0036, 0.0068, sqrt(k))
+			_impacts[i].modulate = Color(1.0, lerpf(1.0, 0.72, k), lerpf(1.0, 0.4, k), 1.0 - k * k)
 			if _impact_life[i] <= 0.0:
 				_impacts[i].visible = false
 	if _bolt_life > 0.0:
@@ -1862,8 +2122,9 @@ func nearest_player(from: Vector3) -> Target:
 		if p.dead:
 			continue
 		var d := from.distance_squared_to(p.global_position)
-		if selva_hunt:
-			d *= selva_hunt.pull(p) * selva_hunt.pull(p) # Selvaria's hunt goes for its quarry first
+		if selva_hunt and selva_hunt.quarry != 0 and players.size() > 1:
+			var pull := selva_hunt.pull(p) # Selvaria's hunt goes for its quarry first
+			d *= pull * pull
 		if d < best_d:
 			best_d = d
 			best = p
@@ -1937,13 +2198,20 @@ func nearest_weapon_pickup(from: Vector3, radius: float) -> Pickup:
 
 ## Whether a blow can reach from a to b: nothing solid between, and no window either.
 func _reachable(a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1 | Terrain.LAYER | Terrain.WINDOW)
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return not walled(a, b, 1 | Terrain.LAYER | Terrain.WINDOW)
 
 
 func has_line_of_sight(a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a, b, 1 | Terrain.LAYER)
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return not walled(a, b, 1 | Terrain.LAYER)
+
+
+## Whether anything on these layers stands between two points. Asked hundreds of times a second: one question and one
+## answer are kept and written over (Godot 4.8, half the time of `intersect_ray` and nothing made for each: DEC-053).
+func walled(a: Vector3, b: Vector3, mask: int) -> bool:
+	_ray.from = a
+	_ray.to = b
+	_ray.collision_mask = mask
+	return get_world_3d().direct_space_state.intersect_ray_into(_ray, _ray_met)
 
 
 ## The living that count toward the night's numbers: a fixture (a Beehive, grown where the map says)
@@ -1967,7 +2235,7 @@ func count_type(id: String) -> int:
 func count_hunting() -> int:
 	var n := 0
 	for z in zombies:
-		if z.is_hunting():
+		if z.is_hunting() and not z.stone:
 			n += 1
 	return n
 
@@ -2164,7 +2432,19 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 				blow *= float(d["breaker"])
 		if d.has("tide") and attacker.class_id == "tidecaller":
 			blow *= TidecallerKit.trident_scale(attacker, z) # the Trident's own tree: Skewer, Brine, Charged Tines
+		if d.has("shatter") and z._slow > 0.0:
+			blow *= float(d["shatter"]) # the Frost Axe, on what is already slowed
 		damage_zombie(z, blow, push, knock, centre, false)
+		if d.has("chill"):
+			z.slow(float(d["chill"]))
+			fx_mist(centre, 0.7)
+		if d.has("over_shoulder") and z.is_alive():
+			var over := attacker.global_position - forward.slide(Vector3.UP).normalized() * float(d["over_shoulder"])
+			if not grid.line_is_open(attacker.global_position, over) and ground_at(over) > Terrain.VOID_Y + 1.0:
+				over = attacker.global_position - forward.slide(Vector3.UP).normalized() * 1.6 # (a wall behind you: at its foot)
+			z.toss_to(over)
+		if d.has("again"):
+			_cut_again(attacker, z, blow, d["again"])
 		last_melee.append(z)
 		attacker.on_melee_connect(z, d)
 		ProfessionCapstone.melee(attacker, z, true)
@@ -2181,6 +2461,43 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 	if Net.pvp():
 		hits += _melee_rivals(attacker, origin, flat_forward, range_m, cos_limit, float(stats["damage"]))
 	return hits
+
+
+## The Sun Sickle: whoever falls to it is stone before it reaches the ground, and goes to pieces over the rest. (What
+## the pieces kill is not cut, and does not burst.)
+var _sunset_at := -1.0
+
+func sunset(z: Zombie, by: Player, burst: Vector2) -> void:
+	if z.is_boss() or now < _sunset_at + 0.12:
+		return
+	_sunset_at = now
+	z.be_stone(true)
+	var at := z.centre()
+	fx_ring(z.position + Vector3.UP * 0.15, burst.x, Color(1.0, 0.8, 0.42))
+	sfx_here("sleeper_stone", at, -3.0)
+	z.crumble(0.3) # a beat as a statue, and it is in pieces
+	var tall := z.height
+	get_tree().create_timer(0.28, false).timeout.connect(func() -> void:
+		for k in 4:
+			fx_gore(at + Vector3.UP * tall * (0.2 * k - 0.3), Color(0.72, 0.68, 0.62).darkened(0.12 * (k % 2)))
+		fx_dust(at - Vector3.UP * tall * 0.4, 1.6)
+		sfx_here("clay_break", at, -4.0))
+	for near: Zombie in zombies_near(z.position, burst.x, 12):
+		if near != z:
+			damage_zombie(near, burst.y * by.damage_multiplier(), (near.position - z.position).normalized(), 2.0, near.centre(), false)
+
+
+## The Queen's Scimitar: the same cut, from the other time, a moment later.
+func _cut_again(attacker: Player, z: Zombie, blow: float, again: Vector2) -> void:
+	var life := z.spawn_generation
+	get_tree().create_timer(again.x).timeout.connect(func() -> void:
+		if not is_instance_valid(z) or not z.is_alive() or z.spawn_generation != life or not is_instance_valid(attacker):
+			return
+		var was := begin_act(attacker)
+		var at := z.centre()
+		fx_ring(at, 0.9, Color(0.4, 0.88, 1.0))
+		damage_zombie(z, blow * again.y, (at - attacker.global_position).normalized(), 0.6, at, false)
+		end_act(was))
 
 
 func _melee_rivals(attacker: Player, origin: Vector3, flat_forward: Vector3, range_m: float, cos_limit: float, damage: float) -> int:
@@ -2224,6 +2541,10 @@ func _shot_mesh(id: String) -> Mesh:
 			return WeaponDefs.harpoon_mesh()
 		"flare":
 			return WeaponDefs.flare_mesh()
+		"light":
+			return WeaponDefs.light_mesh()
+		"crescent":
+			return WeaponDefs.crescent_mesh()
 		"stone":
 			if _stone_mesh == null:
 				var l := LowPoly.new()
@@ -2303,7 +2624,7 @@ func spawn_player_arrow(p: Player, at: Vector3, vel: Vector3, grav: float, max_r
 		shot.sharp = p.has_flag("sharpshooter")
 		shot.from_player = from_hand
 		if Net.active():
-			Net.shot(6 if look == "musket_ball" else 11 if look == "shard" else 8 if kind == "harpoon" else 9 if kind == "flare" else 5 if kind == "bolas" else 3 if shot.spins else 0, at, vel, grav, max_range, burning, Color(0.2, 0.9, 0.1) if shot.poison.y > 0 or shot.poison_trail else Color.WHITE)
+			Net.shot(12 if kind == "light" else 6 if look == "musket_ball" else 11 if look == "shard" else 8 if kind == "harpoon" else 9 if kind == "flare" else 5 if kind == "bolas" else 3 if shot.spins else 0, at, vel, grav, max_range, burning, Color(0.2, 0.9, 0.1) if shot.poison.y > 0 or shot.poison_trail else Color.WHITE)
 	return shot
 
 
@@ -2358,6 +2679,17 @@ func tide_wave(owner_peer: int, from: Vector3, dir: Vector3, width: float, lengt
 
 
 ## The Stormspear's flight and every leap of its lightning, through these points in turn.
+var _spark_field: SparkField
+
+
+## Where the Magitechians' sparks fly, made when the first one needs it.
+func spark_field() -> SparkField:
+	if _spark_field == null:
+		_spark_field = SparkField.new(self)
+		add_child(_spark_field)
+	return _spark_field
+
+
 func storm_arcs(points: PackedVector3Array) -> void:
 	if points.size() < 2:
 		return
@@ -2556,6 +2888,17 @@ func spawn_axe(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: fl
 			Net.shot(1, at, vel, 0.0, max_range, false, Color.WHITE)
 
 
+## The Warden's Glaive's third blow: a crescent of light through everything in its line.
+func spawn_crescent(p: Player, at: Vector3, dir: Vector3, reach: float, dmg: float) -> void:
+	var shot := _launch(Projectile.Kind.ARROW, WeaponDefs.crescent_mesh(), at, dir * 26.0, 0.0, reach, dmg, 1.5, false, 0)
+	if Net.active():
+		Net.shot(13, at, dir * 26.0, 0.0, reach, false, Color.WHITE)
+	if shot:
+		shot.set_owner_player(p)
+		shot.pierce = 99
+		shot.hit_sound = "ward_hit"
+
+
 func spawn_bolt(p: Player, at: Vector3, vel: Vector3, max_range: float, knock: float, dmg: float, meteor: bool, element := "", empowered := false, loaded := -1) -> void:
 	var col := Color(0.7, 0.35, 1.0) if empowered else Color(0.55, 0.75, 1.0)
 	match element:
@@ -2680,7 +3023,8 @@ func spawn_enemy_arrow(at: Vector3, target: Vector3, damage: float, max_range: f
 		Net.enemy_shot(false, at, target, damage, max_range, burning, source)
 	var stinger := source == "mutant_wasp"
 	var hunt := source == "selva_archer"
-	var shot := _launch(Projectile.Kind.ENEMY_ARROW, _stinger_mesh() if stinger else _hunt_arrow_mesh() if hunt else _arrow_mesh, at, (target - at).normalized() * (22.0 if stinger else 26.0), 0.0, max_range + 4.0, damage, 0.0, burning)
+	var star := source == "astrologer"
+	var shot := _launch(Projectile.Kind.ENEMY_ARROW, _stinger_mesh() if stinger else _hunt_arrow_mesh() if hunt else WeaponDefs.light_mesh() if star else _arrow_mesh, at, (target - at).normalized() * (22.0 if stinger else 15.0 if star else 26.0), 0.0, max_range + 4.0, damage, 0.0, burning)
 	if shot:
 		shot.source = source
 		if stinger:
@@ -2688,7 +3032,9 @@ func spawn_enemy_arrow(at: Vector3, target: Vector3, damage: float, max_range: f
 			shot.spins = true
 			shot.spin_axis = Vector3.BACK
 			shot.poison_trail = true
-	if not stinger and not hunt:
+	if star:
+		sfx_at("spell", at, -8.0)
+	elif not stinger and not hunt:
 		sfx_at("bow", at, -6.0) # (an Archer of the Hunt's has its own, SelvaMind)
 
 
@@ -3017,6 +3363,32 @@ func _build_zombie_pools() -> void:
 			(_pools[model] as Array).append(z)
 
 
+const MOUNTS_READY := 3 # bodies with a mount already, of a kind that also walks
+
+## Riders come mounted: their mounts used to be put together the first time each body rode, twelve milliseconds
+## apiece, and Gelmar's Horse Lords ride in by the dozen (LL-130). The bodies that have one wait at the front of their
+## pool, where whoever needs none does not take them.
+func _prepare_mounts() -> void:
+	for id: String in ZombieDefs.ALL:
+		var d: Dictionary = ZombieDefs.ALL[id]
+		if not d.get("mount", "") in Zombie.RIGGED_MOUNTS or not (d.get("maps", []) as Array).has(map_id):
+			continue
+		var model: String = d["models"][0]
+		var pool: Array = _pools.get(model, [])
+		var others := ZombieDefs.ALL.values().any(func(o: Dictionary) -> bool: return o != d and (o["models"] as Array).has(model))
+		for i in mini(pool.size(), MOUNTS_READY if others else pool.size()):
+			if not (pool[i] as Zombie).has_mount():
+				(pool[i] as Zombie).give_mount(d["mount"])
+
+
+func _take_body(pool: Array, id: String) -> Zombie:
+	if ZombieDefs.def_of(id).get("mount", "") in Zombie.RIGGED_MOUNTS:
+		for i in pool.size():
+			if (pool[i] as Zombie).has_mount():
+				return pool.pop_at(i)
+	return pool.pop_back()
+
+
 func spawn_map() -> String:
 	if mode == Game.Mode.SANDBOX: return ""
 	return map_id
@@ -3045,7 +3417,7 @@ func spawn_zombie(id: String, at := Vector3.INF, chase: Target = null) -> bool:
 				at = _pick_spawn_point() # nowhere free on that side right now: rise anywhere, and keep the gate
 	if at == Vector3.INF:
 		return false
-	var z: Zombie = pool.pop_back()
+	var z := _take_body(pool, id)
 	zombies.append(z)
 	_crowd_index_dirty = true
 	var minute := director.minute() if director else 0
@@ -3161,6 +3533,10 @@ func net_visual_shot(mesh: int, at: Vector3, vel: Vector3, grav: float, reach: f
 		m = great_harpoon_mesh()
 	elif mesh == 11:
 		m = _shot_mesh("shard")
+	elif mesh == 12:
+		m = WeaponDefs.light_mesh()
+	elif mesh == 13:
+		m = WeaponDefs.crescent_mesh()
 	var shot := _launch(Projectile.Kind.ARROW, m, at, vel, grav, reach, 0.0, 0.0, fire)
 	if shot:
 		shot.visual = true
@@ -3591,7 +3967,10 @@ func _pick_spawn_point(fort_gate := -1) -> Vector3:
 
 func recycle_zombie(z: Zombie) -> void:
 	zombies.erase(z)
-	(_pools[z.model_id] as Array).append(z)
+	if z.has_mount():
+		(_pools[z.model_id] as Array).push_front(z)
+	else:
+		(_pools[z.model_id] as Array).append(z)
 
 
 func on_zombie_killed(z: Zombie) -> void:
@@ -3619,7 +3998,24 @@ func note_defeated(z: Zombie) -> void:
 		Game.earn_spec("adorer_pelagros")
 
 
+## Whose ships fly here, if any (CampanaWar or AstraWar: each has `ships` and `deck_point`).
+func fleet() -> Node:
+	return campana_war if campana_war else astra_war
+
+
+## The conquest of Astravale is over and lost: the Armada has no more heart for it (AstraWar).
+func astra_ended() -> void:
+	director.running = false
+	if Net.is_host():
+		Net.finish("The Armada withdraws", "%d regions were yours after %s.\n%s" % [astra_war.owned_count(), Game.clock(director.elapsed), Net.score_lines()])
+	elif not Net.active():
+		astra_lost.emit()
+
+
 func on_player_died(p: Player) -> void:
+	if astra_war and not Net.active():
+		astra_war.on_fallen(p) # it costs the Armada heart, and brings you back
+		return
 	if p.is_bot():
 		p.bot.on_fell()
 		return
@@ -3634,9 +4030,14 @@ func on_dawn() -> void:
 	for storm: MistStorm in mist_storms.duplicate():
 		storm.end_now()
 	_dawn_done = true
-	_apply_sky(1.0)
+	if astra_war == null: # (over Astravale the star keeps its own light)
+		_apply_sky(1.0)
 	if campana_war:
 		campana_war.dawn() # the Great Peal (Campanara)
+	if astra_war:
+		astra_war.dawn()
+	if land:
+		land.dawn()
 	for p: Player in local_players():
 		p.guard_left = 999.0
 		p.burn_time = 0.0
@@ -3655,6 +4056,16 @@ func _burn_all() -> void:
 		if z.is_alive():
 			z.next_hitter = -1
 			z.take_damage(99999.0, Vector3.UP, 0.0, z.centre())
+
+
+## Whether an island's Map Upgrade is in this match, at this level at least (IslandAid).
+func aided(id: String, level := 1) -> bool:
+	return aid_level >= level and IslandAid.BY_MAP.get(map_id, "") == id
+
+
+## Whether anybody here takes up the weapons that lie about: not a Magitechian or a Revenant alone.
+func arms_wanted() -> bool:
+	return Net.active() or player == null or not (player.class_def().get("own_weapon", false) or player.class_def().get("no_weapons", false))
 
 
 func spawn_pickup_near_player(kind: int, id: String, near: float, far: float, around: Target = null) -> Pickup:
@@ -3703,9 +4114,9 @@ func spawn_pickup_random(kind: int, id: String) -> Pickup:
 		return spawn_pickup_at(site, kind, id, arrows)
 	for i in 14:
 		var at: Vector3
-		if terrain.has_islands() and not loot_spots.is_empty():
+		if portals and not loot_spots.is_empty():
 			at = loot_spots[randi() % loot_spots.size()]
-			if portals.island_of(at) == 0 and (kind in [Pickup.Kind.FOOD, Pickup.Kind.ARROWS] or randf() < 0.85): continue
+			if portals and portals.island_of(at) == 0 and (kind in [Pickup.Kind.FOOD, Pickup.Kind.ARROWS] or randf() < 0.85): continue
 		elif i < 6 and not loot_spots.is_empty():
 			at = _loot_near_players()
 		else:
@@ -3718,6 +4129,8 @@ func spawn_pickup_random(kind: int, id: String) -> Pickup:
 		if player and at.distance_to(player.global_position) < 4.0:
 			continue
 		if fog and not fog.contains(at, -3.0):
+			continue
+		if land and not land.may_lie(at):
 			continue
 		# Things to find lie apart, not in heaps.
 		at += Vector3(randf_range(-2.5, 2.5), 0, randf_range(-2.5, 2.5))
@@ -4430,6 +4843,8 @@ func drop_poison(at: Vector3, burning := false, seconds := 0.0, size := 1.6, sho
 	m.scale = Vector3(size / 1.6, 1.0, size / 1.6)
 	m.material_override = _fire_puddle if burning else null
 	(m.get_child(0) as Node3D).visible = burning
+	# A small patch smoulders, ankle high: its flames never stand between its maker and what is behind them.
+	(m.get_child(0) as Node3D).scale = Vector3(1.0, 0.16 if size < 1.2 else 1.0, 1.0)
 	var bubbles := m.get_child(1) as CPUParticles3D
 	bubbles.visible = not burning
 	bubbles.emitting = not burning
@@ -4461,6 +4876,7 @@ func _tick_poison(delta: float) -> void:
 		if Net.pvp():
 			for p: Player in local_players():
 				if not p.dead and Net.bots_foes(_puddle_owner[i], p.net_id()) and Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < size:
+					p.stands_in("burn_time" if _puddle_fire[i] else "poison_left")
 					if _puddle_fire[i]:
 						p.ignite(2.0)
 					else:
@@ -4548,17 +4964,25 @@ func place_trap(p: Player, at: Vector3, arming := 0.0) -> void:
 
 
 func spring_own_trap(p: Player) -> bool:
+	var i := _trap_beside(p)
+	if i < 0:
+		return false
+	(_traps[i]["node"] as Node3D).queue_free()
+	_traps.remove_at(i)
+	return true
+
+
+func can_spring_trap(p: Player) -> bool:
+	return _trap_beside(p) >= 0
+
+
+func _trap_beside(p: Player) -> int:
 	for i in _traps.size():
 		var entry: Dictionary = _traps[i]
 		var at: Vector3 = entry["at"]
-		if entry["owner"] != p or now < float(entry["armed_at"]) or at.distance_to(p.global_position) > 2.0:
-			continue
-		if not zombies_near(at, 1.2, 1).is_empty():
-			continue
-		(entry["node"] as Node3D).queue_free()
-		_traps.remove_at(i)
-		return true
-	return false
+		if entry["owner"] == p and now >= float(entry["armed_at"]) and at.distance_to(p.global_position) <= 2.0 and zombies_near(at, 1.2, 1).is_empty():
+			return i
+	return -1
 
 
 func traps_of(p: Player) -> int:
@@ -4612,6 +5036,8 @@ func _spring_trap(i: int, z: Zombie, at: Vector3) -> void:
 	sfx_at("trap", at, 0.0)
 	z.stun(2.0 + p.m("trap_stun"))
 	z.take_damage(p.m("trap_damage"), Vector3.UP, 0.0, z.centre())
+	if p.spec_id == "trapper" and z.is_alive():
+		z.mark(1.0 + AbilityNumbers.SNARED, AbilityNumbers.SNARED_TIME)
 	if p.has_flag("trap_bleed"):
 		z.add_dot(AbilityNumbers.TRAP_BLEED, AbilityNumbers.TRAP_BLEED_TIME, true)
 	if p.has_flag("trap_fire"):
@@ -4632,11 +5058,11 @@ func warm_up() -> void:
 		await get_tree().process_frame
 		return
 	_load_ahead()
-	if _warmed_quality == Game.quality and (not terrain.has_islands() or _mist_warmed_quality == Game.quality):
-		await get_tree().process_frame
+	if _warmed_quality == Game.quality and (map_id != "mists" or _mist_warmed_quality == Game.quality):
+		await _warm_own()
 		return
 	_warmed_quality = Game.quality
-	if terrain.has_islands():
+	if map_id == "mists":
 		_mist_warmed_quality = Game.quality
 	_warming = true
 	var cam := Camera3D.new()
@@ -4653,7 +5079,7 @@ func warm_up() -> void:
 			running_effects.append(node)
 	var kinds := ["normal", "clever", "magic", "rider", "wraith", "banshee", "crow", "gargoyle", "mimic", "scarecrow", "hero_infantry", "hero_ranger"]
 	var mist_preview: MistSeal
-	if terrain.has_islands():
+	if map_id == "mists":
 		kinds.append_array(MistModels.BORN)
 		mist_preview = MistSeal.create(self, Vector3(0, ground_at(spot), 6), 3.0, 0.0, 1.5, 0.0, -1)
 		mist_preview.set_physics_process(false)
@@ -4694,6 +5120,8 @@ func warm_up() -> void:
 	# The world is frozen during this, but particles only appear when they run.
 	for n in running_effects:
 		n.process_mode = Node.PROCESS_MODE_ALWAYS
+	if ground_marks:
+		ground_marks.warm(Vector3(0, ground_at(spot), 0))
 	# Enemies and effects, then the village from above and from the fields, then the player's own view.
 	await _warm_frame()
 	cam.global_position = Vector3(0, 95.0, 0.5)
@@ -4730,13 +5158,51 @@ func warm_up() -> void:
 		for effect: Node3D in _puddles[i].get_children():
 			effect.visible = false
 			if effect is CPUParticles3D: effect.emitting = false
+	if ground_marks:
+		ground_marks.clear()
 	heavy_preview.queue_free()
 	if mist_preview:
 		mist_preview.free()
 	cam.queue_free()
 	player.camera.current = true
-	await _warm_frame()
+	await _warm_own()
 	_warming = false
+
+
+static var _warmed_maps := {} # map -> the quality its own bodies have been drawn at
+
+## Every kind of body this map can send, drawn once where the player stands: Gelmar's legionaries and
+## Selvaria's beasts used to build their drawing the first time each came into sight, and only the first
+## map of a session had a warm-up at all (LL-124). They are the bodies that wait in the pools, shown for a moment and
+## hidden again, so nothing spawns, sounds or counts.
+func _warm_own() -> void:
+	if _warmed_maps.get(map_id, -1) == Game.quality or mode == Game.Mode.MENU:
+		await get_tree().process_frame
+		return
+	_warmed_maps[map_id] = Game.quality
+	var shown: Array[Node3D] = []
+	for model: String in _pools:
+		if not (_pools[model] as Array).is_empty():
+			shown.append((_pools[model] as Array).back())
+	for kind: String in _spare_allies:
+		if not (_spare_allies[kind] as Array).is_empty():
+			shown.append((_spare_allies[kind] as Array).back())
+	var was: Array = []
+	var cam := player.camera.global_transform
+	var across := 9
+	for i in shown.size():
+		was.append([shown[i].visible, shown[i].position])
+		if shown[i] is Zombie:
+			(shown[i] as Zombie).dress_as_first(map_id)
+		shown[i].visible = true
+		var row := i / across
+		shown[i].global_position = cam * Vector3((i % across - across / 2) * 1.6, -1.2 - row * 0.4 + 0.4, -7.0 - row * 3.0)
+		shown[i].reset_physics_interpolation()
+	await _warm_frame()
+	for i in shown.size():
+		if is_instance_valid(shown[i]):
+			shown[i].visible = was[i][0]
+			shown[i].position = was[i][1]
 
 
 ## Things that would otherwise be loaded or built at the moment they are first needed.
@@ -4748,6 +5214,11 @@ func _load_ahead() -> void:
 	for id: String in PowerDefs.FOODS:
 		PowerDefs.mesh(id)
 	PowerDefs.mesh("arrows")
+	for tower: Dictionary in watchtowers:
+		_ruin_of(tower)
+	if selva_hunt:
+		for kind: String in SelvaModels.BEASTS:
+			SelvaModels.beast(kind, null).free()
 	var t := player.tree_data()
 	var groups: Array = (t["core"] as Array).duplicate()
 	for spec: Dictionary in t["specs"]:
@@ -4799,7 +5270,7 @@ func _build_fx() -> void:
 		_fireball_mesh.rings = 4
 		var fm := StandardMaterial3D.new()
 		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fm.albedo_color = Color(1.0, 0.5, 0.12)
+		fm.albedo_color = Color(1.0, 0.8, 0.42) # (white-hot in its glow: Projectile.halo)
 		_fireball_mesh.material = fm
 		_bolt_mesh = _make_bolt()
 	if _axe_proj == null:
@@ -4825,10 +5296,20 @@ func _build_fx() -> void:
 	gm.vertex_color_use_as_albedo = true
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gore_mesh.material = gm
+	var shades := Gradient.new()
+	shades.set_color(0, Color(1.35, 1.3, 1.25))
+	shades.set_color(1, Color(0.62, 0.6, 0.62))
 	for i in 6:
 		var g := CPUParticles3D.new()
 		g.mesh = gore_mesh
-		g.amount = 8
+		g.amount = 8 if Game.quality == 0 else 14
+		# Chips of every size and shade, tumbling as they fly and gone before they land.
+		g.scale_amount_min = 0.45
+		g.scale_amount_max = 1.25
+		g.scale_amount_curve = _shrinking()
+		g.color_initial_ramp = shades
+		g.particle_flag_rotate_y = true
+		g.angle_max = 180.0
 		g.one_shot = true
 		g.emitting = false
 		g.explosiveness = 1.0
@@ -4846,6 +5327,8 @@ func _build_fx() -> void:
 	_bolt.visible = false
 	_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bolt)
+	ground_marks = GroundMarks.new(self)
+	add_child(ground_marks)
 	_blast = MeshInstance3D.new()
 	var bs := SphereMesh.new()
 	bs.radius = 1.0
@@ -4873,7 +5356,7 @@ func _build_fx() -> void:
 	pm.albedo_texture = load("res://assets/sprites/glow.png")
 	pm.albedo_color = Color(0.45, 0.95, 0.2, 0.7)
 	puddle.material = pm
-	for i in 6:
+	for i in PATCHES:
 		var pd := MeshInstance3D.new()
 		pd.mesh = puddle
 		pd.visible = false
@@ -5092,6 +5575,8 @@ func cover_of(t: Target) -> float:
 
 
 func near_friend() -> Vector3:
+	if astra_war and player:
+		return astra_war.drop_point(player.global_position)
 	for t: Target in friends_near(Vector3.ZERO, INF):
 		var c := grid.nearest_free(grid.to_cell(t.global_position + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))))
 		return grid.to_world(c)
@@ -5186,19 +5671,7 @@ func fx_rise(at: Vector3, col: Color) -> void:
 		fade.set_color(0, Color(1, 1, 1, 1))
 		fade.set_color(1, Color(1, 1, 1, 0))
 		_rise.color_ramp = fade
-		# Small round motes: a low sphere looks round from every side, with no billboard to set up.
-		var mote := SphereMesh.new()
-		mote.radius = 0.5
-		mote.height = 1.0
-		mote.radial_segments = 6
-		mote.rings = 3
-		var look := StandardMaterial3D.new()
-		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		look.vertex_color_use_as_albedo = true
-		mote.material = look
-		_rise.mesh = mote
+		_rise.mesh = _mote()
 		_rise.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_rise)
 	_rise.global_position = at + Vector3.UP * 0.15
@@ -5206,19 +5679,125 @@ func fx_rise(at: Vector3, col: Color) -> void:
 	_rise.restart()
 
 
+## A body dropping to the ground after a hard blow: a low puff of dust round it, bigger the harder.
+func fx_dust(at: Vector3, size: float) -> void:
+	if _dusts.size() < 3:
+		var made := CPUParticles3D.new()
+		made.mesh = WyvernRig.puff_mesh()
+		made.one_shot = true
+		made.emitting = false
+		made.explosiveness = 0.95
+		made.amount = 6 if Game.quality == 0 else 11
+		made.lifetime = 0.8
+		made.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		made.emission_ring_axis = Vector3.UP
+		made.emission_ring_radius = 0.35
+		made.emission_ring_inner_radius = 0.1
+		made.emission_ring_height = 0.1
+		made.direction = Vector3.UP
+		made.spread = 80.0
+		made.initial_velocity_min = 0.5
+		made.initial_velocity_max = 1.6
+		made.gravity = Vector3(0, -0.8, 0)
+		made.scale_amount_min = 0.35
+		made.scale_amount_max = 0.8
+		made.scale_amount_curve = _shrinking()
+		made.color = Color(0.42, 0.38, 0.33)
+		made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(made)
+		_dusts.append(made)
+		_next_dust = _dusts.size() - 1
+	var p := _dusts[_next_dust]
+	_next_dust = (_next_dust + 1) % _dusts.size()
+	p.global_position = at + Vector3.UP * 0.1
+	p.scale = Vector3.ONE * clampf(size, 0.5, 1.3)
+	p.restart()
+
+
+## A fallen body going: a few motes in its own colour, drifting up from where it lies.
+func fx_rest(at: Vector3, col: Color) -> void:
+	if Game.quality == 0 and _rests.size() > 0 and _rests[_next_rest].emitting:
+		return
+	if _rests.size() < 4:
+		var made := CPUParticles3D.new()
+		made.one_shot = true
+		made.emitting = false
+		made.amount = 7 if Game.quality == 0 else 12
+		made.lifetime = 1.3
+		made.explosiveness = 0.55
+		made.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		made.emission_box_extents = Vector3(0.55, 0.1, 0.55)
+		made.direction = Vector3.UP
+		made.spread = 24.0
+		made.initial_velocity_min = 0.5
+		made.initial_velocity_max = 1.5
+		made.gravity = Vector3(0, 0.6, 0)
+		made.scale_amount_min = 0.05
+		made.scale_amount_max = 0.11
+		made.scale_amount_curve = _shrinking()
+		made.mesh = _mote()
+		made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(made)
+		_rests.append(made)
+		_next_rest = _rests.size() - 1
+	var p := _rests[_next_rest]
+	_next_rest = (_next_rest + 1) % _rests.size()
+	p.global_position = at + Vector3.UP * 0.25
+	p.color = Color(col.r, col.g, col.b, 0.8)
+	p.restart()
+
+
+## From full size to nothing, slowly and then quickly.
+func _shrinking() -> Curve:
+	var c := Curve.new()
+	c.add_point(Vector2(0.0, 1.0), 0.0, 0.0)
+	c.add_point(Vector2(0.45, 0.85))
+	c.add_point(Vector2(1.0, 0.0), -2.4, 0.0)
+	return c
+
+
+## A small round mote of light: a low sphere looks round from every side, with no billboard to set up.
+func _mote() -> SphereMesh:
+	if _mote_mesh == null:
+		_mote_mesh = SphereMesh.new()
+		_mote_mesh.radius = 0.5
+		_mote_mesh.height = 1.0
+		_mote_mesh.radial_segments = 6
+		_mote_mesh.rings = 3
+		var look := StandardMaterial3D.new()
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		look.vertex_color_use_as_albedo = true
+		_mote_mesh.material = look
+	return _mote_mesh
+
+
+## A burst: a ball of light, or, to whoever it goes off around, a wave along the ground (the ball would paint
+## the whole screen).
 func fx_blast(at: Vector3, radius: float, col: Color) -> void:
-	_blast_mat.albedo_color = col
-	_blast.global_position = at
-	_blast.scale = Vector3.ONE * radius * 0.7
-	_blast.visible = true
-	_blast_life = 0.18
+	if not _warming and _player_camera_position().distance_to(at) < radius:
+		show_ring(at, radius, col)
+	else:
+		_blast_mat.albedo_color = col
+		_blast.global_position = at
+		_blast.scale = Vector3.ONE * radius * 0.7
+		_blast.visible = true
+		_blast_life = 0.18
+	if ground_marks and not _warming and GroundMarks.burns(col):
+		ground_marks.lay(at, radius)
 
 
 func fx_impact(at: Vector3) -> void:
 	var s := _impacts[_next_impact]
-	_impact_life[_next_impact] = 0.09
+	_impact_life[_next_impact] = IMPACT_TIME
 	_next_impact = (_next_impact + 1) % _impacts.size()
 	s.global_position = at
+	s.pixel_size = 0.0036
+	s.modulate = Color.WHITE
+	s.offset = Vector2.ZERO
+	s.flip_h = randf() < 0.5
+	s.flip_v = randf() < 0.5
 	s.visible = true
 
 

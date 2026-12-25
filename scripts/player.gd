@@ -26,7 +26,8 @@ const SPIRIT_SPEED := 1.3
 const SKIN_MAX := 0.6
 const SKIN_UNMOVED := 0.8
 const SKIN_GROWS := 0.1 # a second
-const SKIN_WEARS := 0.3 # a second
+const SKIN_WEARS := 0.12 # a second
+const SKIN_BLOW := 0.05 # each blow that lands
 const SKIN_STRONG := 0.3 # from here Recoil and Rooted Blows work
 const SKIN_WAITS := 0.4 # standing still this long before it starts
 # The Adept.
@@ -37,7 +38,7 @@ const STANCE_ICONS := {"wind": "wind", "stone": "mountain", "flame": "flame", "v
 const STANCE_COLOURS := {"wind": Color(0.75, 0.95, 1.0), "stone": Color(0.72, 0.68, 0.6), "flame": Color(1.0, 0.55, 0.15), "void": Color(0.62, 0.36, 0.95)}
 const ECHO_POWER := 0.5
 const ECHO_AFTER := 0.13
-const VOID_TIME := 5.0
+const VOID_TIME := 6.0
 const MIRROR_WINDOW := 1.0
 const SHIELD_BASE := 0.3
 const HORSE_KILLS := 10
@@ -108,6 +109,7 @@ var _shared_xp_waiting := 0.0
 var _shared_xp_paid := 0
 var points := 0
 var chosen := {} # step index -> ability id
+var rig: MagitechRig # a Magitechian's machine; null for everyone else (DEC-036)
 ## Every modifier at its starting value; the tree, items and buffs move them from here.
 const BASE_MODS := {"melee_damage": 1.0, "melee_rate": 1.0, "melee_reach": 0.0, "melee_cone": 0.0, "melee_hits": 0.0,
 	"knock": 1.0, "ranged_damage": 1.0, "ranged_rate": 1.0, "ranged_power": 1.0, "speed": 1.0, "max_hp": 0.0,
@@ -119,12 +121,12 @@ const BASE_MODS := {"melee_damage": 1.0, "melee_rate": 1.0, "melee_reach": 0.0, 
 	"ally_damage": 1.0, "ally_hp": 1.0, "ally_time": 1.0, "ally_cap": 4.0, "summon_extra": 0.0, "wolves": 0.0,
 	"trap_damage": 50.0, "trap_cd": 0.0, "trap_cap": 3.0, "trap_carry": 0.0, "trap_stun": 0.0,
 	"burst_damage": 45.0, "burst_radius": 6.0, "burst_cost": 35.0, "burst_cd": 7.0, "art_cost": 1.0, "art_cd": 1.0,
-	"leap_range": 9.0, "leap_damage": 0.0, "rift_hops": 3.0, "rift_damage": 40.0, "summon_n": 1.0, "summon_time": 10.0,
+	"leap_range": 9.0, "leap_damage": 0.0, "rift_hops": 3.0, "rift_damage": 40.0, "summon_n": 1.0, "summon_time": 14.0,
 	"cover": 0.0, "cover_radius": 0.0, "dome_time": 3.0, "dome_radius": 6.0,
 	"bomb_damage": 70.0, "bomb_radius": 4.5, "bomb_fire": 4.0, "bomb_count": 1.0, "bomb_throw": 1.0,
 	"turret_rate": 1.0, "turret_damage": 1.0,
 	"volley_darts": 7.0, "volley_jumps": 3.0, "flask_time": 3.0, "flask_radius": 6.0, "inv_damage": 1.0, "inv_heal": 0.0,
-	"swap_range": 9.0, "swap_burst": 50.0, "swap_radius": 4.0, "swap_decoys": 1.0, "swap_decoy_time": 5.0,
+	"swap_range": 9.0, "swap_burst": 80.0, "swap_radius": 4.0, "swap_decoys": 1.0, "swap_decoy_time": 5.0,
 	"shadow_time": 0.0, "steal_range": 0.0, "steal_damage": 1.0, "steal_hide": 0.0, "night_radius": 0.0, "night_time": 0.0, "night_linger": 0.0,
 	"fan_knives": 0.0, "fan_damage": 1.0, "fan_bounces": 0.0, "plunder": 0.0,
 	"beacons": 0.0, "link_range": 0.0, "beacon_radius": 0.0, "line_heal": 0.0, "mark_range": 0.0, "star_bonus": 0.0, "star_power": 0.0,
@@ -169,10 +171,15 @@ var charge_hit := {}
 var mirror_hall_left := 0.0 # until Hall of Mirrors can swap a hit away again
 var path_art_cd_left := 0.0 # the second ability button (has_path_art)
 var friend_heal_left := 0.0 # a moment longer than a friend's mending has gone on: the status bar shows it
+var mending_left := 0.0 # by a bell, a spring, a horn of plenty: a place that heals
 var night_blind_left := 0.0 # standing in an enemy's Nightfall: the HUD darkens
 var gate_rest_left := 0.0 # just came through a Worlds Traveler's Waygate: not again until this runs out
 var find_rest_left := 0.0 # a Pathfinder's next find, in seconds
 var last_find := Vector3.INF # where the Pathfinder last unearthed something
+const PLACE_HOLDS := 0.5 # what a place gives is its own this long after it last said so
+const MOMENT := 0.6
+var _places := {} # effect: until when (world time) a place is giving it
+var _seen := {} # effect: what the bar last saw of it (_held_up)
 var invis_left := 0.0:
 	set(value):
 		if value > 0.0 and invis_left <= 0.0 and invis_lockout > 0.0:
@@ -345,9 +352,13 @@ var head: Node3D
 var camera: Camera3D
 var _vm_root: Node3D
 var _vm_mesh: WeaponVisual
+var _vm_fist: MeshInstance3D # the hand on the weapon, and the forearm behind it (HeldLook)
+var _vm_forearm: MeshInstance3D
+var _held := HeldLook.new()
 var _shield_node: MeshInstance3D
 var _horse: Node3D
-var _horse_legs: Array[Node3D] = []
+var _horse_legs: Array[Node3D] = [] # the White Stag's
+var _steed: MeshInstance3D # the horse, whose shader moves it
 var _chariot: ChariotModel
 var _turret_timer := 0.0
 var _spike_timer := 0.0
@@ -421,7 +432,7 @@ func _init(owner_world: World, as_bot := 0) -> void:
 	camera.fov = BASE_FOV
 	camera.near = 0.06
 	# The Mists and Mesenlla have islands far off in the sky; elsewhere the fog ends the view.
-	camera.far = 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 100.0
+	camera.far = 620.0 if owner_world.map_id == "endins" else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 480.0 if owner_world.map_id == "rodamon" else 100.0
 	head.add_child(camera)
 	_vm_root = Node3D.new()
 	camera.add_child(_vm_root)
@@ -429,6 +440,14 @@ func _init(owner_world: World, as_bot := 0) -> void:
 	_vm_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vm_mesh.layers = 2
 	_vm_root.add_child(_vm_mesh)
+	if as_bot == 0:
+		_vm_fist = MeshInstance3D.new()
+		_vm_forearm = MeshInstance3D.new()
+		for part: MeshInstance3D in [_vm_fist, _vm_forearm]:
+			part.layers = 2
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vm_root.add_child(_vm_fist)
+		camera.add_child(_vm_forearm)
 	if as_bot != 0:
 		set_process_unhandled_input(false)
 		visible = false
@@ -472,11 +491,11 @@ func _add_lights(on: bool) -> void:
 	_light.omni_range = 11.0
 	_light.omni_attenuation = 1.2
 	_light.position = Vector3(0.2, -0.1, 0.1)
-	_light.light_cull_mask = 5 # world and terrain; the held weapon would look burnt out this close
+	_light.light_cull_mask = 5 | StaticBatch.STILL # world and terrain; the held weapon would look burnt out this close
 	head.add_child(_light)
 	var hand_light := OmniLight3D.new()
 	hand_light.light_color = Color(1.0, 0.82, 0.6)
-	hand_light.light_energy = 0.55
+	hand_light.light_energy = 0.12 # (the light of the place does the rest: HeldLook)
 	hand_light.omni_range = 2.5
 	hand_light.light_cull_mask = 2
 	hand_light.position = Vector3(0.05, 0.1, 0.1)
@@ -490,6 +509,10 @@ func setup_class(id: String) -> void:
 	class_id = id
 	var c: Dictionary = ClassDefs.ALL[id]
 	slots = [c["weapon"], c.get("second", null)]
+	rig = null
+	if id == Magitech.ID:
+		MagitechianKit.begin(self)
+		slots[0] = rig.frame
 	current = 0
 	arrows = int(c["arrows"])
 	own_ammo.clear()
@@ -589,6 +612,8 @@ func has_flag(f: String) -> bool:
 ## What helps you right now, for the HUD's row of effects, besides powers and familiars: timed buffs
 ## from your own skills or from someone else (a Commander's rally), a Shield Dome over you, and a
 ## Guardian's cover while you stand near one. Each is {icon, color, left (-1 if it has no end), stacks}.
+## Each is {icon, color, left, stacks, here}. `left` is the seconds it has left, or -1 when it does not
+## run out by itself (it lasts as long as what gives it); `here`: only while you stand in this place.
 func status_effects() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if dead:
@@ -603,16 +628,18 @@ func status_effects() -> Array[Dictionary]:
 		if field == "riding_left" and ride_behind != 0:
 			continue
 		var icon := mount_kind() if field == "riding_left" else str(state["icon"])
+		var held := _held_up(field, remaining)
+		if field == "guard_left" and held and remaining < 0.6:
+			continue # a flicker of safety in the middle of a leap or a blow is no effect to read
 		out.append({"icon": icon, "color": StatusCatalog.color(state, class_color),
-			"left": -1.0 if state.get("no_timer", false) else remaining, "stacks": 1})
+			"left": -1.0 if held or state.get("no_timer", false) else remaining, "stacks": 1, "here": state.get("here", false) or _stood_in(field)})
 	if ride_behind != 0:
-		out.append({"icon": ride_kind(), "color": EffectText.COLORS["speed"], "left": -1.0, "stacks": 1})
+		out.append({"icon": ride_kind(), "color": EffectText.COLORS["speed"], "left": -1.0, "stacks": 1, "here": false})
 	for key: String in _buffs:
 		var b: Dictionary = _buffs[key]
 		var stat: String = b["stat"]
-		# Each of these sources raises all damage types together. Represent it once.
-		var all_damage := key.begins_with("shrine_bear_") or key.begins_with("god_ilyria_") or key.begins_with("flask_") or key.begins_with("stars_")
-		if (all_damage and stat in ["ranged_damage", "spell_damage"] and _buffs.has(key.trim_suffix(stat) + "melee_damage")) or key in ["command_ranged", "command_spell", "night_damage_ranged", "blood_guard"]:
+		# What raises all damage types together is one effect. Represent it once.
+		if (stat in ["ranged_damage", "spell_damage"] and key.ends_with(stat) and _buffs.has(key.trim_suffix(stat) + "melee_damage")) or key in ["command_ranged", "command_spell", "night_damage_ranged", "blood_guard"]:
 			continue
 		var look: Array = StatusCatalog.STATS.get(stat, ["star+up", ""])
 		var icon := str(look[0])
@@ -623,25 +650,59 @@ func status_effects() -> Array[Dictionary]:
 			icon = "shield+skull" if stat == "damage_taken" else "status_slowed" if stat in ["speed", "horse_speed"] else icon.get_slice("+", 0)
 			color = EffectText.COLORS["danger"]
 		icon = {"blood_water": "drop+up", "lifeline": "boot+rope", "changed": "elixir"}.get(key, icon)
-		var maintained := key == "beacon_speed" or key.begins_with("stars_") or key.begins_with("night_")
-		out.append({"icon": icon, "color": color, "left": -1.0 if maintained else float(b["left"]), "stacks": int(b["stacks"])})
+		out.append({"icon": icon, "color": color, "left": -1.0 if _held_up(key, float(b["left"])) else float(b["left"]), "stacks": int(b["stacks"]), "here": _stood_in(key)})
 	var storm: MistStorm = world.storm_at(global_position) if world else null
 	if storm:
 		var remaining := storm.warning - storm.elapsed if storm.elapsed < storm.warning else (-1.0 if storm.finale else maxf(0, storm.warning + storm.duration - storm.elapsed))
-		out.append({"icon": "storm", "color": EffectText.COLORS["danger"], "left": remaining, "stacks": 1})
+		out.append({"icon": "storm", "color": EffectText.COLORS["danger"], "left": remaining, "stacks": 1, "here": true})
 	if world and has_flag("falling_star"):
 		# The Star Reader's Falling Star: when the next one comes down.
 		var found: Variant = world.surveys.get(net_id())
 		var fall := (found as SurveyNet).next_fall() if found != null and is_instance_valid(found) else -1.0
 		if fall >= 0.0:
-			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1})
+			out.append({"icon": "star+crown", "color": ClassDefs.color(class_id), "left": fall, "stacks": 1, "here": false})
 	if world and BoarSpear.braced(self):
-		out.append({"icon": "boar_spear+shield", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
+		out.append({"icon": "boar_spear+shield", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1, "here": false})
 	if trophies > 0:
-		out.append({"icon": "thrall_trophy", "color": Color(0.95, 0.75, 0.45), "left": -1.0, "stacks": trophies})
+		out.append({"icon": "thrall_trophy", "color": Color(0.95, 0.75, 0.45), "left": -1.0, "stacks": trophies, "here": false})
 	if world and not is_bot() and world.best_cover(global_position) != null:
-		out.append({"icon": "shield_rect+heart", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1})
+		out.append({"icon": "shield_rect+heart", "color": EffectText.COLORS["defence"], "left": -1.0, "stacks": 1, "here": true})
 	return out
+
+
+## What gives an effect as long as you stand in it says so each step: the bar then marks it as the
+## place's, and shows no seconds. The effect's name is its field, or its key among `_buffs`.
+func stands_in(effect: String) -> void:
+	_places[effect] = world.now + PLACE_HOLDS
+
+
+func _stood_in(effect: String) -> bool:
+	return world != null and float(_places.get(effect, -1.0)) > world.now
+
+
+## Whether an effect is being given again and again, by a place or by something you carry, so that its
+## seconds never run out: they would stand still on the bar ("1", for good). Told by its never having
+## more than a moment left, or by its time not going down.
+func _held_up(effect: String, left: float) -> bool:
+	if _stood_in(effect):
+		return true
+	var now := Time.get_ticks_msec() * 0.001 if world == null else world.now
+	var seen: Array = _seen.get(effect, []) # [left, when looked at, when it last went down, the most it had]
+	if seen.is_empty() or now - float(seen[1]) > 0.5 or now < float(seen[1]):
+		seen = [left, now, now, left]
+	elif left < float(seen[0]) - 0.001:
+		seen = [left, now, now, maxf(float(seen[3]), left)]
+	else:
+		seen = [left, now, seen[2], maxf(float(seen[3]), left)]
+	_seen[effect] = seen
+	return float(seen[3]) <= MOMENT or now - float(seen[2]) > MOMENT
+
+
+## An effect kept up by something you have or hold: called each step while it lasts.
+func keep_buff(key: String, stat: String, val: float, here := false) -> void:
+	_buffs[key] = {"stat": stat, "val": val, "left": 0.4, "stacks": 1}
+	if here:
+		stands_in(key)
 
 
 ## What is building up to a special attack, or ready and waiting to make the next one special, for
@@ -675,6 +736,9 @@ func readiness() -> Array[Dictionary]:
 	if int(d.get("cleave", 0)) > 0:
 		var n := int(d["cleave"])
 		every.call("cleave", {"name": "Cleave", "icon": "axe+up", "color": Color(0.95, 0.75, 0.5)}, "fire", n, (_cleave_count % n) if _cleave_idle < 2.0 else 0)
+	if d.has("crescent"):
+		var n := int(d["crescent"])
+		every.call("crescent", {"name": "Crescent", "icon": "warden_glaive+up", "color": Color(0.62, 0.92, 1.0)}, "fire", n, (_cleave_count % n) if _cleave_idle < 2.0 else 0)
 	if has_flag("bo_master") and d.get("swing", "") == "bo":
 		var n := 2 if has_flag("hundred_hands") else 3
 		every.call("bo_sweep", _ability_look("bo_master"), "fire", n, _bo_hits % n)
@@ -900,6 +964,8 @@ func can_use(id: String) -> bool:
 	var for_spec: String = WeaponDefs.ALL[id].get("spec", "")
 	if for_spec != "" and for_spec != spec_id:
 		return false
+	if class_def().get("own_weapon", false):
+		return rig != null and id == rig.frame # (a Magitechian's machine, and nothing it finds)
 	if class_id == "magician":
 		# The Staff, and any one-handed melee weapon; no bows, guns or thrown things.
 		return id == "staff" or (WeaponDefs.ALL[id]["kind"] == WeaponDefs.Kind.MELEE and not WeaponDefs.is_two_handed(id) and id != "bo")
@@ -934,6 +1000,8 @@ func can_use_power(id: String) -> bool:
 
 ## throws: for a weapon with its own ammunition, how many it brings; -1 for a fresh one's share.
 func give_weapon(id: String, throws := -1) -> void:
+	if rig and not can_use(id):
+		return
 	if WeaponDefs.own_ammo(id) > 0:
 		add_own_ammo(id, throws if throws >= 0 else WeaponDefs.own_ammo(id))
 	if class_def().get("one_weapon", false):
@@ -952,10 +1020,14 @@ func give_weapon(id: String, throws := -1) -> void:
 	_equip()
 
 
-## A Magician never loses the staff, so swaps replace the other slot.
+## A class's own weapon is never given up for one that was found (a Magician's staff): it cannot lie on the ground, so it would be gone for good. What is swapped is the other slot.
 func _swap_slot_index() -> void:
-	if slots[current] == "staff":
+	if keeps(slots[current]) and not keeps(slots[1 - current]):
 		current = 1 - current
+
+
+func keeps(id: Variant) -> bool:
+	return id != null and str(id) != "fists" and (str(id) == "staff" or not WeaponDefs.lies_around(str(id)))
 
 
 func add_arrows(n: int) -> void:
@@ -1011,7 +1083,9 @@ func cure() -> void:
 
 
 ## `by`: the friend whose field it is (their net id), who sees what it gave as green numbers.
+## A friend's field, line or mist mends whoever stands in it.
 func mended_by_friend(amount: float, by := 0) -> void:
+	stands_in("friend_heal_left")
 	var gained := minf(amount, max_hp() - hp)
 	if hp < max_hp():
 		friend_heal_left = 0.6
@@ -1043,10 +1117,8 @@ func note_support(kind: int, other: String) -> void:
 	if kind < 0 or kind >= support_counts.size():
 		return
 	support_counts[kind] += 1
-	match kind:
-		Net.Support.ASSIST: show_support("Assisted %s’s kill" % other)
-		Net.Support.INTERRUPT: show_support("You interrupted an attack")
-		Net.Support.SAVE: show_support("Saved %s" % other)
+	if kind == Net.Support.SAVE: # (help with a kill and a blow cut short are only counted, for the summary: Mario, 24 Dec)
+		show_support("Saved %s" % other)
 
 
 func say(text: String) -> void:
@@ -1155,6 +1227,9 @@ func _equip() -> void:
 		_vm_mesh.equip("", true)
 		return
 	_vm_mesh.equip(weapon_id(), true)
+	_dress_hand(d)
+	if rig:
+		magitech_dress()
 	_vm_mesh.rotation.y = float(d.get("mesh_yaw", 0.0))
 	_vm_mesh.visible = not (d.get("returning", false) and _axe_out) and not (d.has("tethered") and harpoon_out)
 	_vm_root.scale = Vector3.ONE * float(d["scale"])
@@ -1170,6 +1245,42 @@ func _equip() -> void:
 		_vm_orb.position = Vector3(0, 0.86, 0)
 		_vm_orb.visible = true
 	_refresh_light()
+
+
+## The held weapon in the light of its place, and a hand on its grip. Bare fists and claws are hands.
+func _dress_hand(d: Dictionary) -> void:
+	if _vm_fist == null:
+		return
+	HeldLook.dress(_vm_mesh)
+	if _vm_mesh.chain:
+		HeldLook.dress(_vm_mesh.chain)
+	var grip: Variant = WeaponAnim.grip(weapon_id(), d)
+	_vm_fist.visible = grip != null
+	_vm_forearm.visible = grip != null
+	if grip == null:
+		return
+	var hand := MagitechLook.hand() if class_id == Magitech.ID else HeldLook.hand(ClassDefs.color(class_id))
+	_vm_fist.mesh = hand[0]
+	_vm_forearm.mesh = hand[1]
+	HeldLook.dress(_vm_fist)
+	HeldLook.dress(_vm_forearm)
+	_vm_fist.position = grip
+	_vm_fist.scale = Vector3.ONE * (WeaponAnim.HAND / float(d["scale"]))
+
+
+## The forearm runs from the wrist to an elbow below the view, wherever the swing takes the hand.
+func _pose_forearm() -> void:
+	if _vm_fist == null or not _vm_forearm.visible:
+		return
+	_vm_forearm.visible = _vm_root.visible and _vm_mesh.visible
+	_vm_fist.visible = _vm_forearm.visible
+	if weapon_id() in WeaponAnim.STOCKED or weapon_id() in WeaponAnim.SLUNG:
+		_vm_fist.position = _vm_root.basis.inverse() * (WeaponAnim.UNDER if weapon_id() in WeaponAnim.STOCKED else WeaponAnim.SLUNG_UNDER)
+	var wrist := _vm_root.transform * _vm_fist.position
+	var elbow := Vector3(wrist.x * 0.45 + 0.2, minf(-0.62, wrist.y - 0.3), wrist.z * 0.35 + 0.12)
+	var back := (elbow - wrist).normalized()
+	var side := Vector3.UP.cross(back).normalized()
+	_vm_forearm.transform = Transform3D(Basis(side, back.cross(side), back) * WeaponAnim.HAND, wrist)
 
 
 ## Under Selvaria's darkest trees your own glow reaches further, as eyes get used to the dark (SelvaNight,
@@ -1214,7 +1325,7 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 	if dead or guard_left > 0.0 or (is_riding() and has_flag("unstoppable")):
 		return
 	if m("dodge") > 0.0 and randf() < m("dodge"):
-		say("◆ DODGE")
+		say("DODGE")
 		return
 	if has_flag("perfect_riposte") and _riposte_cd <= 0.0:
 		_riposte_cd = AbilityNumbers.RIPOSTE_EVERY
@@ -1226,7 +1337,9 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 	if stone_ward:
 		_ward_breaks(attacker)
 		return
-	var dmg := amount * (1.0 - WorldLight.DOME_REDUCTION if dome_left > 0.0 else 1.0) * m("damage_taken") * (0.3 if mirror_guard_left > 0.0 else 1.0) * (POISON_HURT if poison_left > 0.0 else 1.0) * FerrymanKit.ward(self) * AscendantKit.hurt_scale(self)
+	if rig and MagitechianKit.stops(self, attacker):
+		return
+	var dmg := amount * (1.0 - WorldLight.DOME_REDUCTION if dome_left > 0.0 else 1.0) * m("damage_taken") * (0.3 if mirror_guard_left > 0.0 else 1.0) * (POISON_HURT if poison_left > 0.0 else 1.0) * FerrymanKit.ward(self) * AscendantKit.hurt_scale(self) * (rig.hurt_scale(self, attacker) if rig else 1.0)
 	var guardian := 0
 	var share := 0.0
 	if Net.active():
@@ -1257,6 +1370,8 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 		var drained := minf(mana, dmg * 0.5)
 		mana -= drained
 		dmg -= drained
+	if spec_id == "deepcaller" and TidecallerKit.serpent_of(self) != null:
+		dmg *= 1.0 - TidecallerKit.SERPENT_GUARD
 	if stone_skin > 0.0:
 		dmg *= 1.0 - stone_skin
 		if attacker and has_flag("recoil") and stone_skin >= SKIN_STRONG:
@@ -1312,6 +1427,8 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 		if dead:
 			return
 	fire("hurt", {"attacker": attacker})
+	if rig:
+		MagitechianKit.on_hurt(self, attacker)
 	_check_low()
 
 
@@ -1579,7 +1696,7 @@ func _tick_ferryman(delta: float) -> void:
 	second_trip_left = maxf(0.0, second_trip_left - delta)
 	death_gate_left = maxf(0.0, death_gate_left - delta)
 	if has_flag("obol_speed") and obols > 0:
-		_buffs["obol_speed"] = {"stat": "speed", "val": FerrymanKit.OBOL_SPEED * obols, "left": 0.3, "stacks": 1}
+		keep_buff("obol_speed", "speed", FerrymanKit.OBOL_SPEED * obols)
 	_aura_tick -= delta
 	if _aura_tick <= 0.0:
 		_aura_tick = 1.0
@@ -1687,6 +1804,8 @@ func _on_fatal() -> void:
 	if ProfessionCapstone.lethal(self):
 		return
 	if class_id == "ferryman" and FerrymanKit.gate_of_the_dead(self):
+		return
+	if rig and MagitechianKit.phoenix(self):
 		return
 	_kill()
 
@@ -1902,6 +2021,12 @@ func look_direction() -> Vector3:
 	return -camera.global_basis.z
 
 
+## The seconds a Magitechian had left are over (Not Done Yet).
+func fall_at_last() -> void:
+	hp = 0.0
+	_kill()
+
+
 func _kill() -> void:
 	if not capstone.is_empty():
 		ProfessionCapstone.cleanup(self)
@@ -1959,11 +2084,16 @@ func _kill() -> void:
 # --- Levels and abilities ----------------------------------------------------
 
 func xp_needed() -> int:
-	return ClassDefs.xp_for_level(level)
+	return Magitech.EXTRA_XP if rig and level >= ClassDefs.MAX_LEVEL else ClassDefs.xp_for_level(level)
+
+
+## Nothing more to gain: level 10, and for a Magitechian the upgrades it goes on fitting after that.
+func at_top() -> bool:
+	return level >= ClassDefs.MAX_LEVEL and (rig == null or rig.extra >= Magitech.EXTRA_LEVELS or rig.deck.is_empty())
 
 
 func record_combat_xp(credit: float, shared := false) -> void:
-	if dead or level >= ClassDefs.MAX_LEVEL or world.director == null:
+	if dead or at_top() or world.director == null:
 		return
 	var elapsed := world.director.elapsed
 	if shared:
@@ -1993,12 +2123,15 @@ func _award_match_xp(elapsed: float, include_survival := true) -> void:
 
 
 func add_xp(n: int, combat_guard := true) -> void:
-	if level >= ClassDefs.MAX_LEVEL:
+	if at_top():
 		return
 	xp += n
-	while xp >= xp_needed() and level < ClassDefs.MAX_LEVEL:
+	while xp >= xp_needed() and not at_top():
 		xp -= xp_needed()
-		level += 1
+		if level >= ClassDefs.MAX_LEVEL:
+			rig.extra += 1
+		else:
+			level += 1
 		points += 1
 		level_flash = 1.0
 		# A kill can grant breathing room. A timer or a teammate's kill cannot interrupt incoming damage.
@@ -2008,8 +2141,10 @@ func add_xp(n: int, combat_guard := true) -> void:
 		# Everyone sees someone grow stronger: a golden ring, and motes rising around them.
 		world.fx_ring(global_position, 3.4, LEVEL_GOLD)
 		world.fx_rise(global_position, LEVEL_GOLD)
-		say("Level 10! Finish your skill tree" if level == ClassDefs.MAX_LEVEL else "Level %d! Choose an ability" % level)
-	if level >= ClassDefs.MAX_LEVEL:
+		say(_fit_call() if rig else "Level 10! Finish your skill tree" if level == ClassDefs.MAX_LEVEL else "Level %d! Choose an ability" % level)
+	if rig and rig.style == "wild":
+		fit_wild()
+	if at_top():
 		xp = 0
 
 
@@ -2018,6 +2153,11 @@ func grant_all_points() -> void:
 	level = ClassDefs.MAX_LEVEL
 	xp = 0
 	points = ClassDefs.MAX_LEVEL - 1 - chosen.size()
+	if rig:
+		points = maxi(0, mini(rig.deck.size(), ClassDefs.MAX_LEVEL - 1 + Magitech.EXTRA_LEVELS - chosen.size()))
+		rig.extra = Magitech.EXTRA_LEVELS
+		if rig.style == "wild":
+			fit_wild()
 
 
 func tree_data() -> Dictionary:
@@ -2031,6 +2171,8 @@ func next_step() -> int:
 ## The options of each step of this character's path, in order. After the shared steps comes the
 ## choice of specialization, and its branch only appears here once one has been taken.
 func steps() -> Array:
+	if rig:
+		return []
 	var t := tree_data()
 	var out: Array = (t["core"] as Array).duplicate()
 	var entries: Array = []
@@ -2042,6 +2184,112 @@ func steps() -> Array:
 		out.append_array(spec["path"])
 		out.append([spec["final"]])
 	return out
+
+
+# --- The Magitechian's machine (MagitechianKit) ------------------------------------------------------
+
+## Fits one of the upgrades on offer. False if there is nothing to fit it with, or it is not on offer.
+func choose_upgrade(card: String) -> bool:
+	if rig == null or points <= 0 or not rig.deal().has(card):
+		return false
+	points -= 1
+	chosen[chosen.size()] = card
+	sfx("fit", -2.0)
+	MagitechianKit.fit(self, card)
+	return true
+
+
+## What its weapon becomes. False if it may not, or not that.
+func choose_evolution(evo: String) -> bool:
+	if rig == null or not rig.may_evolve(self) or not Magitech.evolutions_of(rig.frame).has(evo):
+		return false
+	MagitechianKit.evolve(self, evo)
+	return true
+
+
+## Choices to be made on the upgrade screen: points, and a weapon that may become something else.
+func waiting() -> int:
+	return points + int(rig != null and rig.may_evolve(self))
+
+
+func _fit_call() -> String:
+	if level == Magitech.EVOLVES and rig.evo == "":
+		return "Level %d! Your weapon is ready to change" % level
+	return "Level %d! Fit an upgrade" % level if rig.extra == 0 else "Fit another upgrade"
+
+
+## Wild Current: the deck fits itself.
+func fit_wild() -> void:
+	if rig.may_evolve(self):
+		choose_evolution(Magitech.evolutions_of(rig.frame).pick_random())
+	while points > 0:
+		points -= 1
+		chosen[chosen.size()] = "wild"
+		var got: Array[String] = []
+		for i in int(rig.v("wild", "n")):
+			if rig.deck.is_empty():
+				break
+			var card: String = rig.deck.pick_random()
+			MagitechianKit.fit(self, card)
+			got.append(Magitech.title(card))
+		if not got.is_empty():
+			sfx("fit", -2.0)
+			say(" and ".join(got))
+
+
+func fit_ability(a: Dictionary) -> void:
+	_apply_ability(a)
+
+
+## The parts on the weapon in hand, and on the pack others see.
+func magitech_dress() -> void:
+	if _vm_mesh == null or bot_peer != 0:
+		return
+	if weapon_def().get("magitech", false):
+		MagitechLook.arm(_vm_mesh, weapon_id(), rig.cards, 2, rig.evo)
+		for part in _vm_mesh.get_children():
+			if part is MeshInstance3D and str(part.name) in ["Fitted0", "Grown0"] and (part as MeshInstance3D).mesh:
+				HeldLook.dress(part)
+	else:
+		MagitechLook.arm(_vm_mesh, "", [], 2)
+
+
+func magitech_recoil(kick: float) -> void:
+	_kick = kick
+	invis_left = 0.0
+
+
+func magitech_noise(radius: float) -> void:
+	_noise(radius)
+
+
+func magitech_jam(secs: float) -> void:
+	_cooldown = maxf(_cooldown, secs)
+	sfx("spark_bounce", -6.0, 0.5)
+
+
+func note_magitech_poison(dps: float) -> void:
+	_note_poison(dps)
+
+
+func add_magitech_buff(stat: String, val: float, secs: float) -> void:
+	_buffs["magitech_" + stat] = {"stat": stat, "val": val, "left": secs, "stacks": 1}
+
+
+## Blink Relay: as far ahead as there is room, over low things but never through a wall.
+func magitech_blink(far: float) -> void:
+	var dir := -global_basis.z
+	dir.y = 0.0
+	dir = dir.normalized()
+	for i in ceili(far / 0.5):
+		if test_move(global_transform, dir * 0.5):
+			if test_move(global_transform.translated(Vector3.UP * 0.7), dir * 0.5):
+				break
+			global_position += Vector3.UP * 0.7
+		global_position += dir * 0.5
+		if world.terrain.has_islands() and not world.terrain.is_walkable(global_position.x + dir.x * 0.6, global_position.z + dir.z * 0.6):
+			break
+	reset_physics_interpolation()
 
 
 ## Whether this character can take a profession: one that has to be earned is open only to a person
@@ -2078,7 +2326,7 @@ func choose_ability(step: int, index: int) -> bool:
 		spec_chosen()
 		for item: String in ShopDefs.for_class(class_id):
 			if has_item(item) and ShopDefs.ITEMS[item].has("effect"):
-				_apply_ability({"on": [ShopDefs.ITEMS[item]["effect"].duplicate(true)]})
+				_apply_ability({"id": item, "name": ShopDefs.ITEMS[item]["name"], "icon": ShopDefs.ITEMS[item]["icon"], "on": [ShopDefs.ITEMS[item]["effect"].duplicate(true)]})
 	if class_id == "cartographer":
 		CartographerKit.retune(self)
 	sfx("ui_choose", -3.0)
@@ -2193,6 +2441,8 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 				_buffs[key] = {"stat": e["stat"], "val": e["val"], "left": 0.0, "stacks": 0}
 			_buffs[key]["stacks"] = mini(int(e.get("max", 1)), int(_buffs[key]["stacks"]) + 1)
 			_buffs[key]["left"] = e["secs"]
+			if e.get("here", false):
+				stands_in(key)
 		"stun":
 			if z:
 				z.stun(float(e["secs"]))
@@ -2379,6 +2629,8 @@ func _on_kill(z: Zombie) -> void:
 		_fervour = mini(int(held["fervour"]), _fervour + 1)
 		_fervour_left = float(held["fervour_time"])
 	kills += 1
+	if held.has("sunset") and Vector2(z.position.x - global_position.x, z.position.z - global_position.z).length() < float(held["range"]) + 2.5 + z.body_radius():
+		world.sunset(z, self, held["sunset"]) # (cut down with it, and not by something far off)
 	if z.death_flags & Zombie.DEATH_ALLY:
 		on_ally_kill(z)
 	var poisoned := z.poison_left > 0.0 or (z.death_flags & Zombie.DEATH_POISON) != 0
@@ -2416,6 +2668,8 @@ func _on_kill(z: Zombie) -> void:
 	if class_id == "ascendant":
 		AscendantKit.on_kill(self, z)
 	fire("kill", {"z": z})
+	if rig:
+		MagitechianKit.on_kill(self, z)
 	if class_id == "ferryman":
 		FerrymanKit.on_kill(self, z)
 	if _assassin_kill:
@@ -2453,7 +2707,7 @@ func modify_damage(z: Zombie, base: float) -> float:
 	if m("backstab") > 0.0 and (unaware or z.is_behind(global_position)):
 		dmg *= 1.0 + m("backstab")
 		fire("backstab", {"z": z})
-		say("✦ Backstab")
+		say("Backstab")
 	if world.selva_hunt:
 		dmg = SelvaStealth.ambush(self, z, dmg) # (DEC-027: any blow on an unaware enemy)
 	if has_flag("pack_tactics") and world.ally_near(z.position, AbilityNumbers.PACK_REACH):
@@ -2532,32 +2786,10 @@ func _build_horse() -> void:
 		for leg: Node3D in stag.get_meta("legs"):
 			_horse_legs.append(leg)
 		return
-	var coat := Color(0.3, 0.19, 0.12)
-	var mane := Color(0.1, 0.07, 0.06)
-	var cloth := Color(0.55, 0.13, 0.12)
-	var l := LowPoly.new()
-	l.box(Vector3(0, 1.15, 0.15), Vector3(0.75, 0.75, 2.0), coat)
-	l.box(Vector3(0, 1.37, 0.15), Vector3(0.82, 0.32, 1.2), cloth)
-	l.box(Vector3(0, 1.62, -0.92), Vector3(0.36, 1.0, 0.45), coat, Vector3(-30, 0, 0))
-	l.box(Vector3(0, 2.05, -1.32), Vector3(0.3, 0.32, 0.78), coat)
-	l.box(Vector3(0, 1.96, -1.74), Vector3(0.24, 0.2, 0.2), Color(0.16, 0.1, 0.07))
-	l.box(Vector3(0, 1.9, -0.72), Vector3(0.08, 1.05, 0.14), mane, Vector3(-30, 0, 0))
-	l.box(Vector3(-0.1, 2.27, -1.03), Vector3(0.07, 0.16, 0.05), coat)
-	l.box(Vector3(0.1, 2.27, -1.03), Vector3(0.07, 0.16, 0.05), coat)
-	var body := MeshInstance3D.new()
-	body.mesh = l.commit()
+	var body := HorseModel.make()
 	body.layers = 2
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_horse.add_child(body)
-	var leg := LowPoly.new().box(Vector3(0, -0.4, 0), Vector3(0.17, 0.85, 0.17), coat).box(Vector3(0, -0.8, 0), Vector3(0.2, 0.1, 0.2), mane).commit()
-	for s: Vector3 in [Vector3(-0.27, 0.9, -0.65), Vector3(0.27, 0.9, -0.65), Vector3(-0.27, 0.9, 0.95), Vector3(0.27, 0.9, 0.95)]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = leg
-		mi.layers = 2
-		mi.position = s
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_horse.add_child(mi)
-		_horse_legs.append(mi)
+	_steed = body
 
 
 func _tick_riding(delta: float) -> void:
@@ -2583,6 +2815,8 @@ func _tick_riding(delta: float) -> void:
 		for i in _horse_legs.size():
 			var swing := sin(t + (0.0 if i % 3 == 0 else PI)) * 0.7 * clampf(horiz / 6.0, 0.05, 1.0)
 			_horse_legs[i].rotation.x = swing
+		if _steed:
+			HorseModel.set_gait(_steed, clampf(horiz / 7.0, 0.0, 1.0))
 		if horiz > 3.0:
 			_trample(horiz)
 			sfx("gallop", -9.0, 1.0, 0.32)
@@ -2740,6 +2974,10 @@ func _arrange_familiars() -> void:
 
 
 func _tick_powers(delta: float) -> void:
+	if powers.is_empty() and _familiars.is_empty() and not stone_ward:
+		_tick_mistberry(delta) # (what it left behind goes on without it)
+		_tick_ability_timers(delta)
+		return
 	if has_power(PowerDefs.CROWN) and not dead:
 		hp = minf(max_hp(), hp + PowerDefs.CROWN_REGEN * delta)
 	if has_power(PowerDefs.HART) and not dead:
@@ -3025,6 +3263,7 @@ func _tick_ability_timers(delta: float) -> void:
 	invis_left = maxf(0.0, invis_left - delta)
 	invis_lockout = maxf(0.0, invis_lockout - delta)
 	friend_heal_left = maxf(0.0, friend_heal_left - delta)
+	mending_left = maxf(0.0, mending_left - delta)
 	night_blind_left = maxf(0.0, night_blind_left - delta)
 	gate_rest_left = maxf(0.0, gate_rest_left - delta)
 	open_door_cd = maxf(0.0, open_door_cd - delta)
@@ -3076,6 +3315,8 @@ func path_art_def() -> Dictionary:
 		return BanditKit.path_art(self)
 	if class_id == "harpooner":
 		return HarpoonerKit.path_art(self)
+	if rig:
+		return MagitechianKit.great_def(self)
 	if ProfessionCapstone.on_extra_button(self):
 		return ProfessionCapstone.added_art(self)
 	return {}
@@ -3093,33 +3334,32 @@ func art_cd_scale() -> float:
 
 ## ...and the second button's.
 func path_cd_scale() -> float:
+	if rig:
+		return 1.0
 	return m("path_cd") if class_id == "harpooner" else m("art_cd")
-
-
-## Whether the path's ability would do anything if used now (Steal needs someone in reach).
-func path_art_has_use() -> bool:
-	if not ProfessionCapstone.follow_up(self, true).is_empty():
-		return true
-	if spec_id == "thief":
-		return BanditKit.steal_target(self) != null
-	return ProfessionCapstone.extra_available(self)
 
 
 func ability_input_allowed() -> bool:
 	return not dead and frozen_left <= 0.0 and _cast_kind.is_empty()
 
 
+## Whether a press goes through: not while it waits, and saying what is missing.
+func _may_use(id: String) -> bool:
+	if AbilityGate.wait(self, id).x > 0.0:
+		return false
+	var missing := AbilityGate.need(self, id)
+	if not missing.is_empty():
+		say(missing)
+	return missing.is_empty()
+
+
 func use_path_art() -> void:
-	if not ability_input_allowed():
-		return
-	if ProfessionCapstone.press(self, true):
-		return
 	var d := path_art_def()
-	if d.is_empty() or d.get("finale_action", false) or _is_moved_by_mist() or path_art_cd_left > 0.0 or spirit_left > 0.0:
+	if d.is_empty() or not ability_input_allowed() or not _may_use("path_art"):
 		return
-	if spec_id == "thief" and not path_art_has_use():
-		say("No one in reach")
+	if ProfessionCapstone.press(self, true) or d.get("finale_action", false) or _is_moved_by_mist():
 		return
+	mana -= path_art_cost(d)
 	path_art_cd_left = art_cooldown(d, true)
 	_cast_kind = class_id + "_path"
 	_cast_left = float(d["cast"])
@@ -3147,6 +3387,8 @@ func art_def() -> Dictionary:
 		return FerrymanKit.art(self)
 	if class_id == "ascendant":
 		return AscendantKit.art(self)
+	if rig:
+		return MagitechianKit.art(self)
 	if class_id == "adept":
 		return WorldLight.ARTS["stance"]
 	if class_id == "monk" and spec_id == "":
@@ -3200,7 +3442,7 @@ func press_art_button() -> bool:
 
 
 func art_aim() -> bool:
-	if aiming_art or not ability_input_allowed() or _is_moved_by_mist() or art_cd_left > 0.0:
+	if aiming_art or not ability_input_allowed() or _is_moved_by_mist() or not _may_use("art"):
 		return false
 	aiming_art = true
 	_update_rain_aim()
@@ -3314,6 +3556,11 @@ func art_cost(definition: Dictionary = {}) -> float:
 	return float(definition.get("cost", 0.0)) * m("art_cost")
 
 
+## The second button costs only a Magitechian anything.
+func path_art_cost(definition: Dictionary) -> float:
+	return float(definition.get("cost", 0.0)) if rig else 0.0
+
+
 func art_cooldown(definition: Dictionary, path := false) -> float:
 	var seconds := float(definition.get("cd", 0.0))
 	if definition.get("finale_action", false):
@@ -3323,22 +3570,19 @@ func art_cooldown(definition: Dictionary, path := false) -> float:
 
 
 ## What the bar is full of, for "Not enough...".
-func _art_fuel() -> String:
+func art_fuel() -> String:
 	if class_def().get("ki", false):
 		return "Ki"
 	if class_id == "tidecaller":
 		return "tide"
-	return "mist" if has_burst() else "mana"
+	return "mist" if has_burst() else "Mist" if rig else "mana"
 
 
 ## Mist Burst: gather the mist for a moment, then let it go.
 func use_burst() -> void:
 	if not has_burst() or not ability_input_allowed() or aiming_art or _is_moved_by_mist():
 		return
-	if burst_cd_left > 0.0:
-		return
-	if mana < burst_cost():
-		say("Not enough mist")
+	if not _may_use("burst"):
 		return
 	mana -= burst_cost()
 	burst_cd_left = m("burst_cd")
@@ -3350,42 +3594,24 @@ func use_burst() -> void:
 
 const CLASS_ART_CAST := {
 	"commander": "command", "bandit": "bandit", "cartographer": "cartographer", "harpooner": "harpooner",
-	"tidecaller": "tidecaller", "ferryman": "ferryman", "ascendant": "ascendant", "adept": "stance",
+	"tidecaller": "tidecaller", "ferryman": "ferryman", "ascendant": "ascendant", "adept": "stance", "magitechian": "magitechian",
 }
 
 
 ## Start the main ability or use its active follow-up.
 func use_art(held_target := Vector3.INF) -> void:
-	if not ability_input_allowed() or aiming_art:
+	var d := art_def()
+	if d.is_empty() or not ability_input_allowed() or aiming_art or not _may_use("art"):
 		return
 	if ProfessionCapstone.press(self):
 		return
 	if spirit_left > 0.0:
 		_come_back()
 		return
-	var d := art_def()
-	if d.is_empty() or d.get("finale_action", false) or _is_moved_by_mist() or art_cd_left > 0.0:
+	if d.get("finale_action", false) or _is_moved_by_mist():
 		return
 	var cost := art_cost(d)
-	if mana < cost:
-		say("Not enough %s" % _art_fuel())
-		return
-	if spec_id == "rift" and _rift_candidates().is_empty():
-		say("Nothing to jump to")
-		return
-	if has_item("trap_satchel") and trap_charges <= 0:
-		say("No traps ready")
-		return
-	if has_item("shadow_shroud") and shadow_kills < SHROUD_KILLS:
-		say("%d more kills" % (SHROUD_KILLS - shadow_kills))
-		return
-	if (class_id == "bandit" or has_item("shadow_shroud")) and not can_vanish():
-		say("Can't vanish for %d s" % ceili(invis_lockout))
-		return
 	if has_item("rain_of_arrows"):
-		if arrows < RAIN_ARROWS:
-			say("Needs %d arrows" % RAIN_ARROWS)
-			return
 		arrows -= RAIN_ARROWS
 		_rain_spot = _rain_aim_point() if held_target == Vector3.INF else held_target
 		_rain_wait = 0.0
@@ -3447,6 +3673,12 @@ func _tick_stone_skin(delta: float) -> void:
 		_still_for = 0.0
 		stone_skin = maxf(0.0, stone_skin - SKIN_WEARS * (0.5 if has_flag("walking_mountain") else 1.0) * delta)
 		_skin_step = int(stone_skin / 0.2 + 0.001)
+
+
+## A blow landed hardens too.
+func _harden() -> void:
+	if has_flag("iron_mountain"):
+		stone_skin = minf(SKIN_UNMOVED if has_flag("unmoved") else SKIN_MAX, stone_skin + SKIN_BLOW * (2.0 if has_flag("deep_roots") else 1.0))
 
 
 ## All around at once: the Bo's third hit, a change of stance, a landing.
@@ -3654,6 +3886,7 @@ func _change_stance() -> void:
 	say("%s stance" % STANCE_NAMES[next])
 	if has_flag("mirror_step"):
 		mirror_guard_left = AbilityNumbers.MIRROR_GUARD_LONG if _transition_power > 1.0 else AbilityNumbers.MIRROR_GUARD_TIME
+		heal(AbilityNumbers.MIRROR_HEAL)
 		_next_hit_mult = maxf(_next_hit_mult, AbilityNumbers.MIRROR_NEXT_BLOW)
 		_undo_hit()
 	if has_flag("blade_dancer"):
@@ -3800,6 +4033,8 @@ func _tick_mist(delta: float) -> void:
 	CrownUpgrades.tick(self, delta)
 	TidecallerKit.tick(self, delta)
 	AscendantKit.tick(self, delta)
+	if rig:
+		MagitechianKit.tick(self, delta)
 	if _cast_kind == "":
 		return
 	if _cast_kind == "sharpshooter":
@@ -3839,6 +4074,8 @@ func _tick_mist(delta: float) -> void:
 		"tidecaller": TidecallerKit.cast(self)
 		"ferryman": FerrymanKit.cast(self)
 		"ascendant": AscendantKit.cast(self)
+		"magitechian": MagitechianKit.cast(self)
+		"magitechian_path": MagitechianKit.cast_great(self)
 		"apothecary": _healing_tonic()
 		"trapper":
 			trap_charges -= 1
@@ -4373,6 +4610,10 @@ func _tick_leap(delta: float) -> void:
 		fire("mist_land", {"hits": bounce_targets})
 
 
+func nothing_to_rift() -> bool:
+	return _rift_candidates().is_empty()
+
+
 func _rift_candidates() -> Array:
 	var out: Array = []
 	var eye := eye_position()
@@ -4621,19 +4862,24 @@ func _physics_step(delta: float) -> void:
 		_auto_jump_cd = 0.4
 	if is_on_floor():
 		if input_jump:
-			velocity.y = JUMP_SPEED * (1.2 if is_riding() else 1.0)
+			velocity.y = JUMP_SPEED * (1.2 if is_riding() else 1.0) * (world.astra_war.spring(global_position) if world.astra_war else 1.0)
 			sfx("jump_a", -6.0)
 	else:
 		velocity.y -= GRAVITY * delta
 		if canopy:
-			velocity.y = maxf(velocity.y, -CampanaWar.CANOPY_FALL) # under a drop-canopy (Campanara)
+			velocity.y = maxf(velocity.y, -(AstraWar.canopy_fall(global_position.y - world.ground_at(global_position)) if world.astra_war else CampanaWar.CANOPY_FALL)) # under a drop-canopy (Campanara)
 	input_jump = false
+	if world.astra_war:
+		if world.astra_war.hazards:
+			world.astra_war.hazards.move(self, delta)
 	floor_snap_length = _snap_reach()
 	move_and_slide()
 	if canopy and is_on_floor():
 		canopy = false # down (Campanara)
 	if world.portals:
 		_tick_islands(delta)
+	elif world.astra_war:
+		_tick_astra()
 	if wading and global_position.y < Terrain.WATER_Y + 0.6 and world.terrain.in_water(global_position.x, global_position.z):
 		var flow := world.terrain.river_flow(global_position.x, global_position.z)
 		move_and_collide(Vector3(flow.x, 0, flow.y) * Terrain.CURRENT * delta)
@@ -4717,6 +4963,27 @@ func _tick_islands(delta: float) -> void:
 		sfx("spell", -4.0, 1.5)
 		hurt_flash = 0.0
 		world.fx_ring(out, 3.0, Color(0.45, 0.98, 0.92))
+
+
+## Astravale: off the edge of a region, an Armada canopy catches you (AstraWar.catch).
+func _tick_astra() -> void:
+	if dead or aboard >= 0 or world.astra_war.land.walked:
+		return
+	var i := world.astra_war.land.nearest_region(global_position)
+	if global_position.y < world.astra_war.land.regions[i].w - AstraWar.FALL_DEPTH:
+		if spirit_left > 0.0:
+			_come_back()
+			return
+		world.astra_war.catch(self)
+
+
+## Everything waited for comes back this much sooner (the Singing Orchard, AstraWar).
+func quicken(delta: float) -> void:
+	burst_cd_left = maxf(0.0, burst_cd_left - delta)
+	art_cd_left = maxf(0.0, art_cd_left - delta)
+	path_art_cd_left = maxf(0.0, path_art_cd_left - delta)
+	if class_def().get("mana", false):
+		mana = minf(max_mana(), mana + MANA_REGEN * m("mana_regen") * delta)
 
 
 ## Riding behind a friend: their horse goes where they go. You can look around and fight.
@@ -4834,7 +5101,7 @@ func _process_step(delta: float) -> void:
 	_cooldown -= delta
 	if dead:
 		return
-	if level < ClassDefs.MAX_LEVEL and world.director and world.director.is_processing() and world.director.running and not world.director._won:
+	if not at_top() and world.director and world.director.is_processing() and world.director.running and not world.director._won:
 		_award_match_xp(world.director.elapsed)
 	if poison_left > 0.0 or bleed_left > 0.0:
 		poison_left -= delta
@@ -4898,6 +5165,9 @@ func _process_step(delta: float) -> void:
 	_handle_fire()
 	if bot_peer == 0:
 		_animate_view(delta)
+		if _vm_fist:
+			_held.tick(delta, world, camera.global_position)
+			_pose_forearm()
 	else:
 		# Nobody sees a bot's hands, but its swings still need their timing.
 		if _swing < 1.0:
@@ -4910,6 +5180,8 @@ func attack_interval(d: Dictionary) -> float:
 		rate /= RAGE_SPEED
 	if flurry_left > 0.0:
 		rate /= FLURRY_RATE
+	if pack_left > 0.0:
+		rate /= 1.0 + AscendantKit.PACK_RATE
 	if d["kind"] == WeaponDefs.Kind.MELEE:
 		rate /= m("melee_rate")
 		if d.get("momentum", false):
@@ -4922,10 +5194,14 @@ func attack_interval(d: Dictionary) -> float:
 		rate /= m("spell_rate")
 	else:
 		rate /= m("ranged_rate")
+	if rig and d.get("magitech", false):
+		rate /= rig.pace(self)
 	return rate
 
 
 func _handle_fire() -> void:
+	if aboard >= 0 and world.astra_war and world.astra_war.fire_gun(self):
+		return # at one of the flagship's deck guns
 	if ProfessionCapstone.owns(self, "adorer_pelagros") and ProfessionCapstone.armed(self, "platter") and input_fire and _cooldown <= 0.0 and frozen_left <= 0.0:
 		ProfessionCapstone.swing_platter(self)
 		return
@@ -4960,6 +5236,9 @@ func _handle_fire() -> void:
 	_cooldown = attack_interval(d)
 	attack_count += 1
 	_vm_mesh.attack()
+	if d.get("magitech", false) and rig:
+		MagitechianKit.attack(self, d)
+		return
 	match d["kind"]:
 		WeaponDefs.Kind.MELEE:
 			if weapon_id() == "war_staff":
@@ -5085,6 +5364,10 @@ func _fire_arrow(d: Dictionary) -> void:
 		sfx("flare_shot", -2.0, randf_range(0.96, 1.04))
 		_noise(10.0)
 		return
+	if d.get("shot", "") == "light":
+		sfx("hoop_shot", -2.0, randf_range(0.97, 1.03))
+		_noise(4.0)
+		return
 	if d.has("shot"):
 		_swing_time = 0.3
 		_swing = 0.0
@@ -5180,6 +5463,13 @@ func _do_melee_hit() -> void:
 			stats["knock"] *= 1.8
 			world.fx_blast(global_position + Vector3.UP * 0.3 - global_basis.z * 1.6, 1.4, Color(0.95, 0.75, 0.5, 0.45))
 			sfx("cleave", -1.0, randf_range(0.95, 1.05))
+	# The Warden's Glaive: every third blow in a row lets a crescent of light go.
+	if d.has("crescent"):
+		_cleave_count = _cleave_count + 1 if _cleave_idle < 2.0 else 1
+		_cleave_idle = 0.0
+		if _cleave_count % int(d["crescent"]) == 0:
+			world.spawn_crescent(self, eye_position() - camera.global_basis.z * 0.9 + Vector3.DOWN * 0.45, -camera.global_basis.z, float(d["crescent_reach"]), float(stats["damage"]) * float(d["crescent_power"]))
+			sfx("glaive_crescent", -1.0, randf_range(0.96, 1.04))
 	if d.has("censer") and censer >= int(d["censer"]):
 		# The Censer Flail's release: one sweep all round, further and harder, trailing smoke.
 		_censer_release = true
@@ -5371,6 +5661,7 @@ func on_melee_connect(z: Zombie, d: Dictionary) -> void:
 	if class_id == "harpooner":
 		HarpoonerKit.on_blow(self)
 	fire("hit", {"z": z, "was_soaked": was_soaked})
+	_harden()
 
 
 ## A melee blow that lands on another player brings its rules along.
@@ -5395,6 +5686,7 @@ func on_melee_rival(peer: int, d: Dictionary) -> void:
 	if class_id == "harpooner":
 		HarpoonerKit.on_blow(self)
 	fire("hit", {"rival": peer})
+	_harden()
 
 
 ## Arrows and bolts likewise.
@@ -5440,6 +5732,8 @@ func _animate_view(delta: float) -> void:
 		camera.rotation.z += sin(world.now * 1.7) * 0.06 # swinging on the cord
 	if climbing >= 0:
 		camera.rotation.z += climb_sway * 0.02 # hand over hand up a ladder
+	if world.astra_war and world.astra_war.slide() != Vector3.ZERO and world.astra_war.land.region_at(global_position, 0.0) == world.astra_war.land.capital:
+		camera.rotation.z += world.astra_war.slide().dot(global_basis.x) * 0.045 # the heavens lean, and the eye with them
 	if d.is_empty():
 		return
 	# Carried on a deck, only walking it sways the view: the ship's own way is not a stride.
@@ -5527,6 +5821,19 @@ func _pose_shot(d: Dictionary, pos: Vector3, q: Quaternion) -> void:
 	var loosed := 1.0 - smoothstep(0.0, 0.32, r)
 	var drawing := smoothstep(0.3, 0.72, r) * (1.0 - smoothstep(0.8, 1.0, r))
 	var aim := Quaternion.IDENTITY
+	if d.get("punch", false):
+		# Straight out from the shoulder, and back.
+		var out := sin(clampf(r * 2.6, 0.0, 1.0) * PI)
+		_vm_root.position = pos + Vector3(-0.09 * out, 0.06 * out, -0.24 * out)
+		_vm_root.basis = Basis(q * Quaternion(Vector3(0, 0, 1), -0.5 * out) * Quaternion(Vector3(1, 0, 0), 0.12)).scaled(Vector3.ONE * float(d["scale"]))
+		_vm_arrow.visible = false
+		return
+	if d.get("magitech", false):
+		var buck := loosed * clampf(_kick, 0.15, 1.8)
+		_vm_root.position = pos + Vector3(0, buck * 0.02, buck * 0.05)
+		_vm_root.basis = Basis(q * Quaternion(Vector3(0, 1, 0), -0.17) * Quaternion(Vector3(1, 0, 0), buck * 0.24 - 0.03)).scaled(Vector3.ONE * float(d["scale"]))
+		_vm_arrow.visible = false
+		return
 	if d.get("gun", false):
 		# A pistol bucks up when it fires, then dips as the next cartridge goes in.
 		pos += Vector3(0, loosed * 0.03 - drawing * 0.08, loosed * 0.025)

@@ -21,17 +21,18 @@ const BANE := 0.15 # how much harder it strikes bosses, minibosses and mutants
 # Ascend
 const ASCEND_REACH := 8.0
 const ASCEND_RADIUS := 3.0
-const ASCEND_DAMAGE := 35.0
-const ASCEND_STUN := 0.6
+const ASCEND_DAMAGE := 45.0
+const ASCEND_STUN := 1.0
 # The core of the tree
 const DIVINE_BANE := 0.2 # Divine Bane: more again
 const ICHOR_HEAL := 3.0 # Ichor: health from each kill
 # Godslayer: Deicide
 const DEICIDE_REACH := 10.0
 const DEICIDE_CONE := 70.0 # degrees either side of where you look
-const DEICIDE_DAMAGE := 70.0
+const DEICIDE_DAMAGE := 85.0
 const DEICIDE_STRIKE := 3.5 # how near where it lands its quarry must be
 const EXECUTE_BELOW := 0.25 # it ends anything but a boss or miniboss below this share of its health
+const DEICIDE_BACK := 4.0 # seconds of its wait given back by an enemy it kills
 const LONG_LEAP := 4.0 # Long Leap
 const HEAVY_FALL := 35.0 # Heavy Fall: to everything else near where it lands
 const HEAVY_FALL_RADIUS := 3.0
@@ -46,13 +47,13 @@ const FAITH_BREAKER := 0.5 # Faith-Breaker: of Deicide's wait given back when it
 const TWILIGHT_SHARE := 0.05 # Twilight of the Gods: of a boss's or miniboss's max health, more
 const TWILIGHT_REACH := 8.0 # and every attack being readied this near is broken
 # Adorer of Al'quimelea: the Elixir of Change
-const CHANGED_TIME := 8.0
+const CHANGED_TIME := 10.0
 const CHANGED_SPEED := 0.2
-const BLOW_DOT := 5.0 # Changed, your blows poison for this much a second
+const BLOW_DOT := 9.0 # Changed, your blows poison for this much a second
 const BLOW_DOT_TIME := 3.0
 const FIELD_RADIUS := 4.0
 const FIELD_TELL := 0.8
-const FIELD_DOT := 8.0 # the field poisons for this much a second
+const FIELD_DOT := 12.0 # the field poisons for this much a second
 const FIELD_POISON := 3.0
 const FIELD_ROOT := 1.2
 const LONG_DRAUGHT := 4.0 # Long Draught
@@ -68,8 +69,8 @@ const CRUCIBLE_BURN := 2.0
 
 # Adorer of Pelagros: Feast of Embers
 const FEAST_RADIUS := 7.0
-const FEAST_HEAL := 18.0
-const FEAST_DAMAGE := 38.0
+const FEAST_HEAL := 25.0
+const FEAST_DAMAGE := 50.0
 const FEAST_COURSE := 12.0
 const FEAST_WARD := 1.1
 const FEAST_REFUND := 2.0
@@ -78,10 +79,11 @@ const FEAST_LAST := 26.0
 const PACK_REACH := 10.0
 const PACK_TIME := 8.0
 const PACK_SPEED := 0.2
+const PACK_RATE := 0.25 # and strikes faster
 const HARRIED_NEED := 3 # marks that bring an enemy down
 const HARRIED_FADE := 5.0 # marks fade when no Pack hit has come for this long
 const BROUGHT_STUN := 1.0
-const BROUGHT_DAMAGE := 45.0
+const BROUGHT_DAMAGE := 60.0
 const BROUGHT_AGAIN := 3.0 # before the same enemy can be brought down again
 const LONG_CALL := 4.0 # Long Call: the horn reaches further
 const SWIFT_PACK := 0.15 # Swift Pack: the Pack quicker again
@@ -95,11 +97,11 @@ const TURNED_DAMAGE := 20.0 # The Turned Hunt: Brought Down strikes harder again
 const PACK := Color(0.72, 0.9, 0.46) # the Pack's green
 
 const ARTS := {
-	"": {"name": "Ascend", "cost": 0.0, "cast": 0.1, "cd": 10.0, "icon": "ascend"},
+	"": {"name": "Ascend", "cost": 0.0, "cast": 0.1, "cd": 8.0, "icon": "ascend"},
 	"godslayer": {"name": "Deicide", "cost": 0.0, "cast": 0.1, "cd": 12.0, "icon": "deicide"},
-	"adorer_pelagros": {"name": "Feast of Embers", "cost": 0.0, "cast": 0.32, "cd": 16.0, "icon": "spec_adorer_pelagros", "anim": "Spellcast_Raise"},
-	"adorer": {"name": "Elixir of Change", "cost": 0.0, "cast": 0.35, "cd": 15.0, "icon": "elixir", "anim": "Spellcast_Raise"},
-	"adorer_venadora": {"name": "Venadora's Horn", "cost": 0.0, "cast": 0.3, "cd": 16.0, "icon": "spec_adorer_venadora", "anim": "Spellcast_Raise"},
+	"adorer_pelagros": {"name": "Feast of Embers", "cost": 0.0, "cast": 0.32, "cd": 14.0, "icon": "spec_adorer_pelagros", "anim": "Spellcast_Raise"},
+	"adorer": {"name": "Elixir of Change", "cost": 0.0, "cast": 0.35, "cd": 13.0, "icon": "elixir", "anim": "Spellcast_Raise"},
+	"adorer_venadora": {"name": "Venadora's Horn", "cost": 0.0, "cast": 0.3, "cd": 14.0, "icon": "spec_adorer_venadora", "anim": "Spellcast_Raise"},
 }
 const ICHOR := Color(0.62, 0.66, 0.24) # the class's colour: the olive-gold of ichor
 const CHANGE := Color(0.62, 0.95, 0.42)
@@ -305,6 +307,8 @@ static func _deicide_lands(p: Player) -> void:
 	if z.is_alive() and not (z.is_boss() or z.is_miniboss()) and z.hp < z.max_hp * execute_below(p):
 		z.take_damage(z.hp + 1.0, dir, 4.0, z.centre())
 		p.say("Ended!")
+	if not z.is_alive():
+		p.art_cd_left = maxf(0.0, p.art_cd_left - DEICIDE_BACK)
 	if z.is_alive() and p.has_flag("godmark"):
 		z.mark(1.0 + GODMARK, GODMARK_TIME)
 	p.world.end_act(was)

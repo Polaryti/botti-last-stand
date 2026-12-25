@@ -5,6 +5,7 @@ extends Node3D
 enum Kind { WEAPON, FOOD, ARROWS, POWER, WOOD, TROPHY }
 
 const ARROW_BUNDLE := 12
+const SHOWN_TO := [55.0, 70.0, 90.0] # metres, by Game.quality: how far what lies there is drawn
 const WEAPON_LIFE := 60.0
 const ITEM_LIFE := 45.0
 const FAMILIAR_LIFE := 80.0
@@ -113,6 +114,8 @@ func setup(k: int, id: String, bonus := 0) -> void:
 			mi.position = -SelvaGear.TROPHY_MIDDLE * TROPHY_SCALE
 			col = Color(0.95, 0.75, 0.45)
 	_spin.add_child(mi)
+	# A few pixels from this far: its beam still shows where it is.
+	mi.visibility_range_end = SHOWN_TO[clampi(Game.quality, 0, 2)]
 	if _beacon_mesh == null:
 		_beacon_mesh = CylinderMesh.new()
 		_beacon_mesh.top_radius = 0.05
@@ -153,7 +156,7 @@ func display_name() -> String:
 
 func effect_description(who: Player) -> String:
 	match kind:
-		Kind.WEAPON: return WeaponDefs.ALL[weapon_id]["desc"]
+		Kind.WEAPON: return WeaponDefs.brief(weapon_id)
 		Kind.FOOD: return PowerDefs.food_description(item_id)
 		Kind.ARROWS: return "Refills up to %d arrows." % ARROW_BUNDLE
 		Kind.POWER: return PowerDefs.effect_description(item_id, who.power_duration(item_id))
@@ -179,6 +182,8 @@ func _process(delta: float) -> void:
 		var speed := 3.0 if life > 3.0 else 7.0
 		_spin.visible = fmod(life * speed, 1.0) > 0.35
 	# Hide the beacon up close, so the camera never ends up inside it.
-	var cam := get_viewport().get_camera_3d()
-	if cam:
-		_beam.visible = global_position.distance_squared_to(cam.global_position) > 7.0
+	var w := get_parent() as World
+	if w:
+		var show := position.distance_squared_to(w.view_at) > 7.0
+		if _beam.visible != show:
+			_beam.visible = show

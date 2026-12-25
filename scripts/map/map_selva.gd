@@ -156,6 +156,7 @@ func build(b: MapBuilder) -> void:
 func _sea_stack(b: MapBuilder) -> void:
 	var r := b.seeded()
 	var l := b.mesh()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var sea := Terrain.ISLE_SEA_Y - b.xf.origin.y
 	var moss := Color(0.24, 0.38, 0.16)
 	var tops: Array[Vector3] = []
@@ -230,6 +231,7 @@ func _sea_stack(b: MapBuilder) -> void:
 func _cave_mouth(b: MapBuilder) -> void:
 	var r := b.seeded()
 	var l := b.mesh()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var half := wide * 0.5
 	var h := size
 	var deep := 2.2
@@ -425,7 +427,7 @@ func _ruined_tower(b: MapBuilder) -> void:
 		l.box(at, Vector3(r.randf_range(0.6, 1.2), 0.5, r.randf_range(0.5, 0.9)), stone.darkened(r.randf_range(0.0, 0.15)), Vector3(r.randf_range(-12, 12), r.randf_range(0, 180), r.randf_range(-12, 12)))
 		if k % 2 == 0:
 			l.ovoid(at + Vector3.UP * 0.28, Vector3(0.4, 0.1, 0.35), Color(0.24, 0.38, 0.16), Color(0.16, 0.26, 0.1), 2, 6)
-	b.add(l).material_override = b.no_fog()
+	b.add(l).material_override = StaticBatch.still_clear()
 	# Round, so its top meets the stair that climbs it ("tower_stair") all the way round.
 	b.w.add_round_solid(b.xf * (Vector3.UP * core * 0.5), radius, core)
 	if not b.is_preview:
@@ -469,7 +471,8 @@ func _falls(b: MapBuilder) -> void:
 	b.w.add_child(sheet)
 	# The pool of foam at the foot, a little past where the water lands.
 	var pool := rows[STEPS] + down * 1.2
-	var l := LowPoly.new()
+	var l := LowPoly.built()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var r := RandomNumberGenerator.new()
 	r.seed = 9090
 	for k in 16:
@@ -520,17 +523,12 @@ func _falls(b: MapBuilder) -> void:
 		b.w.add_child(spray)
 		spray.global_position = rows[STEPS] + Vector3.UP * 0.4
 	# The roar, heard from 45 m, louder the nearer.
-	var roar := AudioStreamPlayer3D.new()
-	var stream := load("res://assets/sounds/falls_roar.ogg") as AudioStreamOggVorbis
+	var stream := load("res://assets/loops/falls_roar.ogg") as AudioStreamOggVorbis
 	if stream:
 		stream = stream.duplicate() as AudioStreamOggVorbis
 		stream.loop = true
+		var roar := FarSound.new()
 		roar.stream = stream
-		roar.bus = "Sounds"
-		roar.unit_size = 8.0
-		roar.max_distance = 45.0
-		roar.volume_db = -4.0
-		roar.autoplay = true
 		b.w.add_child(roar)
 		roar.global_position = lip.lerp(foot, 0.6)
 
@@ -617,6 +615,7 @@ func _stream(b: MapBuilder) -> void:
 static func water_material(w: World, flow: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/selva_water.gdshader")
+	m.set_shader_parameter("clouds", World.CLOUDS)
 	m.set_shader_parameter("flow", flow)
 	if w:
 		w.lit_waters.append(m)
@@ -924,6 +923,7 @@ func _charcoal_clamp(b: MapBuilder) -> void:
 ## straw bed, his table and its candles, his shelf of jars and the herbs he dries are round its walls.
 func _hermit_cave(b: MapBuilder) -> void:
 	var l := b.mesh()
+	l.reads = {Grain.STONE: Grain.ROCK, Grain.IRON: Grain.ROCK}
 	var r := b.seeded()
 	var rad := size * 0.5
 	var mouth := deg_to_rad(36.0) # half the mouth's width, as an angle

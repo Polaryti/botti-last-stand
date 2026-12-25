@@ -707,10 +707,17 @@ func _mesenlla_map() -> void:
 	check(kinds.count("falls") == 2 and kinds.count("arch") == 3 and kinds.count("rift") == 4 and not kinds.has("portal"), "two waterfalls, three arches of rock and four rifts are drawn on the Map: %s" % str(kinds))
 	# The rifts stand above the ground now, not sunk into it.
 	var tall_trees := 0
-	for mm in w.find_children("*", "MultiMeshInstance3D", true, false):
-		var mesh := (mm as MultiMeshInstance3D).multimesh.mesh
-		if mesh == MesenllaBuilder.tree_mesh("giant_fir"):
-			tall_trees += (mm as MultiMeshInstance3D).multimesh.instance_count
+	# (They are merged with everything else that stands still, so they are known by how high they reach.)
+	var tops := {}
+	for n in w.get_children():
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh and (n as MeshInstance3D).mesh.get_surface_count() == 1 and (n as MeshInstance3D).mesh.surface_get_material(0) == StaticBatch.still():
+			for v: Vector3 in (n as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var cell := Vector2i(floori(v.x / 3.0), floori(v.z / 3.0))
+				tops[cell] = maxf(tops.get(cell, -99.0), v.y)
+	var fir := MesenllaBuilder.tree_mesh("giant_fir").get_aabb().size.y * 7.0 # (at size 1; they are planted at 7.5 and up)
+	for spot: Vector3 in w.tree_spots:
+		if float(tops.get(Vector2i(floori(spot.x / 3.0), floori(spot.z / 3.0)), -99.0)) - spot.y > fir:
+			tall_trees += 1
 	check(tall_trees >= 40, "the forest has its giant firs (%d)" % tall_trees)
 	check(w.get_node_or_null("Ambience") != null, "and its own air: wisps of mist, motes and falling leaves")
 	await _mesenlla_south()
@@ -1029,6 +1036,75 @@ func _bastion_map() -> void:
 
 ## Each creature of Mesenlla dies in its own way, with its own last sound, and stands up whole when
 ## the same body is used again.
+## Every kind there is, before it has ever died and after: the same body must be drawn, whole, both times. A
+## guardian of Astravale and five of Selvaria's beasts were there the second time and could not be seen (LL-101).
+func _second_lives() -> void:
+	var was_mode := Game.mode
+	Game.mode = Game.Mode.SANDBOX # (where there is one of everything)
+	var room := SubViewport.new()
+	room.own_world_3d = true
+	add_child(room)
+	var yard := World.new()
+	room.add_child(yard)
+	yard.setup(Game.mode)
+	yard.director.set_physics_process(false)
+	yard.player.guard_left = 99999.0
+	yard.player.global_position = Vector3(60, 0, 60)
+	var home := Vector3.ZERO
+	var lives := {}
+	for id: String in ZombieDefs.ALL:
+		if ZombieDefs.ALL[id].get("dummy", false) or not yard.spawn_zombie(id, home + Vector3(0, 0, -8)):
+			continue
+		var z: Zombie = yard.zombies.filter(func(o: Zombie) -> bool: return o.type_id == id).back()
+		z.set_physics_process(false)
+		lives[id] = z
+	await frames(12)
+	var was := {}
+	for id: String in lives:
+		was[id] = _drawn(lives[id])
+		(lives[id] as Zombie).set_physics_process(true)
+		(lives[id] as Zombie).take_damage(9999999.0, Vector3.FORWARD, 0.0, (lives[id] as Zombie).centre())
+	for t in 60:
+		await seconds(0.2)
+		if lives.values().all(func(z: Zombie) -> bool: return not z.active):
+			break
+	for z: Zombie in yard.zombies.duplicate():
+		z.release()
+	await frames(2)
+	for id: String in lives:
+		var z: Zombie = lives[id]
+		if z.active or not yard._pools.has(z.model_id):
+			continue
+		(yard._pools[z.model_id] as Array).erase(z)
+		z.spawn(id, home + Vector3(0, 0, -8))
+		z.set_physics_process(false)
+	await frames(12)
+	var gone: Array[String] = []
+	for id: String in lives:
+		var now := _drawn(lives[id])
+		var then: Vector3 = was[id]
+		if now.z != then.z or absf(now.x - then.x) > maxf(2.0, then.x * 0.2) or absf(now.y - then.y) > then.y * 0.25 + 0.5:
+			gone.append("%s: %s, then %s" % [id, then, now])
+	check(lives.size() > 60 and gone.is_empty(), "each of %d kinds is drawn whole when its body is used again (%s)" % [lives.size(), "; ".join(gone)])
+	room.queue_free()
+	Game.mode = was_mode
+	await frames(2)
+
+
+## What the eye gets of a body: how many pieces are shown, their size in all, and whether what is drawn for
+## them (RigFuse) is where they are.
+func _drawn(z: Zombie) -> Vector3:
+	var out := Vector3(0, 0, 1)
+	for mi: MeshInstance3D in z._visual.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("fused"):
+			if not mi.is_visible_in_tree() or not mi.transform.is_equal_approx(Transform3D.IDENTITY):
+				out.z = 0.0
+		elif mi.is_visible_in_tree() and mi.mesh:
+			out.x += 1.0
+			out.y += (mi.global_basis.get_scale() * mi.mesh.get_aabb().size).length()
+	return out
+
+
 func _deaths() -> void:
 	for id: String in ["bear", "mist_bear", "shapeshifter", "earth_elemental", "mist_elemental", "storm_elemental", "eagle", "wyvern"]:
 		var hurt := "zombie_hurt"
@@ -1057,6 +1133,7 @@ func _deaths() -> void:
 		var wrong := rest.keys().filter(func(n: Node3D) -> bool: return not n.transform.is_equal_approx(rest[n])).size()
 		check(wrong == 0, "%s stands up whole when it comes back (%d parts out of place)" % [id, wrong])
 		z.release()
+	await _second_lives()
 	# The Woodland Cavalry go down with their bears.
 	clear()
 	var rider := raise("woodland_cavalry", arena() + Vector3(0, 0, -8))

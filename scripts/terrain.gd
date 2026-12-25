@@ -24,6 +24,8 @@ const CURRENT := 1.7 # metres a second the river carries you
 const STREAM_CURRENT := 0.6 # and Selvaria's stream
 
 var islands: Array[Vector4] = [] # x, z, radius and height. With any at all, the rest of the map is empty sky.
+var floating := false # Astravale: the islands hang in the air, rounded to their rims (no wall of rock down to the void)
+var ramps: Array = [] # the Mists' ways up from a shelf to its island (MapIslands.RAMPS)
 var _island_wobble: Array[float] = []
 var _island_rough: Array[float] = []
 var _terraces: Array[Dictionary] = []
@@ -33,6 +35,20 @@ var roughness := 5.5
 var calm_radius := 30.0
 var walk := PackedFloat32Array()
 var visual := PackedFloat32Array()
+## A land drawn wholly by its own rule (Gelmar, Alhora): its height, given the noise there; how it looks from
+## above where that is not its height (under the sea's ice); and its colour.
+var shape := Callable() # (x, z, noise -1..1) -> height
+var seen := Callable() # (x, z, height) -> the height it is drawn at
+var paint := Callable() # (x, z, height, fine 0..1, broad 0..1, steep) -> Color
+## A land of levels (Endins, LandCut): which of its surfaces a place lies on, and how high that surface is there. Then
+## the squares a border crosses are cut along it, and between two heights stands a wall.
+var tier := Callable() # (x, z) -> which surface, or -1 where there is nothing
+var tier_height := Callable() # (surface, x, z) -> its height
+var mixed := PackedByteArray() # the squares that are cut
+var pieces := {} # such a square -> the ground in it, in triangles
+var borders := PackedFloat32Array() # and what runs between two surfaces (LandCut.FLOATS each)
+var known_cut := {} # as an earlier day worked it out (MapStore)
+var tones := PackedColorArray() # the ground's colour at each vertex drawn so far (patch_mesh)
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
 var _hills: Array[Vector4] = []
@@ -40,7 +56,9 @@ var _pads: Array[Dictionary] = [] # levelled at a height given by the map
 var _auto_pads: Array[Dictionary] = [] # levelled at whatever height the land has there
 var _cuts: Array[Dictionary] = []
 var _bridges: Array[Dictionary] = []
+var _hung: Array[Dictionary] = [] # those of them that hang free (suspended_deck_y): most maps have none
 var bake_revision := 0
+var known_shape := PackedFloat32Array() # the land as an earlier day worked it out (MapStore), for bake()
 var _fords: Array[Dictionary] = []
 
 
@@ -104,12 +122,14 @@ func _island_shape(x: float, z: float) -> float:
 	var best := VOID_Y
 	for i in islands.size():
 		var g := islands[i]
-		var a := atan2(z - g.y, x - g.x)
-		var edge := g.z * (1.0 + _noise.get_noise_2d(cos(a) * 60.0 + g.x, sin(a) * 60.0 + g.y) * _island_wobble[i] * 2.0)
+		var edge := island_edge(i, atan2(z - g.y, x - g.x))
 		var past := Vector2(x - g.x, z - g.y).length() - edge
 		if past >= ISLAND_RIM:
 			continue
-		var top := g.w + (_detail.get_noise_2d(x, z) * 0.5 + _noise.get_noise_2d(x * 2.0, z * 2.0)) * _island_rough[i] * clampf(-past / 6.0, 0.0, 1.0)
+		var uneven := (_detail.get_noise_2d(x, z) * 0.5 + _noise.get_noise_2d(x * 2.0, z * 2.0)) * _island_rough[i] * clampf(-past / 6.0, 0.0, 1.0)
+		var top := g.w + (uneven * AstraLand.off_the_ways(i, Vector2(x - g.x, z - g.y), 8.0) if floating else uneven)
+		if floating:
+			top += AstraLand.relief(i, x, z, _noise.get_noise_2d(x * 1.7 + 40.0, z * 1.7), _detail.get_noise_2d(x * 1.4, z * 1.4))
 		for t: Dictionary in _terraces:
 			var d := Vector2(x, z).distance_to(t["c"])
 			if d < float(t["r1"]):
@@ -118,7 +138,7 @@ func _island_shape(x: float, z: float) -> float:
 			top = _apply_cut(c, x, z, top)
 		best = maxf(best, lerpf(top, VOID_Y, smoothstep(-0.5, ISLAND_RIM, past)))
 	# A shelf ramp remains solid even where it crosses the gap between island rims.
-	for ramp: Array in MapIslands.RAMPS:
+	for ramp: Array in ramps:
 		var a: Vector3 = ramp[0]
 		var b: Vector3 = ramp[1]
 		var ab := Vector2(b.x - a.x, b.z - a.z)
@@ -128,6 +148,23 @@ func _island_shape(x: float, z: float) -> float:
 			var ramp_y := lerpf(a.y, b.y, t)
 			best = lerpf(ramp_y, best, smoothstep(4.0, 8.0, distance)) if best > 0 else ramp_y
 	return best
+
+
+## How far an island's rim lies from its middle, that way.
+func island_edge(i: int, bearing: float) -> float:
+	if floating:
+		return AstraLand.rim(i, bearing)
+	var g := islands[i]
+	return g.z * (1.0 + _noise.get_noise_2d(cos(bearing) * 60.0 + g.x, sin(bearing) * 60.0 + g.y) * _island_wobble[i] * 2.0)
+
+
+## Which island a place is over, or -1.
+func island_at(x: float, z: float, margin := 0.0) -> int:
+	for i in islands.size():
+		var g := islands[i]
+		if Vector2(x - g.x, z - g.y).length() < island_edge(i, atan2(z - g.y, x - g.x)) + margin:
+			return i
+	return -1
 
 
 ## Bridges that are solid things of their own, with nothing under them: the Mists' between islands,
@@ -274,10 +311,23 @@ func bridge(a: Vector2, b: Vector2, hump: float, half := 5.0, suspended := false
 	var deck := {"a": a, "b": b, "hump": hump, "ya": 0.0, "yb": 0.0, "half": half, "suspended": suspended}
 	_cache_deck(deck)
 	_bridges.append(deck)
+	if deck.get("suspended", false):
+		_hung.append(deck)
+
+
+## A jetty: a deck that runs out from the land at `a` and ends over nothing at `b`, level all the way.
+func pier(a: Vector2, b: Vector2, half: float) -> void:
+	bridge(a, b, 0.0, half)
+	_bridges.back()["pier"] = true
 
 
 func ford(centre: Vector2, half: Vector2, yaw: float) -> void:
 	_fords.append(_pad(centre, half, yaw, 0.0, 1.0))
+
+
+## The same for the same land, whichever day it is worked out.
+func signature() -> String:
+	return "%d.%d.%d" % [hash(visual), hash(walk), bake_revision]
 
 
 func bake() -> void:
@@ -287,28 +337,64 @@ func bake() -> void:
 	# Which pads reach each square of the land, in their order: a vertex then weighs only those near it
 	# (Campanara has some two hundred; weighing each at every vertex took seconds).
 	_pad_cells = {"auto": _bucket(_auto_pads), "fixed": _bucket(_pads)}
-	for j in vertices_per_side:
-		for i in vertices_per_side:
-			var h := _shape(i * CELL - half_extent, j * CELL - half_extent)
-			visual[j * vertices_per_side + i] = h
-			walk[j * vertices_per_side + i] = h
+	if known_shape.size() == visual.size():
+		visual = known_shape.duplicate()
+		walk = known_shape.duplicate()
+	else:
+		for j in vertices_per_side:
+			for i in vertices_per_side:
+				var h := _shape(i * CELL - half_extent, j * CELL - half_extent)
+				visual[j * vertices_per_side + i] = h
+				walk[j * vertices_per_side + i] = h
+		MapStore.keep_land(visual.duplicate())
+	known_shape = PackedFloat32Array()
+	_fill_trenches()
+	if seen.is_valid():
+		for j in vertices_per_side:
+			for i in vertices_per_side:
+				visual[j * vertices_per_side + i] = seen.call(i * CELL - half_extent, j * CELL - half_extent, walk[j * vertices_per_side + i])
 	for b: Dictionary in _bridges:
 		if ledge_bridges():
 			var from: Vector2 = b["a"]
 			var to: Vector2 = b["b"]
 			b["a"] = _rim_towards(from, to)
-			b["b"] = _rim_towards(to, from)
+			b["b"] = to if b.get("pier", false) else _rim_towards(to, from)
 		_cache_deck(b)
 		b["ya"] = _sample(visual, b["a"].x, b["a"].y)
-		b["yb"] = _sample(visual, b["b"].x, b["b"].y)
+		b["yb"] = b["ya"] if b.get("pier", false) else _sample(visual, b["b"].x, b["b"].y)
 		_lay_deck(b)
 	for f: Dictionary in _fords:
 		_lay_ford(f)
+	if tier.is_valid():
+		if known_cut.is_empty():
+			LandCut.run(self)
+			MapStore.keep_cut({"mixed": mixed, "pieces": pieces, "borders": borders})
+		else:
+			mixed = known_cut["mixed"]
+			pieces = known_cut["pieces"]
+			borders = known_cut["borders"]
+		known_cut = {}
 	bake_revision += 1
+
+
+## Trenches left where two pieces of a map's land are laid against each other (Campanara's tiers, roads and
+## banks), which a body slid into and could not climb out of: [x, the height it is filled to, z] for each point
+## of the land. Found by walking the whole map (tests/crawl.gd), kept with it (MapRoot.fills), LL-102.
+var fills := PackedVector3Array()
+
+
+func _fill_trenches() -> void:
+	for f in fills:
+		var k := roundi((f.z + half_extent) / CELL) * vertices_per_side + roundi((f.x + half_extent) / CELL)
+		if k >= 0 and k < visual.size() and visual[k] < f.y:
+			visual[k] = f.y
+			walk[k] = f.y
 
 
 ## The land before anything is set down on it: hills, roughness, and the map's own platforms.
 func _natural(x: float, z: float) -> float:
+	if shape.is_valid():
+		return shape.call(x, z, _noise.get_noise_2d(x, z))
 	var d := Vector2(x, z).length()
 	var h := (_noise.get_noise_2d(x, z) * roughness + _detail.get_noise_2d(x, z) * 0.5) * smoothstep(calm_radius, calm_radius + 48.0, d)
 	if not sea.is_empty():
@@ -528,6 +614,7 @@ func river_distance(x: float, z: float) -> float:
 func add_pool(at: Vector2, radius: float, top := -INF, reach := 0.0) -> void:
 	_pools.append(Vector3(at.x, at.y, radius))
 	_pool_tops.append(Vector3(top, maxf(reach, radius), 0.0))
+	_wet.clear()
 
 
 ## `top_from` and `top_to` are its water's height at each end, where it has one to wade in; with
@@ -535,11 +622,14 @@ func add_pool(at: Vector2, radius: float, top := -INF, reach := 0.0) -> void:
 ## the land's edge, so they do not.)
 func add_stream(from: Vector2, to: Vector2, half_width: float, top_from := -INF, top_to := -INF, flows := false) -> void:
 	_streams.append([from, to, half_width, top_from, top_to, flows])
+	_wet.clear()
 
 
 ## The height of the water of a pool or stream at this point, or -INF where there is none (the Village's
 ## river is in_water). Someone whose feet are under it is wading (Player.WADE_SPEED).
 func water_top(x: float, z: float) -> float:
+	if not _may_be_wet(x, z):
+		return -INF
 	var p := Vector2(x, z)
 	for i in _pools.size():
 		var top: Vector3 = _pool_tops[i]
@@ -554,6 +644,41 @@ func water_top(x: float, z: float) -> float:
 		if (a + ab * t).distance_to(p) < float(st[2]):
 			return lerpf(float(st[3]), float(st[4]), t)
 	return -INF
+
+
+## Whether any pool or stream comes near this square of WET metres: every walker asks for the water's height at every
+## step, and nearly all of the land is dry.
+const WET := 4.0
+var _wet := PackedByteArray()
+var _wet_side := 0
+
+
+func _may_be_wet(x: float, z: float) -> bool:
+	if _wet.is_empty():
+		_wet_side = ceili(half_extent * 2.0 / WET) + 1
+		_wet.resize(_wet_side * _wet_side)
+		for i in _pools.size():
+			if _pool_tops[i].x > -INF:
+				var middle := Vector2(_pools[i].x, _pools[i].y)
+				_mark_wet(middle, middle, _pool_tops[i].y)
+		for st: Array in _streams:
+			if float(st[3]) > -INF:
+				_mark_wet(st[0], st[1], float(st[2]))
+	var i := int((x + half_extent) / WET)
+	var j := int((z + half_extent) / WET)
+	return i < 0 or j < 0 or i >= _wet_side or j >= _wet_side or _wet[j * _wet_side + i] == 1
+
+
+func _mark_wet(a: Vector2, b: Vector2, reach: float) -> void:
+	var off := Vector2(half_extent, half_extent)
+	var room := reach + WET * 0.75 # (half a square's diagonal, and a little)
+	var from := ((a.min(b) + off - Vector2(room, room)) / WET).floor()
+	var to := ((a.max(b) + off + Vector2(room, room)) / WET).ceil()
+	for j in range(maxi(0, int(from.y)), mini(_wet_side - 1, int(to.y)) + 1):
+		for i in range(maxi(0, int(from.x)), mini(_wet_side - 1, int(to.x)) + 1):
+			var middle := Vector2(i + 0.5, j + 0.5) * WET - off
+			if Geometry2D.get_closest_point_to_segment(middle, a, b).distance_to(middle) <= room:
+				_wet[j * _wet_side + i] = 1
 
 
 ## Which way a stream carries you here, or nothing (still water, or none).
@@ -619,6 +744,20 @@ func bridges() -> Array[Dictionary]:
 ## A bridge starts where the land stops, level with it, so that it meets the ground on both sides.
 func _rim_towards(from: Vector2, to: Vector2) -> Vector2:
 	var along := (to - from).normalized()
+	if floating:
+		var i := island_at(from.x, from.y)
+		var g := islands[maxi(i, 0)]
+		var at := from
+		while Vector2(at.x - g.x, at.y - g.y).length() < island_edge(maxi(i, 0), atan2(at.y - g.y, at.x - g.x)) - 1.3:
+			at += along * 0.25
+		# And in again to where the ground is as high as it is further in: an end on the rounded rim would meet a
+		# wall of earth as tall as a person (LL-091).
+		for n in 28:
+			var p := at - along * n * 0.25
+			var top := maxf(_sample(visual, p.x - along.x * 1.2, p.y - along.y * 1.2), _sample(visual, p.x - along.x * 2.4, p.y - along.y * 2.4))
+			if _sample(visual, p.x, p.y) > top - 0.12:
+				return p - along * 0.25
+		return at
 	var level := _sample(visual, from.x, from.y)
 	var last := from
 	for n in int(from.distance_to(to) / 0.25):
@@ -689,17 +828,28 @@ func _sample(a: PackedFloat32Array, x: float, z: float) -> float:
 
 ## Standing height at a point. Called very often, so it is only a little arithmetic.
 func height(x: float, z: float) -> float:
-	return _sample(walk, x, z)
+	# (_sample written out: this is asked some forty times a frame)
+	var fx := clampf((x + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
+	var fz := clampf((z + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var u := fx - i
+	var k := j * vertices_per_side + i
+	if not mixed.is_empty() and mixed[k]:
+		return tier_height.call(tier.call(x, z), x, z)
+	return lerpf(lerpf(walk[k], walk[k + 1], u), lerpf(walk[k + vertices_per_side], walk[k + vertices_per_side + 1], u), fz - j)
 
 
 func ground_height(x: float, z: float) -> float:
-	return _sample(visual, x, z)
+	return _sample(visual, x, z) if mixed.is_empty() else height(x, z)
 
 
 ## The height of the ground as it is drawn (patch_mesh's two triangles to a cell), which on a steep
 ## cell can stand well off the smooth sample above: what anything meant to hide the ground (a wall's
 ## facing) must stand clear of.
 func mesh_height(x: float, z: float) -> float:
+	if not mixed.is_empty():
+		return height(x, z)
 	var fx := clampf((x + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
 	var fz := clampf((z + half_extent) / CELL, 0.0, vertices_per_side - 1.001)
 	var i := int(fx)
@@ -743,7 +893,7 @@ func _deck_place(b: Dictionary, x: float, z: float) -> Vector2:
 func on_deck(x: float, z: float) -> bool:
 	var point := Vector2(x, z)
 	for b: Dictionary in _bridges:
-		if not Rect2(b["bounds"]).has_point(point): continue
+		if b.get("dark", false) or not Rect2(b["bounds"]).has_point(point): continue
 		var q := _deck_place(b, x, z)
 		var length: float = b["length"]
 		if ledge_bridges() or b.get("suspended", false):
@@ -779,9 +929,11 @@ func over_water_on_deck(x: float, z: float) -> bool:
 ## The deck of a suspended bridge over this spot (Campanara's Bell Bridge), or NAN: what walks on it
 ## stands at this height (World.ground_at), what walks under it on the land.
 func suspended_deck_y(x: float, z: float) -> float:
+	if _hung.is_empty():
+		return NAN
 	var point := Vector2(x, z)
-	for b: Dictionary in _bridges:
-		if not b.get("suspended", false) or not Rect2(b["bounds"]).has_point(point):
+	for b: Dictionary in _hung:
+		if not Rect2(b["bounds"]).has_point(point):
 			continue
 		var q := _deck_place(b, x, z)
 		var length: float = b["length"]
@@ -804,6 +956,73 @@ func is_walkable(x: float, z: float) -> bool:
 	return slope(x, z) < STEEP
 
 
+## `is_walkable` in the middle of every square metre, row by row, 1 where it is: what closes a map to walkers and what
+## finds the ground in reach both ask it of the whole land. Worked out from one height a metre rather than five a
+## square (a third to a half of the time), and kept until the land or a bridge changes.
+var _open := PackedByteArray()
+var _open_for := []
+
+
+func open_cells() -> PackedByteArray:
+	var key := [bake_revision, _bridges.map(func(b: Dictionary) -> bool: return b.get("dark", false))]
+	if not _open.is_empty() and _open_for == key:
+		return _open
+	_open_for = key
+	var side := half_extent * 2
+	var name_of := "%s|%s" % [signature(), key]
+	_open = MapStore.cells_for(name_of)
+	if _open.size() == side * side:
+		return _open
+	_work_out_open(side)
+	MapStore.keep_cells(name_of, _open)
+	return _open
+
+
+func _work_out_open(side: int) -> void:
+	_open = PackedByteArray()
+	_open.resize(side * side)
+	if tier.is_valid():
+		_open = LandCut.open_cells(self)
+		return
+	if not islands.is_empty():
+		for z in side:
+			for x in side:
+				_open[z * side + x] = int(is_walkable(x - half_extent + 0.5, z - half_extent + 0.5))
+		return
+	var wide := side + 1
+	var h := PackedFloat32Array()
+	h.resize(wide * wide)
+	for z in wide:
+		for x in wide:
+			h[z * wide + x] = height(x - half_extent, z - half_extent)
+	var decks: Array[Rect2] = []
+	for b: Dictionary in _bridges:
+		decks.append(b["bounds"])
+	var wet := not river.is_empty() or not coast.is_empty() or not isle.is_empty()
+	var steep := STEEP * STEEP
+	var deepest := (maxf(WATER_Y, maxf(SEA_DEEP, ISLE_SEA_Y)) + 3.0) * 4.0 # (only low ground can be under water)
+	for z in side:
+		for x in side:
+			var k := z * wide + x
+			var a := h[k]
+			var b := h[k + 1]
+			var c := h[k + wide]
+			var d := h[k + wide + 1]
+			var px := x - half_extent + 0.5
+			var pz := z - half_extent + 0.5
+			var dx := (b + d - a - c) * 0.5
+			var dz := (c + d - a - b) * 0.5
+			var open := dx * dx + dz * dz < steep
+			if open and wet and a + b + c + d < deepest and deep_water(px, pz):
+				open = false
+			if not open:
+				for box in decks:
+					if box.has_point(Vector2(px, pz)):
+						open = on_deck(px, pz)
+						break
+			_open[z * side + x] = int(open)
+
+
 ## Water too deep to wade: only in the river's own bed. Low ground anywhere else (Mist Bastion has
 ## no river at all) is a dry hollow you walk through.
 func deep_water(x: float, z: float) -> bool:
@@ -821,7 +1040,14 @@ func by_river(x: float, z: float) -> bool:
 
 
 ## The physics ground, 1 m a sample, as big as the map.
-func collision_shape() -> HeightMapShape3D:
+func collision_shape() -> Shape3D:
+	if tier.is_valid():
+		var whole := LandCut.ground_faces(self)
+		whole.append_array(LandCut.wall_faces(self))
+		var cut := ConcavePolygonShape3D.new()
+		cut.backface_collision = true
+		cut.set_faces(whole)
+		return cut
 	var side := half_extent * 2 + 1
 	var data := PackedFloat32Array()
 	data.resize(side * side)
@@ -840,17 +1066,18 @@ func collision_shape() -> HeightMapShape3D:
 ## Returns rectangles in map coordinates.
 func blocked_rects() -> Array[Rect2i]:
 	var side := half_extent * 2
+	var walk_on := open_cells()
 	var open := {}
 	var out: Array[Rect2i] = []
 	for z in side:
 		var runs := {}
 		var x := 0
 		while x < side:
-			if is_walkable(x - half_extent + 0.5, z - half_extent + 0.5):
+			if walk_on[z * side + x]:
 				x += 1
 				continue
 			var start := x
-			while x < side and not is_walkable(x - half_extent + 0.5, z - half_extent + 0.5):
+			while x < side and not walk_on[z * side + x]:
 				x += 1
 			runs[Vector2i(start, x)] = true
 		for key: Vector2i in open.keys():
@@ -873,6 +1100,8 @@ func blocked_rects() -> Array[Rect2i]:
 func _tint(x: float, z: float, h: float, steep: float, river_dist: float) -> Color:
 	var n := _detail.get_noise_2d(x * 1.7, z * 1.7) * 0.5 + 0.5
 	var far := _noise.get_noise_2d(z, x) * 0.5 + 0.5
+	if paint.is_valid():
+		return paint.call(x, z, h, n, far, steep)
 	if isle.get("forest", false):
 		# Selvaria's old forest: moss and shade-grass in deep greens, brown leaf litter in drifts, and
 		# dark, mossy rock where it is steep.
@@ -882,10 +1111,12 @@ func _tint(x: float, z: float, h: float, steep: float, river_dist: float) -> Col
 		var floor := base.lerp(base.lightened(0.18), n * 0.8).lerp(base.darkened(0.2), far * 0.5)
 		floor = floor.lerp(Color(0.31, 0.24, 0.15), clampf(_noise.get_noise_2d(x * 3.1 + 77.0, z * 3.1) * 1.6 - 0.35, 0.0, 0.45) * (0.3 + SelvaFlora.litter_at(x, z)))
 		return floor.lerp(Color(0.3, 0.32, 0.27), smoothstep(0.45, 0.8, steep))
+	if floating:
+		return AstraLand.floor_colour(x, z, n, far, steep)
 	if not isle.is_empty():
 		# An island of the Mediterranean in high summer: grass burnt gold, patches of green where the
 		# ground holds water, red earth showing through, and pale limestone where it is steep.
-		var island := Color(0.36, 0.37, 0.19).lerp(Color(0.24, 0.33, 0.17), n * 0.8).lerp(Color(0.44, 0.39, 0.22), far * 0.5)
+		var island := Color(0.3, 0.35, 0.18).lerp(Color(0.2, 0.31, 0.17), n * 0.8).lerp(Color(0.42, 0.39, 0.23), far * 0.5)
 		island = island.lerp(Color(0.5, 0.31, 0.2), clampf(_noise.get_noise_2d(x * 3.1 + 77.0, z * 3.1) * 1.6 - 0.25, 0.0, 0.55))
 		return island.lerp(Color(0.66, 0.62, 0.55), smoothstep(0.45, 0.8, steep))
 	var col := Color(0.25, 0.4, 0.19).lerp(Color(0.34, 0.44, 0.2), n).lerp(Color(0.2, 0.33, 0.2), far * 0.7)
@@ -916,6 +1147,8 @@ func _vertex_steep(i: int, j: int) -> float:
 
 ## One mesh per patch of ground: a light then only costs shading on the patches it touches.
 func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
+	if tones.size() != visual.size():
+		tones.resize(visual.size())
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var w := mini(cells, vertices_per_side - 1 - i0) + 1
@@ -929,20 +1162,43 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 			var r := visual[j * vertices_per_side + mini(i + 1, vertices_per_side - 1)]
 			var b := visual[maxi(j - 1, 0) * vertices_per_side + i]
 			var f := visual[mini(j + 1, vertices_per_side - 1) * vertices_per_side + i]
-			st.set_normal(Vector3(l - r, 2.0 * CELL, b - f).normalized())
-			st.set_color(_tint(x, z, h, _vertex_steep(i, j), river_distance(x, z)))
+			var up := Vector3(l - r, 2.0 * CELL, b - f).normalized()
+			var steep := _vertex_steep(i, j)
+			if not mixed.is_empty() and _by_a_cut(i, j): # its neighbours may be on another level: only its own surface tells
+				var own: int = tier.call(x, z)
+				up = Vector3(float(tier_height.call(own, x - 0.5, z)) - float(tier_height.call(own, x + 0.5, z)), 1.0, float(tier_height.call(own, x, z - 0.5)) - float(tier_height.call(own, x, z + 0.5))).normalized()
+				steep = Vector2(up.x, up.z).length() / maxf(up.y, 0.1)
+			if floating:
+				var rim := _rim_vertex(x, z)
+				if rim != Vector3.INF:
+					up = Vector3(x - rim.x, 0, z - rim.z).normalized() * 0.4 + Vector3.UP
+					up = up.normalized()
+					x = rim.x
+					z = rim.z
+					h = rim.y
+			st.set_normal(up)
+			var tone := _tint(x, z, h, steep, river_distance(x, z))
+			tones[j * vertices_per_side + i] = tone
+			st.set_color(tone)
 			st.set_uv(Vector2(x, z) / 4.0)
 			var covered := false
-			if has_islands():
+			if has_islands() and not floating:
 				var radius := Vector2(x, z).length()
 				covered = radius > 12.0 and radius < 58.0
 				for rotunda: Array in MapIslands.ROTUNDAS:
 					if Vector2(x, z).distance_to(rotunda[0]) < float(rotunda[1]) + 7.0: covered = true
 			st.add_vertex(Vector3(x, h - (0.24 if covered else 0.0), z))
+	var faces := 0
+	var cut: Array[PackedVector3Array] = []
 	for j in d - 1:
 		for i in w - 1:
 			var a := j * w + i
 			if not islands.is_empty() and _all_void(i0 + i, j0 + j):
+				continue
+			if not mixed.is_empty() and mixed[(j0 + j) * vertices_per_side + i0 + i]:
+				cut.append(pieces[(j0 + j) * vertices_per_side + i0 + i])
+				continue
+			if shape.is_valid() and _drawn_nowhere(i0 + i, j0 + j):
 				continue
 			st.add_index(a)
 			st.add_index(a + 1)
@@ -950,7 +1206,70 @@ func patch_mesh(i0: int, j0: int, cells: int) -> ArrayMesh:
 			st.add_index(a + 1)
 			st.add_index(a + w + 1)
 			st.add_index(a + w)
+			faces += 2
+	var next := w * d
+	var toned := {} # a corner of a piece -> its colour: each is a corner of several
+	for piece in cut:
+		for q in range(0, piece.size(), 3):
+			var n := (piece[q + 2] - piece[q]).cross(piece[q + 1] - piece[q]).normalized()
+			if piece[q].y < VOID_Y + 1.0:
+				continue
+			for v in 3:
+				var at := piece[q + v]
+				st.set_normal(n)
+				# (its colour is its own surface's: that is told by its height)
+				var tone: Variant = toned.get(at)
+				if tone == null:
+					tone = _tint(at.x, at.z, at.y, 0.0, INF)
+					toned[at] = tone
+				st.set_color(tone)
+				st.set_uv(Vector2(at.x, at.z) / 4.0)
+				st.add_vertex(at)
+				st.add_index(next)
+				next += 1
+			faces += 1
+	if faces == 0:
+		return null # nothing but void: without an index its points would be drawn as slivers (LL-084)
 	return st.commit()
+
+
+## Whether any of the squares about a point of the land is cut.
+func _by_a_cut(i: int, j: int) -> bool:
+	for dj in 2:
+		for di in 2:
+			var x := i - di
+			var z := j - dj
+			if x >= 0 and z >= 0 and mixed[z * vertices_per_side + x]:
+				return true
+	return false
+
+
+## A land by its own rule (`shape`) is not drawn where that rule says there is nothing (Rodamón's back).
+func _drawn_nowhere(i: int, j: int) -> bool:
+	var k := j * vertices_per_side + i
+	return minf(minf(visual[k], visual[k + 1]), minf(visual[k + vertices_per_side], visual[k + vertices_per_side + 1])) < VOID_Y + 1.0
+
+
+## Astravale's land ends in a clean edge: a point of the ground on or past the rim is drawn on the rim
+## itself (MapAstra hangs the rock under it). INF: well inside, where it is.
+func _rim_vertex(x: float, z: float) -> Vector3:
+	var best := -1
+	var least := INF
+	var edge := 0.0
+	for i in islands.size():
+		var g := islands[i]
+		var e := island_edge(i, atan2(z - g.y, x - g.x))
+		var past := Vector2(x - g.x, z - g.y).length() - e
+		if past < least:
+			least = past
+			best = i
+			edge = e
+	if best < 0 or least < -1.0:
+		return Vector3.INF
+	var c := Vector2(islands[best].x, islands[best].y)
+	var at := c + (Vector2(x, z) - c).normalized() * edge
+	var inside := c + (Vector2(x, z) - c).normalized() * (edge - 3.0)
+	return Vector3(at.x, ground_height(inside.x, inside.y) - 0.25, at.y)
 
 
 func _all_void(i: int, j: int) -> bool:
@@ -974,7 +1293,9 @@ func skirt_mesh(sector: int) -> ArrayMesh:
 			var near := Vector2(clampf(p.x, -half_extent, half_extent), clampf(p.y, -half_extent, half_extent))
 			var out := p.distance_to(near)
 			var y := ground_height(near.x, near.y) + out * 0.16 + (_noise.get_noise_2d(p.x, p.y) + 0.5) * minf(out * 0.2, 14.0)
-			if not sea.is_empty():
+			if paint.is_valid(): # sand: long dunes, no hills
+				y = ground_height(near.x, near.y) + out * 0.045 + (1.0 - absf(sin(p.x * 0.021 + p.y * 0.013 + sin(p.y * 0.017) * 1.3))) * minf(out * 0.14, 9.0)
+			elif not sea.is_empty():
 				# Out to sea the world goes on as open water, not as hills: the seabed stays deep.
 				y = SEA_Y - 2.0
 			elif not isle.is_empty():
@@ -994,7 +1315,7 @@ func skirt_mesh(sector: int) -> ArrayMesh:
 					n = -n
 				for q: Vector3 in tri:
 					st.set_normal(n)
-					st.set_color(Color(0.17, 0.27, 0.16).lerp(Color(0.28, 0.33, 0.24), clampf(q.y / 30.0, 0.0, 1.0)))
+					st.set_color(paint.call(q.x, q.z, q.y, 0.5, 0.5, 0.0) if paint.is_valid() else Color(0.17, 0.27, 0.16).lerp(Color(0.28, 0.33, 0.24), clampf(q.y / 30.0, 0.0, 1.0)))
 					st.set_uv(Vector2(q.x, q.z) / 4.0)
 					st.add_vertex(q)
 	return st.commit()

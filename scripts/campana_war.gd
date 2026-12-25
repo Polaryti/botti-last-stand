@@ -223,7 +223,7 @@ func _init(owner_world: World) -> void:
 	name = "CampanaWar"
 	process_physics_priority = -10
 	for i in TOWERS:
-		ringing.append(RINGING_AT_START[i])
+		ringing.append(RINGING_AT_START[i] or world.aided(IslandAid.GUILD, 4))
 		_swing.append(0.0)
 	progress.resize(TOWERS)
 	_peal_due.resize(TOWERS)
@@ -581,7 +581,7 @@ func _tick_ropes(delta: float) -> void:
 				progress[i] = maxf(0.0, progress[i] - delta * RING_FADE * 2.0)
 			continue
 		if ringers[i] > 0 and not threatened(i) and not CampanaMind.muffled_by_living(world, i):
-			progress[i] = minf(1.0, progress[i] + delta * mini(ringers[i], RING_MOST) / RING_TIME)
+			progress[i] = minf(1.0, progress[i] + delta * mini(ringers[i], RING_MOST) / (IslandAid.RING_SECONDS if world.aided(IslandAid.GUILD) else RING_TIME))
 			if progress[i] >= 1.0:
 				ring(i)
 		elif progress[i] > 0.0:
@@ -599,7 +599,7 @@ func ring(i: int) -> void:
 	_rung(i)
 	world.director.show_banner("[objective]%s rings![/objective]\nThe Armada musters there, the gunships fire" % short_name(i), 3.5)
 	# What it is worth, decided here: a squad of the Armada at its foot, a barrage on the tribes round it.
-	for k in MUSTER_ON_RING:
+	for k in MUSTER_ON_RING + (IslandAid.MORE_MUSTER if world.aided(IslandAid.GUILD, 2) else 0):
 		_muster_at(i, ARMADA_ORDER[(_muster_turn + k) % 3])
 	_barrage(i)
 
@@ -682,7 +682,7 @@ func _rung(i: int) -> void:
 	if not me.dead and Vector2(me.global_position.x - rope.x, me.global_position.z - rope.z).length() <= RING_REACH + 1.5:
 		if Game.mode != Game.Mode.SANDBOX:
 			Game.doubloons += RING_DOUBLOONS
-			Game.save_settings()
+			Game.save_soon()
 		me.add_xp(RING_XP)
 		me.say("You rang %s!\n[objective]+%d doubloons, +%d XP[/objective]" % [short_name(i), RING_DOUBLOONS, RING_XP])
 
@@ -717,7 +717,7 @@ func _barrage(i: int) -> void:
 			target = z.position
 	if target == Vector3.INF:
 		return
-	_next_broadside[mini(best, _next_broadside.size() - 1)] = _elapsed() + BROADSIDE_EVERY
+	_next_broadside[mini(best, _next_broadside.size() - 1)] = _elapsed() + _broadside_every()
 	_fire_barrage(best, target)
 
 
@@ -911,7 +911,7 @@ func _tick_blessing(delta: float) -> void:
 	var at := me.global_position
 	for t: Dictionary in world.campana_towers:
 		var foot: Vector3 = t["at"]
-		if ringing[int(t["index"])] and Vector2(at.x - foot.x, at.z - foot.z).length() < BLESS_REACH:
+		if ringing[int(t["index"])] and Vector2(at.x - foot.x, at.z - foot.z).length() < BLESS_REACH + (IslandAid.BLESS_FARTHER if world.aided(IslandAid.GUILD) else 0.0):
 			blessed = true
 			break
 	if not world.campana_sanctuary.is_empty():
@@ -919,11 +919,13 @@ func _tick_blessing(delta: float) -> void:
 		var half: Vector2 = world.campana_sanctuary["half"]
 		in_sanctuary = absf(local.x) < half.x and absf(local.z) < half.y and absf(local.y) < 4.0
 	var mend := (BLESS_HEAL if blessed else 0.0) + (SANCTUARY_HEAL if in_sanctuary else 0.0)
+	if mend > 0.0:
+		me.mending_left = 0.5
 	if mend > 0.0 and me.hp < me.max_hp():
 		me.hp = minf(me.max_hp(), me.hp + mend * delta)
 	if blessed:
 		for stat: String in ["melee_damage", "ranged_damage", "spell_damage"]:
-			me._buffs["campana_bell_" + stat] = {"stat": stat, "val": BLESS_DAMAGE, "left": 0.5, "stacks": 1}
+			me.keep_buff("campana_bell_" + stat, stat, BLESS_DAMAGE, true)
 
 
 # --- Where to stand: the rope's ring, and the Boarding Stage's --------------------------------------
@@ -1150,9 +1152,15 @@ func _posted(i: int) -> int:
 	return n
 
 
+## The call to arms is heard once for all who come together, not once for each (it was a bugle for every
+## soldier that leapt and another as it landed: Mario, "ridiculous").
+const CALL_EVERY := 45.0
+var _call_at := 0.0
+
+
 ## A soldier of the Armada mustering at a tower's foot, posted there.
 func _muster_at(i: int, kind: String) -> void:
-	if armada_alive() >= ARMADA_MOST + MUSTER_ON_RING:
+	if armada_alive() >= ARMADA_MOST + MUSTER_ON_RING + (IslandAid.MORE_MUSTER if world.aided(IslandAid.GUILD, 2) else 0):
 		return
 	var t := tower(i)
 	if t.is_empty():
@@ -1171,8 +1179,9 @@ func _muster_at(i: int, kind: String) -> void:
 		# parachute"), else from high over the tower.
 		a.global_position = drop_from(at)
 		a.set_meta("drop_to", at)
-		if world.player and world.player.global_position.distance_to(at) < 60.0:
-			world.sfx_at("armada_muster", at, 0.0)
+		if world.now >= _call_at:
+			_call_at = world.now + CALL_EVERY
+			world.sfx_at("armada_muster", at, -8.0)
 
 
 ## Where a soldier coming to `at` leaps from: under the nearest airship flying within DROP_SHIP of it
@@ -1589,6 +1598,10 @@ static func orbit(t: float, centre: Vector3, rx: float, rz: float, speed: float,
 	return Transform3D(Basis.looking_at(-along, Vector3.UP), at)
 
 
+func _broadside_every() -> float:
+	return IslandAid.BROADSIDE if world.aided(IslandAid.GUILD, 3) else BROADSIDE_EVERY
+
+
 func _tick_broadsides(elapsed: float) -> void:
 	for s in 2:
 		if elapsed < _next_broadside[s]:
@@ -1600,7 +1613,7 @@ func _tick_broadsides(elapsed: float) -> void:
 		if target == Vector3.INF:
 			_next_broadside[s] = elapsed + 3.0 # nothing in reach yet: look again soon
 			continue
-		_next_broadside[s] = elapsed + BROADSIDE_EVERY
+		_next_broadside[s] = elapsed + _broadside_every()
 		_fire_barrage(s, target)
 
 
@@ -2086,11 +2099,11 @@ func leave(p: Player, jumped: bool) -> void:
 ## Each frame on the deck (Player._physics_step): climbing the ladder, walking the deck in its own frame,
 ## turning as it turns, and over the side with a jump.
 static func tick_aboard(p: Player, delta: float) -> void:
-	var war := p.world.campana_war
+	var war: Node = p.world.fleet()
 	if war == null or p.aboard < 0 or p.aboard >= war.ships.size() or p.dead:
 		p.aboard = -1
 		return
-	var ship := war.ships[p.aboard]
+	var ship: Airship = war.ships[p.aboard]
 	var xf := ship.deck_transform()
 	var ship_yaw := xf.basis.get_euler().y
 	if p._deck_yaw != INF:
@@ -2127,7 +2140,8 @@ static func tick_aboard(p: Player, delta: float) -> void:
 		p.input_jump = false
 		if ship != war.merchant: # (the merchant ship sets you ashore itself, in the shallows)
 			war.leave(p, true)
-			return
+			if p.aboard < 0:
+				return
 	# Moored at the stage: walking off its side onto the stage steps ashore.
 	if ship in war.ferries and moored_at(ferry_phase(war.ferries.find(ship), war.ship_clock())) and p.input_move.length() > 0.2:
 		var at_rail := absf(p.deck.x) >= ship.deck_clamp(Vector3(99, 0, p.deck.z)).x - 0.05
@@ -2377,8 +2391,8 @@ func hud_chips(p: Player) -> Array:
 
 const ARMADA_SIGHT := 28.0
 const ARMADA_LEASH := 18.0 # how far from its post a guard goes after something (a marching soldier: any)
-const ARMADA_SPEED := {"armada_musketeer": 5.0, "armada_halberdier": 5.2, "steam_grenadier": 4.2, "armada_bellringer": 5.6}
-const ARMADA_BLOW := {"armada_halberdier": 0.75, "steam_grenadier": 1.1, "armada_bellringer": 0.35, "armada_musketeer": 0.45}
+const ARMADA_SPEED := {"armada_musketeer": 5.0, "armada_halberdier": 5.2, "steam_grenadier": 4.2, "armada_bellringer": 5.6, "woken_warden": 4.6}
+const ARMADA_BLOW := {"armada_halberdier": 0.75, "steam_grenadier": 1.1, "armada_bellringer": 0.35, "armada_musketeer": 0.45, "woken_warden": 1.0}
 const MUSKET_SHOT := 0.8 # of a weapon blow
 const MUSKET_EVERY := 2.4
 const MUSKET_REACH := 30.0
@@ -2390,7 +2404,7 @@ const GRENADE_STUN := 1.0
 
 static func tick_armada(a: Ally, delta: float) -> void:
 	var w := a.world
-	var war := w.campana_war
+	var war: Node = w.campana_war if w.campana_war else w.astra_war
 	if war == null:
 		return
 	if a._foe and not a._foe.is_alive():
@@ -2409,7 +2423,7 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			a.position.y = ground
 			a.remove_meta("drop_to")
 			a._current = ""
-			w.sfx_at("armada_muster", a.position, -4.0)
+			w.sfx_at("armada_land", a.position, -5.0)
 		return
 	# Where it is going, worked out with its thinking (a few times a second), not every step.
 	var home: Vector3 = a.get_meta("home", Vector3.INF)
@@ -2423,7 +2437,7 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			a._foe = null # (a guard keeps near its bell)
 		if a.kind == "armada_bellringer" and a._foe and a._foe.position.distance_to(a.position) > 4.0:
 			a._foe = null # a bellringer goes for its rope, and fights only what is on top of it
-	var rally := war.rally_at(a.position)
+	var rally: float = war.rally_at(a.position)
 	var dir := Vector3.ZERO
 	var speed: float = ARMADA_SPEED.get(a.kind, 5.0)
 	if a._foe:
@@ -2439,7 +2453,7 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			if to.length() < 4.0:
 				dir = -to.normalized() # a musketeer keeps out of reach of blades
 		else:
-			var reach := Ally.ATTACK_RANGE + (0.6 if a.kind == "armada_halberdier" else 0.3 if a.kind == "steam_grenadier" else 0.0)
+			var reach := Ally.ATTACK_RANGE + (0.6 if a.kind in ["armada_halberdier", "woken_warden"] else 0.3 if a.kind == "steam_grenadier" else 0.0)
 			if to.length() > reach * 0.8:
 				dir = to.normalized()
 			if a.kind == "steam_grenadier" and a._strike_left <= 0.0 and to.length() > 4.0 and to.length() < 16.0:
@@ -2464,11 +2478,13 @@ static func tick_armada(a: Ally, delta: float) -> void:
 			if to.length() > 6.0:
 				var way: PackedVector3Array = a.get_meta("way", PackedVector3Array())
 				var aim: Vector3 = a.get_meta("way_to", Vector3.INF)
-				if way.is_empty() or w.now >= float(a.get_meta("way_at", 0.0)) or aim.distance_to(home) > 4.0:
-					way = w.grid.route(a.position, home)
-					a.set_meta("way", way)
+				if w.now >= float(a.get_meta("way_at", 0.0)) or aim.distance_to(home) > 4.0:
 					a.set_meta("way_to", home)
-					a.set_meta("way_at", w.now + 2.0 + randf())
+					a.set_meta("way_at", w.now + (2.0 if to.length() < 40.0 else 4.0) + randf() * 1.5)
+					w.grid.ask(a.position, w.astra_war.waypoint(a.position, home) if w.astra_war else home, false, func(found: PackedVector3Array) -> void:
+						if is_instance_valid(a):
+							a.set_meta("way", found))
+					way = a.get_meta("way", PackedVector3Array())
 				while way.size() > 1 and Vector2(way[0].x - a.position.x, way[0].z - a.position.z).length() < 1.2:
 					way.remove_at(0)
 				if way.size() > 0:

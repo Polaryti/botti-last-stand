@@ -4,7 +4,7 @@ Every map is an ordinary Godot scene made of pieces: a house, a tree, a hill, a 
 
 ## Getting started
 
-1. Install [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/), the standard version.
+1. Install [Godot 4.8](https://godotengine.org/download/archive/4.8-stable/), the standard version.
 2. In Godot's Project Manager choose Import and pick this folder's `project.godot`.
 3. In the FileSystem panel, open the `maps` folder and double-click a map:
 
@@ -125,6 +125,18 @@ To find places nobody can walk to, such as a yard closed in by fences, run:
     godot --headless --path . res://tests/reach_check.tscn
 
 A few small corners behind buildings are normal, and so is the islet in the river at the far corner of the village map.
+
+## Light and shadows
+
+A map's moon shadows, and the dark in its corners and under its trees, are worked out beforehand and kept in
+`assets/light/`. After you move, add or remove a building, a tree or a hill, work them out again:
+
+```
+python3 tools/bake_light.py --godot <godot> <map>
+```
+
+It needs `gcc` and takes about a minute. Until then the map shows shadows where things used to stand, and the features
+tests say which maps need it.
 
 ## Sharing your changes
 

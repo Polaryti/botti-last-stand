@@ -36,6 +36,8 @@ const FLOWERS := [Color(0.85, 0.1, 0.08), Color(0.95, 0.8, 0.15), Color(0.55, 0.
 
 static var _meshes := {}
 static var _tree_material: ShaderMaterial
+static var _far_materials := {}
+static var _standing := {} # metres -> tree_material up to there
 static var _herb_material: ShaderMaterial
 static var _herbs := {} # 24 m square -> LowPoly of flowers and shrubs
 static var _grass_material: ShaderMaterial
@@ -46,7 +48,7 @@ static var _gust := 0.0
 ## How the wind blows tonight: 0 still, 1 a windy night, and which way (Weather).
 static func set_wind(gust: float, dir: Vector3) -> void:
 	_gust = gust
-	for m: ShaderMaterial in [tree_material(), herb_material(), grass_material()]:
+	for m: ShaderMaterial in [tree_material(), herb_material(), grass_material()] + _standing.values():
 		m.set_shader_parameter("gust", gust)
 		m.set_shader_parameter("wind", Vector2(dir.x, dir.z))
 
@@ -64,6 +66,28 @@ static func tree_material() -> ShaderMaterial:
 	return _tree_material
 
 
+## The trees of a wood in full, up to where their plainer forms take over.
+static func standing_material(to: float) -> ShaderMaterial:
+	if not _standing.has(to):
+		var m := tree_material().duplicate() as ShaderMaterial
+		m.set_shader_parameter("shown", Vector2(0.0, to))
+		_standing[to] = m
+	return _standing[to]
+
+
+## Trees far off, a square of them in one mesh, from one distance to another (0: as far as one sees): the wind does
+## not show there.
+static func far_material(from: float, to: float) -> ShaderMaterial:
+	var key := Vector2(from, to)
+	if not _far_materials.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/flora_sway.gdshader")
+		m.set_shader_parameter("rigid", true)
+		m.set_shader_parameter("shown", key)
+		_far_materials[key] = m
+	return _far_materials[key]
+
+
 static func herb_material() -> ShaderMaterial:
 	if _herb_material == null:
 		_herb_material = ShaderMaterial.new()
@@ -75,6 +99,7 @@ static func herb_material() -> ShaderMaterial:
 		_herb_material.set_shader_parameter("gust_sway", 0.07)
 		_herb_material.set_shader_parameter("flutter", 0.006)
 		_herb_material.set_shader_parameter("pace", 1.6)
+		_herb_material.set_shader_parameter("foot", 0.22)
 	return _herb_material
 
 
@@ -88,6 +113,7 @@ static func grass_material() -> ShaderMaterial:
 		_grass_material.set_shader_parameter("gust_sway", 0.08)
 		_grass_material.set_shader_parameter("flutter", 0.004)
 		_grass_material.set_shader_parameter("pace", 1.8)
+		_grass_material.set_shader_parameter("foot", 0.3)
 	return _grass_material
 
 
@@ -104,9 +130,12 @@ static func tree(b: MapBuilder, kind: String, size: float) -> void:
 		b.w.spider_trunks.append({"at": b.xf.origin, "girth": trunk.x * s, "high": trunk.y * s})
 
 
-static func tree_mesh(key: String) -> Mesh:
-	if _meshes.has(key):
-		return _meshes[key]
+## `far`: the same tree with a quarter of the faces, for far off.
+static func tree_mesh(key: String, far := false) -> Mesh:
+	var kept := key + ("|far" if far else "")
+	if _meshes.has(kept):
+		return _meshes[kept]
+	plain = far
 	var kind := key.get_slice(".", 0)
 	var l := LowPoly.new()
 	var r := RandomNumberGenerator.new()
@@ -122,12 +151,15 @@ static func tree_mesh(key: String) -> Mesh:
 		"fig": _fig(l, r)
 		"pomegranate": _pomegranate(l, r)
 		"fan_palm": _fan_palm(l, r)
+	plain = false
 	var m := l.commit()
 	if m.get_surface_count() > 0:
 		m.surface_set_material(0, tree_material())
-	_meshes[key] = m
+	_meshes[kept] = m
 	return m
 
+
+static var plain := false # trees are being made for far off: clump() and limb() draw less
 
 ## A lump of leaves: a squashed, jittered ball, lit from above (lighter on top, darker beneath).
 static func clump(l: LowPoly, at: Vector3, radius: float, squash: float, col: Color, r: RandomNumberGenerator, sides := 7) -> void:
@@ -144,6 +176,16 @@ static func clump(l: LowPoly, at: Vector3, radius: float, squash: float, col: Co
 		ring_lo.append(at + Vector3(cos(a2) * radius * j, -radius * squash * 0.18, sin(a2) * radius * j))
 	var light := col.lightened(0.14)
 	var shade := col.darkened(0.25)
+	if plain:
+		# Seen from far off: a flat top and an underside, four-cornered, out where the clump's edge was.
+		var rim: Array[Vector3] = []
+		for k in 4:
+			var a := turn + TAU * k / 4.0
+			rim.append(at + Vector3(cos(a) * radius * 1.12, 0.0, sin(a) * radius * 1.12))
+		for k in 4:
+			l._tri(top, rim[k], rim[(k + 1) % 4], at, col.lightened(0.07))
+			l._tri(rim[k], bottom, rim[(k + 1) % 4], at, shade.lightened(0.06))
+		return
 	for k in sides:
 		var n := (k + 1) % sides
 		l._tri(top, ring_hi[k], ring_hi[n], at, light)
@@ -154,6 +196,8 @@ static func clump(l: LowPoly, at: Vector3, radius: float, squash: float, col: Co
 
 ## A limb bending along points, thinning as it goes.
 static func limb(l: LowPoly, points: Array[Vector3], r0: float, r1: float, col: Color, sides := 6) -> void:
+	if plain:
+		sides = 3
 	for i in points.size() - 1:
 		var t0 := float(i) / (points.size() - 1)
 		var t1 := float(i + 1) / (points.size() - 1)
@@ -437,6 +481,7 @@ static func herb_cell(b: MapBuilder) -> LowPoly:
 	if not _herbs.has(key):
 		var l := LowPoly.new()
 		l.rooted = true
+		l.thin_out()
 		_herbs[key] = l
 	return _herbs[key]
 
@@ -444,18 +489,20 @@ static func herb_cell(b: MapBuilder) -> LowPoly:
 ## The flowers and shrubs, one mesh per square, all moving in the wind.
 static func flush(b: MapBuilder) -> void:
 	var meshes: Array[Mesh] = []
-	var reach: float = [55.0, 78.0, 130.0][b.quality]
+	var reach: float = [58.0, 92.0, 140.0][b.quality] # by when the last are gone; each goes by itself (vanish.gdshaderinc)
 	if b.look == "selvaria":
 		reach = SelvaFlora.HERB_SIGHT[b.quality] # (a forest floor, under trees and in its haze)
 	if b.sight > 1.0: # The title-screen flyover needs its wider planting range.
 		reach = [70.0, 95.0, 130.0][b.quality]
+	herb_material().set_shader_parameter("vanish", reach)
 	if _replay_herbs.is_empty():
 		for key: Vector2i in _herbs:
-			var m := (_herbs[key] as LowPoly).commit()
-			if m.get_surface_count() == 0:
-				continue
-			m.surface_set_material(0, herb_material())
-			meshes.append(m)
+			var near := (_herbs[key] as LowPoly).commit_near()
+			near.set_meta("near", true)
+			for m: ArrayMesh in [(_herbs[key] as LowPoly).commit(), near]:
+				if m.get_surface_count() > 0:
+					m.surface_set_material(0, herb_material())
+					meshes.append(m)
 		if _recording != null:
 			_recording["herbs"] = meshes
 			_recording = null
@@ -465,8 +512,8 @@ static func flush(b: MapBuilder) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = reach
-		mi.visibility_range_end_margin = 5.0
+		mi.visibility_range_end = reach * (LowPoly.NEAR_PART if m.has_meta("near") else 1.0) + m.get_aabb().size.length() * 0.5
+		mi.set_meta("herbs", true)
 		mi.extra_cull_margin = 0.4 # plant tips travel outside their original mesh bounds
 		b.w.add_child(mi)
 	_herbs.clear()
@@ -487,7 +534,7 @@ static var _replay_herbs: Array[Mesh] = []
 
 ## What decides how the island is planted: its land, the quality, its roads and every place kept clear.
 static func memo_key(b: MapBuilder, radius: float) -> String:
-	var parts := PackedStringArray([b.look, str(b.terrain.get_instance_id()), str(b.quality), "%.1f" % radius])
+	var parts := PackedStringArray([b.look, b.terrain.signature(), str(b.quality), "%.1f" % radius])
 	for c: Vector3 in b._plant_clearings:
 		parts.append("c%.2f,%.2f,%.2f" % [c.x, c.y, c.z])
 	for c: Vector3 in b.tree_clearings:
@@ -510,6 +557,8 @@ static func plant_island(b: MapBuilder, radius: float) -> void:
 		var kept: Dictionary = _memo[key]
 		for m: Mesh in kept["cliffs"]:
 			_place_mesh(b, m)
+		if kept.has("hard"):
+			CampanaCity.harden(b, kept["hard"])
 		field(b, radius, kept)
 		return
 	_recording = {"cliffs": [], "terraces": [], "carpet": [], "herbs": []}
@@ -521,12 +570,28 @@ static func plant_island(b: MapBuilder, radius: float) -> void:
 	var made: Dictionary = _recording
 	field(b, radius)
 	_memo[key] = made
+	MapStore.keep_planting(key, made)
+
+
+## What an earlier day planted on this land (MapStore), as if this session had.
+static func remember(b: MapBuilder, look: String, kept: MapStore) -> void:
+	if kept.key != "":
+		_memo[kept.key] = kept.planting
+		if look == "selvaria":
+			SelvaFlora.expect(b, kept.key)
+
+
+## One of them forgotten (MapStore has it on the phone).
+static func let_go(key: String) -> void:
+	_memo.erase(key)
 
 
 ## Kept meshes, back in a world: drawn from the origin, as they were made.
 static func _place_mesh(b: MapBuilder, m: Mesh) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
+	if m.get_surface_count() > 0 and m.surface_get_material(0) == MesenllaBuilder.glow_material():
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # (lamplight, as CampanaCity.ramparts sets it)
 	b.w.add_child(mi)
 	return mi
 
@@ -732,7 +797,7 @@ static func field(b: MapBuilder, radius: float, kept := {}) -> void:
 ## wood, sun-dried gold on the ridges and the crags, a little of each everywhere.
 const CARPET_CELL := 12.0
 const CARPET_DENSITY := [1.0, 2.0, 3.2] # tufts per square metre, by quality
-const CARPET_SIGHT := [26.0, 34.0, 44.0]
+const CARPET_SIGHT := [30.0, 46.0, 62.0] # by when the last tuft is gone; from a little under half of it they thin out
 
 
 ## One square of the grass carpet, in a world.
@@ -741,11 +806,20 @@ static func _carpet_patch(b: MapBuilder, mm: MultiMesh, centre: Vector3) -> void
 	node.multimesh = mm
 	node.material_override = grass_material()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.visibility_range_end = float(CARPET_SIGHT[b.quality])
-	node.visibility_range_end_margin = 6.0
-	node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	var sight := float(CARPET_SIGHT[b.quality]) * (1.6 if b.sight > 1.0 else 1.0)
+	var reach := mm.get_aabb().size.length() * 0.5
+	grass_material().set_shader_parameter("vanish", sight)
+	node.visibility_range_end = sight + reach
 	b.w.add_child(node)
 	node.position = centre
+	mm.visible_instance_count = -1
+	var keeper := b.w.get_node_or_null("CarpetSight") as CarpetSight
+	if keeper == null:
+		keeper = CarpetSight.new()
+		keeper.name = "CarpetSight"
+		keeper.vanish = sight
+		b.w.add_child(keeper)
+	keeper.hold(node, reach)
 
 
 ## dryness, if given, says how dry the grass is at (x, z), 0 to 1: another island's own palette.
@@ -839,7 +913,7 @@ static func carpet(b: MapBuilder, radius: float, dryness := Callable(), sparse :
 				mm.instance_count = list.size()
 				for n in list.size():
 					mm.set_instance_transform(n, list[n][0])
-					mm.set_instance_color(n, list[n][1])
+					mm.set_instance_color(n, Color(list[n][1], CarpetSight.part_of(n, list.size()))) # (alpha: when it leaves)
 				_carpet_patch(b, mm, centre)
 				if _recording != null:
 					(_recording["carpet"] as Array).append([mm, centre])

@@ -360,7 +360,7 @@ towers and lifts off the roads, the merchant's course clear of rocks).
   only to those on it.
 - **The airship deck's stripes:** the deck lay flush with the hull's top, one slab over sections, and
   the two fought for every pixel. Now planks per section, a little proud of the hull.
-- **The menu:** the title screen is Campanara (`MENU_TOUR_CAMPANARA`, four airships on rounds) with
+- **The menu** (until Times of Conquest, DEC-044): the title screen was Campanara (four airships on rounds) with
   its own theme, `menu_campanara`. The atlas has no uncharted island.
 
 ## The polish pass (21 Dec, late)

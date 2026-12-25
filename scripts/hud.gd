@@ -49,12 +49,29 @@ var _fill := UiTheme.flat(Color.WHITE, Color.TRANSPARENT, 5, 0.0)
 var _capsule := UiTheme.flat(Color(UiTheme.NIGHT, 0.6), Color.TRANSPARENT, 10, 0.0)
 var _capsule_soft := UiTheme.flat(BACKING, Color.TRANSPARENT, 15, 0.0)
 var _was_dead := false
+## The overlay is three sheets, because to draw it all sixty times a second was a third of what a frame cost
+## (LL-129): this one, each frame, for what is pinned to the world or flashes; `_panel` over it, for who you are, the
+## chips, what you carry and the buttons, a few times a second and at once when one of them changes; and `_over`, for
+## the words across the middle, only while there are any. Everything here is drawn with `pen`: the sheet being drawn.
+var pen: CanvasItem
+var _panel: Control
+var _signs_on: Control # its icons and its words lie on sheets of their own over it, like after like: drawn as they came,
+var _words_on: Control # box, icon, word, box, each took the graphics chip a call to itself, some seventy a frame
+var _signs: Array[Array] = [] # [texture, where, colour], or [null, the icon's square, the badge's name]
+var _words := {} # [size, outline] -> [[text, place, colour]]
+var _over: Control
+const PANEL_FPS := 12.0
+const LIVELY_FPS := 30.0 # while something on it pulses
+var _panel_left := 0.0
+var _panel_marks := [] # what it showed: a change is drawn at once
+var _lively := false
+var _words_shown := false
 var minimap: MapPanel # the land round you, top right; a tap (or M) opens the whole map
 const MINI_SIDE := 168.0
 ## Buttons that act when the finger lifts, still on them (Mario, 14 Dec 2026): the menus, the minimap and
 ## the tap-to-toggle ones. A thumb that lands on one and slides away looks around instead, and nothing
 ## opens. Fighting buttons (attack, jump, the arts) still act the moment they are touched.
-const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse", "leap"]
+const ON_RELEASE := ["pause", "tree", "sandbox", "switch", "zoom", "take", "horse", "leap", "broadside", "land"]
 const SLIDE_OFF := 1.35 # of a button's reach: a finger further than this has left it
 var _taps := {} # finger -> where it went down, for a button that acts on release
 var _drop_held := 0.0 # how long the drop button has been held, or -1 once it has dropped
@@ -71,12 +88,30 @@ func _ready() -> void:
 	_crosshair = load("res://assets/sprites/crosshair.png")
 	_glass = load("res://assets/ui/glass.png")
 	_ring = load("res://assets/ui/ring.png")
+	pen = self
+	_panel = _sheet("Panel", _draw_panel)
+	_signs_on = _sheet("Signs", _draw_signs)
+	_words_on = _sheet("Words", _draw_words)
+	_over = _sheet("Over", _draw_over)
 	minimap = MapPanel.new()
 	minimap.name = "Minimap"
 	minimap.follow = true
 	add_child(minimap)
 	resized.connect(_layout)
 	_layout()
+
+
+func _sheet(called: String, draws: Callable) -> Control:
+	var c := Control.new()
+	c.name = called
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.draw.connect(func() -> void:
+		pen = c
+		draws.call()
+		pen = self)
+	add_child(c)
+	return c
 
 
 func _safe_margin() -> float:
@@ -109,6 +144,8 @@ func _layout() -> void:
 		# Campanara: over the side of an airship, under a canopy. Up and apart from every fighting button,
 		# left of the minimap (the class's abilities keep their places while you ride).
 		"leap": {"pos": Vector2(right - 300, bottom - 392), "r": 58.0},
+		"broadside": {"pos": Vector2(right - 300, bottom - 392), "r": 50.0}, # Astravale's Observatory
+		"land": {"pos": Vector2(right - 300, bottom - 392), "r": 58.0}, # what a land has to do here (LandRule.button)
 		"burst": {"pos": Vector2(right - 372, bottom - 110), "r": 60.0},
 		"art": {"pos": Vector2(right - 352, bottom - 260), "r": 56.0},
 		# A path's own ability beside the class's (the Bandit's Steal, Nightfall or Dagger Fan).
@@ -124,9 +161,16 @@ func _layout() -> void:
 ## Whether this phone's player can leap from the airship they ride: aboard one of the Armada's (not the
 ## merchant ship, which brings you in and sets you ashore itself), off its ladder.
 func _can_leap() -> bool:
+	if player.world and player.world.astra_war:
+		return not player.dead and player.world.astra_war.may_leap(player)
 	var war := player.world.campana_war if player.world else null
 	return war != null and player.aboard >= 0 and not player.dead and player.deck_climb <= 0.0 \
 		and (war.merchant == null or player.aboard != war.merchant.index)
+
+
+## Up into a saddle, or down from one.
+func _can_ride() -> bool:
+	return player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board()
 
 
 func _button_visible(id: String) -> bool:
@@ -144,9 +188,14 @@ func _button_visible(id: String) -> bool:
 		"drop":
 			return player.can_drop_weapon()
 		"horse":
-			return player.aboard < 0 and (player.horse_ready() or player.is_riding() or player.ride_behind != 0 or player.can_board())
+			return player.aboard < 0 and (player.has_mount() or _can_ride())
 		"leap":
 			return _can_leap()
+		"broadside":
+			return player.world != null and player.world.astra_war != null and player.world.astra_war.has("guns") and player.world.astra_war.phase == AstraWar.Phase.WAR
+		"land":
+			var works: Variant = _works()
+			return not player.dead and works != null and not (works.button(player) as Array).is_empty()
 		"burst":
 			return player.has_burst()
 		"art":
@@ -156,6 +205,13 @@ func _button_visible(id: String) -> bool:
 		"sandbox":
 			return Game.mode == Game.Mode.SANDBOX
 	return true
+
+
+## What the button beside the minimap belongs to: the land's own rule, or the war for it. Both answer to the same names.
+func _works() -> Variant:
+	if player == null or player.world == null:
+		return null
+	return player.world.land if player.world.land else player.world.astra_war
 
 
 func _input(event: InputEvent) -> void:
@@ -169,6 +225,14 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_M:
 		map_requested.emit()
 		return
+	if event is InputEventKey and (event as InputEventKey).pressed and AstraHud.choosing(player):
+		var pick := (event as InputEventKey).keycode - KEY_1
+		if pick >= 0 and pick < 3:
+			player.world.astra_war.vote(player.world.astra_war.land.landfall[pick])
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_B and _button_visible("broadside"):
+		player.world.astra_war.call_broadside(player)
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == (KEY_N if player.world.astra_war else KEY_B) and _button_visible("land"):
+		_works().press(player)
 	if event is InputEventKey and (event as InputEventKey).pressed and player.world.last_light and not player.world.last_light.offer.is_empty():
 		var k := (event as InputEventKey).keycode - KEY_1
 		if k >= 0 and k < player.world.last_light.offer.size():
@@ -198,7 +262,7 @@ func _touch_down(index: int, at: Vector2) -> void:
 		_taps[index] = at
 		return
 	for i in _boon_cards.size():
-		if _boon_cards[i].has_point(at) and player.world.last_light and i < player.world.last_light.offer.size():
+		if _boon_cards[i].has_point(at) and (player.world.astra_war or player.world.last_light and i < player.world.last_light.offer.size()):
 			_fingers[index] = "tap:boon%d" % i
 			_taps[index] = at
 			return
@@ -317,7 +381,11 @@ func _tap(id: String) -> void:
 		"take": player.take_nearby_weapon()
 		"leap":
 			if _can_leap():
-				player.world.campana_war.leave(player, true) # over the side, the canopy opening (Campanara)
+				(player.world.campana_war if player.world.campana_war else player.world.astra_war).leave(player, true) # over the side, the canopy opening (Campanara)
+		"land":
+			_works().press(player)
+		"broadside":
+			player.world.astra_war.call_broadside(player)
 		"horse":
 			if player.ride_behind != 0:
 				player.leave_horse()
@@ -325,11 +393,16 @@ func _tap(id: String) -> void:
 				player.dismount()
 			elif player.horse_ready():
 				player.mount()
-			else:
+			elif player.can_board():
 				player.board()
+			else:
+				var more := player.horses_needed() - player.horse_progress
+				player.say("%d more kill" % more if more == 1 else "%d more kills" % more)
 		_:
 			if id.begins_with("boon"):
 				var i := int(id.trim_prefix("boon"))
+				if AstraHud.choosing(player):
+					player.world.astra_war.vote(player.world.astra_war.land.landfall[clampi(i, 0, 2)])
 				var ll := player.world.last_light
 				if ll and i < ll.offer.size():
 					ll.choose(ll.offer[i])
@@ -359,12 +432,25 @@ func _process(delta: float) -> void:
 			if player.can_drop_weapon():
 				player.drop_current_weapon()
 	queue_redraw()
+	if player == null:
+		return
+	_panel_left -= delta
+	var marks := [ceili(player.hp), player.level, player.waiting(), player.arrows, player.weapon_id(), player.nearby_weapon, player.powers.size(), player.kills, player.dead, _fingers.hash(), size]
+	if _panel_left <= 0.0 or marks != _panel_marks or not _panel.visible:
+		_panel_marks = marks
+		_panel_left = 1.0 / (LIVELY_FPS if _lively else PANEL_FPS)
+		_panel.queue_redraw()
+	var words := player.toast_time > 0.0 or player.support_left > 0.0 or (director != null and (director.boss_card_time > 0.0 or director.banner_time > 0.0))
+	if words or _words_shown:
+		_words_shown = words
+		_over.queue_redraw()
 
 
 ## A boss of Beyond the Mists entering: the screen's edges take its colour, a band darkens across the
 ## upper third, its name comes in large and closing up letter by letter in its colour and glow, the
 ## line under it, and every stroke of its bells flashes the glow and the band's edges.
-static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String, t: float, left: float) -> void:
+static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String, t: float, left: float, room := -1.0) -> void:
+	var wide := (room if room > 0.0 else s.x) - 80.0 # what its words may fill, in the middle of the screen
 	var card: Dictionary = Director.BOSS_CARDS[kind]
 	var col: Color = card["color"]
 	var glow: Color = card["glow"]
@@ -378,26 +464,26 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	for i in 6:
 		var k := float(i) / 6.0
 		var inset := 6.0 + k * 70.0
-		ci.draw_rect(Rect2(Vector2.ZERO, s).grow(-inset), Color(edge, edge.a * (1.0 - k) * 0.35), false, 14.0)
+		Ink.rect(ci, Rect2(Vector2.ZERO, s).grow(-inset), Color(edge, edge.a * (1.0 - k) * 0.35), false, 14.0)
 	# The band.
 	var mid := s.y * 0.3
 	var band_h := 170.0
 	var clear := Color(0.02, 0.02, 0.05, 0.0)
 	var dark := Color(0.02, 0.02, 0.05, 0.62 * a)
 	var top_y := mid - band_h * 0.5
-	ci.draw_polygon(PackedVector2Array([Vector2(0, top_y), Vector2(s.x, top_y), Vector2(s.x, mid), Vector2(0, mid)]), PackedColorArray([clear, clear, dark, dark]))
-	ci.draw_polygon(PackedVector2Array([Vector2(0, mid), Vector2(s.x, mid), Vector2(s.x, mid + band_h * 0.5), Vector2(0, mid + band_h * 0.5)]), PackedColorArray([dark, dark, clear, clear]))
+	Ink.polygon(ci, PackedVector2Array([Vector2(0, top_y), Vector2(s.x, top_y), Vector2(s.x, mid), Vector2(0, mid)]), PackedColorArray([clear, clear, dark, dark]))
+	Ink.polygon(ci, PackedVector2Array([Vector2(0, mid), Vector2(s.x, mid), Vector2(s.x, mid + band_h * 0.5), Vector2(0, mid + band_h * 0.5)]), PackedColorArray([dark, dark, clear, clear]))
 	var reach := s.x * 0.5 * clampf(t / 0.6, 0.0, 1.0)
 	for y_line: float in [mid - band_h * 0.42, mid + band_h * 0.42]:
 		ci.draw_line(Vector2(s.x * 0.5 - reach, y_line), Vector2(s.x * 0.5 + reach, y_line), Color(col, (0.55 + strike * 0.45) * a), 2.0 + strike * 2.0, true)
 	# The name, its letters closing up as it arrives.
-	var name_text: String = str(card["name"]).to_upper()
+	var name_text := Lingo.say(str(card["name"])).to_upper()
 	var fs := 76
 	var spread := 26.0 * (1.0 - clampf(t / 0.9, 0.0, 1.0))
 	var plain_w := title.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var full_w := plain_w + spread * float(name_text.length() - 1)
-	if full_w > s.x - 80.0:
-		fs = maxi(28, int(fs * (s.x - 80.0) / full_w))
+	if full_w > wide:
+		fs = maxi(28, int(fs * wide / full_w))
 		plain_w = title.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		full_w = plain_w + spread * float(name_text.length() - 1)
 	var x := s.x * 0.5 - full_w * 0.5
@@ -410,22 +496,25 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 		ci.draw_string(title, at, ch, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, Color(col.lerp(Color.WHITE, strike * 0.35), a))
 		x += title.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + spread
 	var line_a := a * clampf((t - 0.5) / 0.5, 0.0, 1.0)
-	var line: String = card["line"]
+	var line := Lingo.say(card["line"])
 	var lfs := 32
 	var lw := title.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
+	if lw > wide:
+		lfs = maxi(18, int(lfs * wide / lw))
+		lw = title.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, lfs).x
 	var lat := Vector2(s.x * 0.5 - lw * 0.5, mid + band_h * 0.34)
 	ci.draw_string_outline(title, lat, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, lfs, 6, Color(0, 0, 0, 0.7 * line_a))
 	ci.draw_string(title, lat, line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, lfs, Color(UiTheme.BONE, line_a))
 	# What it says as it comes, under the band, after its bells have begun.
-	var words: String = ZombieDefs.ALL.get(kind, {}).get("first_words", "")
+	var words := Lingo.say(ZombieDefs.ALL.get(kind, {}).get("first_words", ""))
 	if words == "":
 		return
 	var quote := "\u201c%s\u201d" % words
 	var quote_a := a * clampf((t - 1.4) / 0.6, 0.0, 1.0)
 	var qfs := 34
 	var qw := title.get_string_size(quote, HORIZONTAL_ALIGNMENT_LEFT, -1, qfs).x
-	if qw > s.x - 80.0:
-		qfs = maxi(18, int(qfs * (s.x - 80.0) / qw))
+	if qw > wide:
+		qfs = maxi(18, int(qfs * wide / qw))
 		qw = title.get_string_size(quote, HORIZONTAL_ALIGNMENT_LEFT, -1, qfs).x
 	var qat := Vector2(s.x * 0.5 - qw * 0.5, mid + band_h * 0.5 + qfs * 1.3)
 	ci.draw_rect(Rect2(qat.x - 24.0, qat.y - qfs * 1.05, qw + 48.0, qfs * 1.55), Color(0.02, 0.02, 0.05, 0.5 * quote_a))
@@ -433,8 +522,58 @@ static func draw_boss_card(ci: CanvasItem, title: Font, s: Vector2, kind: String
 	ci.draw_string(title, qat, quote, HORIZONTAL_ALIGNMENT_LEFT, -1.0, qfs, Color(col.lerp(UiTheme.BONE, 0.55), quote_a))
 
 
+## What messages may not cover, on any map: the minimap, the buttons over it, and the panel of who you are and
+## what you carry (top left). Everything written in the middle of the screen asks `room` how wide it may be at
+## its height, and wraps to that; everything pinned to a place in the world asks `clear` where it may be drawn.
+## Nothing else decides where a message goes (DEC-041).
+func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = [Rect2(0.0, 0.0, _pad + 268.0, _status_bottom)]
+	out.append(Rect2(size.x - _pad - 270.0, 0.0, _pad + 270.0, 118.0))
+	if minimap and minimap.visible:
+		out.append(Rect2(minimap.position, minimap.size))
+	return out
+
+
+## How wide something centred on the screen may be between two heights.
+func room(top: float, bottom: float) -> float:
+	var mid := size.x * 0.5
+	var half := mid - 16.0
+	for r in taken():
+		if r.end.y + 6.0 < top or r.position.y - 6.0 > bottom:
+			continue
+		half = minf(half, (r.position.x - mid if r.position.x > mid else mid - r.end.x) - 14.0)
+	return maxf(220.0, half * 2.0)
+
+
+## Where something `reach` wide may be drawn if it wants to be at `at`: there, or beside the minimap.
+func clear(at: Vector2, reach := 20.0) -> Vector2:
+	if minimap == null or not minimap.visible:
+		return at
+	var r := Rect2(minimap.position, minimap.size).grow(reach)
+	if not r.has_point(at):
+		return at
+	return Vector2(r.position.x, at.y) if at.x - r.position.x < r.end.y - at.y else Vector2(at.x, r.end.y)
+
+
+var _banner_bottom := 0.0
+
+
 func _banner_text(t: String, centre: Vector2, a: float) -> void:
-	draw_banner(self, title, t, centre, a, size.x)
+	t = Lingo.say(t)
+	# (two passes: how wide it may be depends on how tall it is)
+	var wide := room(centre.y - 40.0, centre.y + 40.0)
+	var tall := banner_height(title, t, wide)
+	centre.y = maxf(centre.y, _centre_y + 14.0 + tall * 0.5)
+	wide = room(centre.y - tall * 0.5, centre.y + tall * 0.5)
+	draw_banner(pen, title, t, centre, a, wide)
+	_banner_bottom = centre.y + banner_height(title, t, wide) * 0.5
+
+
+static func banner_height(face: Font, t: String, width: float) -> float:
+	var tall := 0.0
+	for line: Array in _banner_lines(face, t, width):
+		tall += float(line[1]) * 1.25
+	return tall
 
 
 ## The night's banners, across the screen in the title face, centred on `centre`: the headline, and
@@ -447,12 +586,7 @@ static var _banner_laid := {}
 
 
 static func draw_banner(ci: CanvasItem, title: Font, t: String, centre: Vector2, a: float, width: float) -> void:
-	var key := "%s|%d" % [t, int(width)]
-	if not _banner_laid.has(key):
-		if _banner_laid.size() >= 32:
-			_banner_laid.clear()
-		_banner_laid[key] = lay_banner(title, t, width - 100.0)
-	var lines: Array = _banner_laid[key]
+	var lines := _banner_lines(title, t, width)
 	var height := 0.0
 	for line: Array in lines:
 		height += float(line[1]) * 1.25
@@ -462,6 +596,15 @@ static func draw_banner(ci: CanvasItem, title: Font, t: String, centre: Vector2,
 		y += fs * 0.625
 		_draw_effect_line(ci, title, line[0], Vector2(centre.x, y), fs, Color(UiTheme.BONE, a * (1.0 if fs >= lines[0][1] else 0.92)), 7 if fs >= 30 else 5)
 		y += fs * 0.625
+
+
+static func _banner_lines(face: Font, t: String, width: float) -> Array:
+	var key := "%s|%d" % [t, int(width)]
+	if not _banner_laid.has(key):
+		if _banner_laid.size() >= 32:
+			_banner_laid.clear()
+		_banner_laid[key] = lay_banner(face, t, width - 40.0)
+	return _banner_laid[key]
 
 
 ## A banner's lines, each [text, font size], wrapped to `room`.
@@ -519,14 +662,17 @@ var _detail_width := 0.0
 var _toast_detail_text := ""
 var _toast_detail_width := 0.0
 var _toast_detail_lines := PackedStringArray()
+var _toast_head_text := ""
+var _toast_head_width := 0.0
+var _toast_head_lines := PackedStringArray()
 
 
-func _wrap_detail(text: String, width: float) -> PackedStringArray:
+func _wrap_detail(text: String, width: float, fs := HUD_SMALL) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var line := ""
 	for word: String in EffectText.per_word(text).split(" ", false):
 		var next := word if line.is_empty() else line + " " + word
-		if not line.is_empty() and font.get_string_size(EffectText.plain(next), HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x > width:
+		if not line.is_empty() and font.get_string_size(EffectText.plain(next), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
 			lines.append(line)
 			line = word
 		else:
@@ -537,11 +683,16 @@ func _wrap_detail(text: String, width: float) -> PackedStringArray:
 
 
 func _text(t: String, at: Vector2, fs: int, col: Color) -> void:
-	draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 4, Color(0, 0, 0, 0.55 * col.a))
-	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
+	t = Lingo.say(t)
+	if pen == _panel:
+		_write(t, at, fs, col, 4)
+		return
+	pen.draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 4, Color(0, 0, 0, 0.55 * col.a))
+	pen.draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
 
 
 func _centered(t: String, centre: Vector2, fs: int, col: Color) -> void:
+	t = Lingo.say(t)
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_text(t, centre - Vector2(w * 0.5, -fs * 0.34), fs, col)
 
@@ -552,53 +703,81 @@ func _draw() -> void:
 	var s := size
 	var centre := s * 0.5
 	if player.fog_flash > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0.72, 0.95, 0.97, player.fog_flash * 0.42))
+		pen.draw_rect(Rect2(Vector2.ZERO, s), Color(0.72, 0.95, 0.97, player.fog_flash * 0.42))
 	if player.hurt_flash > 0.0:
 		var burn := player.burn_time > 0.0
 		var c := Color(0.95, 0.42, 0.05) if burn else Color(0.75, 0.05, 0.03)
-		draw_rect(Rect2(Vector2.ZERO, s), Color(c, player.hurt_flash * 0.32))
+		pen.draw_rect(Rect2(Vector2.ZERO, s), Color(c, player.hurt_flash * 0.32))
 	if player.heal_flash > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0.3, 0.9, 0.4, player.heal_flash * 0.1))
+		pen.draw_rect(Rect2(Vector2.ZERO, s), Color(0.3, 0.9, 0.4, player.heal_flash * 0.1))
 	if player.level_flash > 0.0:
 		_draw_level_flash(s)
 	# Inside an enemy's Nightfall: the edges of sight close in.
 	if player.night_blind_left > 0.0:
 		var dark := Color(0.02, 0.01, 0.05, 0.62)
-		draw_rect(Rect2(Vector2.ZERO, s), Color(dark, 0.35))
+		pen.draw_rect(Rect2(Vector2.ZERO, s), Color(dark, 0.35))
 		var r := minf(s.x, s.y) * 0.32
 		for i in 6:
 			var band := r + i * minf(s.x, s.y) * 0.08
-			draw_arc(centre, band + 60.0, 0.0, TAU, 64, Color(dark, 0.16 + i * 0.06), 120.0)
+			Ink.arc(pen, centre, band + 60.0, 0.0, TAU, 64, Color(dark, 0.16 + i * 0.06), 120.0)
 	_draw_boons(s)
 	var cross := 40.0
-	draw_texture_rect(_crosshair, Rect2(centre - Vector2.ONE * cross * 0.5, Vector2.ONE * cross), false, Color(1, 1, 1, 0.85))
+	pen.draw_texture_rect(_crosshair, Rect2(centre - Vector2.ONE * cross * 0.5, Vector2.ONE * cross), false, Color(1, 1, 1, 0.85))
+	if player.rig and player.rig.eye_held > 0.0: # the Eyelid opens on what it is staring at: two lids, drawn apart
+		var open := clampf(player.rig.eye_held / player.rig.v("eyelid", "hold"), 0.0, 1.0)
+		for lid: float in [-1.0, 1.0]:
+			var brow := PackedVector2Array()
+			for k in 13:
+				var f := k / 6.0 - 1.0
+				brow.append(centre + Vector2(f * 34.0, lid * (1.0 - f * f) * 22.0 * open))
+			Ink.polyline(pen, brow, Color(1.0, 0.8, 0.42, 0.5 + 0.45 * open), 3.0, true)
 	if player.hit_marker > 0.0:
 		var col := Color(1, 0.3, 0.2, player.hit_marker) if player.hit_head else Color(1, 1, 1, player.hit_marker)
 		for pair: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-			draw_line(centre + pair * 10.0, centre + pair * 22.0, col, 3.0)
+			pen.draw_line(centre + pair * 10.0, centre + pair * 22.0, col, 3.0)
 	if player.has_power("sensor"):
 		_draw_sensor(centre)
 	_draw_readiness(centre)
 	_draw_marks()
 	_draw_bell_marks()
 	_draw_vespers_mark()
+	_draw_goal_marks()
+	if player.world.land:
+		player.world.land.draw_marks(self)
+	if player.world.astra_war:
+		AstraHud.draw_marks(self)
+		AstraHud.draw_down(self, s)
 	_draw_item_name()
 	_draw_enemy_bars()
 	if player.hurt_dir_time > 0.0:
 		_draw_hurt_direction(centre)
 	_draw_dive_warning(centre)
 	if player.is_unseen():
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0.2, 0.12, 0.5, 0.16))
-	_draw_status(s)
-	_draw_chips(s)
-	if player.class_id == "adept":
-		_draw_stance(s)
+		pen.draw_rect(Rect2(Vector2.ZERO, s), Color(0.2, 0.12, 0.5, 0.16))
 	_draw_fog(s, centre)
 	_draw_tide_mist(s, centre)
 	if player.frozen_left > 0.0:
 		if player.is_iced:
-			draw_rect(Rect2(Vector2.ZERO, s), Color(0.6, 0.85, 1.0, 0.24))
+			pen.draw_rect(Rect2(Vector2.ZERO, s), Color(0.6, 0.85, 1.0, 0.24))
 		_centered("Frozen" if player.is_iced else "Stunned", Vector2(centre.x, s.y * 0.62), HUD_TOAST + 6, UiTheme.MIST)
+	_draw_stick()
+
+
+## Who you are, what is going on, what you carry and the buttons (`_panel`).
+func _draw_panel() -> void:
+	if player == null:
+		return
+	var s := size
+	var centre := s * 0.5
+	_lively = false
+	_signs.clear()
+	_words.clear()
+	_signs_on.queue_redraw()
+	_words_on.queue_redraw()
+	_draw_status(s)
+	_draw_chips(s)
+	if player.class_id == "adept":
+		_draw_stance(s)
 	# Down the left side, each below the last, so nothing lands on anything else.
 	var left_y := _status_bottom
 	if Net.in_game:
@@ -608,27 +787,93 @@ func _draw() -> void:
 	_draw_powers(left_y)
 	_draw_weapon(s)
 	_draw_controls()
+
+
+func _draw_signs() -> void:
+	for one: Array in _signs:
+		if one[0]:
+			pen.draw_texture_rect(one[0], one[1], false, one[2])
+		else:
+			Icons.draw_badge(pen, one[1], one[2])
+
+
+func _draw_words() -> void:
+	for how: Vector2i in _words:
+		if how.y > 0:
+			for w: Array in _words[how]:
+				pen.draw_string_outline(font, w[1], w[0], HORIZONTAL_ALIGNMENT_LEFT, -1.0, how.x, how.y, Color(0, 0, 0, 0.55 * (w[2] as Color).a))
+	for how: Vector2i in _words:
+		for w: Array in _words[how]:
+			pen.draw_string(font, w[1], w[0], HORIZONTAL_ALIGNMENT_LEFT, -1.0, how.x, w[2])
+
+
+## A small picture: on the panel, laid by to be drawn with the others.
+func _sign(tex: Texture2D, at: Rect2, col: Color) -> void:
+	if pen == _panel:
+		_signs.append([tex, at, col])
+	else:
+		pen.draw_texture_rect(tex, at, false, col)
+
+
+## An icon on its disc, with its badge if it has one (Icons.draw).
+func _emblem(r: Rect2, icon: String, col: Color) -> void:
+	if pen != _panel:
+		Icons.draw(pen, r, icon, col)
+		return
+	var parts := icon.split("+")
+	if parts[0].begins_with("crest_") or parts[0].begins_with("spec_"):
+		_signs.append([Icons.glyph(parts[0]), r, Color.WHITE])
+	else:
+		Icons.draw_back(pen, r, col)
+		_signs.append([Icons.glyph(parts[0]), Icons.face_of(r, parts.size() > 1), Color.WHITE])
+	if parts.size() > 1:
+		_signs.append([null, r, parts[1]])
+
+
+## Words set by for the end, with the others of their size. An outline of 0: none.
+func _write(t: String, at: Vector2, fs: int, col: Color, outline: int) -> void:
+	var how := Vector2i(fs, outline)
+	if not _words.has(how):
+		_words[how] = []
+	(_words[how] as Array).append([t, at, col])
+
+
+## The words across the middle, over everything (`_over`).
+func _draw_over() -> void:
+	if player == null:
+		return
+	var s := size
+	var centre := s * 0.5
 	if player.toast_time > 0.0:
 		var tint := UiTheme.MOSS if "DODGE" in player.toast else UiTheme.EMBER if "Backstab" in player.toast or "Riposte" in player.toast else UiTheme.BONE
 		var at := Vector2(centre.x, s.y * 0.38)
 		if director and director.banner_time > 0.0 and director.boss_card_time <= 0.0:
-			at.y = maxf(at.y, maxf(s.y * 0.32, _centre_y + 40.0) + 84.0) # under the banner, never across it
+			at.y = maxf(at.y, _banner_bottom + 26.0) # under the banner, never across it
 		var base := Color(tint, minf(1.0, player.toast_time * 2.0))
-		var headline := player.toast.get_slice("\n", 0)
-		_draw_effect_line(self, font, headline, at, HUD_TOAST, base, 4, UiTheme.bold_font())
-		var detail := toast_detail(player.toast)
-		var width := minf(480.0, s.x - 24.0)
+		var toast := Lingo.say(player.toast)
+		var headline := toast.get_slice("\n", 0)
+		var across := room(at.y - 20.0, at.y + 60.0)
+		if headline != _toast_head_text or across != _toast_head_width:
+			_toast_head_text = headline
+			_toast_head_width = across
+			_toast_head_lines = _wrap_detail(headline, across, HUD_TOAST)
+		for k in _toast_head_lines.size():
+			if k > 0:
+				at.y += HUD_TOAST + 6.0
+			_draw_effect_line(pen, font, _toast_head_lines[k], at, HUD_TOAST, base, 4, UiTheme.bold_font())
+		var detail := toast_detail(toast)
+		var width := minf(480.0, room(at.y, at.y + 80.0))
 		if detail != _toast_detail_text or width != _toast_detail_width:
 			_toast_detail_text = detail
 			_toast_detail_width = width
 			_toast_detail_lines = _wrap_detail(detail, width)
 		for line: String in _toast_detail_lines:
 			at.y += HUD_SMALL + 5.0
-			_draw_effect_line(self, font, line, at, HUD_SMALL, base, 4, UiTheme.bold_font())
+			_draw_effect_line(pen, font, line, at, HUD_SMALL, base, 4, UiTheme.bold_font())
 	if player.support_left > 0.0:
 		_centered(player.support_message, Vector2(centre.x, s.y * 0.52), HUD_TEXT, Color(UiTheme.MOSS.lightened(0.35), minf(1.0, player.support_left * 2.0)))
 	if director and director.boss_card_time > 0.0 and Director.BOSS_CARDS.has(director.boss_card):
-		draw_boss_card(self, title, s, director.boss_card, Director.BOSS_CARD_TIME - director.boss_card_time, director.boss_card_time)
+		draw_boss_card(pen, title, s, director.boss_card, Director.BOSS_CARD_TIME - director.boss_card_time, director.boss_card_time, room(s.y * 0.3 - 40.0, s.y * 0.3 + 130.0))
 	elif director and director.banner_time > 0.0:
 		_banner_text(director.banner, Vector2(centre.x, maxf(s.y * 0.32, _centre_y + 40.0)), minf(1.0, director.banner_time))
 
@@ -640,11 +885,11 @@ static func toast_detail(toast: String) -> String:
 
 
 func _bar(r: Rect2, f: float, col: Color) -> void:
-	draw_style_box(_track, r)
+	Ink.style_box(pen, _track, r)
 	var part := clampf(f, 0.0, 1.0)
 	if part > 0.0:
 		_fill.bg_color = col
-		draw_style_box(_fill, Rect2(r.position, Vector2(maxf(r.size.x * part, minf(r.size.y, r.size.x)), r.size.y)))
+		Ink.style_box(pen, _fill, Rect2(r.position, Vector2(maxf(r.size.x * part, minf(r.size.y, r.size.x)), r.size.y)))
 
 
 ## The portal, the gates and the wood you carry, on a small panel under the clock, with the dial that
@@ -658,7 +903,7 @@ func _draw_fort(s: Vector2, centre: Vector2) -> void:
 	var h := 78.0
 	var top := _centre_y + 4.0
 	var x0 := centre.x - w * 0.5
-	draw_style_box(_backing, Rect2(x0, top, w, h))
+	Ink.style_box(pen, _backing, Rect2(x0, top, w, h))
 	var x := x0 + 10.0
 	var heart := fort.heart_hp / Fort.HEART_HP
 	_text(fort.heart_name, Vector2(x, top + 17), FS, UiTheme.BONE)
@@ -671,9 +916,9 @@ func _draw_fort(s: Vector2, centre: Vector2) -> void:
 		var g: Dictionary = fort.gates[i]
 		var r := Rect2(x + i * (gate_w + 5.0), top + 36, gate_w, 6)
 		_bar(r, float(g["hp"]) / Fort.GATE_HP, Color(0.72, 0.5, 0.26) if g["closed"] else Color(0.8, 0.2, 0.15))
-		_centered(str(g["short"]), r.get_center() + Vector2(0, 13), FS, UiTheme.BONE if g["closed"] else UiTheme.BLOOD.lightened(0.3))
+		_centered(Lingo.initial(g["short"]), r.get_center() + Vector2(0, 13), FS, UiTheme.BONE if g["closed"] else UiTheme.BLOOD.lightened(0.3))
 	const WOOD_COL := Color(0.92, 0.72, 0.42)
-	draw_texture_rect(Icons.glyph("log"), Rect2(x, top + 58, 15, 15), false, WOOD_COL)
+	_sign(Icons.glyph("log"), Rect2(x, top + 58, 15, 15), WOOD_COL)
 	_text("Wood %d of %d" % [player.wood, Fort.WOOD_MAX], Vector2(x + 20, top + 71), FS, WOOD_COL)
 	_draw_gate_compass(fort, Vector2(x0 + w - 8.0 - DIAL, top + h * 0.5), DIAL - 10.0)
 	_centre_y = top + h
@@ -681,9 +926,9 @@ func _draw_fort(s: Vector2, centre: Vector2) -> void:
 
 ## Which way each gate lies from where you stand. The top of the dial is the way you are looking.
 func _draw_gate_compass(fort: Fort, at: Vector2, radius := 34.0) -> void:
-	draw_circle(at, radius + 10.0, Color(0.05, 0.06, 0.09, 0.62))
-	draw_arc(at, radius + 10.0, 0.0, TAU, 32, Color(0.92, 0.72, 0.42, 0.7), 2.0, true)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -5), at + Vector2(-4, 4), at + Vector2(4, 4)]), UiTheme.BONE)
+	Ink.circle(pen, at, radius + 10.0, Color(0.05, 0.06, 0.09, 0.62))
+	Ink.arc(pen, at, radius + 10.0, 0.0, TAU, 32, Color(0.92, 0.72, 0.42, 0.7), 2.0, true)
+	Ink.colored_polygon(pen, PackedVector2Array([at + Vector2(0, -5), at + Vector2(-4, 4), at + Vector2(4, 4)]), UiTheme.BONE)
 	for g: Dictionary in fort.gates:
 		var to: Vector3 = (g["at"] as Vector3) - player.global_position
 		var local := Vector3(to.x, 0.0, to.z).rotated(Vector3.UP, -player.rotation.y)
@@ -693,7 +938,7 @@ func _draw_gate_compass(fort: Fort, at: Vector2, radius := 34.0) -> void:
 			col = Color(1.0, 0.3, 0.22)
 		elif fort.wood_needed(g) > 0:
 			col = Color(0.95, 0.65, 0.25)
-		_centered(str(g["short"]), at + dir * radius, HUD_SMALL, col)
+		_centered(Lingo.initial(g["short"]), at + dir * radius, HUD_SMALL, col)
 
 
 ## All vs All: what the fog is doing, and the way back if you are out in it.
@@ -703,7 +948,7 @@ func _draw_fog(s: Vector2, centre: Vector2) -> void:
 		return
 	if player.dead or fog.contains(player.global_position):
 		return
-	draw_rect(Rect2(Vector2.ZERO, s), Color(0.45, 0.62, 0.56, 0.22))
+	pen.draw_rect(Rect2(Vector2.ZERO, s), Color(0.45, 0.62, 0.56, 0.22))
 	_banner_text("Get out of the fog!", Vector2(centre.x, s.y * 0.24), 1.0)
 	_sensor_arrow(centre, (Vector3(fog.centre.x, 0.0, fog.centre.y) - player.global_position).normalized() * 5.0, UiTheme.MOSS)
 
@@ -718,10 +963,10 @@ func _draw_tide_mist(s: Vector2, centre: Vector2) -> void:
 	if blind <= 0.0:
 		return
 	var mist := Color(0.42, 0.6, 0.58)
-	draw_rect(Rect2(Vector2.ZERO, s), Color(mist, blind * 0.45))
+	pen.draw_rect(Rect2(Vector2.ZERO, s), Color(mist, blind * 0.45))
 	var r := minf(s.x, s.y) * lerpf(0.6, 0.28, blind * 2.0)
 	for i in 6:
-		draw_arc(centre, r + i * minf(s.x, s.y) * 0.09 + 60.0, 0.0, TAU, 64, Color(mist, (0.12 + i * 0.08) * blind * 2.0), 120.0)
+		Ink.arc(pen, centre, r + i * minf(s.x, s.y) * 0.09 + 60.0, 0.0, TAU, 64, Color(mist, (0.12 + i * 0.08) * blind * 2.0), 120.0)
 
 
 ## Who else is out there, in a panel under your own: each player's name and level, their health and,
@@ -743,7 +988,7 @@ func _draw_together(s: Vector2, centre: Vector2) -> float:
 		var height := 12.0
 		for peer: int in shown:
 			height += 44.0
-		draw_style_box(_backing, Rect2(_pad - 10.0, top, W, height))
+		Ink.style_box(pen, _backing, Rect2(_pad - 10.0, top, W, height))
 	for peer: int in shown:
 		var info: Dictionary = Net.roster[peer]
 		var col := UiTheme.BONE
@@ -756,7 +1001,7 @@ func _draw_together(s: Vector2, centre: Vector2) -> float:
 		var line := str(info["name"])
 		_text(line, Vector2(_pad, y), HUD_TEXT, Color(col, faded))
 		var x := _pad + font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT).x + 8.0
-		var lv := "Lv %d" % int(state["level"])
+		var lv := Lingo.say("Lv %d" % int(state["level"]))
 		_text(lv, Vector2(x, y), HUD_SMALL, Color(UiTheme.EMBER, faded))
 		x += font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x + 10.0
 		if versus:
@@ -765,7 +1010,7 @@ func _draw_together(s: Vector2, centre: Vector2) -> float:
 			_text(score, Vector2(_pad - 10.0 + W - 14.0 - font.get_string_size(score, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT).x, y), HUD_TEXT, Color(col, faded))
 		if Net.fog_rules():
 			for i in Net.lives_of(peer):
-				draw_texture_rect(Icons.glyph("heart"), Rect2(x + i * 19.0, y - 15.0, 17.0, 17.0), false, UiTheme.BLOOD.lightened(0.2))
+				_sign(Icons.glyph("heart"), Rect2(x + i * 19.0, y - 15.0, 17.0, 17.0), UiTheme.BLOOD.lightened(0.2))
 		y += 6.0
 		var bar := Rect2(_pad, y, BAR_W, 8)
 		if out:
@@ -798,8 +1043,8 @@ func _draw_status(s: Vector2) -> void:
 	const BAR_W := 230.0
 	var has_mana: bool = player.class_def().get("mana", false)
 	var card := Rect2(_pad - 10.0, 8.0, 10.0 + 54.0 + 10.0 + BAR_W + 12.0, 80.0 if has_mana else 64.0)
-	draw_style_box(_backing, card)
-	Icons.draw(self, Rect2(_pad, 14, 52, 52), ClassDefs.icon(cls), ClassDefs.color(cls))
+	Ink.style_box(pen, _backing, card)
+	_emblem(Rect2(_pad, 14, 52, 52), ClassDefs.icon(cls), ClassDefs.color(cls))
 	var x := _pad + 64.0
 	var f := clampf(player.hp / player.max_hp(), 0.0, 1.0)
 	var hp_col := UiTheme.MOSS.darkened(0.15) if f > 0.35 else UiTheme.BLOOD
@@ -808,11 +1053,14 @@ func _draw_status(s: Vector2) -> void:
 	_bar(Rect2(x, 16, BAR_W, 22), f, hp_col)
 	_text("%d" % ceil(player.hp), Vector2(x + 9, 34), HUD_SMALL, Color.WHITE)
 	var xp_f := 1.0
-	if player.level < ClassDefs.MAX_LEVEL:
+	if not player.at_top():
 		xp_f = float(player.xp) / float(player.xp_needed())
 	_bar(Rect2(x, 43, BAR_W, 7), xp_f, UiTheme.EMBER)
 	if has_mana:
-		_bar(Rect2(x, 56, BAR_W, 16), player.mana / maxf(player.max_mana(), 1.0), KI_COLOUR if player.class_def().get("ki", false) else TidecallerKit.TIDE if player.class_id == "tidecaller" else UiTheme.MIST)
+		var full := KI_COLOUR if player.class_def().get("ki", false) else TidecallerKit.TIDE if player.class_id == "tidecaller" else UiTheme.MIST
+		if player.rig and player.rig.dry: # (his sparks are weak until some comes back)
+			full = UiTheme.BLOOD.lightened(0.15 + 0.15 * sin(player.world.now * 9.0))
+		_bar(Rect2(x, 56, BAR_W, 16), player.mana / maxf(player.max_mana(), 1.0), full)
 		_text("%d" % int(player.mana), Vector2(x + 9, 70), HUD_SMALL - 2, Color.WHITE)
 	var y := card.end.y + 6.0
 	var cx := _pad - 10.0
@@ -820,8 +1068,11 @@ func _draw_status(s: Vector2) -> void:
 		var ll := player.world.last_light
 		_clock(s, "The lighthouse burns" if ll.lit else "The Isle of Lamps" if ll.arrived else "Isle of Lamps: %d m" % ceili(ll.left()))
 		cx += _chip("%d kills" % player.kills, "skull", UiTheme.BONE, Vector2(cx, y)) + 6.0
+	elif Game.is_night() and director and player.world.astra_war:
+		_clock(s, AstraHud.clock_words(player.world))
+		cx += _chip("%d kills" % player.kills, "skull", UiTheme.BONE, Vector2(cx, y)) + 6.0
 	elif Game.is_night() and director:
-		_clock(s, Game.clock(director.night_left()))
+		_clock(s, player.world.land.clock_words() if player.world.land and player.world.land.keeps_time() else Game.clock(director.night_left()))
 		cx += _chip("%d kills" % player.kills, "skull", UiTheme.BONE, Vector2(cx, y)) + 6.0
 	elif Game.mode == Game.Mode.SANDBOX:
 		_clock(s, "Sandbox")
@@ -837,6 +1088,9 @@ func _draw_status(s: Vector2) -> void:
 var _boon_cards: Array[Rect2] = []
 func _draw_boons(s: Vector2) -> void:
 	_boon_cards.clear()
+	if AstraHud.choosing(player):
+		_boon_cards = AstraHud.draw_choice(self, s)
+		return
 	var ll := player.world.last_light
 	if ll == null or ll.offer.is_empty():
 		return
@@ -845,14 +1099,14 @@ func _draw_boons(s: Vector2) -> void:
 	var gap := 16.0
 	var x0 := s.x * 0.5 - (w * 3.0 + gap * 2.0) * 0.5
 	var y := s.y * 0.5 + 48.0 # below the middle and the crosshair, under the waystation's banner
-	_text("Choose a boon", Vector2(s.x * 0.5 - font.get_string_size("Choose a boon", HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TOAST).x * 0.5, y - 14.0), HUD_TOAST, UiTheme.EMBER)
+	_centered("Choose a boon", Vector2(s.x * 0.5, y - 14.0 - HUD_TOAST * 0.36), HUD_TOAST, UiTheme.EMBER)
 	for i in ll.offer.size():
 		var d: Dictionary = Boons.ALL[ll.offer[i]]
 		var r := Rect2(x0 + i * (w + gap), y, w, h)
 		_boon_cards.append(r)
-		draw_rect(r, Color(0.04, 0.05, 0.08, 0.86))
-		draw_rect(r, Color(UiTheme.EMBER, 0.75), false, 2.0)
-		Icons.draw(self, Rect2(r.position.x + 12, r.position.y + 12, 46, 46), str(d["icon"]), UiTheme.EMBER)
+		pen.draw_rect(r, Color(0.04, 0.05, 0.08, 0.86))
+		Ink.rect(pen, r, Color(UiTheme.EMBER, 0.75), false, 2.0)
+		Icons.draw(pen, Rect2(r.position.x + 12, r.position.y + 12, 46, 46), str(d["icon"]), UiTheme.EMBER)
 		_text("%d  %s" % [i + 1, d["name"]], Vector2(r.position.x + 66, r.position.y + 40), HUD_TEXT, UiTheme.BONE)
 		var lines := _wrap(str(d["desc"]), w - 24.0, HUD_SMALL)
 		for k in lines.size():
@@ -861,6 +1115,7 @@ func _draw_boons(s: Vector2) -> void:
 
 ## Words broken into lines no wider than `width`.
 func _wrap(t: String, width: float, fs: int) -> Array[String]:
+	t = Lingo.say(t)
 	var out: Array[String] = []
 	var line := ""
 	for word in t.split(" "):
@@ -872,20 +1127,23 @@ func _wrap(t: String, width: float, fs: int) -> Array[String]:
 			line = next
 	if line != "":
 		out.append(line)
+	for part in out:
+		Lingo.keep(part)
 	return out
 
 
 ## A small rounded label sitting on the world: an icon and a few words. Drawn from its left edge (or
 ## its middle, if centred); returns how wide it was.
 func _chip(t: String, icon: String, col: Color, at: Vector2, centred := false) -> float:
+	t = Lingo.say(t)
 	var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT - 2).x
 	var w := 10.0 + (22.0 if icon != "" else 0.0) + tw + 12.0
 	var x := at.x - w * 0.5 if centred else at.x
 	var r := Rect2(x, at.y, w, CHIP_H)
-	draw_style_box(_capsule_soft, r)
+	Ink.style_box(pen, _capsule_soft, r)
 	var tx := x + 10.0
 	if icon != "":
-		draw_texture_rect(Icons.glyph(icon), Rect2(tx, at.y + 5.0, 20.0, 20.0), false, col)
+		_sign(Icons.glyph(icon), Rect2(tx, at.y + 5.0, 20.0, 20.0), col)
 		tx += 26.0
 	_text(t, Vector2(tx, at.y + 21.0), HUD_TEXT - 2, col)
 	return w
@@ -930,13 +1188,17 @@ func _draw_chips(s: Vector2) -> void:
 		var war := player.world.campana_war
 		if war and director.running:
 			chips.append_array(war.hud_chips(player))
+		if player.world.astra_war and director.running:
+			chips.append_array(AstraHud.chips(player))
+		if player.world.land:
+			chips.append_array(player.world.land.chips(player))
 		var hunt := player.world.selva_hunt
 		if hunt:
 			if not hunt.kindled() and not hunt.lit_lodge().is_empty() and director.running:
 				chips.append(["Kindle the fire: %d%%" % floori(hunt.kindle * 100.0), "lantern", UiTheme.EMBER])
 	if player.spirit_left > 0.0:
 		chips.append(["Your spirit walks: %d s" % ceili(player.spirit_left), "ghost", Color(0.7, 0.95, 1.0)])
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0.5, 0.9, 1.0, 0.12))
+		pen.draw_rect(Rect2(Vector2.ZERO, s), Color(0.5, 0.9, 1.0, 0.12))
 	elif player.void_left > 0.0:
 		chips.append(["Void stance: %d s" % ceili(player.void_left), "moon", Player.STANCE_COLOURS["void"].lightened(0.3)])
 	elif player.stone_skin > 0.0:
@@ -954,7 +1216,7 @@ func _draw_chips(s: Vector2) -> void:
 		var out := ll.out_for(player)
 		if out > Boons.grace(player):
 			chips.append(["Outside the light: the tide is drowning you!", "tide", UiTheme.BLOOD.lightened(0.3)])
-			draw_rect(Rect2(Vector2.ZERO, s), Color(0.05, 0.25, 0.3, 0.22))
+			pen.draw_rect(Rect2(Vector2.ZERO, s), Color(0.05, 0.25, 0.3, 0.22))
 		elif out > 0.0:
 			chips.append(["Outside the light! Back to the barge", "lantern", UiTheme.BLOOD.lightened(0.45)])
 		else:
@@ -973,25 +1235,33 @@ func _draw_chips(s: Vector2) -> void:
 			words += ", turns in %d:%02d" % [int(when) / 60, int(when) % 60]
 		chips.append([words, "tide", Color(0.55, 1.0, 0.82) if state["high"] else UiTheme.BONE])
 	_centre_y = 64.0
+	if player.world.astra_war:
+		_centre_y = AstraHud.draw_state(self, s, 66.0)
+	elif player.world.land and director and director.running:
+		_centre_y = player.world.land.draw_state(self, s, 66.0)
 	if chips.is_empty():
 		return
 	# In rows centred under the clock, each kept clear of the minimap (top right) and the left edge: a row
 	# that would run under the minimap goes on to the next (Mario: messages hidden under the minimap).
 	var left := _pad
 	var right := s.x - _pad
-	if minimap and minimap.visible:
-		right = minimap.position.x - 8.0
+	for r in taken():
+		if r.end.y > _centre_y + 4.0 and r.position.y < _centre_y + 4.0 + CHIP_H:
+			if r.position.x > s.x * 0.5:
+				right = minf(right, r.position.x - 8.0)
+			else:
+				left = maxf(left, r.end.x + 8.0)
 	var mid := s.x * 0.5
 	var rows: Array[Array] = [[]]
 	var row_w: Array[float] = [0.0]
 	for c: Array in chips:
-		var w := 10.0 + 22.0 + font.get_string_size(c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT - 2).x + 12.0
+		var w := 10.0 + 22.0 + font.get_string_size(Lingo.say(c[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT - 2).x + 12.0
 		if not rows.back().is_empty() and row_w.back() + w > right - left:
 			rows.append([])
 			row_w.append(0.0)
 		rows.back().append([c, w])
 		row_w[row_w.size() - 1] += w + 6.0
-	var y := 68.0
+	var y := _centre_y + 4.0
 	for r in rows.size():
 		var x := clampf(mid - (row_w[r] - 6.0) * 0.5, left, maxf(left, right - (row_w[r] - 6.0)))
 		for item: Array in rows[r]:
@@ -1003,10 +1273,11 @@ func _draw_chips(s: Vector2) -> void:
 
 
 func _clock(s: Vector2, t: String) -> void:
+	t = Lingo.say(t)
 	var fs := HUD_CLOCK
 	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_style_box(_backing, Rect2(s.x * 0.5 - w * 0.5 - 18, 12, w + 36, 48))
-	draw_string(font, Vector2(s.x * 0.5 - w * 0.5, 47), t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, UiTheme.BONE)
+	Ink.style_box(pen, _backing, Rect2(s.x * 0.5 - w * 0.5 - 18, 12, w + 36, 48))
+	_write(t, Vector2(s.x * 0.5 - w * 0.5, 47), fs, UiTheme.BONE, 0)
 
 
 func _draw_powers(top: float) -> void:
@@ -1015,7 +1286,7 @@ func _draw_powers(top: float) -> void:
 	for id: String in player.powers:
 		var d: Dictionary = PowerDefs.ALL[id]
 		var left: float = player.powers[id]
-		Icons.draw(self, Rect2(x, y, 46, 46), Icons.power(id), d["color"])
+		_emblem(Rect2(x, y, 46, 46), Icons.power(id), d["color"])
 		var fs := HUD_SMALL
 		var t := "%d" % ceil(left) if left < 900.0 else "" # a relic is worn until you fall
 		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -1024,20 +1295,37 @@ func _draw_powers(top: float) -> void:
 		if x > _pad + 260.0:
 			x = _pad
 			y += 66.0
-	# Buffs, from your own skills or from another player, in the same row.
-	for e: Dictionary in player.status_effects():
-		Icons.draw(self, Rect2(x, y, 46, 46), e["icon"], e["color"])
-		var left: float = e["left"]
-		if left >= 0.0:
-			var t := "%d" % ceil(left)
-			var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x
-			_text(t, Vector2(x + 23 - w * 0.5, y + 60), HUD_SMALL, UiTheme.BONE)
-		if int(e["stacks"]) > 1:
-			_text("x%d" % int(e["stacks"]), Vector2(x + 30, y + 14), HUD_SMALL - 2, UiTheme.EMBER)
-		x += 52.0
-		if x > _pad + 260.0:
-			x = _pad
-			y += 66.0
+	# Then what else is on you, from your own skills, a friend, an enemy or the place. Seconds under what
+	# runs out, nothing under what stays, and what only this place gives comes last, standing on a ring
+	# of light on the ground.
+	var effects := player.status_effects()
+	for here: bool in [false, true]:
+		for e: Dictionary in effects:
+			if e["here"] != here:
+				continue
+			var square := Rect2(x, y, 46, 46)
+			if here:
+				_draw_ground(square, e["color"])
+			_emblem(square, e["icon"], e["color"])
+			var left: float = e["left"]
+			var t := "%d" % ceil(left) if left >= 0.0 else Lingo.say("Here") if here else ""
+			if t != "":
+				var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x
+				_text(t, Vector2(x + 23 - w * 0.5, y + (66 if here else 60)), HUD_SMALL, (e["color"] as Color).lightened(0.45) if here else UiTheme.BONE)
+			if int(e["stacks"]) > 1:
+				_text("x%d" % int(e["stacks"]), Vector2(x + 30, y + 14), HUD_SMALL - 2, UiTheme.EMBER)
+			x += 60.0 if here else 52.0
+			if x > _pad + 260.0:
+				x = _pad
+				y += 72.0 if here else 66.0
+
+
+## The ring an effect of this place stands on, seen lying on the ground.
+func _draw_ground(square: Rect2, col: Color) -> void:
+	pen.draw_set_transform(square.position + Vector2(square.size.x * 0.5, square.size.y - 3.0), 0.0, Vector2(1.0, 0.3))
+	Ink.circle(pen, Vector2.ZERO, 27.0, Color(col, 0.3))
+	Ink.arc(pen, Vector2.ZERO, 27.0, 0.0, TAU, 40, Color(col.lightened(0.35), 0.95), 4.0)
+	pen.draw_set_transform(Vector2.ZERO)
 
 
 ## Arrows around the crosshair: red for enemies, gold for weapons, both within 20 m.
@@ -1065,7 +1353,7 @@ func _draw_dive_warning(centre: Vector2) -> void:
 			continue
 		var a := atan2(local.x, -local.z) - PI * 0.5
 		var pulse := 0.65 + sin(Time.get_ticks_msec() * 0.02) * 0.35
-		draw_arc(centre, 128.0, a - 0.2, a + 0.2, 10, Color(1.0, 0.8, 0.2, pulse), 7.0)
+		Ink.arc(pen, centre, 128.0, a - 0.2, a + 0.2, 10, Color(1.0, 0.8, 0.2, pulse), 7.0)
 
 
 ## A red arc around the crosshair shows where the last hit came from.
@@ -1076,20 +1364,20 @@ func _draw_hurt_direction(centre: Vector2) -> void:
 		return
 	var a := atan2(local.x, -local.z) - PI * 0.5
 	var fade := clampf(player.hurt_dir_time, 0.0, 1.0)
-	draw_arc(centre, 150.0, a - 0.42, a + 0.42, 18, Color(1.0, 0.16, 0.08, 0.28 * fade), 26.0)
-	draw_arc(centre, 150.0, a - 0.3, a + 0.3, 14, Color(1.0, 0.24, 0.12, 0.8 * fade), 8.0)
+	Ink.arc(pen, centre, 150.0, a - 0.42, a + 0.42, 18, Color(1.0, 0.16, 0.08, 0.28 * fade), 26.0)
+	Ink.arc(pen, centre, 150.0, a - 0.3, a + 0.3, 14, Color(1.0, 0.24, 0.12, 0.8 * fade), 8.0)
 
 
 func _draw_level_flash(s: Vector2) -> void:
 	var a := player.level_flash
-	draw_rect(Rect2(Vector2.ZERO, s), Color(1.0, 0.75, 0.25, a * 0.1))
+	pen.draw_rect(Rect2(Vector2.ZERO, s), Color(1.0, 0.75, 0.25, a * 0.1))
 	var fs := 54
-	var t := "Level %d" % player.level
+	var t := Lingo.say("Level %d" % player.level)
 	var w := title.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := Vector2(s.x * 0.5 - w * 0.5, 186.0 + (1.0 - a) * -14.0)
 	var col := Color(UiTheme.EMBER, minf(1.0, a * 1.8))
-	draw_string_outline(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 7, Color(0, 0, 0, 0.6 * col.a))
-	draw_string(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
+	pen.draw_string_outline(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, 7, Color(0, 0, 0, 0.6 * col.a))
+	pen.draw_string(title, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
 
 
 ## The nearest pickup and its effect, shown before you enter collection range.
@@ -1112,8 +1400,9 @@ func _draw_item_name() -> void:
 	if not usable:
 		text += " (cannot use)"
 		col = Color(0.75, 0.72, 0.68, 0.85)
+	text = Lingo.say(text)
 	var width := minf(440.0, size.x - 24.0)
-	var detail := p.effect_description(player)
+	var detail := Lingo.say(p.effect_description(player))
 	if detail != _detail_text or width != _detail_width:
 		_detail_text = detail
 		_detail_width = width
@@ -1122,10 +1411,10 @@ func _draw_item_name() -> void:
 	at.x = clampf(at.x, half_width, size.x - half_width)
 	var step := HUD_SMALL + 3.0
 	at.y = clampf(at.y, 14.0, size.y - step * _detail_lines.size() - 15.0)
-	_draw_effect_line(self, font, text, at, HUD_TEXT, col, 4)
+	_draw_effect_line(pen, font, text, at, HUD_TEXT, col, 4)
 	for line: String in _detail_lines:
 		at.y += step
-		_draw_effect_line(self, font, line, at, HUD_SMALL, col, 4)
+		_draw_effect_line(pen, font, line, at, HUD_SMALL, col, 4)
 
 
 ## A small health bar over anything just hit, and over a Fallen Hero that is hunting you.
@@ -1133,17 +1422,17 @@ func _draw_enemy_bars() -> void:
 	var cam := player.camera
 	var scale := size / Vector2(get_viewport().get_visible_rect().size)
 	for z: Zombie in player.world.zombies:
-		var named := z.named_bar()
-		if not z.is_alive() or (z.bar_time <= 0.0 and not (named and z.is_hunting())):
+		if not z.is_alive() or (z.bar_time <= 0.0 and not (z.is_hunting() and z.named_bar())):
 			continue
+		var named := z.named_bar()
 		var top: Vector3 = z.position + Vector3.UP * (z.height + 0.3)
 		if cam.is_position_behind(top) or top.distance_squared_to(cam.global_position) > 1600.0:
 			continue
 		var at := cam.unproject_position(top) * scale
 		var w := 112.0 if named else 62.0
 		var r := Rect2(at - Vector2(w * 0.5, 4.0), Vector2(w, 8.0))
-		draw_rect(r.grow(2.0), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(z.hp / z.max_hp, 0.0, 1.0), r.size.y)), Color(0.72, 0.13, 0.1) if not named else Color(0.72, 0.28, 0.72))
+		pen.draw_rect(r.grow(2.0), Color(0, 0, 0, 0.7))
+		pen.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(z.hp / z.max_hp, 0.0, 1.0), r.size.y)), Color(0.72, 0.13, 0.1) if not named else Color(0.72, 0.28, 0.72))
 		if named:
 			_centered(z.display_name(), at + Vector2(0, -16.0), HUD_TEXT, Color(1.0, 0.84, 0.95))
 	# Other players and bots: their health for a moment after a hit, red for foes and green for friends.
@@ -1159,9 +1448,9 @@ func _draw_enemy_bars() -> void:
 		var at := cam.unproject_position(top) * scale
 		var r := Rect2(at - Vector2(36.0, 4.0), Vector2(72.0, 8.0))
 		var fade := minf(1.0, a.bar_time * 2.0)
-		draw_rect(r.grow(2.0), Color(0, 0, 0, 0.7 * fade))
+		pen.draw_rect(r.grow(2.0), Color(0, 0, 0, 0.7 * fade))
 		var col := Color(0.8, 0.16, 0.12) if Net.is_foe(a.peer) else Color(0.32, 0.78, 0.36)
-		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(a.hp_fraction, 0.0, 1.0), r.size.y)), Color(col, fade))
+		pen.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(a.hp_fraction, 0.0, 1.0), r.size.y)), Color(col, fade))
 
 
 ## Red diamonds on enemies marked through walls: by a Raven, a scent or a hunter's eye.
@@ -1191,8 +1480,10 @@ func _draw_marks() -> void:
 		if cam.is_position_behind(top):
 			continue
 		var at := cam.unproject_position(top) * size / Vector2(get_viewport().get_visible_rect().size)
+		if not Rect2(Vector2.ZERO, size).grow(20.0).has_point(at):
+			continue # (just past the eye's edge it lands so far out that no shape can be cut there)
 		var r := 8.0
-		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Color(1, 0.25, 0.2, 0.9))
+		Ink.colored_polygon(pen, PackedVector2Array([at + Vector2(0, -r), at + Vector2(r, 0), at + Vector2(0, r), at + Vector2(-r, 0)]), Color(1, 0.25, 0.2, 0.9))
 
 
 ## Campanara's bells, where they are wherever you look: each silent tower a red bell with how far it
@@ -1215,7 +1506,6 @@ func _draw_bell_marks() -> void:
 			if d < best:
 				best = d
 				nearest = i
-	var font := UiTheme.bold_font()
 	var pulse := sin(Time.get_ticks_msec() * 0.006)
 	for i in CampanaWar.TOWERS:
 		var t := war.tower(i)
@@ -1226,33 +1516,11 @@ func _draw_bell_marks() -> void:
 		# Close to a silent bell: where to stand, over its ring.
 		var rope: Vector3 = t["rope_at"]
 		if not war.ringing[i] and here.distance_to(rope) < 26.0 and war.ringing_here != i and not cam.is_position_behind(rope + Vector3.UP * 1.3):
-			var mark := cam.unproject_position(rope + Vector3.UP * 1.3) * to_hud
-			var words := "RING HERE"
-			draw_colored_polygon(PackedVector2Array([mark + Vector2(-11, 8 + pulse * 3.0), mark + Vector2(11, 8 + pulse * 3.0), mark + Vector2(0, 22 + pulse * 3.0)]), col)
-			draw_string_outline(font, mark + Vector2(-80, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 160, 22, 6, Color(0, 0, 0, 0.9))
-			draw_string(font, mark + Vector2(-80, 0), words, HORIZONTAL_ALIGNMENT_CENTER, 160, 22, col)
-		var d := here.distance_to(t["rope_at"])
-		if cam.is_position_behind(top):
-			if i == nearest:
-				_edge_bell(top, col)
-			continue
-		var at := cam.unproject_position(top) * to_hud
-		if not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(at):
-			if i == nearest:
-				_edge_bell(top, col)
-			continue
-		var r := 15.0 if silent else 10.0
-		if silent and i == nearest:
-			r += 2.0 + pulse * 2.0
-		draw_circle(at, r + 2.0, Color(0.05, 0.04, 0.04, 0.75))
-		draw_circle(at, r, Color(col, 0.9 if silent else 0.6))
-		draw_texture_rect(Icons.glyph("bell"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.08, 0.05, 0.04))
-		if silent and war.progress[i] > 0.0:
-			draw_arc(at, r + 5.0, -PI * 0.5, -PI * 0.5 + TAU * war.progress[i], 24, col if cut else CampanaWar.BRASS, 3.0, true)
-		if silent:
-			var text := ("CUT! %d m" if cut else "%d m") % roundi(d)
-			draw_string_outline(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, 4, Color(0, 0, 0, 0.85))
-			draw_string(font, at + Vector2(-40, r + 18), text, HORIZONTAL_ALIGNMENT_CENTER, 80, 14, Color.WHITE)
+			var here_at := cam.unproject_position(rope + Vector3.UP * 1.3) * to_hud
+			Ink.colored_polygon(pen, PackedVector2Array([here_at + Vector2(-11, 8 + pulse * 3.0), here_at + Vector2(11, 8 + pulse * 3.0), here_at + Vector2(0, 22 + pulse * 3.0)]), col)
+			_centered("RING HERE", here_at, HUD_TEXT, col)
+		var here_go := i == nearest
+		mark(top, "bell", col, "CUT IT" if cut else "", {"edge": here_go, "calls": here_go and silent, "done": war.progress[i] if silent else -1.0, "small": not silent, "far": silent, "to": rope})
 
 
 ## Campanara: where to board the ferries (Mario: "it's still unclear whether you can board the
@@ -1272,36 +1540,56 @@ func _draw_vespers_mark() -> void:
 		var next := war.next_boarding(stop, t)
 		var waiting := float(next[0]) <= 0.0
 		var ferry: Airship = war.ferries[int(next[2])]
-		var mark := at + Vector3.UP * 3.2
+		var foot := at + Vector3.UP * 3.2
 		var words := ("BOARD %s: %d s left" % [ferry.title.to_upper(), ceili(float(next[1]))]) if waiting else ("AIRSHIP BOARDS HERE in %d s" % ceili(float(next[0])))
 		if waiting and stop == "cove":
-			mark = ferry.deck_transform() * ferry.ladder_foot() + Vector3.UP * 0.6
+			foot = ferry.deck_transform() * ferry.ladder_foot() + Vector3.UP * 0.6
 			words = "CLIMB THE LADDER OF %s: %d s left" % [ferry.title.to_upper(), ceili(float(next[1]))]
-		_anchor_mark(mark, words, waiting, stop == near["name"] and (waiting or float(next[0]) < 15.0))
+		mark(foot, "anchor", Color(0.62, 0.82, 1.0), words, {"edge": stop == near["name"] and (waiting or float(next[0]) < 15.0), "calls": waiting})
 
 
-func _anchor_mark(mark: Vector3, words: String, lit: bool, edge: bool) -> void:
+## The one sign for a place to go to, on every map: a medal like those of abilities and effects, rimmed in the
+## colour of what it is, with its name and how far it is. In `how`: edge (when it is out of sight, an arrow at
+## the screen's edge leads to it), calls (it breathes: now), done (0 to 1: an arc round it), small, far (false: no
+## metres), to (what the metres are to, if not the mark itself).
+func mark(at3: Vector3, glyph: String, col: Color, words := "", how := {}) -> void:
 	var cam := player.camera
-	var font := UiTheme.bold_font()
-	var to_hud := size / Vector2(get_viewport().get_visible_rect().size)
-	var col := Color(0.62, 0.82, 1.0)
-	var d := player.global_position.distance_to(mark)
-	if cam.is_position_behind(mark) or not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(cam.unproject_position(mark) * to_hud):
-		if edge:
-			_edge_bell(mark, col, "anchor")
+	var behind := cam.is_position_behind(at3)
+	var at := Vector2.ZERO if behind else cam.unproject_position(at3) * size / Vector2(get_viewport().get_visible_rect().size)
+	if behind or not Rect2(Vector2.ZERO, size).grow(-24.0).has_point(at):
+		if how.get("edge", false):
+			_edge_mark(at3, col, glyph)
 		return
-	var at := cam.unproject_position(mark) * to_hud
-	var r := 14.0 + (sin(Time.get_ticks_msec() * 0.006) * 2.0 if lit else 0.0)
-	draw_circle(at, r + 2.0, Color(0.03, 0.04, 0.06, 0.8))
-	draw_circle(at, r, Color(col, 0.95 if lit else 0.7))
-	draw_texture_rect(Icons.glyph("anchor"), Rect2(at - Vector2.ONE * r * 0.75, Vector2.ONE * r * 1.5), false, Color(0.04, 0.06, 0.1))
-	var line := "%s · %d m" % [words, roundi(d)]
-	draw_string_outline(font, at + Vector2(-180, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 360, 16, 5, Color(0, 0, 0, 0.88))
-	draw_string(font, at + Vector2(-180, r + 20), line, HORIZONTAL_ALIGNMENT_CENTER, 360, 16, col if lit else Color.WHITE)
+	at = clear(at, 26.0)
+	var calls: bool = how.get("calls", false)
+	var beat := sin(Time.get_ticks_msec() * 0.006)
+	var r := 12.0 if how.get("small", false) else 17.0
+	if calls:
+		Ink.circle(pen, at, r * (1.45 + 0.15 * beat), Color(col, 0.2))
+	_medal(at, r, glyph, col)
+	var done := float(how.get("done", -1.0))
+	if done > 0.0:
+		Ink.arc(pen, at, r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * done, 28, col.lightened(0.3), 3.5, true)
+	var text := Lingo.say(words)
+	if how.get("far", true):
+		text = ("%s %d m" % [text, roundi(player.global_position.distance_to(how.get("to", at3)))]).strip_edges()
+	if text != "":
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_TEXT).x
+		_text(text, at + Vector2(-w * 0.5, r + 18.0), MARK_TEXT, UiTheme.BONE)
 
 
-## The way to a bell out of sight: an arrow at the screen's edge with the bell on it.
-func _edge_bell(to: Vector3, col: Color, glyph := "bell") -> void:
+const MARK_TEXT := 16
+
+
+func _medal(at: Vector2, r: float, glyph: String, col: Color) -> void:
+	var square := Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2.0)
+	Ink.circle(pen, at, r + 1.5, Color(0.04, 0.04, 0.06, 0.85))
+	Icons.draw_back(pen, square, col)
+	pen.draw_texture_rect(Icons.glyph(glyph), square.grow(-r * 0.24), false)
+
+
+## The way to a mark out of sight: its medal at the screen's edge, and an arrow past it.
+func _edge_mark(to: Vector3, col: Color, glyph: String) -> void:
 	var local := player.camera.global_basis.inverse() * (to - player.camera.global_position)
 	var dir := Vector2(local.x, -local.y)
 	if local.z > 0.0:
@@ -1310,13 +1598,28 @@ func _edge_bell(to: Vector3, col: Color, glyph := "bell") -> void:
 	var c := size * 0.5
 	var reach := Vector2(size.x * 0.5 - 40.0, size.y * 0.5 - 70.0)
 	var k := minf(reach.x / maxf(absf(dir.x), 0.001), reach.y / maxf(absf(dir.y), 0.001))
-	var tip := c + dir * k
+	var tip := clear(c + dir * k, 26.0)
 	var side := dir.orthogonal()
-	draw_colored_polygon(PackedVector2Array([tip + dir * 14.0, tip + side * 10.0, tip - side * 10.0]), col)
-	var at := tip - dir * 18.0
-	draw_circle(at, 14.0, Color(0.05, 0.04, 0.04, 0.75))
-	draw_circle(at, 12.0, col)
-	draw_texture_rect(Icons.glyph(glyph), Rect2(at - Vector2.ONE * 9.0, Vector2.ONE * 18.0), false, Color(0.08, 0.05, 0.04))
+	Ink.colored_polygon(pen, PackedVector2Array([tip + dir * 15.0, tip + side * 10.0, tip - side * 10.0]), col)
+	_medal(tip - dir * 19.0, 15.0, glyph, col)
+
+
+## What calls you now, on the maps whose places have no marks of their own: an altar awake, a gate that has
+## fallen, the way off an island under a storm, the lodge that is lit while the hunt is on. The minimap's list.
+func _draw_goal_marks() -> void:
+	if player.dead or minimap == null or minimap.world == null or player.world.campana_war or player.world.astra_war or player.world.land:
+		return
+	for g: Array in minimap._goals():
+		if g[4] and g[1] != "skull":
+			var at: Vector3 = g[0]
+			if at.distance_to(player.global_position) > 5.0:
+				mark(at + Vector3.UP * 2.8, "map_fort" if g[1] == "" else g[1], g[2], "", {"edge": true, "calls": true, "to": at})
+	var hunt := player.world.selva_hunt
+	var lit := hunt.lit_lodge() if hunt else {}
+	if not lit.is_empty() and player.sanctuary_left <= 0.0:
+		for s: Dictionary in player.world.sanctuary_spots:
+			if int(s["lodge"]) == int(lit["lodge"]):
+				mark((s["at"] as Vector3) + Vector3.UP * 5.0, "lantern", SelvaHunt.LODGE_COLOUR if hunt.kindled() else UiTheme.EMBER, "", {"edge": player.quarry_left > 0.0 or player.hunted_left > 0.0, "calls": player.quarry_left > 0.0, "to": s["at"]})
 
 
 func _sensor_arrow(centre: Vector2, to: Vector3, col: Color) -> void:
@@ -1329,7 +1632,7 @@ func _sensor_arrow(centre: Vector2, to: Vector3, col: Color) -> void:
 	var tip := centre + dir * (radius + 20.0)
 	var base := centre + dir * radius
 	var pts := PackedVector2Array([tip, base + side * 11.0, base - side * 11.0])
-	draw_colored_polygon(pts, Color(col, clampf(1.3 - dist / PowerDefs.SENSOR_RANGE, 0.35, 1.0)))
+	Ink.colored_polygon(pen, pts, Color(col, clampf(1.3 - dist / PowerDefs.SENSOR_RANGE, 0.35, 1.0)))
 
 
 ## What you hold, and what it has left to throw or cast, on a chip at the bottom just left of the
@@ -1356,7 +1659,7 @@ func _readiness() -> Array[Dictionary]:
 func _draw_readiness(centre: Vector2) -> void:
 	if player.breach_flash > 0.0:
 		var f := player.breach_flash
-		draw_arc(centre, 26.0 + (1.0 - f) * 34.0, 0.0, TAU, 48, Color(UiTheme.EMBER, f * 0.9), 3.0 + f * 3.0, true)
+		Ink.arc(pen, centre, 26.0 + (1.0 - f) * 34.0, 0.0, TAU, 48, Color(UiTheme.EMBER, f * 0.9), 3.0 + f * 3.0, true)
 	var pulse := 0.6 + sin(Time.get_ticks_msec() * 0.012) * 0.4
 	var y := 34.0
 	var rows := 0
@@ -1371,23 +1674,23 @@ func _draw_readiness(centre: Vector2) -> void:
 		var x := row_at.x - width * 0.5
 		var icon_rect := Rect2(Vector2(x, row_at.y - 9.0), Vector2(18, 18))
 		if lit:
-			draw_circle(icon_rect.get_center(), 13.0, Color(col, 0.28 * pulse))
-		draw_texture_rect(Icons.glyph(str(r["icon"]).split("+")[0]), icon_rect, false, Color(col if lit else UiTheme.BONE, 1.0 if lit else 0.6))
+			Ink.circle(pen, icon_rect.get_center(), 13.0, Color(col, 0.28 * pulse))
+		pen.draw_texture_rect(Icons.glyph(str(r["icon"]).split("+")[0]), icon_rect, false, Color(col if lit else UiTheme.BONE, 1.0 if lit else 0.6))
 		for i in need:
 			var at := Vector2(x + 30.0 + float(i) * 14.0, row_at.y)
 			var last := i == need - 1
 			if last and r["primed"]:
-				draw_circle(at, 6.5, Color(col, pulse))
-				draw_arc(at, 9.5, 0.0, TAU, 20, Color(col, pulse * 0.7), 2.0, true)
+				Ink.circle(pen, at, 6.5, Color(col, pulse))
+				Ink.arc(pen, at, 9.5, 0.0, TAU, 20, Color(col, pulse * 0.7), 2.0, true)
 			elif i < int(r["have"]) or (r["active"] and need > 0 and i < int(r["have"])):
-				draw_circle(at, 4.5, Color(col.lerp(UiTheme.BONE, 0.5), 0.95))
+				Ink.circle(pen, at, 4.5, Color(col.lerp(UiTheme.BONE, 0.5), 0.95))
 			else:
-				draw_arc(at, 4.5, 0.0, TAU, 16, Color(UiTheme.BONE, 0.55), 1.5, true)
+				Ink.arc(pen, at, 4.5, 0.0, TAU, 16, Color(UiTheme.BONE, 0.55), 1.5, true)
 		y += 24.0
 		rows += 1
 	var primed := _primed_on("fire")
 	if not primed.is_empty():
-		draw_arc(centre, 24.0, 0.0, TAU, 40, Color(primed["color"], pulse * 0.6), 2.5, true)
+		Ink.arc(pen, centre, 24.0, 0.0, TAU, 40, Color(primed["color"], pulse * 0.6), 2.5, true)
 
 
 ## The first thing primed on a button ("fire", "art" or "path_art"), or {}.
@@ -1410,28 +1713,29 @@ func _draw_button_readiness(id: String, pos: Vector2, r: float) -> void:
 			for i in need:
 				var at := pos + Vector2((float(i) - float(need - 1) * 0.5) * 14.0, -r - 36.0)
 				if i == need - 1 and e["primed"]:
-					draw_circle(at, 6.5, Color(e["color"], pulse))
+					Ink.circle(pen, at, 6.5, Color(e["color"], pulse))
 				elif i < int(e["have"]):
-					draw_circle(at, 4.5, Color(UiTheme.BONE, 0.95))
+					Ink.circle(pen, at, 4.5, Color(UiTheme.BONE, 0.95))
 				else:
-					draw_arc(at, 4.5, 0.0, TAU, 16, Color(UiTheme.BONE, 0.55), 1.5, true)
+					Ink.arc(pen, at, 4.5, 0.0, TAU, 16, Color(UiTheme.BONE, 0.55), 1.5, true)
 	var primed := _primed_on(id)
 	if primed.is_empty():
 		return
+	_lively = true
 	var col: Color = primed["color"]
 	for k in 2:
-		draw_arc(pos, r + 4.0 + float(k) * 5.0, 0.0, TAU, 48, Color(col, pulse * (0.85 - float(k) * 0.4)), 4.0 - float(k) * 1.5, true)
+		Ink.arc(pen, pos, r + 4.0 + float(k) * 5.0, 0.0, TAU, 48, Color(col, pulse * (0.85 - float(k) * 0.4)), 4.0 - float(k) * 1.5, true)
 	var badge := pos + Vector2(-r * 0.74, -r * 0.62)
-	draw_circle(badge, 17.0, Color(0.05, 0.04, 0.05, 0.9))
-	draw_circle(badge, 15.0, col.darkened(0.25))
-	draw_texture_rect(Icons.glyph(str(primed["icon"]).split("+")[0]), Rect2(badge - Vector2(10, 10), Vector2(20, 20)), false, Color.WHITE)
+	Ink.circle(pen, badge, 17.0, Color(0.05, 0.04, 0.05, 0.9))
+	Ink.circle(pen, badge, 15.0, col.darkened(0.25))
+	_sign(Icons.glyph(str(primed["icon"]).split("+")[0]), Rect2(badge - Vector2(10, 10), Vector2(20, 20)), Color.WHITE)
 
 
 func _draw_weapon(s: Vector2) -> void:
 	var d := player.weapon_def()
 	if d.is_empty():
 		return
-	var name_text := str(d["name"])
+	var name_text := Magitech.title(player.rig.evo) if player.rig and player.rig.evo != "" else str(d["name"])
 	var extra := ""
 	var extra_col := UiTheme.BONE
 	if d["kind"] == WeaponDefs.Kind.SPELL:
@@ -1456,47 +1760,68 @@ func _draw_weapon(s: Vector2) -> void:
 	elif player.arrows > 0:
 		extra = "%d arrows" % player.arrows
 		extra_col = Color(UiTheme.BONE, 0.65)
+	name_text = Lingo.say(name_text)
+	extra = Lingo.say(extra)
 	var name_w := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_TEXT).x
 	var extra_w := font.get_string_size(extra, HORIZONTAL_ALIGNMENT_LEFT, -1, HUD_SMALL).x if extra != "" else 0.0
 	var w := 14.0 + name_w + (10.0 + extra_w if extra != "" else 0.0) + 14.0
 	var fire: Dictionary = _buttons["fire"]
 	var right := (fire["pos"] as Vector2).x - float(fire["r"]) - 14.0
 	var r := Rect2(right - w, s.y - 20.0 - CHIP_H, w, CHIP_H)
-	draw_style_box(_capsule_soft, r)
+	Ink.style_box(pen, _capsule_soft, r)
 	_text(name_text, Vector2(r.position.x + 14.0, r.position.y + 21.0), HUD_TEXT, UiTheme.BONE)
 	if extra != "":
 		_text(extra, Vector2(r.position.x + 14.0 + name_w + 10.0, r.position.y + 21.0), HUD_SMALL, extra_col)
 
 
-var _haul_ready := true # a Harpooner has something in reach to Haul (looked at a few times a second)
-var _haul_looked := 0.0
 
 
-func _draw_controls() -> void:
+func _draw_stick() -> void:
 	if player.dead:
 		pass
 	elif _joy_finger >= 0:
-		draw_circle(_joy_origin, JOY_R, Color(1, 1, 1, 0.1))
-		draw_arc(_joy_origin, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.45), 3.0)
-		draw_circle(_joy_origin + (_joy_pos - _joy_origin).limit_length(JOY_R), 38.0, Color(1, 1, 1, 0.45))
+		Ink.circle(pen, _joy_origin, JOY_R, Color(1, 1, 1, 0.1))
+		Ink.arc(pen, _joy_origin, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.45), 3.0)
+		Ink.circle(pen, _joy_origin + (_joy_pos - _joy_origin).limit_length(JOY_R), 38.0, Color(1, 1, 1, 0.45))
 	else:
 		var hint := Vector2(_pad + JOY_R + 22, size.y - JOY_R - 48)
-		draw_arc(hint, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.2), 3.0)
-		draw_circle(hint, 36.0, Color(1, 1, 1, 0.12))
+		Ink.arc(pen, hint, JOY_R, 0.0, TAU, 40, Color(1, 1, 1, 0.2), 3.0)
+		Ink.circle(pen, hint, 36.0, Color(1, 1, 1, 0.12))
+
+
+## A button that cannot be used now: its glass goes dark, its picture grey, and over it stands what is
+## missing or, on it, how long is left. The same for every ability of every class.
+const OFF_GLASS := Color(0.34, 0.35, 0.4, 0.9)
+const OFF_RIM := Color(1, 1, 1, 0.18)
+const OFF_SIGN := Color(0.62, 0.64, 0.7, 0.42)
+const LOOK_EVERY := 0.12 # how often what an ability needs is looked for (targets, room to land)
+const WAKE := 0.4 # the ring that says it is back
+
+var _needs := {} # button: [when it was looked at, what was missing]
+var _waited := {} # button: it was waiting when last drawn
+var _woke := {} # button: when it came back
+
+
+## What this ability lacks, looked at a few times a second.
+func _need(id: String) -> String:
+	var now := Time.get_ticks_msec() * 0.001
+	var known: Array = _needs.get(id, [])
+	if known.is_empty() or now - float(known[0]) > LOOK_EVERY or now < float(known[0]):
+		known = [now, AbilityGate.need(player, id)]
+		_needs[id] = known
+	return known[1]
+
+
+func _draw_controls() -> void:
 	var art := player.art_def()
 	var path_art := player.path_art_def()
-	var art_follow := ProfessionCapstone.follow_up(player)
-	var path_follow := ProfessionCapstone.follow_up(player, true)
-	var path_ready := player.path_art_cd_left <= 0.0 or not path_follow.is_empty()
-	var path_useful := path_ready and not path_art.is_empty() and player.path_art_has_use()
-	var can_press := player.ability_input_allowed()
-	var art_left := 0.0 if player.spirit_left > 0.0 or not art_follow.is_empty() else player.art_cd_left
-	var art_cost := 0.0 if not art_follow.is_empty() else player.art_cost(art)
-	var art_useful: bool = not art.get("finale_action", false) or ProfessionCapstone.extra_available(player)
 	var unlinked := player.class_id == "cartographer" and CartographerKit.would_stand_alone(player)
-	if player.class_id == "harpooner" and Time.get_ticks_msec() * 0.001 - _haul_looked > 0.15:
-		_haul_looked = Time.get_ticks_msec() * 0.001
-		_haul_ready = HarpoonerKit.haul_target(player) != null
+	var held_fast := AbilityGate.held(player)
+	var land := player.world.land if player.world else null
+	var astra := player.world.astra_war if player.world else null
+	if astra: # beside the land's own, where there are both
+		_buttons["broadside"]["pos"] = (_buttons["land"]["pos"] as Vector2) - Vector2(190 if _button_visible("land") else 0, 0)
+	var faces: Array[Array] = [] # [button, middle, radius, pressed, square, tint, off, wait, what is missing]
 	for id: String in _buttons:
 		var shown := not art.is_empty() if id == "art" else not path_art.is_empty() if id == "path_art" else _button_visible(id)
 		if not shown or (player.dead and id != "pause" and id != "tree"):
@@ -1507,99 +1832,146 @@ func _draw_controls() -> void:
 		var held := _fingers.values().has(id) or _fingers.values().has("tap:" + id) or (id == "art" and player.aiming_art)
 		var rect := Rect2(pos - Vector2.ONE * r, Vector2.ONE * r * 2.0)
 		var tint := Color(1, 1, 1, 1)
+		var off := false
+		var wait := Vector2.ZERO
+		var need := ""
 		match id:
 			"fire": tint = Color(1.0, 0.72, 0.62)
 			"take": tint = UiTheme.EMBER
-			"horse": tint = UiTheme.EMBER
+			"horse":
+				tint = UiTheme.EMBER
+				off = not _can_ride()
+				if off:
+					need = "%d/%d" % [player.horse_progress, player.horses_needed()]
 			"leap": tint = Color(0.62, 0.82, 1.0)
-			"burst":
-				tint = UiTheme.MIST if can_press and not player._is_moved_by_mist() and player.burst_cd_left <= 0.0 and player.mana >= player.burst_cost() else Color(0.6, 0.6, 0.6)
-			"path_art":
-				# Lit only when it would do something now: a Steal with nobody in reach stays grey.
-				tint = UiTheme.MIST if can_press and path_useful else Color(0.6, 0.6, 0.6)
-			"art":
-				tint = UiTheme.MIST if can_press and art_useful and art_left <= 0.0 and player.mana >= art_cost else Color(0.6, 0.6, 0.6)
-				if player.class_id == "harpooner" and not _haul_ready:
-					tint = Color(0.6, 0.6, 0.6)
-				if player.class_id == "ferryman" and not FerrymanKit.has_use(player):
-					tint = Color(0.6, 0.6, 0.6)
-				if can_press and unlinked and art_follow.is_empty():
-					# Planted here, the beacon would link to none of the others.
-					tint = UNLINKED if player.art_cd_left <= 0.0 else UNLINKED.darkened(0.35)
+			"land":
+				tint = Color(1.0, 0.82, 0.45)
+				off = not _works().button_ready(player)
+				wait = _works().button_wait(player) if off else Vector2.ZERO
+			"broadside":
+				tint = Color(1.0, 0.78, 0.45)
+				off = not astra.can_broadside()
+				wait = astra.broadside_wait() if off else Vector2.ZERO
+			"burst", "art", "path_art":
+				tint = UiTheme.MIST
+				wait = AbilityGate.wait(player, id)
+				need = _need(id)
+				off = held_fast or wait.x > 0.0 or not need.is_empty()
+				if id == "art" and unlinked and not off:
+					tint = UNLINKED # planted here, the beacon would link to none of the others
 			"zoom":
 				if player.zoomed:
 					tint = UiTheme.EMBER
 			"tree":
 				tint = Color(1.0, 0.82, 0.45)
-				if player.points > 0:
+				if player.waiting() > 0:
 					tint = Color(1.0, 0.62 + sin(Time.get_ticks_msec() * 0.008) * 0.2, 0.25)
+		if wait.x > 0.0:
+			_waited[id] = true
+		elif _waited.get(id, false):
+			_waited[id] = false
+			_woke[id] = Time.get_ticks_msec() * 0.001
 		if held:
 			rect = rect.grow(-3.0)
-		if id == "tree" and player.points > 0:
-			_draw_points_call(pos, r)
-		draw_texture_rect(_glass, rect, false, tint)
+		faces.append([id, pos, r, held, rect, OFF_GLASS if off else tint, off, wait, need])
+	# All the glasses, then all the rims (one texture each), then what is each one's own.
+	for f: Array in faces:
+		if f[0] == "tree" and player.waiting() > 0:
+			_lively = true
+			_draw_points_call(f[1], f[2])
+	for f: Array in faces:
+		pen.draw_texture_rect(_glass, f[4], false, f[5])
+	for f: Array in faces:
+		pen.draw_texture_rect(_ring, f[4], false, UiTheme.EMBER if f[3] else OFF_RIM if f[6] else Color(1, 1, 1, 0.6))
+	for f: Array in faces:
+		var id: String = f[0]
+		var pos: Vector2 = f[1]
+		var r: float = f[2]
+		var held: bool = f[3]
+		var rect: Rect2 = f[4]
+		var off: bool = f[6]
 		var glyph := player.art_glyph(art) if id == "art" else str(path_art.get("icon", "mist")) if id == "path_art" else _button_glyph(id)
-		var inset := r * 0.42
-		draw_texture_rect(Icons.glyph(glyph), rect.grow(-inset), false, Color.WHITE)
-		draw_texture_rect(_ring, rect, false, Color(1, 1, 1, 0.6) if not held else UiTheme.EMBER)
+		var inset := r * (0.3 if id == "land" or id == "broadside" else 0.42)
+		_sign(Icons.glyph(glyph), rect.grow(-inset), OFF_SIGN if off else Color.WHITE)
+		_draw_wait(id, pos, r, f[7])
 		if id == "fire" or id == "art" or id == "path_art":
 			_draw_button_readiness(id, pos, r)
-		if id == "drop" and held and _drop_held >= 0.0:
-			draw_arc(pos, r - 4.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(_drop_held / DROP_HOLD, 0.0, 1.0), 32, UiTheme.EMBER, 7.0)
-		if id == "drop":
-			_centered("Hold to drop", pos + Vector2(0, r + 14), HUD_SMALL, UiTheme.BONE)
-		if id == "take" and player.nearby_weapon:
-			_chip(player.nearby_weapon.display_name(), "grab", UiTheme.BONE, pos + Vector2(0, -r - 18 - CHIP_H), true)
-		if id == "art" and unlinked and art_follow.is_empty():
-			_centered("Too far to link", pos + Vector2(0, -r - 14), HUD_SMALL, UNLINKED.lightened(0.3))
-		elif id == "art" and player.class_id == "ferryman" and player.spec_id in ["tollkeeper", "psychopomp"]:
-			# What the Tollkeeper holds and what the Psychopomp has gathered, over the button.
-			var gathered := player.obols if player.spec_id == "tollkeeper" else player.souls
-			var most := FerrymanKit.obols_max(player) if player.spec_id == "tollkeeper" else FerrymanKit.souls_max(player)
-			var word := "obol" if player.spec_id == "tollkeeper" else "soul"
-			_centered("%d/%d %ss" % [gathered, most, word], pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if gathered > 0 else UiTheme.ASH)
-		elif id == "art" and player.class_id == "harpooner":
-			# Haul: a ring of the class's colour when something is in reach, and when not, says so.
-			if _haul_ready and player.art_cd_left <= 0.0:
-				var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.009) * 0.35
-				draw_arc(pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
-			_centered("Haul" if _haul_ready or player.art_cd_left > 0.0 else "Nothing in reach", pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if _haul_ready or player.art_cd_left > 0.0 else UiTheme.ASH)
-		elif id == "art":
-			var word := player.art_label(art, art_follow)
-			if not art_useful and player.spec_id == "mechanic":
-				word = "Mount to throw"
-			_centered(word, pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if art_useful else UiTheme.ASH)
-		if id == "path_art":
-			if path_useful and can_press and player.spec_id == "thief":
-				# Someone is in reach: a ring of the class's colour says Steal will find them.
-				var pulse := 0.55 + sin(Time.get_ticks_msec() * 0.009) * 0.35
-				draw_arc(pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, pulse), 4.0)
-			var word := str(path_art.get("name", "")) if path_follow.is_empty() else path_follow
-			if path_ready and not path_useful:
-				if player.spec_id == "thief":
-					word = "No one in reach"
-				elif player.spec_id == "mechanic":
-					word = "Mount to throw"
-			_centered(word, pos + Vector2(0, -r - 14), HUD_SMALL, UiTheme.BONE if path_useful or not path_ready else UiTheme.ASH)
-			if not path_ready:
-				var total := maxf(player.art_cooldown(path_art, true), 0.1)
-				draw_arc(pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(player.path_art_cd_left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
-				_centered("%d" % ceili(player.path_art_cd_left), pos, HUD_TOAST - 2, Color.WHITE)
-		if id == "burst" or id == "art":
-			var left: float = player.burst_cd_left if id == "burst" else art_left
-			if left > 0.0:
-				var total := player.m("burst_cd") if id == "burst" else maxf(player.art_cooldown(art), 0.1)
-				draw_arc(pos, r - 5.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(left / total, 0.0, 1.0), 28, Color(0, 0, 0, 0.7), 9.0)
-				_centered("%d" % ceili(left), pos, HUD_TOAST - 2, Color.WHITE)
-			var cost := player.burst_cost() if id == "burst" else art_cost
-			if cost > 0.0:
-				_centered("%d" % int(cost), pos + Vector2(0, r + 12), HUD_SMALL, UiTheme.MIST)
-		if id == "tree":
-			# Always marked out from the other buttons, with the level under it.
-			draw_arc(pos, r + 2.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.9), 3.0)
-			_centered("Skills  Lv %d" % player.level, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.points > 0 else UiTheme.BONE)
-			if player.points > 0:
-				_draw_points_badge(pos + Vector2(r * 0.74, -r * 0.62), player.points)
+		match id:
+			"drop":
+				if held and _drop_held >= 0.0:
+					_lively = true
+					Ink.arc(pen, pos, r - 4.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(_drop_held / DROP_HOLD, 0.0, 1.0), 32, UiTheme.EMBER, 7.0)
+				_centered("Hold to drop", pos + Vector2(0, r + 14), HUD_SMALL, UiTheme.BONE)
+			"take":
+				if player.nearby_weapon:
+					_chip(player.nearby_weapon.display_name(), "grab", UiTheme.BONE, pos + Vector2(0, r + 12), true)
+			"horse":
+				if off:
+					_centered(f[8], pos, HUD_TEXT, UiTheme.BONE)
+			"land", "broadside":
+				# What it does here, in words over it (below is the ability's name; a banner's line passes between the two).
+				_chip(str(_works().button(player)[1]) if id == "land" else str(astra.guns_button()[1]), "", UiTheme.ASH if off else UiTheme.BONE, pos + Vector2(0, -r - 34 - CHIP_H), true)
+				if not off:
+					_draw_call(pos, r)
+			"burst", "art", "path_art":
+				_draw_ability_words(id, pos, r, art if id == "art" else path_art, off, f[7], f[8], unlinked)
+			"tree":
+				# Always marked out from the other buttons, with the level under it.
+				Ink.arc(pen, pos, r + 2.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.9), 3.0)
+				_centered(("Build  Lv %d" if player.rig else "Skills  Lv %d") % player.level, pos + Vector2(0, r + 16), HUD_SMALL, UiTheme.EMBER if player.waiting() > 0 else UiTheme.BONE)
+				if player.waiting() > 0:
+					_draw_points_badge(pos + Vector2(r * 0.74, -r * 0.62), player.waiting())
+
+
+## The seconds left on a button, with a shade over it that shrinks like a clock's hand; and a ring that
+## runs out from it when they are over.
+func _draw_wait(id: String, pos: Vector2, r: float, wait: Vector2) -> void:
+	if wait.x > 0.0:
+		var part := clampf(wait.x / maxf(wait.y, 0.1), 0.0, 1.0)
+		var broad := r - 7.0
+		Ink.arc(pen, pos, broad * 0.5, -PI * 0.5, -PI * 0.5 + TAU * part, 32, Color(0, 0, 0, 0.42), broad)
+		Ink.arc(pen, pos, r - 4.0, -PI * 0.5, -PI * 0.5 + TAU * part, 32, Color(UiTheme.BONE, 0.55), 3.0)
+		_centered("%d" % ceili(wait.x), pos, HUD_CLOCK, Color.WHITE)
+		return
+	var since := Time.get_ticks_msec() * 0.001 - float(_woke.get(id, -10.0))
+	if since >= 0.0 and since < WAKE:
+		_lively = true
+		var on := since / WAKE
+		Ink.arc(pen, pos, r + 2.0 + on * 16.0, 0.0, TAU, 40, Color(UiTheme.MIST.lightened(0.4), (1.0 - on) * 0.9), 5.0 * (1.0 - on) + 1.0, true)
+
+
+## A ring of light round a button that is worth pressing now.
+func _draw_call(pos: Vector2, r: float) -> void:
+	_lively = true
+	Ink.arc(pen, pos, r + 5.0, 0.0, TAU, 40, Color(UiTheme.EMBER, 0.55 + sin(Time.get_ticks_msec() * 0.009) * 0.35), 4.0, true)
+
+
+## Over an ability, its name or what it lacks; under it, what it costs.
+func _draw_ability_words(id: String, pos: Vector2, r: float, art: Dictionary, off: bool, wait: Vector2, need: String, unlinked: bool) -> void:
+	var over := pos + Vector2(0, -r - 14)
+	var dear := AbilityGate.too_dear(player, id)
+	var word := ""
+	var col := UiTheme.ASH if off else UiTheme.BONE
+	if id == "art":
+		word = player.art_label(art, ProfessionCapstone.follow_up(player))
+	elif id == "path_art":
+		var follow := ProfessionCapstone.follow_up(player, true)
+		word = follow if not follow.is_empty() else str(art.get("name", ""))
+	if not need.is_empty() and wait.x <= 0.0 and not dear:
+		word = need
+	elif id == "art" and unlinked and not off:
+		word = "Too far to link"
+		col = UNLINKED.lightened(0.3)
+	elif id == "art" and player.class_id == "ferryman" and player.spec_id in ["tollkeeper", "psychopomp"]:
+		# What the Tollkeeper holds and what the Psychopomp has gathered.
+		var toll := player.spec_id == "tollkeeper"
+		word = "%d/%d %ss" % [player.obols if toll else player.souls, FerrymanKit.obols_max(player) if toll else FerrymanKit.souls_max(player), "obol" if toll else "soul"]
+	_centered(word, over, HUD_SMALL, col)
+	if not off and (player.class_id == "harpooner" and id == "art" or player.spec_id == "thief" and id == "path_art"):
+		_draw_call(pos, r) # someone is in reach
+	var cost := AbilityGate.cost(player, id)
+	if cost > 0.0:
+		_centered("%d" % int(cost), pos + Vector2(0, r + 12), HUD_SMALL, UiTheme.BLOOD.lightened(0.35) if dear else UiTheme.MIST)
 
 
 ## Rings that keep spreading out from the tree while there is a point to spend.
@@ -1607,13 +1979,13 @@ func _draw_points_call(pos: Vector2, r: float) -> void:
 	var t := fmod(Time.get_ticks_msec() * 0.001, 1.4) / 1.4
 	for k in 2:
 		var f := fmod(t + k * 0.5, 1.0)
-		draw_arc(pos, r + 4.0 + f * 26.0, 0.0, TAU, 48, Color(1.0, 0.7, 0.2, (1.0 - f) * 0.75), 4.0 - f * 2.5)
+		Ink.arc(pen, pos, r + 4.0 + f * 26.0, 0.0, TAU, 48, Color(1.0, 0.7, 0.2, (1.0 - f) * 0.75), 4.0 - f * 2.5)
 
 
 ## How many points are waiting, on a red badge at the corner of the button.
 func _draw_points_badge(at: Vector2, points: int) -> void:
-	draw_circle(at, 17.0, Color(0.05, 0.04, 0.05, 0.9))
-	draw_circle(at, 15.0, UiTheme.BLOOD.lightened(0.15))
+	Ink.circle(pen, at, 17.0, Color(0.05, 0.04, 0.05, 0.9))
+	Ink.circle(pen, at, 15.0, UiTheme.BLOOD.lightened(0.15))
 	_centered("%d" % points, at + Vector2(0, 1), HUD_TEXT, Color.WHITE)
 
 
@@ -1628,9 +2000,11 @@ func _button_glyph(id: String) -> String:
 		"zoom": return "eye"
 		"take": return "grab"
 		"pause": return "pause"
-		"tree": return "tree"
+		"tree": return "orb" if player.rig else "tree"
 		"sandbox": return "gear"
 		"leap": return "parachute"
+		"land": return str(_works().button(player)[0])
+		"broadside": return str(player.world.astra_war.guns_button()[0])
 		"horse":
 			var chariot := player.ride_kind() == "chariot"
 			if player.is_riding() or player.ride_behind != 0:
@@ -1645,13 +2019,13 @@ func _button_glyph(id: String) -> String:
 func _draw_stance(s: Vector2) -> void:
 	var at := Vector2(s.x * 0.5, _centre_y + 32.0)
 	var tint: Color = Player.STANCE_COLOURS[player.stance]
-	draw_style_box(_backing, Rect2(at - Vector2(158, 26), Vector2(316, 74)))
-	Icons.draw(self, Rect2(at - Vector2(146, 19), Vector2(38, 38)), str(Player.STANCE_ICONS[player.stance]), tint)
+	Ink.style_box(pen, _backing, Rect2(at - Vector2(158, 26), Vector2(316, 74)))
+	_emblem(Rect2(at - Vector2(146, 19), Vector2(38, 38)), str(Player.STANCE_ICONS[player.stance]), tint)
 	_centered("%s stance" % str(Player.STANCE_NAMES[player.stance]), at + Vector2(14, 0), HUD_TEXT + 2, tint)
 	var detail: String = {"wind": "Speed / echo strikes", "stone": "Protection / knockback", "flame": "Burning strikes / more damage taken", "void": "Invisible / double damage"}[player.stance]
 	if player.stance_hits >= 3:
 		detail = "+%d%% melee damage / transition ready" % roundi(AbilityNumbers.STANCE_MASTERY * 100.0)
-	_draw_effect_line(self, font, detail, at + Vector2(0, 27), HUD_SMALL, UiTheme.BONE, 4)
+	_draw_effect_line(pen, font, Lingo.say(detail), at + Vector2(0, 27), HUD_SMALL, UiTheme.BONE, 4)
 	for i in 3:
-		draw_circle(at + Vector2(130 + i * 9, -17), 3.0, tint if player.stance_hits > i else UiTheme.ASH.darkened(0.5))
+		Ink.circle(pen, at + Vector2(130 + i * 9, -17), 3.0, tint if player.stance_hits > i else UiTheme.ASH.darkened(0.5))
 	_centre_y = at.y + 52.0

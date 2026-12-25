@@ -38,12 +38,12 @@ const TIPS := [
 	"Fire hurts a Wraith twice as much.",
 	"Fallen Heroes grow stronger every minute, and drop their weapon.",
 	"The night does not wait: open the tree somewhere safe.",
-	"In The Village, the bell strikes once for each minute gone, and draws zombies to the church.",
+	"In The Village, the bell draws zombies to the church.",
 	"Beasts track by scent. Hiding only delays them.",
 	"A chime means a familiar has appeared close by. Look for its light.",
 	"In the last two minutes, everything comes for you. Save your strength.",
 	"Out of arrows or mana? You can still hit with what you hold.",
-	"The river can only be crossed on the bridges and at the ford, and it pulls you downstream.",
+	"Cross the river on a bridge or at the ford. It pulls you downstream.",
 	"The castle has one road up, and several holes in its walls.",
 	"Corn hides you better than anything. It also hides them.",
 	"Firelight warms you, and everything out there can see you in it.",
@@ -80,12 +80,14 @@ func _ready() -> void:
 	auto.name = "AutoQuality"
 	add_child(auto)
 	auto.changed.connect(_on_auto_quality)
+	add_child(FlightLog.new(self))
+	_crash = CrashReport.look()
 	if Game.test_map != "":
 		# Someone pressed F6 on a map in the editor, so go straight to it.
 		var map := Game.test_map
 		if map.get_file() == "thalys.tscn":
 			Game.fort_map = "thalys"
-		start_game(Game.Mode.SANDBOX if map.contains("sandbox") else (Game.Mode.FORT if map.contains("fort") or map.contains("bastion") or map.contains("thalys") else Game.Mode.NIGHT))
+		start_game(Game.Mode.SANDBOX if map.contains("sandbox") else (Game.Mode.FORT if map.contains("fort") or map.contains("bastion") or map.contains("thalys") or map.contains("gelmar") or map.contains("rodamon") else Game.Mode.NIGHT))
 		return
 	show_menu()
 
@@ -96,6 +98,7 @@ func _on_auto_quality(quality: int, in_match: bool) -> void:
 	if in_match:
 		if world and is_instance_valid(world):
 			world._grade()
+			FlightLog.note("graphics down to %d" % quality)
 			world.director.local_banner("Graphics lowered to %s to keep the game smooth" % ["Low", "Medium", "High"][quality], 4.0)
 
 
@@ -178,6 +181,10 @@ func show_menu(rebuild := false) -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(shade)
 	_fill(shade)
+	var deeper := shade.duplicate() as TextureRect # (the sky behind is bright: the words want more shade than a night did)
+	deeper.modulate.a = 0.75
+	root.add_child(deeper)
+	_fill(deeper)
 	var margin := _screen_margin(64, 26)
 	root.add_child(margin)
 	var box := VBoxContainer.new()
@@ -191,34 +198,35 @@ func show_menu(rebuild := false) -> void:
 	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	mark.custom_minimum_size = Vector2(590, 80)
 	mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	top.add_child(mark)
-	var update_title := _label("Archipelagos of the Forgotten Gods", UiTheme.FS_LEAD, Color("f0d6a0"))
+	# (The expansion's name goes under the game's: beside it, a 16:9 screen had no room left for the Store.)
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", -8)
+	top.add_child(names)
+	names.add_child(mark)
+	var update_title := _label("Times of Conquest", UiTheme.FS_HEAD, Color("ffe2ad"))
+	update_title.add_theme_font_override("font", UiTheme.title_font())
 	update_title.name = "UpdateTitle"
-	update_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(update_title)
+	update_title.custom_minimum_size.x = 590
+	update_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	names.add_child(update_title)
 	top.add_child(_expand())
 	top.add_child(_purse_button())
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 14
 	box.add_child(gap)
-	box.add_child(_menu_row("Survive the Night", "Ten minutes until dawn.", func() -> void: show_map_picker(), true))
-	box.add_child(_menu_row("Defend the Fort", "Hold the gates and protect the stronghold.", func() -> void: show_fort_picker()))
-	var together := _menu_row("Play Together", "Up to four phones, nearby or online.", show_together)
+	# The ways to play down the side; everything else along the foot, so that it all fits the shortest phone.
+	box.add_child(_menu_row("Survive the Night", "Hold out until dawn, wherever you choose.", "mode_night", func() -> void: show_map_picker()))
+	box.add_child(_menu_row("Conquest", "Land on enemy ground and take it, region by region.", "mode_conquest", func() -> void: show_conquest_picker()))
+	box.add_child(_menu_row("Defend the Fort", "Hold the gates and keep what is behind them.", "mode_fort", func() -> void: show_fort_picker()))
+	var together := _menu_row("Play Together", "Up to four players, nearby or online.", "mode_together", show_together)
 	together.name = "PlayTogether"
 	box.add_child(together)
 	_scout_sessions(together)
-	box.add_child(_menu_row("Armory", "What you own for each class, and your pet.", func() -> void: show_armory()))
-	box.add_child(_menu_row("Leaderboard", "The top players of all time, and of this week.", func() -> void: show_leaderboard()))
-	box.add_child(_menu_row("Sandbox", "Try any weapon, item or class you own.", func() -> void: show_class_picker(Game.Mode.SANDBOX)))
 	box.add_child(_expand(true))
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 12)
-	box.add_child(foot)
 	# Where a new version shows, when there is one.
 	_update_box = HBoxContainer.new()
 	_update_box.add_theme_constant_override("separation", 10)
-	_update_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(_update_box)
+	box.add_child(_update_box)
 	if not updates.changed.is_connected(_fill_update_box):
 		updates.changed.connect(_fill_update_box)
 	_fill_update_box()
@@ -226,8 +234,19 @@ func show_menu(rebuild := false) -> void:
 	if not _checked_updates or (from_match and updates.state != Updates.State.AVAILABLE):
 		_checked_updates = true
 		updates.check()
-	foot.add_child(_button("Codex", show_codex, Vector2(132, UiTheme.BTN)))
-	var notes := _button("Changelog", show_changelog, Vector2(168, UiTheme.BTN))
+	var above := Control.new()
+	above.custom_minimum_size.y = 10
+	box.add_child(above)
+	var foot := HBoxContainer.new()
+	foot.name = "Foot"
+	foot.add_theme_constant_override("separation", 10)
+	box.add_child(foot)
+	foot.add_child(_button("Armory", show_armory, Vector2(0, UiTheme.BTN)))
+	foot.add_child(_button("Leaderboard", show_leaderboard, Vector2(0, UiTheme.BTN)))
+	foot.add_child(_button("Sandbox", func() -> void: show_class_picker(Game.Mode.SANDBOX), Vector2(0, UiTheme.BTN)))
+	foot.add_child(_expand())
+	foot.add_child(_button("Codex", show_codex, Vector2(0, UiTheme.BTN)))
+	var notes := _button("Changelog", show_changelog, Vector2(0, UiTheme.BTN))
 	notes.name = "ChangelogButton"
 	foot.add_child(notes)
 	if ChangelogPanel.has_news():
@@ -236,15 +255,108 @@ func show_menu(rebuild := false) -> void:
 		var glow := notes.create_tween().set_loops()
 		glow.tween_property(notes, "self_modulate", Color(1.0, 0.62, 0.25), 0.55).set_trans(Tween.TRANS_SINE)
 		glow.tween_property(notes, "self_modulate", Color.WHITE, 0.55).set_trans(Tween.TRANS_SINE)
-	foot.add_child(_button("Settings", show_settings, Vector2(146, UiTheme.BTN)))
+	foot.add_child(_button("Settings", show_settings, Vector2(0, UiTheme.BTN)))
 	var version := _soft("v%s" % ProjectSettings.get_setting("application/config/version"), UiTheme.FS_SMALL)
 	version.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# Tapped five times running, it opens the benchmark.
+	version.mouse_filter = Control.MOUSE_FILTER_STOP
+	version.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+			var now := Time.get_ticks_msec()
+			_version_taps = _version_taps + 1 if now - _version_at < 900 else 1
+			_version_at = now
+			if _version_taps >= VERSION_TAPS:
+				_version_taps = 0
+				show_benchmark())
 	foot.add_child(version)
 	panel = root
 	if Board.needs_name() and _asks_for_name():
 		show_name_prompt(true)
 	elif _asks_for_name():
 		_collect_prizes()
+
+
+const VERSION_TAPS := 5
+var _version_taps := 0
+var _version_at := 0
+var bench: Bench
+var _crash := "" # why the last run ended, if it broke (CrashReport)
+
+
+## The benchmark (Bench): how fast this phone draws every map. Not in any menu: it is for finding out what
+## to make cheaper, and it is opened by tapping the version on the title screen.
+func show_benchmark(result := {}) -> void:
+	var root := _screen("Benchmark", show_menu)
+	_back = show_menu
+	var box: VBoxContainer = root.get_meta("box")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
+	box.add_child(row)
+	row.add_child(_button("Measure at %s" % Bench.LEVELS[Game.quality], _run_benchmark.bind([Game.quality]), Vector2(250, UiTheme.BTN), true))
+	row.add_child(_button("All three", _run_benchmark.bind([0, 1, 2]), Vector2(170, UiTheme.BTN)))
+	if result.is_empty():
+		result = Bench.saved()
+	if not result.is_empty():
+		row.add_child(_button("Copy results", func() -> void: DisplayServer.clipboard_set(Bench.as_text(result)), Vector2(190, UiTheme.BTN)))
+	if CrashReport.saved() != "":
+		row.add_child(_button("Copy crash report", func() -> void: DisplayServer.clipboard_set(CrashReport.saved()), Vector2(250, UiTheme.BTN)))
+	var page := UiScreen.page(box)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var inside := VBoxContainer.new()
+	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inside)
+	if result.is_empty():
+		var about := _body("Walks through every map with enemies about and counts the frames. Leave the phone alone until it is done. A hot phone, or one saving battery, measures slow. All three graphics levels take three times as long.", UiTheme.FS_BODY)
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		inside.add_child(about)
+		return
+	inside.add_child(_soft("%s, %s, version %s, %s" % [result.get("phone", "?"), result.get("graphics", "?"), result.get("version", "?"), result.get("when", "")], UiTheme.FS_SMALL))
+	var grid := GridContainer.new()
+	grid.columns = 7
+	grid.add_theme_constant_override("h_separation", 26)
+	inside.add_child(grid)
+	for head: String in ["Map", "Graphics", "Frames a second", "Slowest 1%", "Game", "Draws", "Load"]:
+		grid.add_child(_soft(head, UiTheme.FS_SMALL))
+	for r: Dictionary in result["rows"]:
+		var fps := float(r["fps"])
+		var cells := [Bench.place_name(r["map"]), Bench.LEVELS[int(r["level"])], "%.0f" % fps, "%.0f" % float(r["low"]), "%.1f ms" % float(r["game_ms"]), "%d" % int(r["draws"]), "%.1f s" % float(r["load_s"])]
+		for i in cells.size():
+			var cell := _body(cells[i], UiTheme.FS_BODY)
+			cell.autowrap_mode = TextServer.AUTOWRAP_OFF
+			if i == 2:
+				cell.add_theme_color_override("font_color", Color(0.5, 0.9, 0.5) if fps >= 55.0 else Color(1.0, 0.8, 0.35) if fps >= 38.0 else Color(1.0, 0.45, 0.35))
+			grid.add_child(cell)
+
+
+func _run_benchmark(levels: Array) -> void:
+	_clear_ui()
+	_clear_world()
+	bench = Bench.new()
+	add_child(bench)
+	var cover := Control.new()
+	cover.theme = _theme
+	ui_layer.add_child(cover)
+	_fill(cover)
+	var margin := _screen_margin(64, 26)
+	cover.add_child(margin)
+	var side := VBoxContainer.new()
+	margin.add_child(side)
+	var line := _body("", UiTheme.FS_HEAD)
+	side.add_child(line)
+	var stop := _button("Stop", func() -> void: bench.stopped = true, Vector2(140, UiTheme.BTN))
+	stop.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	side.add_child(stop)
+	panel = cover
+	_back = func() -> void: bench.stopped = true
+	bench.stage.connect(func(text: String) -> void: line.text = text)
+	bench.finished.connect(func(result: Dictionary) -> void:
+		bench.queue_free()
+		bench = null
+		show_menu(true)
+		show_benchmark(result))
+	bench.run(levels)
 
 
 ## Each time the menu shows, a look for games: on the Wi-Fi for a few seconds, and online. Play
@@ -352,6 +464,13 @@ func _fill_update_box() -> void:
 			line = updates.problem
 			action = "Try again"
 			press = updates.download
+	if line == "" and _crash != "":
+		line = "The game closed by itself last time. The report says why: copy it and send it to Mario."
+		action = "Copy"
+		press = func() -> void:
+			DisplayServer.clipboard_set(_crash)
+			_crash = ""
+			_fill_update_box()
 	if line == "":
 		return
 	var l := _body(line, UiTheme.FS_BODY)
@@ -382,29 +501,43 @@ func _expand(tall := false) -> Control:
 	return c
 
 
-## One way to play: a large name and what it means, with nothing around it until you touch it.
-func _menu_row(title: String, line: String, action: Callable, first := false) -> Button:
+## One way to play: its emblem, a large name and what it means, with nothing round it until you touch it.
+func _menu_row(title: String, line: String, icon: String, action: Callable) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(680, 80)
+	b.custom_minimum_size = Vector2(700, 94)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var clear := UiTheme.flat(Color(0, 0, 0, 0), Color.TRANSPARENT, 8, 12.0)
 	b.add_theme_stylebox_override("normal", clear)
 	b.add_theme_stylebox_override("hover", clear)
 	var held := UiTheme.flat(Color(UiTheme.EMBER, 0.2), Color.TRANSPARENT, 8, 12.0)
 	b.add_theme_stylebox_override("pressed", held)
+	var side := HBoxContainer.new()
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_theme_constant_override("separation", 18)
+	b.add_child(side)
+	side.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	var emblem := TextureRect.new() # (its own picture, on nothing: in a disc it was too small to read)
+	emblem.texture = Icons.glyph(icon)
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.custom_minimum_size = Vector2(80, 80)
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	side.add_child(emblem)
 	var words := VBoxContainer.new()
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_theme_constant_override("separation", -2)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	b.add_child(words)
-	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	var head := _label(title, UiTheme.FS_TITLE, UiTheme.EMBER if first else UiTheme.BONE)
+	side.add_child(words)
+	var head := _label(title, UiTheme.FS_TITLE, UiTheme.BONE)
 	head.name = "Title"
 	head.add_theme_font_override("font", UiTheme.bold_font())
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(head)
 	var sub := _soft(line, UiTheme.FS_BODY)
 	sub.name = "Line"
+	sub.add_theme_color_override("font_color", Color("d5d2cc"))
+	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(sub)
 	b.pressed.connect(func() -> void: Sfx.play("ui_click", -3.0))
@@ -439,7 +572,7 @@ func _purse_button() -> Button:
 
 
 func _text_width(text: String, fs: int) -> float:
-	return UiTheme.bold_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	return UiTheme.bold_font().get_string_size(Lingo.say(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
 func _coin(px: float) -> TextureRect:
@@ -548,7 +681,18 @@ func show_settings(from_pause := false, scrolled := 0.0) -> void:
 	_slider(left, "Sounds", 0.0, 1.0, Game.sound_volume, func(v: float) -> void:
 		Game.sound_volume = v
 		Sfx.apply_volumes())
-	_section(right, "Controls", true)
+	_section(right, "Language", true)
+	var tongues: Array = Lingo.LANGUAGES.keys()
+	var languages := _choices(Lingo.LANGUAGES.values(), tongues.find(Game.language), 380.0, func(i: int) -> void:
+		if Game.language == tongues[i]:
+			return
+		Game.language = tongues[i]
+		Lingo.speak(Game.language)
+		Game.save_settings()
+		_settings_again(root, false, from_pause))
+	languages.name = "Languages"
+	right.add_child(languages)
+	_section(right, "Controls")
 	_slider(right, "Look sensitivity", 0.4, 2.5, Game.sensitivity, func(v: float) -> void: Game.sensitivity = v)
 	right.add_child(_toggle("Auto-jump", func() -> bool: return Game.auto_jump, func(on: bool) -> void: Game.auto_jump = on))
 	right.add_child(_toggle("Vibration", func() -> bool: return Game.vibration, func(on: bool) -> void: Game.vibration = on))
@@ -564,13 +708,13 @@ func show_settings(from_pause := false, scrolled := 0.0) -> void:
 
 ## Settings opened again after a change that shows on the page itself, at the same place in its list.
 ## With rebuild_world, the scene behind the menu is built again first (a new graphics level).
-func _settings_again(root: Control, rebuild_world := false) -> void:
+func _settings_again(root: Control, rebuild_world := false, from_pause := false) -> void:
 	var scroll := root.find_child("SettingsScroll", true, false) as DragScroll
 	var at := float(scroll.scroll_vertical) if scroll else 0.0
 	if rebuild_world and world != null and world.mode == Game.Mode.MENU:
 		_new_world(Game.Mode.MENU)
 	root.queue_free()
-	show_settings(false, at)
+	show_settings(from_pause, at)
 
 
 ## The heading of a group of settings (or of any part of a page).
@@ -666,6 +810,20 @@ func _toggle(title: String, read: Callable, write: Callable) -> Button:
 	return b
 
 
+## The Magitechian's page in the Armory. `back_to`: where Back goes, if not the Armory.
+func show_workshop(back_to := Callable()) -> void:
+	_clear_ui()
+	var back := back_to if back_to.is_valid() else func() -> void: show_armory(Magitech.ID)
+	var c := WorkshopPanel.new()
+	c.theme = _theme
+	ui_layer.add_child(c)
+	_fill(c)
+	c.build()
+	c.closed.connect(back)
+	_back = back
+	panel = c
+
+
 func show_codex() -> void:
 	_clear_ui()
 	var c := CodexPanel.new()
@@ -744,11 +902,22 @@ func _choice(text: String, action: Callable, min_size: Vector2, on: bool) -> But
 ## The list of classes on the left, what the chosen one is on the right.
 ## Where to spend the night.
 func show_map_picker() -> void:
+	Game.conquest = false
+	_show_atlas(Game.Mode.NIGHT)
+
+
+const CONQUESTS := "Conquests of the Magitechian Navy"
+
+
+## Which land to take.
+func show_conquest_picker() -> void:
+	Game.conquest = true
 	_show_atlas(Game.Mode.NIGHT)
 
 
 ## Which stronghold to hold.
 func show_fort_picker() -> void:
+	Game.conquest = false
 	_show_atlas(Game.Mode.FORT)
 
 
@@ -758,19 +927,21 @@ func _show_atlas(mode: int) -> void:
 	_clear_ui()
 	_back = show_menu
 	var fort := mode == Game.Mode.FORT
-	var root := _screen("Defend the Fort" if fort else "Survive the Night", func() -> void: _back.call(), "Where will you hold the line?" if fort else "Where will you spend the night?")
+	var taking := Game.conquest and not fort
+	var root := _screen("Defend the Fort" if fort else CONQUESTS if taking else "Survive the Night", func() -> void: _back.call(), "Where will you hold the line?" if fort else "" if taking else "Where will you spend the night?")
 	root.name = "Atlas"
 	var box: VBoxContainer = root.get_meta("box")
 	# Which chart is shown (the Known World or the Archipelago), and a random place instead of one.
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)
+	tabs.visible = not taking # (the Navy sails by a chart of its own)
 	box.add_child(tabs)
 	var panes := HBoxContainer.new()
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panes.add_theme_constant_override("separation", 16)
 	box.add_child(panes)
-	var allowed: Array = (Game.FORT_MAPS if fort else Game.MAPS).keys()
-	var atlas := WorldAtlas.new(allowed, Game.fort_map if fort else Game.night_map)
+	var allowed: Array = (Game.FORT_MAPS if fort else Game.CONQUEST_MAPS if taking else Game.MAPS).keys()
+	var atlas := WorldAtlas.new(allowed, Game.fort_map if fort else Game.conquest_map if taking else Game.night_map)
 	atlas.name = "WorldAtlas"
 	atlas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	atlas.size_flags_stretch_ratio = 1.9
@@ -797,20 +968,19 @@ func _show_atlas(mode: int) -> void:
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(title)
-		var lore := _label(place["lore"], UiTheme.FS_BODY, UiTheme.ASH)
-		lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lore.custom_minimum_size.x = 300
-		detail.add_child(lore)
-		var plays := _label("Played in %s." % place["plays"], UiTheme.FS_SMALL, UiTheme.BONE.darkened(0.15))
-		plays.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		plays.custom_minimum_size.x = 300
-		detail.add_child(plays)
+		var goal := _label(place["goal"], UiTheme.FS_LEAD, UiTheme.BONE)
+		goal.name = "Goal"
+		goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		goal.custom_minimum_size.x = 300
+		detail.add_child(goal)
 		detail.add_child(_expand(true))
 		var chosen := id
 		var go := _button("Play here", func() -> void:
 			if fort:
 				Game.fort_map = chosen
 				Game.fort_random = false
+			elif taking:
+				Game.conquest_map = chosen
 			else:
 				Game.night_map = chosen
 				Game.night_random = false
@@ -821,7 +991,7 @@ func _show_atlas(mode: int) -> void:
 	# A random place: its own page, and the night rolls where it is each time it begins.
 	var chips := {} # the view tabs by view, and "random": shared by the lambdas below
 	var mark := func(random_on: bool) -> void:
-		for v: String in [WorldAtlas.WORLD, WorldAtlas.ARCHIPELAGO]:
+		for v: String in WorldAtlas.VIEWS:
 			if atlas.view == v: UiTheme.selected(chips[v])
 			else: UiTheme.plain(chips[v])
 		if random_on: UiTheme.selected(chips["random"])
@@ -835,7 +1005,7 @@ func _show_atlas(mode: int) -> void:
 		title.add_theme_font_override("font", UiTheme.title_font())
 		detail.add_child(title)
 		var names := allowed.map(func(id: String) -> String: return str(Places.ALL[id]["name"]))
-		var says := _label("Each time %s begins, it is somewhere you have not just been, chosen for you: %s." % ["a siege" if fort else "a night", ", ".join(names)], UiTheme.FS_BODY, UiTheme.ASH)
+		var says := _label("Somewhere new each time: %s." % ", ".join(names), UiTheme.FS_BODY, UiTheme.ASH)
 		says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		says.custom_minimum_size.x = 300
 		detail.add_child(says)
@@ -849,9 +1019,9 @@ func _show_atlas(mode: int) -> void:
 			show_class_picker(mode), Vector2(0, UiTheme.BTN_TALL), true)
 		go.name = "PlayHere"
 		detail.add_child(go)
-	for v: String in [WorldAtlas.WORLD, WorldAtlas.ARCHIPELAGO]:
+	for v: String in WorldAtlas.VIEWS:
 		var which := v
-		var tab := _button("The Known World" if v == WorldAtlas.WORLD else "The Archipelago", func() -> void: atlas.show_view(which), Vector2(0, UiTheme.BTN_SHORT))
+		var tab := _button("The Known World" if v == WorldAtlas.WORLD else "The Archipelago" if v == WorldAtlas.ARCHIPELAGO else "The Navy's Chart", func() -> void: atlas.show_view(which), Vector2(0, UiTheme.BTN_SHORT))
 		tab.name = "View_" + v
 		chips[v] = tab
 		tabs.add_child(tab)
@@ -866,7 +1036,7 @@ func _show_atlas(mode: int) -> void:
 	atlas.picked.connect(func(id: String) -> void:
 		show_place.call(id)
 		mark.call(false))
-	var random_now: bool = Game.fort_random if fort else Game.night_random
+	var random_now: bool = Game.fort_random if fort else Game.night_random and not taking
 	if random_now:
 		show_random.call()
 	else:
@@ -877,7 +1047,7 @@ func _show_atlas(mode: int) -> void:
 
 func show_class_picker(mode: int) -> void:
 	_clear_ui()
-	_back = show_map_picker if mode == Game.Mode.NIGHT else show_fort_picker if mode == Game.Mode.FORT else show_menu
+	_back = show_conquest_picker if mode == Game.Mode.NIGHT and Game.conquest else show_map_picker if mode == Game.Mode.NIGHT else show_fort_picker if mode == Game.Mode.FORT else show_menu
 	var root := _two_panes("Choose your class", true)
 	var list: VBoxContainer = root.get_meta("list")
 	var detail: VBoxContainer = root.get_meta("detail")
@@ -1024,6 +1194,11 @@ func _fill_class_detail(detail: VBoxContainer, id: String, mode: int, in_store :
 		var spec_desc := EffectText.label(ClassPresentation.profession(spec) + ("" if Game.owns_spec(spec) else "\n" + Game.spec_earn_text(spec)), UiTheme.FS_BODY, UiTheme.ASH)
 		spec_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(spec_desc)
+	if id == Magitech.ID and not in_store and owned:
+		var bench := _button("Workshop", func() -> void: show_workshop(func() -> void: show_class_picker(mode)), Vector2(240, UiTheme.BTN))
+		bench.name = "OpenWorkshop"
+		bench.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		prose.add_child(bench)
 	if id == "ranger" and not in_store and ShopDefs.PETS.any(func(p: String) -> bool: return Game.owns_item(p)):
 		var pets := HBoxContainer.new()
 		pets.add_theme_constant_override("separation", 6)
@@ -1264,8 +1439,10 @@ func _item_row(id: String) -> Button:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(name_label)
-	var whose := _soft("Needs the %s class" % ClassDefs.ALL[d["class"]]["name"] if locked else ShopDefs.whose(id), UiTheme.FS_TINY)
+	var whose := _soft("Needs the %s class" % ClassDefs.ALL[d["class"]]["name"] if locked else Places.ALL[d["map"]]["name"] if d.has("map") else ShopDefs.whose(id), UiTheme.FS_TINY)
 	whose.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	whose.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART # (in Valencian some take two lines)
+	whose.add_theme_constant_override("line_spacing", -3)
 	words.add_child(whose)
 	inner.add_child(words)
 	return row
@@ -1499,6 +1676,8 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 		return
 	var d: Dictionary = ClassDefs.ALL[id]
 	var start := "Starting weapon: %s" % WeaponDefs.ALL[d["weapon"]]["name"]
+	if id == Magitech.ID:
+		start = "Starting weapon: %s" % Magitech.title(Game.workshop.frame)
 	if d.has("second"):
 		start = "Starting weapons: %s and %s" % [WeaponDefs.ALL[d["weapon"]]["name"], WeaponDefs.ALL[d["second"]]["name"]]
 	words.add_child(_soft("%s\n%s · Starting arrows: %d" % [ClassPresentation.stats_line(id), start, int(d["arrows"])], UiTheme.FS_SMALL))
@@ -1511,6 +1690,10 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 22)
 	scroll.add_child(content)
+	if id == Magitech.ID:
+		_armory_machine(content)
+		_wrap_labels(detail)
+		return
 	var tree := AbilityData.tree(id)
 	var items := ShopDefs.for_class(id)
 	for spec: Dictionary in tree["specs"]:
@@ -1536,6 +1719,29 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 		else:
 			block.add_child(_soft("No Class Upgrades available for this profession.", UiTheme.FS_SMALL))
 	_wrap_labels(detail)
+
+
+## The Magitechian in the Armory: what it takes to a match, and the way into its Workshop.
+func _armory_machine(content: VBoxContainer) -> void:
+	var b := Game.workshop
+	b.mend()
+	var go := _button("Open the Workshop", func() -> void: show_workshop(), Vector2(320, UiTheme.BTN_TALL), true)
+	go.name = "OpenWorkshop"
+	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	content.add_child(go)
+	for id: String in [b.frame, b.core, b.style]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		content.add_child(row)
+		row.add_child(IconView.new(Magitech.icon(id), Magitech.colour(id), 58.0))
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
+		var title := _body(Magitech.title(id), UiTheme.FS_LEAD)
+		title.add_theme_font_override("font", UiTheme.bold_font())
+		words.add_child(title)
+		words.add_child(EffectText.label(Magitech.says(id), UiTheme.FS_BODY))
+	content.add_child(_soft("%d upgrades in your deck. %d of %d synergies discovered. %d Class Points to spend." % [b.deck.size(), b.seen.size(), Magitech.SYNERGIES.size(), b.points], UiTheme.FS_BODY))
 
 
 ## A class you don't own, in the Armory: locked, with nothing of it shown but its name, crest and
@@ -1585,7 +1791,7 @@ static func armory_unlock_text(id: String) -> String:
 
 
 func _armory_tabs(detail: VBoxContainer, id: String) -> void:
-	UiScreen.tabs(detail, ARMORY_TABS, _armory_tab, func(i: int) -> void:
+	UiScreen.tabs(detail, ["Build", ARMORY_TABS[1]] if id == Magitech.ID else ARMORY_TABS, _armory_tab, func(i: int) -> void:
 		_armory_tab = i
 		_fill_armory(detail, id))
 
@@ -1832,7 +2038,7 @@ func toggle_tree() -> void:
 	hud.release_all()
 	hud.menu_open = true
 	_back = close_tree
-	tree_panel = TreePanel.new()
+	tree_panel = FitPanel.new() if world.player.rig else TreePanel.new()
 	tree_panel.theme = _theme
 	tree_panel.player = world.player
 	ui_layer.add_child(tree_panel)
@@ -1878,6 +2084,7 @@ func start_game(mode: int) -> void:
 	world.player_died.connect(_on_player_died)
 	world.dawn_reached.connect(_on_dawn)
 	world.fort_lost.connect(_on_fort_lost)
+	world.astra_lost.connect(_on_astra_lost)
 	hud = Hud.new()
 	hud.theme = _theme
 	hud.player = world.player
@@ -1915,8 +2122,8 @@ func start_game(mode: int) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## Where the match is about to be played, painted across the screen, with its name, its lore, how it
-## is played and a hint for it, and the class you are bringing. Shown while the world is built.
+## Where the match is about to be played, painted across the screen, with its name, what to do
+## there and a hint for it, and the class you are bringing. Shown while the world is built.
 func _loading_screen() -> Control:
 	var where := Places.of_match(Game.mode)
 	var place: Dictionary = Places.ALL.get(where, {})
@@ -1938,6 +2145,21 @@ func _loading_screen() -> Control:
 	shade.modulate = Color(1, 1, 1, 0.85)
 	root.add_child(shade)
 	_fill(shade)
+	if where in ["astravale", "endins"]: # the two places drawn by day: the words need a dark of their own
+		shade.flip_h = false
+		var low := Gradient.new()
+		low.offsets = PackedFloat32Array([0.0, 0.4, 0.62, 1.0])
+		low.colors = PackedColorArray([Color(0.02, 0.05, 0.12, 0.0), Color(0.02, 0.05, 0.12, 0.0), Color(0.02, 0.05, 0.12, 0.6), Color(0.02, 0.05, 0.12, 0.88)])
+		var fade := GradientTexture2D.new()
+		fade.gradient = low
+		fade.fill_from = Vector2(0, 0)
+		fade.fill_to = Vector2(0, 1)
+		var band := TextureRect.new()
+		band.texture = fade
+		band.stretch_mode = TextureRect.STRETCH_SCALE
+		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(band)
+		_fill(band)
 	var margin := _screen_margin(64, 40)
 	root.add_child(margin)
 	var box := VBoxContainer.new()
@@ -1948,7 +2170,7 @@ func _loading_screen() -> Control:
 	if Net.active():
 		mode_word = Net.RULE_NAMES[Net.rules]
 	elif Game.mode == Game.Mode.NIGHT:
-		mode_word = "Survive the Night"
+		mode_word = "Conquest" if Game.conquest else "Survive the Night"
 	elif Game.mode == Game.Mode.FORT:
 		mode_word = "Defend the Fort"
 	var caption := _label(mode_word, UiTheme.FS_LEAD, UiTheme.EMBER)
@@ -1958,12 +2180,12 @@ func _loading_screen() -> Control:
 	title.name = "Place"
 	title.add_theme_font_override("font", UiTheme.title_font())
 	box.add_child(title)
-	var lore := _label(str(place.get("lore", "Try any weapon, item or class you own.")), UiTheme.FS_LEAD, UiTheme.ASH)
-	lore.name = "Lore"
-	lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lore.custom_minimum_size.x = 820
-	lore.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(lore)
+	var goal := _label(str(place.get("goal", "Try any weapon, item or class you own.")), UiTheme.FS_HEAD, UiTheme.BONE)
+	goal.name = "Goal"
+	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goal.custom_minimum_size.x = 900
+	goal.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(goal)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 14
 	box.add_child(gap)
@@ -1986,7 +2208,7 @@ func _loading_screen() -> Control:
 	tip.custom_minimum_size.x = 760
 	words.add_child(tip)
 	row.add_child(_expand())
-	var preparing := _label("Preparing the night" if Game.mode != Game.Mode.SANDBOX else "Preparing the yard", UiTheme.FS_BODY, UiTheme.BONE)
+	var preparing := _label("Boarding" if Game.conquest and Game.mode == Game.Mode.NIGHT else "Preparing the night" if Game.mode != Game.Mode.SANDBOX else "Preparing the yard", UiTheme.FS_BODY, UiTheme.BONE)
 	preparing.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(preparing)
 	return root
@@ -2108,6 +2330,20 @@ func show_map() -> void:
 	var map := _square_map(root.get_meta("box"))
 	map.legend = true
 	map.world = world
+	var room := get_viewport().get_visible_rect().size
+	if room.x > room.y * 1.55: # beside it, and the map still in the middle
+		var fit := map.get_parent()
+		var row := HBoxContainer.new()
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		fit.add_sibling(row)
+		var key := Control.new()
+		key.name = "MapKey"
+		row.add_child(key)
+		fit.reparent(row)
+		var even := Control.new()
+		row.add_child(even)
+		map.key_face = key
+		even.custom_minimum_size.x = key.custom_minimum_size.x
 
 
 ## The whole map, from the minimap (or M): as from the pause menu, and closing it goes straight back
@@ -2208,16 +2444,36 @@ func _on_dawn() -> void:
 	Game.record_run(Game.night_length(), kills, true)
 	var earned := Game.award_doubloons(Game.night_length(), kills, true, false)
 	var current := world
-	var line := "%s survived the night: %d kills, level %d.%s" % [_character_name(world.player), kills, world.player.level, _earned_line(earned)]
+	var who := _character_name(world.player)
+	var line := "%s survived the night" % who
 	if world.last_light:
-		line = "%s brought the Lantern Barge to the Isle of Lamps: %d kills, level %d.%s" % [_character_name(world.player), kills, world.player.level, _earned_line(earned)]
+		line = "%s brought the Lantern Barge to the Isle of Lamps" % who
+	elif world.astra_war:
+		line = world.astra_war.land.took % [who, Game.clock(world.director.elapsed)]
+	line += ": %d kills, level %d.%s" % [kills, world.player.level, _earned_line(earned)] # (once: it adds the rows too)
 	# The Mists can run past ten minutes, until the Regent falls.
 	line += _board_line(maxf(Game.night_length(), world.director.elapsed), kills, true)
 	# Let the sunrise and the burning zombies play first.
 	await get_tree().create_timer(3.5).timeout
 	if world != current or not is_inside_tree():
 		return
-	_end_screen("The lighthouse burns!" if world.last_light else "Dawn!", line)
+	_end_screen("The lighthouse burns!" if world.last_light else world.astra_war.land.taken if world.astra_war else "Dawn!", line)
+
+
+## The Navy has gone home (AstraWar): what was taken, and what it was worth.
+func _on_astra_lost() -> void:
+	if _run_over:
+		return
+	_run_over = true
+	close_tree()
+	if hud:
+		hud.release_all()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var seconds := world.director.elapsed
+	var kills := world.player.kills
+	var taken := world.astra_war.owned_count()
+	var earned := Game.award_doubloons(seconds, kills, false, false)
+	_end_screen("The Navy withdraws", "%d of Astravale's regions were yours after %s, and you broke %d of its guardians.%s" % [taken, Game.clock(seconds), kills, _earned_line(earned) + _board_line(seconds, kills, false)])
 
 
 func _on_fort_lost() -> void:
@@ -2240,6 +2496,20 @@ func _on_fort_lost() -> void:
 func _earned_line(earned: int) -> String:
 	if earned > 0:
 		_rewards.append({"coin": true, "text": "+%d Botti Doubloons" % earned})
+	if Game.workshop.last_earned > 0 and Game.player_class == Magitech.ID:
+		_rewards.append({"class": Magitech.ID, "text": "+%d Class Points for the Workshop" % Game.workshop.last_earned})
+		Game.workshop.last_earned = 0
+	elif Game.workshop.last_earned > 0:
+		# The class's own points, and what they are for once there is a Workshop to spend them in.
+		var gift := Magitech.legacy_of(Game.player_class)
+		var name: String = ClassDefs.ALL[Game.player_class]["name"]
+		_rewards.append({"class": Game.player_class, "text": "+%d %s Points" % [Game.workshop.last_earned, name]})
+		if Game.workshop.can_buy(gift) and Game.owns_class(Magitech.ID):
+			_rewards.append({"class": Magitech.ID, "text": "%s: its upgrade is ready for you in the Workshop" % name})
+		Game.workshop.last_earned = 0
+	for feat: String in Game.workshop.fresh:
+		_rewards.append({"class": Magitech.ID, "text": "Feat: %s. Opened: %s" % [Magitech.title(feat), ", ".join(Magitech.gives(feat).map(func(id: String) -> String: return Magitech.title(id)))]})
+	Game.workshop.fresh.clear()
 	Game.note_game_finished()
 	for id: String in Game.fresh_unlocks:
 		_rewards.append({"class": id, "text": "%s unlocked!" % ClassDefs.ALL[id]["name"]})
@@ -2279,6 +2549,8 @@ func _reward_rows(box: VBoxContainer) -> void:
 		var words := _body(reward["text"], UiTheme.FS_LEAD)
 		words.add_theme_font_override("font", UiTheme.bold_font())
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(words)
 	_rewards.clear()
 
@@ -2302,12 +2574,7 @@ func _on_net_over(title: String, line: String, reached_dawn: bool) -> void:
 	if Net.spectating:
 		# Watching earns nothing: the result, and the way out.
 		_back = show_menu
-		var end := _modal(title)
-		var end_box: VBoxContainer = end.get_meta("box")
-		var said := _body(line, UiTheme.FS_LEAD)
-		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		end_box.add_child(said)
-		end_box.add_child(_button("Menu", show_menu, Vector2(480, UiTheme.BTN_TALL), true))
+		_end_card(title, line, [["Menu", show_menu]])
 		return
 	var won := reached_dawn or Net.last_winner == Net.my_id()
 	if reached_dawn:
@@ -2335,20 +2602,10 @@ func _on_net_over(title: String, line: String, reached_dawn: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_back = show_menu
 	_close_screens()
-	var root := _modal(title)
-	var box: VBoxContainer = root.get_meta("box")
-	var l := _body(line, UiTheme.FS_LEAD)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(l)
-	_reward_rows(box)
 	if Net.is_host():
-		box.add_child(_button("Back to the room", Net.return_to_room, Vector2(480, UiTheme.BTN_TALL), true))
-		box.add_child(_button("Menu", show_menu, Vector2(480, UiTheme.BTN_TALL)))
+		_end_card(title, line, [["Back to the room", Net.return_to_room], ["Menu", show_menu]])
 	else:
-		var wait := _soft("Your host can take everyone back to the room for another night.", UiTheme.FS_BODY)
-		wait.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box.add_child(wait)
-		box.add_child(_button("Menu", show_menu, Vector2(480, UiTheme.BTN_TALL), true))
+		_end_card(title, line + "\nYour host can take everyone back to the room for another night.", [["Menu", show_menu]])
 
 
 ## Everyone still here, back in the room the night began from.
@@ -2827,6 +3084,10 @@ func _fill_lobby(body: VBoxContainer) -> void:
 			for id: String in Game.FORT_MAPS:
 				var chosen_fort := id
 				maps.add_child(_choice(Game.FORT_MAPS[id]["name"], func() -> void: Net.set_fort_map(chosen_fort), Vector2(210, UiTheme.BTN_SHORT), Net.fort_map == id and not Net.map_random))
+		elif Net.rules == Net.Rules.CONQUEST:
+			for id: String in Game.CONQUEST_MAPS:
+				var chosen_land := id
+				maps.add_child(_choice(Game.CONQUEST_MAPS[id]["name"], func() -> void: Net.set_conquest_map(chosen_land), Vector2(210, UiTheme.BTN_SHORT), Net.conquest_map == id))
 		else:
 			for id: String in Game.MAPS:
 				if Net.pvp() and id not in Game.VERSUS_MAPS:
@@ -2835,6 +3096,7 @@ func _fill_lobby(body: VBoxContainer) -> void:
 				maps.add_child(_choice(Game.MAPS[id]["name"], func() -> void: Net.set_night_map(chosen_map), Vector2(210, UiTheme.BTN_SHORT), Net.night_map == id and not Net.map_random))
 		var dice := _choice("Random", func() -> void: Net.set_map_random(), Vector2(150, UiTheme.BTN_SHORT), Net.map_random)
 		dice.name = "RandomMap"
+		dice.visible = Net.rules != Net.Rules.CONQUEST
 		maps.add_child(dice)
 		var levels := _setting_row(body, "Difficulty")
 		for d in 3:
@@ -2896,7 +3158,7 @@ func _fill_lobby(body: VBoxContainer) -> void:
 		foot.add_child(_button("Change team", Net.switch_team, Vector2(240, UiTheme.BTN)))
 	foot.add_child(_expand())
 	if Net.is_host():
-		var go := _button("Start the night", Net.start_match, Vector2(360, UiTheme.BTN_TALL), true)
+		var go := _button("Set sail" if Net.rules == Net.Rules.CONQUEST else "Start the night", Net.start_match, Vector2(360, UiTheme.BTN_TALL), true)
 		go.disabled = not Net.can_start()
 		foot.add_child(go)
 
@@ -2918,8 +3180,7 @@ func _lobby_person(peer: int) -> PanelContainer:
 	row.add_child(words)
 	var who := _body(str(info["name"]) + (" (you)" if me else ""), UiTheme.FS_LEAD)
 	who.add_theme_font_override("font", UiTheme.bold_font())
-	who.clip_text = true
-	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UiTheme.keep_whole(who, UiTheme.FS_LEAD)
 	words.add_child(who)
 	var as_class := _soft(str(ClassDefs.ALL[cls]["name"]), UiTheme.FS_SMALL)
 	as_class.add_theme_color_override("font_color", ClassDefs.color(cls).lightened(0.35))
@@ -2988,15 +3249,34 @@ func _end_screen(title: String, line: String) -> void:
 		hud.menu_open = true # touches now belong to these buttons, not the character behind them
 	_back = show_menu
 	_close_screens()
+	_end_card(title, line, [["Play again", func() -> void: start_game(Game.mode)], ["Change class", func() -> void: show_class_picker(Game.mode)], ["Menu", show_menu]])
+
+
+## What a match came to: its words and what it earned, which scroll if they are more than the screen can hold, and
+## under them, always in sight, what to do next (the first is the main one).
+func _end_card(title: String, line: String, doors: Array) -> void:
 	var root := _modal(title)
 	var box: VBoxContainer = root.get_meta("box")
+	box.custom_minimum_size.x = 760
+	var list := FitScroll.new()
+	list.name = "Summary"
+	list.beside = 60.0 + UiTheme.FS_TITLE * 1.5 + UiTheme.BTN_TALL + 24.0 + 40.0 # the card's edges, its title, its buttons, the gaps, and air
+	var said := VBoxContainer.new()
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	said.add_theme_constant_override("separation", 10)
+	list.add_child(said)
 	var l := _body(line, UiTheme.FS_LEAD)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(l)
-	_reward_rows(box)
-	box.add_child(_button("Play again", func() -> void: start_game(Game.mode), Vector2(480, UiTheme.BTN_TALL), true))
-	box.add_child(_button("Change class", func() -> void: show_class_picker(Game.mode), Vector2(480, UiTheme.BTN_TALL)))
-	box.add_child(_button("Menu", show_menu, Vector2(480, UiTheme.BTN_TALL)))
+	said.add_child(l)
+	_reward_rows(said)
+	box.add_child(list)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+	for i in doors.size():
+		var b := _button(doors[i][0], doors[i][1], Vector2(0, UiTheme.BTN_TALL), i == 0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
 
 
 func _notification(what: int) -> void:
@@ -3277,13 +3557,15 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora", "endins": "Endins"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",
 ## and Mist Bastion "Fort · Mist Bastion".
 static func _match_word(mode: String, map: String) -> String:
 	var word: String = {"night": "Night", "coop": "Co-op", "fort": "Fort", "ffa": "All vs All", "teams": "Teams"}.get(mode, mode.capitalize())
+	if Game.CONQUEST_MAPS.has(map) and mode == "night":
+		word = "Conquest"
 	return word if map == "fort" or map == "" else word + " · " + _map_word(map)
 
 
@@ -3297,7 +3579,7 @@ static func _ago(unix: int) -> String:
 	if s < 86400:
 		return "%d h ago" % (s / 3600)
 	if s < 7 * 86400:
-		return "%d day%s ago" % [s / 86400, "" if s / 86400 == 1 else "s"]
+		return "%d days ago" % (s / 86400) if s >= 2 * 86400 else "1 day ago"
 	var d := Time.get_datetime_dict_from_unix_time(unix)
 	return "%d %s" % [d["day"], ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][int(d["month"]) - 1]]
 
@@ -3315,8 +3597,7 @@ func _history_row(when: String, played: String, as_class: String, kills: String,
 		var cell: Array = cells[i]
 		var l := _body(str(cell[0]), size)
 		l.horizontal_alignment = cell[2]
-		l.clip_text = true
-		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		UiTheme.keep_whole(l, size)
 		l.add_theme_color_override("font_color", UiTheme.ASH if header or i == 0 else UiTheme.BONE)
 		if i == 2:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3335,11 +3616,11 @@ static func _span(seconds: int) -> String:
 	var days := seconds / 86400
 	var hours := (seconds % 86400) / 3600
 	var minutes := (seconds % 3600) / 60
-	var plural := func(n: int, word: String) -> String: return "%d %s%s" % [n, word, "" if n == 1 else "s"]
+	var plural := func(n: int, word: String) -> String: return {"day": "1 day", "hour": "1 hour", "minute": "1 minute"}[word] if n == 1 else {"day": "%d days", "hour": "%d hours", "minute": "%d minutes"}[word] % n
 	if days > 0:
-		return "%s %s" % [plural.call(days, "day"), plural.call(hours, "hour")]
+		return "%s, %s" % [plural.call(days, "day"), plural.call(hours, "hour")]
 	if hours > 0:
-		return "%s %s" % [plural.call(hours, "hour"), plural.call(minutes, "minute")]
+		return "%s, %s" % [plural.call(hours, "hour"), plural.call(minutes, "minute")]
 	return plural.call(minutes, "minute")
 
 
@@ -3370,8 +3651,7 @@ func _board_row(rank: String, who: String, points: String, played: String, col: 
 		var cell: Array = cells[i]
 		var l := _body(str(cell[0]), size)
 		l.horizontal_alignment = cell[2]
-		l.clip_text = true
-		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		UiTheme.keep_whole(l, size)
 		l.add_theme_color_override("font_color", UiTheme.ASH if header else (col if i < 2 else UiTheme.BONE))
 		if i == 3:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -30,6 +30,8 @@ static func on(w: World) -> bool:
 
 ## Whether a bot leaves `z` be: not to be struck, whatever it is near.
 static func let_be(z: Zombie) -> bool:
+	if z.mesenlla_mind is EndinsMind and (z.mesenlla_mind as EndinsMind).sleeps and z.type_id in ["sun_stone", "lidkeeper"]:
+		return true # (nothing gets through it now)
 	match z.type_id:
 		"white_hart":
 			return true

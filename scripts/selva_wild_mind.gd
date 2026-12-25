@@ -470,8 +470,12 @@ func _walk(z: Zombie, at: Vector3, speed: float, delta: float, near := 0.8) -> b
 		return true
 	if _route_to.distance_to(at) > 0.5:
 		_route_to = at
-		_route = z.world.grid.path(z.position, at)
+		_route = PackedVector3Array()
 		_route_i = 0
+		z.world.grid.ask(z.position, at, true, func(way: PackedVector3Array) -> void:
+			if _route_to == at:
+				_route = way
+				_route_i = 0)
 	var next := at
 	while _route_i < _route.size() and Vector2(_route[_route_i].x - z.position.x, _route[_route_i].z - z.position.z).length() < 0.7:
 		_route_i += 1

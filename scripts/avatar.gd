@@ -4,7 +4,7 @@ extends Target
 ## body that zombies can hunt and that shots can hit, and anything that hurts them is sent over.
 
 const LAYER_AVATAR := 64
-const MODELS := {"commander": "clever", "monk": "clever", "adept": "clever", "plague_doctor": "magic", "infantry": "clever", "ranger": "clever", "heavy": "beast", "chivalry": "beast", "magician": "magic", "revenant": "clever", "artificer": "clever", "bandit": "clever", "cartographer": "clever", "harpooner": "clever", "tidecaller": "clever", "ferryman": "clever", "ascendant": "clever"}
+const MODELS := {"commander": "clever", "monk": "clever", "adept": "clever", "plague_doctor": "magic", "infantry": "clever", "ranger": "clever", "heavy": "beast", "chivalry": "beast", "magician": "magic", "revenant": "clever", "artificer": "clever", "bandit": "clever", "cartographer": "clever", "harpooner": "clever", "tidecaller": "clever", "ferryman": "clever", "ascendant": "clever", "magitechian": "normal_b"}
 
 var world: World
 var peer := 0
@@ -250,13 +250,27 @@ func apply_pose(at: Vector3, yaw: float, pitch: float, vel: Vector3, sight: floa
 			_attack_left = 0.5
 			_current = ""
 			_play(BodyAnim.attack_for(weapon, attacks), 1.6)
-			Sfx.play_at("swing", global_position, world.player.global_position if world.player else global_position, -4.0)
+			Sfx.play_at("spark_shot" if WeaponDefs.ALL.get(weapon, {}).get("magitech", false) else "swing", global_position, world.player.global_position if world.player else global_position, -4.0)
 	if weapon != _weapon:
 		_weapon = weapon
 		_hand.arm(weapon, _fit, self)
+		if machine.size() > 0:
+			MagitechLook.arm(_hand, weapon, machine[0], 1, machine[1])
 
 	if attacked:
 		_hand.attack()
+
+
+## A Magitechian's machine, as its own phone last said: the upgrades on its weapon and its back, its
+## drones and its saws.
+var machine := [] # [the upgrades, what its weapon has become]
+
+
+func set_machine(weapon: String, evo: String, cards: Array, drones: int, saws: int) -> void:
+	machine = [cards, evo]
+	MagitechLook.arm(_hand, _weapon if _weapon != "" else weapon, cards, 1, evo)
+	MagitechLook.wear(_skeleton, cards)
+	world.spark_field().crew(self, drones, saws)
 
 
 ## They used an ability: everyone can see them raise a hand.
@@ -427,9 +441,9 @@ func _process(delta: float) -> void:
 		if _flash <= 0.0:
 			_set_flash(false)
 	global_position = global_position.lerp(_target, minf(1.0, delta * 12.0))
-	if deck_ship >= 0 and is_instance_valid(world) and world.campana_war:
+	if deck_ship >= 0 and is_instance_valid(world) and world.fleet():
 		# On a ship's deck: drawn where they stand on this phone's ship, steady with it.
-		_target = world.campana_war.deck_point(deck_ship, deck_local)
+		_target = world.fleet().deck_point(deck_ship, deck_local)
 		global_position = _target
 	rotation.y = lerp_angle(rotation.y, _yaw, minf(1.0, delta * 14.0))
 	_attack_left -= delta

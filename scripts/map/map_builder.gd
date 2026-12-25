@@ -138,6 +138,11 @@ func collider(at: Vector3, size: Vector3) -> void:
 	w.add_collider_xf(xf.translated_local(at), size)
 
 
+## The same, turned about the upright.
+func collider_turned(at: Vector3, size: Vector3, turn: float) -> void:
+	w.add_collider_xf(xf * Transform3D(Basis(Vector3.UP, turn), at), size)
+
+
 ## Ground nothing should plan to walk over, though nothing solid stands on it: the foot of a sea wall,
 ## where the climb is too high (PathGrid only, no collision).
 func no_walk(at: Vector3, size: Vector3) -> void:
@@ -151,7 +156,7 @@ func window_gap(at: Vector3, size: Vector3) -> void:
 
 
 func mesh() -> LowPoly:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	l.base = xf
 	return l
 
@@ -167,7 +172,7 @@ func add(l: LowPoly) -> MeshInstance3D:
 func cell() -> LowPoly:
 	var key := Vector2i(int(floor(xf.origin.x / 24.0)), int(floor(xf.origin.z / 24.0)))
 	if not _cells.has(key):
-		_cells[key] = LowPoly.new()
+		_cells[key] = LowPoly.built()
 	var l: LowPoly = _cells[key]
 	l.base = xf
 	return l
@@ -198,25 +203,7 @@ func flush() -> void:
 		list.assign(_props[path])
 		w.add_child(Models.scatter(Models.merged(path), list))
 	_props.clear()
-	for key: String in _trees:
-		var list: Array[Transform3D] = []
-		list.assign(_trees[key])
-		var source := key.get_slice("|", 0)
-		# "proc:<kind>" are trees drawn by code (MesenllaBuilder.tree_mesh), the rest come from files.
-		# "flora:<kind>" are Fontanova's, drawn by code and moving in the wind (FontaFlora), and
-		# "selva:<kind>" Selvaria's forest (SelvaFlora).
-		var tree_mesh: Mesh = MesenllaBuilder.tree_mesh(source.substr(5)) if source.begins_with("proc:") else FontaFlora.tree_mesh(source.substr(6)) if source.begins_with("flora:") else SelvaFlora.tree_mesh(source.substr(6)) if source.begins_with("selva:") else Models.merged(source)
-		var near := Models.scatter(tree_mesh, list)
-		w.add_child(near)
-		if source.begins_with("selva:") and not is_preview:
-			# Selvaria's forest: the square's trees in full near by, and their far version beyond.
-			var switch: float = SelvaFlora.TREE_NEAR[quality]
-			near.visibility_range_end = switch
-			near.visibility_range_end_margin = 4.0
-			var far := Models.scatter(SelvaFlora.tree_mesh(source.substr(6), true), list)
-			far.visibility_range_begin = switch
-			far.visibility_range_begin_margin = 4.0
-			w.add_child(far)
+	_plant_trees()
 	_trees.clear()
 	for key: Vector2i in _cells:
 		(_cells[key] as LowPoly).base = Transform3D.IDENTITY
@@ -226,10 +213,93 @@ func flush() -> void:
 	_cells.clear()
 
 
+## The trees, by square. "proc:<kind>" are drawn by code (MesenllaBuilder.tree_mesh) and the rest come from
+## files: they stand still, and StaticBatch merges them with everything else. "flora:<kind>" are
+## Fontanova's, moving in the wind (FontaFlora), and "selva:<kind>" Selvaria's forest (SelvaFlora). Of
+## those, a square's trees are drawn in full near by; beyond, all of the square's together in one mesh with
+## fewer faces, and past TREE_FAR with fewer still. Each tree changes by itself (flora_sway.gdshader "shown"); a
+## square's mesh is put away only where none of its trees wears that form.
+func _plant_trees() -> void:
+	var squares := {} # "x|z" -> [[source, transforms], ...]
+	for key: String in _trees:
+		var list: Array[Transform3D] = []
+		list.assign(_trees[key])
+		var source := key.get_slice("|", 0)
+		if is_preview or not (source.begins_with("flora:") or source.begins_with("selva:")):
+			var stand := Models.scatter(_tree_mesh(source, 0), list)
+			# The bought trees are painted for daylight, near black under the moon.
+			stand.set_meta(StaticBatch.TONE, Color(1.15, 1.3, 1.4) if source.begins_with("proc:") else Color(1.15, 1.6, 1.95))
+			w.add_child(stand)
+			continue
+		var square := key.substr(source.length() + 1)
+		if not squares.has(square):
+			squares[square] = []
+		(squares[square] as Array).append([source, list])
+	for square: String in squares:
+		var box := AABB()
+		var first := true
+		for kind: Array in squares[square]:
+			for at: Transform3D in kind[1]:
+				var one := at * _tree_mesh(kind[0], 0).get_aabb()
+				box = one if first else box.merge(one)
+				first = false
+		box = box.grow(0.5) # (crowns lean out of it in the wind)
+		var near: float = SelvaFlora.TREE_NEAR[quality] * (1.35 if sight > 1.0 else 1.0)
+		var far: float = SelvaFlora.TREE_FAR[quality] * (1.35 if sight > 1.0 else 1.0)
+		var half := box.size.length() * 0.5
+		const CHANGE := 10.0 # what a change takes, and the 3 m by which a tree may be late or early
+		for kind: Array in squares[square]:
+			# In full they are drawn by quarters of the square, so that few are worked out past where they change.
+			var quarters := {}
+			for at: Transform3D in kind[1]:
+				var q := Vector2i(floori(at.origin.x / 20.0), floori(at.origin.z / 20.0))
+				if not quarters.has(q):
+					var few: Array[Transform3D] = []
+					quarters[q] = few
+				(quarters[q] as Array[Transform3D]).append(at)
+			for q: Vector2i in quarters:
+				var full := Models.scatter(_tree_mesh(kind[0], 0), quarters[q])
+				var own := full.get_aabb().grow(0.5)
+				full.custom_aabb = own
+				full.material_override = FontaFlora.standing_material(near)
+				full.visibility_range_end = near + CHANGE + own.size.length() * 0.5
+				full.set_meta("trees", 0)
+				w.add_child(full)
+		for level: int in [1, 2]:
+			var parts := []
+			for kind: Array in squares[square]:
+				parts.append([_tree_mesh(kind[0], level), kind[1]])
+			var mi := MeshInstance3D.new()
+			mi.mesh = StaticBatch.fuse(parts, FontaFlora.far_material(near if level == 1 else far, far if level == 1 else 0.0))
+			mi.set_meta("trees", level)
+			mi.custom_aabb = box
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_begin = maxf(0.0, (near if level == 1 else far) - 3.0 - half)
+			if level == 1:
+				mi.visibility_range_end = far + CHANGE + half
+			w.add_child(mi)
+
+
+## A tree in full (0), as drawn beyond TREE_NEAR (1), or beyond TREE_FAR (2).
+static func _tree_mesh(source: String, level: int) -> Mesh:
+	var kind := source.get_slice(":", 1)
+	match source.get_slice(":", 0):
+		"proc": return MesenllaBuilder.tree_mesh(kind)
+		"flora": return FontaFlora.tree_mesh(kind, level > 0)
+		"selva": return SelvaFlora.tree_mesh(kind, level > 0, level > 1)
+	return Models.merged(source)
+
+
 func no_fog() -> StandardMaterial3D:
 	var clear := LowPoly.material().duplicate() as StandardMaterial3D
 	clear.disable_fog = true
 	return clear
+
+
+## The colour of this land's grass, over the ground mesh's own (ground.gdshader).
+func ground_tint() -> Vector3:
+	var tint: Variant = _ground_material.get_shader_parameter("tint") if _ground_material else null
+	return tint if tint is Vector3 else Vector3.ONE
 
 
 # --- The land ------------------------------------------------------------------
@@ -242,7 +312,8 @@ func ground() -> void:
 		terrain.isle["forest"] = true # its own ground colours (Terrain._tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/ground.gdshader")
-	mat.set_shader_parameter("tile", load("res://assets/sprites/ground_tile.png"))
+	mat.set_shader_parameter("clouds", World.CLOUDS) # what the puddles show
+	mat.set_shader_parameter("detail", load("res://assets/sprites/ground_detail.png"))
 	mat.set_shader_parameter("dirt", Vector3(DIRT.r, DIRT.g, DIRT.b))
 	mat.set_shader_parameter("map_half", float(terrain.half_extent))
 	mat.set_shader_parameter("mask_reach", ROAD_REACH)
@@ -251,7 +322,7 @@ func ground() -> void:
 	if look in SpawnRules.MESENLLA:
 		# Mountain meadow in the twilight: cooler grass, and dark heather-coloured earth.
 		mat.set_shader_parameter("tint", Vector3(0.9, 1.0, 1.06))
-		mat.set_shader_parameter("dirt", Vector3(0.24, 0.19, 0.17))
+		mat.set_shader_parameter("dirt", Vector3(0.31, 0.26, 0.215))
 	elif look in SpawnRules.VAEL:
 		# Salt grass by the sea, burnt dun and grey-green by the wind and spray, and grey-brown
 		# cobble-dust on the streets.
@@ -266,24 +337,61 @@ func ground() -> void:
 		mat.set_shader_parameter("tint", Vector3(0.95, 1.0, 0.94))
 		mat.set_shader_parameter("dirt", Vector3(0.22, 0.17, 0.12))
 		mat.set_shader_parameter("rock_tint", Vector3(0.62, 0.74, 0.6)) # dark northern rock, green with moss
+	elif look == "astravale":
+		mat.set_shader_parameter("tint", Vector3(1.0, 1.0, 1.0)) # each region's own colours (AstraLand.floor_colour)
+		mat.set_shader_parameter("dirt", Vector3(0.52, 0.42, 0.28))
+		mat.set_shader_parameter("rock_tint", Vector3(1.62, 1.3, 0.94))
+		mat.set_shader_parameter("bare", 0.12)
+	elif look == "gelmar":
+		mat.set_shader_parameter("smooth_land", 1.0) # snow over a grey rock
+		mat.set_shader_parameter("bare", -2.0)
+		mat.set_shader_parameter("dirt", Vector3(0.42, 0.42, 0.46)) # trodden snow
+		mat.set_shader_parameter("cliffs", 1.0)
+		mat.set_shader_parameter("rock_tint", Vector3(0.86, 0.94, 1.08))
+	elif look == "alhora":
+		mat.set_shader_parameter("smooth_land", 1.0) # sand
+		mat.set_shader_parameter("bare", -2.0)
+		mat.set_shader_parameter("dirt", Vector3(0.5, 0.39, 0.27))
+		mat.set_shader_parameter("cliffs", 1.0)
+		mat.set_shader_parameter("rock_tint", Vector3(1.5, 1.12, 0.78))
+	elif look == "endins":
+		mat.set_shader_parameter("smooth_land", 0.4) # worked ground, each region's own colours (EndinsLand.colour)
+		mat.set_shader_parameter("bare", 0.0)
+		mat.set_shader_parameter("dirt", Vector3(0.55, 0.42, 0.28))
+		mat.set_shader_parameter("rock_tint", Vector3(1.3, 1.1, 0.85))
+	elif look == "rodamon":
+		mat.set_shader_parameter("smooth_land", 1.0) # moss and trodden earth over shell
+		mat.set_shader_parameter("bare", -2.0)
+		mat.set_shader_parameter("dirt", Vector3(0.4, 0.33, 0.22))
+		mat.set_shader_parameter("rock_tint", Vector3(1.0, 0.9, 0.7))
 	elif look == "fontanova":
 		# Dry Mediterranean ground: golden-green grass burnt by the summer, and red-ochre earth.
-		mat.set_shader_parameter("tint", Vector3(1.08, 1.0, 0.86))
+		mat.set_shader_parameter("tint", Vector3(0.96, 1.02, 0.86))
 		mat.set_shader_parameter("dirt", Vector3(0.46, 0.33, 0.24))
 	_ground_material = mat
-	var j := 0
-	while j < terrain.vertices_per_side - 1:
-		var i := 0
-		while i < terrain.vertices_per_side - 1:
-			_ground_mesh(terrain.patch_mesh(i, j, CELLS), mat)
-			i += CELLS
-		j += CELLS
-	if not terrain.has_islands():
+	var name_of := terrain.signature()
+	var patches := MapStore.ground_of(name_of)
+	if patches.is_empty():
+		var j := 0
+		while j < terrain.vertices_per_side - 1:
+			var i := 0
+			while i < terrain.vertices_per_side - 1:
+				patches.append(terrain.patch_mesh(i, j, CELLS))
+				i += CELLS
+			j += CELLS
+		MapStore.keep_ground(name_of, patches, terrain.tones)
+	else:
+		terrain.tones = MapStore.tones_of()
+	for m: Mesh in patches:
+		_ground_mesh(m, mat)
+	if not terrain.has_islands() and look not in ["gelmar", "rodamon", "endins"]: # (its sea goes on: GelmarIce; Rodamón's back ends; and so does Endins's floor)
 		for sector in 4:
 			_ground_mesh(terrain.skirt_mesh(sector), mat)
 
 
 func _ground_mesh(m: Mesh, mat: Material) -> void:
+	if m == null:
+		return
 	var g := MeshInstance3D.new()
 	g.mesh = m
 	g.material_override = mat
@@ -305,7 +413,9 @@ func boundary(h: float) -> void:
 	for r in terrain.blocked_rects():
 		var c := Vector2(r.position) + Vector2(r.size) * 0.5 - Vector2.ONE * terrain.half_extent
 		var y := terrain.height(c.x, c.y)
-		if terrain.has_islands():
+		if terrain.tier.is_valid():
+			w.grid.block_box(Vector3(c.x, y, c.y), Vector3(r.size.x, 4.0, r.size.y)) # (what stops them is the wall itself: LandCut)
+		elif terrain.has_islands():
 			# You can walk off the edge. Mobs know better.
 			w.add_enemy_block(Vector3(c.x, 0.0, c.y), Vector3(r.size.x, 120.0, r.size.y))
 		else:
@@ -459,6 +569,7 @@ func river() -> void:
 	mi.mesh = terrain.water_mesh()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/water.gdshader")
+	m.set_shader_parameter("clouds", World.CLOUDS)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	w.add_child(mi)
@@ -474,7 +585,7 @@ func bridge(length: float, stone_built: bool) -> void:
 	var deck_col := Color(0.42, 0.41, 0.4) if stone_built else Color(0.4, 0.28, 0.17)
 	var rail_col := Color(0.36, 0.36, 0.37) if stone_built else BEAM.lightened(0.1)
 	const STEP := 1.2
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	var yaw := atan2(e.x - a.x, e.z - a.z)
 	var s := 0.0
 	var i := 0
@@ -575,7 +686,7 @@ func _reeds() -> void:
 		var list: Array[Transform3D] = []
 		list.assign(chunks[key][0])
 		var node := Crops.plant(reed, list, chunks[key][1])
-		node.visibility_range_end = 50.0 * sight
+		Crops.seen_to(node, [50.0, 70.0, 90.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -634,9 +745,9 @@ func _dress(l: LowPoly, width: float, depth: float, h: float, walls: Dictionary,
 	# A rug, with a border, just above the floor.
 	var rug: Color = RUGS[rng.randi() % RUGS.size()]
 	var rug_size := Vector2(minf(width * 0.45, 3.6), minf(depth * 0.4, 2.6))
-	l.box(Vector3(0, 0.086, 0), Vector3(rug_size.x, 0.012, rug_size.y), rug)
-	l.box(Vector3(0, 0.094, 0), Vector3(rug_size.x - 0.36, 0.012, rug_size.y - 0.36), rug.lightened(0.18))
-	l.box(Vector3(0, 0.1, 0), Vector3(rug_size.x - 0.9, 0.012, rug_size.y - 0.9), rug)
+	l.box(Vector3(0, 0.086, 0), Vector3(rug_size.x, 0.012, rug_size.y), rug, Vector3.ZERO, Grain.NONE)
+	l.box(Vector3(0, 0.094, 0), Vector3(rug_size.x - 0.36, 0.012, rug_size.y - 0.36), rug.lightened(0.18), Vector3.ZERO, Grain.NONE)
+	l.box(Vector3(0, 0.1, 0), Vector3(rug_size.x - 0.9, 0.012, rug_size.y - 0.9), rug, Vector3.ZERO, Grain.NONE)
 	# Tie beams across the room, with bundles of herbs hanging from them.
 	if h >= 2.8:
 		var across_x := width <= depth
@@ -724,6 +835,12 @@ func _flat_rect(width: float, depth: float) -> Rect2:
 	return r
 
 
+## What a wall of this colour is made of: between beams it is plaster, whatever its grey; without them, stone in
+## blocks, over a door too, where the piece of it is small.
+static func _made(l: LowPoly, beams: bool) -> void:
+	l.reads = {Grain.STONE: Grain.PLASTER} if beams else {Grain.STONE: Grain.BLOCKS}
+
+
 ## An axis-aligned wall split around its openings. Offsets are measured from its centre.
 func wall(l: LowPoly, a: Vector2, b: Vector2, h: float, openings: Array, col: Color, beams: bool, t := 0.3) -> void:
 	var along_x := absf(a.x - b.x) > absf(a.y - b.y)
@@ -738,7 +855,9 @@ func wall(l: LowPoly, a: Vector2, b: Vector2, h: float, openings: Array, col: Co
 		var m := (s0 + s1) * 0.5
 		var centre := Vector3(mid.x + (m if along_x else 0.0), (y0 + y1) * 0.5, mid.y + (0.0 if along_x else m))
 		var size := Vector3(s1 - s0, y1 - y0, t) if along_x else Vector3(t, y1 - y0, s1 - s0)
+		_made(l, beams)
 		l.box(centre, size, col)
+		l.reads = {}
 		solid(centre, size)
 		if y0 <= 0.0 and y1 > 0.6:
 			var band := Vector3(size.x + (0.0 if along_x else 0.06), 0.5, size.z + (0.06 if along_x else 0.0))
@@ -794,6 +913,7 @@ func _frame(l: LowPoly, mid: Vector2, along_x: bool, s0: float, s1: float, y0: f
 
 func _roof(l: LowPoly, width: float, depth: float, h: float, rise: float, ridge: String, col: Color, gable_col: Color) -> void:
 	const OVER := 0.6
+	l.stuff = Grain.SHINGLES
 	if ridge == "x":
 		var half := depth * 0.5
 		var slope := sqrt(half * half + rise * rise)
@@ -802,6 +922,9 @@ func _roof(l: LowPoly, width: float, depth: float, h: float, rise: float, ridge:
 		l.box(Vector3(0, y, -half * 0.5), Vector3(width + OVER * 2, 0.2, slope + OVER), col, Vector3(-ang, 0, 0))
 		l.box(Vector3(0, y, half * 0.5), Vector3(width + OVER * 2, 0.2, slope + OVER), col, Vector3(ang, 0, 0))
 		l.box(Vector3(0, h + rise + 0.12, 0), Vector3(width + OVER * 2, 0.16, 0.3), col.darkened(0.3))
+		l.stuff = Grain.of(gable_col)
+		if l.stuff == Grain.WOOD:
+			l.stuff = Grain.BOARDS
 		for x: float in [-width * 0.5, width * 0.5]:
 			l.gable(Vector3(x, h, -half), Vector3(x, h, half), Vector3(x, h + rise, 0), gable_col)
 	else:
@@ -812,8 +935,12 @@ func _roof(l: LowPoly, width: float, depth: float, h: float, rise: float, ridge:
 		l.box(Vector3(-half * 0.5, y, 0), Vector3(slope + OVER, 0.2, depth + OVER * 2), col, Vector3(0, 0, ang))
 		l.box(Vector3(half * 0.5, y, 0), Vector3(slope + OVER, 0.2, depth + OVER * 2), col, Vector3(0, 0, -ang))
 		l.box(Vector3(0, h + rise + 0.12, 0), Vector3(0.3, 0.16, depth + OVER * 2), col.darkened(0.3))
+		l.stuff = Grain.of(gable_col)
+		if l.stuff == Grain.WOOD:
+			l.stuff = Grain.BOARDS
 		for z: float in [-depth * 0.5, depth * 0.5]:
 			l.gable(Vector3(-half, h, z), Vector3(half, h, z), Vector3(0, h + rise, z), gable_col)
+	l.stuff = Grain.PLAIN
 
 
 ## A cattle shed, open along its south side.
@@ -896,12 +1023,13 @@ func church() -> void:
 	tw.box(t + Vector3(0, 11.5, 0), Vector3(5.5, 0.3, 5.5), wall_col.darkened(0.25))
 	tw.box(t + Vector3(0, 11.0, 0), Vector3(4.2, 0.18, 0.18), BEAM)
 	var a := t + Vector3(0, 11.65, 0)
+	tw.stuff = Grain.SHINGLES
 	tw.gable(a + Vector3(-2.8, 0, -2.8), a + Vector3(2.8, 0, -2.8), a + Vector3(0, 4.2, 0), SHINGLE)
 	tw.gable(a + Vector3(2.8, 0, -2.8), a + Vector3(2.8, 0, 2.8), a + Vector3(0, 4.2, 0), SHINGLE)
 	tw.gable(a + Vector3(2.8, 0, 2.8), a + Vector3(-2.8, 0, 2.8), a + Vector3(0, 4.2, 0), SHINGLE)
 	tw.gable(a + Vector3(-2.8, 0, 2.8), a + Vector3(-2.8, 0, -2.8), a + Vector3(0, 4.2, 0), SHINGLE)
 	# The tower ignores fog, so it stays a landmark you can navigate by.
-	add(tw).material_override = no_fog()
+	add(tw).material_override = StaticBatch.still_clear()
 	solid(t + Vector3(0, 4.25, 0), Vector3(5, 8.5, 5))
 	w.add_glow(xf * (t + Vector3(0, 10.0, 2.4)), Color(1.0, 0.72, 0.35), 3.0)
 	var bell_mesh := LowPoly.new()
@@ -925,7 +1053,7 @@ func tower(radius: float, h: float, block: bool) -> void:
 		var a := TAU * i / 8.0
 		l.box(Vector3(cos(a) * radius, h + 0.85, sin(a) * radius), Vector3(0.72, 0.7, 0.72), CASTLE_DARK.lightened(0.04))
 	# Stands clear of the fog: you can find it from anywhere.
-	add(l).material_override = no_fog()
+	add(l).material_override = StaticBatch.still_clear()
 	if block:
 		solid(Vector3.UP * h * 0.5, Vector3(radius * 1.6, h, radius * 1.6))
 		w.perches.append(xf * (Vector3.UP * (h + 0.6)))
@@ -945,16 +1073,18 @@ func long_wall(length: float, h: float, col: Color, openings: Array, merlons: bo
 			if clear:
 				l.box(Vector3(s, h + 0.34, 0), Vector3(1.0, 0.68, 0.42), CASTLE_DARK.lightened(0.05))
 			s += 2.0
-	add(l).material_override = no_fog()
+	add(l).material_override = StaticBatch.still_clear()
 
 
 func windmill() -> void:
 	var l := mesh()
 	l.prism(Vector3.ZERO, Vector3.UP * 8.5, 3.5, 2.2, 10, Color(0.56, 0.52, 0.44))
+	l.stuff = Grain.SHINGLES
 	l.prism(Vector3.UP * 8.5, Vector3.UP * 10.8, 2.5, 0.2, 10, Color(0.26, 0.2, 0.17))
+	l.stuff = Grain.PLAIN
 	l.box(Vector3(0, 1.2, 3.4), Vector3(1.4, 2.4, 0.3), Color(0.2, 0.13, 0.08))
 	l.box(Vector3(0, 4.5, 2.95), Vector3(0.7, 1.0, 0.2), Color(1.0, 0.76, 0.34))
-	add(l).material_override = no_fog()
+	add(l).material_override = StaticBatch.still_clear()
 	var hull := LowPoly.new()
 	hull.prism(Vector3.ZERO, Vector3.UP * 8.5, 3.5, 2.2, 10, Color.WHITE)
 	var body := StaticBody3D.new()
@@ -982,7 +1112,7 @@ func windmill() -> void:
 func mill_wheel() -> void:
 	var hub := xf * Vector3(0, 0, -1.0)
 	hub.y = Terrain.WATER_Y + 2.1
-	var frame := LowPoly.new()
+	var frame := LowPoly.built()
 	for side: float in [-1.0, 1.0]:
 		var foot := hub + xf.basis.x * side * 2.75 + xf.basis.z * 0.8
 		foot.y = terrain.height(foot.x, foot.z) - 0.2
@@ -1048,15 +1178,15 @@ func table() -> void:
 func bed() -> void:
 	var l := cell()
 	l.box(Vector3(0, 0.25, 0), Vector3(1.2, 0.5, 2.0), BEAM)
-	l.box(Vector3(0, 0.55, 0), Vector3(1.1, 0.16, 1.9), Color(0.55, 0.5, 0.42))
-	l.box(Vector3(0, 0.66, -0.7), Vector3(0.9, 0.12, 0.4), Color(0.75, 0.72, 0.62))
+	l.box(Vector3(0, 0.55, 0), Vector3(1.1, 0.16, 1.9), Color(0.55, 0.5, 0.42), Vector3.ZERO, Grain.NONE)
+	l.box(Vector3(0, 0.66, -0.7), Vector3(0.9, 0.12, 0.4), Color(0.75, 0.72, 0.62), Vector3.ZERO, Grain.NONE)
 	solid(Vector3(0, 0.3, 0), Vector3(1.2, 0.6, 2.0))
 
 
 func hay_bale() -> void:
 	var size := Vector3(2.0, 1.0, 1.4)
 	var l := cell()
-	l.box(Vector3(0, size.y * 0.5, 0), size, HAY)
+	l.box(Vector3(0, size.y * 0.5, 0), size, HAY, Vector3.ZERO, Grain.WOOD)
 	l.box(Vector3(0, size.y * 0.5, 0), Vector3(size.x * 0.12, size.y + 0.02, size.z + 0.02), HAY.darkened(0.35))
 	solid(Vector3(0, size.y * 0.5, 0), size)
 
@@ -1078,6 +1208,7 @@ func bonfire() -> void:
 	w.add_glow(at + Vector3.UP * 1.0, Color(1.0, 0.6, 0.22), 4.5, 95.0)
 	flame(at + Vector3.UP * 0.1, 1.0)
 	var light: OmniLight3D = null
+	w.add_lamp(at + Vector3.UP * 1.5, Color(1.0, 0.62, 0.28), 2.5, 8.0, 1.3)
 	if quality > 0:
 		light = OmniLight3D.new()
 		light.light_cull_mask = 3
@@ -1100,6 +1231,7 @@ func torch() -> void:
 	w.add_glow(at + Vector3.UP * 2.6, Color(1.0, 0.64, 0.26), 2.0, 85.0)
 	flame(at + Vector3.UP * 2.38, 0.38)
 	var light: OmniLight3D = null
+	w.add_lamp(at + Vector3.UP * 2.6, Color(1.0, 0.66, 0.32), 2.5, 5.0, 1.4)
 	if quality == 2:
 		light = OmniLight3D.new()
 		light.light_cull_mask = 3
@@ -1127,7 +1259,7 @@ func stall(cloth: Color) -> void:
 	var l := cell()
 	for s: Vector2 in [Vector2(-1.5, -0.9), Vector2(1.5, -0.9), Vector2(-1.5, 0.9), Vector2(1.5, 0.9)]:
 		l.box(Vector3(s.x, 1.15, s.y), Vector3(0.12, 2.3, 0.12), BEAM)
-	l.box(Vector3(0, 2.4, 0), Vector3(3.5, 0.08, 2.3), cloth, Vector3(10, 0, 0))
+	l.box(Vector3(0, 2.4, 0), Vector3(3.5, 0.08, 2.3), cloth, Vector3(10, 0, 0), Grain.NONE)
 	l.box(Vector3(0, 0.45, 0), Vector3(3.0, 0.9, 1.2), BEAM.lightened(0.2))
 	solid(Vector3(0, 0.45, 0), Vector3(3.0, 0.9, 1.2))
 	w.loot_spots.append(on_ground(Vector3(0, 0, 1.9)))
@@ -1142,6 +1274,8 @@ func lantern() -> void:
 	var flame_at := xf * Vector3(0.52, 2.46, 0)
 	w.add_glow(flame_at, Color(1.0, 0.68, 0.3), 2.2)
 	w.add_fire(xf.origin, WorldLight.LANTERN_REACH)
+	w.add_lamp(flame_at, Color(1.0, 0.7, 0.38), 2.0, 6.5, 1.4)
+	w.add_beam(flame_at + Vector3.DOWN * 0.12, Color(1.0, 0.7, 0.38), 2.3, 1.5)
 	if quality > 0:
 		var light := OmniLight3D.new()
 		light.position = flame_at
@@ -1156,20 +1290,24 @@ func lantern() -> void:
 ## The village well, roofed and wide.
 func well() -> void:
 	var l := mesh()
+	l.stuff = Grain.BLOCKS
 	l.prism(Vector3.ZERO, Vector3(0, 0.95, 0), 1.05, 1.05, 8, STONE)
+	l.stuff = Grain.PLAIN
 	l.prism(Vector3(0, 0.95, 0), Vector3(0, 1.0, 0), 0.75, 0.75, 8, Color(0.04, 0.06, 0.09))
 	for x: float in [-0.95, 0.95]:
 		l.box(Vector3(x, 1.5, 0), Vector3(0.16, 1.5, 0.16), BEAM)
 	l.box(Vector3(0, 2.2, 0), Vector3(2.0, 0.12, 0.12), BEAM)
-	l.box(Vector3(0, 2.4, -0.45), Vector3(2.4, 0.1, 1.2), THATCH, Vector3(-28, 0, 0))
-	l.box(Vector3(0, 2.4, 0.45), Vector3(2.4, 0.1, 1.2), THATCH, Vector3(28, 0, 0))
+	l.box(Vector3(0, 2.4, -0.45), Vector3(2.4, 0.1, 1.2), THATCH, Vector3(-28, 0, 0), Grain.SHINGLES)
+	l.box(Vector3(0, 2.4, 0.45), Vector3(2.4, 0.1, 1.2), THATCH, Vector3(28, 0, 0), Grain.SHINGLES)
 	add(l)
 	solid(Vector3(0, 0.5, 0), Vector3(2.1, 1.0, 2.1))
 
 
 func small_well() -> void:
 	var l := cell()
+	l.stuff = Grain.BLOCKS
 	l.prism(Vector3.ZERO, Vector3.UP * 0.9, 0.9, 0.9, 8, CASTLE_STONE)
+	l.stuff = Grain.PLAIN
 	l.prism(Vector3.UP * 0.9, Vector3.UP * 0.95, 0.62, 0.62, 8, Color(0.04, 0.06, 0.09))
 	solid(Vector3.UP * 0.5, Vector3(1.8, 1.0, 1.8))
 
@@ -1192,7 +1330,7 @@ func cart() -> void:
 		l.box(Vector3(dx, 1.12, 0), Vector3(0.08, 0.5, 2.8), wood.darkened(0.1))
 		l.prism(Vector3(dx * 1.1, 0.5, 0.8), Vector3(dx * 1.22, 0.5, 0.8), 0.5, 0.5, 8, BEAM)
 		l.prism(Vector3(dx * 1.1, 0.5, -0.8), Vector3(dx * 1.22, 0.5, -0.8), 0.5, 0.5, 8, BEAM)
-	l.box(Vector3(0, 1.1, 0.2), Vector3(1.2, 0.5, 1.6), HAY)
+	l.box(Vector3(0, 1.1, 0.2), Vector3(1.2, 0.5, 1.6), HAY, Vector3.ZERO, Grain.WOOD)
 	solid(Vector3(0, 0.6, 0), Vector3(1.7, 1.2, 3.1))
 
 
@@ -1210,7 +1348,7 @@ func grave(kind: int) -> void:
 			l.box(Vector3(0, 0.95, 0), Vector3(0.72, 0.15, 0.15), col, Vector3(tilt * 0.5, 0, tilt))
 		_:
 			l.box(Vector3(0, 0.42, 0), Vector3(0.9, 0.85, 0.2), col.darkened(0.1), Vector3(tilt, 0, 0))
-	l.box(Vector3(0, 0.08, 1.15), Vector3(0.95, 0.16, 1.9), Color(0.2, 0.15, 0.1))
+	l.box(Vector3(0, 0.08, 1.15), Vector3(0.95, 0.16, 1.9), Color(0.2, 0.15, 0.1), Vector3.ZERO, Grain.STONE)
 	solid(Vector3(0, 0.5, 0), Vector3(0.75, 1.0, 0.3))
 
 
@@ -1311,7 +1449,7 @@ func dead_tree() -> void:
 
 ## Stairs up a wall, climbing toward the piece's -Z. The steps are drawn over a solid wedge, so you
 ## walk on top of them and cannot wander underneath.
-func stairs(length: float, h: float, width: float) -> void:
+func stairs(length: float, h: float, width: float, tone := CASTLE_STONE, made_of := Grain.BLOCKS) -> void:
 	var l := mesh()
 	var steps := maxi(1, int(h / 0.42))
 	var run := length / steps
@@ -1320,7 +1458,7 @@ func stairs(length: float, h: float, width: float) -> void:
 		var tall := h * f
 		var z := -length * f
 		# Each tread sits level with the middle of the slope your feet follow, and goes down into the ground.
-		l.box(Vector3(0, (tall - 1.0) * 0.5, z), Vector3(width, tall + 1.0, run + 0.02), CASTLE_STONE.lightened(0.05 * (i % 2)))
+		l.box(Vector3(0, (tall - 1.0) * 0.5, z), Vector3(width, tall + 1.0, run + 0.02), tone.lightened(0.05 * (i % 2)), Vector3.ZERO, made_of)
 	add(l)
 	var hw := width * 0.5
 	var wedge := PackedVector3Array([Vector3(-hw, 0, 0), Vector3(hw, 0, 0), Vector3(-hw, h, -length), Vector3(hw, h, -length), Vector3(-hw, -0.5, 0), Vector3(hw, -0.5, 0), Vector3(-hw, -0.5, -length), Vector3(hw, -0.5, -length)])
@@ -1338,7 +1476,7 @@ func field(size: Vector2, kind: String, gaps: Dictionary) -> void:
 	var z1 := size.y * 0.5
 	if kind in ["wheat", "barley", "corn", "garden"]:
 		var soil := mesh()
-		soil.box(Vector3(0, 0.03, 0), Vector3(size.x, 0.06, size.y), Color(0.22, 0.17, 0.1))
+		soil.box(Vector3(0, 0.03, 0), Vector3(size.x, 0.06, size.y), Color(0.22, 0.17, 0.1), Vector3.ZERO, Grain.STONE)
 		_furrows(soil, size, 2.4 if kind == "garden" else 1.1)
 		add(soil).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if kind in ["wheat", "barley", "corn", "garden", "graveyard"]:
@@ -1365,7 +1503,7 @@ func field(size: Vector2, kind: String, gaps: Dictionary) -> void:
 func _furrows(l: LowPoly, size: Vector2, every: float) -> void:
 	var z := -size.y * 0.5 + 0.7
 	while z < size.y * 0.5 - 0.3:
-		l.box(Vector3(0, 0.09, z), Vector3(size.x - 0.6, 0.14, every * 0.42), Color(0.17, 0.125, 0.075))
+		l.box(Vector3(0, 0.09, z), Vector3(size.x - 0.6, 0.14, every * 0.42), Color(0.17, 0.125, 0.075), Vector3.ZERO, Grain.STONE)
 		z += every
 
 
@@ -1431,7 +1569,7 @@ func _garden(size: Vector2) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(groups[key][0])
 		var node := Crops.plant(kinds[key.x], list, groups[key][1], key.x != 2)
-		node.visibility_range_end = 60.0 * sight
+		Crops.seen_to(node, [60.0, 85.0, 110.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -1469,7 +1607,7 @@ func _grain(size: Vector2, barley: bool) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(chunks[k][0])
 		var node := Crops.plant(Crops.wheat(), list, chunks[k][1])
-		node.visibility_range_end = 58.0 * sight
+		Crops.seen_to(node, [58.0, 85.0, 110.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -1498,7 +1636,7 @@ func _corn(size: Vector2) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(chunks[k][0])
 		var node := Crops.plant(Crops.corn(), list, chunks[k][1], true)
-		node.visibility_range_end = 62.0 * sight
+		Crops.seen_to(node, [62.0, 90.0, 115.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -1527,7 +1665,7 @@ func _orchard(size: Vector2) -> void:
 			z += 5.0
 		x += 5.0
 	var node := Crops.plant(Crops.apple_tree(), trees, tints, true)
-	node.visibility_range_end = 90.0 * sight
+	Crops.seen_to(node, [100.0, 140.0, 180.0][quality] * sight)
 	w.add_child(node)
 	var apples := MeshInstance3D.new()
 	apples.mesh = fallen.commit()
@@ -1553,7 +1691,7 @@ func _vines(size: Vector2) -> void:
 			z += 2.0
 		x += 2.6
 	var node := Crops.plant(Crops.vine(), vines, tints, true)
-	node.visibility_range_end = 60.0 * sight
+	Crops.seen_to(node, [60.0, 85.0, 110.0][quality] * sight)
 	w.add_child(node)
 
 
@@ -1564,7 +1702,8 @@ func _vines(size: Vector2) -> void:
 func fort_walls() -> void:
 	w.start_fort()
 	var h := Fort.HALF
-	var l := LowPoly.new()
+	var l := LowPoly.built()
+	l.reads = {Grain.STONE: Grain.BLOCKS}
 	# Each side: from a corner to the gate, over the gate, on to the other corner, with one small door.
 	for side in 4:
 		_fort_side(l, side, Fort.DOORS[side])
@@ -1572,7 +1711,7 @@ func fort_walls() -> void:
 		_fort_tower(l, Vector3(c.x, 0, c.y))
 	var walls := MeshInstance3D.new()
 	walls.mesh = l.commit()
-	walls.material_override = no_fog()
+	walls.material_override = StaticBatch.still_clear()
 	w.add_child(walls)
 	for i in 4:
 		_fort_gate(i)
@@ -1653,12 +1792,12 @@ func _fort_gate(i: int) -> void:
 	var rows: Array[Node3D] = []
 	const ROWS := 5
 	for r in ROWS:
-		var row := LowPoly.new()
+		var row := LowPoly.built()
 		var y := (r + 0.5) * Fort.GATE_H / ROWS
 		var x := -Fort.GATE_W * 0.5 + 0.34
 		var k := 0
 		while x < Fort.GATE_W * 0.5:
-			row.box(Vector3(x, y, 0), Vector3(0.62, Fort.GATE_H / ROWS + 0.02, 0.36), FORT_PLANK.lightened(0.04 * (k % 3)).darkened(0.03 * (r % 2)))
+			row.box(Vector3(x, y, 0), Vector3(0.62, Fort.GATE_H / ROWS, 0.36), FORT_PLANK.lightened(0.04 * (k % 3)).darkened(0.03 * (r % 2)))
 			x += 0.68
 			k += 1
 		if r % 2 == 0:
@@ -1666,6 +1805,7 @@ func _fort_gate(i: int) -> void:
 			row.box(Vector3(0, y, -0.2), Vector3(Fort.GATE_W, 0.18, 0.1), Color(0.14, 0.13, 0.14))
 		var mi := MeshInstance3D.new()
 		mi.mesh = row.commit()
+		StaticBatch.wear(mi)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
 		rows.append(mi)
@@ -1826,7 +1966,7 @@ func grass(h: float) -> void:
 		var list: Array[Transform3D] = []
 		list.assign(patches[key][0])
 		var node := Crops.plant(tuft, list, patches[key][1])
-		node.visibility_range_end = 46.0 * sight
+		Crops.seen_to(node, [46.0, 64.0, 84.0][quality] * sight)
 		w.add_child(node)
 
 
@@ -1875,7 +2015,7 @@ func _plant_allowed(at: Vector3, margin := 0.0) -> bool:
 
 ## GLES limits point lights per mesh. Consistent ground warmth avoids square light seams between patches.
 func _warm_ground() -> void:
-	if is_preview or w.fires.is_empty():
+	if is_preview or w.fires.is_empty() or w.lamps.size() >= LightBake.FEW and LightBake.has(w._map_file()): # (baked: the fires' light is in it)
 		return
 	var sources: Array[Vector4] = []
 	for fire: Dictionary in w.fires:

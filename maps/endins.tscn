@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://scripts/map/map_endins.gd" id="2_endins"]
+
+[node name="Endins" type="Node3D"]
+script = ExtResource("1_root")
+play_half = 147.0
+land_half = 162
+forest_wall = false
+grass = 0.0
+look = "endins"
+
+[node name="Regions" type="Node3D" parent="."]
+script = ExtResource("2_endins")

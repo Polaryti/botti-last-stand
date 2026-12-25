@@ -65,6 +65,8 @@ const DOOR_HIGH := 4.4
 static func bell(l: LowPoly, top: Vector3, size: float, col: Color) -> void:
 	var r := size * 0.62
 	var a := top
+	var was := l.stuff
+	l.stuff = Grain.NONE # bronze, whatever its brown
 	# The canons, the loops the bell hangs by.
 	l.prism(a + Vector3(0, size * 0.08, 0), a, size * 0.09, size * 0.12, 6, col.darkened(0.25))
 	var rows := [[0.0, 0.42], [0.12, 0.5], [0.3, 0.56], [0.55, 0.62], [0.78, 0.78], [0.92, 0.98], [1.0, 1.0]]
@@ -77,12 +79,13 @@ static func bell(l: LowPoly, top: Vector3, size: float, col: Color) -> void:
 		l.prism(a - Vector3(0, size * y0, 0), a - Vector3(0, size * y1, 0), r * r0, r * r1, 12, shade)
 	# The lip, a little thicker, and the clapper's ball showing under it.
 	l.prism(a - Vector3(0, size * 0.98, 0), a - Vector3(0, size * 1.02, 0), r * 1.02, r * 1.0, 12, col.lightened(0.12))
+	l.stuff = was
 	l.ovoid(a - Vector3(0, size * 0.9, 0), Vector3.ONE * size * 0.11, IRON_LIGHT, IRON, 3, 6)
 
 
 ## A bell to swing at run time, its pivot (the yoke) at the origin.
 static func bell_mesh(size: float, col := BRONZE) -> Mesh:
-	var l := LowPoly.new()
+	var l := LowPoly.built()
 	l.box(Vector3(0, 0.06, 0), Vector3(size * 1.5, size * 0.14, size * 0.22), OAK_DARK)
 	bell(l, Vector3(0, -0.02, 0), size, col)
 	return l.commit()
@@ -384,7 +387,7 @@ static func carillon(b: MapBuilder) -> void:
 		var turn := Basis(Vector3.UP, side * PI * 0.5)
 		l.turned_box(turn * Vector3(0, CLOCK_Y, half - 0.25), Vector3(half * 2.0 + (0.4 if side % 2 == 0 else -1.0), 5.6, 0.9), CampanaCity.ASHLAR_DARK, turn)
 	l.box(Vector3(0, CLOCK_Y + 3.0, 0), Vector3(half * 2.0 + 0.6, 0.4, half * 2.0 + 0.6), STONE)
-	var face := LowPoly.new()
+	var face := LowPoly.built()
 	face.base = b.xf
 	for side in 4:
 		var a := side * PI * 0.5
@@ -684,9 +687,11 @@ static func mooring_mast(b: MapBuilder, high: float) -> void:
 	l.box(Vector3(0, high, 0), Vector3(3.0, 0.25, 3.0), OAK_DARK)
 	for side in 4:
 		var c0 := Basis(Vector3.UP, side * PI * 0.5)
-		l.box(c0 * Vector3(0, high + 0.6, 1.45), Vector3(3.0, 0.06, 0.06), BRASS)
-	l.prism(Vector3(-0.6, high + 0.7, 0), Vector3(0.6, high + 0.7, 0), 0.45, 0.45, 10, BRASS_DARK)
-	l.box(Vector3(0, high + 1.6, 0.0), Vector3(0.3, 2.0, 0.3), IRON)
+		l.turned_box(c0 * Vector3(0, high + 0.6, 1.45), Vector3(2.96, 0.06, 0.06), BRASS, c0)
+		for x: float in [-1.45, 0.0]:
+			l.box(c0 * Vector3(x, high + 0.35, 1.45), Vector3(0.07, 0.52, 0.07), BRASS_DARK)
+	l.prism(Vector3(-0.6, high + 0.55, 0), Vector3(0.6, high + 0.55, 0), 0.45, 0.45, 10, BRASS_DARK)
+	l.box(Vector3(0, high + 1.4, 0.0), Vector3(0.3, 2.6, 0.3), IRON)
 	l.prism(Vector3(0, high + 2.6, 0), Vector3(0, high + 2.6, 3.0), 0.12, 0.08, 4, IRON)
 	l.ovoid(Vector3(0, high + 2.6, 3.1), Vector3.ONE * 0.28, BRASS, BRASS_DARK, 3, 6)
 	b.add(l)
@@ -780,12 +785,13 @@ static func barricade(b: MapBuilder, length: float) -> void:
 static func field_gun(b: MapBuilder) -> void:
 	var l := b.mesh()
 	l.box(Vector3(0, 0.55, -0.3), Vector3(0.7, 0.3, 2.0), OAK_DARK, Vector3(-8, 0, 0))
+	l.prism(Vector3(-0.7, 0.62, 0.2), Vector3(0.7, 0.62, 0.2), 0.07, 0.07, 6, IRON) # the axle its trail lies on
 	for sx: float in [-0.55, 0.55]:
 		l.prism(Vector3(sx, 0.62, 0.2), Vector3(sx * 1.3, 0.62, 0.2), 0.62, 0.62, 12, OAK)
 		l.prism(Vector3(sx * 1.31, 0.62, 0.2), Vector3(sx * 1.35, 0.62, 0.2), 0.14, 0.14, 6, IRON)
 	l.prism(Vector3(0, 0.95, -0.6), Vector3(0, 1.15, 1.4), 0.26, 0.18, 10, BRONZE)
 	l.prism(Vector3(0, 1.15, 1.4), Vector3(0, 1.17, 1.5), 0.22, 0.22, 10, BRONZE.darkened(0.2))
-	l.prism(Vector3(0.3, 1.2, -0.2), Vector3(0.45, 1.2, -0.2), 0.12, 0.12, 8, BRASS)
+	l.prism(Vector3(0.18, 1.02, -0.2), Vector3(0.38, 1.02, -0.2), 0.12, 0.12, 8, BRASS)
 	b.add(l)
 	b.solid(Vector3(0, 0.6, 0), Vector3(1.6, 1.2, 2.2))
 
@@ -1108,13 +1114,17 @@ static func chapel(b: MapBuilder) -> void:
 	var l := b.mesh()
 	l.box(Vector3(0, 2.0, 0), Vector3(5.0, 4.0, 7.0), WHITEWASH)
 	l.prism(Vector3(0, 0, -3.5), Vector3(0, 3.6, -3.5), 2.4, 2.4, 10, WHITEWASH_SHADE)
+	l.stuff = Grain.SHINGLES
 	l.gable(Vector3(-2.8, 4.0, 3.6), Vector3(-2.8, 4.0, -3.6), Vector3(0, 6.0, -3.6), TERRACOTTA)
 	l.gable(Vector3(-2.8, 4.0, 3.6), Vector3(0, 6.0, -3.6), Vector3(0, 6.0, 3.6), TERRACOTTA)
 	l.gable(Vector3(2.8, 4.0, 3.6), Vector3(2.8, 4.0, -3.6), Vector3(0, 6.0, -3.6), TERRA_DARK)
 	l.gable(Vector3(2.8, 4.0, 3.6), Vector3(0, 6.0, -3.6), Vector3(0, 6.0, 3.6), TERRA_DARK)
+	l.stuff = Grain.PLAIN
 	l.gable(Vector3(-2.5, 4.0, 3.5), Vector3(2.5, 4.0, 3.5), Vector3(0, 6.0, 3.5), WHITEWASH_SHADE)
 	l.box(Vector3(0, 1.2, 3.52), Vector3(1.1, 2.2, 0.06), DOOR)
 	l.box(Vector3(0, 4.7, 3.54), Vector3(0.5, 0.5, 0.04), Color(0.95, 0.7, 0.4))
 	l.box(Vector3(2.0, 0.4, 4.5), Vector3(1.6, 0.15, 0.5), OAK)
 	b.add(l)
 	b.solid(Vector3(0, 2.0, 0), Vector3(5.0, 4.0, 7.0))
+	if not b.is_preview:
+		b.w.add_round_solid(b.xf * Vector3(0, 1.8, -3.5), 2.4, 3.6) # its apse

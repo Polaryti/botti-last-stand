@@ -7,7 +7,7 @@ const DAMAGE := 25.0
 const RECURVE := "venadora_recurve"
 const BOAR_SPEAR := "boar_spear"
 const HUNTER_BOLAS := "hunter_bolas"
-const ALIGNED_HELD := ["venadora_recurve", "lance", "scythe", "flail", "censer_flail", "resin_repeater", "bell_hammer", "bow", "longbow", "crossbow", "greatsword", "oar", "anchor"]
+const ALIGNED_HELD := ["venadora_recurve", "lance", "scythe", "flail", "censer_flail", "resin_repeater", "bell_hammer", "bow", "longbow", "crossbow", "greatsword", "oar", "anchor", "warden_glaive", "lumen_hoop"]
 const HAND_TURN := PI * 0.5
 const TORCH_FIRE := 0.575 # how high up a torch the fire starts
 
@@ -20,9 +20,9 @@ const ALL := {
 		"knock": 2.0, "swing": "thrust", "weight": 1.6, "pos": Vector3(0.22, -0.24, 0.05), "scale": 1.0},
 	"mace": {"power": 1.05, "name": "Mace", "desc": "Short but very broad. Sends enemies flying.", "kind": Kind.MELEE, "rate": 0.6, "range": 2.2, "cone": 170.0, "max_hits": 6,
 		"knock": 4.0, "swing": "smash", "weight": 1.6, "pos": Vector3(0.28, -0.3, -0.46), "scale": 0.72},
-	"lance": {"only": "chivalry", "power": 1.5, "name": "Lance", "charge": true, "desc": "Chivalry only. Cannot be dropped or found as loot. The longest reach, through up to two enemies. Half as strong again while you run or ride.", "kind": Kind.MELEE, "rate": 0.75, "range": 5.2, "cone": 16.0, "max_hits": 2,
+	"lance": {"only": "chivalry", "power": 1.5, "name": "Lance", "charge": true, "desc": "Chivalry only. Cannot be dropped or found as loot. The longest reach, through up to two enemies. Half as strong again while you run or ride.", "brief": "The longest reach. Stronger on the move.", "kind": Kind.MELEE, "rate": 0.75, "range": 5.2, "cone": 16.0, "max_hits": 2,
 		"knock": 3.0, "swing": "thrust", "weight": 0.7, "pos": Vector3(0.24, -0.22, 0.35), "scale": 1.0},
-	"scythe": {"maps": ["village", "fort"], "two_handed": true, "power": 0.8, "name": "Scythe", "bleed": true, "desc": "Slow, and sweeps a huge arc through a whole crowd. Leaves them bleeding.", "kind": Kind.MELEE, "rate": 0.95, "range": 3.3, "cone": 210.0, "max_hits": 8,
+	"scythe": {"maps": ["village", "fort"], "two_handed": true, "power": 0.8, "name": "Scythe", "bleed": true, "desc": "Slow, and sweeps a huge arc through a whole crowd. Leaves them bleeding.", "brief": "Slow and wide. Leaves them bleeding.", "kind": Kind.MELEE, "rate": 0.95, "range": 3.3, "cone": 210.0, "max_hits": 8,
 		"knock": 2.0, "swing": "reap", "arc": 1.2, "weight": 1.2, "pos": Vector3(0.4, -0.4, -0.65), "scale": 0.72},
 	"flail": {"power": 0.95, "name": "Flail", "desc": "Gets faster the longer you keep swinging.", "kind": Kind.MELEE, "rate": 0.85, "range": 2.5, "cone": 100.0, "max_hits": 3,
 		"knock": 2.0, "swing": "flail", "momentum": true, "weight": 1.2, "pos": Vector3(0.28, -0.1, -0.7), "scale": 0.72},
@@ -36,13 +36,13 @@ const ALL := {
 		"knock": 1.5, "weight": 1.6, "pos": Vector3(0.17, -0.1, -0.45), "scale": 0.5, "tilt": -0.42},
 	"crossbow": {"power": 0.6, "nock": Vector3(0.0, 0.03, -0.16), "name": "Crossbow", "desc": "Short range and very fast, but each bolt is light.", "kind": Kind.RANGED, "rate": 0.3, "range": 16.0, "speed": 30.0, "gravity": 3.5,
 		"knock": 1.0, "weight": 1.3, "pos": Vector3(0.17, -0.2, -0.3), "scale": 0.2},
-	"longbow": {"power": 3.2, "nock": Vector3(-0.01, 0.0, -0.02), "name": "Long Bow", "pierce": 2, "desc": "Slow, but one arrow kills a zombie and goes on through two more. Reaches across the map. Zoom in to aim.", "kind": Kind.RANGED, "rate": 1.25, "range": 75.0, "speed": 64.0, "gravity": 1.5,
+	"longbow": {"power": 3.2, "nock": Vector3(-0.01, 0.0, -0.02), "name": "Long Bow", "pierce": 2, "desc": "Slow, but one arrow kills a zombie and goes on through two more. Reaches across the map. Zoom in to aim.", "brief": "Slow, but goes through several. Uses arrows.", "kind": Kind.RANGED, "rate": 1.25, "range": 75.0, "speed": 64.0, "gravity": 1.5,
 		"knock": 2.5, "zoom_fov": 38.0, "weight": 1.0, "pos": Vector3(0.17, -0.1, -0.5), "scale": 0.7, "tilt": -0.42},
-	"axes": {"maps": ["village", "fort"], "power": 0.9, "name": "Throwing Axes", "desc": "They come back to you, cutting on the way out and back. No arrows needed.", "kind": Kind.RANGED, "rate": 0.5, "range": 15.0, "speed": 24.0, "gravity": 0.0,
+	"axes": {"maps": ["village", "fort"], "power": 0.9, "name": "Throwing Axes", "desc": "They come back to you, cutting on the way out and back. No arrows needed.", "brief": "Thrown, and they come back.", "kind": Kind.RANGED, "rate": 0.5, "range": 15.0, "speed": 24.0, "gravity": 0.0,
 		"knock": 2.0, "returning": true, "weight": 1.1, "pos": Vector3(0.24, -0.26, -0.46), "scale": 0.5},
-	"javelins": {"power": 2.2, "pierce": 1, "shot": "javelin", "name": "Javelins", "desc": "Heavy, with a falling arc. Passes through the first enemy. Uses arrows.", "kind": Kind.RANGED, "rate": 1.0, "range": 30.0, "speed": 27.0, "gravity": 8.0,
+	"javelins": {"power": 2.2, "pierce": 1, "shot": "javelin", "name": "Javelins", "desc": "Heavy, with a falling arc. Passes through the first enemy. Uses arrows.", "brief": "Thrown. Goes through the first enemy. Uses arrows.", "kind": Kind.RANGED, "rate": 1.0, "range": 30.0, "speed": 27.0, "gravity": 8.0,
 		"knock": 3.5, "weight": 1.0, "pos": Vector3(0.22, -0.22, -0.1), "scale": 1.0},
-	"blowgun": {"only": "plague_doctor", "power": 0.65, "silent": true, "poison": Vector2(12.0, 5.0), "name": "Blowgun", "desc": "Silent darts that poison what they hit: damage over time, and it takes 5% more from everything. Uses arrows.", "kind": Kind.RANGED, "rate": 0.65, "range": 22.0, "speed": 40.0, "gravity": 2.0,
+	"blowgun": {"only": "plague_doctor", "power": 0.65, "silent": true, "poison": Vector2(12.0, 5.0), "name": "Blowgun", "desc": "Silent darts that poison what they hit: damage over time, and it takes 5% more from everything. Uses arrows.", "brief": "Silent, poisoned darts. Uses arrows.", "kind": Kind.RANGED, "rate": 0.65, "range": 22.0, "speed": 40.0, "gravity": 2.0,
 		"knock": 0.0, "weight": 0.9, "pos": Vector3(0.14, -0.16, -0.25), "scale": 1.0},
 	"fists": {"only": "monk", "power": 0.7, "name": "", "desc": "", "kind": Kind.MELEE, "rate": 0.34, "range": 2.4, "cone": 100.0, "max_hits": 2,
 		"knock": 1.4, "swing": "punch", "hidden": true, "weight": 0.0, "pos": Vector3(0.34, -0.36, -0.68), "scale": 0.58},
@@ -53,56 +53,102 @@ const ALL := {
 	"staff": {"only": "magician", "name": "Staff", "desc": "Bolts of magic that use refilling mana.", "kind": Kind.SPELL, "rate": 0.45, "range": 30.0, "speed": 30.0, "gravity": 0.0, "cost": 10.0,
 		"knock": 1.5, "weight": 0.0, "pos": Vector3(0.26, -0.38, -0.5), "scale": 0.6},
 	# Two-Handed: only classes trained for them (ClassDefs "two_handed") can wield these.
-	"greatsword": {"two_handed": true, "power": 1.45, "name": "Greatsword", "desc": "A long blade swung with both hands. Wide, heavy sweeps cut through up to five.", "kind": Kind.MELEE, "rate": 0.8, "range": 3.2, "cone": 150.0, "max_hits": 5,
+	"greatsword": {"two_handed": true, "power": 1.45, "name": "Greatsword", "desc": "A long blade swung with both hands. Wide, heavy sweeps cut through up to five.", "brief": "Slow and heavy. Cuts through a whole group.", "kind": Kind.MELEE, "rate": 0.8, "range": 3.2, "cone": 150.0, "max_hits": 5,
 		"knock": 2.5, "swing": "slash", "weight": 0.9, "pos": Vector3(0.3, -0.36, -0.55), "scale": 0.62},
-	"battleaxe": {"maps": ["mesenlla", "bastion"], "two_handed": true, "power": 1.5, "name": "Battleaxe", "cleave": 3, "desc": "A bearded axe from the mountain outposts. Every third blow in a row is a cleaving chop: double damage, and it throws them back.", "kind": Kind.MELEE, "rate": 0.95, "range": 2.8, "cone": 120.0, "max_hits": 4,
+	"battleaxe": {"maps": ["mesenlla", "bastion"], "two_handed": true, "power": 1.5, "name": "Battleaxe", "cleave": 3, "desc": "A bearded axe from the mountain outposts. Every third blow in a row is a cleaving chop: double damage, and it throws them back.", "brief": "Every third blow does double damage.", "kind": Kind.MELEE, "rate": 0.95, "range": 2.8, "cone": 120.0, "max_hits": 4,
 		"knock": 2.5, "swing": "overhead", "weight": 1.0, "pos": Vector3(0.24, -0.4, -0.5), "scale": 0.55},
-	"chakram": {"maps": ["mesenlla", "bastion"], "power": 1.0, "name": "Rift Chakram", "shot": "chakram", "bounces": 3, "own_ammo": 20, "own_ammo_max": 40, "desc": "A ring of mist-glass that the valley scouts throw. Ricochets on to three more enemies. Needs no arrows: each Rift Chakram picked up gives 20 throws, up to 40. When the last is thrown it is gone, and its slot is empty.", "kind": Kind.RANGED, "rate": 0.6, "range": 28.0, "speed": 30.0, "gravity": 0.0,
+	"chakram": {"maps": ["mesenlla", "bastion"], "power": 1.0, "name": "Rift Chakram", "shot": "chakram", "bounces": 3, "own_ammo": 20, "own_ammo_max": 40, "desc": "A ring of mist-glass that the valley scouts throw. Ricochets on to three more enemies. Needs no arrows: each Rift Chakram picked up gives 20 throws, up to 40. When the last is thrown it is gone, and its slot is empty.", "brief": "Bounces from one enemy to the next. Runs out.", "kind": Kind.RANGED, "rate": 0.6, "range": 28.0, "speed": 30.0, "gravity": 0.0,
 		"knock": 1.0, "weight": 0.9, "pos": Vector3(0.24, -0.26, -0.46), "scale": 0.5},
 	# Pathfinder finds: unearthed by a Pathfinder's beacons, and only a Pathfinder can use them.
-	"machete": {"only": "cartographer", "spec": "pathfinder", "power": 0.95, "name": "Pathfinder's Machete", "bleed": true, "desc": "Pathfinder only, unearthed by its beacons. Quick, wide chops that clear a path and leave enemies bleeding.", "kind": Kind.MELEE, "rate": 0.42, "range": 2.7, "cone": 115.0, "max_hits": 3,
+	"machete": {"only": "cartographer", "spec": "pathfinder", "power": 0.95, "name": "Pathfinder's Machete", "bleed": true, "desc": "Pathfinder only, unearthed by its beacons. Quick, wide chops that clear a path and leave enemies bleeding.", "brief": "Quick chops that leave them bleeding.", "kind": Kind.MELEE, "rate": 0.42, "range": 2.7, "cone": 115.0, "max_hits": 3,
 		"knock": 1.8, "swing": "slash", "weight": 0.0, "pos": Vector3(0.26, -0.3, -0.46), "scale": 0.46},
-	"bolas": {"only": "cartographer", "spec": "pathfinder", "power": 0.9, "name": "Pathfinder's Bolas", "shot": "bolas", "slows": 2.5, "free_ammo": true, "desc": "Pathfinder only, unearthed by its beacons. Weighted cords that tangle the legs: everything they hit is slowed for 2.5 s. No arrows needed.", "kind": Kind.RANGED, "rate": 0.7, "range": 24.0, "speed": 26.0, "gravity": 3.0,
+	"bolas": {"only": "cartographer", "spec": "pathfinder", "power": 0.9, "name": "Pathfinder's Bolas", "shot": "bolas", "slows": 2.5, "free_ammo": true, "desc": "Pathfinder only, unearthed by its beacons. Weighted cords that tangle the legs: everything they hit is slowed for 2.5 s. No arrows needed.", "brief": "Thrown. Slows what it catches.", "kind": Kind.RANGED, "rate": 0.7, "range": 24.0, "speed": 26.0, "gravity": 3.0,
 		"knock": 1.2, "weight": 0.0, "pos": Vector3(0.24, -0.26, -0.46), "scale": 0.5},
 	# The Sunken Crown: found on the coast of Vael (Port Vael and the Lantern Road).
-	"cutlass": {"maps": ["vael", "lantern_road"], "swing_sound": "cutlass_swing", "power": 0.9, "name": "Cutlass", "fervour": 3, "fervour_rate": 0.15, "fervour_time": 3.0, "desc": "A sailor's curved blade, quick, cutting up to two. Each kill quickens your swings by 15%, up to 3 times; it fades 3 s after your last kill.", "lore": "Every deckhand of Vael carried one. The salt never quite came off the blades, and neither did the habit of fighting in a hurry.", "kind": Kind.MELEE, "rate": 0.5, "range": 2.6, "cone": 105.0, "max_hits": 2,
+	"cutlass": {"maps": ["vael", "lantern_road"], "swing_sound": "cutlass_swing", "power": 0.9, "name": "Cutlass", "fervour": 3, "fervour_rate": 0.15, "fervour_time": 3.0, "desc": "A sailor's curved blade, quick, cutting up to two. Each kill quickens your swings by 15%, up to 3 times; it fades 3 s after your last kill.", "brief": "Quick, and quicker with each kill.", "lore": "Every deckhand of Vael carried one. The salt never quite came off the blades, and neither did the habit of fighting in a hurry.", "kind": Kind.MELEE, "rate": 0.5, "range": 2.6, "cone": 105.0, "max_hits": 2,
 		"knock": 1.8, "swing": "slash", "weight": 1.2, "pos": Vector3(0.26, -0.3, -0.46), "scale": 0.5},
-	"boarding_hook": {"maps": ["vael", "lantern_road"], "swing_sound": "hook_swing", "power": 0.8, "name": "Boarding Hook", "drags": 1.6, "drag_stagger": 0.4, "desc": "An iron hook on a short haft, for pulling ships together. Catches one enemy and drags it 1.6 m towards you, off balance for 0.4 s. Large lesser creatures are staggered. Bosses resist its control effects.", "lore": "Thrown over the rail of a rival ship, a hook like this ended most arguments on the Sound of Vael before a blade was drawn.", "kind": Kind.MELEE, "rate": 0.65, "range": 3.1, "cone": 40.0, "max_hits": 1,
+	"boarding_hook": {"maps": ["vael", "lantern_road"], "swing_sound": "hook_swing", "power": 0.8, "name": "Boarding Hook", "drags": 1.6, "drag_stagger": 0.4, "desc": "An iron hook on a short haft, for pulling ships together. Catches one enemy and drags it 1.6 m towards you, off balance for 0.4 s. Large lesser creatures are staggered. Bosses resist its control effects.", "brief": "Drags one enemy towards you.", "lore": "Thrown over the rail of a rival ship, a hook like this ended most arguments on the Sound of Vael before a blade was drawn.", "kind": Kind.MELEE, "rate": 0.65, "range": 3.1, "cone": 40.0, "max_hits": 1,
 		"knock": 0.0, "swing": "hook", "weight": 1.0, "pos": Vector3(0.24, -0.3, -0.46), "scale": 0.55},
-	"harpoon": {"maps": ["vael", "lantern_road"], "power": 2.6, "name": "Whaler's Harpoon", "shot": "harpoon", "pins": 2.0, "tethered": 15.0, "desc": "A barbed whaling iron on a rope. Pins what it strikes to the spot for 2 s (half as long for bosses). There is only one: thrown, it leaves its slot empty and lies where it lands until you walk over it, or comes back by itself after 15 s.", "lore": "The whalers of Vael hunted things under the mist long before the mist came ashore. Their irons were made to hold whatever they struck.", "kind": Kind.RANGED, "rate": 1.1, "range": 26.0, "speed": 30.0, "gravity": 5.0,
+	"harpoon": {"maps": ["vael", "lantern_road"], "power": 2.6, "name": "Whaler's Harpoon", "shot": "harpoon", "pins": 2.0, "tethered": 15.0, "desc": "A barbed whaling iron on a rope. Pins what it strikes to the spot for 2 s (half as long for bosses). There is only one: thrown, it leaves its slot empty and lies where it lands until you walk over it, or comes back by itself after 15 s.", "brief": "Pins what it strikes. Only one: go and fetch it.", "lore": "The whalers of Vael hunted things under the mist long before the mist came ashore. Their irons were made to hold whatever they struck.", "kind": Kind.RANGED, "rate": 1.1, "range": 26.0, "speed": 30.0, "gravity": 5.0,
 		"knock": 2.5, "weight": 0.9, "pos": Vector3(0.22, -0.22, -0.1), "scale": 1.0},
-	"flare_pistol": {"maps": ["vael", "lantern_road"], "power": 0.8, "name": "Flare Pistol", "shot": "flare", "gun": true, "flare": true, "own_ammo": 6, "own_ammo_max": 12, "desc": "A brass signal pistol. Its flare sets alight what it hits and everything within 3 m of where it lands, then burns there for 8 s, showing every enemy within 7 m, hidden ones and invisible rivals too. Each Flare Pistol picked up gives 6 flares, up to 12; when the last is fired it is gone.", "lore": "Harbour pilots fired these to guide ships in through the fog. Fired into the mist now, they show what has come ashore.", "kind": Kind.RANGED, "rate": 1.2, "range": 34.0, "speed": 32.0, "gravity": 7.0,
+	"flare_pistol": {"maps": ["vael", "lantern_road"], "power": 0.8, "name": "Flare Pistol", "shot": "flare", "gun": true, "flare": true, "own_ammo": 6, "own_ammo_max": 12, "desc": "A brass signal pistol. Its flare sets alight what it hits and everything within 3 m of where it lands, then burns there for 8 s, showing every enemy within 7 m, hidden ones and invisible rivals too. Each Flare Pistol picked up gives 6 flares, up to 12; when the last is fired it is gone.", "brief": "Sets them and the ground on fire. Runs out.", "lore": "Harbour pilots fired these to guide ships in through the fog. Fired into the mist now, they show what has come ashore.", "kind": Kind.RANGED, "rate": 1.2, "range": 34.0, "speed": 32.0, "gravity": 7.0,
 		"knock": 1.0, "weight": 0.8, "pos": Vector3(0.15, -0.16, -0.27), "scale": 0.85},
-	"anchor": {"maps": ["vael", "lantern_road"], "swing_sound": "anchor_heave", "two_handed": true, "power": 2.3, "name": "Ship's Anchor", "quake": 4.5, "quake_share": 0.5, "quake_stagger": 0.6, "burden": 0.9, "desc": "A ship's anchor on a short chain, swung with both hands. Very slow, but each slam shakes the ground: everything within 4.5 m takes half the blow and staggers for 0.6 s. You move at 90% speed while you carry it.", "lore": "Torn from a wreck in the harbour mud. Whoever first swung it at the Drowned found that they, too, remember what an anchor means.", "kind": Kind.MELEE, "rate": 1.5, "range": 2.7, "cone": 120.0, "max_hits": 6,
+	"anchor": {"maps": ["vael", "lantern_road"], "swing_sound": "anchor_heave", "two_handed": true, "power": 2.3, "name": "Ship's Anchor", "quake": 4.5, "quake_share": 0.5, "quake_stagger": 0.6, "burden": 0.9, "desc": "A ship's anchor on a short chain, swung with both hands. Very slow, but each slam shakes the ground: everything within 4.5 m takes half the blow and staggers for 0.6 s. You move at 90% speed while you carry it.", "brief": "Very slow. Shakes the ground all round.", "lore": "Torn from a wreck in the harbour mud. Whoever first swung it at the Drowned found that they, too, remember what an anchor means.", "kind": Kind.MELEE, "rate": 1.5, "range": 2.7, "cone": 120.0, "max_hits": 6,
 		"knock": 3.0, "swing": "slam", "weight": 0.8, "pos": Vector3(0.26, -0.44, -0.52), "scale": 0.5},
-	"censer_flail": {"maps": ["fontanova"], "swing_sound": "censer_swing", "power": 0.95, "name": "Censer Flail", "censer": 5, "censer_power": 2.0, "censer_reach": 3.6, "censer_smoke": Vector2(6.0, 3.0), "desc": "A bronze temple censer on a chain, swung like a flail. Each blow that lands packs it with burning resin. After 5, the next swing is a release that sweeps all round you, out to 3.6 m, for double damage, and its smoke poisons what it strikes for 6 a second over 3 s.", "lore": "The priests of Fontanova swung these down the Sacred Way at every rite. The smoke was said to carry prayers up to the gods. Lately it has carried other things down.", "kind": Kind.MELEE, "rate": 0.7, "range": 2.6, "cone": 110.0, "max_hits": 3,
+	"censer_flail": {"maps": ["fontanova"], "swing_sound": "censer_swing", "power": 0.95, "name": "Censer Flail", "censer": 5, "censer_power": 2.0, "censer_reach": 3.6, "censer_smoke": Vector2(6.0, 3.0), "desc": "A bronze temple censer on a chain, swung like a flail. Each blow that lands packs it with burning resin. After 5, the next swing is a release that sweeps all round you, out to 3.6 m, for double damage, and its smoke poisons what it strikes for 6 a second over 3 s.", "brief": "Every few blows, a sweep of poison all round.", "lore": "The priests of Fontanova swung these down the Sacred Way at every rite. The smoke was said to carry prayers up to the gods. Lately it has carried other things down.", "kind": Kind.MELEE, "rate": 0.7, "range": 2.6, "cone": 110.0, "max_hits": 3,
 		"knock": 2.0, "swing": "flail", "weight": 1.0, "pos": Vector3(0.28, -0.1, -0.7), "scale": 0.72},
-	"resin_repeater": {"maps": ["fontanova"], "swing_sound": "repeater_shot", "power": 0.75, "nock": Vector3(0.0, 0.03, -0.16), "name": "Resin Repeater", "flyers": 1.75, "desc": "A repeating crossbow from the temple armoury, its stinger bolts tipped with hardened resin. Quick, flat shots that fly true out to 34 m, and strike flying enemies 75% harder. Uses arrows.", "lore": "The temple guard kept these for the swarms. A bolt that could find a wasp in the air could find anything else, too.", "kind": Kind.RANGED, "rate": 0.36, "range": 34.0, "speed": 52.0, "gravity": 0.6,
+	"resin_repeater": {"maps": ["fontanova"], "swing_sound": "repeater_shot", "power": 0.75, "nock": Vector3(0.0, 0.03, -0.16), "name": "Resin Repeater", "flyers": 1.75, "desc": "A repeating crossbow from the temple armoury, its stinger bolts tipped with hardened resin. Quick, flat shots that fly true out to 34 m, and strike flying enemies 75% harder. Uses arrows.", "brief": "Quick. Strong against what flies. Uses arrows.", "lore": "The temple guard kept these for the swarms. A bolt that could find a wasp in the air could find anything else, too.", "kind": Kind.RANGED, "rate": 0.36, "range": 34.0, "speed": 52.0, "gravity": 0.6,
 		"knock": 1.0, "weight": 1.0, "pos": Vector3(0.17, -0.2, -0.3), "scale": 0.2},
-	"ruin_greataxe": {"maps": ["fontanova"], "swing_sound": "greataxe_swing", "two_handed": true, "power": 1.6, "name": "Ruin-Breaker Greataxe", "breaker": 1.5, "desc": "A great double-bitted axe, made to bring down temple doors. Slow, wide chops through up to four. Shields do not stop it, and it strikes stone things 50% harder.", "lore": "When the people of Fontanova turned from their god, they took axes like this to its doors. The doors were stone, and so were the things behind them.", "kind": Kind.MELEE, "rate": 1.05, "range": 3.0, "cone": 130.0, "max_hits": 4,
+	"ruin_greataxe": {"maps": ["fontanova"], "swing_sound": "greataxe_swing", "two_handed": true, "power": 1.8, "name": "Ruin-Breaker Greataxe", "breaker": 1.5, "desc": "A great double-bitted axe, made to bring down temple doors. Slow, wide chops through up to four. Shields do not stop it, and it strikes stone things 50% harder.", "brief": "Slow and wide. Breaks shields and stone.", "lore": "When the people of Fontanova turned from their god, they took axes like this to its doors. The doors were stone, and so were the things behind them.", "kind": Kind.MELEE, "rate": 1.05, "range": 3.0, "cone": 130.0, "max_hits": 4,
 		"knock": 3.5, "swing": "overhead", "weight": 0.9, "pos": Vector3(0.32, -0.46, -0.52), "scale": 0.5},
-	"trident": {"only": "tidecaller", "power": 1.2, "name": "Tidecaller's Trident", "tide": 6.0, "desc": "Tidecaller only. Long thrusts that strike up to two in a line; each blow that lands draws 6 tide. The Tidecaller's tree makes it reach further, skewer and soak.",
+	"trident": {"only": "tidecaller", "power": 1.2, "name": "Tidecaller's Trident", "tide": 6.0, "desc": "Tidecaller only. Long thrusts that strike up to two in a line; each blow that lands draws 6 tide. The Tidecaller's tree makes it reach further, skewer and soak.", "brief": "Long thrusts that draw the tide.",
 		"lore": "Coral has grown over the haft where the sea held it. The tines still taste of salt.", "kind": Kind.MELEE, "rate": 0.55, "range": 3.9, "cone": 22.0, "max_hits": 2,
 		"knock": 2.0, "swing": "thrust", "weight": 0.0, "pos": Vector3(0.22, -0.24, 0.05), "scale": 1.0},
-	"oar": {"maps": ["vael", "lantern_road"], "swing_sound": "oar_sweep", "two_handed": true, "power": 1.05, "name": "Ferryman's Oar", "slows": 1.0, "desc": "A long black oar from the ferries of Vael. Wide sweeps through up to eight that shove everything hit far back and slow it for 1 s.", "lore": "The ferrymen rowed the dead across the Sound to the Isle of Lamps. Their oars were blessed to keep the drowned from climbing aboard.", "kind": Kind.MELEE, "rate": 0.85, "range": 3.5, "cone": 200.0, "max_hits": 8,
+	"oar": {"maps": ["vael", "lantern_road"], "swing_sound": "oar_sweep", "two_handed": true, "power": 1.05, "name": "Ferryman's Oar", "slows": 1.0, "desc": "A long black oar from the ferries of Vael. Wide sweeps through up to eight that shove everything hit far back and slow it for 1 s.", "brief": "Wide sweeps that shove them far back.", "lore": "The ferrymen rowed the dead across the Sound to the Isle of Lamps. Their oars were blessed to keep the drowned from climbing aboard.", "kind": Kind.MELEE, "rate": 0.85, "range": 3.5, "cone": 200.0, "max_hits": 8,
 		"knock": 5.5, "swing": "row", "arc": 1.15, "weight": 1.0, "pos": Vector3(0.44, -0.5, -0.72), "scale": 0.6},
+	# The Magitechian's own nine: what their sparks do is in Magitech.FRAMES and MagitechRig.
+	"spark_pistol": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Spark Pistol", "desc": "Magitechian only. One quick, steady spark at a time.", "lore": "The first crystal every Magitechian teaches to listen, and the one they keep.", "kind": Kind.RANGED, "rate": 0.42, "range": 30.0, "speed": 40.0, "gravity": 0.0,
+		"knock": 1.2, "weight": 0.0, "pos": Vector3(0.17, -0.155, -0.4), "scale": 0.8},
+	"thunder_gauntlet": {"only": "magitechian", "magitech": true, "free_ammo": true, "punch": true, "name": "Thunder Gauntlet", "desc": "Magitechian only. A punch that throws short sparks through what is in front of you.", "lore": "None of its plates touch. The hand inside only suggests where they should be.", "kind": Kind.RANGED, "rate": 0.5, "range": 5.0, "speed": 30.0, "gravity": 0.0,
+		"knock": 3.2, "weight": 0.0, "pos": Vector3(0.18, -0.2, -0.46), "scale": 0.85},
+	"coil_lance": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Coil Lance", "desc": "Magitechian only. Slow and heavy. One bolt through several enemies.", "lore": "Three blades that never meet, and nothing in the way at the other end.", "kind": Kind.RANGED, "rate": 1.25, "range": 46.0, "speed": 74.0, "gravity": 0.0,
+		"knock": 3.0, "weight": 0.0, "pos": Vector3(0.17, -0.165, -0.42), "scale": 0.8},
+	"scatter_horn": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Scatter Horn", "desc": "Magitechian only. A wide cone of sparks at close range.", "lore": "It opens like a flower, and closes everything else.", "kind": Kind.RANGED, "rate": 0.95, "range": 12.0, "speed": 34.0, "gravity": 0.0,
+		"knock": 1.4, "weight": 0.0, "pos": Vector3(0.17, -0.165, -0.42), "scale": 0.8},
+	"disc_thrower": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Disc Thrower", "desc": "Magitechian only. A whirling disc that cuts through everything and comes back.", "lore": "Stand well clear on the way out. Stand well clear on the way back.", "kind": Kind.RANGED, "rate": 0.8, "range": 14.0, "speed": 24.0, "gravity": 0.0,
+		"knock": 0.8, "weight": 0.0, "pos": Vector3(0.17, -0.155, -0.42), "scale": 0.8},
+	"burning_lens": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Burning Lens", "desc": "Magitechian only. A stream of tiny sparks, as long as you hold it.", "lore": "Three lenses, each cut from the light that came through the last.", "kind": Kind.RANGED, "rate": 0.1667, "range": 15.0, "speed": 46.0, "gravity": 0.0,
+		"knock": 0.2, "weight": 0.0, "pos": Vector3(0.17, -0.16, -0.42), "scale": 0.8},
+	"star_mortar": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Star Mortar", "desc": "Magitechian only. Lobs a heavy star that bursts where it comes down.", "lore": "It borrows a star, throws it, and lets the sky sort out the rest.", "kind": Kind.RANGED, "rate": 1.0, "range": 24.0, "speed": 19.0, "gravity": 13.0,
+		"knock": 2.6, "weight": 0.0, "pos": Vector3(0.17, -0.17, -0.42), "scale": 0.8},
+	"mist_pipe": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Mist Pipe", "desc": "Magitechian only. Slow bubbles of light that drift after enemies.", "lore": "Breathe out slowly. They will find their own way.", "kind": Kind.RANGED, "rate": 0.7, "range": 18.0, "speed": 8.0, "gravity": 0.0,
+		"knock": 0.8, "weight": 0.0, "pos": Vector3(0.17, -0.165, -0.42), "scale": 0.8},
+	"storm_harp": {"only": "magitechian", "magitech": true, "free_ammo": true, "gun": true, "name": "Storm Harp", "desc": "Magitechian only. A plucked string of lightning that leaps from one enemy to the next.", "lore": "Five strings, and every one of them tuned to thunder.", "kind": Kind.RANGED, "rate": 0.5, "range": 18.0, "speed": 110.0, "gravity": 0.0,
+		"knock": 0.6, "weight": 0.0, "pos": Vector3(0.17, -0.18, -0.42), "scale": 0.8},
 	"war_staff": {"only": "commander", "hidden": true, "name": "War Staff", "desc": "Melee staff; every fifth attack fires battle magic.", "kind": Kind.MELEE, "rate": 0.5, "range": 3.1, "cone": 100.0, "max_hits": 3, "power": 1.4, "knock": 2.5, "swing": "bo", "weight": 0.0, "pos": Vector3(0.26, -0.32, -0.5), "scale": 0.65},
-	"musket": {"only": "commander", "hidden": true, "name": "Musket", "desc": "Fire shoots; Melee thrusts the bayonet. Powder replenishes while reloading.", "kind": Kind.RANGED, "rate": 1.25, "range": 55.0, "speed": 90.0, "gravity": 0.0, "power": 2.4, "free_ammo": true, "knock": 3.0, "weight": 0.0, "pos": Vector3(0.17, -0.22, -0.4), "scale": 0.8},
+	"musket": {"only": "commander", "hidden": true, "name": "Musket", "desc": "Fire shoots; Melee thrusts the bayonet. Powder replenishes while reloading.", "brief": "Shoots, and thrusts its bayonet.", "kind": Kind.RANGED, "rate": 1.25, "range": 55.0, "speed": 90.0, "gravity": 0.0, "power": 2.4, "free_ammo": true, "knock": 3.0, "weight": 0.0, "pos": Vector3(0.17, -0.22, -0.4), "scale": 0.8},
 	# Selvaria's Trophy Hall (SelvaHall, DEC-025): never random loot ("found"); it lies only on the Hall's dais.
 	"venadora_recurve": {"maps": ["selvaria"], "found": "trophy_hall", "swing_sound": "recurve_shot", "power": 1.35, "marks": Vector2(1.25, 5.0), "nock": Vector3(-0.01, 0.0, -0.02), "name": "Venadora's Recurve",
-		"desc": "Venadora's own bow, from the Trophy Hall. Strong, quick shots that reach 48 m. Each arrow marks the enemy it hits as the hunt's quarry: everyone deals 25% more damage to it for 5 s. Uses arrows.",
+		"desc": "Venadora's own bow, from the Trophy Hall. Strong, quick shots that reach 48 m. Each arrow marks the enemy it hits as the hunt's quarry: everyone deals 25% more damage to it for 5 s. Uses arrows.", "brief": "Strong. Marks what it hits. Uses arrows.",
 		"lore": "Horn and green-stained ash, bound in silver. Every beast it ever marked, she brought down.", "kind": Kind.RANGED, "rate": 0.7, "range": 48.0, "speed": 52.0, "gravity": 2.5,
 		"knock": 2.0, "weight": 0.5, "pos": Vector3(0.17, -0.1, -0.47), "scale": 0.55, "tilt": -0.42},
 	# Selvaria's own weapons (docs/SELVARIA.md, "Map weapons").
 	"boar_spear": {"maps": ["selvaria"], "power": 1.3, "brace": true, "name": "Boar Spear",
-		"desc": "A heavy hunting spear, a crossbar behind its broad blade. Long, strong thrusts at one enemy. In your hands it is braced: a charge that comes at you from the front runs onto it, is stopped and takes 4 times a thrust's damage, and you take none.",
+		"desc": "A heavy hunting spear, a crossbar behind its broad blade. Long, strong thrusts at one enemy. In your hands it is braced: a charge that comes at you from the front runs onto it, is stopped and takes 4 times a thrust's damage, and you take none.", "brief": "Long thrusts. Stops a charge from the front.",
 		"lore": "The crossbar is there so the boar cannot run up the shaft to the hunter. It has stopped worse than boars.", "kind": Kind.MELEE, "rate": 0.7, "range": 4.2, "cone": 24.0, "max_hits": 1,
 		"knock": 2.5, "swing": "thrust", "weight": 1.2, "pos": Vector3(0.22, -0.24, 0.05), "scale": 1.0},
 	"hunter_bolas": {"maps": ["selvaria"], "power": 0.6, "name": "Hunter's Bolas", "shot": "bolas", "roots": 2.0,
-		"desc": "Weighted cords thrown to tangle the legs. The first enemy hit is rooted to the spot for 2 s, a charging one stopped in its tracks. Bosses shrug them off. Uses arrows.",
+		"desc": "Weighted cords thrown to tangle the legs. The first enemy hit is rooted to the spot for 2 s, a charging one stopped in its tracks. Bosses shrug them off. Uses arrows.", "brief": "Thrown. Roots the first enemy. Uses arrows.",
 		"lore": "Hide-wrapped weights on ochre cord, the way Venadora's Master of the Horn throws them.", "kind": Kind.RANGED, "rate": 0.9, "range": 22.0, "speed": 24.0, "gravity": 4.0,
 		"knock": 0.5, "weight": 1.2, "pos": Vector3(0.24, -0.26, -0.46), "scale": 0.5},
-
+	# Astravale's: a Warden's arm and a Lumen's, in hands they were not made for.
+	"warden_glaive": {"maps": ["astravale"], "swing_sound": "glaive_swing", "power": 1.1, "name": "Warden's Glaive", "crescent": 3, "crescent_power": 1.2, "crescent_reach": 14.0,
+		"desc": "A blade of light on a porcelain haft. Broad cuts through up to three. Every third blow in a row lets a crescent of light go, which flies 14 m through everything in its way.", "brief": "Wide. Every third blow throws a crescent of light.",
+		"lore": "Take it from a Warden and it lets go of the light it was holding. It has been holding it a long time.", "kind": Kind.MELEE, "rate": 0.68, "range": 3.4, "cone": 110.0, "max_hits": 3,
+		"knock": 2.2, "swing": "slash", "weight": 1.2, "pos": Vector3(0.28, -0.4, -0.5), "scale": 0.52},
+	"lumen_hoop": {"maps": ["astravale"], "power": 2.0, "name": "Lumen's Hoop", "shot": "light", "pierce": 2, "own_ammo": 16, "own_ammo_max": 32,
+		"desc": "A hoop of gold that draws a line of light. It flies straight and at once, out to 60 m, and burns through two enemies into a third. Needs no arrows: each Lumen's Hoop picked up holds 16 shots, up to 32. When the last is gone, so is the hoop.", "brief": "A line of light through several enemies. Runs out.",
+		"lore": "There is no string. You pull, and something agrees to be pulled.", "kind": Kind.RANGED, "rate": 0.95, "range": 60.0, "speed": 120.0, "gravity": 0.0,
+		"knock": 2.0, "weight": 1.1, "pos": Vector3(0.17, -0.1, -0.5), "scale": 0.62, "tilt": -0.3},
+	# Gelmar's: a jarl's axe. And Alhora's: the sword of its Queen, which is in two times at once.
+	"frost_axe": {"maps": ["gelmar"], "power": 1.45, "name": "Frost Axe", "chill": 2.0, "shatter": 1.5,
+		"desc": "A jarl's axe, its blade of ice older than the sea. Heavy cuts through up to two. Each slows what it hits for 2 s, and an enemy already slowed takes 50% more from it.", "brief": "Slows them, and hits the slowed harder.",
+		"lore": "It never melted in his hand. By the end, nothing did.", "kind": Kind.MELEE, "rate": 0.82, "range": 3.2, "cone": 95.0, "max_hits": 2,
+		"knock": 3.0, "swing": "slash", "weight": 1.2, "pos": Vector3(0.28, -0.4, -0.5), "scale": 0.52},
+	"scimitar_queen": {"maps": ["alhora"], "power": 0.95, "name": "Queen's Scimitar", "again": Vector2(0.7, 0.5),
+		"desc": "The Last Queen's sword, there and here at the same time. Quick cuts through up to two. What it cuts is cut again 0.7 s later by the same blow in the other time, for 50% of the damage.", "brief": "Quick. Everything it cuts is cut twice.",
+		"lore": "Her guard swore they always heard it twice.", "kind": Kind.MELEE, "rate": 0.5, "range": 3.0, "cone": 100.0, "max_hits": 2,
+		"knock": 1.4, "swing": "slash", "weight": 1.2, "pos": Vector3(0.27, -0.36, -0.5), "scale": 0.52},
+	# Rodamón's: what turned the first of its kind.
+	"drovers_crook": {"maps": ["rodamon"], "power": 1.15, "name": "Drover's Crook", "over_shoulder": 6.0,
+		"desc": "A goad with a claw of iron, longer than you are tall. It catches one enemy and throws it over your shoulder, 6 m behind you. Mind what is behind you: an edge will do. Bosses, minibosses and the very big stay where they are.", "brief": "Throws one enemy over your shoulder.",
+		"lore": "It was made to turn the head of something the size of a hill. Anything smaller leaves the ground.", "kind": Kind.MELEE, "rate": 0.95, "range": 4.4, "cone": 60.0, "max_hits": 1,
+		"knock": 0.5, "swing": "slash", "weight": 1.2, "pos": Vector3(0.28, -0.4, -0.5), "scale": 0.5},
+	# Endins's: what its Reapers cut the sunflowers with, and an edge of the sun itself.
+	"sun_sickle": {"maps": ["endins"], "power": 1.05, "name": "Sun Sickle", "burns": true, "sunset": Vector2(4.0, 45.0),
+		"desc": "A reaper's sickle, its edge a sliver of the inner sun. Quick cuts through up to two, and everything it cuts burns. Whatever you kill with it turns to stone and flies to pieces: 45 damage to every enemy within 4 m.", "brief": "Burns them. Those it kills burst as stone.",
+		"lore": "They harvested by day, slept by night, and wasted neither.", "kind": Kind.MELEE, "rate": 0.55, "range": 3.0, "cone": 100.0, "max_hits": 2,
+		"knock": 1.4, "swing": "slash", "weight": 1.2, "pos": Vector3(0.3, -0.4, -0.52), "scale": 0.42},
 }
 
 const STEEL := Color(0.62, 0.66, 0.72)
@@ -113,6 +159,12 @@ const BRASS := Color(0.78, 0.6, 0.24)
 
 static var _meshes := {}
 static var _shields := {}
+
+
+## What a weapon does, in the few words there is time to read over one that lies on the ground. The whole of it, and its
+## story, are in the Codex.
+static func brief(id: String) -> String:
+	return str(ALL[id].get("brief", ALL[id]["desc"]))
 
 
 ## Turns up as loot or in a ruin's cache: one that lies about, but not one found in one place only
@@ -164,7 +216,7 @@ static func pick_rare(map_id := "") -> String:
 ## How a weapon sits in a character's hand. Poles and bows are drawn along their length, so they need
 ## a quarter turn to point where the character is looking.
 static func hand_rotation(id: String) -> Vector3:
-	if id in ["spear", "boar_spear", "pitchfork", "javelins", "blowgun", "bow", "longbow", "venadora_recurve", "crossbow", "resin_repeater", "musket", "harpoon", "flare_pistol"]:
+	if id in ["spear", "boar_spear", "pitchfork", "javelins", "blowgun", "bow", "longbow", "venadora_recurve", "lumen_hoop", "crossbow", "resin_repeater", "musket", "harpoon", "flare_pistol", "spark_pistol", "thunder_gauntlet", "coil_lance", "scatter_horn", "disc_thrower", "burning_lens"]:
 		return Vector3(HAND_TURN, 0.0, 0.0)
 	return Vector3.ZERO
 
@@ -220,30 +272,11 @@ static func mesh(id: String) -> Mesh:
 	match id:
 		"dagger": m = Models.merged("res://assets/weapons/dagger.gltf")
 		"sword": m = Models.merged("res://assets/weapons/sword_1handed.gltf")
-		"crossbow": m = _crossbow()
-		"spear": m = _spear()
-		"mace": m = _mace()
-		"bow": m = _bow(0.45, 0.17)
-		"longbow": m = _bow(0.72, 0.16)
 		"venadora_recurve": m = _recurve()
-		"lance": m = _lance()
-		"scythe": m = _scythe()
-		"flail": m = _flail()
-		"bell_hammer": m = _bell_hammer()
-		"pitchfork": m = _pitchfork()
 		"torch": m = _torch()
 		"axes": m = axe_mesh()
-		"javelins": m = _javelins()
-		"fists": m = _fists()
-		"bo": m = _bo()
-		"blowgun": m = _blowgun()
-		"staff", "war_staff": m = _staff()
-		"musket": m = _musket()
 		"claws": m = _claws()
-		"greatsword": m = _greatsword()
-		"battleaxe": m = _battleaxe()
 		"chakram": m = chakram_mesh()
-		"machete": m = _machete()
 		"bolas": m = bolas_mesh()
 		"hunter_bolas": m = hunter_bolas_mesh()
 		"boar_spear": m = _boar_spear()
@@ -251,12 +284,22 @@ static func mesh(id: String) -> Mesh:
 		"boarding_hook": m = _boarding_hook()
 		"harpoon": m = harpoon_mesh()
 		"flare_pistol": m = _flare_pistol()
+		"spark_pistol", "thunder_gauntlet", "coil_lance", "scatter_horn", "disc_thrower", "burning_lens", "star_mortar", "mist_pipe", "storm_harp": m = MagitechLook.weapon(id)
 		"anchor": m = _anchor()
 		"oar": m = _oar()
 		"trident": m = _trident()
 		"censer_flail": m = _censer_handle()
 		"resin_repeater": m = _resin_repeater()
 		"ruin_greataxe": m = _ruin_greataxe()
+		"warden_glaive": m = _warden_glaive()
+		"frost_axe": m = _frost_axe()
+		"scimitar_queen": m = _scimitar_queen()
+		"drovers_crook": m = _drovers_crook()
+		"sun_sickle": m = _sun_sickle()
+		"lumen_hoop": m = _lumen_hoop()
+		_:
+			if id in Smithy.IDS:
+				m = Smithy.forge(id)
 	_meshes[id] = m
 	return m
 
@@ -485,69 +528,11 @@ static func _oar() -> Mesh:
 	return l.commit()
 
 
-## A long two-hand blade: leather grip for both hands, a broad crossguard and a fullered blade.
-static func _greatsword() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.42, 0), Vector3(0, -0.06, 0), 0.026, 0.026, 6, WOOD.darkened(0.35))
-	for y: float in [-0.36, -0.25, -0.14]:
-		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.03, 0), 0.031, 0.031, 6, BRASS.darkened(0.3))
-	l.box(Vector3(0, -0.46, 0), Vector3(0.06, 0.06, 0.06), BRASS)
-	l.box(Vector3(0, -0.04, 0), Vector3(0.36, 0.05, 0.06), DARK)
-	l.box(Vector3(-0.19, -0.02, 0), Vector3(0.05, 0.08, 0.07), BRASS)
-	l.box(Vector3(0.19, -0.02, 0), Vector3(0.05, 0.08, 0.07), BRASS)
-	l.box(Vector3(0, 0.62, 0), Vector3(0.11, 1.24, 0.022), STEEL)
-	l.box(Vector3(0, 0.55, 0.012), Vector3(0.025, 1.0, 0.004), STEEL.darkened(0.25))
-	l.prism(Vector3(0, 1.24, 0), Vector3(0, 1.4, 0), 0.06, 0.0, 4, STEEL.lightened(0.1))
-	return l.commit()
-
-
-## A bearded mountain axe: long ash haft, a crescent head with a hooked beard and a back spike.
-static func _battleaxe() -> Mesh:
-	# The head lies along Z so it shows its broad face in the hand, like the Bell Hammer's.
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.75, 0), Vector3(0, 0.66, 0), 0.03, 0.026, 6, LIGHT_WOOD.darkened(0.1))
-	for y: float in [-0.65, -0.5, 0.42]:
-		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.06, 0), 0.036, 0.036, 6, Color(0.55, 0.12, 0.1))
-	var head := STEEL.darkened(0.05)
-	l.box(Vector3(0, 0.55, 0.12), Vector3(0.04, 0.18, 0.2), head)
-	l.box(Vector3(0, 0.52, 0.27), Vector3(0.03, 0.42, 0.12), head.lightened(0.12))
-	l.prism(Vector3(0, 0.32, 0.3), Vector3(0, 0.22, 0.2), 0.03, 0.0, 4, head)
-	l.prism(Vector3(0, 0.55, -0.03), Vector3(0, 0.58, -0.22), 0.04, 0.0, 4, head)
-	l.box(Vector3(0, 0.55, 0), Vector3(0.07, 0.2, 0.07), DARK)
-	return l.commit()
-
-
-## A Pathfinder's chopping blade: wrapped grip, a short guard and a broad blade that widens to a hooked tip.
-static func _machete() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.3, 0), Vector3(0, -0.02, 0), 0.024, 0.028, 6, WOOD.darkened(0.3))
-	for y: float in [-0.26, -0.17, -0.08]:
-		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.025, 0), 0.031, 0.031, 6, LIGHT_WOOD)
-	l.box(Vector3(0, -0.01, 0), Vector3(0.12, 0.035, 0.05), DARK)
-	var blade := STEEL.darkened(0.08)
-	l.box(Vector3(0.0, 0.2, 0), Vector3(0.07, 0.4, 0.016), blade)
-	l.box(Vector3(0.012, 0.48, 0), Vector3(0.1, 0.18, 0.016), blade.lightened(0.08))
-	l.prism(Vector3(0.03, 0.57, 0), Vector3(-0.03, 0.66, 0), 0.05, 0.0, 4, blade.lightened(0.15))
-	l.box(Vector3(-0.03, 0.3, 0.01), Vector3(0.012, 0.5, 0.004), DARK)
-	return l.commit()
-
-
 ## Three stones on cords, knotted together: the Pathfinder's Bolas, in the hand and in flight.
 static func bolas_mesh() -> Mesh:
-	if _meshes.has("_bolas"):
-		return _meshes["_bolas"]
-	var l := LowPoly.new()
-	var cord := Color(0.82, 0.74, 0.55)
-	var stone := Color(0.5, 0.47, 0.42)
-	l.box(Vector3.ZERO, Vector3(0.06, 0.06, 0.06), Color(0.42, 0.26, 0.14))
-	for i in 3:
-		var a := TAU * i / 3.0
-		var tip := Vector3(cos(a), 0, sin(a)) * 0.24
-		l.prism(Vector3.ZERO, tip, 0.008, 0.008, 4, cord)
-		l.prism(tip - Vector3.UP * 0.05, tip + Vector3.UP * 0.05, 0.05, 0.05, 6, stone if i else stone.lightened(0.12))
-	var m := l.commit()
-	_meshes["_bolas"] = m
-	return m
+	if not _meshes.has("_bolas"):
+		_meshes["_bolas"] = Smithy.forge("bolas")
+	return _meshes["_bolas"]
 
 
 ## The Hunter's Bolas (Selvaria): three weights wrapped in dark hide, each capped with bone, on cords
@@ -571,6 +556,244 @@ static func hunter_bolas_mesh() -> Mesh:
 	var m := l.commit()
 	_meshes["_hunter_bolas"] = m
 	return m
+
+
+## A Warden's glaive: an ivory haft banded in gold, a guard like two raised wings, and over it a broad
+## crescent of light that touches nothing.
+static func _warden_glaive() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var ivory := Color(0.78, 0.75, 0.82)
+	var night := Color(0.13, 0.15, 0.36)
+	var gold := Color(0.88, 0.66, 0.3)
+	l.prism(Vector3(0, -0.92, 0), Vector3(0, -0.5, 0), 0.02, 0.028, 8, ivory)
+	l.prism(Vector3(0, -0.5, 0), Vector3(0, 0.1, 0), 0.03, 0.03, 8, night)
+	l.prism(Vector3(0, 0.1, 0), Vector3(0, 0.62, 0), 0.028, 0.022, 8, ivory)
+	for y: float in [-0.52, -0.2, 0.1, 0.46]:
+		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.035, 0), 0.038, 0.038, 8, gold)
+	l.prism(Vector3(0, -0.92, 0), Vector3(0, -1.08, 0), 0.03, 0.0, 6, gold)
+	for s: float in [-1.0, 1.0]:
+		MagitechLook.vane(l, [Vector3(0, 0.56, 0), Vector3(s * 0.1, 0.62, 0), Vector3(s * 0.17, 0.74, 0), Vector3(s * 0.15, 0.9, 0)], 0.03, gold)
+	MagitechLook.gem(c, Vector3(0, 0.66, 0), Vector3.UP, 0.17, 0.035, Color(0.62, 0.95, 1.0))
+	# The blade: a crescent, thick at its belly, its two edges drawn to points.
+	var rim: Array[Vector3] = []
+	var spine: Array[Vector3] = []
+	for k in 9:
+		var t := k / 8.0
+		var a := lerpf(-0.75, 1.5, t)
+		rim.append(Vector3(sin(a) * 0.4 - 0.1, 0.82 + a * 0.36 + 0.12, 0))
+		spine.append(rim[k] - Vector3(0.17 * sin(t * PI) + 0.012, 0.0, 0))
+	for k in 8:
+		for side: float in [-1.0, 1.0]:
+			var z := Vector3(0, 0, 0.016 * side)
+			var mid0 := rim[k].lerp(spine[k], 0.55) + z
+			var mid1 := rim[k + 1].lerp(spine[k + 1], 0.55) + z
+			var light := Color(0.66, 0.92, 1.0)
+			var pale := Color(0.92, 0.98, 1.0)
+			_leaf(c, rim[k], rim[k + 1], mid1, mid0, pale, side)
+			_leaf(c, mid0, mid1, spine[k + 1], spine[k], light, side)
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## The Frost Axe: a haft of black sea-oak wound in hide, an iron eye with knotwork, and a bearded blade of clear
+## ice with the light in it, icicles under the beard.
+static func _frost_axe() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var oak := Color(0.2, 0.15, 0.13)
+	var hide := Color(0.5, 0.4, 0.31)
+	var iron := Color(0.3, 0.34, 0.4)
+	l.prism(Vector3(0, -0.9, 0), Vector3(0, -0.25, 0), 0.026, 0.03, 8, oak)
+	l.prism(Vector3(0, -0.25, 0), Vector3(0, 0.96, 0), 0.03, 0.026, 8, oak)
+	for k in 8:
+		l.prism(Vector3(0, -0.5 + k * 0.07, 0), Vector3(0, -0.45 + k * 0.07, 0), 0.036, 0.034, 8, hide.darkened(0.12 * (k % 2)))
+	l.prism(Vector3(0, -0.9, 0), Vector3(0, -1.0, 0), 0.036, 0.018, 8, iron)
+	l.box(Vector3(0.02, 0.74, 0), Vector3(0.17, 0.3, 0.085), iron)
+	l.box(Vector3(0.12, 0.74, 0), Vector3(0.08, 0.38, 0.055), iron.lightened(0.12))
+	for y: float in [0.62, 0.74, 0.86]:
+		l.box(Vector3(0.02, y, 0), Vector3(0.18, 0.025, 0.1), Color(0.76, 0.62, 0.34))
+	l.prism(Vector3(-0.06, 0.74, 0), Vector3(-0.24, 0.8, 0), 0.05, 0.0, 5, iron)
+	# The blade, as its outline from the eye round the edge, in three depths of ice.
+	var edge: Array[Vector3] = [Vector3(0.3, 1.16, 0), Vector3(0.46, 1.04, 0), Vector3(0.54, 0.86, 0), Vector3(0.55, 0.66, 0), Vector3(0.49, 0.46, 0), Vector3(0.38, 0.32, 0)]
+	var root: Array[Vector3] = [Vector3(0.14, 0.92, 0), Vector3(0.15, 0.88, 0), Vector3(0.15, 0.8, 0), Vector3(0.15, 0.7, 0), Vector3(0.15, 0.62, 0), Vector3(0.24, 0.52, 0)]
+	for k in 5:
+		for side: float in [-1.0, 1.0]:
+			var z := Vector3(0, 0, 0.03 * side)
+			var a := root[k].lerp(edge[k], 0.62) + z
+			var b := root[k + 1].lerp(edge[k + 1], 0.62) + z
+			_leaf(c, edge[k], edge[k + 1], b, a, Color(0.9, 0.98, 1.0), side)
+			_leaf(c, a, b, root[k + 1] + z * 0.8, root[k] + z * 0.8, Color(0.42, 0.76, 0.95) if k % 2 else Color(0.5, 0.82, 0.98), side)
+	for k in 3:
+		var at := root[5].lerp(edge[5], 0.2 + k * 0.32)
+		c.prism(at, at + Vector3(0.0, -0.1 - 0.05 * (k % 2), 0), 0.018, 0.0, 5, Color(0.8, 0.95, 1.0))
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## The Queen's scimitar: a grip of blue enamel wound in gold, a guard like a crescent, and a long curved blade
+## damascened in gold; along its back, a hand's breadth off, the same blade again, in light.
+static func _scimitar_queen() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var gold := Color(0.92, 0.7, 0.32)
+	var blue := Color(0.1, 0.34, 0.52)
+	l.prism(Vector3(0, -0.34, 0), Vector3(0, 0.0, 0), 0.026, 0.03, 8, blue)
+	for k in 5:
+		l.prism(Vector3(0, -0.3 + k * 0.065, 0), Vector3(0, -0.28 + k * 0.065, 0), 0.034, 0.034, 8, gold)
+	l.ovoid(Vector3(0.012, -0.38, 0), Vector3(0.05, 0.045, 0.04), gold, gold.darkened(0.25), 4, 8)
+	MagitechLook.gem(c, Vector3(0.012, -0.44, 0), Vector3.DOWN, 0.09, 0.022, Color(0.3, 0.9, 1.0))
+	for s: float in [-1.0, 1.0]:
+		MagitechLook.vane(l, [Vector3(0, 0.02, 0), Vector3(s * 0.08, 0.02, 0), Vector3(s * 0.15, 0.07, 0), Vector3(s * 0.17, 0.14, 0)], 0.03, gold)
+	var back: Array[Vector3] = []
+	var edge: Array[Vector3] = []
+	for k in 11:
+		var t := k / 10.0
+		var bend := 0.26 * pow(t, 1.8)
+		back.append(Vector3(-bend - 0.028, 0.04 + t * 1.12, 0))
+		edge.append(Vector3(-bend + 0.034 + 0.05 * sin(clampf((t - 0.35) / 0.65, 0.0, 1.0) * PI) - 0.06 * smoothstep(0.86, 1.0, t), 0.04 + t * 1.1, 0))
+	for k in 10:
+		for side: float in [-1.0, 1.0]:
+			var z := Vector3(0, 0, 0.011 * side)
+			_leaf(l, edge[k], edge[k + 1], back[k + 1].lerp(edge[k + 1], 0.4) + z, back[k].lerp(edge[k], 0.4) + z, Color(0.93, 0.95, 0.98), side)
+			_leaf(l, back[k].lerp(edge[k], 0.4) + z, back[k + 1].lerp(edge[k + 1], 0.4) + z, back[k + 1] + z, back[k] + z, gold if k % 3 == 1 else Color(0.6, 0.66, 0.74), side)
+			if k < 9:
+				var off := Vector3(-0.13, 0.03, 0)
+				_leaf(c, edge[k].lerp(back[k], 0.4) + off, edge[k + 1].lerp(back[k + 1], 0.4) + off, back[k + 1] + off, back[k] + off, Color(0.45, 0.88, 1.0), side)
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## The Drover's Crook: a mast of ash bound in iron, bells of the herds under the head, and the claw.
+static func _drovers_crook() -> Mesh:
+	var l := MagitechLook.fine()
+	var ash := Color(0.4, 0.28, 0.17)
+	var iron := Color(0.24, 0.24, 0.28)
+	var steel := Color(0.62, 0.64, 0.7)
+	var red := Color(0.6, 0.14, 0.1)
+	l.prism(Vector3(0, -1.0, 0), Vector3(0, 0.94, 0), 0.028, 0.026, 8, ash)
+	for k in 6:
+		l.prism(Vector3(0, -0.36 + k * 0.075, 0), Vector3(0, -0.31 + k * 0.075, 0), 0.036, 0.034, 8, red.darkened(0.14 * (k % 2)))
+	for y: float in [0.3, 0.56, 0.8]:
+		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.05, 0), 0.038, 0.038, 8, iron)
+	l.prism(Vector3(0, -1.0, 0), Vector3(0, -1.12, 0), 0.034, 0.0, 6, iron)
+	var p := MapAstra.bend(Vector3(0, 0.92, 0), Vector3(-0.05, 1.5, 0), Vector3(0.46, 1.02, 0), 12)
+	for k in 12:
+		l.prism(p[k], p[k + 1], lerpf(0.05, 0.004, pow(k / 12.0, 1.4)), lerpf(0.05, 0.004, pow((k + 1) / 12.0, 1.4)), 8, iron.lerp(steel, smoothstep(0.2, 0.8, k / 12.0)))
+	l.prism(Vector3(0, 0.94, 0), Vector3(-0.13, 1.24, 0), 0.034, 0.0, 6, steel)
+	for k in 3: # bells, and a red cloth
+		var at := Vector3(0.05, 0.76 - k * 0.09, 0.03 * (k - 1))
+		l.prism(at, at + Vector3(0.012, -0.05, 0), 0.014, 0.028, 7, Color(0.8, 0.58, 0.26))
+	l.gable(Vector3(-0.03, 0.86, 0), Vector3(-0.03, 0.74, 0), Vector3(-0.3, 0.6, 0.03), red)
+	l.gable(Vector3(-0.03, 0.78, 0), Vector3(-0.03, 0.68, 0), Vector3(-0.24, 0.46, -0.03), red.darkened(0.2))
+	return l.commit()
+
+
+## The Sun Sickle: a grip of olive wood bound in the blue of the town's tiles, a neck of the old lid's iron, and a great
+## hook of a blade whose inner edge is light.
+static func _sun_sickle() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var olive := Color(0.5, 0.34, 0.18)
+	var blue := Color(0.14, 0.34, 0.62)
+	var brass := Color(0.86, 0.62, 0.26)
+	var iron := Color(0.2, 0.2, 0.25)
+	l.prism(Vector3(0, -0.62, 0), Vector3(0, 0.12, 0), 0.03, 0.026, 8, olive)
+	for k in 7:
+		l.prism(Vector3(0, -0.4 + k * 0.06, 0), Vector3(0, -0.36 + k * 0.06, 0), 0.036, 0.035, 8, blue.lightened(0.12 * (k % 2)))
+	l.prism(Vector3(0, -0.62, 0), Vector3(0, -0.72, 0), 0.036, 0.012, 8, brass)
+	l.prism(Vector3(0, 0.08, 0), Vector3(0, 0.2, 0), 0.04, 0.032, 8, brass)
+	MagitechLook.gem(c, Vector3(0, 0.24, 0), Vector3.UP, 0.13, 0.034, Color(1.0, 0.82, 0.4))
+	var middle := Vector3(0.27, 0.56, 0)
+	const STEPS := 14
+	var back: Array[Vector3] = []
+	var belly: Array[Vector3] = []
+	var edge: Array[Vector3] = []
+	for k in STEPS + 1:
+		var t := float(k) / STEPS
+		var a := deg_to_rad(lerpf(214.0, 8.0, t))
+		var out := Vector3(cos(a), sin(a) * 1.08, 0)
+		var wide := 0.17 * pow(sin(PI * clampf(t * 0.88 + 0.1, 0.0, 1.0)), 0.8) + 0.006
+		back.append(middle + out * 0.42)
+		belly.append(middle + out * (0.42 - wide * 0.55))
+		edge.append(middle + out * (0.42 - wide))
+	for k in STEPS:
+		for side: float in [-1.0, 1.0]:
+			var z := Vector3(0, 0, 0.02 * side)
+			_leaf(l, back[k], back[k + 1], belly[k + 1] + z, belly[k] + z, iron.lightened(0.05 * (k % 2)), side)
+			_leaf(c, belly[k] + z, belly[k + 1] + z, edge[k + 1], edge[k], Color(0.96, 0.52, 0.14).lerp(Color(1.0, 0.78, 0.36), float(k) / STEPS), side)
+		l.prism(back[k], back[k + 1], 0.017, 0.017, 5, brass if k % 3 else brass.darkened(0.25))
+	l.prism(Vector3(0, 0.18, 0), back[0].lerp(edge[0], 0.4), 0.032, 0.028, 7, iron)
+	for k in 5: # lashes of the lid along its back, as rays
+		var i := 2 + k * 2
+		var out := (back[i] - middle).normalized()
+		l.prism(back[i], back[i] + out * (0.09 - 0.008 * absf(k - 2.0)), 0.014, 0.0, 5, brass)
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## A quad of the blade, facing the side it is on.
+static func _leaf(l: LowPoly, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, side: float) -> void:
+	var inside := (a + b + c + d) * 0.25 - Vector3(0, 0, side)
+	l._tri(a, b, c, inside, col)
+	l._tri(a, c, d, inside, col)
+
+
+## A Lumen's hoop, held as a bow is: two horns of gold in one broken ring, a grip of night blue, stones at
+## the tips, and between them a thread of light.
+static func _lumen_hoop() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var gold := Color(0.88, 0.66, 0.3)
+	var pale := Color(1.0, 0.86, 0.56)
+	var tips: Array[Vector3] = []
+	for s: float in [-1.0, 1.0]:
+		var horn: Array = []
+		for k in 8:
+			var a := lerpf(0.12, 1.95, k / 7.0) * s
+			horn.append(Vector3(0, sin(a) * 0.5, -cos(a) * 0.34 + 0.12))
+		MagitechLook.vane(l, horn, 0.034, gold)
+		for k: int in [2, 4]:
+			l.prism(horn[k], (horn[k] as Vector3) + ((horn[k] as Vector3) - Vector3(0, 0, 0.12)).normalized() * 0.12, 0.016, 0.0, 5, pale)
+		var tip: Vector3 = horn[7]
+		tips.append(tip)
+		MagitechLook.gem(c, tip + Vector3(0, s * 0.02, 0.05), Vector3(0, s, 0.4).normalized(), 0.13, 0.026, Color(1.0, 0.86, 0.6))
+	l.prism(Vector3(0, -0.075, -0.215), Vector3(0, 0.075, -0.215), 0.03, 0.03, 8, Color(0.13, 0.15, 0.36))
+	for y: float in [-0.085, 0.07]:
+		l.prism(Vector3(0, y, -0.215), Vector3(0, y + 0.018, -0.215), 0.04, 0.04, 8, pale)
+	c.prism(tips[0], tips[1], 0.0026, 0.0026, 4, Color(1.0, 0.95, 0.8))
+	MagitechLook.gem(c, Vector3(0, 0.0, -0.3), Vector3.FORWARD, 0.14, 0.022, Color(1.0, 0.9, 0.7))
+	return MagitechLook.join(l.commit(), c.commit())
+
+
+## What the hoop lets go: a splinter of light as long as an arm.
+static func light_mesh() -> Mesh:
+	if not _meshes.has("_light"):
+		var c := MagitechLook.fine()
+		MagitechLook.gem(c, Vector3.ZERO, Vector3.FORWARD, 1.5, 0.035, Color(1.0, 0.9, 0.66))
+		var m := c.commit()
+		m.surface_set_material(0, MagitechLook.crystal_material())
+		_meshes["_light"] = m
+	return _meshes["_light"]
+
+
+## What every third blow of the glaive lets go: a crescent lying flat, its horns behind it.
+static func crescent_mesh() -> Mesh:
+	if not _meshes.has("_crescent"):
+		var c := MagitechLook.fine()
+		for k in 12:
+			var a0 := lerpf(-1.25, 1.25, k / 12.0)
+			var a1 := lerpf(-1.25, 1.25, (k + 1) / 12.0)
+			var o0 := Vector3(sin(a0), 0, -cos(a0) + 0.4) * 1.1
+			var o1 := Vector3(sin(a1), 0, -cos(a1) + 0.4) * 1.1
+			var i0 := o0 + Vector3(0, 0, 0.36 * cos(a0 * 1.2))
+			var i1 := o1 + Vector3(0, 0, 0.36 * cos(a1 * 1.2))
+			for side: float in [-1.0, 1.0]:
+				var lift := Vector3(0, 0.03 * side, 0)
+				var pts := [o0, o1, i1 + lift, i0 + lift]
+				var inside: Vector3 = o0 - Vector3(0, side, 0)
+				c._tri(pts[0], pts[1], pts[2], inside, Color(0.85, 0.97, 1.0))
+				c._tri(pts[0], pts[2], pts[3], inside, Color(0.5, 0.86, 1.0))
+		var m := c.commit()
+		m.surface_set_material(0, MagitechLook.crystal_material())
+		_meshes["_crescent"] = m
+	return _meshes["_crescent"]
 
 
 ## A flat ring of pale mist-glass with a cyan core, three notches and a leather grip across it.
@@ -617,14 +840,6 @@ static func _claws() -> Mesh:
 	return m
 
 
-static func _spear() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, 0, 0.5), Vector3(0, 0, -1.6), 0.018, 0.018, 5, WOOD)
-	l.box(Vector3(0, 0, -1.6), Vector3(0.05, 0.05, 0.06), DARK)
-	l.prism(Vector3(0, 0, -1.62), Vector3(0, 0, -1.95), 0.05, 0.0, 4, STEEL)
-	return l.commit()
-
-
 ## The Boar Spear: a stout ash shaft, an iron socket, a crossbar of two lugs bound on with hide behind a
 ## broad leaf-shaped blade, its edges bright, and a boar's tusk hung from the binding.
 static func _boar_spear() -> Mesh:
@@ -648,86 +863,6 @@ static func _boar_spear() -> Mesh:
 	return l.commit()
 
 
-static func _fists() -> Mesh:
-	const SKIN := Color(0.82, 0.62, 0.46)
-	const WRAP := Color(0.9, 0.86, 0.76)
-	var l := LowPoly.new()
-	# A closed fist: knuckles, thumb, and a forearm bound in cloth.
-	l.box(Vector3(0, 0.08, 0), Vector3(0.24, 0.22, 0.24), SKIN)
-	for x: float in [-0.08, 0.0, 0.08]:
-		l.box(Vector3(x, 0.2, 0.03), Vector3(0.07, 0.05, 0.16), SKIN.lightened(0.12))
-	l.box(Vector3(-0.15, 0.08, 0.04), Vector3(0.07, 0.16, 0.1), SKIN.darkened(0.08))
-	l.box(Vector3(0, -0.1, 0), Vector3(0.2, 0.16, 0.2), WRAP)
-	l.prism(Vector3(0, -0.14, 0), Vector3(0, -0.7, 0), 0.09, 0.11, 6, SKIN)
-	return l.commit()
-
-
-static func _bo() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -1.0, 0), Vector3(0, 1.0, 0), 0.028, 0.028, 6, LIGHT_WOOD.darkened(0.15))
-	l.box(Vector3(0, 0.82, 0), Vector3(0.07, 0.1, 0.07), DARK)
-	l.box(Vector3(0, -0.82, 0), Vector3(0.07, 0.1, 0.07), DARK)
-	return l.commit()
-
-
-static func _javelins() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, 0, 0.45), Vector3(0, 0, -0.75), 0.016, 0.016, 5, LIGHT_WOOD)
-	l.prism(Vector3(0, 0, -0.75), Vector3(0, 0, -1.0), 0.04, 0.0, 4, STEEL)
-	l.box(Vector3(0, 0, 0.05), Vector3(0.035, 0.035, 0.12), DARK)
-	return l.commit()
-
-
-static func _blowgun() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, 0, 0.2), Vector3(0, 0, -0.62), 0.016, 0.012, 6, Color(0.46, 0.5, 0.26))
-	l.box(Vector3(0, 0, -0.2), Vector3(0.028, 0.028, 0.03), DARK)
-	l.box(Vector3(0, 0, 0.12), Vector3(0.028, 0.028, 0.03), DARK)
-	return l.commit()
-
-
-static func _lance() -> Mesh:
-	var l := LowPoly.new()
-	var red := Color(0.62, 0.14, 0.12)
-	l.prism(Vector3(0, 0, 0.45), Vector3(0, 0, -0.1), 0.028, 0.034, 6, DARK)
-	l.prism(Vector3(0, 0, -0.1), Vector3(0, 0, -0.32), 0.1, 0.03, 8, red)
-	l.prism(Vector3(0, 0, -0.32), Vector3(0, 0, -2.3), 0.032, 0.012, 6, Color(0.82, 0.78, 0.68))
-	l.prism(Vector3(0, 0, -2.3), Vector3(0, 0, -2.6), 0.022, 0.0, 5, STEEL)
-	return l.commit()
-
-
-static func _mace() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.46, 0), 0.022, 0.022, 6, WOOD)
-	l.box(Vector3(0, -0.16, 0), Vector3(0.055, 0.14, 0.055), DARK)
-	l.prism(Vector3(0, 0.42, 0), Vector3(0, 0.7, 0), 0.075, 0.075, 6, DARK)
-	for a: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(0.7, 0, 0.7), Vector3(-0.7, 0, 0.7), Vector3(0.7, 0, -0.7), Vector3(-0.7, 0, -0.7)]:
-		var y := 0.56 if absf(a.x) == 1.0 or absf(a.z) == 1.0 else 0.48
-		l.prism(Vector3(0, y, 0) + a * 0.06, Vector3(0, y, 0) + a * 0.14, 0.035, 0.0, 4, STEEL)
-	l.prism(Vector3(0, 0.7, 0), Vector3(0, 0.8, 0), 0.05, 0.0, 4, STEEL)
-	return l.commit()
-
-
-static func _scythe() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.35, 0), Vector3(0.05, 0.95, 0), 0.02, 0.017, 5, WOOD)
-	l.box(Vector3(0.02, -0.02, 0), Vector3(0.14, 0.03, 0.03), DARK)
-	var prev := Vector3(0.05, 0.93, 0)
-	for i in range(1, 7):
-		var t := float(i) / 6.0
-		var p := Vector3(0.05 - t * 0.72, 0.93 + sin(t * 1.7) * 0.17 - t * t * 0.17, 0)
-		l.box((prev + p) * 0.5, Vector3(prev.distance_to(p) + 0.02, 0.07 * (1.1 - t * 0.8), 0.012), STEEL, Vector3(0, 0, rad_to_deg(atan2(p.y - prev.y, p.x - prev.x))))
-		prev = p
-	return l.commit()
-
-
-static func _flail() -> Mesh:
-	return LowPoly.new() \
-		.prism(Vector3(0, -0.2, 0), Vector3(0, 0.34, 0), 0.028, 0.024, 6, WOOD) \
-		.box(Vector3(0, 0.34, 0), Vector3(0.07, 0.07, 0.07), DARK) \
-		.box(Vector3(0, -0.1, 0), Vector3(0.065, 0.22, 0.065), DARK).commit()
-
-
 static func flail_chain() -> Mesh:
 	if _meshes.has("chain"):
 		return _meshes["chain"]
@@ -740,10 +875,7 @@ static func flail_chain() -> Mesh:
 			l.box(centre, Vector3(0.009, 0.055, 0.009), STEEL)
 		for offset: float in [-0.026, 0.026]:
 			l.box(Vector3(0, y + offset, 0), Vector3(0.04, 0.009, 0.009) if i % 2 == 0 else Vector3(0.009, 0.009, 0.04), DARK)
-	var c := Vector3(0, -0.55, 0)
-	l.prism(c - Vector3.UP * 0.1, c + Vector3.UP * 0.1, 0.12, 0.12, 8, DARK)
-	for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK]:
-		l.prism(c + d * 0.08, c + d * 0.23, 0.045, 0.0, 4, STEEL)
+	Smithy.spiked_ball(l, Vector3(0, -0.55, 0))
 	_meshes["chain"] = l.commit()
 	return _meshes["chain"]
 
@@ -881,34 +1013,16 @@ static func _ruin_greataxe() -> Mesh:
 	return l.commit()
 
 
-## Armoured war hammer with a solid striking face and rear pick.
-static func _bell_hammer() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.5, 0), Vector3(0, 0.85, 0), 0.035, 0.03, 8, WOOD)
-	for y: float in [-0.35, -0.12, 0.6]:
-		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.13, 0), 0.043, 0.043, 8, DARK)
-	l.box(Vector3(0, 0.8, 0), Vector3(0.3, 0.32, 0.22), DARK)
-	# Solid striking face. The old bell, mouth and clapper are gone.
-	l.box(Vector3(0, 0.8, 0.3), Vector3(0.38, 0.34, 0.1), STEEL)
-	l.prism(Vector3(0, 0.8, -0.1), Vector3(0, 0.85, -0.45), 0.09, 0.0, 4, STEEL)
-	for x: float in [-0.17, 0.17]:
-		l.box(Vector3(x, 0.8, 0.12), Vector3(0.04, 0.34, 0.22), DARK)
-	l.box(Vector3(0, 1.0, 0.08), Vector3(0.38, 0.05, 0.3), STEEL)
-	return l.commit()
-
-
-static func _pitchfork() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, 0, 0.5), Vector3(0, 0, -1.25), 0.018, 0.016, 5, LIGHT_WOOD)
-	l.box(Vector3(0, 0, -1.28), Vector3(0.3, 0.03, 0.04), DARK)
-	for x: float in [-0.14, 0.0, 0.14]:
-		l.prism(Vector3(x, 0, -1.28), Vector3(x, 0, -1.68), 0.012, 0.0, 4, STEEL)
-	return l.commit()
-
-
 static func _torch() -> Mesh:
 	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.44, 0), 0.022, 0.03, 6, WOOD)
+	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.44, 0), 0.022, 0.028, 8, WOOD)
+	Smithy._wound(l, -0.16, 0.02, 0.028, 6)
+	Smithy._band(l, 0.03, 0.03)
+	for k in 4: # the iron that holds it
+		var way := Vector3(cos(TAU * k / 4.0 + 0.4), 0, sin(TAU * k / 4.0 + 0.4))
+		l.prism(way * 0.026 + Vector3(0, 0.36, 0), way * 0.066 + Vector3(0, 0.48, 0), 0.009, 0.009, 4, Smithy.IRON)
+		l.prism(way * 0.066 + Vector3(0, 0.48, 0), way * 0.06 + Vector3(0, 0.6, 0), 0.009, 0.004, 4, Smithy.IRON)
+	Smithy._band(l, 0.35, 0.036, Smithy.IRON, 0.03)
 	# Rags bound round the head, charred where they burn.
 	l.prism(Vector3(0, 0.42, 0), Vector3(0, 0.5, 0), 0.034, 0.058, 7, Color(0.36, 0.28, 0.18))
 	l.prism(Vector3(0, 0.5, 0), Vector3(0, TORCH_FIRE, 0), 0.058, 0.05, 7, Color(0.1, 0.08, 0.07))
@@ -954,25 +1068,9 @@ void fragment() {
 
 
 static func axe_mesh() -> Mesh:
-	if _meshes.has("_axe"):
-		return _meshes["_axe"]
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.2, 0), Vector3(0, 0.3, 0), 0.018, 0.018, 5, WOOD)
-	l.box(Vector3(0.08, 0.24, 0), Vector3(0.16, 0.12, 0.016), STEEL)
-	l.box(Vector3(0.17, 0.24, 0), Vector3(0.05, 0.24, 0.014), STEEL.lightened(0.15))
-	var m := l.commit()
-	_meshes["_axe"] = m
-	return m
-
-
-static func _staff() -> Mesh:
-	var l := LowPoly.new()
-	l.prism(Vector3(0, -0.4, 0), Vector3(0, 0.7, 0), 0.02, 0.016, 6, WOOD.darkened(0.2))
-	l.prism(Vector3(0, 0.66, 0), Vector3(-0.06, 0.8, 0), 0.016, 0.012, 5, WOOD)
-	l.prism(Vector3(0, 0.66, 0), Vector3(0.06, 0.8, 0), 0.016, 0.012, 5, WOOD)
-	l.prism(Vector3(0, 0.74, 0), Vector3(0, 0.86, 0), 0.06, 0.055, 7, Color(0.5, 0.75, 1.0))
-	l.prism(Vector3(0, 0.86, 0), Vector3(0, 0.92, 0), 0.055, 0.0, 7, Color(0.75, 0.9, 1.0))
-	return l.commit()
+	if not _meshes.has("_axe"):
+		_meshes["_axe"] = Smithy.forge("axes")
+	return _meshes["_axe"]
 
 
 ## tier 0 wood round, 1 banded, 2 iron round, 3 rectangular iron.
@@ -1018,22 +1116,6 @@ static func shield_mesh(tier: int) -> Mesh:
 	return m
 
 
-static func _bow(half: float, depth: float) -> Mesh:
-	var l := LowPoly.new()
-	var prev := Vector3.ZERO
-	for i in range(0, 9):
-		var t := float(i) / 8.0 * 2.0 - 1.0
-		var p := Vector3(0, t * half, -depth * (1.0 - t * t))
-		if i > 0:
-			l.prism(prev, p, 0.016, 0.016, 5, LIGHT_WOOD if half > 0.6 else WOOD)
-		prev = p
-	l.box(Vector3(0, 0, -depth), Vector3(0.035, 0.11, 0.04), DARK)
-	var string_col := Color(0.9, 0.9, 0.85)
-	l.prism(Vector3(0, half, 0), Vector3(0, 0, 0.1), 0.004, 0.004, 3, string_col)
-	l.prism(Vector3(0, -half, 0), Vector3(0, 0, 0.1), 0.004, 0.004, 3, string_col)
-	return l.commit()
-
-
 ## Venadora's Recurve: limbs of green-stained ash that sweep forward and turn back away from the archer
 ## at the tips, bone at the ends with a small antler tine on each, silver bands and a green grip, the
 ## hunt's ochre mark on its face.
@@ -1073,16 +1155,6 @@ static func _recurve() -> Mesh:
 	return l.commit()
 
 
-static func _musket() -> Mesh:
-	var l := LowPoly.new()
-	l.box(Vector3(0, 0, 0.2), Vector3(0.11, 0.16, 0.7), WOOD)
-	l.prism(Vector3(0, 0.07, -0.05), Vector3(0, 0.07, -1.15), 0.045, 0.045, 6, DARK)
-	for z: float in [-0.2, -0.8]:
-		l.box(Vector3(0, 0.04, z), Vector3(0.13, 0.14, 0.06), BRASS)
-	l.prism(Vector3(0.07, 0.07, -0.95), Vector3(0.07, 0.07, -1.55), 0.035, 0.0, 4, STEEL)
-	return l.commit()
-
-
 ## Folded, double-sided cloth with a split hem and raised heraldry.
 static func banner_mesh() -> Mesh:
 	if _meshes.has("banner"):
@@ -1111,13 +1183,3 @@ static func banner_mesh() -> Mesh:
 
 
 
-static func _crossbow() -> Mesh:
-	# Stock points down -Z, like the projectile. Ammunition is a separate animated mesh.
-	var l := LowPoly.new()
-	l.box(Vector3(0, 0, 0), Vector3(0.2, 0.24, 2.0), WOOD)
-	l.box(Vector3(0, 0.14, -0.1), Vector3(0.09, 0.04, 1.6), DARK)
-	l.box(Vector3(0, -0.23, 0.35), Vector3(0.14, 0.4, 0.25), DARK)
-	for side: float in [-1.0, 1.0]:
-		l.prism(Vector3(0, 0, -0.7), Vector3(side * 0.9, 0, -0.4), 0.07, 0.04, 6, STEEL)
-		l.prism(Vector3(side * 0.9, 0, -0.4), Vector3(0, 0.12, 0.5), 0.012, 0.012, 3, LIGHT_WOOD)
-	return l.commit()

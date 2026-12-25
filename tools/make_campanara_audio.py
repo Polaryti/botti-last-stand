@@ -4,12 +4,13 @@ Brass Armada's guns and airships, and the tribes' new fighters. Made from synthe
 tools/make_beyond_audio.py and original. Run from the project root:
     python3 tools/make_campanara_audio.py          (all of them)
     ONLY=campana_peal python3 tools/make_campanara_audio.py
+    ONLY=armada_muster VSCO=/path/to/VSCO-2-CE python3 tools/make_campanara_audio.py     (played by real brass)
 Each sound here is listed in Sfx.NAMES and Net.SOUNDS.
 
 The tower bells are cast-bell partials (hum, prime, tierce, quint, nominal and the upper partials, each
 dying at its own rate), struck: the same bells the music rings (tools/make_music.py campana_bell), tuned
 to C minor and E-flat major, the night's keys."""
-import os, sys
+import glob, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_beyond_audio import SR, n, t_, env, noise, band, lowp, highp, glide, reverb, save, thud, curve, throat
@@ -191,20 +192,76 @@ def armada_volley():
     return reverb(x, 1.0, 0.3, 2500)
 
 
+def orchestra(folder, level, short=False):
+    """An instrument of the music's own samples (VSCO-2 CE, CC0: tools/make_music.py says where from)."""
+    import make_music as mm
+    mm.SAMPLES = os.environ.get("VSCO", "")
+    if not glob.glob(os.path.join(mm.SAMPLES, folder, "*.wav")):
+        raise SystemExit("Give the VSCO-2 CE folder (the soundtrack's samples) in VSCO")
+    return mm, mm.Instrument(folder, level, 0.0, 0.0, short=short)
+
+
+def played(inst, mm, name, sec, vel, fade=0.12, late=0.0):
+    """One note of real players, `sec` long, let go over `fade`."""
+    midi = mm.pitch(name)
+    got, path = inst.pick(midi, vel, rng)
+    x = inst.recording(path).mean(axis=1)
+    step = 2.0 ** ((midi - got) / 12.0)
+    at = np.arange(0, min(n(sec + fade), int((len(x) - 2) / step))) * step
+    y = np.interp(at, np.arange(len(x)), x)
+    y *= np.interp(np.arange(len(y)), [0, n(0.012), n(sec), n(sec + fade)], [0.0, 1.0, 1.0, 0.0])
+    return np.concatenate([np.zeros(n(late)), y * vel])
+
+
 @sound
 def armada_muster():
-    """The Armada's bugle calling a soldier up: a rising brass call, bright and short."""
-    m = n(1.3)
+    """The Armada called to arms, by real players: horns and trombones in octaves on two short notes and a
+    long one, a trumpet over the last, and a side drum's roll under them. Low and far off, never a tune
+    (Mario: the bugle that was here "is ridiculous")."""
+    m = n(2.5)
     out = np.zeros(m)
-    for at_s, f, d in ((0.0, NOTE["G"], 0.18), (0.2, NOTE["C"] * 2, 0.18), (0.4, NOTE["Eb"] * 2, 0.18), (0.6, NOTE["G"] * 2, 0.6)):
-        k = n(d)
-        tt = t_(k)
-        ph = np.cumsum(np.full(k, f) * (1 + 0.004 * np.sin(2 * np.pi * 5 * tt))) / SR
-        saw = 2 * (ph % 1) - 1
-        tone = band(saw, f * 0.9, f * 6) * np.minimum(1, tt / 0.02) * np.exp(-tt * (1.5 if d > 0.3 else 0.5))
+
+    def put(x, at_s, level):
         s = n(at_s)
-        out[s:s + k] += tone[:m - s]
-    return reverb(out, 0.9, 0.3, 4000)
+        k = min(len(x), m - s)
+        out[s:s + k] += x[:k] * level
+
+    mm, horns = orchestra("Brass/F Horn/sus", 1.0)
+    _, bones = orchestra("Brass/Tenor Trombone/sus", 1.0)
+    _, trumpets = orchestra("Brass/Trumpet/sus", 1.0)
+    _, short_horns = orchestra("Brass/F Horn/stac", 1.0, True)
+    _, short_bones = orchestra("Brass/Tenor Trombone/stac", 1.0, True)
+    for at_s in (0.12, 0.36):
+        put(played(short_horns, mm, "C4", 0.2, 0.75, 0.1), at_s, 0.7)
+        put(played(short_bones, mm, "C3", 0.2, 0.75, 0.1), at_s, 0.5)
+    for k in range(2):
+        put(played(horns, mm, "G4" if k == 0 else "C4", 0.95, 0.9, 0.35, k * 0.012), 0.58, 0.8)
+    put(played(bones, mm, "G3", 0.95, 0.9, 0.35), 0.58, 0.6)
+    put(played(trumpets, mm, "G4", 0.8, 0.6, 0.35), 0.66, 0.3)
+    roll = mm.read_wav(glob.glob(os.path.join(mm.SAMPLES, "Percussion/Snare2-rollNS_v3_rr1_Sum.wav"))[0]).mean(axis=1)[:n(0.7)]
+    put(roll / np.abs(roll).max() * np.interp(np.arange(len(roll)), [0, n(0.5), n(0.6), len(roll)], [0.15, 1.0, 0.6, 0.0]), 0.0, 0.1)
+    hit = mm.read_wav(sorted(glob.glob(os.path.join(mm.SAMPLES, "Percussion/Snare2-HitSN_v7_*.wav")))[0]).mean(axis=1)[:n(0.5)]
+    put(hit / np.abs(hit).max(), 0.56, 0.3)
+    return reverb(lowp(out, 5200), 1.6, 0.34, 3200)
+
+
+@sound
+def armada_land():
+    """A soldier of the Armada down from its canopy: two boots on stone, its plates and buckles, the cloth."""
+    m = n(0.9)
+    out = np.zeros(m)
+    for at_s, much in ((0.0, 1.0), (0.13, 0.7)):
+        k = n(0.22)
+        s = n(at_s)
+        out[s:s + k] += (glide(120, 48, k) * env(k, 0.002, 3.0) * 1.2 + band(noise(k), 260, 1700) * env(k, 0.001, 8) * 0.8) * much
+    for i in range(7):
+        k = n(0.07)
+        s = n(0.01 + rng.random() * 0.24)
+        f = 1500 + rng.random() * 2600
+        out[s:s + k] += np.sin(2 * np.pi * f * t_(k)) * np.exp(-t_(k) * 70) * 0.09
+    k = n(0.6)
+    out[n(0.08):n(0.08) + k] += band(noise(k), 500, 2600) * np.interp(np.arange(k), [0, k * 0.25, k], [0.0, 1.0, 0.0]) ** 2 * 0.16
+    return reverb(out, 0.5, 0.16, 3000)
 
 
 @sound

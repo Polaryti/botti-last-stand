@@ -20,7 +20,7 @@ func _init(size_wanted: Vector2) -> void:
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	view.transparent_bg = true
-	view.msaa_3d = Viewport.MSAA_2X
+	view.msaa_3d = Viewport.MSAA_2X # (safe on Android only without a scale, a glow or a grade: LL-110)
 	view.size = Vector2i(size_wanted)
 	add_child(view)
 	var env := Environment.new()
@@ -89,6 +89,24 @@ func show_class(id: String) -> void:
 		if _anim.has_animation("Idle"):
 			_anim.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
 			_anim.play("Idle")
+
+
+## A Magitechian's weapon in what it has become (MagitechForms), as large as its stage allows.
+func show_form(frame: String, evo: String) -> void:
+	var weapon := MeshInstance3D.new()
+	weapon.mesh = WeaponDefs.mesh(frame)
+	MagitechLook.arm(weapon, frame, [], 1, evo)
+	var all := weapon.mesh.get_aabb()
+	for m: Mesh in MagitechForms.meshes(evo):
+		all = all.merge(m.get_aabb())
+	var root := _begin(all.size.length())
+	root.add_child(weapon)
+	weapon.position = -all.get_center()
+	_camera.fov = 26.0
+	_camera.position = Vector3(0, all.size.length() * 0.42, maxf(all.size.length() * 1.75, 0.6))
+	_camera.look_at_from_position(_camera.position, Vector3.ZERO)
+	# What is wide shows its face first, and what is long its side.
+	root.rotation.y = 0.45 if frame in ["storm_harp", "thunder_gauntlet", "burning_lens", "disc_thrower"] else 0.95
 
 
 func show_pet(id: String) -> void:

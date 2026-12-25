@@ -1,5 +1,151 @@
 # Changelog
 
+## 0.25.0 — Times of Conquest (25 December 2026)
+
+Five new maps, two of them to conquer region by region, a class you build yourself, and a new look for every map by moonlight.
+
+### Settings: Valencian and English
+- The game now speaks Valencian. Choose Valencian or English in Settings, at any time.
+
+### New mode and map: Conquest, on Astravale
+- Sail with the Navy to a broken continent of seven regions, hung over a sea of cloud in full daylight. Choose where to land and leap: you are ashore within 20 s.
+- Break a region's three ward-stones, then hold the ring at its standard while they come for you. Stone bridges rise to its neighbours.
+- Each region gives something of its own: supplies, faster abilities, harder blows, earlier warnings, a broadside to call or guardians to fight for you.
+- Every region you take makes the rest stronger. In company, they also strike back at what you hold.
+- Falls and lost regions wear down the Navy's resolve; with none left it sails home.
+- Each standard is a mast with two sails that open as the region falls to you.
+- Four regions open the Orrery, where the Astrarch waits.
+- Seven new guardians of porcelain, glass and light.
+- Two new weapons: the Warden's Glaive and the Lumen's Hoop.
+- A marching song of its own, in three moods.
+- Alone or in Co-op, with bots if you like.
+
+### New map: Gelmar, for Defend the Fort
+- A fort on a rock in a frozen sea, with ice for a moat. Four armies come across it in one night: the legion that marched in, the riders of the steppe, the longships of a jarl and what lives under the ice.
+- Fire a great gun and the ice before its gate breaks, with whoever is on it. Then it freezes again.
+- Longships throw ropes up the wall. Stand by a rope to cut it.
+- Eleven new enemies, four of them captains, and a new weapon: the Frost Axe.
+
+### New map: Alhora, for Survive the Night
+- A city in the desert that is in two times. The clock turns it, while you play, from the ruin under the sand to its last living night, and back.
+- What you do in one time is so in the other: open the sluices, bar the crypts, hide a chest, light the great mirror.
+- Seven new enemies and a new weapon: the Queen's Scimitar.
+- At the end the clock calls you to the Palace, where the Last Queen fights in both times at once.
+
+### New map: Rodamón, for Defend the Fort
+- A town on the back of a beast as big as a hill, and the beast is walking. The land goes past below while you hold its walls.
+- Two forks: stand on the prow, left or right, and that is the road it takes. Short roads are harder; long ones have supplies.
+- Each road has its own enemies and its own way up: ropes from the treetops, leaps from the ledges, bridges from wagons under sail, claws up its legs.
+- Its legs have strength. With none left it kneels, and they come over the edge. Strike the gong and it shakes them off; carry it fodder and it mends.
+- At first light another of its kind comes alongside, in chains. Cross over and free it.
+- Twelve new enemies, five of them captains, and a new weapon: the Drover's Crook, which throws an enemy over your shoulder.
+
+### New map: Endins, for Conquest
+- A country on the inside of the world, with fields and towns overhead and a sun in the middle of it all. The sun has an eyelid of iron, and as it turns the day goes round the land.
+- By day its guardians are statues you can smash, and the sun-stones that hold each region are open. By night the stones are shut, and every statue still standing gets up.
+- Water runs down its terraces, turns a mill and goes from field to field. Wheels, mirrors and the hand of a sundial follow the day.
+- Go with the day, or hold out until it comes back. The map shows where it is night, and the screen how long for.
+- The regions give you health in the sunlight, a beam of day to call down where you look, or the winch that stops the Eyelid.
+- Seven new enemies and a new weapon: the Sun Sickle, whose kills turn to stone and burst.
+- In the Tower of the Sun waits the Lidkeeper, who can only be hurt in the dark.
+
+### The four new maps
+- Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and all of them earn the Magitechian.
+- A Map Upgrade each: the Harbour Watch, the Keepers of the Hours, the Carriers and the Lamplighters.
+
+### Menus
+- A new title screen: the Navy's fleet flying over Astravale at first light, with music, an icon and a loading picture of its own.
+- It fits every phone: the ways to play down the side, everything else along the foot.
+- The expansion has its own chart: Conquests of the Magitechian Navy.
+- Each place says what to do there in a line or two, when you choose it and while it loads.
+- Minimaps drawn again on every map: finer land, no words on them, and marks for where to go now (gates and their state, altars, bells, standards, the tide, friends and bosses you have seen), with an arrow at the edge for what is further off.
+
+### New class: the Magitechian
+- A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
+- It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or build something that brings you more. Nine abilities and nine playstyles.
+- 134 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
+- Each level offers three from your deck, and there are five more after level 10.
+- **Big shots:** each weapon has one of its own, on a second button. It takes a great part of your Mist: a beam across the field, a pillar of sun, a star brought down on a crowd.
+- **Your weapon changes:** at level 5 it becomes one of two others, and you choose which. Eighteen in all, each with its own look.
+- 82 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else.
+- The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
+- Every other class earns points of its own. Spend them on the one upgrade that class has to give the Magitechian.
+- Every upgrade shows on its weapon and on the rings that turn behind its shoulders.
+
+### Map Upgrades for the Archipelagos
+- Keepers of the Altars, on Fontanova: sacred springs that heal, altars easier to hold, archers beside them and a tribute.
+- Harvest Militia, on Thalys: gates mended by farmhands, archers on top of them and baskets by the cornucopia.
+- Lodge Wardens, on Selvaria: fires that catch sooner, hunters at the lit lodge, and cover after each horn.
+- Founders' Guild, on Campanara: bells rung sooner, more soldiers, faster gunships and, at Level 4, every bell ringing from the start.
+
+### Graphics
+- The Navy's soldiers and airships are drawn again, in blue enamel, gold and crystal, each soldier with a weapon of its own.
+- Walls are made of something: stone laid in blocks, plaster, brick, boards and shingles, on every map, with wood that runs along each beam. The fort's gates are of real planks.
+- Grass, soil and rock have their own grain and wear into each other. Plants take the colour of the ground they grow from.
+- Buildings, trees and hills throw moon shadows at every graphics level, and corners and eaves are darker.
+- New night sky: drifting clouds lit by the moon, a halo round it and flickering stars.
+- Grass, bushes, trees and loose things are seen from further off, and come into sight one by one instead of all at once.
+- Water shows the sky and glitters under the moon, with foam along the shore.
+- Moonlight edges every enemy, so they stand out from the dark.
+- A blow lights up the body it strikes. The fallen sink into the ground in a drift of motes.
+- Lamps, torches and fires light the ground, walls and trees around them at every graphics level.
+- Weapons shine, get wet and take the light of the place you are in, held by a proper hand.
+- Rain wets the world: dark shining ground, puddles and ripples. Low mist settles in the hollows.
+- The fallen are thrown the way they were struck, further by a heavy blow.
+- Smoother edges on Medium and High, on iPhone.
+- Blasts leave the ground scorched, on Medium and High. Fireballs are drawn again, and spells and enemy arrows leave a streak behind them.
+- Surfaces no longer flicker through one another, on every map.
+- Selvaria is easier to see in, Fontanova is greener, and the stripes on the hills of Mesenlla and Port Vael are gone.
+
+### One look
+- The charts of the Known World and the Archipelago are drawn again in the style of the Navy's.
+- A hundred icons are painted again to match the rest, and every profession has a round medal in its class's colour.
+- The horse is drawn again, and gallops. Twenty-two older weapons are forged again, from the Greatsword to the Bo.
+- Places to go to have the same sign on every map, with the distance: altars, gates, lodges, bells, ropes to cut, ward-stones.
+
+### Classes and professions
+- Every profession was measured over many simulated nights, and the weakest were made stronger. None was made weaker.
+- Cartographer: each beacon bursts into light and strikes what is close, and marked enemies take more damage. Star Stones strike round each of them, gates lash out at enemies, and Pathfinders hit harder.
+- Ascendant: more health, a heavier axe, health from each kill, and every ability stronger and sooner.
+- Monk of the Iron Mountain: each blow you land grows Stone Skin, so you no longer have to stand still.
+- Adept: health from each kill, and stronger transitions. Trapper: traps come sooner, and weaken what they catch.
+- Also stronger: Shadow Blade, Highwayman, Lancer, Paladin, Illusionist, Summoner and Deepcaller.
+
+### Buttons and effects
+- An ability you cannot use now has a dark button that says what it lacks: an enemy in reach, more arrows, a skeleton or two.
+- One that is recharging has a dark button too, with a clock and the seconds left, and lights up with a ring when it is back.
+- The horse's button is always there, with the kills it still needs.
+- Effects that stay on you show no number. Those of the place you stand in rest on a ring of light and say "Here".
+
+### Speed
+- Smoother fights with fewer stutters on every map, above all on Campanara and Gelmar.
+- Maps load two to four times faster from your second match on each.
+
+### Fixes
+- If the game ever closes by itself, the title screen offers a report to copy.
+- Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.
+- Picking up a weapon in place of another never costs a Magitechian its own.
+- The night fills up again as fast as you empty it. A strong class or a group used to be left with a third fewer enemies than there should be.
+- A weapon on the ground says what it does in a few words. The rest is in the Codex.
+- In multiplayer, friends see every enemy walk and strike. Some slid along with their legs still (Campanara).
+- Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say.
+- Campanara: its ramparts and their parapets are solid. You could walk into the walls and out through the battlements.
+- Campanara: the gaps between terraces, behind walls and under the temple roof where you could fall and stay are closed.
+- Assists and interruptions in multiplayer are counted without a message.
+- The summary after a match always fits the screen, whatever you earned.
+- A burst of light around you no longer covers the whole screen.
+- Campanara: the Armada's call to arms is played by real horns and drums, and once for all who come.
+- No message, name or mark covers the minimap any more, on any map.
+
+### Performance
+- No more freezes at The Fort while its gates are shut.
+- Enemies and allies find their way 3 to 10 times faster on every map, most of all in Campanara, Fontanova and the forts.
+- Campanara no longer stutters where many soldiers and enemies meet.
+- Each map draws its own enemies once while it loads, so the first sight of a new one no longer stops the picture.
+- Maps, enemies and allies are drawn in far fewer pieces, most of all in Selvaria.
+- Distant trees and undergrowth are simpler.
+- Tap the version on the title screen five times to measure how fast your phone draws every map.
+
 ## 0.23.5 — Archipelagos of the Forgotten Gods (21 December 2026)
 
 The last island, Campanara: a walled mountain city of bells, at war.

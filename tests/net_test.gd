@@ -90,7 +90,7 @@ func _ready() -> void:
 	Game.difficulty = 1
 	Game.player_class = "infantry"
 	# Lobby tests exercise these classes; a fresh isolated save has not earned them yet.
-	for id: String in ["magician", "chivalry", "artificer", "commander", "bandit", "cartographer", "harpooner", "tidecaller", "ferryman"]:
+	for id: String in ["magician", "chivalry", "artificer", "commander", "bandit", "cartographer", "harpooner", "tidecaller", "ferryman", "magitechian"]:
 		Game.unlocked[id] = true
 	if rules == "mesenlla":
 		# Both phones bring the Trappers' Guild into the Valleys: Level 2.
@@ -153,10 +153,26 @@ func _as_host() -> void:
 		Net.map_random = false
 		Net._share_lobby()
 		ok(Net.night_map == "campanara", "the host takes the party to Campanara")
+	if rules == "rodamon":
+		Net.set_fort_map("rodamon")
+		ok(Net.fort_map == "rodamon", "the host picks Rodamón")
+	if rules == "gelmar":
+		Net.set_fort_map("gelmar")
+		ok(Net.fort_map == "gelmar", "the host picks Gelmar")
+	if rules == "alhora":
+		Net.set_night_map("alhora")
+		ok(Net.night_map == "alhora", "the host picks Alhora")
+	if rules == "astravale":
+		Net.set_rules(Net.Rules.CONQUEST)
+		ok(Net.listed_map() == "astravale" and Net.rules == Net.Rules.CONQUEST, "the host takes the party to Astravale, for its Conquest")
+	if rules == "endins":
+		Net.set_conquest_map("endins")
+		Net.set_rules(Net.Rules.CONQUEST)
+		ok(Net.listed_map() == "endins" and Net.rules == Net.Rules.CONQUEST, "the host takes the party to Endins, for its Conquest")
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"gelmar": Net.Rules.FORT, "rodamon": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "endins": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -242,6 +258,8 @@ func _as_client() -> void:
 		Net.set_my_class("harpooner")
 	if rules == "tidecaller":
 		Net.set_my_class("tidecaller")
+	if rules == "magitechian":
+		Net.set_my_class("magitechian")
 	if rules == "ferryman":
 		Net.set_my_class("ferryman")
 	t = 0.0
@@ -249,7 +267,7 @@ func _as_client() -> void:
 		await wait(0.1)
 		t += 0.1
 	ok(Net.in_game, "the host's start reaches this phone")
-	ok(Game.player_class == {"commander": "commander", "bandit": "bandit", "cartographer": "cartographer", "tidecaller": "tidecaller", "ferryman": "ferryman"}.get(rules, "infantry"), "with the class I picked")
+	ok(Game.player_class == {"commander": "commander", "bandit": "bandit", "cartographer": "cartographer", "tidecaller": "tidecaller", "ferryman": "ferryman", "magitechian": "magitechian"}.get(rules, "infantry"), "with the class I picked")
 	await _play()
 
 
@@ -289,7 +307,11 @@ func _play() -> void:
 			if puddle.visible: phantom = true
 		ok(not phantom, "loading-screen hazards do not escape into the live multiplayer world")
 		ok(_avatar()._attack_left <= 0.0, "the initial remote pose does not replay an attack")
-	if rules == "campanara":
+	if rules in ["astravale", "endins"]:
+		ok(pl.aboard == 0, "everyone starts on the flagship's deck")
+	elif rules in ["gelmar", "alhora", "rodamon"]:
+		ok(w.land != null and w.land.elapsed() < 6.0, "the first army is on its way, the city still stands (%.1f)" % w.land.elapsed())
+	elif rules == "campanara":
 		ok(w.zombies.is_empty(), "on Campanara no tribe rises while the merchant ship comes in (%d)" % w.zombies.size())
 	else:
 		ok(w.zombies.size() > 0, "zombies are out (%d)" % w.zombies.size())
@@ -317,6 +339,8 @@ func _play() -> void:
 		await _harpooner()
 	elif rules == "tidecaller":
 		await _tidecaller()
+	elif rules == "magitechian":
+		await _magitechian()
 	elif rules == "ferryman":
 		await _ferryman()
 	elif rules == "mesenlla":
@@ -333,6 +357,16 @@ func _play() -> void:
 		await _selvaria()
 	elif rules == "campanara":
 		await _campanara()
+	elif rules == "astravale":
+		await _astravale()
+	elif rules == "endins":
+		await _endins()
+	elif rules == "gelmar":
+		await _gelmar()
+	elif rules == "rodamon":
+		await _rodamon()
+	elif rules == "alhora":
+		await _alhora()
 	elif rules == "lantern":
 		await _lantern()
 	elif rules == "coop":
@@ -607,7 +641,7 @@ func _room() -> void:
 			await snap("room_again")
 	await sync(82)
 	if host:
-		_press("Start the night")
+		_press("Set sail" if rules in ["astravale", "endins"] else "Start the night")
 	t = 0.0
 	while (not Net.in_game or m.world == null or m.world.mode == Game.Mode.MENU or not m._net_go) and t < 80.0:
 		await wait(0.1)
@@ -1129,9 +1163,8 @@ func _coop() -> void:
 		w.zombies[-1].freeze(4.0)
 	await sync(49)
 	if not host:
-		await until(func() -> bool: return pl.support_message.contains("interrupted an attack"), 2.0)
-	ok(pl.support_message.contains("interrupted an attack") == (not host), "only the player who stopped the attack sees the interrupt message")
-	await _looked("interrupt message")
+		await until(func() -> bool: return pl.support_counts[Net.Support.INTERRUPT] == 1, 2.0)
+	ok(pl.support_counts[Net.Support.INTERRUPT] == (0 if host else 1) and pl.support_message == "", "an attack stopped is counted for the player who stopped it, and nobody is told (Mario)")
 	if host:
 		ok(w.zombies[-1]._frozen > 0.0 and not w.zombies[-1]._attack_hit_pending, "the client's freeze breaks the attack aimed at the host")
 		var enemy := w.zombies[-1]
@@ -1140,7 +1173,7 @@ func _coop() -> void:
 	await wait(0.35)
 	ok(w.zombies[-1]._dying > 0.0 and w.zombies[-1]._frozen <= 0.0 and w.zombies[-1]._anim.current_animation_position > 0.0, "killing a frozen enemy plays its death animation on both phones")
 	if host:
-		ok(pl.kills == 1 and pl.support_message.begins_with("Kill assisted by"), "the host gets the finishing blow and sees who helped")
+		ok(pl.kills == 1 and pl.support_message == "", "the host gets the finishing blow, and no message says who helped")
 	else:
 		ok(pl.support_counts[Net.Support.ASSIST] == 1 and pl.support_counts[Net.Support.INTERRUPT] == 1, "the client earns an assist and an interrupt separately")
 	# Shield cover saves the client from a hit that would otherwise be fatal.
@@ -1933,6 +1966,104 @@ func _tidecaller() -> void:
 	await sync(632)
 
 
+## The other phone's Magitechian: its machine is seen here, its sparks fly here, and what they strike,
+## burn and kill is this phone's creature.
+func _magitechian() -> void:
+	w.director.running = false
+	w.director.set_process(false)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	var base := Vector3(0, 0, 40)
+	var spot := Vector3(base.x + (-6.0 if host else 0.0), 0, base.z + 6.0)
+	pl.global_position = Vector3(spot.x, w.ground_at(spot) + 0.05, spot.z)
+	pl.input_move = Vector2.ZERO
+	pl.guard_left = 999.0
+	pl.yaw = 0.0
+	pl.rotation.y = 0.0
+	pl.pitch = 0.0
+	pl.camera.rotation = Vector3.ZERO
+	await wait(0.6)
+	await sync(640)
+	var mine := -1
+	if host:
+		for k in 2:
+			var there := Vector3(base.x + k * 2.6, 0, base.z - 1.0)
+			w.spawn_zombie("normal", Vector3(there.x, w.ground_at(there), there.z))
+			var z: Zombie = w.zombies.back()
+			z.hp = 2000.0
+			z.max_hp = 2000.0
+			z.stun(60.0)
+			if k == 0: mine = z.net_id
+	await wait(0.8)
+	await sync(641)
+	if not host:
+		ok(pl.rig != null and pl.carries("spark_pistol") and pl.art_def()["name"] == "Discharge", "this phone plays a Magitechian (%s, %s, %s)" % [pl.class_id, pl.weapon_id(), pl.art_def().get("name", "")])
+		for card: String in ["ember", "arc", "drone", "saw_halo"]:
+			MagitechianKit.fit(pl, card)
+	await wait(0.6)
+	await sync(642)
+	if host:
+		var a := _avatar()
+		ok(a.machine.size() > 0 and (a.machine[0] as Array).size() == 4 and a._skeleton.get_node_or_null("MagitechAura") != null, "the other phone's upgrades are on its rings here")
+		ok(w.spark_field().crews.get(a, {}).get("drones", 0) == 1 and w.spark_field().crews[a]["saws"] == 2, "with its drone and its saws")
+	await sync(643)
+	var seen := 0
+	if not host:
+		pl.rig.drones = 0
+		for i in 4:
+			MagitechianKit.attack(pl, pl.weapon_def())
+			await wait(0.12)
+	else:
+		for i in 40:
+			seen = maxi(seen, w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.p == null).size())
+			await wait(0.02)
+		ok(seen > 0, "its sparks fly here (%d)" % seen)
+	await wait(0.8)
+	await sync(644)
+	if host:
+		var z: Zombie = w.zombie_by_id(mine)
+		ok(z != null and z.hp < 1960.0 and z.burn_time > 0.0, "and strike and burn this phone's creature (%.0f)" % (2000.0 - z.hp if z else 0.0))
+		var other: Zombie = w.zombies.filter(func(o: Zombie) -> bool: return o.is_alive() and o.net_id != mine)[0]
+		ok(other.hp < 2000.0, "leaping to the one beside it (%.0f)" % (2000.0 - other.hp))
+	await sync(645)
+	if not host:
+		pl.rig.core = "coil"
+		pl.mana = 100.0
+		MagitechianKit.cast(pl)
+	await wait(0.6)
+	await sync(646)
+	ok(w.spark_field().coils.size() == 1, "its Sentry Coil stands on this phone")
+	if not host:
+		pl.level = Magitech.EVOLVES
+		ok(pl.choose_evolution("star_rifle"), "its weapon becomes a Star Rifle")
+	await wait(0.5)
+	await sync(6461)
+	if host:
+		var a := _avatar()
+		ok(str(a.machine[1]) == "star_rifle" and a._hand.get_node_or_null("Grown0") != null and (a._hand.get_node("Grown0") as MeshInstance3D).mesh != null, "and is seen as one here")
+	await sync(6462)
+	if not host:
+		w.spark_field().greats._tell(pl, "noon", pl.global_position, pl.global_position + Vector3(0, 0, 9))
+	await wait(0.5)
+	if host:
+		ok(w.spark_field().greats.going.any(func(g: Dictionary) -> bool: return g["what"] == "noon" and g["p"] == null), "its big shot stands on this phone too, and is nobody's to strike with")
+	await sync(6463)
+	var kills_before := pl.kills # (its coil may be the one to finish it, as soon as it is weak)
+	await sync(6465)
+	if host and w.zombie_by_id(mine):
+		w.zombie_by_id(mine).hp = 5.0
+	await sync(6470)
+	if not host:
+		pl.rig.drones = 0
+		MagitechianKit.attack(pl, pl.weapon_def())
+	await wait(1.0)
+	await sync(6480)
+	if not host:
+		ok(pl.kills >= kills_before + 1 and pl.rig.souls >= 1, "a kill on the host's phone is counted on the machine that made it")
+	await sync(6490)
+
+
 ## Two Ferrymen: the other phone's skiff glides here too and strikes this phone's creature; a
 ## Psychopomp's souls circle its avatar here; and a Boatman's skiff carries this phone's player along.
 func _ferryman() -> void:
@@ -2327,6 +2458,557 @@ func _campanara() -> void:
 				cutting = true
 		ok(cutting, "and sees the bell's rope being cut")
 	await sync(962)
+
+
+## Gelmar (docs/GELMAR.md): the guest fires a gun and the ice opens on both, takes who stands on it, and
+## closes; a longship moors, and its ropes are cut by the guest; the blizzard, and the next army.
+func _gelmar() -> void:
+	var siege := w.land as GelmarSiege
+	ok(w.map_id == "gelmar" and siege != null and w.fort.gates.size() == 3, "both phones are in Gelmar's fort, with its three gates")
+	if siege == null:
+		return
+	pl.guard_left = 9999.0
+	await sync(1100)
+	w.director.set_process(false)
+	siege._send_in = INF
+	if host:
+		w.director.elapsed = 20.0
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		var at := GelmarLand.at(GelmarLand.GATES[1], 76.0)
+		for k in 3:
+			w.spawn_zombie("draugr", at + Vector3(k, 0, 0))
+			(w.zombies.back() as Zombie).set_physics_process(false)
+	await wait(1.2)
+	await sync(1102)
+	ok(await until(func() -> bool: return siege.army == 0 and w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).size() == 3), "the first army's draugar are on the ice on both (%d)" % w.zombies.size())
+	await sync(1104)
+	if not host:
+		pl.global_position = GelmarLand.gun(1)
+		await wait(0.3)
+		ok(siege.button_ready(pl), "the guest stands by a loaded gun")
+		siege.press(pl)
+	await wait(1.0)
+	await sync(1106)
+	ok(await until(func() -> bool: return siege.reload[1] > 0.0 and siege.powder > 0.0 and siege.crack_left[1] < GelmarSiege.CRACK), "fired by the guest, it is empty on both phones")
+	await wait(4.2)
+	await sync(1108)
+	ok(await until(func() -> bool: return siege.ice.open[1] and siege.open_left[1] > 20.0), "and the ice is open water on both (%.0f s)" % siege.open_left[1])
+	ok(await until(func() -> bool: return w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).is_empty()), "with nobody left on it")
+	await wait(0.6)
+	ok(await until(func() -> bool: return siege.drowned == 3), "three drowned, both say (%d)" % siege.drowned)
+	await sync(1110)
+	if host:
+		siege.say("knit", [1])
+	await wait(0.8)
+	await sync(1112)
+	ok(await until(func() -> bool: return not siege.ice.open[1]), "it freezes over on both")
+	# A ship.
+	await sync(1113)
+	if host:
+		siege.say("ship", [2])
+		siege.say("moored", [2])
+	await wait(0.8)
+	await sync(1114)
+	await until(func() -> bool: return siege._ship(2) != null)
+	var ship := siege._ship(2)
+	ok(await until(func() -> bool: return ship != null and ship.at_wall() and ship.ropes == 3), "a longship is at the wall on both, with two ropes")
+	if not host and ship:
+		for n in 2:
+			pl.global_position = ship.rope(n)["top"]
+			pl.velocity = Vector3.ZERO
+			await wait(0.2)
+			var t := 0.0
+			while siege.ships.has(2) and siege._ship(2).ropes & (1 << n) and t < 4.0:
+				pl.global_position = ship.rope(n)["top"]
+				await wait(0.1)
+				t += 0.1
+	await sync(1116)
+	await wait(0.8)
+	ok(await until(func() -> bool: return not siege.ships.has(2)), "the guest cuts both, and she is gone on both phones")
+	await sync(1118)
+	if host:
+		siege.say("blizzard", [])
+	await wait(0.6)
+	await sync(1120)
+	ok(await until(func() -> bool: return siege.blizzard > 10.0), "a blizzard blows on both")
+	await sync(1122)
+	if host:
+		siege._send_in = INF
+		w.director.elapsed = GelmarSiege.ARMY_TIME + 1.0
+	await wait(1.6)
+	await sync(1124)
+	ok(await until(func() -> bool: return siege.army == 1), "the second army comes on both (%d)" % siege.army)
+	await sync(1126)
+
+
+## Rodamón (docs/RODAMON.md): both phones walk the same road and turn at the same fork; a climber is on the same leg on
+## both, and the guest's gong throws it off; the guest feeds it, throws a wagon's bridge off, and breaks a chain.
+func _rodamon() -> void:
+	var walk := w.land as RodamonWalk
+	ok(w.map_id == "rodamon" and walk != null and w.fort.gates.size() == 3, "both phones are on Rodamón's back, with its three gates")
+	if walk == null:
+		return
+	pl.guard_left = 9999.0
+	await sync(1200)
+	w.director.set_process(false)
+	walk._send_in = INF
+	var alive := func() -> int: return w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive()).size()
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		walk._bring("hookclimber", walk.by_leg(0, 1.0), 1)
+	await wait(5.5)
+	await sync(1202)
+	ok(await until(func() -> bool: return walk.stretch == 0 and walk.legs.x < 99.0 and walk.legs.y > 99.0), "a Hookclimber hacks at its left legs on both (%s)" % walk.legs.snapped(Vector2.ONE * 0.1))
+	ok(await until(func() -> bool: return walk.aboard_legs(0) == 1), "and is seen on that leg by both")
+	var clothed := w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive() and z._anim != null and not z._custom)
+	ok(not clothed.is_empty() and clothed.all(func(z: Zombie) -> bool: return z._current_anim != "" and z._anim.has_animation(z._current_anim)), "both see it in a pose its body has")
+	await sync(1204)
+	if not host:
+		pl.global_position = RodamonLand.GONG + Vector3(0.6, 0.1, 1.2)
+		await wait(0.4)
+		ok(walk.button(pl)[0] == "beast_gong" and walk.button_ready(pl), "the guest stands by the gong")
+		walk.press(pl)
+	await wait(2.4)
+	await sync(1206)
+	ok(await until(func() -> bool: return walk.gong > 20.0), "struck by the guest, it rests on both phones")
+	ok(await until(func() -> bool: return alive.call() == 0), "and the climber is off")
+	await sync(1208)
+	if host:
+		walk.legs = Vector2(20, 20)
+	await wait(0.8)
+	if not host:
+		pl.global_position = RodamonLand.STACKS[0] + Vector3(-2.6, 0.1, -1.0)
+		await wait(0.4)
+		walk.press(pl)
+	await wait(0.8)
+	await sync(1210)
+	ok(await until(func() -> bool: return walk.carriers.size() == 1), "the guest has a bale on its back, and both see it")
+	if not host:
+		pl.global_position = RodamonLand.TROUGH + Vector3(0, 0.1, 1.6)
+		await wait(0.4)
+		walk.press(pl)
+	await wait(0.8)
+	await sync(1212)
+	ok(await until(func() -> bool: return walk.carriers.is_empty() and walk.legs.x > 60.0 and walk.legs.y > 60.0), "and fed, it is stronger on both (%s)" % walk.legs.snapped(Vector2.ONE * 0.1))
+	# A fork, and what is on the road it takes.
+	await sync(1214)
+	if host:
+		walk.road.gone = (walk.road.begins()[-1] - 0.5) * RodamonRoad.LONG + RodamonRoad.VOTE.x + 4.0
+	await wait(0.8)
+	pl.global_position = Vector3(3.6, RodamonLand.TOP + 0.1, -28.0)
+	await wait(0.6)
+	await sync(1216)
+	ok(await until(func() -> bool: return walk.voting()), "both are asked to choose a road")
+	await sync(1217)
+	if host:
+		walk.road.gone = (walk.road.begins()[-1] - 0.5) * RodamonRoad.LONG + RodamonRoad.VOTE.y + 1.0
+	await wait(0.8)
+	await sync(1218)
+	ok(await until(func() -> bool: return walk.road.picks[0] == 1 and walk.road.kind_of(1) == "salt"), "both stood on the right, and on both it turns to the Salt Road (%s)" % str(walk.road.picks))
+	if host:
+		walk.road.gone = (walk.road.begins()[1] + 1.0) * RodamonRoad.LONG
+	ok(await until(func() -> bool: return walk.stretch == 1), "and walks on to it")
+	await sync(1219)
+	if host:
+		walk.say("wagon", [2])
+		walk._wagon(2).come = 0.97
+	await wait(1.4)
+	await sync(1220)
+	ok(await until(func() -> bool: return walk._wagon(2) != null and walk._wagon(2).boarding()), "a wagon's bridge is down on both")
+	if not host and walk._wagon(2):
+		var t := 0.0
+		while walk.wagons.has(2) and t < 5.0:
+			pl.global_position = walk._wagon(2).bridge_end() + Vector3(-1.5, 0.1, 0)
+			pl.velocity = Vector3.ZERO
+			await wait(0.1)
+			t += 0.1
+	await wait(0.8)
+	await sync(1222)
+	ok(await until(func() -> bool: return not walk.wagons.has(2)), "the guest throws it off, for both")
+	# The Chained One.
+	await sync(1224)
+	if host:
+		walk.road.picks[1] = 0
+		walk.road.gone = (walk.road.begins()[4] + 1.0) * RodamonRoad.LONG
+		await wait(0.6)
+		walk.other_at = 0.97
+	await wait(2.6)
+	await sync(1226)
+	ok(await until(func() -> bool: return walk.stretch == 4 and walk.other != null and walk.other_at >= 1.0 and walk._deck != null), "the Chained One is alongside on both, its planks down")
+	if not host:
+		var t := 0.0
+		while walk.chains[0] < 1.0 and t < 12.0:
+			pl.global_position = RodamonLand.CHAINS[0] + Vector3(1.5, 0.1, 0.6)
+			pl.velocity = Vector3.ZERO
+			await wait(0.1)
+			t += 0.1
+	await wait(0.8)
+	await sync(1228)
+	ok(await until(func() -> bool: return walk.chains[0] >= 1.0 and walk.chains[1] < 1.0), "the guest breaks a chain, and it is off on both")
+	if host:
+		walk.chains = [1.0, 1.0, 1.0]
+		for z: Zombie in w.zombies.duplicate():
+			if z.is_alive():
+				z.take_damage(99999.0, Vector3.ZERO, 0.0, z.centre())
+	await wait(1.6)
+	await sync(1230)
+	ok(await until(func() -> bool: return walk.freed), "and it goes free on both")
+	await sync(1232)
+
+
+## Alhora (docs/ALHORA.md): the clock turns both phones at once, over the same streets; a deed done by the
+## guest is done for both; the chest; and the Queen's three acts.
+func _alhora() -> void:
+	var night := w.land as AlhoraNight
+	ok(w.map_id == "alhora" and night != null and w.times != null, "both phones are in Alhora")
+	if night == null:
+		return
+	pl.guard_left = 9999.0
+	await sync(1150)
+	ok(await until(func() -> bool: return w.times.shown == night.time_at(night.elapsed())), "in the same time of it")
+	w.director.set_process(false)
+	if host:
+		w.director.elapsed = 20.0
+	await wait(2.4)
+	await sync(1152)
+	ok(await until(func() -> bool: return w.times.shown == AlhoraLand.NOW), "the sand is over both")
+	await sync(1153) # (nothing is changed before both have looked)
+	if host:
+		w.director.elapsed = AlhoraNight.NOW_TIME + 2.0
+	await wait(2.4)
+	await sync(1154)
+	ok(await until(func() -> bool: return w.times.shown == AlhoraLand.THEN), "the city lives again on both")
+	ok(not w.times.would_wall(AlhoraLand.THEN, pl.global_position), "and nobody is left in a wall")
+	# The guest works at a sluice, in peace.
+	await sync(1156)
+	if host:
+		w.director.running = true
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	if not host:
+		for one in 2:
+			var t := 0.0
+			while night.work[one] < 1.0 and not night.done(AlhoraNight.Deed.SLUICES) and t < 12.0:
+				pl.global_position = AlhoraNight.place_of(one) + Vector3(0, 0.1, 0)
+				pl.velocity = Vector3.ZERO
+				await wait(0.1)
+				t += 0.1
+	else:
+		var t := 0.0
+		while not night.done(AlhoraNight.Deed.SLUICES) and t < 24.0:
+			for z: Zombie in w.zombies.duplicate():
+				z.release()
+			await wait(0.1)
+			t += 0.1
+	await sync(1158)
+	await wait(0.6)
+	ok(await until(func() -> bool: return night.done(AlhoraNight.Deed.SLUICES)), "the guest opens both sluices, and the water runs on both phones")
+	await sync(1160)
+	if not host:
+		pl.global_position = AlhoraLand.CHEST + Vector3(1.0, 0.1, 0)
+		await wait(0.6)
+		night.press(pl)
+	await wait(1.4)
+	await sync(1162)
+	ok(await until(func() -> bool: return night.carrier == (_other() if host else pl.net_id())), "the guest carries the chest, and the host sees who (%d)" % night.carrier)
+	if not host:
+		pl.global_position = AlhoraLand.WELL + Vector3(2.4, 0.1, 0)
+		await wait(0.8)
+		night.press(pl)
+	await wait(1.4)
+	await sync(1164)
+	ok(await until(func() -> bool: return night.done(AlhoraNight.Deed.CHEST) and night.carrier == 0), "and hides it for both")
+	# The Queen.
+	await sync(1165)
+	if host:
+		w.director.elapsed = AlhoraNight.FINALE + 0.5
+	await wait(2.4)
+	await sync(1166)
+	ok(await until(func() -> bool: return night.act == 1 and w.times.shown == AlhoraLand.THEN and w.zombies.any(func(z: Zombie) -> bool: return z.is_alive() and z.type_id == "last_queen")), "the Last Queen stands in her hall on both")
+	await sync(1168)
+	if host:
+		night.next_act()
+	await wait(2.4)
+	await sync(1170)
+	ok(await until(func() -> bool: return night.act == 2 and w.times.shown == AlhoraLand.NOW), "it falls on both")
+	await sync(1171)
+	if host:
+		night.next_act()
+	await wait(1.6)
+	await sync(1172)
+	ok(await until(func() -> bool: return night.act == 3 and absf(angle_difference(night.hand_at, fmod(night.hand_at, TAU))) < 0.01 and night._blade.visible), "the clock's hand goes round on both")
+	await sync(1174)
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			if z.type_id == "last_queen":
+				z.next_hitter = 0
+				z.take_damage(999999.0, Vector3.FORWARD, 0.0, z.centre())
+	await wait(3.0)
+	await sync(1176)
+	ok(await until(func() -> bool: return night.act == 4 and night.over()), "and her fall ends it on both (act %d)" % night.act)
+	await sync(1178)
+
+
+## Astravale (docs/ASTRAVALE.md): the flight, the vote, the wards, the standards, a strike, the bridges, a
+## fall caught, the Astrarch and the end of it, the same on both phones.
+func _astravale() -> void:
+	var war := w.astra_war
+	ok(w.map_id == "astravale" and war != null and w.light_bridges.size() == 12, "both phones are over Astravale, with its twelve bridges")
+	if war == null:
+		return
+	pl.guard_left = 9999.0
+	war._muster = INF # (no squad comes down to break the wards before they are counted)
+	await sync(1000)
+	ok(pl.aboard == 0 and war.phase == AstraWar.Phase.FLIGHT and _avatar().deck_ship == 0, "each sees the other on the flagship's deck")
+	# The guest asks for the Orchard, the host for nothing: the Orchard it is.
+	if not host:
+		war.vote(AstraLand.ORCHARD)
+	await wait(0.8)
+	await sync(1002)
+	ok(war.votes_for(AstraLand.ORCHARD) == 1, "the guest's choice is seen on both phones (%s)" % war.votes)
+	if host:
+		w.director.elapsed = AstraWar.CHOOSE_BY + 0.5
+	await wait(1.4)
+	await sync(1004)
+	ok(war.chosen == AstraLand.ORCHARD, "and the flagship turns for the Orchard on both (%d)" % war.chosen)
+	if host:
+		w.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.3
+	await wait(1.2) # (well inside LEAP_WAIT, after which everyone is pushed)
+	await sync(1006)
+	ok(war.may_leap(pl), "over it, both may leap")
+	war.leave(pl, true)
+	await wait(1.6)
+	war._muster = INF
+	for a: Ally in w.allies.duplicate():
+		a.hp = 0.0
+		a.deactivate()
+		w.allies.erase(a)
+	await sync(1008)
+	ok(war.phase == AstraWar.Phase.WAR, "with everyone off the ship the war begins on both phones")
+	# On the ground: the three ward-stones, broken by the guest, open the standard.
+	var home := war.standard_at(AstraLand.ORCHARD)
+	pl.canopy = false
+	pl.global_position = home + Vector3(-1.5 if host else 1.5, 0.2, 0.5)
+	pl.velocity = Vector3.ZERO
+	await wait(1.6)
+	await sync(1010)
+	var wards := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "ward_stone" and z.is_alive() and AstraLand.region_at(z.position, 4.0) == AstraLand.ORCHARD)
+	ok(wards.size() == 3, "the Orchard's three ward-stones stand on both phones (%d)" % wards.size())
+	await sync(1011) # (both have counted before the first is struck)
+	if not host:
+		for z: Zombie in wards:
+			z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
+			await wait(0.2)
+	await wait(1.6)
+	await sync(1012)
+	ok(war.wards_left(AstraLand.ORCHARD) == 0, "the guest's blows break them on both (%d left)" % war.wards_left(AstraLand.ORCHARD))
+	if host:
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+		war.hold[AstraLand.ORCHARD] = 0.94
+	await wait(5.0)
+	await sync(1014)
+	ok(war.owned[AstraLand.ORCHARD], "standing by its standard takes the region on both")
+	var lit := w.light_bridges.filter(func(b: LightBridge) -> bool: return b.lit).size()
+	ok(lit == 2, "its two bridges round the ring are lit, the Orrery's is not (%d lit)" % lit)
+	await sync(1016)
+	if host:
+		war.take(AstraLand.QUAY)
+		war.strike = AstraLand.QUAY
+		war.strike_lands = war.elapsed()
+		war.strike_on = true
+		war._land_strike()
+	await wait(1.6)
+	await sync(1018)
+	ok(war.strike == AstraLand.QUAY and war.strike_on, "a strike on the Sky Quay shows on both")
+	if not host:
+		ok(w.zombies.any(func(z: Zombie) -> bool: return z.is_alive() and z.type_id in ["warden", "lumen", "prism", "cantor"]), "with the guardians who came for it")
+	await sync(1020)
+	if host:
+		war.lose(AstraLand.QUAY)
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await wait(1.2)
+	await sync(1022)
+	ok(not war.owned[AstraLand.QUAY] and war.resolve < AstraWar.RESOLVE_FULL, "a region lost is lost on both, and so is some of the resolve (%.0f)" % war.resolve)
+	# A fall is caught, on the phone of whoever fell.
+	if not host:
+		pl.global_position = Vector3(60, -4, 118)
+	await wait(0.8)
+	await sync(1024)
+	if not host:
+		ok(pl.canopy or pl.global_position.y > 10.0, "falling off the land, a canopy catches you (%s)" % pl.global_position)
+	await sync(1026)
+	# Four regions, and the Orrery.
+	if host:
+		for i: int in [AstraLand.QUAY, AstraLand.LAKE, AstraLand.FOUNDRY]:
+			war.take(i)
+	pl.canopy = false
+	pl.velocity = Vector3.ZERO
+	pl.global_position = war.standard_at(AstraLand.ORRERY) + Vector3(-3.0 if host else 3.0, 0.3, 16.0)
+	var boss := func() -> Zombie:
+		for z: Zombie in w.zombies:
+			if z.type_id == "astrarch" and z.is_alive():
+				return z
+		return null
+	for k in 30: # (a slow machine takes its time)
+		await wait(0.5)
+		if war.open() and boss.call() != null:
+			break
+	var came: bool = boss.call() != null # (before the host may break it)
+	await sync(1028)
+	ok(war.open(), "four regions open the Orrery on both")
+	ok(came, "and the Astrarch comes, on both")
+	if host and boss.call() != null:
+		var z: Zombie = boss.call()
+		z.hp = 1.0
+		for k in 40:
+			if not z.is_alive():
+				break
+			z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
+			await wait(0.5)
+	await wait(3.0)
+	await sync(1030)
+	ok(war.phase == AstraWar.Phase.WON, "with it broken, Astravale is taken on both phones")
+	await wait(6.0)
+	ok(w._dawn_done, "and the match is won on both")
+	await sync(1032)
+
+
+func _endins() -> void:
+	var war := w.astra_war as EndinsWar
+	ok(w.map_id == "endins" and war != null and w.inner_sun != null and w.light_bridges.is_empty(), "both phones are over Endins, with its sun and no bridges")
+	if war == null:
+		return
+	pl.guard_left = 9999.0
+	war._muster = INF
+	await sync(1100)
+	var i := EndinsLand.LAVENDER
+	if not host:
+		war.vote(i)
+	await wait(0.8)
+	if host:
+		w.director.elapsed = AstraWar.CHOOSE_BY + 0.5
+	await wait(1.4)
+	await sync(1102)
+	ok(war.chosen == i, "the guest's choice is where the ship turns, on both (%d)" % war.chosen)
+	if host:
+		w.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.3
+	await wait(1.2)
+	await sync(1104)
+	war.leave(pl, true)
+	await wait(1.6)
+	war._muster = INF
+	for a: Ally in w.allies.duplicate():
+		a.hp = 0.0
+		a.deactivate()
+		w.allies.erase(a)
+	await sync(1106)
+	ok(war.phase == AstraWar.Phase.WAR, "the war begins on both phones")
+	var home := war.standard_at(i)
+	pl.canopy = false
+	pl.global_position = home + Vector3(-1.5 if host else 1.5, 0.2, 0.5)
+	pl.velocity = Vector3.ZERO
+	# The hour: the host holds the lid with the region in the night, and it is night there for both.
+	var at_hour := func(day: bool) -> void:
+		war._set_lid(0.0)
+		war.lid_from = fposmod(atan2(home.x, home.z) + (0.0 if day else PI), TAU)
+		war._changed()
+		war._turn_lid()
+	if host:
+		at_hour.call(false)
+	await wait(1.8)
+	await sync(1108)
+	ok(not war.light(i) and w.day_at(home) < 0.5 and w.day_here < 0.5, "it is night there on both phones")
+	var stones := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "sun_stone" and z.is_alive() and war.land.region_at(z.position, 4.0) == i)
+	ok(stones.size() == 3, "its three sun-stones stand on both (%d)" % stones.size())
+	await sync(1110)
+	if not host:
+		for z: Zombie in stones:
+			z.take_damage(9999.0 * 0.4, Vector3.FORWARD, 0.0, z.centre())
+	await wait(1.0)
+	await sync(1112)
+	ok(war.wards_left(i) == 3, "by night the guest's blows do nothing to them (%d)" % war.wards_left(i))
+	ok(w.zombies.any(func(z: Zombie) -> bool: return z.is_alive() and not z.stone and z.type_id in ["sleeper", "reaper", "roof_runner", "millstone"]), "and the statues have got up on both")
+	await sync(1114)
+	if host:
+		at_hour.call(true)
+	await wait(1.8)
+	await sync(1116)
+	ok(war.light(i), "the host lets the day in, and it is day on both")
+	ok(w.zombies.any(func(z: Zombie) -> bool: return z.is_alive() and z.stone), "whoever was up is stone again on both")
+	await sync(1118)
+	if not host:
+		for z: Zombie in stones:
+			if is_instance_valid(z) and z.is_alive():
+				z.take_damage(9999.0 * 0.4, Vector3.FORWARD, 0.0, z.centre())
+				await wait(0.2)
+	await wait(1.6)
+	await sync(1120)
+	ok(war.wards_left(i) == 0, "by day they break them, on both (%d left)" % war.wards_left(i))
+	if host:
+		war.hold[i] = 0.94
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await wait(5.0)
+	await sync(1122)
+	ok(war.owned[i], "standing by its standard takes the region on both")
+	# The Winch and the beam, in the guest's hands.
+	if host:
+		war.take(EndinsLand.WINCH)
+		war.take(EndinsLand.RICE)
+		war.winch_ready = 0.0
+		war.broadside_ready = 0.0
+		war._set_lid(InnerSun.PACE)
+		war._changed()
+	await wait(1.4)
+	await sync(1124)
+	if not host:
+		ok(war.button_ready(pl) and war.can_broadside(), "with the Winch and the Rice Mirrors taken, the guest has both")
+		war.press(pl)
+		Net.astra_call(home + Vector3(6, 0, 0))
+	await wait(1.4)
+	await sync(1126)
+	ok(war.lid_held > war.elapsed() + 10.0, "the guest holds the Eyelid, and it stands still on both (%.0f s)" % (war.lid_held - war.elapsed()))
+	ok(war.beamed(home + Vector3(6, 0, 0)), "and the beam of day the guest called shines on both")
+	await sync(1128)
+	# Four regions, and the tower.
+	if host:
+		war.take(EndinsLand.TOWN)
+	pl.canopy = false
+	pl.velocity = Vector3.ZERO
+	pl.global_position = Vector3(-3.0 if host else 3.0, 0.3, 26.0)
+	var boss := func() -> Zombie:
+		for z: Zombie in w.zombies:
+			if z.type_id == "lidkeeper" and z.is_alive():
+				return z
+		return null
+	for k in 30:
+		await wait(0.5)
+		if war.open() and boss.call() != null:
+			break
+	var came: bool = boss.call() != null
+	await sync(1130)
+	ok(war.open() and came, "four regions open the tower, and the Lidkeeper comes, on both")
+	if host and boss.call() != null:
+		var z: Zombie = boss.call()
+		war.blink(30.0) # (dark everywhere, so that it can be hurt)
+		await wait(1.0)
+		(z.mesenlla_mind as EndinsMind).phase = ""
+		z.hp = 1.0
+		for k in 40:
+			if not z.is_alive():
+				break
+			z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
+			await wait(0.5)
+	await wait(3.0)
+	await sync(1132)
+	ok(war.phase == AstraWar.Phase.WON and war.opened and w.inner_sun.how == InnerSun.OPEN, "with it broken Endins is taken, and the Eyelid is open for good on both")
+	await wait(6.0)
+	ok(w._dawn_done, "and the match is won on both")
+	await sync(1134)
 
 
 func _selvaria() -> void:
@@ -2786,11 +3468,15 @@ func _selvaria() -> void:
 	if host:
 		w.spawn_zombie("bloodtick", tick_at)
 	await wait(1.5)
-	await sync(949)
-	for z: Zombie in w.zombies: # (the nearest: a guest's copy may still be easing in from where it first showed)
-		if z.type_id == "bloodtick" and z.is_alive() and z.position.distance_to(tick_at) < 6.0 and (tick == null or z.position.distance_to(tick_at) < tick.position.distance_to(tick_at)):
-			tick = z
+	for tries in 20: # (on a slow machine its first word can reach the guest late)
+		for z: Zombie in w.zombies: # (the nearest: a guest's copy may still be easing in from where it first showed)
+			if z.type_id == "bloodtick" and z.is_alive() and z.position.distance_to(tick_at) < 6.0 and (tick == null or z.position.distance_to(tick_at) < tick.position.distance_to(tick_at)):
+				tick = z
+		if tick != null:
+			break
+		await wait(0.2)
 	ok(tick != null, "both phones see the Bloodtick")
+	await sync(949) # (the host's tick waits until the guest has seen it)
 	pl.hp = pl.max_hp()
 	var before_hp := pl.hp
 	if host and tick:
@@ -3486,10 +4172,11 @@ func _looked(what: String) -> void:
 		told.rpc("looked " + what)
 
 
-func until(condition: Callable, timeout: float) -> void:
+func until(condition: Callable, timeout := 10.0) -> bool:
 	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
 	while not condition.call() and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
+	return condition.call()
 
 
 func _bot_mounts() -> void:

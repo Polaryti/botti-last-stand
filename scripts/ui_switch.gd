@@ -40,8 +40,8 @@ func _slide() -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2(0, (size.y - H) * 0.5), Vector2(W, H))
 	var track := UiTheme.flat(UiTheme.STEEL.lerp(UiTheme.EMBER, _knob), Color.TRANSPARENT, int(H * 0.5), 0.0)
-	draw_style_box(track, r)
+	Ink.style_box(self, track, r)
 	var knob_r := H * 0.5 - 4.0
 	var x := lerpf(r.position.x + H * 0.5, r.end.x - H * 0.5, _knob)
-	draw_circle(Vector2(x, r.get_center().y + 1.0), knob_r, Color(0, 0, 0, 0.25), true, -1.0, true)
-	draw_circle(Vector2(x, r.get_center().y), knob_r, UiTheme.BONE, true, -1.0, true)
+	Ink.circle(self, Vector2(x, r.get_center().y + 1.0), knob_r, Color(0, 0, 0, 0.25), true, -1.0, true)
+	Ink.circle(self, Vector2(x, r.get_center().y), knob_r, UiTheme.BONE, true, -1.0, true)

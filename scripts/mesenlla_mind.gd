@@ -172,9 +172,13 @@ func _call_eagles(z: Zombie) -> void:
 		z.world.spawn_zombie("eagle", z.position + Vector3(cos(a) * 6.0, 0, sin(a) * 6.0))
 
 
-## After an ordinary step: show a plain blow as a swipe, and settle back to walking.
+## After an ordinary step: show a plain blow as a swipe, and settle back to walking. That is for the bodies made piece by
+## piece: whoever wears clothes over a skeleton is played by name, and the name is what the other phones are told (LL-137).
 func after(z: Zombie) -> void:
 	if phase != "":
+		return
+	if not z._custom:
+		z.mesenlla_warning = false
 		return
 	if kind == "shapeshifter":
 		_show(z, FORM_STATES[form][1 if z._attack_left > 0.0 and form != "stag" else 0])

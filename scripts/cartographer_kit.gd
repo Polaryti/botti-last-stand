@@ -9,9 +9,18 @@ const RADIUS := 4.0 # friends within this of a beacon run faster
 const SPEED := 0.1 # how much faster
 const LINE_HEAL := 2.0 # health a second for friends on a line
 const MARK := 10.0 # enemies this close to a beacon are marked for the Cartographer's side
+const MARK_MORE := 0.15 # and take this much more from everyone
+const PLANT_DAMAGE := 35.0 # planted, a beacon bursts into light
+const PLANT_RADIUS := 4.0
+const PLANT_KNOCK := 5.0
 const STAR_BONUS := 0.2 # damage for friends inside a constellation
-const STAR_DAMAGE := 15.0
+const STAR_DAMAGE := 22.0
+const STONE_REACH := 5.0 # starlight strikes this close to any stone too
 const GATE_SPEED := 0.3
+const LASH_DAMAGE := 30.0 # what waits between the gates lashes out of each
+const LASH_EVERY := 2.0
+const LASH_REACH := 8.0
+const PATH_DAMAGE := 0.2 # a Pathfinder's blows
 const GATE_REST := 3.0
 const FIND_REST := 30.0
 const FIND_GAP := 15.0
@@ -94,10 +103,22 @@ static func cast(p: Player) -> void:
 	p.world.plant_beacon(p.net_id(), at, cfg, p.yaw)
 	if Net.active():
 		Net.beacon(p.net_id(), at, cfg, p.yaw)
+	_burst(p, at)
 	# Planting a Waygate in front of you does not send you through it.
 	p.gate_rest_left = maxf(p.gate_rest_left, 0.8)
 	if p.spec_id == "pathfinder":
 		_try_find(p, at)
+
+
+## The light it stands up in throws back whoever is close.
+static func _burst(p: Player, at: Vector3) -> void:
+	p.world.fx_ring(at, PLANT_RADIUS, SurveyNet.AZURE)
+	for z: Zombie in p.world.zombies_near(at, PLANT_RADIUS, 24):
+		if z.is_alive():
+			z.take_damage(p.modify_damage(z, PLANT_DAMAGE * p.damage_multiplier()), z.position - at, PLANT_KNOCK, z.centre())
+			p.on_hit(false)
+	for r: Target in p.world.rivals_near(at, PLANT_RADIUS):
+		p.world.hit_rival(r, PLANT_DAMAGE * p.damage_multiplier(), at)
 
 
 ## A Pathfinder's beacon on new ground unearths something only a Pathfinder can use.

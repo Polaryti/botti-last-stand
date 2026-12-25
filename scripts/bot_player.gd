@@ -11,6 +11,7 @@ const REPATH_EVERY := 1.0
 const SEE_ZOMBIES := 20.0
 const SEE_RIVALS := 35.0
 const GOD_SIGHT := 48.0 # a god towers over everything: seen from much further than the rest
+const URGENT_CLEAR := 4.5 # metres to whoever it fights, to leave them for what its land needs now
 const AT_YOUR_THROAT := 5.0 # nearer than this, whatever it is comes before a god
 const FOLLOW_AT := 5.0
 const SHOT_REACH := 22.0
@@ -30,6 +31,7 @@ var body: Avatar
 var peer := 0
 var pawn: Player
 
+var wants_spec := -1 # the profession it is to choose; -1: any (tests/trial.gd)
 var _class_id := "infantry"
 var _smart: Dictionary = SMARTS[1]
 var _target: Node3D
@@ -171,12 +173,17 @@ func on_fell() -> void:
 	if Net.fog_rules() and Net.lives_of(peer) <= 0:
 		_respawn = -1.0
 	else:
-		_respawn = Net.FOG_RESPAWN if Net.fog_rules() else Net.RESPAWN_TIME
+		_respawn = Net.FOG_RESPAWN if Net.fog_rules() else AstraWar.RESPAWN if world.astra_war else Net.RESPAWN_TIME
 
 
 func _come_back() -> void:
 	var spot := world.far_from_rivals_of(peer) if Net.pvp() else world.near_friend()
 	pawn.respawn(spot)
+	if world.astra_war:
+		if world.astra_war.phase == AstraWar.Phase.FLIGHT:
+			world.astra_war.board(pawn, world.astra_war.flagship, Vector3(0, 0, 2))
+		else:
+			world.astra_war.drop(pawn)
 	body.teleport(pawn.global_position)
 	body.set_fallen(false)
 	_item = null
@@ -211,10 +218,19 @@ func _live(delta: float) -> void:
 		_decide()
 		_use_skills()
 	_act(delta)
+	if world.land and world.land.leap(pawn):
+		pawn.input_jump = true
 
 
 ## Each level brings a choice, as for a person: one of the options on its path, its branch included.
 func _spend_points() -> void:
+	if pawn.rig:
+		if pawn.rig.may_evolve(pawn):
+			pawn.choose_evolution(MagitechRig.bot_wants.get("evo", Magitech.evolutions_of(pawn.rig.frame).pick_random()))
+		while pawn.points > 0 and not pawn.rig.deal().is_empty():
+			if not pawn.choose_upgrade(pawn.rig.deal().pick_random()):
+				return
+		return
 	var tries := 0
 	while pawn.points > 0 and tries < 12:
 		tries += 1
@@ -227,6 +243,8 @@ func _spend_points() -> void:
 		for i in options.size():
 			if step != Player.CORE_STEPS or pawn.spec_open((pawn.tree_data()["specs"] as Array)[i]):
 				open.append(i)
+		if step == Player.CORE_STEPS and wants_spec >= 0:
+			open = [wants_spec]
 		if open.is_empty() or not pawn.choose_ability(step, open.pick_random()):
 			return
 
@@ -236,7 +254,7 @@ func _decide() -> void:
 	var eye := pawn.eye_position()
 	var zombie: Zombie = world.nearest_zombie(eye, SEE_ZOMBIES * float(_smart["see"]), true)
 	var selva := SelvaBot.on(world)
-	if selva and zombie and SelvaBot.let_be(zombie):
+	if zombie and (selva or world.astra_war is EndinsWar) and SelvaBot.let_be(zombie):
 		zombie = _nearest_to_fight(eye, SEE_ZOMBIES * float(_smart["see"]))
 	# Dawn waits on a god: seen, it is the one to fight, unless something nearer is at its throat.
 	var god := _god_in_sight(eye)
@@ -280,6 +298,8 @@ func _decide_goal() -> void:
 	elif fog and not fog.contains(here, -3.0):
 		_goal = fog.centre3()
 		_errand = "fog"
+	elif world.land and not (_target_alive() and _target.global_position.distance_to(here) < URGENT_CLEAR) and world.land.urgent(pawn) and _land_errand():
+		pass
 	elif _item:
 		_goal = _item.global_position
 		_errand = "item"
@@ -316,6 +336,10 @@ func _decide_goal() -> void:
 		_goal = _explore
 		_errand = "explore"
 	elif SelvaBot.on(world) and _selva_errand():
+		pass
+	elif world.astra_war and _astra_errand():
+		pass
+	elif world.land and _land_errand():
 		pass
 	else:
 		var friend := _leader()
@@ -356,6 +380,53 @@ func _out_of_ring() -> Vector3:
 			if world.terrain.is_walkable(at.x, at.z) and not world.mist_seals.any(func(other: MistSeal) -> bool: return not other.struck and other.contains(at)):
 				return at
 	return Vector3.INF
+
+
+## What its land asks of a bot with nothing to fight (LandRule.errand).
+func _land_errand() -> bool:
+	var at := world.land.errand(pawn)
+	if at == Vector3.INF:
+		return false
+	_goal = at
+	_errand = "hold"
+	_has_goal = pawn.global_position.distance_to(at) > 1.6
+	return true
+
+
+## Astravale, with nothing to fight: on the region it is on, the standard to hold or the next ward-stone to
+## break; a region of yours they are taking; else it keeps with its leader.
+func _astra_errand() -> bool:
+	var war := world.astra_war
+	if war.phase != AstraWar.Phase.WAR:
+		return false
+	var here := pawn.global_position
+	var i := war.land.region_at(here, 3.0)
+	if i < 0:
+		return false
+	if not war.owned[i] and i != war.land.capital:
+		if war.wards_left(i) == 0:
+			_goal = war.standard_at(i) + Vector3(sin(peer * 1.7), 0, cos(peer * 1.7)) * 2.5
+			_errand = "hold"
+			_has_goal = here.distance_to(_goal) > 1.5
+			return true
+		var best := INF
+		for k in 3:
+			var at := war.ward_at(i, k)
+			if war is EndinsWar and not (war as EndinsWar).day_there(at):
+				continue # (shut until day: with the others till then)
+			if war.broken[i] & (1 << k) == 0 and (war.land.walked or at.y - here.y < 4.0) and here.distance_to(at) < best:
+				best = here.distance_to(at)
+				_goal = at
+		if best < INF:
+			_errand = "ward"
+			_has_goal = best > 3.0
+			return true
+	if war.strike == i and war.strike_on:
+		_goal = war.standard_at(i)
+		_errand = "hold"
+		_has_goal = here.distance_to(_goal) > 4.0
+		return true
+	return false
 
 
 ## Selvaria, with nothing to fight: trophies to the Trophy Hall's gate, and the lit lodge when hurt or
@@ -433,6 +504,8 @@ func _worth(p: Pickup) -> float:
 			var shoots := WeaponDefs.uses_arrows(pawn.weapon_def()) or bool(pawn.class_def().get("ranged", false))
 			return 2.0 if shoots and pawn.arrows < pawn.max_arrows() * 0.4 and not pawn.class_def().get("no_weapons", false) else 0.0
 		Pickup.Kind.POWER:
+			if not pawn.can_use_power(p.item_id):
+				return 0.0 # (it stood on what its class has no use for until that was gone)
 			return 3.0 if PowerDefs.ALL[p.item_id]["familiar"] else 1.0
 		Pickup.Kind.WOOD:
 			return 2.0 if world.fort and pawn.wood < Fort.WOOD_MAX else 0.0
@@ -655,6 +728,8 @@ func _walk_dir(delta: float) -> Vector3:
 	var aim := _goal
 	if world.portals:
 		aim = world.portals.waypoint(here, _goal)
+	elif world.astra_war:
+		aim = world.astra_war.waypoint(here, _goal)
 	var crossing := false
 	if world.fort:
 		if _fort_cross != Vector3.INF and Vector2(_fort_cross.x - here.x, _fort_cross.z - here.z).length() > 0.8:
@@ -683,8 +758,9 @@ func _walk_dir(delta: float) -> Vector3:
 	var direct := crossing or (_clear_way and _no_shortcut <= 0.0 and aim == _goal)
 	if not direct and _repath <= 0.0:
 		_repath = REPATH_EVERY
-		_path = world.grid.route(here, aim)
-		_path_at = 0
+		world.grid.ask(here, aim, false, func(way: PackedVector3Array) -> void:
+			_path = way
+			_path_at = 0)
 	var next := aim
 	if not direct and _path_at < _path.size():
 		next = _path[_path_at]
@@ -782,7 +858,7 @@ func _bandit_skills(p: Player, has_target: bool, dist: float) -> void:
 	if p.has_path_art() and p.path_art_cd_left <= 0.0:
 		match p.spec_id:
 			"thief":
-				if has_target and dist < BanditKit.STEAL_RANGE + p.m("steal_range") and p.path_art_has_use():
+				if has_target and dist < BanditKit.STEAL_RANGE + p.m("steal_range") and AbilityGate.need(p, "path_art").is_empty():
 					p.use_path_art()
 					return
 			"mercenary":
@@ -798,12 +874,47 @@ func _bandit_skills(p: Player, has_target: bool, dist: float) -> void:
 		p.use_art()
 
 
+## A Magitechian bot: the ability its machine has, when it would do something.
+func _magitech_skills(p: Player, has_target: bool, dist: float) -> void:
+	# Its big shot, on a crowd or on something large, with enough left in the bar to go on firing.
+	if has_target and p._cast_kind == "" and p.path_art_cd_left <= 0.0 and p.mana > Magitech.GREAT_COST * 1.4 and AbilityGate.need(p, "path_art").is_empty():
+		var near := {"thunderclap": 6.0, "fanfare": 8.0, "great_bubble": 9.0}.get(Magitech.great_of(p.rig.frame), 14.0) as float
+		if dist < near and _enemies_within(near) >= 3:
+			_face(_target_point(), false)
+			p.use_path_art()
+			return
+	if p._cast_kind != "" or p.art_cd_left > 0.0 or p.mana < p.art_cost() or not has_target:
+		return
+	var use := false
+	match p.rig.core:
+		"discharge": use = _enemies_within(6.0) >= 3
+		"relay": use = p.hp < p.max_hp() * 0.5 and dist < 4.0
+		"overload": use = dist < p.rig.reach
+		"coil": use = _enemies_within(14.0) >= 2
+		"well": use = _enemies_within(12.0) >= 3
+		"aegis": use = _enemies_within(3.0) >= 2 and p.hp < p.max_hp() * 0.7
+	if use:
+		_face(_target_point(), false)
+		p.use_art()
+
+
 ## An Ascendant bot: Ascend into a crowd a few steps off; as a Godslayer, Deicide on what it fights,
 ## soonest when that is readying an attack or is a boss; as an Adorer, the Elixir when the fight is on it.
 func _ascendant_skills(p: Player, has_target: bool, dist: float) -> void:
-	if p._cast_kind != "" or p.art_cd_left > 0.0 or p._leap_t >= 0.0 or not has_target:
+	if p._cast_kind != "" or p._leap_t >= 0.0 or not has_target:
+		return
+	if not ProfessionCapstone.follow_up(p).is_empty() and dist < 8.0:
+		p.use_art()
+		return
+	if p.art_cd_left > 0.0:
 		return
 	match p.spec_id:
+		"adorer_pelagros":
+			if _enemies_within(AscendantKit.FEAST_RADIUS) >= 2 or (p.hp < p.max_hp() * 0.6 and dist < AscendantKit.FEAST_RADIUS):
+				p.use_art()
+		"adorer_venadora":
+			if dist < 9.0:
+				p.use_art()
 		"godslayer":
 			if dist < AscendantKit.deicide_reach(p) - 1.0:
 				_face(_target_point(), false)
@@ -865,7 +976,7 @@ func _tidecaller_skills(p: Player, has_target: bool, dist: float) -> void:
 					_face(_target_point(), false)
 					p.use_art()
 		"deepcaller":
-			if TidecallerKit.serpent_of(p) == null and _enemies_within(TidecallerKit.SERPENT_TAUNT + 4.0) > 0:
+			if has_target and TidecallerKit.serpent_of(p) == null and _enemies_within(TidecallerKit.SERPENT_TAUNT + 4.0) > 0:
 				_face(_target_point(), false)
 				p.use_art()
 		_:
@@ -922,6 +1033,9 @@ func _use_skills() -> void:
 	if p.class_id == "ascendant":
 		_ascendant_skills(p, has_target, dist)
 		return
+	if p.rig:
+		_magitech_skills(p, has_target, dist)
+		return
 	if p.ability_input_allowed() and ProfessionCapstone.on_extra_button(p):
 		if not ProfessionCapstone.follow_up(p, true).is_empty():
 			p.use_path_art()
@@ -950,7 +1064,7 @@ func _use_skills() -> void:
 			var survey: SurveyNet = world.surveys.get(p.net_id()) if world.surveys.has(p.net_id()) else null
 			var fresh_ground := survey == null or not is_instance_valid(survey) or not survey.near_beacon(p.global_position, 9.0)
 			var find_due := p.spec_id == "pathfinder" and p.find_rest_left <= 0.0 and (p.last_find == Vector3.INF or p.last_find.distance_to(p.global_position) > CartographerKit.FIND_GAP + p.m("find_gap"))
-			if fresh_ground and ((has_target and dist < 20.0) or find_due):
+			if (fresh_ground and ((has_target and dist < 20.0) or find_due)) or near >= (2 if p.spec_id != "star_reader" else 4):
 				p.use_art()
 		"lancer":
 			if has_target and dist < UpgradeKit.CHARGE_REACH - 1.0:

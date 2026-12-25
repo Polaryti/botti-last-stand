@@ -116,6 +116,7 @@ func _process(delta: float) -> void:
 				continue
 			var b := _blobs[i].global_position
 			if Vector2(at.x - b.x, at.z - b.z).length() < TRAIL_RADIUS and absf(at.y - b.y) < 1.5:
+				p.stands_in("burn_time" if _fire[i] else "poison_left")
 				if _fire[i]:
 					p.ignite(TRAIL_BURN)
 				else:

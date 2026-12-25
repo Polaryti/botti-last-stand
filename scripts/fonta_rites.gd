@@ -296,19 +296,20 @@ func _altar_at(god: int) -> Vector3:
 
 
 ## Which god's altar is awake at this time of the night (0 for none), and for how much longer.
-static func awake_at(elapsed: float) -> Vector2:
+static func awake_at(elapsed: float, longer := 0.0) -> Vector2:
 	if elapsed < ALTAR_FIRST:
 		return Vector2.ZERO
 	var n := int((elapsed - ALTAR_FIRST) / ALTAR_EVERY)
 	var into := elapsed - ALTAR_FIRST - n * ALTAR_EVERY
-	if into >= ALTAR_AWAKE:
+	if into >= ALTAR_AWAKE + longer:
 		return Vector2(0, 0)
-	return Vector2(ALTAR_ORDER[n % ALTAR_ORDER.size()], ALTAR_AWAKE - into)
+	return Vector2(ALTAR_ORDER[n % ALTAR_ORDER.size()], ALTAR_AWAKE + longer - into)
 
 
 func _tick_altars(delta: float) -> void:
 	var now := _elapsed()
-	var awake := awake_at(now)
+	var aided := world.aided(IslandAid.KEEPERS, 2)
+	var awake := awake_at(now, IslandAid.ALTAR_LONGER if aided else 0.0)
 	var n := int((now - ALTAR_FIRST) / ALTAR_EVERY) if now >= ALTAR_FIRST else -1
 	if int(awake.x) != 0 and n != _waking:
 		# A new waking: its god's altar lights, and the island's creatures are drawn to it.
@@ -344,7 +345,7 @@ func _tick_altars(delta: float) -> void:
 		if z.is_alive() and Vector2(z.position.x - at.x, z.position.z - at.z).length() < ALTAR_REACH:
 			contested = true
 			break
-	altar_hold += delta * (ALTAR_CONTESTED if contested else 1.0)
+	altar_hold += delta * (ALTAR_CONTESTED if contested else 1.0) * (IslandAid.ALTAR_FASTER if aided else 1.0)
 	if altar_hold >= ALTAR_HOLD:
 		claims += 1
 		altar_god = 0
@@ -411,19 +412,19 @@ func _show_altar() -> void:
 		light.position.y = 4.0
 		light.name = "Light"
 		_altar_fx.add_child(light)
+		# (its looks are made once and coloured: two new ones each step were a buffer each, thrown away, LL-108)
+		var made := StandardMaterial3D.new()
+		made.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		made.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		beam.material_override = made
+		_altar_ring.material_override = made
+		_altar_fill.material_override = made.duplicate()
 	_altar_fx.visible = true
 	_altar_fx.global_position = at
 	var col: Color = GOD_COLOURS.get(altar_god, Color.WHITE)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	glow.albedo_color = Color(col.r, col.g, col.b, 0.28 + 0.08 * sin(world.now * 3.0))
-	(_altar_fx.get_node("Beam") as MeshInstance3D).material_override = glow
-	_altar_ring.material_override = glow
-	var fill := glow.duplicate() as StandardMaterial3D
-	fill.albedo_color = Color(col.r, col.g, col.b, 0.35)
-	_altar_fill.material_override = fill
+	(_altar_ring.material_override as StandardMaterial3D).albedo_color = Color(col, 0.28 + 0.08 * sin(world.now * 3.0))
+	(_altar_fill.material_override as StandardMaterial3D).albedo_color = Color(col, 0.35)
 	var k := clampf(altar_hold / ALTAR_HOLD, 0.0, 1.0)
 	_altar_fill.scale = Vector3(maxf(k, 0.01), 1.0, maxf(k, 0.01))
 	(_altar_fx.get_node("Light") as OmniLight3D).light_color = col

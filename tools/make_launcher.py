@@ -13,6 +13,9 @@ with a DEV band across it, so it is never mistaken for the real game on a phone 
                     light of the Mists, over the peaks beyond them and their low mist.
   sunken_crown      0.23: the bell in sea-green bronze wearing the Sunken Crown, under the aurora of
                     Vael, over the night sea and the drowned city's spires with their green windows.
+  times_of_conquest Times of Conquest: the bell in the Navy's blue enamel and gold before the broken star, its
+                    fleet passing over Astravale at first light. The backdrop is a picture of the game itself
+                    (tools/art/times_of_conquest.png: the title's fleet, TitleFleet).
   forgotten_gods    Archipelagos of the Forgotten Gods: the bell in old gold with a violet rim before a
                     great golden moon, over the archipelago and the ruined temple of Al'quimelea.
 
@@ -481,6 +484,36 @@ def gods_backdrop(w, h, adaptive, seed=29):
     return im
 
 
+def conquest_backdrop(w, h, adaptive):
+    """The Navy's fleet and the broken star over Astravale, as the title screen has them. Wide, for the splash, it
+    darkens to the foot for the words; square, for the icon, it is the star itself, right behind the bell."""
+    if w == h:
+        im = Image.open("tools/art/times_of_conquest_icon.png").convert("RGB")
+        if adaptive:  # launchers show the middle two thirds
+            wide = Image.new("RGB", (w, h))
+            wide.paste(im.resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(12)))
+            inner = int(w * 0.76)
+            mask = Image.new("L", (inner, inner), 0)
+            ImageDraw.Draw(mask).rectangle((14, 14, inner - 14, inner - 14), fill=255)
+            wide.paste(im.resize((inner, inner), Image.LANCZOS), ((w - inner) // 2,) * 2, mask.filter(ImageFilter.GaussianBlur(7)))
+            im = wide
+        a = np.asarray(im.resize((w, h), Image.LANCZOS), dtype=float) / 255.0
+        a = np.clip(a.mean(axis=2, keepdims=True) * -0.45 + a * 1.45, 0, 1) ** 1.25
+        yy, xx = np.mgrid[0:h, 0:w]
+        far = np.hypot(xx / w - 0.5, yy / h - 0.46)[..., None] * (1.3 if adaptive else 1.0)
+        # Deep blue at the edges and gold behind the bell, so that both stand out at the size of a thumbnail.
+        deep = np.clip((far - 0.24) / 0.4, 0, 1)
+        a = a * (1 - deep) + a * np.array([0.2, 0.26, 0.78]) * deep
+        a = a + np.exp(-(far / 0.24) ** 2) * np.array([0.42, 0.26, 0.02])
+        return Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255 + 0.5))
+    im = Image.open("tools/art/times_of_conquest.png").convert("RGB")
+    a = np.asarray(im.resize((w, h), Image.LANCZOS), dtype=float) / 255.0
+    v = (np.mgrid[0:h, 0:w][0] / h)[..., None]
+    foot = np.clip((v - 0.5) / 0.24, 0, 1) ** 1.2 * 0.86
+    a = a * (1 - foot) + np.array([0.05, 0.06, 0.18]) * foot
+    return Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255 + 0.5))
+
+
 THEMES = {
     "valleys": {"backdrop": valleys_backdrop, "metal": BELL_FIRE},
     "beyond_the_mists": {"backdrop": mists_backdrop,
@@ -489,8 +522,10 @@ THEMES = {
         "metal": {"dark": (0.07, 0.15, 0.15), "warm": (0.20, 0.58, 0.48), "hot": (0.62, 1.0, 0.84), "rim": (0.74, 0.96, 0.88)}},
     "forgotten_gods": {"backdrop": gods_backdrop, "title": "Archipelagos of the Forgotten Gods", "title_ink": (240, 214, 160),
         "metal": {"dark": (0.11, 0.07, 0.16), "warm": (0.72, 0.5, 0.24), "hot": (1.0, 0.88, 0.6), "rim": (0.82, 0.62, 1.0)}},
+    "times_of_conquest": {"backdrop": conquest_backdrop, "title": "Times of Conquest", "title_ink": (255, 226, 173), "words_at": 0.7,
+        "metal": {"dark": (0.045, 0.08, 0.25), "warm": (0.13, 0.42, 0.72), "hot": (0.56, 0.95, 1.0), "rim": (1.0, 0.82, 0.42)}},
 }
-EDITION = "forgotten_gods"
+EDITION = "times_of_conquest"
 
 DEV_BAND = (242, 168, 58)    # amber: the Dev build's band
 DEV_INK = (30, 18, 10)
@@ -656,6 +691,11 @@ def twilight(w, h, seed=11):
     return im
 
 
+# The splash fills the screen, so a phone cuts off its top and bottom (a long one, 21.5:9, a seventh of each) and a
+# tablet its sides. Whatever is to be read stays inside this. (Mario saw the expansion's name cut in half: LL-011.)
+SAFE = (0.125, 0.13, 0.875, 0.865)
+
+
 def splash(edition=EDITION):
     w, h = 1280, 720
     theme = THEMES[edition]
@@ -663,7 +703,7 @@ def splash(edition=EDITION):
     mark = Image.open("assets/ui/wordmark.png").convert("RGBA")
     scale = 860.0 / mark.width
     mark = mark.resize((860, int(mark.height * scale)), Image.LANCZOS)
-    top = int(h * 0.36 - mark.height * 0.62)
+    top = int(h * theme.get("words_at", 0.36) - mark.height * 0.62)
     im.alpha_composite(mark, ((w - mark.width) // 2, top))
     # The update's name under it, in the violet of the lands beyond the Mists.
     font = ImageFont.truetype("assets/fonts/Cinzel-Bold.ttf", 46)
@@ -672,6 +712,11 @@ def splash(edition=EDITION):
     glow = tuple(int(c * 0.75) for c in ink) if "title" in theme else VIOLET
     box = ImageDraw.Draw(im).textbbox((0, 0), text, font=font)
     at = ((w - (box[2] - box[0])) // 2 - box[0], top + mark.height - 6)
+    ends = (max((w + mark.width) // 2, at[0] + box[2]), at[1] + box[3])
+    begins = (min((w - mark.width) // 2, at[0] + box[0]), top)
+    words = (begins[0] / w, begins[1] / h, ends[0] / w, ends[1] / h)
+    if words[0] < SAFE[0] or words[1] < SAFE[1] or words[2] > SAFE[2] or words[3] > SAFE[3]:
+        raise SystemExit("the splash's words would be cut off on some screens: %s, safe %s" % (words, SAFE))
     shade = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(shade).text(at, text, font=font, fill=(18, 10, 34, 210))
     im.alpha_composite(shade.filter(ImageFilter.GaussianBlur(5)))
@@ -680,6 +725,7 @@ def splash(edition=EDITION):
     im.alpha_composite(halo.filter(ImageFilter.GaussianBlur(9)))
     ImageDraw.Draw(im).text(at, text, font=font, fill=ink)
     im.convert("RGB").save("assets/ui/splash.png")
+    return words
 
 
 if __name__ == "__main__":

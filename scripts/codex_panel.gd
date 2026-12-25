@@ -81,6 +81,8 @@ func _classes() -> void:
 		for spec: Dictionary in AbilityData.tree(id)["specs"]:
 			paths.append(spec["name"])
 		var note := "%s. Paths: %s." % [ClassPresentation.stats_line(id), ", ".join(paths)]
+		if paths.is_empty():
+			note = "%s. No paths: %d upgrades and %d synergies to build with." % [ClassPresentation.stats_line(id), Magitech.CARDS.size(), Magitech.SYNERGIES.size()]
 		if not Game.owns_class(id):
 			note += " " + acquisition(id)
 		_row(ClassDefs.icon(id), ClassDefs.color(id), d["name"], ClassPresentation.description(id), note)
@@ -91,6 +93,11 @@ func _classes() -> void:
 static func enemy_group(id: String) -> int:
 	var d: Dictionary = ZombieDefs.ALL[id]
 	if d.get("maps", []) == ["campanara"]: return 10
+	if d.get("maps", []) == ["astravale"]: return 11
+	if d.get("maps", []) == ["gelmar"]: return 12
+	if d.get("maps", []) == ["alhora"]: return 13
+	if d.get("maps", []) == ["rodamon"]: return 14
+	if d.get("maps", []) == ["endins"]: return 15
 	if d.get("mist_boss", false) or d.get("mesenlla_boss", false) or d.get("vael_boss", false) or d.get("god_boss", false): return 9
 	if d.get("cult", false): return 8
 	if d.get("maps", []) == ["selvaria"]: return 7
@@ -139,7 +146,7 @@ func _enemies() -> void:
 	for id: String in order:
 		var group := enemy_group(id)
 		if group != previous:
-			_section(["The undead", "Hunters and horrors", "Fallen heroes", "Creatures of The Mists", "Creatures of Mesenlla", "The drowned of Vael", "Creatures of Fontanova and Thalys", "Creatures of Selvaria", "The cult of Al'quimelea", "Bosses", "The war for Campanara"][group])
+			_section(["The undead", "Hunters and horrors", "Fallen heroes", "Creatures of The Mists", "Creatures of Mesenlla", "The drowned of Vael", "Creatures of Fontanova and Thalys", "Creatures of Selvaria", "The cult of Al'quimelea", "Bosses", "The war for Campanara", "The keepers of Astravale", "The armies under Gelmar", "The two times of Alhora", "The Drovers and their beasts", "The Sleepers of Endins"][group])
 			previous = group
 		var d: Dictionary = ZombieDefs.ALL[id]
 		var locations := PackedStringArray()
@@ -239,6 +246,10 @@ static func acquisition(id: String) -> String:
 
 ## General conditions only. Profession skills remain in their class trees.
 func _statuses() -> void:
+	# How to read them on the bar during a match.
+	_row("status_burning", EffectText.COLORS["burn"], "Seconds", "An effect with a number under it lasts that many seconds.")
+	_row("boot+up", EffectText.COLORS["speed"], "No number", "An effect without one stays for as long as what gives it.")
+	_row("lantern+heart", EffectText.COLORS["heal"], "Here", "An effect on a ring of light comes from the place you stand in, and goes when you leave.")
 	for entry: Dictionary in StatusCatalog.TIMED + [StatusCatalog.STUNNED]:
 		if entry["field"] not in ["burn_time", "bleed_left", "poison_left", "slowed_left", "invis_left", "invis_lockout",
 				"night_blind_left", "guard_left", "rooted_left", "_drag_left", "_lure_left", "_status_immune", "frozen_left"]:

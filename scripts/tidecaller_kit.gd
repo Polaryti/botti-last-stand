@@ -73,8 +73,9 @@ const MAELSTROM_DAMAGE := 30.0
 # Deepcaller: Call of the Deep
 const SERPENT_TIME := 20.0
 const SERPENT_TAUNT := 8.0 # enemies this near turn on it as it rises
-const SERPENT_HP := 170.0
-const SERPENT_BITE := 1.1 # of a weapon blow
+const SERPENT_HP := 260.0
+const SERPENT_GUARD := 0.15 # while it lives, you take this much less
+const SERPENT_BITE := 1.8 # of a weapon blow
 const THICK_SCALES := 0.5
 const LONG_TIDE := 10.0
 const PACK_HUNTER := 0.3 # Pack Hunter: its bites on what your Trident last struck
@@ -92,7 +93,7 @@ const ARTS := {
 	"": {"name": "Call the Tide", "cost": 35.0, "cast": 0.3, "cd": 5.0, "icon": "wave", "anim": "Spellcast_Shoot"},
 	"tidewarden": {"name": "Tide Shell", "cost": 30.0, "cast": 0.25, "cd": 12.0, "icon": "shell", "anim": "Spellcast_Raise"},
 	"stormcaller": {"name": "Stormspear", "cost": 30.0, "cast": 0.3, "cd": 6.0, "icon": "bolt", "anim": "Spellcast_Shoot"},
-	"deepcaller": {"name": "Call of the Deep", "cost": 40.0, "cast": 0.4, "cd": 18.0, "icon": "serpent", "anim": "Spellcast_Raise"},
+	"deepcaller": {"name": "Call of the Deep", "cost": 35.0, "cast": 0.4, "cd": 16.0, "icon": "serpent", "anim": "Spellcast_Raise"},
 }
 const TIDE := Color(0.3, 0.86, 0.82)
 const STORM := Color(0.62, 0.86, 1.0)

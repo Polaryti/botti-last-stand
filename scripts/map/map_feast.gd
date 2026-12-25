@@ -63,6 +63,7 @@ func _court(b: MapBuilder) -> void:
 			outline.append(Vector2(corner.x, corner.z))
 		b.w.fort.set_region(outline, COURT)
 	var l := b.mesh()
+	l.reads = {Grain.PLASTER: Grain.STONE} # (each stone of its faces is a box of its own)
 	var light := b.mesh()
 	_pave_court(b, l)
 	for side in 3:
@@ -130,7 +131,7 @@ func _court_stair(b: MapBuilder, l: LowPoly, face: Transform3D, trim: Color) -> 
 		var ratio := (i + 1.0) / TREADS
 		var x := FOOT - depth * (i + 0.5)
 		var y := lerpf(footing, HEIGHT, ratio)
-		l.box(Vector3(x, (base + y) * 0.5, FROM_WALL), Vector3(depth + 0.008, y - base, HALF_WIDTH * 2.0), STONE.darkened(0.09 + (i % 3) * 0.035))
+		l.box(Vector3(x, (base + y) * 0.5 - 0.025, FROM_WALL), Vector3(depth + 0.008, y - base - 0.05, HALF_WIDTH * 2.0), STONE.darkened(0.09 + (i % 3) * 0.035), Vector3.ZERO, Grain.BLOCKS)
 		l.box(Vector3(x, y - 0.055, FROM_WALL), Vector3(depth + 0.035, 0.11, HALF_WIDTH * 2.0 + 0.09), CREAM.darkened(0.16))
 		for edge: float in [-1.0, 1.0]:
 			l.box(Vector3(x, y + 0.012, FROM_WALL + edge * 1.02), Vector3(depth + 0.025, 0.024, 0.18), trim)
@@ -161,7 +162,7 @@ func _courses(b: MapBuilder, l: LowPoly, face: Transform3D, start: float, end: f
 		var size := Vector3(span + 0.03, height, thickness)
 		var shade := STONE.lerp(CREAM, 0.13 * i).darkened(0.05 * (i % 2))
 		l.box(at, size, shade)
-		l.box(Vector3(midpoint, course.y - 0.09, -course.z - 0.035), Vector3(span + 0.04, 0.16, 0.10), TEAL if i in [1, 4] else CREAM)
+		l.box(Vector3(midpoint, course.y - 0.09, -course.z - 0.035), Vector3(span + 0.07, 0.16, 0.10), TEAL if i in [1, 4] else CREAM)
 		if opening < 0.0 and i == 0:
 			b.w.add_solid_xf(b.xf * face.translated_local(at), size)
 		else:
@@ -187,7 +188,7 @@ func _pyramid_corner(b: MapBuilder, l: LowPoly, light: LowPoly, vertex: Vector3)
 		var h := 1.68
 		var radius := 6.5 - i * 0.77
 		var at := centre.move_toward(Vector3.ZERO, i * 0.33) + Vector3.UP * (i * h - 0.55)
-		l.prism(at, at + Vector3.UP * h, radius, radius - 0.19, 6, STONE.lerp(CREAM, i * 0.095))
+		l.prism(at, at + Vector3.UP * (h - 0.05), radius, radius - 0.18, 6, STONE.lerp(CREAM, i * 0.095)) # (its top under the band's, not in its plane)
 		l.prism(at + Vector3.UP * (h - 0.17), at + Vector3.UP * h, radius, radius, 6, TEAL if i in [2, 5] else GOLD.darkened(0.18))
 		if i == 0:
 			var bottom := minf(at.y - 0.2, _ground_span(b, at, Vector2(radius, radius)).x - 0.2)
@@ -282,7 +283,7 @@ func _gate(b: MapBuilder, l: LowPoly, gate_name: String, at: Vector3, out: Vecto
 	b.w.add_child(gate)
 	var rows: Array[Node3D] = []
 	for row in 5:
-		var boards := LowPoly.new()
+		var boards := LowPoly.built()
 		var y := (row + 0.5) * Fort.GATE_H / 5.0
 		for i in 8:
 			var x := (i - 3.5) * Fort.GATE_W / 8.0
@@ -292,6 +293,7 @@ func _gate(b: MapBuilder, l: LowPoly, gate_name: String, at: Vector3, out: Vecto
 			boards.box(Vector3(0, y - 0.22, z), Vector3(Fort.GATE_W, 0.12, 0.07), TEAL)
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = boards.commit()
+		StaticBatch.wear(mesh)
 		gate.add_child(mesh)
 		rows.append(mesh)
 	if not b.is_preview:

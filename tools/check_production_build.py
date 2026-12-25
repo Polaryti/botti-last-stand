@@ -9,7 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def read_settings(path):
     config = configparser.RawConfigParser(interpolation=None)
-    config.read_string('[root]\n' + path.read_text())
+    # Godot writes each shader global as a dictionary over several lines, all with the same keys, which
+    # this parser takes for settings given twice. Nothing checked here is in that section.
+    text = re.sub(r'(?ms)^\[shader_globals\]\n.*?(?=^\[|\Z)', '', path.read_text())
+    config.read_string('[root]\n' + text)
     return config
 
 def verify(root=ROOT, badging=None):

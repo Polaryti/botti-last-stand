@@ -49,6 +49,7 @@ func _ready() -> void:
 	await _crown_upgrades()
 	await _trappers_guild()
 	_class_codes()
+	_store_effects()
 	print("REWORK harpooner")
 	await _harpooner()
 	print("REWORK tidecaller")
@@ -56,6 +57,8 @@ func _ready() -> void:
 	print("REWORK ascendant")
 	await _ascendant()
 	await _adorer_venadora()
+	print("REWORK magitechian")
+	await preload("res://tests/magitech_checks.gd").new(self).run()
 	print("REWORK fontanova finds")
 	await _fonta_finds()
 	print("REWORK ferryman")
@@ -81,6 +84,20 @@ func _ready() -> void:
 	await get_tree().create_timer(0.1, true, false, true).timeout
 	print("RESULT: %d checks, %d failures" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+## A Class Upgrade with an effect of its own (the Heavy's) is really there once its path is chosen.
+func _store_effects() -> void:
+	for id: String in ShopDefs.ITEMS:
+		var item: Dictionary = ShopDefs.ITEMS[id]
+		if not item.has("effect"):
+			continue
+		Game.owned_items[id] = true
+		Game.switched_off.erase(id)
+		var specs: Array = AbilityData.tree(item["class"])["specs"]
+		pawn(item["class"], specs.find_custom(func(one: Dictionary) -> bool: return one["id"] == item["spec"]))
+		var kept: Array = p._triggers.get(item["effect"]["when"], []).filter(func(e: Dictionary) -> bool: return e["do"] == item["effect"]["do"])
+		check(kept.size() == 1 and kept[0]["from_name"] == item["name"], "%s works once %s is chosen" % [item["name"], item["spec"]])
 
 
 func pawn(cls: String, spec := -1, final := false) -> void:
@@ -935,7 +952,7 @@ func _bandit() -> void:
 	# Steal: in front of the nearest foe, invisible, a blow, and the weapon on the ground.
 	pawn("bandit", 0)
 	check(p.art_def()["name"] == "Into the Shadows" and p.path_art_def()["name"] == "Steal", "a Thief keeps Into the Shadows and gets Steal on a second button")
-	check(p.has_path_art() and not p.path_art_has_use(), "with nobody near, Steal has nothing to do")
+	check(p.has_path_art() and not AbilityGate.need(p, "path_art").is_empty(), "with nobody near, Steal has nothing to do")
 	w.spawn_zombie("clever", p.global_position + Vector3(0, 0, -10))
 	var victim: Zombie = w.zombies.back()
 	victim.set_physics_process(false)
@@ -943,7 +960,7 @@ func _bandit() -> void:
 	victim.max_hp = 1000.0
 	victim.weapon_id = "sword"
 	victim.rotation.y = 0.0
-	check(p.path_art_has_use(), "with a foe in reach, Steal can be used")
+	check(AbilityGate.need(p, "path_art").is_empty(), "with a foe in reach, Steal can be used")
 	for item: Pickup in w.pickups.duplicate(): w.remove_pickup(item)
 	BanditKit.cast_path(p)
 	check(p.global_position.distance_to(victim.position) < 2.2, "the Thief appears beside its target (%.1f m)" % p.global_position.distance_to(victim.position))
@@ -2652,7 +2669,7 @@ func _ferryman() -> void:
 	pawn("ferryman", 2, true)
 	await frames(3)
 	_face_ahead()
-	check(p.art_def()["name"] == "Guide the Souls" and not FerrymanKit.has_use(p), "a Psychopomp guides souls, and has none yet")
+	check(p.art_def()["name"] == "Guide the Souls" and not AbilityGate.need(p, "art").is_empty(), "a Psychopomp guides souls, and has none yet")
 	for i in 3:
 		var dead := foe("normal", 3.0, float(i), 10.0)
 		dead.take_damage(500.0, Vector3.ZERO, 0.0, dead.centre())

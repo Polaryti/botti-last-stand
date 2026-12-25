@@ -894,12 +894,12 @@ func test_version_18() -> void:
 	ok(after_hit < 80.0, "Mirror Step: the hit lands")
 	pl.use_art()
 	await seconds(0.4)
-	ok(pl.hp >= minf(pl.max_hp(), 89.0), "and changing stance straight after undoes it and heals (%.0f)" % pl.hp)
+	ok(pl.hp >= minf(pl.max_hp(), 80.0 + AbilityNumbers.UNDO_HEAL + AbilityNumbers.MIRROR_HEAL - 1.0), "and changing stance straight after undoes it and heals (%.0f)" % pl.hp)
 	var hp3: float = pl.hp
 	pl.art_cd_left = 0.0
 	pl.use_art()
 	await seconds(0.4)
-	ok(pl.hp == hp3, "with no hit to undo it does nothing")
+	ok(is_equal_approx(pl.hp, minf(pl.max_hp(), hp3 + AbilityNumbers.MIRROR_HEAL)), "with no hit to undo it gives only the change's own healing (%.0f then %.0f)" % [hp3, pl.hp])
 	pl.guard_left = 0.0
 	pl.hurt(10.0, pl.global_position + Vector3.FORWARD)
 	var hp4: float = pl.hp
@@ -907,7 +907,7 @@ func test_version_18() -> void:
 	pl.art_cd_left = 0.0
 	pl.use_art()
 	await seconds(0.4)
-	ok(pl.hp < hp4 + 1.0, "and after a second it is too late")
+	ok(pl.hp < hp4 + AbilityNumbers.MIRROR_HEAL + 1.0, "and after a second it is too late")
 	# Void Walker.
 	await _path("adept", 2)
 	var target_z := spawn("normal", front(1.6), true)
@@ -929,15 +929,18 @@ func test_version_18() -> void:
 	ok(pl.stance == "void" and pl.is_unseen(), "the next change enters Void: unseen")
 	var void_dmg: float = pl.melee_stats(pl.weapon_def())["damage"]
 	ok(void_dmg > plain_damage * 1.9, "and double damage (%.0f, was %.0f)" % [void_dmg, plain_damage])
-	await seconds(5.5)
-	ok(pl.stance == "wind" and not pl.is_unseen(), "after 5 s it ends in Wind")
+	await seconds(Player.VOID_TIME + 0.5)
+	ok(pl.stance == "wind" and not pl.is_unseen(), "after %.0f s it ends in Wind" % Player.VOID_TIME)
 	target_z.release()
 	# Every class wears something of its own.
 	for class_id: String in ClassDefs.ALL:
 		var dressed: Node3D = (load("res://assets/characters/%s.glb" % Avatar.MODELS[class_id]) as PackedScene).instantiate()
 		add_child(dressed)
 		ClassDefs.dress(dressed, class_id)
-		ok(dressed.find_children("*", "BoneAttachment3D", true, false).size() >= 2 or class_id == "ranger", "%s has its own gear" % class_id)
+		var worn := dressed.find_children("*", "BoneAttachment3D", true, false).size()
+		for piece: MeshInstance3D in dressed.find_children("Worn*", "MeshInstance3D", true, false):
+			worn += piece.skin.get_bind_count() # (hung from so many bones, and drawn as one: RigFuse)
+		ok(worn >= 2 or class_id == "ranger", "%s has its own gear" % class_id)
 		dressed.queue_free()
 	# Characters have the made attacks, and they exist on every model that can carry a weapon.
 	await _path("infantry", -1)
@@ -2122,7 +2125,7 @@ func test_version_15() -> void:
 	m.show_fort_picker()
 	await frames(2)
 	var atlas := m.panel.find_child("WorldAtlas", true, false) as WorldAtlas
-	ok(atlas != null and atlas.allowed == ["fort", "bastion", "thalys"], "Defend the Fort offers the Fort, Mist Bastion and Thalys")
+	ok(atlas != null and atlas.allowed == ["fort", "bastion", "thalys", "gelmar", "rodamon"], "Defend the Fort offers the Fort, Mist Bastion, Thalys, Gelmar and Rodamón")
 	if atlas:
 		ok(Places.ORDER.all(func(id: String) -> bool: return (atlas.find_child("Place_" + id, true, false) as Button).disabled == (not Game.FORT_MAPS.has(id))), "only strongholds can be picked")
 		atlas.show_view(WorldAtlas.ARCHIPELAGO)
@@ -2137,7 +2140,7 @@ func test_version_15() -> void:
 		await frames(2)
 		ok(atlas.selected == "bastion" and Game.fort_map == saved_fort and m.panel.find_child("WorldAtlas", true, false) == atlas, "tapping Mist Bastion shows it without starting anything")
 		var shown := (m.panel.find_child("PlaceDetail", true, false) as Node).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-		ok(shown.has("Mist Bastion") and shown.has(Places.ALL["bastion"]["lore"]), "and tells its story")
+		ok(shown.has("Mist Bastion") and shown.has(Places.ALL["bastion"]["goal"]), "and says what to do there")
 		(m.panel.find_child("PlayHere", true, false) as Button).pressed.emit()
 		await frames(2)
 	ok(Game.fort_map == "bastion", "Play here remembers Mist Bastion")
@@ -2791,6 +2794,9 @@ func test_version_9() -> void:
 	ok(total_xp < old_xp, "the top level takes less than it did (%d, was %d)" % [total_xp, old_xp])
 	for cid: String in ClassDefs.ALL:
 		var tree := AbilityData.tree(cid)
+		if cid == Magitech.ID:
+			ok((tree["core"] as Array).is_empty() and (tree["specs"] as Array).is_empty(), "the Magitechian has a deck, and no tree")
+			continue
 		ok((tree["core"] as Array).size() == Player.CORE_STEPS, "%s has three shared choices" % cid)
 		for spec: Dictionary in tree["specs"]:
 			ok((spec["path"] as Array).size() == 4, "%s has four rows" % spec["name"])
@@ -3492,8 +3498,8 @@ func test_flow() -> void:
 	m = load("res://scripts/main.gd").new()
 	add_child(m)
 	await frames(3)
-	ok(m.world != null and m.world.mode == Game.Mode.MENU and m.world.map_id == "campanara" and m.world._menu_ships.size() == 4, "the title screen shows Campanara, the newest island, its airships out")
-	ok((m.panel.find_child("UpdateTitle", true, false) as Label).text == "Archipelagos of the Forgotten Gods", "the main title names the Archipelagos of the Forgotten Gods")
+	ok(m.world != null and m.world.mode == Game.Mode.MENU and m.world.map_id == "astravale" and m.world.title_fleet != null and m.world.title_fleet.ships.size() == 8, "the title screen shows the Navy's fleet over Astravale")
+	ok((m.panel.find_child("UpdateTitle", true, false) as Label).text == "Times of Conquest", "the main title names Times of Conquest")
 	ok(m.world.player == null and m.world.zombies.is_empty() and not m.world.director.running, "the title backdrop has no active match")
 	await m.start_game(Game.Mode.SANDBOX)
 	await seconds(3.0)
@@ -4556,6 +4562,8 @@ func test_zombies() -> void:
 
 func test_trees() -> void:
 	for id: String in ClassDefs.ALL:
+		if id == Magitech.ID:
+			continue # it builds itself from a deck (tests/magitech_checks.gd)
 		var tree := AbilityData.tree(id)
 		ok((tree["core"] as Array).size() == Player.CORE_STEPS, "%s has its shared tiers" % id)
 		# Three professions each; the Ascendant’s grow with the gods of the Archipelagos.
@@ -5057,6 +5065,11 @@ func test_ability_buttons() -> void:
 			touch(6, primary, false)
 			ok(pl.art_cd_left == 0.0 and pl.shadow_kills == Player.SHROUD_KILLS, "reveal does not spend the Shroud")
 			pl.invis_lockout = 0.0
+		if upgrade == "grave_call":
+			touch(6, primary, true)
+			touch(6, primary, false)
+			ok(pl.art_cd_left == 0.0 and pl.mana == pl.max_mana(), "Grave Call with nobody fallen near is not spent")
+			w.note_fall(front(2.0))
 		touch(6, primary, true)
 		touch(6, primary, false)
 		ok(pl._cast_kind == pl.spec_id and pl.art_cd_left > 0.0 and pl.path_art_cd_left == 0.0,
@@ -5616,8 +5629,8 @@ func test_new_stuff() -> void:
 	ok(friend.state == Zombie.State.CHASE, "it calls others nearby, even those facing away")
 	await kill_all()
 	pl.hp = pl.max_hp()
-	var side_a := spawn("normal", front(10.0))
-	var side_b := spawn("normal", front(10.0))
+	var side_a := spawn("normal", front(10.0) + Vector3(0.4, 0, 0)) # (each already on its own side: from one spot, chance pushed them past each other)
+	var side_b := spawn("normal", front(10.0) - Vector3(0.4, 0, 0))
 	side_a._flank = Vector3(1, 0, 0)
 	side_b._flank = Vector3(-1, 0, 0)
 	side_a._start_chase(pl.global_position)

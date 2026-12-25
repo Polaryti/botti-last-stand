@@ -2,7 +2,7 @@
 
 ## Running the game
 
-Open the folder in Godot 4.7.2 and press F5, or from a terminal:
+Open the folder in Godot 4.8 and press F5, or from a terminal:
 
     godot --path .
 
@@ -10,7 +10,7 @@ Keyboard and mouse work for testing on a computer.
 
 ## Building the Android app
 
-You need Godot 4.7.2, its export templates and the Android SDK command-line tools on Linux, with the SDK path set in Godot under Editor Settings > Export > Android.
+You need Godot 4.8, its export templates and the Android SDK command-line tools on Linux, with the SDK path set in Godot under Editor Settings > Export > Android.
 
 The signing key is not in this repository, and it must stay out of it. Whoever holds the key is the only one who can publish updates that install over the existing game. Keep two private files in a `keys/` folder, which Git ignores:
 
@@ -57,7 +57,7 @@ size and GitHub SHA-256 digest (when supplied) are verified. Prereleases remain 
 Install dev build 7 or later manually once when upgrading from earlier builds, whose updater was
 disabled. Future dev updates appear in the menu. Dev updates use the same automatic menu flow as production, with the dev prerelease feed. Production never offers a dev APK.
 
-The workflow uses Godot 4.7.2 and Epic plugin release 2.3.1. If all Epic secrets are available it
+The workflow uses Godot 4.8 and Epic plugin release 2.3.1. If all Epic secrets are available it
 includes online play; if any are missing it builds solo/bots/LAN and says so in the release notes.
 It runs packaging unit tests and GDScript regressions, verifies the certificate and APK package /
 version metadata, and publishes only after those steps pass. The separate **Validate game** run
@@ -187,6 +187,8 @@ Everything generated is made by the scripts in `tools/`. They need Python 3 with
 | `tools/make_icons.py` | Every icon |
 | `tools/make_ui.py` | Discs, slider knob, menu shade, the Botti Doubloon and the wordmark |
 | `tools/make_launcher.py` | Launcher icon and splash (defaults to Beyond the Mists) |
+| `tools/house_icons.py` | Gives an icon drawn by hand as an SVG the ink line and the light of those `tools/make_icons.py` paints (DEC-058). Run it after drawing one |
+| `tools/pack_sounds.py` | Every effect in one ready-to-play file, `assets/sounds/effects.res` (LL-127). Run it after changing any sound; `assets/loops/` holds the long loops, which stay out of it |
 | `tools/make_vael_sky_audio.py` | Deterministic Wreck Gull, Storm Ray and Bell Wraith voices and impact sounds |
 | `tools/make_assets.py` | The ground texture |
 | `tools/slim_characters.mjs` | Strips the KayKit characters down and joins them into one mesh per material |

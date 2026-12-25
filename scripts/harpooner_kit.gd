@@ -259,11 +259,17 @@ static func line_end(p: Player) -> Vector3:
 	return end
 
 
+static func has_room(p: Player, to := Vector3.INF) -> bool:
+	if to == Vector3.INF:
+		to = line_end(p)
+	return Vector2(to.x - p.global_position.x, to.z - p.global_position.z).length() >= 2.0
+
+
 static func rig_a_line(p: Player) -> void:
 	var from := p.global_position
 	from.y = p.world.ground_at(from)
 	var to := line_end(p)
-	if Vector2(to.x - from.x, to.z - from.z).length() < 2.0:
+	if not has_room(p, to):
 		p.say("No room for a line")
 		p.path_art_cd_left = 0.5
 		return

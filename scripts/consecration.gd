@@ -188,5 +188,7 @@ func _tend(p: Player, step: float) -> void:
 		if p.hp < p.max_hp():
 			p.mended_by_friend(UpgradeKit.CONSECRATE_HEAL * step, owner_peer)
 	else:
+		p.stands_in("burn_time")
+		p.stands_in("slowed_left")
 		p.apply_status(Net.Status.BURN, 1.0)
 		p.apply_status(Net.Status.SLOW, 0.5)

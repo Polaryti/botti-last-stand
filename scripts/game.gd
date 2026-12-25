@@ -19,6 +19,7 @@ const CODES := {"c734137a1f7468ebdb5cf20deae67c89b15dc5de26ff06b497548a4a62a3370
 	"b467740d07272196d7ca893ee099a0f27cf2b91ea0c6f5826b3cc12862cba55c": "tidecaller",
 	"198dc481de37e02396478059dbf04e3edbb784f5b86f4e8cbc75989ae71b5c3f": "ferryman",
 	"d9bca845c05c9fef2cc0fddcccfece5da2c8fe91b53ba194bc7675aac36886a9": "ascendant",
+	"231ca96810149c898e3b3fe140bb17c58dda7b826f6eb83f316371fb01e3355a": "magitechian",
 	"0737b22b9c93c1bbf0a043d938dfb28e119d6c542908f2003d191607b5f03275": "revenant",
 	"7d81bbae5f2dc15cbe7ef6021dad08e08235c315458fde23654b3a3fc88e2031": "artificer",
 	"851722ee3f2991091bcf1a11d634ff05ea3ea54ed49811ef83a8b7b4d2026312": "chivalry",
@@ -51,7 +52,9 @@ var owned_items := {} # things bought in the Store, other than classes
 var switched_off := {} # bought, and turned off in the Armory
 var pet := "wolf"
 var night_map := "village"
+var conquest := false # a match alone is a Conquest, not a night (internally a Mode.NIGHT on Astravale)
 var fort_map := "fort"
+var conquest_map := "astravale" # the land a Conquest alone is for
 ## A random place instead of a chosen one: rolled afresh each time a night or a siege begins.
 var night_random := false
 var fort_random := false
@@ -61,13 +64,22 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 	"vael": {"name": "Port Vael", "desc": "A drowned harbour. Survive fifteen minutes of Mist Tide."},
 	"fontanova": {"name": "Fontanova", "desc": "An island of forgotten gods. Survive twelve minutes."},
 	"selvaria": {"name": "Selvaria", "desc": "Venadora's forest. Hide and survive twelve minutes."},
-	"campanara": {"name": "Campanara", "desc": "The island of bells at war. Hold out twelve minutes."}}
+	"campanara": {"name": "Campanara", "desc": "The island of bells at war. Hold out twelve minutes."},
+	"alhora": {"name": "Alhora", "desc": "One city, two times. Survive until its last night ends."}}
+## Where a land can be conquered (Conquest, AstraWar), with the Armada: not places to survive a night.
+## The maps of Times of Conquest, the expansion after the Archipelagos. Any of them, played to the end, earns the Magitechian.
+const CONQUEST_MAPS := {"astravale": {"name": "Astravale", "desc": "Seven floating regions under a broken star. Take them."},
+	"endins": {"name": "Endins", "desc": "The inside of the world, under a sun with an eyelid. Take it by day."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
+## All of the expansion: any of them, played to the end, earns the Magitechian.
+const EXPANSION_MAPS := ["astravale", "gelmar", "alhora", "rodamon", "endins"]
 const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
 const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a keep, and the portal inside."},
 	"bastion": {"name": "Mist Bastion", "desc": "A Great Portal on a mountaintop, and three lanes up."},
-	"thalys": {"name": "Thalys", "desc": "Hold three harvest roads and defend the Golden Cornucopia from Pelagros."}}
+	"thalys": {"name": "Thalys", "desc": "Hold three harvest roads and defend the Golden Cornucopia from Pelagros."},
+	"gelmar": {"name": "Gelmar", "desc": "A star fort in a frozen sea. Break the ice under four armies."},
+	"rodamon": {"name": "Rodamón", "desc": "A town on the back of the last free walker. Choose its road."}}
 ## The maps All vs All and Teams can be played on: the Mists have no room to run.
 const VERSUS_MAPS := ["village", "mesenlla", "vael", "fontanova"]
 
@@ -88,6 +100,7 @@ func roll_random_map() -> void:
 	elif mode == Mode.NIGHT and night_random:
 		night_map = roll_map(MAPS.keys(), night_map)
 var fresh_unlocks: Array[String] = [] # opened just now, for the end screen to announce
+var workshop := MagitechBench.new() # the Magitechian's machine, its deck and what it has earned (DEC-036)
 var support_mastery := {} # lifetime support credit by profession (or class before specializing)
 var earned_specs := {} # professions that have to be earned (AbilityData._spec), once they are
 var fresh_specs: Array[String] = [] # earned just now, for the end screen to announce
@@ -102,6 +115,7 @@ var quality_measured := false # whether the first pick on the title screen has b
 var difficulty := 1 # 0 easy, 1 normal, 2 hard
 var auto_jump := true
 var vibration := true
+var language := "ca" # what the game speaks (Lingo.LANGUAGES): Valencian, unless a player has chosen English
 var damage_numbers := true # the numbers that rise from what you hit
 var steady_brightness := true # hold the screen's brightness still while playing
 var brightness := -1.0 # the level to hold, from 0 to 1. Below 0: whatever the phone was at when the game opened
@@ -118,12 +132,30 @@ func is_dev_build() -> bool:
 
 func _ready() -> void:
 	load_settings()
+	# The checks read English, whatever a phone would start with.
+	if Array(OS.get_cmdline_args()).any(func(a: String) -> bool: return a.begins_with("res://tests/")) and OS.get_environment("BOTTI_LANGUAGE") == "":
+		language = "en"
+	Lingo.speak(language)
 	apply_quality()
 	PhoneScreen.apply_orientation()
 	PhoneScreen.apply_brightness()
 	if player_name == "":
 		player_name = ["Aldric", "Bertrand", "Cedric", "Edith", "Godfrey", "Isolde", "Matilda", "Roland", "Rowena", "Wilfred"][randi() % 10]
 
+
+
+func _process(_delta: float) -> void:
+	QuietFile.tick()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		QuietFile.finish() # the phone may close the game from here
+
+
+func _exit_tree() -> void:
+	QuietFile.finish()
+	Lingo.fall_silent()
 
 
 ## Each code works once on a phone. Returns {"result": "opened", "class": id}, or "used", or "bad".
@@ -184,6 +216,10 @@ func night_length() -> float:
 		"selvaria": return 720.0
 		"campanara": return 720.0 # twelve minutes (Mario, 21 Dec), and no god to wait for (DEC-030)
 		"thalys": return 600.0
+		"gelmar": return 600.0 # four armies of 150 s (GelmarSiege)
+		"alhora": return 600.0 # and until the Queen falls
+		"rodamon": return 540.0 # its road, and until the Chained One is free (RodamonWalk)
+		"astravale", "endins": return 900.0 # (no clock ends it: what a match there is measured against)
 	return NIGHT_LENGTH
 
 
@@ -191,11 +227,15 @@ func current_map() -> String:
 	if Net.active():
 		if Net.rules == Net.Rules.FORT:
 			return Net.fort_map if FORT_MAPS.has(Net.fort_map) else "fort"
+		if Net.rules == Net.Rules.CONQUEST:
+			return Net.conquest_map
 		if Net.pvp():
 			return Net.night_map if Net.night_map in VERSUS_MAPS else "village"
 		return "vael" if Net.night_map == "lantern_road" else Net.night_map
 	if mode == Mode.FORT:
 		return fort_map
+	if conquest and mode == Mode.NIGHT:
+		return conquest_map
 	return "vael" if night_map == "lantern_road" else night_map
 
 
@@ -259,6 +299,8 @@ func earn_text(id: String) -> String:
 			return "Defeat the Harbourmaster of Port Vael to unlock this class: be in the match when he falls."
 		"archipelago":
 			return "Finish a match on Fontanova, Thalys or Selvaria to unlock this class, win or lose."
+		"conquest":
+			return "Finish a match on any map of Times of Conquest to unlock this class, win or lose."
 		"beyond":
 			return "Win %d matches in the Valleys of Mesenlla and %d in Mist Bastion to unlock this class. So far: %d and %d." % [WINS_FOR_CARTOGRAPHER, WINS_FOR_CARTOGRAPHER, mini(mesenlla_wins, WINS_FOR_CARTOGRAPHER), mini(bastion_wins, WINS_FOR_CARTOGRAPHER)]
 	return ""
@@ -319,6 +361,9 @@ func note_last_light() -> void:
 func note_beyond_win() -> void:
 	if mode == Mode.SANDBOX:
 		return
+	if player_class == Magitech.ID:
+		workshop.won(current_map(), is_night() and not Net.pvp())
+		save_settings()
 	match current_map():
 		"vael":
 			if not unlocked.has("tidecaller"):
@@ -348,7 +393,26 @@ func note_killed(kind: String) -> void:
 	if mode == Mode.SANDBOX or kind == "" or killed_kinds.has(kind):
 		return
 	killed_kinds[kind] = true
-	save_settings()
+	save_soon()
+
+
+func magitech_killed(big: bool, so_far := 0) -> void:
+	if mode != Mode.SANDBOX:
+		workshop.killed(big, so_far) # (kept with everything else when the match ends)
+
+
+## A synergy completed. True the first time ever; the Sandbox shows them, but finds nothing.
+func magitech_discover(synergy: String) -> bool:
+	if mode == Mode.SANDBOX or not workshop.discover(synergy):
+		return false
+	save_soon()
+	return true
+
+
+func magitech_attuned(form: String) -> void:
+	if mode != Mode.SANDBOX:
+		workshop.attuned(form)
+		save_soon()
 
 
 func has_killed(kind: String) -> bool:
@@ -370,6 +434,8 @@ func note_game_finished() -> void:
 	if current_map() in ARCHIPELAGO_MAPS and not unlocked.has("ascendant"):
 		# Any match played to its end on an island of the Archipelagos, won or lost.
 		_earn("ascendant")
+	if current_map() in EXPANSION_MAPS and not unlocked.has(Magitech.ID):
+		_earn(Magitech.ID)
 	save_settings()
 
 
@@ -402,7 +468,7 @@ func _earn(id: String) -> void:
 	if ClassDefs.disabled(id): return
 	unlocked[id] = true
 	fresh_unlocks.append(id)
-	save_settings()
+	save_soon()
 
 
 func buy_class(id: String) -> bool:
@@ -443,6 +509,8 @@ func award_doubloons(seconds: float, kills: int, reached_dawn: bool, coop: bool)
 	_run_awarded = true
 	var earned := match_doubloons(seconds, kills, reached_dawn, coop)
 	doubloons += earned
+	workshop.last_earned = 0
+	workshop.pay(player_class, seconds, kills, reached_dawn)
 	save_settings()
 	return earned
 
@@ -498,6 +566,17 @@ const CAMPANA_POOLS := {"drowned": 18, "press_gang": 5, "barnacle_brute": 3, "br
 	"pipburst": 9, "ovenback": 5, "pepperwing": 4, "cult_worshipper": 16, "cult_guardian": 8, "cult_priest": 4, "mutant_wasp": 5, "mutant_bee": 8,
 	"battle_ostrich": 2, "harbourmaster": 1, "selva_master": 1, "polemarch": 1, "hierophant": 1, "bell_silencer": 3,
 	"kite_raider": 4, "godsbreaker_ram": 1}
+## Astravale: its guardians, the ward-stones of as many regions as are near at once, and the Astrarch.
+const ASTRA_POOLS := {"warden": 18, "lumen": 9, "glasswing": 14, "prism": 6, "cantor": 3, "colossus": 2, "skyray": 1, "ward_stone": 18, "astrarch": 1}
+## Gelmar: the four armies under the ice, their captains, and what the last of them brings.
+const GELMAR_POOLS := {"legionary": 26, "legate": 1, "steppe_rider": 12, "steppe_khan": 1, "draugr": 22, "jarl": 1, "frost_thrall": 16, "frost_giant": 3, "mammoth": 2, "ice_borer": 5, "winter_king": 1}
+## Alhora: the city now, the city then, and those who are in both.
+const ALHORA_POOLS := {"sandbound": 24, "tile_scorpion": 6, "mirage": 6, "lamp_guard": 14, "astrologer": 5, "hour_eater": 1, "last_queen": 1}
+## Rodamón: the Drovers, what each road has, one captain at a time, and the master of the Chained One.
+const RODAMON_POOLS := {"drover": 26, "hookclimber": 8, "bough_raider": 10, "ram_rider": 5, "mudback": 4, "marrow_hound": 14, "thunder_bull": 5,
+	"ibex_king": 1, "salt_baron": 1, "bonepicker": 1, "herdmistress": 1, "great_drover": 1}
+## Endins: its guardians, the sun-stones of as many regions as are near at once, and the Lidkeeper.
+const ENDINS_POOLS := {"sleeper": 22, "lampbearer": 6, "reaper": 9, "roof_runner": 9, "rice_heron": 9, "millstone": 3, "sun_stone": 15, "lidkeeper": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -505,6 +584,12 @@ const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest"
 
 
 func zombie_pool_plan() -> Dictionary:
+	if mode == Mode.FORT and current_map() == "gelmar":
+		return GELMAR_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "alhora":
+		return ALHORA_POOLS.duplicate()
+	if mode == Mode.FORT and current_map() == "rodamon":
+		return RODAMON_POOLS.duplicate()
 	if mode == Mode.FORT and current_map() == "thalys":
 		return THALYS_POOLS.duplicate()
 	if mode == Mode.FORT and current_map() == "bastion":
@@ -528,6 +613,10 @@ func zombie_pool_plan() -> Dictionary:
 		return SELVA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() == "campanara":
 		return CAMPANA_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "astravale":
+		return ASTRA_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "endins":
+		return ENDINS_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() in SpawnRules.ARCHIPELAGO:
 		return FONTA_POOLS.duplicate()
 	var plan := _zombie_pools()
@@ -543,6 +632,11 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = mini(int(SELVA_POOLS[model]), 4)
 		for model: String in CAMPANA_POOLS:
 			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
+		for model: String in ASTRA_POOLS:
+			plan[model] = mini(int(ASTRA_POOLS[model]), 3)
+		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS, ENDINS_POOLS]:
+			for model: String in pools:
+				plan[model] = mini(int(pools[model]), 3)
 		plan["leviathan"] = 1
 		plan["pelagros"] = 1
 		for model: String in HarvestMind.KINDS:
@@ -569,6 +663,16 @@ func apply_quality() -> void:
 	var vp := get_viewport()
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = [0.65, 0.85, 1.0][quality]
+	SharedLook.set_now("fine_picture", quality > 0)
+	vp.msaa_3d = smooth_edges(quality, OS.get_name())
+
+
+## Edges smoothed twofold from Medium up, but never on Android. There Godot 4.7 makes a new framebuffer every frame,
+## and frees none, for a view that has both this and either a scale or a glow or a grade, as ours has: 3 to 6 MB a
+## second, and after eight minutes the phone had no memory left and the game closed (LL-110, godotengine/godot#124258
+## and #126228; mended in 4.8 by #124643).
+static func smooth_edges(level: int, system: String) -> Viewport.MSAA:
+	return Viewport.MSAA_2X if level > 0 and system != "Android" else Viewport.MSAA_DISABLED
 
 
 ## A valid ConfigFile can still contain values of the wrong type. Reject those before assigning
@@ -581,6 +685,7 @@ static func _saved(config: ConfigFile, section: String, key: String, fallback: V
 
 
 func load_settings() -> void:
+	QuietFile.finish()
 	var c := ConfigFile.new()
 	if c.load(SAVE_PATH) != OK:
 		return
@@ -590,6 +695,8 @@ func load_settings() -> void:
 		player_class = "infantry"
 	auto_jump = _saved(c, "input", "auto_jump", true)
 	vibration = _saved(c, "input", "vibration", true)
+	language = _saved(c, "look", "language", "ca")
+	if not Lingo.LANGUAGES.has(language): language = "ca"
 	damage_numbers = _saved(c, "display", "damage_numbers", true)
 	steady_brightness = _saved(c, "video", "steady_brightness", true)
 	brightness = clampf(_saved(c, "video", "brightness", -1.0), -1.0, 1.0)
@@ -604,6 +711,8 @@ func load_settings() -> void:
 	unlocked = _saved(c, "progress", "unlocked", {})
 	earned_specs = _saved(c, "progress", "earned_specs", {})
 	support_mastery = _saved(c, "progress", "support_mastery", {})
+	workshop = MagitechBench.new()
+	workshop.from_save(_saved(c, "progress", MagitechBench.FILE_KEY, {}))
 	redeemed = _saved(c, "progress", "redeemed", {})
 	doubloons = maxi(0, _saved(c, "progress", "doubloons", 0))
 	board_prizes = _saved(c, "progress", "board_prizes", {})
@@ -633,6 +742,9 @@ func load_settings() -> void:
 	fort_map = _saved(c, "progress", "fort_map", "fort")
 	if not FORT_MAPS.has(fort_map):
 		fort_map = "fort"
+	conquest_map = _saved(c, "progress", "conquest_map", "astravale")
+	if not CONQUEST_MAPS.has(conquest_map):
+		conquest_map = "astravale"
 	night_random = bool(_saved(c, "progress", "night_random", false))
 	fort_random = bool(_saved(c, "progress", "fort_random", false))
 	if not ShopDefs.PETS.has(pet) or (pet != "wolf" and not owned_items.has(pet)):
@@ -651,12 +763,30 @@ func award_support_mastery(id: String, credit: int) -> int:
 	return total
 
 
+## Saves at once, holding the game until it is done: for menus, and the end of a match.
 func save_settings() -> void:
+	QuietFile.finish()
+	# Replace only after the complete file is written, so a failed write keeps the previous save.
+	var temporary := SAVE_PATH + ".tmp"
+	var error := _to_save().save(temporary)
+	if error == OK:
+		error = DirAccess.rename_absolute(temporary, SAVE_PATH)
+	if error != OK:
+		push_error("Could not save settings: %s" % error_string(error))
+
+
+## The same in the middle of a match, written while the game goes on.
+func save_soon() -> void:
+	QuietFile.write(SAVE_PATH, _to_save().encode_to_text())
+
+
+func _to_save() -> ConfigFile:
 	var c := ConfigFile.new()
 	c.set_value("input", "sensitivity", sensitivity)
 	c.set_value("progress", "player_class", player_class)
 	c.set_value("input", "auto_jump", auto_jump)
 	c.set_value("input", "vibration", vibration)
+	c.set_value("look", "language", language)
 	c.set_value("display", "damage_numbers", damage_numbers)
 	c.set_value("video", "steady_brightness", steady_brightness)
 	c.set_value("video", "brightness", brightness)
@@ -670,6 +800,7 @@ func save_settings() -> void:
 	c.set_value("progress", "unlocked", unlocked)
 	c.set_value("progress", "earned_specs", earned_specs)
 	c.set_value("progress", "support_mastery", support_mastery)
+	c.set_value("progress", MagitechBench.FILE_KEY, workshop.to_save())
 	c.set_value("progress", "redeemed", redeemed)
 	c.set_value("progress", "doubloons", doubloons)
 	c.set_value("progress", "board_prizes", board_prizes)
@@ -688,18 +819,13 @@ func save_settings() -> void:
 	c.set_value("progress", "pet", pet)
 	c.set_value("progress", "night_map", night_map)
 	c.set_value("progress", "fort_map", fort_map)
+	c.set_value("progress", "conquest_map", conquest_map)
 	c.set_value("progress", "night_random", night_random)
 	c.set_value("progress", "fort_random", fort_random)
 	c.set_value("progress", "best_time", best_time)
 	c.set_value("progress", "best_kills", best_kills)
 	c.set_value("progress", "nights_survived", nights_survived)
-	# Replace only after the complete file is written, so a failed write keeps the previous save.
-	var temporary := SAVE_PATH + ".tmp"
-	var error := c.save(temporary)
-	if error == OK:
-		error = DirAccess.rename_absolute(temporary, SAVE_PATH)
-	if error != OK:
-		push_error("Could not save settings: %s" % error_string(error))
+	return c
 
 
 func record_run(seconds: float, kills: int, won: bool) -> bool:

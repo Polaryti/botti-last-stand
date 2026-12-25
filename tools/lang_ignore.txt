@@ -1,0 +1,164 @@
+ and 
+ pet
+%s, %s\n%d of %d
+(?:[+−-]\\d+% |double |triple |more )?(?:(?:melee|ranged|spell) damage|crit(?:s|ical strikes?|ical chance)?)|\\+\\d+% damage|harder (?:blows|shots)|lightning damage|pierces?(?: [0-9]+ extra enemies)?|(?:more damage(?! taken)|allied damage)|(?:double|triple) damage
+(?:[+−-]\\d+% |el doble |el triple |més )?(?:de )?dany (?:cos a cos|a distància|màgic)|crítics?|\\+\\d+% de dany|colps més forts|dany de llamp|travess\\w+|(?:un )?\\d+% més de dany|(?:el )?(?:doble|triple) de dany
+(?:\\+?\\d+% )?(?:faster (?:attacks?|casts?|movement)|(?:melee and spell attack|attack|move(?:ment)?|cast(?:ing)?|riding) speed|speed)|\\d+% faster|swifter|swiftness|(?:move|run) faster
+(?:\\d+% )?less (?:incoming )?(?:damage|harm)|half (?:the damage|of each hit)|damage reduction|armou?r(?:ed)?|defen[cs]e|protect(?:s|ed|ion)?|invulnerab(?:le|ility)|untouchable|absorb(?:s|ed)? (?:damage|hits?)|block(?:s|ed)? (?:frontal attacks|damage|hits?)|shield (?:wall|dome|up)|stone skin|tide shell|control immunity
+(?:un )?\\+?\\d+%? (?:de velocitat|més ràpid)(?: (?:d'atac|de tir|de conjur|en caminar|cavalcant|cos a cos))?|velocitat|més ràpids?
+(?:un )?\\d+% menys de dany|(?:la )?mitat del (?:dany|colp)|armadura|protecció|protegi\\w+|invulnerable|intocables?|absorbi\\w+|para (?:els atacs|un colp|el pròxim colp)|cúpula d'escut|mur d'escuts|pell de pedra|closca de marea|immunitat
+Accept: application/vnd.github+json
+Airship_%s
+Ambience
+AndroidRuntime
+AnimationPlayer
+ArenaRampCollision
+AstraSights
+AstraWar
+Authorization: Bearer 
+BaseButton
+Bell of 
+BoSpin
+Bot%d
+Botti's Last Stand %s, benchmark %s
+BowDraw
+BowLoose
+Bugle
+Button
+CampanaWar
+Content-Type: application/json
+CourtStair
+CoveRoad
+CrossbowDown
+DamageNumbers
+Death_A
+Death_B
+DetailScroll
+FarBattle
+Fitted0
+FontaRites
+FontaTrails
+GateWood%d
+GateWoodInner%d
+GenericDevice
+Hang
+HarbourGate
+HeavyWave*
+Hit_A
+HornBlow
+Idle
+IsleSea
+Jump_Idle
+KingsStair
+Label
+LastLight
+LightBridge%d
+Line
+LineEdit
+Maelstrom%d
+Meditate
+MeshInstance3D
+MistTide
+MultiMeshInstance3D
+OmniLight3D
+Overhead
+PanelContainer
+PathField_
+PickUp
+ProcessionalWay
+Raise
+RatTide
+Redraw the whole map
+RichTextLabel
+Ride
+RideBrandish
+RideCharge
+RideShoot
+RideThrust
+Rig/Hind/Torso/Saddle
+Rig/Saddle
+Rig/Skeleton3D:
+RigLine%d
+Running_A
+SeaSerpent
+SelvaHunt
+SelvaNight
+SettingsScroll
+Skeleton3D
+SparkField
+SpectatorView
+Spellcast_Shoot
+StormArc
+Survey%d
+Sweep
+The 
+Throw
+Thrust
+TideShell
+TideWave%d
+Title
+TownRamp
+TrappersGuild
+TribesRamp
+Unarmed_Melee_Attack_Punch_A
+User-Agent: BottisLastStand/%s
+WalkablePlinth
+Walking_A
+Walking_C
+Whistle
+WindUp
+alenti\\w+|atordi\\w+|trontoll\\w+|immobilitz\\w+|fa(?:n)? recular|recular|llanç\\w+ arrere|a terra|reten?\\w*|enceg\\w+|enlluern\\w+|rebot\\w+|arrossega\\w*
+bleed(?:s|ing)?|bled|blood loss
+boss
+burn(?:s|ed|ing)?|ignit(?:e|es|ed|ing)|fire arrows|fire damage|on fire|fire(?! rate)|flames?|hearthfire
+crem(?:a|es|en|ar|ant|ades|at)|cremen|encén|encenen|encendre|calen? foc|(?:en )?flam\\w+|foc(?:s)?|incendi\\w+|foguera|brases?
+cur(?:a|es|en|ar|ació|ant|at|eu)|cura't|curen|recuper\\w+ vida|\\+\\d+ de vida màxima
+freez(?:e|es|ing)|frozen|ice damage|ice locks|frost|cryo flask
+heal(?:s|ed|ing)?|regenerate(?:s|d)? health|mend(?:s|ed|ing)?|regenerat(?:e|es|ion)|restores? (?:[0-9.]+ )?(?:max )?health|\\+\\d+ max (?:health|hp)
+invisib(?:le|ility)|unseen|reveal(?:s|ed)?|mark(?:s|ed)? enemies|enemies (?:are )?marked
+invisibl\\w+|invisibilitat|sense ser vist|descobert|marqu?en? (?:els )?enemics|marcats?
+low tide|golden cornucopia|great portal|waystones?|return to the arena|altar|salvage|(?:gate )?repair(?:s|ed)?|refill(?:s|ed)? (?:up to [0-9]+ )?(?:arrows|mana)|resets? select cooldowns
+map, graphics: fps (slowest 1%), game ms, draws, triangles, load
+marea baixa|cornucòpia d'or|gran portal|torna a l'arena|altars?|rescata|repar\\w+|ompli (?:fins a \\d+ )?(?:de )?(?:fletxes|el mana)
+mist storms?|storm strikes?|(?:artillery|camp) barrage|high tide|rising tide|under attack|gate has fallen|drown(?:s|ing)?|too deep|more damage taken|evacuate|get out|leave the (?:flats|beaches)|strike him
+slow(?:s|ed|ing)?|stun(?:s|ned|ning)?|stagger(?:s|ed|ing)?|root(?:s|ed|ing)?|knock(?:s|ed|ing)? (?:back|down)|knockback|held fast|caught in a net|hooked|pulled|blind(?:ed|ness)?|charmed|lured|ricochet(?:s|ed|ing)?
+tempest(?:a|es) de boira|bombardeig|marea alta|puja la marea|ataquen|ha caigut la porta|t'ofegues|ofega|massa fondo|més de dany rebut|evacua|ix d'ací|ix de les (?:planes|platges)
+the 
+congel\\w+|gebre|gel|flascó criogènic
+Foot
+Mast
+Gem
+Hoop%d
+SailL
+SailR
+IslandAid
+CloudSea
+graphics down to %d
+Android
+Heap
+Times
+SeaIce
+HorseBow
+Longship%d
+Land
+GroundMarks
+WallWalks
+WallFaces
+Panel
+Signs
+Words
+Over
+small files
+ChainedOne
+Works
+Chain
+Plank
+Wagon%d
+WarFort
+RodamonRoad
+Beast
+Chain%d
+InnerSun
+Statues
+GreatShots
+Grown0

@@ -28,7 +28,7 @@ var _played := {} # the last animation asked of each AnimationPlayer, so a loop 
 
 
 static func shows(id: String) -> bool:
-	return LOOP.has(id) or PathScenes.LOOP.has(id) or CrownScenes.LOOP.has(id)
+	return LOOP.has(id) or PathScenes.LOOP.has(id) or CrownScenes.LOOP.has(id) or IslandScenes.LOOP.has(id)
 
 
 ## How tall the stage must be to hold the scene.
@@ -37,6 +37,8 @@ static func stage_height(id: String) -> float:
 		return PathScenes.stage_height(id)
 	if CrownScenes.LOOP.has(id):
 		return CrownScenes.stage_height(id)
+	if IslandScenes.LOOP.has(id):
+		return IslandScenes.stage_height(id)
 	match id:
 		"lance_charge": return 3.1
 		"stag_steed", "mount_horse", "consecration": return 3.0
@@ -51,6 +53,8 @@ static func camera_tilt(id: String) -> float:
 		return PathScenes.camera_tilt(id)
 	if CrownScenes.LOOP.has(id):
 		return CrownScenes.camera_tilt(id)
+	if IslandScenes.LOOP.has(id):
+		return 0.24
 	match id:
 		"grave_call", "consecration", "frost_nova", "hall_of_mirrors": return 0.24
 		"lance_charge": return 0.08
@@ -80,6 +84,10 @@ func configure(id: String) -> void:
 		_length = CrownScenes.LOOP[id]
 		CrownScenes.build(self, id)
 		return
+	if IslandScenes.LOOP.has(id):
+		_length = IslandScenes.LOOP[id]
+		IslandScenes.build(self, id)
+		return
 	_length = LOOP[id]
 	_ground_shadow(1.0 if id in ["stag_steed", "mount_horse", "lance_charge"] else 0.6)
 	match id:
@@ -100,6 +108,9 @@ func _process(delta: float) -> void:
 		return
 	if CrownScenes.LOOP.has(item):
 		CrownScenes.play(self, item, t)
+		return
+	if IslandScenes.LOOP.has(item):
+		IslandScenes.play(self, item, t)
 		return
 	match item:
 		"lance_charge": _charge(t, delta)

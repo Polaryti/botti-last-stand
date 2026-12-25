@@ -84,6 +84,7 @@ func _build_water() -> void:
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://assets/shaders/tide_sea.gdshader")
+	_mat.set_shader_parameter("clouds", World.CLOUDS)
 	# The Mediterranean at night: deep blue far out, turquoise over the sand, little mist on it.
 	_mat.set_shader_parameter("level", level)
 	_mat.set_shader_parameter("deep", Vector3(0.02, 0.06, 0.13))
