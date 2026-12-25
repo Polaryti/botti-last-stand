@@ -72,7 +72,9 @@ func _tour(how: String) -> void:
 	for map: String in Places.ORDER:
 		m._clear_ui()
 		Game.night_map = map
-		Game.conquest = map == "astravale"
+		Game.conquest = Game.CONQUEST_MAPS.has(map)
+		if Game.conquest:
+			Game.conquest_map = map
 		Game.mode = Game.Mode.NIGHT
 		var l: Control = m._loading_screen()
 		await _look(how, "loading " + map)
@@ -121,13 +123,16 @@ func _tour(how: String) -> void:
 		m.panel.queue_free()
 	_key(how)
 	# The lands of Times of Conquest: their screens in play, and their maps.
-	for land: Array in [["gelmar", Game.Mode.FORT], ["alhora", Game.Mode.NIGHT], ["rodamon", Game.Mode.FORT]]:
+	for land: Array in [["gelmar", Game.Mode.FORT], ["alhora", Game.Mode.NIGHT], ["rodamon", Game.Mode.FORT], ["endins", Game.Mode.NIGHT]]:
 		m.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame
 		Game.night_map = land[0] if land[1] == Game.Mode.NIGHT else "village"
 		Game.fort_map = land[0] if land[1] == Game.Mode.FORT else "fort"
 		Game.player_class = "infantry"
+		Game.conquest = Game.CONQUEST_MAPS.has(land[0])
+		if Game.conquest:
+			Game.conquest_map = land[0]
 		m = load("res://scenes/main.tscn").instantiate()
 		add_child(m)
 		m.start_game(land[1])
@@ -137,9 +142,23 @@ func _tour(how: String) -> void:
 				break
 		m.world.player.guard_left = 99999.0
 		await _look(how, "playing " + land[0])
+		if m.world.astra_war: # the vote for a landing, and the war with everything on screen at once
+			var war := m.world.astra_war
+			m.world.director.elapsed = AstraWar.CHOOSE_FROM + 0.3
+			for i in 4: await get_tree().process_frame
+			await _look(how, "landing on " + land[0])
+			war.set_physics_process(false)
+			war.phase = AstraWar.Phase.WAR
+			for i in war.land.ring - 1:
+				war.owned[i] = true
+			m.world.player.aboard = -1
+			m.world.player.global_position = war.standard_at(war.land.ring - 1) + Vector3(0, 0.5, 6)
+			await _look(how, "at war on " + land[0])
 		m.hud.map_requested.emit(); await _look(how, "map of " + land[0]); m._resume()
 	Game.night_map = "village"
 	Game.fort_map = "fort"
+	Game.conquest = false
+	Game.conquest_map = "astravale"
 	m.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

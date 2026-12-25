@@ -597,6 +597,49 @@ static func _leap(f: SparkField, s: SparkField.Spark, first: Zombie, dmg: float)
 		p.world.sfx_here("chain_lightning", from, -13.0)
 
 
+## The Eyelid: what stays under the sight long enough is stone. It looks ten times a second, and forgives an enemy as
+## wide as itself and a hand more, as a thumb is not a mouse.
+const STARE_FAR := 26.0
+
+static func _stare(p: Player, r: MagitechRig, delta: float) -> void:
+	r.eye_rest = maxf(0.0, r.eye_rest - delta)
+	r.eye_look -= delta
+	if r.eye_rest > 0.0 or r.eye_look > 0.0:
+		return
+	r.eye_look = 0.1
+	var w := p.world
+	var eye := p.eye_position()
+	var ahead := -p.camera.global_basis.z if p.camera else -p.head.global_basis.z
+	var seen: Zombie = null
+	var nearest := STARE_FAR
+	for z: Zombie in w.zombies_near(p.global_position, STARE_FAR, 40):
+		if z.control_immune():
+			continue
+		var to := z.centre() - eye
+		var along := to.dot(ahead)
+		if along > 0.5 and along < nearest and (to - ahead * along).length() < z.body_radius() + 0.35 + along * 0.02 and w.has_line_of_sight(eye, z.centre()):
+			nearest = along
+			seen = z
+	if seen == null or seen != r.eye_on:
+		r.eye_on = seen
+		r.eye_held = 0.0
+		return
+	r.eye_held += 0.1
+	if r.eye_held < r.v("eyelid", "hold"):
+		return
+	r.eye_held = 0.0
+	r.eye_on = null
+	r.eye_rest = r.v("eyelid", "every")
+	var was := w.begin_act(p)
+	seen.petrify(r.v("eyelid", "secs"))
+	w.end_act(was)
+	for mark: String in ["stone", "stunned"]:
+		r.touch(seen.get_instance_id(), mark, r.now + r.v("eyelid", "secs"))
+	w.fx_ring(seen.position + Vector3.UP * 0.1, seen.body_radius() + 0.9, Color(1.0, 0.8, 0.42))
+	w.fx_dust(seen.position, 0.8)
+	w.sfx_here("sleeper_stone", seen.centre(), -4.0)
+
+
 ## Rodamón's Tread: one of its bearer's steps lands as the beast's do.
 static func _tread(p: Player, r: MagitechRig) -> void:
 	var w := p.world
@@ -878,6 +921,8 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 		w.end_act(was)
 		w.fx_ring(p.global_position, r.v("stopped_clock", "r"), Color(1.0, 0.86, 0.5))
 		w.sfx_here("clock_turn", p.global_position, -16.0)
+	if r.has("eyelid"):
+		_stare(p, r, delta)
 	if r.has("rodamon_tread") and pace > 1.0 and p.is_on_floor() and r.due("rodamon_tread", r.v("rodamon_tread", "every"), delta):
 		_tread(p, r)
 	if r.attuned("form_fire") and r.due("flame", 1.0, delta):

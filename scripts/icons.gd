@@ -74,7 +74,7 @@ static func weapon(id: String) -> String:
 		"blowgun": "blowgun", "war_staff": "staff", "musket": "crossbow", "staff": "staff", "claws": "claw",
 		"greatsword": "greatsword", "battleaxe": "battleaxe", "chakram": "chakram", "machete": "machete", "bolas": "bolas",
 		"cutlass": "cutlass", "boarding_hook": "boarding_hook", "harpoon": "harpoon", "flare_pistol": "flare_pistol", "anchor": "anchor", "oar": "oar", "trident": "trident",
-		"censer_flail": "censer_flail", "resin_repeater": "resin_repeater", "ruin_greataxe": "ruin_greataxe", "venadora_recurve": "venadora_recurve", "boar_spear": "boar_spear", "hunter_bolas": "hunter_bolas", "warden_glaive": "warden_glaive", "lumen_hoop": "lumen_hoop", "frost_axe": "frost_axe", "scimitar_queen": "scimitar_queen", "drovers_crook": "drovers_crook",
+		"censer_flail": "censer_flail", "resin_repeater": "resin_repeater", "ruin_greataxe": "ruin_greataxe", "venadora_recurve": "venadora_recurve", "boar_spear": "boar_spear", "hunter_bolas": "hunter_bolas", "warden_glaive": "warden_glaive", "lumen_hoop": "lumen_hoop", "frost_axe": "frost_axe", "scimitar_queen": "scimitar_queen", "sun_sickle": "sun_sickle", "drovers_crook": "drovers_crook",
 		"spark_pistol": "spark_pistol", "thunder_gauntlet": "thunder_gauntlet", "coil_lance": "coil_lance", "scatter_horn": "scatter_horn", "disc_thrower": "disc_thrower", "burning_lens": "burning_lens", "star_mortar": "star_mortar", "mist_pipe": "mist_pipe", "storm_harp": "storm_harp"}.get(id, "sword")
 
 

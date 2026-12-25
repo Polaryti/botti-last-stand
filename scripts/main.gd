@@ -2145,7 +2145,7 @@ func _loading_screen() -> Control:
 	shade.modulate = Color(1, 1, 1, 0.85)
 	root.add_child(shade)
 	_fill(shade)
-	if where == "astravale": # the one place drawn by day: the words need a dark of their own
+	if where in ["astravale", "endins"]: # the two places drawn by day: the words need a dark of their own
 		shade.flip_h = false
 		var low := Gradient.new()
 		low.offsets = PackedFloat32Array([0.0, 0.4, 0.62, 1.0])
@@ -2330,6 +2330,20 @@ func show_map() -> void:
 	var map := _square_map(root.get_meta("box"))
 	map.legend = true
 	map.world = world
+	var room := get_viewport().get_visible_rect().size
+	if room.x > room.y * 1.55: # beside it, and the map still in the middle
+		var fit := map.get_parent()
+		var row := HBoxContainer.new()
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		fit.add_sibling(row)
+		var key := Control.new()
+		key.name = "MapKey"
+		row.add_child(key)
+		fit.reparent(row)
+		var even := Control.new()
+		row.add_child(even)
+		map.key_face = key
+		even.custom_minimum_size.x = key.custom_minimum_size.x
 
 
 ## The whole map, from the minimap (or M): as from the pause menu, and closing it goes straight back
@@ -3543,7 +3557,7 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora", "endins": "Endins"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",

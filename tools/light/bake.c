@@ -142,10 +142,17 @@ static float land(float x, float z, V *n) {
 static float moonlight(V o, int rays, uint32_t *s) {
 	int lit = 0;
 	V m = {moon[0], moon[1], moon[2]};
+	float far = 160;
+	if (m.x * m.x + m.y * m.y + m.z * m.z > 16) { // no way but a place: a sun that hangs over the land (Endins)
+		m = (V){m.x - o.x, m.y - o.y, m.z - o.z};
+		far = sqrtf(m.x * m.x + m.y * m.y + m.z * m.z);
+		m = norm(m);
+		far -= 24; // (its eyelid, and the hands that hold it)
+	}
 	for (int i = 0; i < rays; i++) {
 		float r = 0.045f; // the moon's edge, softened
 		V d = norm((V){m.x + (rnd(s) * 2 - 1) * r, m.y + (rnd(s) * 2 - 1) * r, m.z + (rnd(s) * 2 - 1) * r});
-		if (cast(o, d, 160, 1, 0) >= 160) lit++;
+		if (cast(o, d, far, 1, 0) >= far) lit++;
 	}
 	return (float)lit / rays;
 }

@@ -1,7 +1,7 @@
 class_name LandMind
 extends MesenllaMind
-## What the minds of Times of Conquest's lands share (GelmarMind, AlhoraMind): walking a way of their own round
-## what stands between, and finding somebody to shoot at.
+## What the minds of Times of Conquest's lands share (GelmarMind, AlhoraMind, RodamonMind, EndinsMind): walking a way
+## of their own round what stands between, finding somebody to shoot at, and showing a blow before it falls.
 
 const REROUTE := 1.4
 
@@ -55,3 +55,48 @@ func _mark(z: Zombie, reach: float, high: float) -> Target:
 			near = d
 			best = p
 	return best
+
+
+## A blow it has shown, and what comes after it: true while it lasts.
+func _busy(z: Zombie, delta: float, turn := 5.0, after := 0.7) -> bool:
+	match phase:
+		"tell":
+			left -= delta
+			_still(z)
+			_face(z, aim, delta, turn)
+			if left <= 0.0:
+				if z._custom:
+					_show(z, z._current_anim, false)
+				z.mesenlla_warning = false
+				phase = "after"
+				left = after
+			return true
+		"after":
+			left -= delta
+			_still(z)
+			if left <= 0.0:
+				phase = ""
+				if z._custom:
+					_show(z, "")
+			return true
+	return false
+
+
+func _tell(z: Zombie, at: Vector3, secs: float, pose: String) -> void:
+	phase = "tell"
+	left = secs
+	aim = at
+	if z._custom:
+		_show(z, pose, true)
+	else:
+		z.mesenlla_warning = true
+		z._current_anim = ""
+		z._play(pose, 1.0 / maxf(secs, 0.4), 0.12)
+
+
+static func _level(z: Zombie, target: Target, most := 2.6) -> bool:
+	return absf(target.global_position.y - z.position.y) < most
+
+
+static func _ahead(z: Zombie, far: float) -> Vector3:
+	return z.position + Vector3(sin(z.rotation.y), 0, cos(z.rotation.y)) * far

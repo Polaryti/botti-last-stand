@@ -509,6 +509,16 @@ func _machines() -> void:
 		await t.frames(1)
 		if lost(z) > 0.0: break
 	t.check(near(lost(z), P * 0.6), "and fires at 60%% (%.1f)" % lost(z))
+	rig(["eyelid"])
+	z = foe(8.0)
+	var beside := foe(8.0, 4.0)
+	var looked := 0
+	while z._frozen <= 0.0 and looked < 300:
+		looked += 1
+		await t.frames(1)
+	t.check(z.petrified and near(looked / 60.0, num("eyelid", "hold"), 0.35) and beside._frozen <= 0.0, "the Eyelid turns what is kept in sight to stone, and only that (after %.1f s)" % (looked / 60.0))
+	t.check(is_equal_approx(t.p.rig.more_against(t.p, z), q("eyelid", "dmg")) and t.p.rig.more_against(t.p, beside) == 0.0, "and it takes more damage")
+	t.check(t.p.rig.eye_rest > 0.0 and t.p.rig.eye_held == 0.0, "then it rests")
 	rig(["kickback", "live_casing"])
 	z = foe(2.0)
 	z._stun = 0.0

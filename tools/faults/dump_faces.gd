@@ -3,7 +3,7 @@ extends Node
 ## tools/map_faults.py:  -- <map file> <where to>
 
 const MOVES := ["Player", "Zombie", "Ally", "Pickup", "Projectile"]
-const FLIES := ["Moored", "StarSplinter", "Airship", "AlhoraClock"] # by name or by script: what is held up by nothing, and should be
+const FLIES := ["Moored", "StarSplinter", "Airship", "AlhoraClock", "InnerSun"] # by name or by script: what is held up by nothing, and should be
 
 
 func _ready() -> void:
@@ -43,7 +43,7 @@ func _run() -> void:
 func _moves(n: Node, w: World) -> bool:
 	while n and n != w:
 		var s: Script = n.get_script()
-		if s and str(s.get_global_name()) in MOVES:
+		if s and str(s.get_global_name()) in MOVES or w.astra_war and n in w.astra_war.ships:
 			return true
 		n = n.get_parent()
 	return false

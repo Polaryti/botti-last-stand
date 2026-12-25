@@ -106,6 +106,8 @@ jobs:
           - suite: network
             mode: rodamon
           - suite: network
+            mode: endins
+          - suite: network
             mode: magitechian
           - suite: network
             mode: coop

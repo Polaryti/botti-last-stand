@@ -35,7 +35,8 @@ TARGET_RMS = {"night": -15.5, "hunted": -13.5, "dawn": -14.5,
     "campana_night": -14.5, "campana_hunted": -13.0, "campana_dawn": -14.0, "menu_campanara": -16.0,
     "astra_night": -15.0, "astra_hunted": -13.3, "astra_dawn": -14.3, "conquest_title": -15.5,
     "gelmar_night": -15.3, "gelmar_hunted": -13.4, "gelmar_dawn": -14.4, "alhora_night": -15.6, "alhora_hunted": -13.5, "alhora_dawn": -14.5,
-    "rodamon_night": -15.4, "rodamon_hunted": -13.4, "rodamon_dawn": -14.3}
+    "rodamon_night": -15.4, "rodamon_hunted": -13.4, "rodamon_dawn": -14.3,
+    "endins_night": -15.4, "endins_hunted": -13.4, "endins_day": -14.4}
 
 NAMES = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11}
 SAMPLES = ""
@@ -3127,6 +3128,112 @@ def compose_rodamon_hunted(o):
 def compose_rodamon_dawn(o):
     return rodamon_score("rodamon_dawn", 1403, o, 0.4, dawn=True)
 
+# --- Endins: the inside of the world (docs/ENDINS.md). One tune for the whole of it, in A minor with the E major of the
+# south, and the three stems share every chord: by day guitars have it, with a flute and a violin; by night the same tune
+# is low, on a bassoon and a glockenspiel, over clay drums. The game goes from one to the other as the line of the day
+# passes whoever listens (World, Sfx.mood), so they must be the same bars.
+TEMPOS["endins"] = (4 * 60.0 / 2.5, 40)
+ENDINS_CHORDS = (["Am", "G", "F", "E", "Am", "G", "F", "E"]             # 1-8 four steps down, as every guitar there goes
+    + ["Am", "G", "F", "E", "Am", "G", "C", "E"]                        # 9-16 the tune
+    + ["F", "C", "Dm", "Am", "F", "G", "E", "E"]                        # 17-24 the fields overhead
+    + ["Am", "G", "F", "E", "Am", "G", "C", "E"]                        # 25-32 the tune, higher
+    + ["F", "G", "Am", "Am", "Dm", "F", "E", "E"])                      # 33-40 and round
+ENDINS_TUNE = ("E5:1.5 D5:.5 C5:1 B4:1 | D5:1.5 C5:.5 B4:1 G4:1 | C5:1.5 B4:.5 A4:1 F4:1 | B4:.5 C5:.5 B4:.5 A4:.5 G#4:2 | "
+    "A4:1 C5:1 E5:2 | D5:1 G5:1 F5:.5 E5:.5 D5:1 | E5:1.5 D5:.5 C5:1 G4:1 | B4:2 G#4:1 E4:1")
+ENDINS_OVER = ("A5:2 F5:1 C5:1 | G5:1.5 F5:.5 E5:2 | F5:1 E5:1 D5:1 F5:1 | E5:3 C5:1 | A4:1 C5:1 F5:2 | G5:1 F5:.5 D5:.5 B4:2 | "
+    "G#4:1 B4:1 E5:1 D5:.5 C5:.5 | B4:4")
+ENDINS_ROUND = "C5:1 A4:1 F4:2 | B4:1 D5:1 G5:2 | E5:1.5 D5:.5 C5:1 A4:1 | E4:4 | F4:1 A4:1 D5:2 | C5:1 A4:1 F4:2 | G#4:1 B4:1 E5:2 | E5:4"
+
+
+def clay_drums(s, d, chords, first_bar, vel, busy):
+    """Jars struck with the flat of the hand: two big ones that answer each other, and small ones between."""
+    for i, c in enumerate(chords):
+        beat = (first_bar + i - 1) * 4.0
+        for k, a, up in ((0, 1.0, 0), (1.5, 0.6, 7), (2.5, 0.72, 0), (3, 0.5, 7)) if not busy else ((0, 1.0, 0), (.75, 0.5, 7), (1.5, 0.8, 0), (2, 0.6, 7), (2.75, 0.8, 0), (3.5, 0.6, 7)):
+            d.timp(s, root_in(c, 40) + up, beat + k, vel * a)
+        d.boom(s, beat, vel * 0.7)
+
+
+def endins_score(name, seed, o, fierce, day=False):
+    s = Score(name, seed)
+    d = o.drums
+    hard = fierce > 0.5
+    s.dynamics = [(1, 0.86), (8, 0.92), (9, 0.96), (16, 1.0), (17, 0.94), (24, 1.0), (25, 1.0), (32, 1.0), (33, 0.9), (40, 0.88)] if hard else [(1, 0.6), (8, 0.68), (9, 0.8), (16, 0.86), (17, 0.8), (24, 0.9), (25, 0.94), (32, 0.9), (33, 0.7), (40, 0.6)]
+    ch = list(ENDINS_CHORDS)
+    if day:
+        guitars(s, o.cel_pizz, ch, 1, 0.78)
+        for bar in range(1, 41):
+            harp_bar(s, o.harp, ch[bar - 1], bar, 0.42 if bar < 9 or bar > 32 else 0.56)
+            if 9 <= bar <= 32:
+                hands(s, d, bar, 0.4, bar >= 25)
+        for i in range(0, 40, 2):
+            s.note(o.basses, root_in(ch[i], 33), i * 4.0, 3.9, 0.5, legato=i > 0)
+        s.play_line(o.vln_pizz, ENDINS_TUNE, 1, shift=-12, vel=0.5)
+        s.play_line(o.vln_pizz, ENDINS_TUNE, 9, vel=0.9)
+        s.play_line(o.flute, ENDINS_TUNE, 9, vel=0.82)
+        s.play_line(o.solo_violin, ENDINS_OVER, 17, vel=0.95)
+        s.play_line(o.violins, ENDINS_OVER, 17, vel=0.6, players=3)
+        s.play_line(o.cellos, ENDINS_OVER, 17, shift=-12, vel=0.52, players=2)
+        play_pad(s, o.violas, ch[8:32], 9, 3, 52, 67, 0.4, players=2)
+        s.play_line(o.flute, ENDINS_TUNE, 25, shift=12, vel=0.66)
+        s.play_line(o.violins, ENDINS_TUNE, 25, vel=0.82, players=3)
+        s.play_line(o.vln_pizz, ENDINS_TUNE, 25, vel=0.9)
+        s.play_line(o.oboe, ENDINS_TUNE, 25, vel=0.5)
+        s.play_line(o.solo_violin, ENDINS_ROUND, 33, vel=0.8)
+        s.play_line(o.vln_pizz, ENDINS_ROUND, 33, vel=0.6)
+        return s
+    clay_drums(s, d, ch, 1, 0.95 if hard else 0.72, hard)
+    if hard:
+        drive_strings(s, o, ch, 1, 0.78)
+        pulse_low(s, o, ch, 1, 0.66)
+        for bar in range(1, 41):
+            hands(s, d, bar, 0.8, True)
+        for bar in (9, 17, 25, 33):
+            d.crash(s, (bar - 1) * 4.0, 0.62)
+            drum_fill(s, d, ch[bar - 2], bar - 1, 0.8)
+        s.play_line(o.trombones, "A3:3 E3:1 | G3:3 D3:1 | F3:3 C3:1 | E3:2 G#3:2 | A3:3 E3:1 | G3:3 D3:1 | F3:2 A3:2 | E3:4", 1, vel=0.76, players=2)
+    else:
+        play_pad(s, o.cel_trem, ch, 1, 2, 40, 55, 0.4)
+        for bar in range(9, 33):
+            hands(s, d, bar, 0.34, bar >= 25)
+    # The tune, under its breath: low, and with the small bells of the lamps over it.
+    s.play_line(o.glock, "E5:1 r:3 | D5:1 r:3 | C5:1 r:1 A4:1 r:1 | B4:1 r:3 | E5:1 r:3 | D5:1 r:3 | C5:1 r:1 A4:1 r:1 | G#4:1 r:3", 1, vel=0.5)
+    s.play_line(o.bassoon, ENDINS_TUNE, 9, shift=-12, vel=0.94)
+    s.play_line(o.horns if hard else o.cellos, ENDINS_TUNE, 9, shift=-12, vel=0.86 if hard else 0.62, players=3 if hard else 2)
+    s.play_line(o.glock, ENDINS_TUNE, 9, vel=0.34)
+    if hard:
+        for bar in (10, 12, 14, 16):
+            brass_stabs(s, o, ch[bar - 1], bar, 0.58)
+    for i in range(0, 8, 2):
+        sing(s, o.choir, root_in(ch[16 + i], 50), (16 + i) * 4.0, 7.6, 0.6 if hard else 0.5)
+        sing(s, o.choir, root_in(ch[16 + i], 50) + 7, (16 + i) * 4.0, 7.6, 0.44 if hard else 0.34)
+    s.play_line(o.violas, ENDINS_OVER, 17, shift=-12, vel=0.86, players=3)
+    s.play_line(o.oboe, ENDINS_OVER, 17, vel=0.5)
+    if hard:
+        s.play_line(o.violins, ENDINS_OVER, 17, vel=0.92, players=3)
+        s.play_line(o.trumpets, ENDINS_TUNE, 25, vel=0.76, players=2)
+        s.play_line(o.trombones, ENDINS_TUNE, 25, shift=-12, vel=0.76, players=2)
+        s.play_line(o.violins, ENDINS_TUNE, 25, shift=12, vel=0.94, players=3)
+    s.play_line(o.bassoon, ENDINS_TUNE, 25, shift=-12, vel=0.9)
+    s.play_line(o.cellos, ENDINS_TUNE, 25, shift=-12, vel=0.8, players=2)
+    s.play_line(o.glock, ENDINS_TUNE, 25, vel=0.4)
+    s.play_line(o.horns, ENDINS_ROUND, 33, shift=-12, vel=0.8 if hard else 0.5, players=2)
+    s.play_line(o.glock, ENDINS_ROUND, 33, vel=0.36)
+    return s
+
+
+def compose_endins_night(o):
+    return endins_score("endins_night", 1501, o, 0.0)
+
+
+def compose_endins_hunted(o):
+    return endins_score("endins_hunted", 1502, o, 1.0)
+
+
+def compose_endins_day(o):
+    return endins_score("endins_day", 1503, o, 0.0, day=True)
+
+
 
 COMPOSERS = {"conquest_title": compose_conquest_title, "night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
     "mists_night": compose_mists_night, "mists_hunted": compose_mists_hunted, "mists_dawn": compose_mists_dawn,
@@ -3145,7 +3252,8 @@ COMPOSERS = {"conquest_title": compose_conquest_title, "night": compose_night, "
     "astra_night": compose_astra_night, "astra_hunted": compose_astra_hunted, "astra_dawn": compose_astra_dawn,
     "gelmar_night": compose_gelmar_night, "gelmar_hunted": compose_gelmar_hunted, "gelmar_dawn": compose_gelmar_dawn,
     "alhora_night": compose_alhora_night, "alhora_hunted": compose_alhora_hunted, "alhora_dawn": compose_alhora_dawn,
-    "rodamon_night": compose_rodamon_night, "rodamon_hunted": compose_rodamon_hunted, "rodamon_dawn": compose_rodamon_dawn}
+    "rodamon_night": compose_rodamon_night, "rodamon_hunted": compose_rodamon_hunted, "rodamon_dawn": compose_rodamon_dawn,
+    "endins_night": compose_endins_night, "endins_hunted": compose_endins_hunted, "endins_day": compose_endins_day}
 
 
 def main():

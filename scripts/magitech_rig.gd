@@ -69,6 +69,10 @@ var rival_attack := -1 # the attack being counted against other players, and wha
 var rival_left := 0.0
 var burning := 0 # enemies it has burning (counted now and then)
 var heat := 0.0 # Forge Heat, 0 to 1
+var eye_on: Zombie = null # what the Eyelid is staring at, for how long, and how long it rests
+var eye_held := 0.0
+var eye_look := 0.0
+var eye_rest := 0.0
 var fury := 0.0 # Red Mist, in %, and how long it still lasts
 var fury_left := 0.0
 var souls_kept := 0 # Soul Jar
@@ -376,6 +380,8 @@ func more_against(p: Player, z: Zombie) -> float:
 		k += v("opening_note", "dmg") * 0.01
 	if has("short_circuit") and (frozen or marked(id, "stunned")):
 		k += v("short_circuit", "dmg") * 0.01
+	if has("eyelid") and marked(id, "stone"):
+		k += v("eyelid", "dmg") * 0.01
 	if has("in_the_back") and behind(p, z):
 		k += v("in_the_back", "dmg") * 0.01
 	var sick := marked(id, "venom")

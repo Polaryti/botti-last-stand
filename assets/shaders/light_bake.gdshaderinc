@@ -12,6 +12,36 @@ global uniform highp sampler3D baked_lamps; // the light of the map's lamps and 
 global uniform highp sampler2D baked_lamps_ground; // and on the ground
 global uniform highp float lamp_level; // how brightly they burn; 0 is a map without
 
+// Endins (InnerSun): a sun that hangs in the middle of the land under an eyelid of iron, so that half of the land has
+// day and half has night, and the line between them goes round. x: the bearing it is open to at TIME 0; y: how fast
+// that turns, in radians a second; z: how high it hangs; w: whether there is one, 1 half open, 2 shut whole, 3 open for good. (Turned here and not by writing it
+// every frame: SharedLook.)
+global uniform highp vec4 eyelid;
+const vec3 SHUT_OFF = vec3(0.225, 0.3, 0.56); // what is left of a colour where the sun does not reach
+const vec3 SHUT_AIR = vec3(0.04, 0.062, 0.135); // and the air there
+
+// 1 by day, 0 by night. (InnerSun.day_at is the same.)
+float day_at(highp vec3 at) {
+	if (eyelid.w < 0.5 || eyelid.w > 2.5) {
+		return 1.0;
+	}
+	if (eyelid.w > 1.5) {
+		return 0.0;
+	}
+	highp float open_to = eyelid.x + eyelid.y * TIME;
+	highp vec3 out_of = normalize(at - vec3(0.0, eyelid.z, 0.0));
+	return smoothstep(-0.09, 0.09, out_of.x * sin(open_to) + out_of.z * cos(open_to));
+}
+
+vec3 by_day(float day) {
+	return mix(SHUT_OFF, vec3(1.0), day);
+}
+
+// Its lamps are lit where it is night.
+float lamps_by(float day) {
+	return eyelid.w > 0.5 ? 1.0 - 0.85 * day : 1.0;
+}
+
 const float LAMP_GAIN = 2.1; // over what the live light gave, which also had halos of warmth painted round it
 const float BAKED_TOP = 14.0; // metres over the ground (LightBake.TOP)
 const float BAKED_LAYERS = 8.0;

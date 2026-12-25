@@ -22,12 +22,24 @@ var wards: Array = [] # of each region, three Vector3: u, v, and how high over t
 var standards: Array[Vector2] = []
 var landings: Array[Vector2] = []
 var landfall: Array[int] = [] # the three the first landing may be made on
+var ward := "ward_stone" # what each region is held by three of
+var break_words := "[objective]Break its three ward-stones[/objective]\nThen hold the ring at its standard"
+var broke_words := "[objective]A ward-stone breaks[/objective]\n%d left"
+var bare_words := "[objective]Its wards are down: raise the standard[/objective]\nHold the ring %d s"
+var stand_words := "%s: %d ward-stones stand"
+var stands_words := "%s: 1 ward-stone stands"
+var flock := "glasswing" # what comes at the flagship
+var hunter := "skyray" # and what comes with it, or nothing
+var sail_words := "" # said as it sets out
+var open_words := "" # and when the capital can be gone for
+var open_chip := "" # and beside the clock from then on
 var worth := {} # what a region gives -> which region: "home", "haste", "spare", "guns", "woken", "harder", …
 
 
 static func of(map_id: String) -> ConquestLand:
 	match map_id:
 		"astravale": return AstraPlan.new()
+		"endins": return EndinsPlan.new()
 	return null
 
 

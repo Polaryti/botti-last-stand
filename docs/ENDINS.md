@@ -1,44 +1,50 @@
-# Endins: design (not built)
+# Endins: design and build state
 
-**Status:** designed and prototyped on 24 Dec 2026 (DEC-060), waiting for Mario's yes on the Claude Doc "Rodamón and Endins: map designs". The fifth map of Times of Conquest, **Conquest**, alone or in co-op, with bots, never versus.
+**Status:** built on `dev` (25 Dec 2026, DEC-063), never played by a person. The fifth map of Times of Conquest (DEC-060), **Conquest**, alone or in co-op, with bots, never versus.
 
 ## The pitch
-*Endins*: Valencian for "inwards". A piece of the star fell through the ground and lit a hollow inside the world. A people lived there with fields over their heads; that sun never sets, so they built it an eyelid of iron. They are gone. Their guardians, the Sleepers, are not.
+*Endins*: Valencian for "inwards". A piece of the star fell through the ground and lit a hollow inside the world. A people lived there with fields over their heads; that sun never sets, so they built it an eyelid of iron. They are gone. Their guardians, fired out of clay, are not.
 
 ## You conquer with the light
-Astravale's rules (ward-stones, standard, resolve, four of six, the capital) and one more: the Eyelid turns once in 4 minutes, so each region has 2 of day and 2 of night.
-- **Day:** Sleepers are stone, only lamp guards are awake, ward-stones are open.
-- **Night:** ward-stones shut, and every Sleeper left standing wakes.
-- **The choice each day:** ward-stones and standard, or statues smashed so that fewer wake.
+Astravale's rules (three stones, a standard, resolve, four of six, the capital; one can walk from any region to any other) and one more: the Eyelid turns once in 4 minutes (`InnerSun.ROUND`), so each region has 2 of day and 2 of night.
+- **Day:** its guardians are statues on plinths and take 3 times the damage; only Lampbearers are awake; sun-stones are open.
+- **Night:** sun-stones are shut, and every statue left standing in a region somebody is in gets up, the nearest first (`EndinsWar._give_bodies`).
+- **The choice each day:** sun-stones and standard, or statues smashed so that fewer wake.
 - Alone, what is taken stays taken (DEC-045); in company they come at night for what you hold.
+- The landing cards, the chips, the arrow (`next_step`) and the map's dark half all say the hour.
 
 | Region | What it gives |
 |---|---|
-| The Sunflowers (follow the sun, shut at night, hide you) | You heal while you stand in daylight |
-| The White Town (roofs) | You come back here; supplies |
-| The Rice Mirrors | Call a beam of day where you look: guardians to stone |
-| The Olive Stairs | Weapons hit 15% harder |
-| The Lavender Springs | Abilities 25% faster |
+| The Sunflowers | You heal 1.5% a second in daylight |
+| The White Town | You come back here; supplies |
+| The Rice Mirrors | Call a beam of day where you look (10 s): guardians to stone |
+| The Olive Stairs | Everyone hits 15% harder |
+| The Lavender Springs | Mist and abilities 25% faster |
 | The Winch | Holds the Eyelid 30 s, every 2 minutes |
 | The Tower of the Sun | The capital |
 
-**Arrival:** the ship comes out of the ceiling and rolls over; votes for one of three regions, as in Astravale.
-**Sleepers** (fired clay, tile, brass): Sleeper, Lampbearer (awake by day; its lamp wakes statues), Reaper, Roof Runner, Rice Heron, Millstone.
-**The Lidkeeper:** on a ring round the sun, half of it lit and turning. In the light he is stone and nothing passes either way; he is fought in the dark. When he falls the Eyelid opens for good.
-**Rewards:** the Sun Sickle (burns; what it kills turns to stone); Magitechian upgrade Eyelid (feat: take Endins); Map Upgrade the Lamplighters. **Music:** one melody, guitar by day, clay drums by night, changing as the line passes you.
+**Guardians** (clay, tile, brass; they break, they do not fall): Sleeper (the line), Lampbearer (awake by day; its lamp wakes statues within 9 m), Reaper, Roof Runner, Rice Heron (falls if the day catches it flying), Millstone, and the Sun-Stone.
+**The Lidkeeper** goes round the tower with the dark. In the light it is stone and nothing passes either way; caught there it shuts the lid after 5 s to get out. At 66% it wakes the square's statues; at 33% it shuts the lid whole for 7 s at a time and comes down lines it has marked. When it falls the Eyelid opens for good.
+**Rewards:** the Sun Sickle (burns; what it kills turns to stone and bursts), the Magitechian's Eyelid (what you keep in your sights turns to stone; feat Lights Out), the Map Upgrade the Lamplighters. It earns the Magitechian. **Music:** one melody, guitar by day, clay drums by night, changing as the line passes you.
 
-## How it is made (tried in `docs/prototypes/endins`)
-- The floor is a bowl (`EndinsLand`, RADIUS 292, played on to 152), terraced, with six ways up. Its slope stays under `Terrain.STEEP`. Regions need level ground cut into it.
-- `InnerWorld` is all the rest: one mesh up the sides and overhead, one of windows, the sun and its lid. No sky. Seen, never reached.
-- **Day and night by place:** a global shader value `eyelid` (way open, height, on) and `day_at(place)` in `light_bake.gdshaderinc`, used by `ground`, `still`, plants and the inner world. In the game it goes through `SharedLook` (LL-108), and `body` needs it too.
-- Fog and ambient light follow the camera's own day. Fog must stay thin (0.0005) or the dark half greys: better, fog by place in the shaders.
-- Cost, Medium, one spot, no enemies: 68 to 198 draws, 135 to 298 thousand triangles (Astravale to 383 and 363). The inner world is 71 thousand of them and can lose half.
+## Where things are
+| What | Where |
+|---|---|
+| Layout: bowl of terraces, levels, stairs, roads, wards, standards | `scripts/endins_land.gd`; as a war asks it, `scripts/endins_plan.gd` (`ConquestLand`) |
+| The land's walls, stairs, houses, what is seen only from near (`_fine`, `_lay_details`) | `scripts/map/endins_ground.gd` |
+| The square, the tower, the six regions, plinths, loot | `scripts/map/map_endins.gd`; plants `endins_grown.gd` |
+| The sun, the lid, the land overhead, the hour (`day_at`, `day_for`, `until`) | `scripts/inner_sun.gd` (`World.inner_sun`, `World.day_here`) |
+| Day and night by place, in every shader | `day_at`, `by_day`, `lamps_by`, `SHUT_OFF` in `light_bake.gdshaderinc`; the global `eyelid` (way open, pace, height, state), written only by `InnerSun.turn_to` through `SharedLook` |
+| The war | `scripts/endins_war.gd` (extends `AstraWar`); statues `endins_statues.gd` |
+| Guardians | `endins_mind.gd` (`rest()` is their day), `endins_models.gd`; stone is `Zombie.stone` |
+| Sounds, music | `tools/make_endins_audio.py`, `tools/make_music.py` (`endins_*`) |
 
-## Build order
-1. **Conquest for any land:** `AstraWar` (1,776 lines) reads `AstraLand` directly. Give it the land's layout instead, with Astravale's tests unchanged. Nothing else starts before this.
-2. The land, six regions, the tower, the inner world; the day by place in every shader; bake.
-3. The Eyelid in the rules: waking, ward-stones, the clock on the HUD and the lit half on the map.
-4. The Sleepers and the Lidkeeper, to DEC-012; stone and waking.
-5. Gifts, arrival, bots, sounds, music, menus, Valencian, balance, tests and a LAN mode.
+The lid is not a node the rules read: `EndinsWar.lid_at(elapsed)` is the hour, on every phone, from four numbers the host sends (`lid_from`, `lid_since`, `lid_held`, `lid_pace`). The shaders turn it by themselves from `TIME`; the edge drawn is within 2.5 degrees of the rule's after 160 s and a pause.
 
-**Risks:** the change to `AstraWar`; day and night by place on creatures, plants and weapons at 60 frames; reading distances in a land with no horizon.
+Checks: `tests/endins_checks.gd` (in `ONLY=lands`), LAN mode `endins`, `MAP=endins FOE=sleeper AT=0,26 SECS=100 tests/arrive.tscn`, `MAP=endins X=0 Z=25 tests/crawl.tscn` (no traps). After moving anything: `tools/bake_light.py endins`.
+
+## Balance (bots only, 25 Dec)
+Three bots and a player who only leads them win in 12:30 and 14:37; one bot, in 18:11. Resolve stays at 82 to 100. The first region takes 2 to 4 minutes, for the bots are at level 1 and learn the hour late.
+
+## Not done
+Nothing is measured on a phone. Drawn on Medium, in software: 53 to 230 draws and 97 to 379 thousand triangles (Astravale to 383 and 363); the worst view is from among the sunflowers over the whole bowl, all of which is in sight from anywhere. The war's own work is Astravale's (2.6 ms a step here, against 2.0). The size of each garrison (`EndinsWar.HOSTS`) and `AstraWar.ALONE_*` (Astravale's too) wait for Mario.

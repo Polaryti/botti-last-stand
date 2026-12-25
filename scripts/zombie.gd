@@ -46,6 +46,8 @@ const HOP_THINK := 0.4
 const HOP_LOOK := 30.0
 
 var mist_mind: MistMind
+var petrified := false # held as ice holds it, and in stone to look at (the Magitechian's Eyelid, on his own phone)
+var stone := false # Endins: asleep, in stone where it stands (EndinsMind; every phone shows it)
 var mesenlla_mind: MesenllaMind # (a VaelMind for the drowned court of Port Vael)
 var _court_light: OmniLight3D # the Lighthouse Keeper's great lamp
 const KEEPER_LAMP := 1.4 # its light, until he lifts it and it blazes
@@ -678,6 +680,9 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	fort_gate = -1
 	fort_air_goal = Vector3.INF
 	type_id = id
+	if stone: # it went as one (the Sun Sickle)
+		stone = false
+		_restore_materials()
 	element = ""
 	haste_left = 0.0
 	root_left = 0.0
@@ -714,13 +719,16 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		AlhoraModels.restore(_visual)
 	elif model_id in RodamonModels.KINDS:
 		RodamonModels.restore(_visual)
+	elif model_id in EndinsModels.KINDS:
+		stone = false
+		EndinsModels.restore(_visual)
 	if elite:
 		elite = false
 		_visual.scale /= ELITE_SCALE
 		if _elite_glow:
 			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = RodamonMind.new(id) if RodamonMind.handles(id) else GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = EndinsMind.new(id) if EndinsMind.handles(id) else RodamonMind.new(id) if RodamonMind.handles(id) else GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -792,8 +800,8 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		hp *= might
 		_damage *= might
 		_armed_damage *= might
-	if world.astra_war and type_id in AstraMind.KINDS and type_id != "astrarch":
-		# Astravale: every region taken wakes the rest of it further.
+	if world.astra_war and (type_id in AstraMind.KINDS or type_id in EndinsMind.KINDS) and not is_boss():
+		# Astravale and Endins: every region taken wakes the rest of it further.
 		var might := world.astra_war.might()
 		hp *= might.x
 		_damage *= might.y
@@ -808,6 +816,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	_windup = 0.0
 	net_warning = false
 	_frozen = 0.0
+	petrified = false
 	_flock_left = ZombieDefs.CROW_STAY
 	_separation = Vector3.ZERO
 	_direct = false
@@ -1235,9 +1244,13 @@ func dress_as_first(map: String) -> void:
 
 
 func _restore_materials() -> void:
+	if stone:
+		for p in _parts:
+			p.material_override = EndinsModels.stone_material()
+		return
 	if _frozen > 0.0:
 		for p in _parts:
-			p.material_override = _ice_material
+			p.material_override = EndinsModels.stone_material() if petrified else _ice_material
 		return
 	if _custom or model_id == "fallen_revenant":
 		for p in _parts:
@@ -1645,6 +1658,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		amount = (mesenlla_mind as AlhoraMind).absorb(self, amount, hit_pos)
 	elif mesenlla_mind is RodamonMind:
 		amount = (mesenlla_mind as RodamonMind).absorb(self, amount, from_dir)
+	elif mesenlla_mind is EndinsMind:
+		amount = (mesenlla_mind as EndinsMind).absorb(self, amount)
 	if dot != "":
 		_show_dot(amount, dot)
 	elif ours:
@@ -1687,7 +1702,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 
 
 ## The voices of Mesenlla: for an alert, an idle sound, and a death.
-const MESENLLA_VOICES := {"drover": "drover_voice", "hookclimber": "drover_voice", "bough_raider": "raider_whoop", "salt_baron": "baron_voice", "herdmistress": "mistress_voice", "ram_rider": "ram_bleat", "ibex_king": "ibex_voice", "mudback": "mudback_growl", "marrow_hound": "marrow_snarl", "thunder_bull": "bull_voice", "bonepicker": "vulture_voice", "great_drover": "great_voice",
+const MESENLLA_VOICES := {"sleeper": "sleeper_voice", "lampbearer": "lamp_voice", "reaper": "reaper_voice", "roof_runner": "runner_voice", "rice_heron": "heron_call", "millstone": "millstone_voice", "sun_stone": "sunstone_hum", "lidkeeper": "lidkeeper_voice",
+	"drover": "drover_voice", "hookclimber": "drover_voice", "bough_raider": "raider_whoop", "salt_baron": "baron_voice", "herdmistress": "mistress_voice", "ram_rider": "ram_bleat", "ibex_king": "ibex_voice", "mudback": "mudback_growl", "marrow_hound": "marrow_snarl", "thunder_bull": "bull_voice", "bonepicker": "vulture_voice", "great_drover": "great_voice",
 	"legionary": "frozen_voice", "legate": "frozen_voice", "steppe_rider": "steppe_voice", "steppe_khan": "steppe_voice", "draugr": "draugr_voice", "jarl": "draugr_voice", "frost_thrall": "frozen_voice", "frost_giant": "giant_grunt", "mammoth": "mammoth_call", "ice_borer": "borer_drill", "winter_king": "winter_king_voice", "sandbound": "sand_voice", "tile_scorpion": "scorpion_click", "mirage": "mirage_voice", "lamp_guard": "lampguard_voice", "astrologer": "astrologer_voice", "hour_eater": "hour_eater_voice", "last_queen": "queen_voice",
 	"wyvern_rider": "woods_chatter", "bear": "bear_roar", "mist_bear": "bear_roar", "eagle": "eagle_cry", "mist_eagle": "eagle_cry",
 	"shapeshifter": "shapeshift", "child_of_woods": "woods_chatter", "woodland_cavalry": "woods_chatter", "earth_elemental": "stone_grind",
@@ -1705,7 +1721,8 @@ const MESENLLA_VOICES := {"drover": "drover_voice", "hookclimber": "drover_voice
 
 
 ## How each of them sounds when struck, and when it dies.
-const MESENLLA_HURT := {"drover": "drover_hurt", "hookclimber": "drover_hurt", "bough_raider": "drover_hurt", "salt_baron": "baron_hurt", "herdmistress": "mistress_hurt", "ram_rider": "mram_hurt", "ibex_king": "ibex_hurt", "mudback": "mudback_hurt", "marrow_hound": "marrow_hurt", "thunder_bull": "bull_hurt", "bonepicker": "vulture_hurt", "great_drover": "great_hurt",
+const MESENLLA_HURT := {"sleeper": "clay_hurt", "lampbearer": "clay_hurt", "reaper": "clay_hurt", "roof_runner": "runner_hurt", "rice_heron": "clay_hurt", "millstone": "clay_hurt", "sun_stone": "sunstone_hurt", "lidkeeper": "lidkeeper_hurt",
+	"drover": "drover_hurt", "hookclimber": "drover_hurt", "bough_raider": "drover_hurt", "salt_baron": "baron_hurt", "herdmistress": "mistress_hurt", "ram_rider": "mram_hurt", "ibex_king": "ibex_hurt", "mudback": "mudback_hurt", "marrow_hound": "marrow_hurt", "thunder_bull": "bull_hurt", "bonepicker": "vulture_hurt", "great_drover": "great_hurt",
 	"legionary": "frozen_hurt", "legate": "frozen_hurt", "steppe_rider": "frozen_hurt", "steppe_khan": "frozen_hurt", "draugr": "frozen_hurt", "jarl": "frozen_hurt", "frost_thrall": "ice_hit", "frost_giant": "giant_hurt", "mammoth": "mammoth_hurt", "ice_borer": "borer_hurt", "winter_king": "winter_king_hurt", "sandbound": "sand_hurt", "tile_scorpion": "scorpion_hurt", "mirage": "mirage_hurt", "lamp_guard": "lampguard_hurt", "astrologer": "lampguard_hurt", "hour_eater": "hour_eater_hurt", "last_queen": "queen_hurt",
 	"wyvern_rider": "woods_hurt", "bear": "bear_hurt", "mist_bear": "bear_hurt", "eagle": "eagle_hurt", "mist_eagle": "eagle_hurt",
 	"child_of_woods": "woods_hurt", "woodland_cavalry": "woods_hurt", "earth_elemental": "stone_hit", "great_revenant_elemental": "stone_hit",
@@ -1719,7 +1736,8 @@ const MESENLLA_HURT := {"drover": "drover_hurt", "hookclimber": "drover_hurt", "
 	"warden": "porcelain_hurt", "lumen": "porcelain_hurt", "glasswing": "glasswing_break", "prism": "ward_hit", "cantor": "porcelain_hurt", "colossus": "colossus_hurt", "skyray": "skyray_hurt", "ward_stone": "wardstone_hurt", "astrarch": "astrarch_hurt",
 	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
-const MESENLLA_DEATHS := {"drover": "drover_death", "hookclimber": "drover_death", "bough_raider": "drover_death", "salt_baron": "baron_death", "herdmistress": "mistress_death", "ram_rider": "mram_death", "ibex_king": "ibex_death", "mudback": "mudback_death", "marrow_hound": "marrow_death", "thunder_bull": "bull_death", "bonepicker": "vulture_death", "great_drover": "great_death",
+const MESENLLA_DEATHS := {"sleeper": "clay_break", "lampbearer": "clay_break", "reaper": "clay_break", "roof_runner": "clay_break", "rice_heron": "heron_break", "millstone": "clay_break", "sun_stone": "sunstone_break", "lidkeeper": "lidkeeper_death",
+	"drover": "drover_death", "hookclimber": "drover_death", "bough_raider": "drover_death", "salt_baron": "baron_death", "herdmistress": "mistress_death", "ram_rider": "mram_death", "ibex_king": "ibex_death", "mudback": "mudback_death", "marrow_hound": "marrow_death", "thunder_bull": "bull_death", "bonepicker": "vulture_death", "great_drover": "great_death",
 	"legionary": "frozen_death", "legate": "frozen_death", "steppe_rider": "frozen_death", "steppe_khan": "frozen_death", "draugr": "frozen_death", "jarl": "frozen_death", "frost_thrall": "ice_shatter", "frost_giant": "giant_death", "mammoth": "mammoth_death", "ice_borer": "borer_death", "winter_king": "winter_king_death", "sandbound": "sand_fall", "tile_scorpion": "scorpion_death", "mirage": "mirage_death", "lamp_guard": "lampguard_death", "astrologer": "astrologer_death", "hour_eater": "hour_eater_death", "last_queen": "queen_death",
 	"wyvern_rider": "woods_death", "bear": "bear_death", "mist_bear": "bear_death", "eagle": "eagle_death", "mist_eagle": "eagle_death",
 	"shapeshifter": "shapeshifter_death", "child_of_woods": "woods_death", "woodland_cavalry": "woods_death", "earth_elemental": "stone_crumble",
@@ -1946,9 +1964,38 @@ func freeze(seconds: float) -> void:
 	_show_frozen(maxf(_frozen, seconds * (0.5 if is_miniboss() else 1.0)))
 
 
+## Turned to stone where it stands, or awake again (EndinsModels, which reads it from its state on every phone).
+func be_stone(on: bool) -> void:
+	if stone == on:
+		return
+	stone = on
+	_restore_materials()
+	if world.astra_war is EndinsWar:
+		(world.astra_war as EndinsWar).turned(self, on)
+
+
+## Dead and in stone: it does not lie there, it is gone in a moment.
+func crumble(seconds: float) -> void:
+	if not is_alive():
+		_dying = minf(_dying, seconds)
+		if _anim:
+			_anim.pause()
+
+
+## Stone for a moment (the Eyelid): it is held as by ice, on every phone.
+func petrify(seconds: float) -> void:
+	freeze(seconds)
+	if not is_alive() or control_immune():
+		return
+	petrified = true
+	_show_frozen(maxf(_frozen, 0.3))
+	_restore_materials()
+
+
 func _show_frozen(seconds: float) -> void:
 	var was := _frozen > 0.0
 	_frozen = seconds
+	petrified = petrified and seconds > 0.0
 	if (seconds > 0.0) != was:
 		_restore_materials()
 
@@ -3130,6 +3177,10 @@ func _physics_process(delta: float) -> void:
 			position.y = world.ground_at(position)
 		else:
 			position += velocity * delta
+		return
+	if mesenlla_mind is EndinsMind and (mesenlla_mind as EndinsMind).rest(self, delta):
+		velocity = Vector3.ZERO
+		_animate_custom(delta, 0.0)
 		return
 	if dormant:
 		if _lure:

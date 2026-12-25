@@ -294,11 +294,13 @@ static func facts() -> Dictionary:
 		"item:harbour_watch": [IslandAid.GUN_LOADED, GelmarSiege.RELOAD, IslandAid.ICE_OPEN, GelmarSiege.OPEN] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:keepers_of_hours": [IslandAid.CITY_LONGER] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:the_carriers": [IslandAid.GONG_READY, RodamonWalk.GONG, IslandAid.BALE, RodamonWalk.FEED, IslandAid.KNEELS, RodamonWalk.KNEEL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
+		"item:the_lamplighters": [IslandAid.LAMP_WAKES, EndinsMind.LAMP_REACH, IslandAid.BEAM_LASTS, EndinsWar.BEAM_TIME, pct(IslandAid.STONE_LESS)] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		"item:trappers_guild": [TrappersGuild.SNARE_HOLD, TrappersGuild.SNARE_DAMAGE, TrappersGuild.SNARE_REARM, TrappersGuild.CACHE_EVERY, TrappersGuild.FIRE_REACH, TrappersGuild.FIRE_HEAL] + range(1, ShopDefs.MAP_LEVELS + 1).map(func(n: int) -> float: return float(n)),
 		# Weapons whose rules are written in code
 		"weapon:flare_pistol": [Flare.BURN_RADIUS, Flare.TIME, Flare.REVEAL_RADIUS],
 		"weapon:blowgun": [pct(Player.POISON_HURT - 1.0)],
 		"weapon:scimitar_queen": [(WeaponDefs.ALL["scimitar_queen"]["again"] as Vector2).x, pct((WeaponDefs.ALL["scimitar_queen"]["again"] as Vector2).y)],
+		"weapon:sun_sickle": [(WeaponDefs.ALL["sun_sickle"]["sunset"] as Vector2).y, (WeaponDefs.ALL["sun_sickle"]["sunset"] as Vector2).x],
 		"weapon:boar_spear": [BoarSpear.POWER],
 		"weapon:venadora_recurve": [pct((WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).x - 1.0), (WeaponDefs.ALL[WeaponDefs.RECURVE]["marks"] as Vector2).y],
 		# Port Vael's foes (their special moves are VaelMind's), and the clock times they come at,
@@ -341,6 +343,13 @@ static func facts() -> Dictionary:
 		"enemy:cantor": [float(AstraMind.SONG_RAISES), AstraMind.SONG_REACH],
 		"enemy:colossus": [AstraMind.RISE_TIME],
 		"enemy:astrarch": [pct(AstraMind.ACT_TWO), pct(AstraMind.ACT_THREE)],
+		"enemy:sandbound": [AlhoraMind.HEAP_TIME],
+		"enemy:astrologer": [AlhoraMind.HOUR_SLOW],
+		"enemy:sleeper": [EndinsMind.STONE_TAKES],
+		"enemy:lampbearer": [EndinsMind.LAMP_REACH],
+		"enemy:reaper": [EndinsMind.WHIRL_TELL, EndinsMind.GIDDY],
+		"enemy:roof_runner": [EndinsMind.LEAP.y],
+		"enemy:lidkeeper": [pct(EndinsMind.ACT_TWO), pct(EndinsMind.ACT_THREE), EndinsMind.SHUT_TIME],
 		"place:campanara": [pct(CampanaWar.BLESS_DAMAGE), CampanaWar.FERRY_GAP],
 	}
 
@@ -415,7 +424,7 @@ func run() -> Array[String]:
 		_audit("item:" + id, str(item["desc"]) + " " + " ".join(PackedStringArray(item.get("levels", []))), [item.get("art", {}), item.get("effect", {})])
 	# Port Vael's foes and the Sunken Crown: what the Codex says of them is what they do.
 	for zid: String in ZombieDefs.ALL:
-		if SpawnRules.is_vael(ZombieDefs.ALL[zid]):
+		if SpawnRules.is_vael(ZombieDefs.ALL[zid]) or (ZombieDefs.ALL[zid].get("maps", []) as Array).any(func(m: String) -> bool: return m in Game.EXPANSION_MAPS):
 			_audit("enemy:" + zid, str(ZombieDefs.ALL[zid]["desc"]), [ZombieDefs.ALL[zid], [VaelSkyMind.REACH, VaelSkyMind.RECOVERY, 1.5, 2.0]] if zid in VaelSkyMind.KINDS else [ZombieDefs.ALL[zid]])
 	_audit("power:sunken_crown", str(PowerDefs.ALL[PowerDefs.CROWN]["desc"]), [PowerDefs.CROWN_DAMAGE])
 	_audit("power:white_hart_heart", str(PowerDefs.ALL[PowerDefs.HART]["desc"]), [roundf((PowerDefs.HART_SPEED - 1.0) * 100.0), PowerDefs.HART_REGEN])

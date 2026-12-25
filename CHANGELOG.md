@@ -40,9 +40,17 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - At first light another of its kind comes alongside, in chains. Cross over and free it.
 - Twelve new enemies, five of them captains, and a new weapon: the Drover's Crook, which throws an enemy over your shoulder.
 
-### The three new maps
+### New map: Endins, for Conquest
+- A country on the inside of the world, with fields and towns overhead and a sun in the middle of it all. The sun has an eyelid of iron, and as it turns the day goes round the land.
+- By day its guardians are statues you can smash, and the sun-stones that hold each region are open. By night the stones are shut, and every statue still standing gets up.
+- Go with the day, or hold out until it comes back. The map shows where it is night, and the screen how long for.
+- The regions give you health in the sunlight, a beam of day to call down where you look, or the winch that stops the Eyelid.
+- Seven new enemies and a new weapon: the Sun Sickle, whose kills turn to stone and burst.
+- In the Tower of the Sun waits the Lidkeeper, who can only be hurt in the dark.
+
+### The four new maps
 - Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and all of them earn the Magitechian.
-- A Map Upgrade each: the Harbour Watch, the Keepers of the Hours and the Carriers.
+- A Map Upgrade each: the Harbour Watch, the Keepers of the Hours, the Carriers and the Lamplighters.
 
 ### Menus
 - A new title screen: the Navy's fleet flying over Astravale at first light, with music, an icon and a loading picture of its own.
@@ -54,7 +62,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 ### New class: the Magitechian
 - A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
 - It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or save it for your ability. Nine abilities and nine playstyles.
-- 132 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
+- 134 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
 - Each level offers three from your deck, and there are five more after level 10.
 - 72 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.

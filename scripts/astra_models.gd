@@ -999,7 +999,11 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 	if z.model_id == "astrarch":
 		AstrarchModel.begin_death(z, root)
 		return
-	var size := 3.0 if z.model_id in ["colossus", "skyray"] else 1.5 if z.model_id == "ward_stone" else 1.0
+	break_up(z, root, 3.0 if z.model_id in ["colossus", "skyray"] else 1.5 if z.model_id == "ward_stone" else 1.0)
+
+
+## Every piece of a body let go at once, out and up from its middle (also Endins's: EndinsModels).
+static func break_up(z: Zombie, root: Node3D, size: float) -> void:
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.has_meta("fused"):
@@ -1019,7 +1023,11 @@ static func fall(z: Zombie, root: Node3D, k: float, delta: float) -> void:
 	if z.model_id == "astrarch":
 		AstrarchModel.fall(z, root, k, delta)
 		return
-	var total := death_time(z.model_id)
+	pieces_fall(z, root, k, delta, death_time(z.model_id), "porcelain_tick")
+
+
+## And each of them falls, bounces and lies, ringing as it does, until they all go.
+static func pieces_fall(z: Zombie, root: Node3D, k: float, delta: float, total: float, tick: String) -> void:
 	var gone := clampf((k - total + 0.8) / 0.8, 0.0, 1.0)
 	var rang := false
 	for n in root.find_children("*", "MeshInstance3D", true, false):
@@ -1053,7 +1061,7 @@ static func fall(z: Zombie, root: Node3D, k: float, delta: float) -> void:
 		mi.global_transform = Transform3D(xf.basis.scaled(Vector3.ONE * maxf(0.01, 1.0 - gone)), (f["at"] as Vector3) + (xf.origin - (f["at"] as Vector3)) * (1.0 - gone))
 	if rang and k < 1.6 and z.world.now - float(root.get_meta("rang", -9.0)) > 0.16:
 		root.set_meta("rang", z.world.now)
-		AstraBeam.hear(z.world, "porcelain_tick", z.position, -6.0)
+		AstraBeam.hear(z.world, tick, z.position, -6.0)
 
 
 ## The body whole again, for the next time it is sent out.

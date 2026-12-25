@@ -15,7 +15,7 @@ const LIMIT := 40 # at once on the field: a god's rain round four of you and its
 const STING_STUN := 0.8 # how long a Lantern Jelly's sting stuns you (ZombieDefs "sting_stun")
 ## How hard a closing circle hits a stronghold's portal it lands on, for each point it does to a player.
 const PORTAL_SHARE := 1.5
-enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP, DRIVE, HOIST, LASH, SPORE, SPEAR, SPEAR_PATH, BOLAS, HORN, VOLLEY, CHARGE, SNARE, POUNCE, TUSK, NIP, LUNGE, WARDWAVE, STARFALL, HOUR, CUT, MUD, GUST } # new ones go at the end
+enum Style { MIST, QUAKE, STORM, FIRE, BOULDER, FROST, STING, NET, WAVE, HOOK, LAMP, SLAM, FLASH, CROWN, SALT, BRINE_BOLT, KNELL, INK, STINGER, BITE, WEB, KICK, DUST, ELIXIR, BASH, SWEEP, CHANGE, NOVA, SHARD, FEAST, PIPS, OVEN, PEPPER, KRAKEN_SWEEP, DRIVE, HOIST, LASH, SPORE, SPEAR, SPEAR_PATH, BOLAS, HORN, VOLLEY, CHARGE, SNARE, POUNCE, TUSK, NIP, LUNGE, WARDWAVE, STARFALL, HOUR, CUT, MUD, GUST, DUSK } # new ones go at the end
 const FROST_FREEZE := 0.6
 const FROST_SLOW := 2.0
 const LOOKS := {
@@ -58,6 +58,8 @@ const LOOKS := {
 	# Rodamón's: what a Mudback spits, and the wind of the Bonepicker's wings (RodamonMind).
 	Style.MUD: [Color(0.62, 0.5, 0.26), Color(0.4, 0.46, 0.2)],
 	Style.GUST: [Color(0.9, 0.86, 0.78), Color(0.6, 0.52, 0.5)],
+	# Endins's: what a Lampbearer throws, and what falls from the Lidkeeper's mantle (EndinsMind).
+	Style.DUSK: [Color(0.46, 0.4, 1.0), Color(0.86, 0.78, 1.0)],
 	Style.HOOK: [Color(0.7, 0.72, 0.76), Color(0.95, 0.55, 0.2)],
 	Style.LAMP: [Color(1.0, 0.7, 0.25), Color(1.0, 0.36, 0.08)],
 	Style.SLAM: [Color(0.5, 0.85, 0.75), Color(0.85, 0.4, 0.55)],

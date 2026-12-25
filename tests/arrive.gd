@@ -35,6 +35,12 @@ func _run() -> void:
 	w.director.running = false
 	if w.land:
 		w.land.set_process(false)
+	if w.astra_war: # (its ship would carry the player off, and on Endins whoever stands in the day is stone)
+		w.astra_war.set_physics_process(false)
+		w.astra_war.phase = AstraWar.Phase.WAR
+		w.player.aboard = -1
+	if w.inner_sun:
+		w.inner_sun.be(InnerSun.SHUT)
 	w.player.guard_left = INF
 	var goal := w.player.global_position
 	if w.fort:

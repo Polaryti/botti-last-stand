@@ -8,6 +8,9 @@ func _init() -> void:
 	name = "Astravale"
 	taken = "Astravale is taken"
 	took = "%s took Astravale in %s"
+	sail_words = "[objective]Aboard the Lauds, for Astravale[/objective]\nMan the deck guns: their flocks have seen you"
+	open_words = "[objective]The way to the Orrery is lit[/objective]\nThe Astrarch is waiting. More regions, or its heart: you choose"
+	open_chip = "The Orrery is open"
 	count = AstraLand.COUNT
 	ring = AstraLand.RING
 	capital = AstraLand.ORRERY

@@ -68,10 +68,11 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 	"alhora": {"name": "Alhora", "desc": "One city, two times. Survive until its last night ends."}}
 ## Where a land can be conquered (Conquest, AstraWar), with the Armada: not places to survive a night.
 ## The maps of Times of Conquest, the expansion after the Archipelagos. Any of them, played to the end, earns the Magitechian.
-const CONQUEST_MAPS := {"astravale": {"name": "Astravale", "desc": "Seven floating regions under a broken star. Take them."}}
+const CONQUEST_MAPS := {"astravale": {"name": "Astravale", "desc": "Seven floating regions under a broken star. Take them."},
+	"endins": {"name": "Endins", "desc": "The inside of the world, under a sun with an eyelid. Take it by day."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
 ## All of the expansion: any of them, played to the end, earns the Magitechian.
-const EXPANSION_MAPS := ["astravale", "gelmar", "alhora", "rodamon"]
+const EXPANSION_MAPS := ["astravale", "gelmar", "alhora", "rodamon", "endins"]
 const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
 const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a keep, and the portal inside."},
@@ -218,7 +219,7 @@ func night_length() -> float:
 		"gelmar": return 600.0 # four armies of 150 s (GelmarSiege)
 		"alhora": return 600.0 # and until the Queen falls
 		"rodamon": return 540.0 # its road, and until the Chained One is free (RodamonWalk)
-		"astravale": return 900.0 # (no clock ends it: what a match there is measured against)
+		"astravale", "endins": return 900.0 # (no clock ends it: what a match there is measured against)
 	return NIGHT_LENGTH
 
 
@@ -574,6 +575,8 @@ const ALHORA_POOLS := {"sandbound": 24, "tile_scorpion": 6, "mirage": 6, "lamp_g
 ## Rodamón: the Drovers, what each road has, one captain at a time, and the master of the Chained One.
 const RODAMON_POOLS := {"drover": 26, "hookclimber": 8, "bough_raider": 10, "ram_rider": 5, "mudback": 4, "marrow_hound": 14, "thunder_bull": 5,
 	"ibex_king": 1, "salt_baron": 1, "bonepicker": 1, "herdmistress": 1, "great_drover": 1}
+## Endins: its guardians, the sun-stones of as many regions as are near at once, and the Lidkeeper.
+const ENDINS_POOLS := {"sleeper": 22, "lampbearer": 6, "reaper": 9, "roof_runner": 9, "rice_heron": 9, "millstone": 3, "sun_stone": 15, "lidkeeper": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -612,6 +615,8 @@ func zombie_pool_plan() -> Dictionary:
 		return CAMPANA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() == "astravale":
 		return ASTRA_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "endins":
+		return ENDINS_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() in SpawnRules.ARCHIPELAGO:
 		return FONTA_POOLS.duplicate()
 	var plan := _zombie_pools()
@@ -629,7 +634,7 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
 		for model: String in ASTRA_POOLS:
 			plan[model] = mini(int(ASTRA_POOLS[model]), 3)
-		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS]:
+		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS, ENDINS_POOLS]:
 			for model: String in pools:
 				plan[model] = mini(int(pools[model]), 3)
 		plan["leviathan"] = 1

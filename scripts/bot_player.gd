@@ -252,7 +252,7 @@ func _decide() -> void:
 	var eye := pawn.eye_position()
 	var zombie: Zombie = world.nearest_zombie(eye, SEE_ZOMBIES * float(_smart["see"]), true)
 	var selva := SelvaBot.on(world)
-	if selva and zombie and SelvaBot.let_be(zombie):
+	if zombie and (selva or world.astra_war is EndinsWar) and SelvaBot.let_be(zombie):
 		zombie = _nearest_to_fight(eye, SEE_ZOMBIES * float(_smart["see"]))
 	# Dawn waits on a god: seen, it is the one to fight, unless something nearer is at its throat.
 	var god := _god_in_sight(eye)
@@ -407,10 +407,12 @@ func _astra_errand() -> bool:
 			_errand = "hold"
 			_has_goal = here.distance_to(_goal) > 1.5
 			return true
+		if war is EndinsWar and not (war as EndinsWar).light(i):
+			return false # (its sun-stones are shut: with the others, until day)
 		var best := INF
 		for k in 3:
 			var at := war.ward_at(i, k)
-			if war.broken[i] & (1 << k) == 0 and at.y - here.y < 4.0 and here.distance_to(at) < best:
+			if war.broken[i] & (1 << k) == 0 and (war.land.walked or at.y - here.y < 4.0) and here.distance_to(at) < best:
 				best = here.distance_to(at)
 				_goal = at
 		if best < INF:
@@ -965,7 +967,7 @@ func _tidecaller_skills(p: Player, has_target: bool, dist: float) -> void:
 					_face(_target_point(), false)
 					p.use_art()
 		"deepcaller":
-			if TidecallerKit.serpent_of(p) == null and _enemies_within(TidecallerKit.SERPENT_TAUNT + 4.0) > 0:
+			if has_target and TidecallerKit.serpent_of(p) == null and _enemies_within(TidecallerKit.SERPENT_TAUNT + 4.0) > 0:
 				_face(_target_point(), false)
 				p.use_art()
 		_:

@@ -158,3 +158,5 @@ WarFort
 RodamonRoad
 Beast
 Chain%d
+InnerSun
+Statues

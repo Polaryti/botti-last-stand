@@ -70,8 +70,8 @@ func tick(delta: float, w: World, eye: Vector3) -> void:
 	var k := 1.0 - exp(-delta * 7.0)
 	var open := lerpf(0.45, 1.0, clampf(float(_want[1]) / 0.8, 0.0, 1.0))
 	var ambient := w.ambient_now()
-	_sky = _sky.lerp(Vector3(ambient.r, ambient.g, ambient.b) * open, k)
-	_moon = lerpf(_moon, lerpf(1.0, float(_want[0]), LightBake.SHADOW), k)
+	_sky = _sky.lerp(Vector3(ambient.r, ambient.g, ambient.b) * open * lerpf(0.26, 1.0, w.day_here), k)
+	_moon = lerpf(_moon, lerpf(1.0, float(_want[0]), LightBake.SHADOW) * lerpf(0.12, 1.0, w.day_here), k)
 	var glow: Color = _want[2]
 	_lamp = _lamp.lerp(Vector3(glow.r, glow.g, glow.b) * 1.5, k)
 	var turned := _from.lerp(_want[3], k) # (slerp complains of two directions almost the same)

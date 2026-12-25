@@ -165,10 +165,14 @@ func _as_host() -> void:
 	if rules == "astravale":
 		Net.set_rules(Net.Rules.CONQUEST)
 		ok(Net.listed_map() == "astravale" and Net.rules == Net.Rules.CONQUEST, "the host takes the party to Astravale, for its Conquest")
+	if rules == "endins":
+		Net.set_conquest_map("endins")
+		Net.set_rules(Net.Rules.CONQUEST)
+		ok(Net.listed_map() == "endins" and Net.rules == Net.Rules.CONQUEST, "the host takes the party to Endins, for its Conquest")
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"gelmar": Net.Rules.FORT, "rodamon": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"gelmar": Net.Rules.FORT, "rodamon": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "endins": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -303,7 +307,7 @@ func _play() -> void:
 			if puddle.visible: phantom = true
 		ok(not phantom, "loading-screen hazards do not escape into the live multiplayer world")
 		ok(_avatar()._attack_left <= 0.0, "the initial remote pose does not replay an attack")
-	if rules == "astravale":
+	if rules in ["astravale", "endins"]:
 		ok(pl.aboard == 0, "everyone starts on the flagship's deck")
 	elif rules in ["gelmar", "alhora", "rodamon"]:
 		ok(w.land != null and w.land.elapsed() < 6.0, "the first army is on its way, the city still stands (%.1f)" % w.land.elapsed())
@@ -355,6 +359,8 @@ func _play() -> void:
 		await _campanara()
 	elif rules == "astravale":
 		await _astravale()
+	elif rules == "endins":
+		await _endins()
 	elif rules == "gelmar":
 		await _gelmar()
 	elif rules == "rodamon":
@@ -635,7 +641,7 @@ func _room() -> void:
 			await snap("room_again")
 	await sync(82)
 	if host:
-		_press("Set sail" if rules == "astravale" else "Start the night")
+		_press("Set sail" if rules in ["astravale", "endins"] else "Start the night")
 	t = 0.0
 	while (not Net.in_game or m.world == null or m.world.mode == Game.Mode.MENU or not m._net_go) and t < 80.0:
 		await wait(0.1)
@@ -2854,6 +2860,140 @@ func _astravale() -> void:
 	await wait(6.0)
 	ok(w._dawn_done, "and the match is won on both")
 	await sync(1032)
+
+
+func _endins() -> void:
+	var war := w.astra_war as EndinsWar
+	ok(w.map_id == "endins" and war != null and w.inner_sun != null and w.light_bridges.is_empty(), "both phones are over Endins, with its sun and no bridges")
+	if war == null:
+		return
+	pl.guard_left = 9999.0
+	war._muster = INF
+	await sync(1100)
+	var i := EndinsLand.LAVENDER
+	if not host:
+		war.vote(i)
+	await wait(0.8)
+	if host:
+		w.director.elapsed = AstraWar.CHOOSE_BY + 0.5
+	await wait(1.4)
+	await sync(1102)
+	ok(war.chosen == i, "the guest's choice is where the ship turns, on both (%d)" % war.chosen)
+	if host:
+		w.director.elapsed = war.chosen_at + AstraWar.TURN_IN + 0.3
+	await wait(1.2)
+	await sync(1104)
+	war.leave(pl, true)
+	await wait(1.6)
+	war._muster = INF
+	for a: Ally in w.allies.duplicate():
+		a.hp = 0.0
+		a.deactivate()
+		w.allies.erase(a)
+	await sync(1106)
+	ok(war.phase == AstraWar.Phase.WAR, "the war begins on both phones")
+	var home := war.standard_at(i)
+	pl.canopy = false
+	pl.global_position = home + Vector3(-1.5 if host else 1.5, 0.2, 0.5)
+	pl.velocity = Vector3.ZERO
+	# The hour: the host holds the lid with the region in the night, and it is night there for both.
+	var at_hour := func(day: bool) -> void:
+		war._set_lid(0.0)
+		war.lid_from = fposmod(atan2(home.x, home.z) + (0.0 if day else PI), TAU)
+		war._changed()
+		war._turn_lid()
+	if host:
+		at_hour.call(false)
+	await wait(1.8)
+	await sync(1108)
+	ok(not war.light(i) and w.day_at(home) < 0.5 and w.day_here < 0.5, "it is night there on both phones")
+	var stones := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "sun_stone" and z.is_alive() and war.land.region_at(z.position, 4.0) == i)
+	ok(stones.size() == 3, "its three sun-stones stand on both (%d)" % stones.size())
+	await sync(1110)
+	if not host:
+		for z: Zombie in stones:
+			z.take_damage(9999.0 * 0.4, Vector3.FORWARD, 0.0, z.centre())
+	await wait(1.0)
+	await sync(1112)
+	ok(war.wards_left(i) == 3, "by night the guest's blows do nothing to them (%d)" % war.wards_left(i))
+	ok(w.zombies.any(func(z: Zombie) -> bool: return z.is_alive() and not z.stone and z.type_id in ["sleeper", "reaper", "roof_runner", "millstone"]), "and the statues have got up on both")
+	await sync(1114)
+	if host:
+		at_hour.call(true)
+	await wait(1.8)
+	await sync(1116)
+	ok(war.light(i), "the host lets the day in, and it is day on both")
+	ok(w.zombies.any(func(z: Zombie) -> bool: return z.is_alive() and z.stone), "whoever was up is stone again on both")
+	await sync(1118)
+	if not host:
+		for z: Zombie in stones:
+			if is_instance_valid(z) and z.is_alive():
+				z.take_damage(9999.0 * 0.4, Vector3.FORWARD, 0.0, z.centre())
+				await wait(0.2)
+	await wait(1.6)
+	await sync(1120)
+	ok(war.wards_left(i) == 0, "by day they break them, on both (%d left)" % war.wards_left(i))
+	if host:
+		war.hold[i] = 0.94
+		for z: Zombie in w.zombies.duplicate():
+			z.release()
+	await wait(5.0)
+	await sync(1122)
+	ok(war.owned[i], "standing by its standard takes the region on both")
+	# The Winch and the beam, in the guest's hands.
+	if host:
+		war.take(EndinsLand.WINCH)
+		war.take(EndinsLand.RICE)
+		war.winch_ready = 0.0
+		war.broadside_ready = 0.0
+		war._set_lid(InnerSun.PACE)
+		war._changed()
+	await wait(1.4)
+	await sync(1124)
+	if not host:
+		ok(war.button_ready(pl) and war.can_broadside(), "with the Winch and the Rice Mirrors taken, the guest has both")
+		war.press(pl)
+		Net.astra_call(home + Vector3(6, 0, 0))
+	await wait(1.4)
+	await sync(1126)
+	ok(war.lid_held > war.elapsed() + 10.0, "the guest holds the Eyelid, and it stands still on both (%.0f s)" % (war.lid_held - war.elapsed()))
+	ok(war.beamed(home + Vector3(6, 0, 0)), "and the beam of day the guest called shines on both")
+	await sync(1128)
+	# Four regions, and the tower.
+	if host:
+		war.take(EndinsLand.TOWN)
+	pl.canopy = false
+	pl.velocity = Vector3.ZERO
+	pl.global_position = Vector3(-3.0 if host else 3.0, 0.3, 26.0)
+	var boss := func() -> Zombie:
+		for z: Zombie in w.zombies:
+			if z.type_id == "lidkeeper" and z.is_alive():
+				return z
+		return null
+	for k in 30:
+		await wait(0.5)
+		if war.open() and boss.call() != null:
+			break
+	var came: bool = boss.call() != null
+	await sync(1130)
+	ok(war.open() and came, "four regions open the tower, and the Lidkeeper comes, on both")
+	if host and boss.call() != null:
+		var z: Zombie = boss.call()
+		war.blink(30.0) # (dark everywhere, so that it can be hurt)
+		await wait(1.0)
+		(z.mesenlla_mind as EndinsMind).phase = ""
+		z.hp = 1.0
+		for k in 40:
+			if not z.is_alive():
+				break
+			z.take_damage(9999.0, Vector3.FORWARD, 0.0, z.centre())
+			await wait(0.5)
+	await wait(3.0)
+	await sync(1132)
+	ok(war.phase == AstraWar.Phase.WON and war.opened and w.inner_sun.how == InnerSun.OPEN, "with it broken Endins is taken, and the Eyelid is open for good on both")
+	await wait(6.0)
+	ok(w._dawn_done, "and the match is won on both")
+	await sync(1134)
 
 
 func _selvaria() -> void:

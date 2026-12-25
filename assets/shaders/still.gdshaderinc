@@ -22,6 +22,8 @@ varying vec3 lamp_corner;
 varying vec3 further_out;
 varying float moonlit;
 varying float mist;
+varying float day;
+varying float pane; // glass with a light behind it (Grain.LIT)
 varying float upward;
 varying float faces_up;
 #ifdef TURNING
@@ -57,6 +59,7 @@ void vertex() {
 	faces_up = out_of.y;
 	int stuff = int(COLOR.a * 255.0 + 0.5);
 	grain_kind = stuff == 255 ? 0 : stuff >> 5;
+	pane = stuff == 16 ? 1.0 : 0.0;
 	if (grain_kind > 0) {
 		// Laid on in metres, in the frame every face has of its own (Grain.frame_u, frame_v): along the wall, and up.
 		highp vec3 there = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -82,6 +85,7 @@ void vertex() {
 #else
 	mist = mist_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 #endif
+	day = day_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	further_out = baked_place((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + out_of * 1.5);
 	lamp_corner = fine_picture ? vec3(0.0) : lamp_light(baked_at) * 0.8;
 	at_corner = fine_picture ? vec2(1.0) : baked_light(baked_at, faces_up);
@@ -114,7 +118,7 @@ void fragment() {
 			lamps *= clamp(0.72 + (dot(lamp_light(further_out), vec3(0.34)) / here - 1.0) * 0.9, 0.18, 1.35);
 		}
 	}
-	EMISSION = ALBEDO * lamps * LAMP_WAVER;
+	EMISSION = ALBEDO * lamps * (LAMP_WAVER * lamps_by(day)) + COLOR.rgb * (pane * (1.0 - day) * 1.5);
 	// Moonlight along the edges of crowns and roofs, as on the forest's leaves.
 	EMISSION += rim_of(NORMAL, VIEW, (VIEW_MATRIX * vec4(-0.35, 0.85, 0.4, 0.0)).xyz) * (0.05 + made * 0.5) * light.x;
 	// Rain darkens what it can reach, and leaves a shine on it.
@@ -122,8 +126,8 @@ void fragment() {
 	ALBEDO *= 1.0 - 0.25 * wet;
 	float glance = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	EMISSION += wet * glance * glance * (vec3(0.03, 0.042, 0.065) + lamps * 0.12);
-	ALBEDO *= 1.0 - mist;
-	EMISSION = mix(EMISSION, mist_colour.rgb, mist);
+	ALBEDO *= by_day(day) * (1.0 - mist);
+	EMISSION = mix(EMISSION, mist_tone(day), mist);
 	AO = light.y * upward;
 	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = 1.0;

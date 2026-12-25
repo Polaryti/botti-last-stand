@@ -1,8 +1,8 @@
 # Project state
 
-**Verified on:** 24 Dec 2026 (night), Godot 4.8 (DEC-049), on `dev` with **Rodamón** (DEC-061): features 3,078, fit 942, creatures 500, regressions 83, rework 1,544, gameplay core 244, recent 658, legacy 917, classes 718 and world 474, no failures; LAN rodamon, gelmar, alhora, coop, fort, campanara and astravale; pytest 18; production check. Board and the other LAN modes run in CI. Before it `f12187f` (DEC-059; CI green, `dev-239`).
+**Verified on:** 25 Dec 2026, Godot 4.8 (DEC-049), on `dev` with **Endins** (DEC-063): features 3,139, fit 996, creatures 498, regressions 83, rework 1,579, board 69, gameplay core 244, recent 658, legacy 927, classes 718 and world 484, no failures; LAN coop, astravale, endins, rodamon and magitechian; pytest 18; production check; leaderboard server 17. The other LAN modes run in CI. Before it `c3703b7` (DEC-062; CI green).
 **Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
-**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043), Times of Conquest (DEC-044 to DEC-048), Godot 4.8 (DEC-049) and its maps Gelmar and Alhora (DEC-050 to DEC-053), the rounds of 24 Dec (DEC-054 to DEC-059) Rodamón (DEC-061) and the Magitechian brought down (DEC-062), not released. `Net.PROTOCOL` 104.
+**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043), Times of Conquest (DEC-044 to DEC-048), Godot 4.8 (DEC-049) and its maps Gelmar and Alhora (DEC-050 to DEC-053), the rounds of 24 Dec (DEC-054 to DEC-059) Rodamón (DEC-061), the Magitechian brought down (DEC-062) and Endins (DEC-063), not released. `Net.PROTOCOL` 106.
 
 ## Version history
 0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
@@ -17,6 +17,7 @@
 - CI: 0.23.4 passed every workflow on `main` (14 Dec); the suites listed under "Verified on" passed locally.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
+- 25 Dec: **Endins** whole: its look, frame rate, memory, length and difficulty (bots only), and whether its rule is understood; the Sun Sickle, the Eyelid, the Lamplighters; the key beside the map on every map.
 - 25 Dec: the Magitechian's new numbers and his Mist (DEC-062); nights that refill (LL-140).
 - 24 Dec, night: **Rodamón** whole: its look, frame rate, memory and difficulty; friends seeing every clothed enemy walk and strike (LL-137).
 - 24 Dec, last rounds: the balance (bots only, DEC-059); dark buttons and the effects bar (DEC-057); medals, weapons, horse, charts and marks (DEC-058); the frame's work and loading (DEC-056).

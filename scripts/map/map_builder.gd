@@ -354,6 +354,11 @@ func ground() -> void:
 		mat.set_shader_parameter("dirt", Vector3(0.5, 0.39, 0.27))
 		mat.set_shader_parameter("cliffs", 1.0)
 		mat.set_shader_parameter("rock_tint", Vector3(1.5, 1.12, 0.78))
+	elif look == "endins":
+		mat.set_shader_parameter("smooth_land", 0.4) # worked ground, each region's own colours (EndinsLand.colour)
+		mat.set_shader_parameter("bare", 0.0)
+		mat.set_shader_parameter("dirt", Vector3(0.55, 0.42, 0.28))
+		mat.set_shader_parameter("rock_tint", Vector3(1.3, 1.1, 0.85))
 	elif look == "rodamon":
 		mat.set_shader_parameter("smooth_land", 1.0) # moss and trodden earth over shell
 		mat.set_shader_parameter("bare", -2.0)
@@ -379,7 +384,7 @@ func ground() -> void:
 		terrain.tones = MapStore.tones_of()
 	for m: Mesh in patches:
 		_ground_mesh(m, mat)
-	if not terrain.has_islands() and look not in ["gelmar", "rodamon"]: # (its sea goes on: GelmarIce; and Rodamón's back ends)
+	if not terrain.has_islands() and look not in ["gelmar", "rodamon", "endins"]: # (its sea goes on: GelmarIce; Rodamón's back ends; and so does Endins's floor)
 		for sector in 4:
 			_ground_mesh(terrain.skirt_mesh(sector), mat)
 

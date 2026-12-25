@@ -11,8 +11,8 @@ extends RefCounted
 ## blocks from one hewn stone (LowPoly). What the colour cannot tell is said with LowPoly.stuff.
 
 ## ROCK is stone as it grew, drawn larger; IRON is a guess at a colour, and has no grain unless a builder reads it
-## as something else (LowPoly.reads).
-enum {NONE, PLASTER, STONE, BLOCKS, WOOD, BOARDS, SHINGLES, BRICK, ROCK, IRON, PLAIN = -1}
+## as something else (LowPoly.reads). LIT is glass with a light behind it, seen where it is night on Endins (InnerSun).
+enum {NONE, PLASTER, STONE, BLOCKS, WOOD, BOARDS, SHINGLES, BRICK, ROCK, IRON, LIT, PLAIN = -1}
 
 const LEVEL := 0.98 # a face as level as this has the world's own axes for its frame
 
@@ -89,6 +89,8 @@ static func frame_v(n: Vector3, u: Vector3) -> Vector3:
 static func code(kind: int, n := Vector3.ZERO, way := Vector3.ZERO) -> float:
 	if kind <= NONE or kind == IRON:
 		return 1.0
+	if kind == LIT:
+		return 16.0 / 255.0
 	if kind == ROCK:
 		return (STONE * 32 + 1) / 255.0
 	var turn := 0

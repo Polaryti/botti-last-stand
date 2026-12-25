@@ -67,6 +67,8 @@ static func _held(state: String, warning: bool, act_t: float, t: float, step: fl
 			out = [Vector3(-0.7 * s, 0, 1.35 * s), Vector3(-0.35, 0, 0), Vector3(-0.7 * s, 0, -1.35 * s), Vector3(-0.35, 0, 0), -0.24 * s, sin(t * 9.0) * 0.02, 0.05, 0.16]
 		"m_charge":
 			out = [Vector3(-1.2, 0.1, 0.35), Vector3(-0.8, 0, 0), Vector3(-1.2, -0.1, -0.35), Vector3(-0.8, 0, 0), 0.5, swing * -0.2, 0.12, 0.0]
+		"m_stag": # giddy: it sways, its arms out for balance
+			out = [Vector3(-0.3, 0, 1.0 + sin(t * 5.0) * 0.3), Vector3(-0.5, 0, 0), Vector3(-0.3, 0, -1.0 + sin(t * 5.0 + 1.0) * 0.3), Vector3(-0.5, 0, 0), 0.16 + sin(t * 4.0) * 0.12, sin(t * 3.1) * 0.3, 0.09, 0.2]
 		"m_kneel", "m_sink":
 			out = [Vector3(-0.35, 0, 0.3), Vector3(-0.7, 0, 0), Vector3(-0.85, 0, -0.15), Vector3(-0.6, 0, 0), 0.42, 0.0, 0.42, 0.34]
 		"m_float": # borne up, its arms trailing (the Last Queen)

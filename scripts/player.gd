@@ -432,7 +432,7 @@ func _init(owner_world: World, as_bot := 0) -> void:
 	camera.fov = BASE_FOV
 	camera.near = 0.06
 	# The Mists and Mesenlla have islands far off in the sky; elsewhere the fog ends the view.
-	camera.far = 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 480.0 if owner_world.map_id == "rodamon" else 100.0
+	camera.far = 620.0 if owner_world.map_id == "endins" else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 480.0 if owner_world.map_id == "rodamon" else 100.0
 	head.add_child(camera)
 	_vm_root = Node3D.new()
 	camera.add_child(_vm_root)
@@ -2612,6 +2612,8 @@ func _on_kill(z: Zombie) -> void:
 		_fervour = mini(int(held["fervour"]), _fervour + 1)
 		_fervour_left = float(held["fervour_time"])
 	kills += 1
+	if held.has("sunset") and Vector2(z.position.x - global_position.x, z.position.z - global_position.z).length() < float(held["range"]) + 2.5 + z.body_radius():
+		world.sunset(z, self, held["sunset"]) # (cut down with it, and not by something far off)
 	if z.death_flags & Zombie.DEATH_ALLY:
 		on_ally_kill(z)
 	var poisoned := z.poison_left > 0.0 or (z.death_flags & Zombie.DEATH_POISON) != 0
@@ -4840,7 +4842,8 @@ func _physics_step(delta: float) -> void:
 			velocity.y = maxf(velocity.y, -(AstraWar.canopy_fall(global_position.y - world.ground_at(global_position)) if world.astra_war else CampanaWar.CANOPY_FALL)) # under a drop-canopy (Campanara)
 	input_jump = false
 	if world.astra_war:
-		world.astra_war.hazards.move(self, delta)
+		if world.astra_war.hazards:
+			world.astra_war.hazards.move(self, delta)
 	floor_snap_length = _snap_reach()
 	move_and_slide()
 	if canopy and is_on_floor():

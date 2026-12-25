@@ -175,51 +175,6 @@ func tick(z: Zombie, target: Target, to: Vector3, dist: float, delta: float) -> 
 
 # --- What they have in common ---------------------------------------------------------------------------------------
 
-## A blow it has shown, and what comes after it: true while it lasts.
-func _busy(z: Zombie, delta: float, turn := 5.0, after := 0.7) -> bool:
-	match phase:
-		"tell":
-			left -= delta
-			_still(z)
-			_face(z, aim, delta, turn)
-			if left <= 0.0:
-				if z._custom:
-					_show(z, z._current_anim, false)
-				z.mesenlla_warning = false
-				phase = "after"
-				left = after
-			return true
-		"after":
-			left -= delta
-			_still(z)
-			if left <= 0.0:
-				phase = ""
-				if z._custom:
-					_show(z, "")
-			return true
-	return false
-
-
-func _tell(z: Zombie, at: Vector3, secs: float, pose: String) -> void:
-	phase = "tell"
-	left = secs
-	aim = at
-	if z._custom:
-		_show(z, pose, true)
-	else:
-		z.mesenlla_warning = true
-		z._current_anim = ""
-		z._play(pose, 1.0 / maxf(secs, 0.4), 0.12)
-
-
-static func _level(z: Zombie, target: Target, most := 2.6) -> bool:
-	return absf(target.global_position.y - z.position.y) < most
-
-
-static func _ahead(z: Zombie, far: float) -> Vector3:
-	return z.position + Vector3(sin(z.rotation.y), 0, cos(z.rotation.y)) * far
-
-
 ## A toss, a bite or a peck in front of it, shown by its ring.
 func _toss(z: Zombie, target: Target, dist: float, style: int, amount := 1.0, secs := 0.75) -> bool:
 	if target == null or cooldown_b > 0.0 or dist > float(TOSS_REACH.get(kind, 3.0)) or not _level(z, target):

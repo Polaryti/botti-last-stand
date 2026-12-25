@@ -10,6 +10,7 @@ global uniform bool fine_picture;
 uniform float gait = 1.0;
 
 varying vec3 lamps;
+varying float day;
 
 const float HIP = 1.0;
 const float KNEE = 0.52;
@@ -54,12 +55,14 @@ void vertex() {
 	// The whole of it rocks from the forehand to the quarters, and has a moment off the ground.
 	float lean = rock * 0.05;
 	VERTEX.y += (VERTEX.z - 0.15) * lean + max(0.0, sin(TAU * (beat - 0.2))) * 0.09 * gait;
+	day = day_at(MODEL_MATRIX[3].xyz);
 	lamps = fine_picture ? vec3(0.0) : lamp_light(baked_place((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + normalize(MODEL_NORMAL_MATRIX * NORMAL) * 0.4));
 }
 
 void fragment() {
 	ALBEDO = COLOR.rgb + vec3(0.018, 0.022, 0.029);
 	EMISSION = rim_of(NORMAL, VIEW, (VIEW_MATRIX * vec4(-0.35, 0.85, 0.4, 0.0)).xyz) * (0.95 + COLOR.rgb);
-	EMISSION += ALBEDO * lamps;
+	EMISSION += ALBEDO * lamps * lamps_by(day);
+	ALBEDO *= by_day(day);
 	ROUGHNESS = 1.0;
 }

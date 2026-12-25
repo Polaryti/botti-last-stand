@@ -75,6 +75,8 @@ func _run() -> void:
 	Game.quality = 0; Game.quality_auto = false
 	step = float(ev("STEP", "0.5"))
 	Game.conquest = Game.CONQUEST_MAPS.has(Game.night_map)
+	if Game.conquest:
+		Game.conquest_map = Game.night_map
 	Game.mode = Game.Mode.FORT if Game.FORT_MAPS.has(Game.night_map) and not Game.MAPS.has(Game.night_map) else Game.Mode.NIGHT
 	w = World.new(); add_child(w); w.setup(Game.mode)
 	if w.times: # (Alhora: TIME 0 is the city now, 1 the city then)
@@ -86,8 +88,8 @@ func _run() -> void:
 	var p := w.player
 	if w.astra_war:
 		w.astra_war.phase = AstraWar.Phase.WAR
-		for i in AstraLand.RING: w.astra_war.owned[i] = true
-		w.astra_war._relight(true)
+		for i in w.astra_war.land.ring: w.astra_war.owned[i] = true
+		if not w.light_bridges.is_empty(): w.astra_war._relight(true)
 		for i in 3: await get_tree().physics_frame
 	half = w.terrain.half_extent - 2.0
 	space = w.get_world_3d().direct_space_state

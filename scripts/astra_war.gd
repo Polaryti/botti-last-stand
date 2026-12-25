@@ -163,6 +163,7 @@ var _end_wait := -1.0
 static func make(w: World) -> AstraWar:
 	match w.map_id:
 		"astravale": return AstraWar.new(w)
+		"endins": return EndinsWar.new(w)
 	return null
 
 
@@ -176,7 +177,7 @@ func _ready() -> void:
 	flagship = Airship.new(Airship.KIND_FLAG, "Lauds", 0)
 	flagship.route = flagship_at
 	gunship = Airship.new(Airship.KIND_GUN, "Matins", 1)
-	gunship.route = func(t: float) -> Transform3D: return CampanaWar.orbit(t, Vector3(0, 96, 0), 128.0, 118.0, 0.03, 1.2)
+	gunship.route = gunship_at
 	escort = Airship.new(Airship.KIND_GUN, "Compline", 2)
 	escort.route = _abeam
 	ships = [flagship, gunship, escort]
@@ -396,6 +397,10 @@ func flagship_at(t: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(-(way.normalized() if way.length() > 0.01 else Vector3.FORWARD), Vector3.UP), at)
 
 
+func gunship_at(t: float) -> Transform3D:
+	return CampanaWar.orbit(t, Vector3(0, 96, 0), 128.0, 118.0, 0.03, 1.2)
+
+
 ## The escort keeps station off the flagship's port side, a little under it, and rides the air its own way.
 func _abeam(t: float) -> Transform3D:
 	var lead := flagship_at(maxf(t - 1.6, 0.0))
@@ -526,16 +531,16 @@ func _tick_flight(delta: float) -> void:
 		for p: Player in world.local_players():
 			if p.aboard == 0:
 				leave(p, true)
-	_say_once("sail", t > 1.0, "[objective]Aboard the Lauds, for Astravale[/objective]\nMan the deck guns: their flocks have seen you")
+	_say_once("sail", t > 1.0, land.sail_words)
 	_say_once("choose", t > CHOOSE_FROM and chosen < 0, "[objective]Choose where to land[/objective]\nEach region taken is worth something of its own")
 	if not deciding():
 		return
 	# What comes at the ship.
 	while _sky_wave < SKY_WAVES.size() and t >= float(SKY_WAVES[_sky_wave][0]) and chosen < 0:
 		for k in int(SKY_WAVES[_sky_wave][1]) + (world.players.size() - 1):
-			_send_flyer("glasswing", k)
+			_send_flyer(land.flock, k)
 		_sky_wave += 1
-	if not _skyray_sent and t >= SKYRAY_AT and chosen < 0:
+	if land.hunter != "" and not _skyray_sent and t >= SKYRAY_AT and chosen < 0:
 		_skyray_sent = true
 		_send_flyer("skyray", 0)
 		world.director.show_banner("[danger]A Skyray[/danger]\nStep off the line it draws, then bring it down", 3.5)
@@ -586,7 +591,7 @@ func _begin_war() -> void:
 	phase = Phase.WAR
 	_left_at = elapsed()
 	_muster = 0.0 # your squad leaps with you
-	world.director.show_banner("[objective]Break its three ward-stones[/objective]\nThen hold the ring at its standard", 4.0)
+	world.director.show_banner(land.break_words, 4.0)
 	# And a weapon comes down where you do: nobody takes a region with what they boarded with.
 	var ashore := land.spot(chosen, land.landings[chosen].x, land.landings[chosen].y)
 	for k in world.players.size():
@@ -597,7 +602,7 @@ func _begin_war() -> void:
 		else:
 			world.spawn_pickup_at(at, Pickup.Kind.POWER, PowerDefs.pick_potion(world.spawn_map()))
 	for z: Zombie in world.zombies.duplicate():
-		if z.is_alive() and z.type_id in ["glasswing", "skyray"]:
+		if z.is_alive() and z.type_id in [land.flock, land.hunter]:
 			z.release()
 
 
@@ -629,7 +634,7 @@ func _near(i: int, margin: float) -> int:
 func living_in(i: int) -> int:
 	var n := 0
 	for z: Zombie in world.zombies:
-		if z.is_alive() and z.type_id != "ward_stone" and land.past_rim(i, z.position.x, z.position.z) < 4.0:
+		if z.is_alive() and z.type_id != land.ward and land.past_rim(i, z.position.x, z.position.z) < 4.0:
 			n += 1
 	return n
 
@@ -639,7 +644,7 @@ func _tick_regions(delta: float) -> void:
 		if owned[i]:
 			continue
 		if reachable(i) and not _wards_up[i] and _near(i, 45.0) > 0:
-			_raise_wards(i)
+			_wards_up[i] = _raise_wards(i)
 		if not stirred[i]:
 			if reachable(i) and _near(i, 2.0) > 0:
 				_stir(i)
@@ -651,7 +656,7 @@ func _tick_regions(delta: float) -> void:
 				_quiet[i] = 0.0
 				_pushes[i] = 0
 				for z: Zombie in world.zombies.duplicate():
-					if z.is_alive() and z.type_id != "ward_stone" and z.astra_march < 0 and land.region_at(z.position, 6.0) == i:
+					if z.is_alive() and z.type_id != land.ward and z.astra_march < 0 and land.region_at(z.position, 6.0) == i:
 						z.release()
 			continue
 		_quiet[i] = 0.0
@@ -733,17 +738,27 @@ func arrival(at: Vector3) -> void:
 	AstraBeam.hear(world, "guardian_wake", at, -2.0)
 
 
-func _raise_wards(i: int) -> void:
-	_wards_up[i] = true
+## False when there was no body for one of them: asked again, or that region could never be taken.
+func _raise_wards(i: int) -> bool:
+	var all := true
 	for k in 3:
-		if broken[i] & (1 << k):
+		if broken[i] & (1 << k) or world.zombies.any(func(o: Zombie) -> bool: return o.get_meta("ward", Vector2i(-1, -1)) == Vector2i(i, k) and o.is_alive()):
 			continue
 		var at := ward_at(i, k)
-		if world.spawn_zombie("ward_stone", at):
+		if world.spawn_zombie(land.ward, at):
 			var z: Zombie = world.zombies.back()
 			z.position = at
 			z.set_meta("ward", Vector2i(i, k))
 			z.rotation.y = randf() * TAU
+			_set_ward(z)
+		else:
+			all = false
+	return all
+
+
+## What else there is to do to one that has just been set down.
+func _set_ward(_z: Zombie) -> void:
+	pass
 
 
 ## A ward-stone gone to pieces (AstraMind.on_death).
@@ -755,18 +770,23 @@ func ward_broken(z: Zombie) -> void:
 	broken[w.x] |= 1 << w.y
 	var left := wards_left(w.x)
 	if left > 0:
-		world.director.show_banner("[objective]A ward-stone breaks[/objective]\n%d left" % left, 2.5)
+		world.director.show_banner(land.broke_words % left, 2.5)
 		if left == 1 and owned_count() >= 2 and owned_count() > _champions: # from the third region on, each has its champion
 			_champions = owned_count()
-			if struck_back() or _champions % 2 == 0:
-				_send_colossus(w.x, -1)
-			elif _send("skyray", w.x): # (alone no strike brings one)
-				world.director.show_banner("[danger]A Skyray comes[/danger]\nStep off the line it draws", 4.0)
+			_send_champion(w.x)
 		else:
 			_arrive(w.x, 2)
 	else:
-		world.director.show_banner("[objective]Its wards are down: raise the standard[/objective]\nHold the ring %d s" % int(HOLD_TIME), 4.0)
+		world.director.show_banner(land.bare_words % int(HOLD_TIME), 4.0)
 		_arrive(w.x, 3)
+
+
+## A region's champion, as the last of its ward-stones is all that is left.
+func _send_champion(i: int) -> void:
+	if struck_back() or _champions % 2 == 0:
+		_send_colossus(i, -1)
+	elif _send("skyray", i): # (alone no strike brings one)
+		world.director.show_banner("[danger]A Skyray comes[/danger]\nStep off the line it draws", 4.0)
 
 
 func _send_colossus(i: int, march: int) -> void:
@@ -783,7 +803,7 @@ func by_standard(i: int) -> Vector3i:
 		if not p.dead and Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() < HOLD_REACH and absf(p.global_position.y - at.y) < 5.0:
 			out.x += 1
 	for z: Zombie in world.zombies:
-		if z.is_alive() and not z.flies and z.type_id != "ward_stone" and Vector2(z.position.x - at.x, z.position.z - at.z).length() < CONTEST_REACH:
+		if z.is_alive() and not z.flies and not z.stone and z.type_id != land.ward and Vector2(z.position.x - at.x, z.position.z - at.z).length() < CONTEST_REACH:
 			out.y += 1
 	for a: Ally in world.allies:
 		if not a.dead and a.remote_owner == 0 and Vector2(a.position.x - at.x, a.position.z - at.z).length() < HOLD_REACH + 2.0:
@@ -844,7 +864,7 @@ func take(i: int) -> void:
 	if n == land.open_at:
 		get_tree().create_timer(5.5).timeout.connect(func() -> void:
 			if is_instance_valid(self) and open():
-				world.director.show_banner("[objective]The way to the Orrery is lit[/objective]\nThe Astrarch is waiting. More regions, or its heart: you choose", 5.5))
+				world.director.show_banner(land.open_words, 5.5))
 	for k in 3:
 		_supply_at(i)
 	_changed()
@@ -910,12 +930,9 @@ func _tick_strikes(delta: float) -> void:
 	var t := elapsed()
 	if strike < 0:
 		if struck_back() and owned_count() >= 2 and t >= _next_strike:
-			var choices: Array[int] = []
-			for i in land.ring:
-				if owned[i]:
-					choices.append(i)
-					if _near(i, 4.0) == 0:
-						choices.append(i) # rather where nobody is
+			var choices := _strike_choices()
+			if choices.is_empty():
+				return
 			strike = choices[randi() % choices.size()]
 			strike_lands = t + strike_warning()
 			strike_on = false
@@ -936,7 +953,7 @@ func _tick_strikes(delta: float) -> void:
 			continue
 		# One that has lost its way (knocked off the land, or after somebody over a bridge) must not keep the
 		# strike going for ever: its light goes out. So does everyone's, in the end.
-		var astray := z.type_id != "skyray" and (land.past_rim(i, z.position.x, z.position.z) > 3.0 or absf(z.position.y - g.w) > 18.0)
+		var astray := z.type_id != land.hunter and (land.past_rim(i, z.position.x, z.position.z) > 3.0 or absf(z.position.y - g.w) > 18.0)
 		if since > STRIKE_LASTS or (astray and since > STRIKE_STRAY):
 			z.next_hitter = -1
 			z.take_damage(99999.0, Vector3.UP, 0.0, z.centre())
@@ -961,23 +978,44 @@ func _tick_strikes(delta: float) -> void:
 		hold[i] = minf(1.0, hold[i] + delta / HOLD_TIME)
 
 
+## Where they may come: a region of yours, rather one where nobody is.
+func _strike_choices() -> Array[int]:
+	var choices: Array[int] = []
+	for i in land.ring:
+		if owned[i]:
+			choices.append(i)
+			if _near(i, 4.0) == 0:
+				choices.append(i)
+	return choices
+
+
+## Who comes, one after another.
+func _striker(k: int) -> String:
+	if k == 3 and owned_count() >= 3:
+		return "cantor"
+	return ["warden", "warden", "lumen", "prism", "warden", "lumen", "glasswing"][randi() % 7]
+
+
+## And who comes with them, once enough is yours. How many of those.
+func _strike_champion(i: int) -> int:
+	if owned_count() >= SKYRAY_FROM and _strikes % 2 == 0 and world.count_type("skyray") == 0:
+		if _send("skyray", i, i):
+			world.director.show_banner("[danger]A Skyray comes with them[/danger]\nStep off the line it draws", 3.5)
+			return 1
+	elif owned_count() >= 4:
+		_send_colossus(i, i)
+	return 0
+
+
 func _land_strike() -> void:
 	var i := strike
 	var many := mini(2 + owned_count() + int(elapsed() / 240.0) + (world.players.size() - 1) * 2, 14)
 	var landed := 0
 	for k in many:
-		var kind: String = ["warden", "warden", "lumen", "prism", "warden", "lumen", "glasswing"][randi() % 7]
-		if k == 3 and owned_count() >= 3:
-			kind = "cantor"
-		if _send(kind, i, i):
+		if _send(_striker(k), i, i):
 			landed += 1
 	_strikes += 1
-	if owned_count() >= SKYRAY_FROM and _strikes % 2 == 0 and world.count_type("skyray") == 0:
-		if _send("skyray", i, i):
-			landed += 1
-			world.director.show_banner("[danger]A Skyray comes with them[/danger]\nStep off the line it draws", 3.5)
-	elif owned_count() >= 4:
-		_send_colossus(i, i)
+	landed += _strike_champion(i)
 	for k in GUARDS:
 		_drop_soldier(i, ARMADA_SQUAD[k], true)
 	if landed == 0:
@@ -1114,13 +1152,49 @@ func _tick_gifts(delta: float) -> void:
 			_supply_at(land.region_with("home"))
 
 
+## The button for what a region's guns do, where one looks: its picture, and what it says over it.
+func guns_button() -> Array:
+	return ["broadside", "Broadside where you look"]
+
+
+func guns_every() -> float:
+	return BROADSIDE_EVERY
+
+
+## What else to say beside the clock: [words, picture, colour] each (AstraHud).
+func chips(_p: Player) -> Array:
+	return []
+
+
+## The hour a region has, in words, or nothing where there is only day.
+func hour_words(_i: int) -> String:
+	return ""
+
+
+## Another button, beside the minimap, as a LandRule has: [icon, words], or empty.
+func button(_p: Player) -> Array:
+	return []
+
+
+func button_ready(_p: Player) -> bool:
+	return true
+
+
+func button_wait(_p: Player) -> Vector2:
+	return Vector2.ZERO
+
+
+func press(_p: Player) -> void:
+	pass
+
+
 func can_broadside() -> bool:
 	return has("guns") and phase == Phase.WAR and elapsed() >= broadside_ready
 
 
 ## Seconds until the next, and between two.
 func broadside_wait() -> Vector2:
-	return Vector2(maxf(0.0, broadside_ready - elapsed()), BROADSIDE_EVERY)
+	return Vector2(maxf(0.0, broadside_ready - elapsed()), guns_every())
 
 
 ## A broadside where this phone's player looks.
@@ -1143,7 +1217,7 @@ func call_broadside(p: Player) -> void:
 func broadside(at: Vector3) -> void:
 	if not can_broadside():
 		return
-	broadside_ready = elapsed() + BROADSIDE_EVERY
+	broadside_ready = elapsed() + guns_every()
 	var points := PackedVector3Array([Vector3(at.x, world.ground_at(at), at.z)])
 	show_broadside(points)
 	if Net.is_host():
@@ -1165,6 +1239,11 @@ func show_broadside(points: PackedVector3Array) -> void:
 
 # --- Who fights beside you -------------------------------------------------------------------------------
 
+## Soldiers of the Navy that go with you.
+func squad_size() -> int:
+	return SQUAD
+
+
 func _tick_muster(delta: float) -> void:
 	_muster -= delta
 	if _muster > 0.0:
@@ -1183,7 +1262,7 @@ func _tick_muster(delta: float) -> void:
 	if lead == null:
 		return
 	var here := land.region_at(lead.global_position)
-	if squad < SQUAD and here >= 0:
+	if squad < squad_size() and here >= 0:
 		_drop_soldier(here, ARMADA_SQUAD[_muster_turn % ARMADA_SQUAD.size()], false, lead)
 		_muster_turn += 1
 	if has("woken") and woken < COURT_WAKES and elapsed() >= _woken_at:

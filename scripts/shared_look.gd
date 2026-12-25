@@ -13,6 +13,18 @@ static var writes := 0 # frames in which the block was written (for tests and Fl
 static var _want := {}
 static var _shown := {}
 static var _next := 0
+## What TIME is in the shaders at this frame: the engine adds up the same steps from its start, round and round an hour.
+static var clock := 0.0
+static var rounds := 0 # and how many hours it has been round
+const HOUR := 3600.0 # rendering/limits/time/time_rollover_secs
+
+
+## Every frame, on every screen (Sfx).
+static func pass_time(delta: float) -> void:
+	clock += delta
+	if clock >= HOUR:
+		clock = fmod(clock, HOUR)
+		rounds += 1
 
 
 ## A value to show soon.

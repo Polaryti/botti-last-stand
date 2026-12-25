@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 25 Dec 2026, early: Mario's four points of the night (DEC-062): the Magitechian brought down, his Mist runs out, weapons on the ground speak briefly, and the night refills as fast as it is emptied (LL-140). Before it **Rodamón, built and playable on `dev`** (DEC-061, `docs/RODAMON.md`). Endins is approved and begun. Before it the same day: the classes balanced (DEC-059), one look (DEC-058), buttons and effects that tell the truth (DEC-057), the frame's work cut (DEC-056). `main` is 0.23.5.
+**Updated:** 25 Dec 2026: **Endins, built and playable on `dev`** (DEC-063, `docs/ENDINS.md`). With it Times of Conquest has its five maps: Astravale, Gelmar, Alhora, Rodamón, Endins. Before it the same day: the Magitechian brought down, his Mist runs out, weapons on the ground speak briefly, the night refills as fast as it is emptied (DEC-062, LL-140). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
@@ -8,10 +8,11 @@
 - **Gelmar and Alhora are whole and playable.** Mario has looked at Gelmar once; his list of 23 Dec is done, and nothing of it seen on a phone yet. Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-062. Latest lesson LL-141.
+- **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
+- Latest decision DEC-063. Latest lesson LL-146.
 
 ## Immediate next task
-0. **Build Endins** (Conquest; approved by Mario on 24 Dec with the defaults of `docs/ENDINS.md`: alone, at night guardians wake only in regions not yet taken, and in company they also come for what you hold; 12 to 16 minutes). First step: make `AstraWar` serve any land. Prototype in `docs/prototypes/endins/` (copy the game, drop `.txt`, apply `engine.diff.txt`).
+0. **Mario plays Endins** (chart of the Magitechian Navy, then Conquest) on the development build: is it clear within the first minutes that the light goes round and that it is what one goes after? Does he take a region in one day at level 1? Is the night a fright or a wait? Does it run smoothly in the Sunflowers and beside the tower, from where the whole land is in sight? Numbers to turn: `HOSTS` in `endins_war.gd`, `InnerSun.ROUND`, and `ALONE_*` in `astra_war.gd` (Astravale's too).
 0. **Mario plays the Magitechian again:** is firing until the Mist runs out and then resting fun or a nuisance (`Magitech.DRY`, `mist` in `FRAMES`), and is he still too strong? And any class on Normal: is the night full enough now, or too full (`Director.THIN`, `GAP`)?
 0. **Mario plays Rodamón** on the development build: does the road go past smoothly, do the two beasts and the crowd at the end slow the phone, is it clear that legs, gong and fodder are what to look after, and does a fork feel like a choice?
 1. **Mario looks at the last two rounds on his phone:**
@@ -24,6 +25,9 @@
 2. He judges Times of Conquest as a whole and gives the release its number.
 3. Open ideas in graphics, if he asks: 120 pictures a second as an option; 3D MSAA on Android. **Redrawing the zombies is off the list for good** (he said no three times on 24 Dec), and so are the five gameplay ideas he was given that day.
 4. Then, if he wants it, 3D MSAA on Android tried again on 4.8, on his phone, before it is switched on for anyone.
+
+## Files to read first for Endins
+`docs/ENDINS.md` ("Where things are"); `scripts/endins_war.gd`, `endins_plan.gd`, `endins_land.gd`, `inner_sun.gd`; `scripts/astra_war.gd`, which it extends; `tests/endins_checks.gd`. What serves both conquests is in `ConquestLand`: change it there and run `ONLY=lands` and LAN `astravale` and `endins`. After moving anything, `tools/bake_light.py endins`.
 
 ## Files to read first for Rodamón
 `docs/RODAMON.md` ("Where things are"); `scripts/rodamon_walk.gd`, `rodamon_land.gd`; `tests/rodamon_checks.gd`; `tests/arrive.gd` (LL-138). In a probe, set `walk.road.gone` and `walk.road.picks` to begin at any stretch.
@@ -42,7 +46,7 @@
 
 ## Warnings
 - A solid put on a map with `collider_turned` or `add_collider_xf` is unknown to the grid of ways: shut its cells, then run `tests/arrive.tscn` (LL-138).
-- Two matches on one machine share the LAN port: a bots' night beside `gameplay --group recent` fails it.
+- Two matches on one machine share the LAN port: a bots' night beside `gameplay --group recent` fails it, unless one runs under `unshare -rn` (bring `lo` up inside).
 - After changing a map or its land, rebake its light (`tools/bake_light.py`), or `_graphics_round` fails and shadows stand where nothing does.
 - A piece of a map that a script will move, hide or recolour must be held in a script variable or given a name, or `StaticBatch` merges it (LL-079). A piece of a creature handled by itself must stay out of `RigFuse`.
 - Never write `volume_db` on a sound that is playing (LL-105): `Sfx.level(channel, db)`.

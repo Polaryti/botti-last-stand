@@ -144,6 +144,11 @@ const ALL := {
 		"desc": "A goad with a claw of iron, longer than you are tall. It catches one enemy and throws it over your shoulder, 6 m behind you. Mind what is behind you: an edge will do. Bosses, minibosses and the very big stay where they are.", "brief": "Throws one enemy over your shoulder.",
 		"lore": "It was made to turn the head of something the size of a hill. Anything smaller leaves the ground.", "kind": Kind.MELEE, "rate": 0.95, "range": 4.4, "cone": 60.0, "max_hits": 1,
 		"knock": 0.5, "swing": "slash", "weight": 1.2, "pos": Vector3(0.28, -0.4, -0.5), "scale": 0.5},
+	# Endins's: what its Reapers cut the sunflowers with, and an edge of the sun itself.
+	"sun_sickle": {"maps": ["endins"], "power": 1.05, "name": "Sun Sickle", "burns": true, "sunset": Vector2(4.0, 45.0),
+		"desc": "A reaper's sickle, its edge a sliver of the inner sun. Quick cuts through up to two, and everything it cuts burns. Whatever you kill with it turns to stone and flies to pieces: 45 damage to every enemy within 4 m.", "brief": "Burns them. Those it kills burst as stone.",
+		"lore": "They harvested by day, slept by night, and wasted neither.", "kind": Kind.MELEE, "rate": 0.55, "range": 3.0, "cone": 100.0, "max_hits": 2,
+		"knock": 1.4, "swing": "slash", "weight": 1.2, "pos": Vector3(0.3, -0.4, -0.52), "scale": 0.42},
 }
 
 const STEEL := Color(0.62, 0.66, 0.72)
@@ -290,6 +295,7 @@ static func mesh(id: String) -> Mesh:
 		"frost_axe": m = _frost_axe()
 		"scimitar_queen": m = _scimitar_queen()
 		"drovers_crook": m = _drovers_crook()
+		"sun_sickle": m = _sun_sickle()
 		"lumen_hoop": m = _lumen_hoop()
 		_:
 			if id in Smithy.IDS:
@@ -678,6 +684,48 @@ static func _drovers_crook() -> Mesh:
 	l.gable(Vector3(-0.03, 0.86, 0), Vector3(-0.03, 0.74, 0), Vector3(-0.3, 0.6, 0.03), red)
 	l.gable(Vector3(-0.03, 0.78, 0), Vector3(-0.03, 0.68, 0), Vector3(-0.24, 0.46, -0.03), red.darkened(0.2))
 	return l.commit()
+
+
+## The Sun Sickle: a grip of olive wood bound in the blue of the town's tiles, a neck of the old lid's iron, and a great
+## hook of a blade whose inner edge is light.
+static func _sun_sickle() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var olive := Color(0.5, 0.34, 0.18)
+	var blue := Color(0.14, 0.34, 0.62)
+	var brass := Color(0.86, 0.62, 0.26)
+	var iron := Color(0.2, 0.2, 0.25)
+	l.prism(Vector3(0, -0.62, 0), Vector3(0, 0.12, 0), 0.03, 0.026, 8, olive)
+	for k in 7:
+		l.prism(Vector3(0, -0.4 + k * 0.06, 0), Vector3(0, -0.36 + k * 0.06, 0), 0.036, 0.035, 8, blue.lightened(0.12 * (k % 2)))
+	l.prism(Vector3(0, -0.62, 0), Vector3(0, -0.72, 0), 0.036, 0.012, 8, brass)
+	l.prism(Vector3(0, 0.08, 0), Vector3(0, 0.2, 0), 0.04, 0.032, 8, brass)
+	MagitechLook.gem(c, Vector3(0, 0.24, 0), Vector3.UP, 0.13, 0.034, Color(1.0, 0.82, 0.4))
+	var middle := Vector3(0.27, 0.56, 0)
+	const STEPS := 14
+	var back: Array[Vector3] = []
+	var belly: Array[Vector3] = []
+	var edge: Array[Vector3] = []
+	for k in STEPS + 1:
+		var t := float(k) / STEPS
+		var a := deg_to_rad(lerpf(214.0, 8.0, t))
+		var out := Vector3(cos(a), sin(a) * 1.08, 0)
+		var wide := 0.17 * pow(sin(PI * clampf(t * 0.88 + 0.1, 0.0, 1.0)), 0.8) + 0.006
+		back.append(middle + out * 0.42)
+		belly.append(middle + out * (0.42 - wide * 0.55))
+		edge.append(middle + out * (0.42 - wide))
+	for k in STEPS:
+		for side: float in [-1.0, 1.0]:
+			var z := Vector3(0, 0, 0.02 * side)
+			_leaf(l, back[k], back[k + 1], belly[k + 1] + z, belly[k] + z, iron.lightened(0.05 * (k % 2)), side)
+			_leaf(c, belly[k] + z, belly[k + 1] + z, edge[k + 1], edge[k], Color(0.96, 0.52, 0.14).lerp(Color(1.0, 0.78, 0.36), float(k) / STEPS), side)
+		l.prism(back[k], back[k + 1], 0.017, 0.017, 5, brass if k % 3 else brass.darkened(0.25))
+	l.prism(Vector3(0, 0.18, 0), back[0].lerp(edge[0], 0.4), 0.032, 0.028, 7, iron)
+	for k in 5: # lashes of the lid along its back, as rays
+		var i := 2 + k * 2
+		var out := (back[i] - middle).normalized()
+		l.prism(back[i], back[i] + out * (0.09 - 0.008 * absf(k - 2.0)), 0.014, 0.0, 5, brass)
+	return MagitechLook.join(l.commit(), c.commit())
 
 
 ## A quad of the blade, facing the side it is on.

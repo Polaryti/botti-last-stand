@@ -3897,9 +3897,6 @@ msgstr "Sobre %s en %d"
 msgid "Leap!"
 msgstr "Salta!"
 
-msgid "Astravale is taken"
-msgstr "Astravale és nostra"
-
 msgid "The Navy withdraws"
 msgstr "L'Armada es retira"
 
@@ -3915,17 +3912,8 @@ msgstr "Ataquen %s: %d%%"
 msgid "They come for %s in %d s"
 msgstr "Venen a per %s en %d s"
 
-msgid "%s: %d ward-stones stand"
-msgstr "%s: queden %d pedres de guarda"
-
-msgid "%s: 1 ward-stone stands"
-msgstr "%s: queda 1 pedra de guarda"
-
 msgid "Raise the standard: %d%%"
 msgstr "Alça l'estendard: %d%%"
-
-msgid "The Orrery is open"
-msgstr "El Planetari és obert"
 
 msgid "The ground slides"
 msgstr "El terreny s'esmuny"
@@ -3935,9 +3923,6 @@ msgstr "AL CANÓ"
 
 msgid "HOLD HERE"
 msgstr "AGUANTA ACÍ"
-
-msgid "Orrery"
-msgstr "Planetari"
 
 msgid "Where do you land?"
 msgstr "On desembarques?"
@@ -3986,6 +3971,29 @@ msgstr "Cort Adormida"
 msgid "Foundry"
 msgstr "Farga"
 
+msgid "Orrery"
+msgstr "Planetari"
+
+# --- scripts/astra_plan.gd
+
+msgid "Astravale"
+msgstr "Astravale"
+
+msgid "Astravale is taken"
+msgstr "Astravale és nostra"
+
+msgid "%s took Astravale in %s"
+msgstr "%s ha conquerit Astravale en %s"
+
+msgid "[objective]Aboard the Lauds, for Astravale[/objective]\nMan the deck guns: their flocks have seen you"
+msgstr "[objective]A bord de la Laudes, cap a Astravale[/objective]\nServix els canons de coberta: les seues bandades t'han vist"
+
+msgid "[objective]The way to the Orrery is lit[/objective]\nThe Astrarch is waiting. More regions, or its heart: you choose"
+msgstr "[objective]El camí al Planetari està encés[/objective]\nL'Astrarca espera. Més regions o el seu cor: tries tu"
+
+msgid "The Orrery is open"
+msgstr "El Planetari és obert"
+
 # --- scripts/astra_war.gd
 
 msgid "You come back here, and supplies land every %d s"
@@ -4021,9 +4029,6 @@ msgstr "Completes"
 msgid "Your canopy opens"
 msgstr "S'obri el teu paracaigudes"
 
-msgid "[objective]Aboard the Lauds, for Astravale[/objective]\nMan the deck guns: their flocks have seen you"
-msgstr "[objective]A bord de la Laudes, cap a Astravale[/objective]\nServix els canons de coberta: les seues bandades t'han vist"
-
 msgid "[objective]Choose where to land[/objective]\nEach region taken is worth something of its own"
 msgstr "[objective]Tria on desembarcar[/objective]\nCada regió conquerida dona una cosa diferent"
 
@@ -4036,26 +4041,14 @@ msgstr "[objective]%s, baix: salta![/objective]"
 msgid "[objective]The Lauds turns in over %s[/objective]"
 msgstr "[objective]La Laudes vira sobre %s[/objective]"
 
-msgid "[objective]Break its three ward-stones[/objective]\nThen hold the ring at its standard"
-msgstr "[objective]Trenca les seues tres pedres de guarda[/objective]\nDesprés aguanta el cercle del seu estendard"
-
-msgid "[objective]A ward-stone breaks[/objective]\n%d left"
-msgstr "[objective]Una pedra de guarda es trenca[/objective]\nEn queden %d"
-
 msgid "[danger]A Skyray comes[/danger]\nStep off the line it draws"
 msgstr "[danger]Ve un Raig Celest[/danger]\nAparta't de la línia que dibuixa"
-
-msgid "[objective]Its wards are down: raise the standard[/objective]\nHold the ring %d s"
-msgstr "[objective]Ja no té guardes: alça l'estendard[/objective]\nAguanta el cercle %d s"
 
 msgid "[danger]The ground gets up: a Colossus[/danger]\nStrike its joints, where the light is"
 msgstr "[danger]La terra s'alça: un Colós[/danger]\nPega-li a les juntes, on hi ha la llum"
 
 msgid "[objective]%s is yours[/objective]\n%s"
 msgstr "[objective]%s és vostra[/objective]\n%s"
-
-msgid "[objective]The way to the Orrery is lit[/objective]\nThe Astrarch is waiting. More regions, or its heart: you choose"
-msgstr "[objective]El camí al Planetari està encés[/objective]\nL'Astrarca espera. Més regions o el seu cor: tries tu"
 
 msgid "[danger]%s is lost[/danger]\nResolve %d"
 msgstr "[danger]Hem perdut %s[/danger]\nDeterminació: %d"
@@ -4083,6 +4076,9 @@ msgstr "la caiguda"
 
 msgid "The Navy's canopy catches you"
 msgstr "El paracaigudes de l'Armada t'agafa"
+
+msgid "Broadside where you look"
+msgstr "Andanada on mires"
 
 msgid "Look at the ground where it should fall"
 msgstr "Mira a terra, on ha de caure"
@@ -4147,8 +4143,8 @@ msgstr "Mitjana"
 msgid "High"
 msgstr "Alta"
 
-msgid "Astravale"
-msgstr "Astravale"
+msgid "Endins"
+msgstr "Endins"
 
 msgid "The Fort"
 msgstr "El Fort"
@@ -4837,6 +4833,9 @@ msgstr "Els dos temps d'Alhora"
 msgid "The Drovers and their beasts"
 msgstr "Els menadors i les seues bèsties"
 
+msgid "The Sleepers of Endins"
+msgstr "Els Adormits d'Endins"
+
 msgid "The Mists"
 msgstr "Les Boires"
 
@@ -4943,6 +4942,23 @@ msgstr "ARTILLERIA • %d"
 msgid "Command"
 msgstr "Comandament"
 
+# --- scripts/conquest_land.gd
+
+msgid "[objective]Break its three ward-stones[/objective]\nThen hold the ring at its standard"
+msgstr "[objective]Trenca les seues tres pedres de guarda[/objective]\nDesprés aguanta el cercle del seu estendard"
+
+msgid "[objective]A ward-stone breaks[/objective]\n%d left"
+msgstr "[objective]Una pedra de guarda es trenca[/objective]\nEn queden %d"
+
+msgid "[objective]Its wards are down: raise the standard[/objective]\nHold the ring %d s"
+msgstr "[objective]Ja no té guardes: alça l'estendard[/objective]\nAguanta el cercle %d s"
+
+msgid "%s: %d ward-stones stand"
+msgstr "%s: queden %d pedres de guarda"
+
+msgid "%s: 1 ward-stone stands"
+msgstr "%s: queda 1 pedra de guarda"
+
 # --- scripts/consecration.gd
 
 msgid "Consecration"
@@ -5044,6 +5060,12 @@ msgstr "Astrarca"
 msgid "the order still stands"
 msgstr "l'orde encara es manté"
 
+msgid "Lidkeeper"
+msgstr "Guardaparpella"
+
+msgid "it is long past everyone's bedtime"
+msgstr "fa molt que tots hauríeu de dormir"
+
 msgid "The Last Queen"
 msgstr "L'Última Reina"
 
@@ -5142,6 +5164,143 @@ msgstr "Peülles en la foscor..."
 
 msgid "%s rises"
 msgstr "%s s'alça"
+
+# --- scripts/endins_land.gd
+
+msgid "The Sunflowers"
+msgstr "Els Gira-sols"
+
+msgid "The White Town"
+msgstr "El Poble Blanc"
+
+msgid "The Rice Mirrors"
+msgstr "Els Espills d'Arròs"
+
+msgid "The Olive Stairs"
+msgstr "L'Escala de les Oliveres"
+
+msgid "The Lavender Springs"
+msgstr "Les Fonts d'Espígol"
+
+msgid "The Winch"
+msgstr "El Cabrestant"
+
+msgid "The Tower of the Sun"
+msgstr "La Torre del Sol"
+
+msgid "Sunflowers"
+msgstr "Gira-sols"
+
+msgid "White Town"
+msgstr "Poble Blanc"
+
+msgid "Rice Mirrors"
+msgstr "Espills d'Arròs"
+
+msgid "Olive Stairs"
+msgstr "Oliveres"
+
+msgid "Lavender"
+msgstr "Espígol"
+
+msgid "Winch"
+msgstr "Cabrestant"
+
+msgid "Tower"
+msgstr "Torre"
+
+# --- scripts/endins_mind.gd
+
+msgid "[danger]Shut until day[/danger]"
+msgstr "[danger]Tancada fins que siga de dia[/danger]"
+
+# --- scripts/endins_plan.gd
+
+msgid "Endins is taken"
+msgstr "Endins és nostra"
+
+msgid "[objective]Break its three sun-stones[/objective]\nBy day they are open. Then hold the ring at its standard"
+msgstr "[objective]Trenca les seues tres pedres de sol[/objective]\nDe dia estan obertes. Després aguanta el cercle del seu estendard"
+
+msgid "[objective]A sun-stone breaks[/objective]\n%d left"
+msgstr "[objective]Una pedra de sol es trenca[/objective]\nEn queden %d"
+
+msgid "[objective]Its sun-stones are down: raise the standard[/objective]\nHold the ring %d s"
+msgstr "[objective]Ja no té pedres de sol: alça l'estendard[/objective]\nAguanta el cercle %d s"
+
+msgid "%s: %d sun-stones stand"
+msgstr "%s: queden %d pedres de sol"
+
+msgid "%s: 1 sun-stone stands"
+msgstr "%s: queda 1 pedra de sol"
+
+msgid "[objective]Aboard the Lauds, down into Endins[/objective]\nMan the deck guns: their herons have seen you"
+msgstr "[objective]A bord de la Laudes, cap avall, a Endins[/objective]\nServix els canons de coberta: les seues garses t'han vist"
+
+msgid "[objective]The Tower of the Sun is open[/objective]\nThe Lidkeeper is waiting. More regions, or the tower: you choose"
+msgstr "[objective]La Torre del Sol és oberta[/objective]\nEl Guardaparpella espera. Més regions o la torre: tu tries"
+
+msgid "The Tower of the Sun is open"
+msgstr "La Torre del Sol és oberta"
+
+msgid "%s took Endins in %s"
+msgstr "%s ha conquerit Endins en %s"
+
+# --- scripts/endins_war.gd
+
+msgid "You heal %s%% of your health a second in daylight"
+msgstr "Et cures un %s%% de la salut cada segon a la llum del dia"
+
+msgid "Call a beam of day where you look, every %d s"
+msgstr "Fes caure un raig de dia on mires, cada %d s"
+
+msgid "Hold the Eyelid still for %d s, every %d s"
+msgstr "Detín la Parpella durant %d s, cada %d s"
+
+msgid "The Eyelid is shut"
+msgstr "La Parpella està tancada"
+
+msgid "Day for %d s more"
+msgstr "%d s més de dia"
+
+msgid "Night for %d s more"
+msgstr "%d s més de nit"
+
+msgid "[objective]Day[/objective]\nThey are stone, and the sun-stones are open"
+msgstr "[objective]De dia[/objective]\nSón pedra, i les pedres de sol estan obertes"
+
+msgid "[danger]Night[/danger]\nWhatever still stands is getting up"
+msgstr "[danger]De nit[/danger]\nTot el que encara està dret s'alça"
+
+msgid "[danger]Two Lampbearers come[/danger]\nWhatever stands near them wakes: break them first"
+msgstr "[danger]Venen dos Portafanals[/danger]\nTot el que hi ha prop d'ells es desperta: trenca'ls primer"
+
+msgid "[danger]A Millstone gets up[/danger]\nStep off the line it draws"
+msgstr "[danger]S'alça una Mola[/danger]\nIx de la línia que marca"
+
+msgid "[danger]A Millstone comes with them[/danger]\nStep off the line it draws"
+msgstr "[danger]Amb ells ve una Mola[/danger]\nIx de la línia que marca"
+
+msgid "Beam of day"
+msgstr "Raig de dia"
+
+msgid "Hold the Eyelid"
+msgstr "Detín la Parpella"
+
+msgid "[objective]The Eyelid stands still[/objective]\nDay stays day, and night stays night, for %d s"
+msgstr "[objective]La Parpella s'ha detingut[/objective]\nEl dia continua dia i la nit continua nit durant %d s"
+
+msgid "[danger]The Lidkeeper[/danger]\nIn the light nothing hurts it. Fight it in the dark"
+msgstr "[danger]El Guardaparpella[/danger]\nA la llum res li fa mal. Lluita-hi a la foscor"
+
+msgid "[danger]It calls the square awake[/danger]\nWhat stands in the dark gets up"
+msgstr "[danger]Desperta la plaça[/danger]\nTot el que està a la foscor s'alça"
+
+msgid "[danger]It shuts the Eyelid[/danger]\nWatch for its eye, and leave the line it draws"
+msgstr "[danger]Tanca la Parpella[/danger]\nBusca el seu ull i ix de la línia que marca"
+
+msgid "[objective]Endins is taken[/objective]\nThe Eyelid is open for good"
+msgstr "[objective]Endins és nostra[/objective]\nLa Parpella queda oberta per a sempre"
 
 # --- scripts/epic_net.gd
 
@@ -5421,6 +5580,9 @@ msgstr "Una ciutat, dos temps. Sobreviu fins que acabe la seua última nit."
 
 msgid "Seven floating regions under a broken star. Take them."
 msgstr "Set regions flotants davall d'un estel trencat. Conquerix-les."
+
+msgid "The inside of the world, under a sun with an eyelid. Take it by day."
+msgstr "L'interior del món, davall d'un sol amb parpella. Conquerix-lo de dia."
 
 msgid "Four gates round a keep, and the portal inside."
 msgstr "Quatre portes al voltant d'una torre, i el portal a dins."
@@ -5785,9 +5947,6 @@ msgstr "%d fletxes"
 
 msgid "Hold to drop"
 msgstr "Mantín per a soltar"
-
-msgid "Broadside where you look"
-msgstr "Andanada on mires"
 
 msgid "Build  Lv %d"
 msgstr "Màquina  Nv. %d"
@@ -6663,6 +6822,12 @@ msgstr "Set Roja"
 msgid "Killing something within {r} m heals you {heal}."
 msgstr "Matar a menys de {r} m et cura {heal}."
 
+msgid "Eyelid"
+msgstr "Parpella"
+
+msgid "An eye opens over your weapon. Whatever you keep in your sights for {hold} s turns to stone for {secs} s and takes {dmg}% more damage. Then it rests {every} s. It does nothing to bosses."
+msgstr "Un ull s'obri damunt de la teua arma. Allò que tingues en el punt de mira durant {hold} s es torna pedra durant {secs} s i rep un {dmg}% més de dany. Després descansa {every} s. Als caps no els fa res."
+
 msgid "Rodamón's Tread"
 msgstr "Petjada de Rodamón"
 
@@ -7353,6 +7518,12 @@ msgstr "En Llibertat"
 msgid "Hold Rodamón until dawn."
 msgstr "Aguanta Rodamón fins a l'alba."
 
+msgid "Lights Out"
+msgstr "Apagueu els llums"
+
+msgid "Take Endins."
+msgstr "Conquerix Endins."
+
 msgid "Gravedigger"
 msgstr "Fosser"
 
@@ -7989,9 +8160,6 @@ msgstr "%s ha sobreviscut a la nit"
 
 msgid "%s brought the Lantern Barge to the Isle of Lamps"
 msgstr "%s ha portat la Barcassa dels Fanals a l'Illa dels Llums"
-
-msgid "%s took Astravale in %s"
-msgstr "%s ha conquerit Astravale en %s"
 
 msgid ": %d kills, level %d.%s"
 msgstr ": %d baixes, nivell %d.%s"
@@ -8704,6 +8872,12 @@ msgstr "Pedra de guarda: trenca-la"
 msgid "Bridge"
 msgstr "Pont"
 
+msgid "Sun-stone: break it by day"
+msgstr "Pedra de sol: trenca-la de dia"
+
+msgid "Night: the statues wake"
+msgstr "Nit: les estàtues es desperten"
+
 msgid "Sanctuary: heals"
 msgstr "Santuari: cura"
 
@@ -9415,6 +9589,27 @@ msgstr "Posa't al costat del pont d'un carro per a tirar-lo avall."
 
 msgid "The short roads are harder. The long ones have supplies."
 msgstr "Els camins curts són més durs. Als llargs hi ha provisions."
+
+msgid "Take four regions, then the Tower of the Sun. The day goes round the land: go with it."
+msgstr "Conquerix quatre regions i després la Torre del Sol. El dia dona la volta al país: ves amb ell."
+
+msgid "A piece of Astravale's star fell through the ground and lit a hollow inside the world. A people lived there with fields over their heads. That sun never set, so they built it an eyelid of iron, and as it turned everyone had a night to sleep in. They are gone. The Eyelid still turns, and the guardians they fired out of clay still get up with the dark."
+msgstr "Un tros de l'estrela d'Astravale va travessar la terra i va il·luminar un buit dins del món. Hi vivia un poble amb camps damunt del cap. Aquell sol no es ponia mai, i li van fer una parpella de ferro que, mentres girava, donava a tots una nit per a dormir. Ja no hi són. La Parpella encara gira, i els guardians que van coure en fang encara s'alcen amb la foscor."
+
+msgid "By day its guardians are stone, and stone takes three times the damage."
+msgstr "De dia els seus guardians són pedra, i la pedra rep el triple de dany."
+
+msgid "Sun-stones are open by day and shut by night."
+msgstr "Les pedres de sol estan obertes de dia i tancades de nit."
+
+msgid "A Lampbearer's lamp makes a night of its own: break it first."
+msgstr "El fanal d'un Portafanal fa una nit pròpia: trenca'l primer."
+
+msgid "Every statue left standing gets up when the day goes."
+msgstr "Tota estàtua que quede dreta s'alça quan se'n va el dia."
+
+msgid "The Lidkeeper is fought in the dark. In the light nothing hurts it."
+msgstr "Contra el Guardaparpella es lluita a la foscor. A la llum res li fa mal."
 
 msgid "Last Light, alone or in Co-op"
 msgstr "Última Llum, a soles o en cooperatiu"
@@ -10980,6 +11175,36 @@ msgstr "Els Portadors han segat el bon farratge."
 msgid "The Carriers know how to get it on its feet."
 msgstr "Els Portadors saben com fer-la alçar."
 
+msgid "The Lamplighters"
+msgstr "Els Fanalers"
+
+msgid "On Endins, whoever lit the streets every night goes ahead of you with a pole. A Lampbearer's lamp wakes only the statues within 6 m of it instead of 9. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: one more soldier of the Navy goes with you. Level 3: a beam of day lasts 16 s instead of 10. Level 4: sun-stones have 25% less health."
+msgstr "A Endins, els que encenien els carrers cada nit van davant de tu amb una perxa. El fanal d'un Portafanal només desperta les estàtues que té a menys de 6 m en lloc de 9. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: t'acompanya un soldat més de l'Armada. Nivell 3: un raig de dia dura 16 s en lloc de 10. Nivell 4: les pedres de sol tenen un 25% menys de salut."
+
+msgid "A Lampbearer's lamp wakes only within 6 m"
+msgstr "El fanal d'un Portafanal només desperta a menys de 6 m"
+
+msgid "One more soldier goes with you"
+msgstr "T'acompanya un soldat més"
+
+msgid "A beam of day lasts 16 s"
+msgstr "Un raig de dia dura 16 s"
+
+msgid "Sun-stones have 25% less health"
+msgstr "Les pedres de sol tenen un 25% menys de salut"
+
+msgid "The Lamplighters have trimmed the dark lamps."
+msgstr "Els Fanalers han abaixat els fanals foscos."
+
+msgid "The Lamplighters have brought another soldier."
+msgstr "Els Fanalers han portat un altre soldat."
+
+msgid "The Lamplighters hold the beam of day open."
+msgstr "Els Fanalers mantenen obert el raig de dia."
+
+msgid "The Lamplighters have loosened the sun-stones."
+msgstr "Els Fanalers han afluixat les pedres de sol."
+
 msgid "Your horse comes as a white stag of the Valleys, the shape the Shapeshifter takes, antlers and all. It rides exactly as the horse does; only its look changes, for you and everyone you play with."
 msgstr "El teu cavall ve com un cérvol blanc de les Valls, la forma que pren el Canviaformes, amb banyes i tot. Es cavalca igual que el cavall; només en canvia l'aspecte, per a tu i per a tots els que juguen amb tu."
 
@@ -11853,6 +12078,18 @@ msgstr "Tira un enemic per damunt del teu muscle."
 msgid "It was made to turn the head of something the size of a hill. Anything smaller leaves the ground."
 msgstr "La van fer per a girar el cap d'una cosa gran com una muntanya. Tot el que siga més xicotet alça els peus de terra."
 
+msgid "Sun Sickle"
+msgstr "Falç del Sol"
+
+msgid "A reaper's sickle, its edge a sliver of the inner sun. Quick cuts through up to two, and everything it cuts burns. Whatever you kill with it turns to stone and flies to pieces: 45 damage to every enemy within 4 m."
+msgstr "La falç d'un segador, amb una estella del sol d'Endins per tall. Talls ràpids que travessen fins a dos enemics, i tot el que talla crema. Tot el que mates amb ella es torna pedra i esclata: 45 de dany a cada enemic a menys de 4 m."
+
+msgid "Burns them. Those it kills burst as stone."
+msgstr "Els crema. Els que mata esclaten en pedra."
+
+msgid "They harvested by day, slept by night, and wasted neither."
+msgstr "Segaven de dia, dormien de nit i no malgastaven ni una cosa ni l'altra."
+
 msgid "Melee"
 msgstr "Cos a cos"
 
@@ -12556,6 +12793,81 @@ msgstr "Va encadenar la primera, i porta al cap la calavera del que tirava de la
 
 msgid "He was a boy when he learned that they kneel if you hurt the same leg twice."
 msgstr "Era un xiquet quan va aprendre que s'agenollen si els fas mal dos vegades a la mateixa pota."
+
+msgid "Sleeper"
+msgstr "Adormit"
+
+msgid "The line of Endins: a jar on two legs, with the bar of a door in its hands. By day it is stone and takes 3 times every blow, so smash what you can. By night it wakes, walks up to you, and brings the bar down with both hands: leave the ring."
+msgstr "La tropa d'Endins: una gerra amb dos cames i la barra d'una porta a les mans. De dia és pedra i rep 3 vegades cada colp: trenca tot el que pugues. De nit es desperta, s'acosta i descarrega la barra amb les dos mans: ix del cercle."
+
+msgid "They were made to stand behind doors. Nobody told them the doors had been left open."
+msgstr "Els van fer per a estar darrere de les portes. Ningú els va dir que les havien deixades obertes."
+
+msgid "Lampbearer"
+msgstr "Portafanal"
+
+msgid "The only one awake by day. It carries a lamp of darkness, and whoever stands in stone within 9 m of it wakes. It keeps its distance and throws that dark at you: leave the ring. Break it, and all it woke are stone again."
+msgstr "L'únic despert de dia. Porta un fanal de foscor, i tot el que és pedra a menys de 9 m es desperta. Manté la distància i et llança eixa foscor: ix del cercle. Trenca'l, i tots els que havia despertat tornen a ser pedra."
+
+msgid "Somebody had to put out the light for those who could not sleep. It went from house to house."
+msgstr "Algú havia d'apagar la llum als que no podien dormir. Anava de casa en casa."
+
+msgid "Reaper"
+msgstr "Segador"
+
+msgid "Fast, with a sickle for each hand and a sheaf for a waist. It draws back for 0.8 s, then spins after you with both sickles out. When it stops it is giddy for 1.1 s: strike then."
+msgstr "Ràpid, amb una falç a cada mà i una garba per cintura. Agafa impuls 0,8 s i després gira cap a tu amb les dos falçs obertes. Quan para està marejat 1,1 s: pega-li llavors."
+
+msgid "Every field in Endins was cut in one night a year. They have been waiting for the word since."
+msgstr "Tots els camps d'Endins se segaven en una nit a l'any. Des de llavors esperen l'orde."
+
+msgid "Roof Runner"
+msgstr "Gat de Teulada"
+
+msgid "The clay cat off a roof ridge. It leaps on you from up to 11 m, and from the roofs too: step out of its ring while it is in the air."
+msgstr "El gat de fang del carener d'una teulada. Et salta damunt des de fins a 11 m, i també des de les teulades: ix del seu cercle mentres està en l'aire."
+
+msgid "One on every roof, to keep the damp out. It worked. Nothing else has ever got in either."
+msgstr "Un en cada teulada, per a evitar la humitat. Va funcionar. Tampoc no ha entrat mai res més."
+
+msgid "Rice Heron"
+msgstr "Garsa de l'Arrossar"
+
+msgid "A white bird of glazed clay with a spear for a beak. It hunts in flocks, and only in the dark: one that day finds in the air turns to stone, falls and breaks."
+msgstr "Una au blanca de fang vidrat amb una llança per bec. Caça en bandades i només a la foscor: la que el dia troba en l'aire es torna pedra, cau i es trenca."
+
+msgid "They stood in the rice to frighten the real ones. There are no real ones now."
+msgstr "Estaven a l'arrossar per a espantar les de veres. Ara ja no en queden, de les de veres."
+
+msgid "Millstone"
+msgstr "Mola"
+
+msgid "A store jar as big as a cart, and the stone it ground with. It marks a line and pushes the stone along it over whoever is there; near, it lifts the stone and lets it fall. Hard to break awake. By day, not so hard."
+msgstr "Una tenalla tan gran com un carro, i la mola amb què molia. Marca una línia i empeny la pedra damunt de qui hi haja; de prop, alça la pedra i la deixa caure. Desperta costa molt de trencar. De dia, no tant."
+
+msgid "It held the grain for a winter that never came to a place with no winters."
+msgstr "Guardava el gra per a un hivern que no va arribar mai a un lloc sense hiverns."
+
+msgid "Sun-Stone"
+msgstr "Pedra de Sol"
+
+msgid "What holds a region of Endins: a small sun in a standing stone, under an eyelid of its own. Each region has three. By night the lid is shut and nothing gets through it. Break them by day, and the standard can be raised."
+msgstr "El que manté una regió d'Endins: un sol menut en una pedra dreta, davall d'una parpella pròpia. Cada regió en té tres. De nit la parpella està tancada i res la travessa. Trenca-les de dia, i es podrà alçar l'estendard."
+
+msgid "A clock, a shrine and a street lamp. They saw no reason to make three things."
+msgstr "Un rellotge, una capelleta i un fanal. No van vore motiu per a fer tres coses."
+
+msgid "It turned the great eyelid, and wears what was left over of the iron. It goes round the tower with the dark: in the light it is stone, and nothing can hurt it nor can it hurt you. It sweeps, stamps, and throws the plates of its mantle where you are and where you would run. At 66% of its health it wakes the statues of the square. At 33% it shuts the eyelid whole for 7 s at a time and comes for you down lines it has marked."
+msgstr "Feia girar la gran parpella, i du posat el ferro que en va sobrar. Dona la volta a la torre amb la foscor: a la llum és pedra, i ni res li fa mal ni ell te'n pot fer. Agrana, xafa i llança les plaques del seu mantell on estàs i on correries. Al 66% de la seua salut desperta les estàtues de la plaça. Al 33% tanca la parpella sencera 7 s cada vegada i ve a buscar-te per línies que ha marcat."
+
+msgid "It is late. Go to bed."
+msgstr "És tard. A dormir."
+
+msgid "Leave it open, then."
+msgstr "Deixeu-la oberta, llavors."
+
+msgid "The people asked for a night's rest. It gave them one."
+msgstr "El poble va demanar una nit de descans. Ell els en va donar una."
 
 msgid "Warden"
 msgstr "Guarda"
@@ -13572,14 +13884,35 @@ msgstr "Amb la primera llum se n'acosta una altra de la seua espècie, encadenad
 msgid "Twelve new enemies, five of them captains, and a new weapon: the Drover's Crook, which throws an enemy over your shoulder."
 msgstr "Dotze enemics nous, cinc dels quals capitans, i una arma nova: el Gaiato del Menador, que llança un enemic per damunt del teu muscle."
 
-msgid "The three new maps"
-msgstr "Els tres mapes nous"
+msgid "New map: Endins, for Conquest"
+msgstr "Mapa nou: Endins, per a Conquesta"
+
+msgid "A country on the inside of the world, with fields and towns overhead and a sun in the middle of it all. The sun has an eyelid of iron, and as it turns the day goes round the land."
+msgstr "Un país a l'interior del món, amb camps i pobles damunt del cap i un sol al mig de tot. El sol té una parpella de ferro, i mentres gira el dia dona la volta al país."
+
+msgid "By day its guardians are statues you can smash, and the sun-stones that hold each region are open. By night the stones are shut, and every statue still standing gets up."
+msgstr "De dia els seus guardians són estàtues que pots trencar, i les pedres de sol que mantenen cada regió estan obertes. De nit les pedres es tanquen, i tota estàtua que quede dreta s'alça."
+
+msgid "Go with the day, or hold out until it comes back. The map shows where it is night, and the screen how long for."
+msgstr "Ves amb el dia, o resistix fins que torne. El mapa mostra on és de nit, i la pantalla, per quant de temps."
+
+msgid "The regions give you health in the sunlight, a beam of day to call down where you look, or the winch that stops the Eyelid."
+msgstr "Les regions et donen salut a la llum del sol, un raig de dia que cau on mires o el cabrestant que detén la Parpella."
+
+msgid "Seven new enemies and a new weapon: the Sun Sickle, whose kills turn to stone and burst."
+msgstr "Set enemics nous i una arma nova: la Falç del Sol; els que mates amb ella es tornen pedra i esclaten."
+
+msgid "In the Tower of the Sun waits the Lidkeeper, who can only be hurt in the dark."
+msgstr "A la Torre del Sol espera el Guardaparpella, a qui només es pot ferir a la foscor."
+
+msgid "The four new maps"
+msgstr "Els quatre mapes nous"
 
 msgid "Alone or in Co-op, with bots if you like. Each has music of its own in three moods, and all of them earn the Magitechian."
 msgstr "A soles o en cooperatiu, amb bots si vols. Cadascun té música pròpia en tres ambients, i en tots es guanya el Magitechià."
 
-msgid "A Map Upgrade each: the Harbour Watch, the Keepers of the Hours and the Carriers."
-msgstr "Una Millora de Mapa cadascun: la Guàrdia del Port, els Guardians de les Hores i els Portadors."
+msgid "A Map Upgrade each: the Harbour Watch, the Keepers of the Hours, the Carriers and the Lamplighters."
+msgstr "Una Millora de Mapa cadascun: la Guàrdia del Port, els Guardians de les Hores, els Portadors i els Fanalers."
 
 msgid "Menus"
 msgstr "Menús"
@@ -13608,8 +13941,8 @@ msgstr "Un portador de cristall, or i llum dibuixada, que es desbloqueja en acab
 msgid "It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or save it for your ability. Nine abilities and nine playstyles."
 msgstr "Lluita amb la seua arma i cap altra: nou per a triar, amb espurnes que gasten la teua Boira. Sense Boira són febles: descansa, o guarda-la per a l'habilitat. Nou habilitats i nou estils de joc."
 
-msgid "132 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
-msgstr "132 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
+msgid "134 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
+msgstr "134 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
 
 msgid "Each level offers three from your deck, and there are five more after level 10."
 msgstr "Cada nivell n'oferix tres de la baralla, i n'hi ha cinc més després del nivell 10."

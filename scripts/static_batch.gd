@@ -10,6 +10,7 @@ const CELL := 48.0 # metres; cut smaller where many lamps are, since only eight 
 const SMALL := 6.0 # metres: things smaller than this are not drawn from far off
 const SMALL_SIGHT := [[22.0, 45.0, 90.0], [30.0, 60.0, 130.0], [42.0, 80.0, 180.0]] # by Game.quality: metres for each metre it measures, the least, the most
 const MOST_LAMPS := 6 # of the eight: the rest are left for what players carry and set alight
+const TILL := &"till" # on a thing to be merged: how far off it is drawn, whatever its size
 const TONE := &"tone" # on a thing to be merged: a colour over its own
 const STILL := 8 # the render layer of buildings and plants, whose lamplight is baked (LightBake)
 const GROUND := 4 # the render layer the land is on: torches leave it alone (MapBuilder._warm_ground)
@@ -67,13 +68,13 @@ static func run(w: World, from: int, under: Node3D = null) -> void:
 			var box := at * own
 			var c := box.get_center()
 			var cell := Vector2i(floori(c.x / CELL), floori(c.z / CELL))
-			var small := maxf(box.size.x, maxf(box.size.y, box.size.z)) < SMALL
+			var small := maxf(box.size.x, maxf(box.size.y, box.size.z)) < SMALL or g.has_meta(TILL)
 			for s in looks.size():
 				var look: Array = looks[s]
 				var till := 0.0 # (a small thing: it leaves by itself, the smaller the sooner)
 				if small:
 					var by: Array = SMALL_SIGHT[clampi(Game.quality, 0, 2)]
-					till = clampf(box.size.length() * float(by[0]), float(by[1]), float(by[2]))
+					till = float(g.get_meta(TILL)) if g.has_meta(TILL) else clampf(box.size.length() * float(by[0]), float(by[1]), float(by[2]))
 				var key := [cell, look[0], g.cast_shadow, small]
 				if not groups.has(key):
 					groups[key] = []

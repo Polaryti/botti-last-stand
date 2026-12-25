@@ -27,6 +27,7 @@ const LOOKS := {
 	"astravale": {"top": Color(0.05, 0.24, 0.54), "low": Color(0.8, 0.88, 0.93), "far": Color(0.68, 0.68, 0.66), "near": Color(0.52, 0.36, 0.24), "glow": Color(1.0, 0.86, 0.58), "accent": Color(0.98, 0.93, 0.8)},
 	"gelmar": {"top": Color(0.02, 0.05, 0.14), "low": Color(0.18, 0.34, 0.46), "far": Color(0.34, 0.52, 0.66), "near": Color(0.12, 0.2, 0.3), "glow": Color(1.0, 0.8, 0.46), "accent": Color(0.75, 0.92, 1.0)},
 	"rodamon": {"top": Color(0.05, 0.07, 0.2), "low": Color(0.78, 0.48, 0.36), "far": Color(0.34, 0.36, 0.42), "near": Color(0.1, 0.13, 0.1), "glow": Color(1.0, 0.82, 0.5), "accent": Color(1.0, 0.72, 0.46)},
+	"endins": {"top": Color(0.03, 0.05, 0.16), "low": Color(0.5, 0.56, 0.42), "far": Color(0.62, 0.6, 0.4), "near": Color(0.3, 0.24, 0.16), "glow": Color(1.0, 0.86, 0.52), "accent": Color(1.0, 0.86, 0.6)},
 	"alhora": {"top": Color(0.05, 0.05, 0.16), "low": Color(0.66, 0.4, 0.28), "far": Color(0.52, 0.34, 0.26), "near": Color(0.2, 0.12, 0.1), "glow": Color(1.0, 0.84, 0.56), "accent": Color(1.0, 0.8, 0.5)},
 	"vael": {"top": Color(0.03, 0.07, 0.11), "low": Color(0.3, 0.42, 0.44), "far": Color(0.14, 0.2, 0.24), "near": Color(0.05, 0.08, 0.1), "glow": Color(0.96, 0.87, 0.65), "accent": Color(0.5, 0.84, 0.76)},
 }
@@ -55,7 +56,7 @@ func _plan() -> void:
 	_stars = PackedVector2Array()
 	for i in 90:
 		_stars.append(Vector2(r.randf() * size.x, r.randf() * size.y * 0.55))
-	var layers := 0 if place in ["mists", "lantern_road", "astravale", "gelmar", "alhora", "rodamon"] else 1 if place in ["vael", "fontanova"] else 3
+	var layers := 0 if place in ["mists", "lantern_road", "astravale", "gelmar", "alhora", "rodamon", "endins"] else 1 if place in ["vael", "fontanova"] else 3
 	for k in layers:
 		var line := PackedVector2Array()
 		var base := size.y * (0.56 + 0.1 * k)
@@ -137,11 +138,12 @@ func _draw() -> void:
 		"gelmar": _gelmar(w, h)
 		"alhora": _alhora(w, h)
 		"rodamon": _rodamon(w, h)
+		"endins": _endins(w, h)
 		"lantern_road": _lantern_road(w, h)
 	# Mist drifting across the bottom of the view (Fontanova's sea is clear).
 	if place == "fontanova":
 		return
-	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon"] else Color(0.7, 0.75, 0.85)
+	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins"] else Color(0.7, 0.75, 0.85)
 	if place == "selvaria":
 		mist = Color(mist, 0.5) # a faint green breath over the grass
 	for i in 6:
@@ -515,6 +517,108 @@ func _alhora(w: float, h: float) -> void:
 	for k in 26: # sand on the wind, on the ruined side
 		var at := Vector2(w * 0.5 + fposmod(k * 0.6180339 * w * 0.5 + _t * (20.0 + k % 5 * 7.0), w * 0.5), h * (0.5 + 0.45 * fposmod(k * 0.7548776, 1.0)))
 		draw_line(at, at + Vector2(h * 0.03, -h * 0.004), Color(1.0, 0.86, 0.6, 0.35), 1.4, true)
+
+
+## Endins: looking across the hollow. Fields all round and overhead, the sun in the middle of it with its iron eyelid
+## going round, one half of the land in the day and the other in a night full of windows; below, the terraces, the
+## aqueduct along their edge, and the tower that holds the lid.
+const FIELDS: Array[Color] = [Color("e0ab3c"), Color("7f9a45"), Color("b98b4a"), Color("9a86c4"), Color("6fae86"), Color("d9c48c"), Color("5f8a4a"), Color("cf7f4a")]
+const NIGHT_LAND := Color(0.075, 0.1, 0.27)
+
+func _endins(w: float, h: float) -> void:
+	var sun := Vector2(w * 0.57, h * 0.33)
+	var lid := _t * 0.05 + 0.5 # the way the day looks
+	const RINGS := 13
+	const PARTS := 44
+	var at := PackedVector2Array()
+	var tones := PackedColorArray()
+	var order := PackedInt32Array()
+	for k in RINGS:
+		var r0 := h * (0.17 + 0.105 * k + 0.006 * k * k)
+		var r1 := h * (0.17 + 0.105 * (k + 1) + 0.006 * (k + 1) * (k + 1))
+		for i in PARTS:
+			var a0 := TAU * (i + 0.5 * (k % 2)) / PARTS
+			var a1 := TAU * (i + 1 + 0.5 * (k % 2)) / PARTS
+			var mid := (a0 + a1) * 0.5
+			var far := 1.0 - float(k) / RINGS # deep in the hollow it is all air
+			var tone: Color = FIELDS[posmod(i * 7 + k * 5 + (i * k) % 3, FIELDS.size())].lerp(Color(0.92, 0.88, 0.7), far * 0.55)
+			tone = (NIGHT_LAND.lerp(tone, 0.12)).lerp(tone, smoothstep(-0.12, 0.12, cos(mid - lid)))
+			var n := at.size()
+			for q: Array in [[a0, 0.0 if k == 0 else r0 - h * 0.006], [a1, 0.0 if k == 0 else r0 - h * 0.006], [a1, r1], [a0, r1]]:
+				at.append(sun + Vector2(cos(q[0]) * 1.35, sin(q[0])) * float(q[1]))
+				tones.append(tone)
+			order.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), order, at, tones)
+	for k in 90: # hamlets: white by day, by night their windows
+		var a := k * 2.39996
+		var r := h * (0.24 + 0.92 * fposmod(k * 0.7548776, 1.0))
+		var p := sun + Vector2(cos(a) * 1.35, sin(a)) * r
+		var s := h * (0.004 + 0.007 * r / h)
+		if cos(a - lid) > 0.0:
+			draw_rect(Rect2(p - Vector2(s, s * 0.8), Vector2(s * 2.0, s * 1.6)), Color(0.98, 0.96, 0.9, 0.9))
+			draw_rect(Rect2(p - Vector2(s, s * 1.3), Vector2(s * 2.0, s * 0.6)), Color(0.8, 0.42, 0.28, 0.9))
+		else:
+			Ink.circle(self, p, s * 0.55, Color(1.0, 0.8, 0.42, 0.75 + 0.2 * sin(_t * 1.3 + k)))
+	# The sun, and half of an eyelid over it.
+	_glow(sun, h * 0.52, _look("glow"), 0.42)
+	Ink.circle(self, sun, h * 0.082, Color(1.0, 0.95, 0.8))
+	var shell := PackedVector2Array()
+	for i in 25:
+		shell.append(sun + Vector2.from_angle(lid + PI * 0.5 + PI * i / 24.0) * h * 0.112)
+	Ink.colored_polygon(self, shell, Color(0.1, 0.13, 0.25))
+	for k in 5: # its ribs, drawn as the seams of a globe
+		var rib := PackedVector2Array()
+		for i in 17:
+			var f := lerpf(-1.0, 1.0, i / 16.0)
+			rib.append(sun + (Vector2.from_angle(lid + PI * 0.5) * f + Vector2.from_angle(lid + PI) * sqrt(1.0 - f * f) * k / 4.0) * h * 0.112)
+		Ink.polyline(self, rib, Color(0.93, 0.7, 0.32), 2.2 if k in [0, 4] else 1.4, true)
+	for k in 5: # and its lashes
+		var a := lid + PI * (0.62 + 0.19 * k)
+		draw_line(sun + Vector2.from_angle(a) * h * 0.115, sun + Vector2.from_angle(a) * h * 0.15, Color(0.93, 0.7, 0.32), 2.4, true)
+	# The near terraces, step under step, with the aqueduct along the highest of them.
+	var bright := smoothstep(-0.5, 0.5, sin(lid)) # whether the day looks down here
+	for row in 5:
+		var line := PackedVector2Array()
+		var y := h * (0.69 + row * 0.066)
+		for i in 33:
+			var u := i / 32.0
+			line.append(Vector2(w * u, y - h * 0.16 * pow(absf(u - 0.56) * 1.7, 2.0) * (1.0 - row * 0.12) + h * 0.006 * sin(u * 21.0 + row * 2.0)))
+		var top := line.duplicate()
+		line.append(Vector2(w, h))
+		line.append(Vector2(0, h))
+		var ground := FIELDS[[5, 0, 1, 3, 6][row]].darkened(0.16)
+		var wall := Color("bda883").darkened(0.1 * row)
+		var dim := NIGHT_LAND.lerp(ground, 0.2)
+		if row == 0:
+			for k in 24: # arches
+				var x := w * (k + 0.5) / 24.0
+				var foot := y - h * 0.16 * pow(absf(x / w - 0.56) * 1.7, 2.0)
+				var stone := NIGHT_LAND.lerp(wall, 0.3).lerp(wall, bright)
+				draw_rect(Rect2(x - w * 0.0045, foot - h * 0.055, w * 0.009, h * 0.06), stone)
+				Ink.arc(self, Vector2(x + w / 48.0, foot - h * 0.036), w * 0.0165, PI, TAU, 9, stone, h * 0.011, true)
+			var deck := PackedVector2Array()
+			for p in top:
+				deck.append(p - Vector2(0, h * 0.062))
+			Ink.polyline(self, deck, NIGHT_LAND.lerp(wall, 0.3).lerp(wall.lightened(0.15), bright), h * 0.014, true)
+		Ink.colored_polygon(self, line, dim.lerp(ground, bright))
+		Ink.polyline(self, top, NIGHT_LAND.lerp(wall, 0.35).lerp(wall.lightened(0.2), bright), h * 0.013, true)
+		for k in 34: # what grows on it
+			var u := fposmod(k * 0.6180339 + row * 0.23, 1.0)
+			var foot := y - h * 0.16 * pow(absf(u - 0.56) * 1.7, 2.0) * (1.0 - row * 0.12) + h * 0.03
+			var leaf := [Color("6d8a4a"), Color("f0b73a"), Color("7fae62"), Color("a88fe0"), Color("55753f")][row] as Color
+			leaf = NIGHT_LAND.lerp(leaf, 0.28).lerp(leaf, bright)
+			Ink.colored_polygon(self, PackedVector2Array([Vector2(w * u - h * 0.009, foot), Vector2(w * u, foot - h * (0.026 + 0.008 * (k % 3))), Vector2(w * u + h * 0.009, foot)]), leaf)
+	# The tower under the sun, white and blue, its lamps lit.
+	var foot := Vector2(sun.x, h * 0.8)
+	var lime := NIGHT_LAND.lerp(Color("efe9da"), 0.45).lerp(Color("efe9da"), bright)
+	var tile := NIGHT_LAND.lerp(Color("2f66a8"), 0.5).lerp(Color("2f66a8"), bright)
+	for k in 3:
+		var half := h * (0.05 - 0.012 * k)
+		var up := h * 0.1 * k
+		draw_rect(Rect2(foot.x - half, foot.y - up - h * 0.1, half * 2.0, h * 0.1), lime.darkened(0.05 * k))
+		draw_rect(Rect2(foot.x - half - h * 0.006, foot.y - up - h * 0.104, half * 2.0 + h * 0.012, h * 0.014), tile)
+		draw_rect(Rect2(foot.x - h * 0.007, foot.y - up - h * 0.068, h * 0.014, h * 0.034), Color(1.0, 0.8, 0.42))
+	draw_line(foot + Vector2(0, -h * 0.3), sun + Vector2(0, h * 0.11), Color(0.85, 0.64, 0.3), 2.6, true)
 
 
 ## Rodamón: first light behind the hills, the beast walking across it with the town alight on its back, and a long way

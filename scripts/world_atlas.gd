@@ -21,7 +21,7 @@ const SPOTS := {"village": Vector2(0.16, 0.7), "fort": Vector2(0.37, 0.82), "mis
 ## the first island out, its beach (where the crossing lands) on its south side.
 const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79), "campanara": Vector2(0.78, 0.3)}
 ## And the Navy's chart of the sky, which shows only what it means to take.
-const SKY_SPOTS := {"astravale": Vector2(0.55, 0.4), "gelmar": Vector2(0.85, 0.2), "alhora": Vector2(0.82, 0.7), "rodamon": Vector2(0.47, 0.83)}
+const SKY_SPOTS := {"astravale": Vector2(0.55, 0.4), "gelmar": Vector2(0.85, 0.2), "alhora": Vector2(0.82, 0.7), "rodamon": Vector2(0.47, 0.83), "endins": Vector2(0.27, 0.2)}
 const WORLD := "world"
 const ARCHIPELAGO := "archipelago"
 const CONQUESTS := "conquests"
@@ -372,21 +372,18 @@ func _crossing(a: Vector2, b: Vector2) -> void:
 
 
 ## The Navy's own chart: dark blue vellum ruled in gold, as its navigators engrave them. What it has sailed
-## over is drawn and coloured; what it has only sighted (peaks in the north) is a dashed coast under mist, waiting for its turn. Its fleet is on the way to the land chosen.
+## over is drawn and coloured. Its fleet is on the way to the land chosen.
 const GILT := Color(0.93, 0.76, 0.42)
-## Lands sighted: middle, reach (shares of the chart), what is on them.
-const SIGHTED := [[Vector2(0.23, 0.2), Vector2(0.19, 0.17), "peaks", 3]]
 
 
 func _conquests(w: float, h: float) -> void:
 	var rose := Vector2(w * 0.1, h * 0.84)
 	_sheet(w, h, rose, Color(0.05, 0.1, 0.2), Color(0.08, 0.19, 0.3))
-	for land: Array in SIGHTED:
-		_sighted((land[0] as Vector2) * size, (land[1] as Vector2) * size, land[2], land[3])
 	_home_port(Vector2(w * 0.09, h * 0.56))
 	_gelmar(spot("gelmar"), minf(h * 0.2, w * 0.13))
 	_alhora(spot("alhora"), minf(h * 0.2, w * 0.14))
 	_rodamon(spot("rodamon"), minf(h * 0.17, w * 0.13))
+	_endins(spot("endins"), minf(h * 0.19, w * 0.12))
 	_astravale(spot("astravale"), minf(h * 0.215, w * 0.135))
 	# The course laid for it, and the fleet along it.
 	var from := Vector2(w * 0.13, h * 0.55)
@@ -401,6 +398,9 @@ func _conquests(w: float, h: float) -> void:
 	elif selected == "rodamon":
 		land = spot("rodamon") + Vector2(-w * 0.17, h * 0.02)
 		bend = Vector2(w * 0.2, h * 0.78)
+	elif selected == "endins":
+		land = spot("endins") + Vector2(-w * 0.02, h * 0.2)
+		bend = Vector2(w * 0.24, h * 0.62)
 	var course := PackedVector2Array()
 	for i in 41:
 		var f := i / 40.0
@@ -516,45 +516,6 @@ func _ship(at: Vector2, s: float) -> void:
 	draw_line(at + Vector2(-13, -1) * s, at + Vector2(14, -2) * s, Color(0.93, 0.72, 0.32), 1.5 * s)
 	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-9, -4) * s, at + Vector2(-2, -19) * s, at + Vector2(0, -4) * s]), Color(0.94, 0.89, 0.78))
 	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(1, -4) * s, at + Vector2(2, -22) * s, at + Vector2(12, -5) * s]), Color(0.99, 0.96, 0.88))
-
-
-## A coast sighted from the air and not yet landed on.
-func _sighted(at: Vector2, reach: Vector2, what: String, seed: int) -> void:
-	var coast := PackedVector2Array()
-	const SIDES := 44
-	for i in SIDES:
-		var a := TAU * i / SIDES
-		coast.append(at + Vector2(cos(a), sin(a)) * reach * (1.0 + 0.16 * sin(a * 3.0 + seed) + 0.1 * cos(a * 5.0 + seed * 2.0) + 0.05 * sin(a * 9.0 + seed)))
-	Ink.colored_polygon(self, coast, Color(0.16, 0.25, 0.34))
-	for i in SIDES:
-		if i % 2 == 0:
-			draw_line(coast[i], coast[(i + 1) % SIDES], Color(GILT, 0.55), 1.8, true)
-	var ink := Color(GILT, 0.42)
-	for k in 9:
-		var a := k * 2.39996 + seed
-		var p := at + Vector2(cos(a), sin(a)) * reach * 0.62 * sqrt((k + 0.5) / 9.0)
-		match what:
-			"peaks":
-				var s := 10.0 + (k * 7) % 9
-				Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s, s * 0.6), p + Vector2(0, -s), p + Vector2(s, s * 0.6)]), Color(0.22, 0.34, 0.44))
-				Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s * 0.35, -s * 0.44), p + Vector2(0, -s), p + Vector2(s * 0.35, -s * 0.44), p + Vector2(0, -s * 0.25)]), Color(0.86, 0.93, 0.97, 0.75))
-				Ink.polyline(self, PackedVector2Array([p + Vector2(-s, s * 0.6), p + Vector2(0, -s), p + Vector2(s, s * 0.6)]), ink, 1.4, true)
-			"dunes":
-				var s := 12.0 + (k * 5) % 8
-				Ink.arc(self, p, s, PI * 1.1, PI * 1.75, 10, ink, 1.6, true)
-				Ink.arc(self, p + Vector2(s * 0.8, 3), s * 0.7, PI * 1.1, PI * 1.8, 8, ink, 1.4, true)
-			"fire":
-				if k > 0:
-					draw_line(p + Vector2(-5, 3), p + Vector2(5, -2), ink, 1.4, true)
-	if what == "fire":
-		var s := reach.y * 0.5
-		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-s, s * 0.6), at + Vector2(-s * 0.22, -s * 0.7), at + Vector2(s * 0.22, -s * 0.7), at + Vector2(s, s * 0.6)]), Color(0.24, 0.2, 0.26))
-		Ink.polyline(self, PackedVector2Array([at + Vector2(-s, s * 0.6), at + Vector2(-s * 0.22, -s * 0.7), at + Vector2(s * 0.22, -s * 0.7), at + Vector2(s, s * 0.6)]), Color(GILT, 0.6), 1.6, true)
-		_glow(at + Vector2(0, -s * 0.75), s * 0.8, Color(1.0, 0.45, 0.2), 0.3 + 0.1 * sin(_t * 2.2))
-	# The mist it was seen through.
-	for k in 7:
-		var p := at + Vector2((fposmod(k * 0.37 + _t * 0.008, 1.0) - 0.5) * reach.x * 2.3, (fposmod(k * 0.61, 1.0) - 0.5) * reach.y * 1.7)
-		_glow(p, reach.y * 0.62, Color(0.62, 0.76, 0.88), 0.13)
 
 
 ## Where the fleet sails from: Campanara's bell tower on its rock, and its masts.
@@ -711,6 +672,48 @@ func _rodamon(c: Vector2, ar: float) -> void:
 		draw_rect(Rect2(foot - Vector2(ar * 0.05, tall), Vector2(ar * 0.1, tall)), Color("efe6d0"))
 		Ink.colored_polygon(self, PackedVector2Array([foot + Vector2(-ar * 0.07, -tall), foot + Vector2(0, -tall - ar * 0.09), foot + Vector2(ar * 0.07, -tall)]), Color("b8482e") if k % 2 else Color("c39a4e"))
 	_glow(at + Vector2(0, -ar * 0.34), ar * 0.5, Color(1.0, 0.86, 0.55), 0.3 + 0.05 * sin(_t * 1.1))
+
+
+## Endins: a ring of peaks in the north, and the hollow under them drawn as the Navy's surveyors do, cut open: its six
+## regions round the tower, and the night going round them.
+func _endins(c: Vector2, ar: float) -> void:
+	var coast := PackedVector2Array()
+	const SIDES := 44
+	for i in SIDES:
+		var a := TAU * i / SIDES
+		coast.append(c + Vector2(cos(a) * ar * 1.75, sin(a) * ar * 1.02) * (1.0 + 0.08 * sin(a * 3.0 + 2.0) + 0.06 * cos(a * 5.0 + 0.4)))
+	Ink.colored_polygon(self, coast, Color("76807c"))
+	Ink.polyline(self, coast + PackedVector2Array([coast[0]]), Color("e4e6da"), 1.8, true)
+	for k in 26: # the peaks, the far ones first
+		var a := -PI * 0.5 + (PI * (k / 25.0)) * (1.0 if k % 2 else -1.0)
+		var p := c + Vector2(cos(a) * ar * 1.32, sin(a) * ar * 0.74)
+		var s := ar * (0.17 + 0.06 * ((k * 7) % 5) / 4.0)
+		Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s, s * 0.55), p + Vector2(0, -s), p + Vector2(s, s * 0.55)]), Color("55605f"))
+		Ink.colored_polygon(self, PackedVector2Array([p + Vector2(0, -s), p + Vector2(s, s * 0.55), p + Vector2(s * 0.1, s * 0.55)]), Color("414b4d"))
+		Ink.colored_polygon(self, PackedVector2Array([p + Vector2(-s * 0.36, -s * 0.42), p + Vector2(0, -s), p + Vector2(s * 0.36, -s * 0.42), p + Vector2(0, -s * 0.22)]), Color(0.92, 0.95, 0.97))
+	var r := ar * 0.66
+	Ink.circle(self, c, r + 5.0, Color("2b2622"))
+	Ink.circle(self, c, r + 2.5, Color(GILT, 0.9))
+	const REGIONS: Array[Color] = [Color("e3ad3a"), Color("e9e2d2"), Color("74b38e"), Color("8f9a52"), Color("a68fd6"), Color("b98a52")]
+	for k in 6:
+		var fan := PackedVector2Array([c])
+		for i in 9:
+			fan.append(c + Vector2.from_angle(TAU * (k + i / 8.0) / 6.0) * r)
+		Ink.colored_polygon(self, fan, REGIONS[k])
+	for k in 3:
+		Ink.arc(self, c, r * (0.52 + 0.17 * k), 0.0, TAU, 48, Color(0.25, 0.18, 0.1, 0.35), 1.2, true)
+	var lid := _t * 0.12
+	var dark := PackedVector2Array()
+	for i in 25:
+		dark.append(c + Vector2.from_angle(lid + PI * i / 24.0) * r)
+	Ink.colored_polygon(self, dark, Color(0.04, 0.07, 0.24, 0.74))
+	for k in 16: # and its windows
+		var a := lid + PI * (0.06 + 0.88 * fposmod(k * 0.618, 1.0))
+		Ink.circle(self, c + Vector2.from_angle(a) * r * (0.4 + 0.52 * fposmod(k * 0.7548, 1.0)), 1.2, Color(1.0, 0.82, 0.45))
+	draw_line(dark[0], dark[24], GILT, 2.0, true)
+	_glow(c, r * 0.9, Color(1.0, 0.86, 0.5), 0.4)
+	Ink.circle(self, c, r * 0.17, Color(1.0, 0.94, 0.76))
+	Ink.arc(self, c, r * 0.24, lid, lid + PI, 18, Color("2c3350"), 5.0, true)
 
 
 ## A compass rose, eight points.

@@ -17,6 +17,8 @@ extends Node3D
 ##       the square; 4 the sluices are open from the start (AlhoraNight).
 ##   Rodamón, the Carriers              1 the gong is ready sooner (RodamonWalk); 2 a musketeer on the wall over each gate;
 ##       3 a bale mends more; 4 it is back on its feet sooner.
+##   Endins, the Lamplighters           1 a dark lamp wakes fewer; 2 one more soldier in the squad; 3 the beam of day
+##       lasts longer; 4 sun-stones break sooner (all of it in EndinsWar).
 ## The host (or a phone alone) sends the archers and leaves the supplies; every phone mends its own players.
 
 const KEEPERS := "altar_keepers"
@@ -26,7 +28,8 @@ const GUILD := "founders_guild"
 const WATCH := "harbour_watch"
 const HOURS := "keepers_of_hours"
 const CARRIERS := "the_carriers"
-const BY_MAP := {"fontanova": KEEPERS, "thalys": MILITIA, "selvaria": WARDENS, "campanara": GUILD, "gelmar": WATCH, "alhora": HOURS, "rodamon": CARRIERS}
+const LAMPS := "the_lamplighters"
+const BY_MAP := {"fontanova": KEEPERS, "thalys": MILITIA, "selvaria": WARDENS, "campanara": GUILD, "gelmar": WATCH, "alhora": HOURS, "rodamon": CARRIERS, "endins": LAMPS}
 
 const SPRINGS := ["The Landing", "Olive Terraces", "Ilyria's Grove"]
 const DRY := 1.6 # a spring stands at least this far over the sea
@@ -56,6 +59,10 @@ const DEED_FASTER := 2.0
 const GONG_READY := 45.0
 const BALE := 60.0
 const KNEELS := 16.0
+
+const LAMP_WAKES := 6.0
+const BEAM_LASTS := 16.0
+const STONE_LESS := 0.25
 
 const RING_SECONDS := 5.0
 const BLESS_FARTHER := 8.0
@@ -325,7 +332,7 @@ func hides(horn: int, elapsed: float) -> bool:
 
 
 static func kind_for(map: String) -> String:
-	return MUSKETEER if map in ["gelmar", "alhora", "rodamon"] else ARCHER
+	return MUSKETEER if map in ["gelmar", "alhora", "rodamon", "endins"] else ARCHER
 
 
 # --- Who comes to help ------------------------------------------------------------------------------------

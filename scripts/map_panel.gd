@@ -20,6 +20,14 @@ var world: World
 var follow := false
 var span := 90.0 # with follow: metres from one side to the other
 var legend := false # a key to the marks, in a corner (the map screen)
+var key_face: Control = null: # or on a sheet of its own beside the map, where the screen is wide enough
+	set(face):
+		key_face = face
+		face.custom_minimum_size.x = key_width(key_rows()) + 16.0
+		face.draw.connect(func() -> void:
+			pen = face
+			_draw_legend(key_rows(), face.size.y)
+			pen = self)
 
 var pen: CanvasItem = self # the sheet being drawn: this one, or the minimap's land
 var _land: Control
@@ -286,6 +294,8 @@ func _process(delta: float) -> void:
 	if not follow or _redraw <= 0.0:
 		_redraw = 1.0 / MINI_FPS
 		queue_redraw()
+		if key_face:
+			key_face.queue_redraw()
 
 
 ## A painting still under way is waited for as the panel goes (leaving a match, quitting): a worker
@@ -361,8 +371,8 @@ func _draw() -> void:
 	else:
 		_draw_compass(Vector2(size.x - 30.0, 34.0))
 		Ink.rect(pen, whole, UiTheme.STEEL, false, 2.0)
-		if legend:
-			_draw_legend()
+		if legend and key_face == null:
+			_draw_legend(key_rows(), size.y)
 
 
 ## Puts the minimap's land under the marks, where the view is now, and asks for it again when it is due.
@@ -725,10 +735,33 @@ func _plate(i: int) -> PackedVector2Array:
 	return edge
 
 
+## Endins: the half of it where it is night lies dark, and the line of the day goes round, gold (InnerSun).
+func _draw_night() -> void:
+	var sun := world.inner_sun
+	if sun.how == InnerSun.OPEN:
+		return
+	var c := _to_map(0, 0)
+	var r := EndinsLand.EDGE * _ppm
+	var dark := PackedVector2Array()
+	var from := 0.0 if sun.how == InnerSun.SHUT else sun.bearing + PI * 0.5
+	for k in 33:
+		var a := from + (TAU if sun.how == InnerSun.SHUT else PI) * k / 32.0
+		var p := _to_map(sin(a) * EndinsLand.EDGE, cos(a) * EndinsLand.EDGE)
+		dark.append(p if not follow else c + (p - c).limit_length(r))
+	Ink.colored_polygon(pen, dark, Color(0.03, 0.05, 0.17, 0.52))
+	if sun.how == InnerSun.HALF:
+		Ink.polyline(pen, PackedVector2Array([dark[0], dark[32]]), Color(1.0, 0.8, 0.4, 0.85), 2.0, true)
+	for b in sun.beams:
+		var at: Vector3 = b["at"]
+		Ink.circle(pen, _to_map(at.x, at.z), float(b["reach"]) * _ppm, Color(1.0, 0.85, 0.5, 0.6))
+
+
 func _draw_astravale() -> void:
 	var war := world.astra_war
 	if war == null:
 		return
+	if world.inner_sun:
+		_draw_night()
 	var r := _icon_r()
 	var fs := 11 if follow else clampi(int(size.x / 44.0), 12, 17)
 	if war.strike >= 0 and (not follow or _plate_shown(war.strike)):
@@ -1009,7 +1042,7 @@ func _draw_compass(c: Vector2) -> void:
 
 
 ## What each mark of the key says. The box is as wide as the longest of them in the language spoken.
-const KEY := {"you": "You", "ally": "Ally", "lodge": "Lodge", "lit": "Lodge to run for", "hall": "Trophy Hall", "thicket": "Thicket: hide", "hunted": "Hunted", "bell_silent": "Silent or cut: go!", "bell_ringing": "Ringing: heals you", "lift": "Bell-lift", "vespers": "Ferry airship", "boarding": "Board an airship", "gate": "Gate", "gate_hurt": "Gate damaged: mend it", "gate_open": "Gate broken", "portal": "Open portal", "altar": "Altar awake: hold it", "chest": "Wreck chest, dry", "boss": "Boss", "region_ours": "Region of yours", "region_theirs": "To be taken", "region_struck": "Under attack", "ward": "Ward-stone: break it", "light_bridge": "Bridge", "sanctuary": "Sanctuary: heals", "great_gun": "Loaded gun: fire it", "open_water": "Open water", "longship": "Longship", "beast_gong": "Gong: shakes its legs", "fodder": "Fodder: mends its legs", "sail_wagon": "Wagon: throw it off", "deed": "To do here", "fountain": "Fountain: heals"}
+const KEY := {"you": "You", "ally": "Ally", "lodge": "Lodge", "lit": "Lodge to run for", "hall": "Trophy Hall", "thicket": "Thicket: hide", "hunted": "Hunted", "bell_silent": "Silent or cut: go!", "bell_ringing": "Ringing: heals you", "lift": "Bell-lift", "vespers": "Ferry airship", "boarding": "Board an airship", "gate": "Gate", "gate_hurt": "Gate damaged: mend it", "gate_open": "Gate broken", "portal": "Open portal", "altar": "Altar awake: hold it", "chest": "Wreck chest, dry", "boss": "Boss", "region_ours": "Region of yours", "region_theirs": "To be taken", "region_struck": "Under attack", "ward": "Ward-stone: break it", "light_bridge": "Bridge", "sun_stone": "Sun-stone: break it by day", "dark": "Night: the statues wake", "sanctuary": "Sanctuary: heals", "great_gun": "Loaded gun: fire it", "open_water": "Open water", "longship": "Longship", "beast_gong": "Gong: shakes its legs", "fodder": "Fodder: mends its legs", "sail_wagon": "Wagon: throw it off", "deed": "To do here", "fountain": "Fountain: heals"}
 const KEY_SIZE := 14
 
 
@@ -1020,9 +1053,8 @@ static func key_width(rows: Array) -> float:
 	return most + 44.0
 
 
-## A key to the marks this map has, in the bottom-left corner.
-func _draw_legend() -> void:
-	var font := UiTheme.bold_font()
+## The marks this map has.
+func key_rows() -> Array[String]:
 	var rows: Array[String] = ["you"]
 	if Net.active():
 		rows.append("ally")
@@ -1047,11 +1079,18 @@ func _draw_legend() -> void:
 	if _goals().any(func(g: Array) -> bool: return g[1] == "skull"):
 		rows.append("boss")
 	if world.astra_war:
-		rows.append_array(["region_ours", "region_theirs", "region_struck", "ward", "light_bridge"])
+		rows.append_array(["region_ours", "region_theirs", "region_struck"])
+		rows.append_array(["sun_stone", "dark"] if world.inner_sun else ["ward", "light_bridge"])
 	if world.land:
 		rows.append_array(world.land.keys())
+	return rows
+
+
+## A key to them, in the bottom-left corner of a sheet so high.
+func _draw_legend(rows: Array[String], bottom: float) -> void:
+	var font := UiTheme.bold_font()
 	const ROW := 22.0
-	var box := Rect2(8.0, size.y - 12.0 - rows.size() * ROW, key_width(rows), rows.size() * ROW + 6.0)
+	var box := Rect2(8.0, bottom - 12.0 - rows.size() * ROW, key_width(rows), rows.size() * ROW + 6.0)
 	pen.draw_rect(box, Color(0.03, 0.04, 0.05, 0.72))
 	_taken.append(box)
 	var y := box.position.y + ROW * 0.5 + 3.0
@@ -1103,7 +1142,10 @@ func _draw_legend() -> void:
 				Ink.circle(pen, p, 6.5, Color(AstraHud.RED, 0.75))
 			"region_struck":
 				Ink.arc(pen, p, 6.5, _t, _t + TAU * 0.6, 12, Color(1.0, 0.6, 0.25), 3.0, true)
-			"ward":
+			"dark":
+				pen.draw_rect(Rect2(p - Vector2(7, 6), Vector2(14, 12)), Color(0.05, 0.08, 0.24))
+				pen.draw_line(p + Vector2(-7, -6), p + Vector2(7, -6), Color(1.0, 0.8, 0.4), 2.0)
+			"ward", "sun_stone":
 				_ward_icon(p, 6.0)
 			"light_bridge":
 				pen.draw_line(p - Vector2(8, 0), p + Vector2(8, 0), Color(0.93, 0.86, 0.72), 4.0, true)

@@ -41,6 +41,8 @@ const CALL_TIME := 0.38
 ## A pale bird of the night forest has more: its paler breast and underside, the white bar across each
 ## wing and on its neck, and the dark band at the end of its tail. Seen from below at night, those
 ## are what make it out against the trees.
+## A heron ("heron", the Rice Herons of Endins) carries its head at the end of a long neck folded back on itself, has a
+## spear for a beak and trails its legs; it is of glazed clay, and its wings' ends and its tail are tiles.
 const KINDS := {
 	"crow": {"size": 1.0, "wing": 1.0, "chord": 1.0, "hover": 3.4, "flight": 4.2, "climb": 6.0, "flaps": 3, "glide": 0.55,
 		"ink": Color(0.075, 0.075, 0.1), "sheen": Color(0.15, 0.16, 0.3), "head": Color(0.085, 0.085, 0.11), "tail": Color(0.09, 0.09, 0.12),
@@ -62,6 +64,10 @@ const KINDS := {
 		"ink": Color(0.4, 0.3, 0.2), "sheen": Color(0.52, 0.4, 0.27), "head": Color(0.5, 0.38, 0.25), "tail": Color(0.44, 0.33, 0.22),
 		"beak": Color(0.3, 0.27, 0.22), "eye": Color(1.0, 0.62, 0.12), "feet": Color(0.72, 0.66, 0.52), "glow": true, "mist": false, "hook": false, "calls": Vector2(7.0, 12.0),
 		"owl": true, "breast": Color(0.74, 0.64, 0.48), "under": Color(0.82, 0.76, 0.62), "disc": Color(0.86, 0.8, 0.66), "rim": Color(0.26, 0.18, 0.12)},
+	"heron": {"size": 1.75, "wing": 1.5, "chord": 1.05, "hover": 2.4, "flight": 2.1, "climb": 3.4, "flaps": 2, "glide": 1.3,
+		"ink": Color(0.88, 0.86, 0.8), "sheen": Color(0.95, 0.94, 0.9), "head": Color(0.92, 0.9, 0.85), "tail": Color(0.16, 0.36, 0.62),
+		"beak": Color(0.86, 0.6, 0.22), "eye": Color(1.0, 0.72, 0.25), "feet": Color(0.62, 0.42, 0.16), "glow": true, "mist": false, "hook": false, "calls": Vector2(5.0, 9.0),
+		"heron": true, "breast": Color(0.9, 0.88, 0.83), "under": Color(0.78, 0.76, 0.7), "bar": Color(0.16, 0.36, 0.62)},
 }
 
 static var _meshes := {}
@@ -393,7 +399,7 @@ func _build() -> void:
 	scale = Vector3.ONE * float(look["size"])
 	body = _pivot(self, "Body", Vector3.ZERO)
 	_part(body, m["body"], skin)
-	head = _pivot(body, "Head", Vector3(0, 0.06, 0.19))
+	head = _pivot(body, "Head", Vector3(0, 0.24, 0.4) if look.get("heron", false) else Vector3(0, 0.06, 0.19))
 	_part(head, m["head"], skin)
 	_part(head, m["eyes"], eyes)
 	jaw = _pivot(head, "Jaw", Vector3(0, 0.012, 0.12))
@@ -438,6 +444,13 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 		# An eagle's feathered legs: trousers of feathers down to the feet.
 		for x: float in [-0.04, 0.04]:
 			b.prism(Vector3(x, -0.05, 0.03), Vector3(x, -0.1, 0.04), 0.03, 0.022, 5, ink.lightened(0.08))
+	if look.get("heron", false):
+		var last := Vector3(0, 0.04, 0.17)
+		for p: Vector3 in [Vector3(0, 0.1, 0.27), Vector3(0, 0.2, 0.25), Vector3(0, 0.27, 0.3), Vector3(0, 0.28, 0.4)]: # its neck, folded back on itself
+			b.prism(last, p, 0.045, 0.038, 6, breast.darkened(0.04 if p.y > 0.15 else 0.0))
+			last = p
+		for k in 3:
+			b.prism(Vector3(0, 0.12 + k * 0.05, 0.262 - 0.003 * k), Vector3(0, 0.135 + k * 0.05, 0.262), 0.047, 0.047, 6, look["tail"])
 	out["body"] = b.commit()
 	var h := LowPoly.new()
 	if owl:
@@ -458,6 +471,10 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 		h.prism(Vector3(0, 0.045, 0.11), Vector3(0, 0.03, 0.22), 0.045, 0.02, 4, beak) # the hooked bill
 		h.prism(Vector3(0, 0.03, 0.22), Vector3(0, -0.02, 0.25), 0.02, 0.0, 4, beak.darkened(0.15))
 		h.box(Vector3(0, 0.05, 0.125), Vector3(0.06, 0.025, 0.03), beak.lightened(0.15)) # the cere
+	elif look.get("heron", false):
+		h.prism(Vector3(0, 0.04, 0.1), Vector3(0, 0.02, 0.48), 0.036, 0.0, 5, beak) # a spear
+		for k in 3: # the plumes behind its head
+			h.prism(Vector3((k - 1) * 0.025, 0.08, -0.02), Vector3((k - 1) * 0.05, 0.1 - 0.03 * absf(k - 1), -0.26), 0.014, 0.0, 4, look["tail"])
 	elif short:
 		h.box(Vector3(0, 0.088, 0.035), Vector3(0.1, 0.02, 0.11), sheen) # crown
 		h.prism(Vector3(0, 0.045, 0.11), Vector3(0, 0.035, 0.18), 0.022, 0.0, 4, beak) # a pigeon's short bill
@@ -507,7 +524,7 @@ static func _make_meshes(look: Dictionary) -> Dictionary:
 	var grip := 1.5 if hook else 1.0
 	for side: float in [-1.0, 1.0]:
 		var hip := Vector3(0.035 * side, 0, 0)
-		var ankle := Vector3(0.04 * side, -0.1, 0.01)
+		var ankle := Vector3(0.04 * side, -0.42 if look.get("heron", false) else -0.1, 0.01)
 		f.prism(hip, ankle, 0.014 * grip, 0.01 * grip, 4, foot)
 		for toe: Vector3 in [Vector3(0, 0, 0.055), Vector3(0.022 * side, 0, 0.045), Vector3(-0.018 * side, 0, 0.045), Vector3(0, 0, -0.04)]:
 			var tip := ankle + toe * grip + Vector3(0, -0.012, 0)

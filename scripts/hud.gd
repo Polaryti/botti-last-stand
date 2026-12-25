@@ -194,7 +194,8 @@ func _button_visible(id: String) -> bool:
 		"broadside":
 			return player.world != null and player.world.astra_war != null and player.world.astra_war.has("guns") and player.world.astra_war.phase == AstraWar.Phase.WAR
 		"land":
-			return not player.dead and player.world != null and player.world.land != null and not player.world.land.button(player).is_empty()
+			var works: Variant = _works()
+			return not player.dead and works != null and not (works.button(player) as Array).is_empty()
 		"burst":
 			return player.has_burst()
 		"art":
@@ -204,6 +205,13 @@ func _button_visible(id: String) -> bool:
 		"sandbox":
 			return Game.mode == Game.Mode.SANDBOX
 	return true
+
+
+## What the button beside the minimap belongs to: the land's own rule, or the war for it. Both answer to the same names.
+func _works() -> Variant:
+	if player == null or player.world == null:
+		return null
+	return player.world.land if player.world.land else player.world.astra_war
 
 
 func _input(event: InputEvent) -> void:
@@ -223,8 +231,8 @@ func _input(event: InputEvent) -> void:
 			player.world.astra_war.vote(player.world.astra_war.land.landfall[pick])
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_B and _button_visible("broadside"):
 		player.world.astra_war.call_broadside(player)
-	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_B and _button_visible("land"):
-		player.world.land.press(player)
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == (KEY_N if player.world.astra_war else KEY_B) and _button_visible("land"):
+		_works().press(player)
 	if event is InputEventKey and (event as InputEventKey).pressed and player.world.last_light and not player.world.last_light.offer.is_empty():
 		var k := (event as InputEventKey).keycode - KEY_1
 		if k >= 0 and k < player.world.last_light.offer.size():
@@ -375,7 +383,7 @@ func _tap(id: String) -> void:
 			if _can_leap():
 				(player.world.campana_war if player.world.campana_war else player.world.astra_war).leave(player, true) # over the side, the canopy opening (Campanara)
 		"land":
-			player.world.land.press(player)
+			_works().press(player)
 		"broadside":
 			player.world.astra_war.call_broadside(player)
 		"horse":
@@ -715,6 +723,14 @@ func _draw() -> void:
 	_draw_boons(s)
 	var cross := 40.0
 	pen.draw_texture_rect(_crosshair, Rect2(centre - Vector2.ONE * cross * 0.5, Vector2.ONE * cross), false, Color(1, 1, 1, 0.85))
+	if player.rig and player.rig.eye_held > 0.0: # the Eyelid opens on what it is staring at: two lids, drawn apart
+		var open := clampf(player.rig.eye_held / player.rig.v("eyelid", "hold"), 0.0, 1.0)
+		for lid: float in [-1.0, 1.0]:
+			var brow := PackedVector2Array()
+			for k in 13:
+				var f := k / 6.0 - 1.0
+				brow.append(centre + Vector2(f * 34.0, lid * (1.0 - f * f) * 22.0 * open))
+			Ink.polyline(pen, brow, Color(1.0, 0.8, 0.42, 0.5 + 0.45 * open), 3.0, true)
 	if player.hit_marker > 0.0:
 		var col := Color(1, 0.3, 0.2, player.hit_marker) if player.hit_head else Color(1, 1, 1, player.hit_marker)
 		for pair: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
@@ -1803,6 +1819,8 @@ func _draw_controls() -> void:
 	var held_fast := AbilityGate.held(player)
 	var land := player.world.land if player.world else null
 	var astra := player.world.astra_war if player.world else null
+	if astra: # beside the land's own, where there are both
+		_buttons["broadside"]["pos"] = (_buttons["land"]["pos"] as Vector2) - Vector2(190 if _button_visible("land") else 0, 0)
 	var faces: Array[Array] = [] # [button, middle, radius, pressed, square, tint, off, wait, what is missing]
 	for id: String in _buttons:
 		var shown := not art.is_empty() if id == "art" else not path_art.is_empty() if id == "path_art" else _button_visible(id)
@@ -1828,8 +1846,8 @@ func _draw_controls() -> void:
 			"leap": tint = Color(0.62, 0.82, 1.0)
 			"land":
 				tint = Color(1.0, 0.82, 0.45)
-				off = not land.button_ready(player)
-				wait = land.button_wait(player) if off else Vector2.ZERO
+				off = not _works().button_ready(player)
+				wait = _works().button_wait(player) if off else Vector2.ZERO
 			"broadside":
 				tint = Color(1.0, 0.78, 0.45)
 				off = not astra.can_broadside()
@@ -1892,7 +1910,7 @@ func _draw_controls() -> void:
 					_centered(f[8], pos, HUD_TEXT, UiTheme.BONE)
 			"land", "broadside":
 				# What it does here, in words over it (below is the ability's name; a banner's line passes between the two).
-				_chip(str(land.button(player)[1]) if id == "land" else "Broadside where you look", "", UiTheme.ASH if off else UiTheme.BONE, pos + Vector2(0, -r - 34 - CHIP_H), true)
+				_chip(str(_works().button(player)[1]) if id == "land" else str(astra.guns_button()[1]), "", UiTheme.ASH if off else UiTheme.BONE, pos + Vector2(0, -r - 34 - CHIP_H), true)
 				if not off:
 					_draw_call(pos, r)
 			"burst", "art", "path_art":
@@ -1985,8 +2003,8 @@ func _button_glyph(id: String) -> String:
 		"tree": return "orb" if player.rig else "tree"
 		"sandbox": return "gear"
 		"leap": return "parachute"
-		"land": return str(player.world.land.button(player)[0])
-		"broadside": return "broadside"
+		"land": return str(_works().button(player)[0])
+		"broadside": return str(player.world.astra_war.guns_button()[0])
 		"horse":
 			var chariot := player.ride_kind() == "chariot"
 			if player.is_riding() or player.ride_behind != 0:

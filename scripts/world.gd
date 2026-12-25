@@ -117,6 +117,9 @@ var night_fog := 0.03
 var day_fog := 0.006
 var night_sky_shows := true
 var daylight := false # a land where it is never night (Astravale)
+var inner_sun: InnerSun # Endins: the sun in the middle of it, and whose half of it is in the light
+var endins_statues: EndinsStatues # and its guardians as they stand by day (MapEndins, EndinsWar)
+var day_here := 1.0 # there: how much of its day there is where whoever plays here stands
 var night_moon_colour := Color(0.6, 0.7, 1.0)
 var night_moon := 0.5
 var hollow_mist := 0.55 # how thick the mist lies in the hollows at night, for each land
@@ -361,7 +364,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "endins" if file.contains("endins") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	aid_level = IslandAid.level_for(map_id, mode)
@@ -446,15 +449,19 @@ func setup(game_mode: int) -> void:
 			grid.fine_only = true # (its ways open and shut)
 		if map_id == "astravale":
 			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
+		if map_id == "endins":
+			grid.fine_only = true # a terrace's wall is a line between two levels, and the stairs are few
 		grid.astar.update()
 		grid.build_far_grid()
-		if map_id in ["selvaria", "campanara"]:
+		if map_id in ["selvaria", "campanara", "endins"]:
 			grid.build_mid_grid(terrain.bridges())
 		if map_id == "thalys" and not Net.is_client():
 			_prepare_feast_spawns()
 	prepare_forest_wood()
 	if map_id == "astravale":
 		_astra_look()
+	elif map_id == "endins":
+		_endins_look()
 	elif map_id == "gelmar":
 		_gelmar_look()
 	elif map_id == "alhora":
@@ -533,7 +540,7 @@ func setup(game_mode: int) -> void:
 	if aid_level > 0:
 		aid = IslandAid.new(self)
 		add_child(aid)
-		if map_id != "campanara" and aid_level >= 2:
+		if map_id not in ["campanara", "endins"] and aid_level >= 2:
 			prepare_allies(IslandAid.kind_for(map_id), 3)
 	if TrappersGuild.wanted(self):
 		guild = TrappersGuild.new(self, ShopDefs.map_upgrade_level(TrappersGuild.ID))
@@ -1630,6 +1637,48 @@ func _astra_look() -> void:
 	_apply_sky(_last_dawn)
 
 
+## Endins: no sky at all, only the rest of the land overhead, and its sun in the middle (InnerSun). The light is that of
+## its day everywhere; what lies in its night the shaders darken for themselves (day_at).
+func _endins_look() -> void:
+	night_bg = InnerSun.DAY_AIR
+	night_fog_colour = InnerSun.DAY_AIR
+	night_fog = 0.0 # (its air is in the shaders, by place: mist_tone. One fog for all would grey the dark half)
+	day_fog = 0.0
+	night_ambient = Color(0.66, 0.7, 0.8)
+	night_sky_shows = false
+	night_moon_colour = Color(1.0, 0.9, 0.7)
+	night_moon = 1.3
+	daylight = true
+	baked_dark = 0.55
+	_sky_root.visible = false
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+	inner_sun = InnerSun.new(self)
+	add_child(inner_sun)
+
+
+## By day or by night there, for who has no shader to work it out: 1 where there is no such sun.
+func day_at(at: Vector3) -> float:
+	return inner_sun.day_at(at) if inner_sun else 1.0
+
+
+## Endins: the way its sun is seen from here, and how much of its day there is.
+func light_from(way: Vector3) -> void:
+	_moon.look_at_from_position(_moon.position, _moon.position - way, Vector3.UP if absf(way.y) < 0.99 else Vector3.FORWARD)
+
+
+func inner_light(day: float) -> void:
+	day_here = day
+	night_fog_colour = Color(0.05, 0.075, 0.16).lerp(InnerSun.DAY_AIR, day)
+	_fog_colour_now = night_fog_colour
+	_env.background_color = night_fog_colour
+	apply_shade()
+	for l in _lanterns:
+		l.light_energy = lerpf(2.0, 0.25, day)
+	if player:
+		player.set_dawn_light(day)
+
+
 ## Gelmar: a clear night of frost, bright with snow under a high small moon; the fog white and far.
 func _gelmar_look() -> void:
 	night_bg = Color(0.045, 0.075, 0.14)
@@ -1780,7 +1829,8 @@ func _apply_sky(dawn: float) -> void:
 	_ambient_now = lerpf(0.58, 0.8, bright) * (1.15 if wet else 1.0) # (cloud spreads what light there is)
 	_fog_colour_now = night_fog_colour.lerp(DAWN_FOG, warm)
 	_fog_now = lerpf(night_fog, day_fog, bright) * (1.35 if wet else 1.0)
-	_moon.rotation_degrees = Vector3(lerpf(MOON_TURN.x, -13.0, bright), lerpf(MOON_TURN.y, -150.0, bright), 0.0)
+	if map_id != "endins": # (its sun hangs in the middle of it: InnerSun)
+		_moon.rotation_degrees = Vector3(lerpf(MOON_TURN.x, -13.0, bright), lerpf(MOON_TURN.y, -150.0, bright), 0.0)
 	_moon_colour = night_moon_colour.lerp(Color(1.0, 0.68, 0.42), warm)
 	_moon.light_color = _moon_colour
 	_moon_now = lerpf(night_moon, 1.35, bright) * (0.65 if wet else 1.0)
@@ -1792,7 +1842,10 @@ func _apply_sky(dawn: float) -> void:
 	var haze := _env.fog_light_color.lerp(Color(0.62, 0.7, 0.85) * lerpf(0.2, 0.9, bright), 0.55)
 	var thick := hollow_mist * (0.6 if wet else 1.0) * lerpf(1.0, 1.35, sin(bright * PI)) * (1.0 - smoothstep(0.8, 1.0, bright) * 0.6)
 	SharedLook.put("mist_colour", Vector4(haze.r, haze.g, haze.b, clampf(thick, 0.0, 0.9)))
-	if daylight: # (Astravale: lamps are only for show, and nobody needs a light of their own)
+	if map_id == "endins": # its air, by day (mist_tone, in the shaders), and lamps that burn where it is night
+		SharedLook.put("mist_colour", Vector4(InnerSun.DAY_AIR.r, InnerSun.DAY_AIR.g, InnerSun.DAY_AIR.b, 0.0016))
+		LightBake.set_lamps(1.0)
+	elif daylight: # (Astravale: lamps are only for show, and nobody needs a light of their own)
 		LightBake.set_lamps(0.12)
 	apply_shade()
 	for l in _lanterns:
@@ -1909,7 +1962,7 @@ func _process(delta: float) -> void:
 			var d := 1.0 if _dawn_done else director.dawn_amount()
 			_apply_sky(d)
 			# The drums keep going through the last stand. The warm music waits for the very end.
-			Sfx.set_mood(1.0 if count_hunting() > 0 else 0.0, smoothstep(0.5, 1.0, d))
+			Sfx.set_mood(1.0 if count_hunting() > 0 else 0.0, smoothstep(0.5, 1.0, d) if inner_sun == null else day_here if count_hunting() == 0 else day_here * 0.25)
 		else:
 			Sfx.set_mood(0.0, 0.0)
 	_scan_timer -= delta
@@ -2173,7 +2226,7 @@ func count_type(id: String) -> int:
 func count_hunting() -> int:
 	var n := 0
 	for z in zombies:
-		if z.is_hunting():
+		if z.is_hunting() and not z.stone:
 			n += 1
 	return n
 
@@ -2399,6 +2452,30 @@ func melee_hit(attacker: Player, d: Dictionary, stats: Dictionary) -> int:
 	if Net.pvp():
 		hits += _melee_rivals(attacker, origin, flat_forward, range_m, cos_limit, float(stats["damage"]))
 	return hits
+
+
+## The Sun Sickle: whoever falls to it is stone before it reaches the ground, and goes to pieces over the rest. (What
+## the pieces kill is not cut, and does not burst.)
+var _sunset_at := -1.0
+
+func sunset(z: Zombie, by: Player, burst: Vector2) -> void:
+	if z.is_boss() or now < _sunset_at + 0.12:
+		return
+	_sunset_at = now
+	z.be_stone(true)
+	var at := z.centre()
+	fx_ring(z.position + Vector3.UP * 0.15, burst.x, Color(1.0, 0.8, 0.42))
+	sfx_here("sleeper_stone", at, -3.0)
+	z.crumble(0.3) # a beat as a statue, and it is in pieces
+	var tall := z.height
+	get_tree().create_timer(0.28, false).timeout.connect(func() -> void:
+		for k in 4:
+			fx_gore(at + Vector3.UP * tall * (0.2 * k - 0.3), Color(0.72, 0.68, 0.62).darkened(0.12 * (k % 2)))
+		fx_dust(at - Vector3.UP * tall * 0.4, 1.6)
+		sfx_here("clay_break", at, -4.0))
+	for near: Zombie in zombies_near(z.position, burst.x, 12):
+		if near != z:
+			damage_zombie(near, burst.y * by.damage_multiplier(), (near.position - z.position).normalized(), 2.0, near.centre(), false)
 
 
 ## The Queen's Scimitar: the same cut, from the other time, a moment later.

@@ -30,6 +30,7 @@ varying float flat_ground;
 varying float patches;
 varying float moonlit;
 varying float mist;
+varying float day;
 varying float blotch; // wide soft blotches, read at the corners of the land (2 m apart): fine enough for them
 
 void vertex() {
@@ -37,6 +38,7 @@ void vertex() {
 	flat_ground = NORMAL.y;
 	patches = ground_patches(VERTEX.xz);
 	mist = mist_at(VERTEX, CAMERA_POSITION_WORLD);
+	day = day_at(VERTEX);
 	blotch = textureLod(detail, VERTEX.xz * 0.0137, 0.0).b;
 }
 
@@ -103,7 +105,7 @@ void fragment() {
 	EMISSION = land * vec3(0.9, 0.45, 0.12) * min(warmth, 1.5);
 	if (lamp_level > 0.0 && baked_half > 1.0) {
 		vec3 kept = texture(baked_lamps_ground, at / (2.0 * baked_half) + 0.5).rgb;
-		EMISSION += land * kept * kept * (4.0 * LAMP_GAIN * lamp_level * LAMP_WAVER);
+		EMISSION += land * kept * kept * (4.0 * LAMP_GAIN * lamp_level * LAMP_WAVER * lamps_by(day));
 	}
 	if (wet > 0.0) {
 		vec3 to_eye = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
@@ -127,8 +129,8 @@ void fragment() {
 			EMISSION = mix(EMISSION, sky_in_it + lamps * (0.05 + 0.35 * glance), pool);
 		}
 	}
-	ALBEDO *= 1.0 - mist;
-	EMISSION = mix(EMISSION, mist_colour.rgb, mist);
+	ALBEDO *= by_day(day) * (1.0 - mist);
+	EMISSION = mix(EMISSION, mist_tone(day), mist);
 	moonlit = 1.0 - (1.0 - open.x) * baked_moon;
 	AO = 1.0 - (1.0 - open.y) * baked_dark;
 	AO_LIGHT_AFFECT = 0.25;

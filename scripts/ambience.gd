@@ -125,6 +125,19 @@ func _ready() -> void:
 		_storm = _driven(Color(0.98, 0.78, 0.5, 0.6), 0.055, 0.6, quiet)
 		for wisp in _wisps:
 			(wisp.material_override as ShaderMaterial).set_shader_parameter("mist", Vector3(1.0, 0.8, 0.56))
+	elif world.map_id == "endins":
+		# Pollen gold in the day and fireflies in the dark (_process), and petals coming down from the orchards overhead.
+		_motes.color_ramp = _blinks()
+		_motes.gravity = Vector3(0.05, 0.03, 0)
+		_motes.amount = 36 if quiet else 100
+		_motes.emitting = true
+		_motes.emission_box_extents = Vector3(24, 4, 24)
+		_falling = _particles(16 if quiet else 46, Vector3(22, 3, 22), 0.1, 11.0)
+		_falling.color_ramp = null
+		_falling.color_initial_ramp = _petal_colours()
+		_falling.gravity = Vector3(0.12, -0.32, 0.1)
+		for wisp in _wisps:
+			wisp.visible = false
 	elif world.map_id == "rodamon":
 		# Fireflies and seeds over the grass it carries, streaming back past it as it walks; and the steppe's rain of dust.
 		_motes.color = Color(1.0, 0.9, 0.6, 0.8)
@@ -299,6 +312,9 @@ func _process(delta: float) -> void:
 	if _sea and world.tide:
 		_motes.global_position.y = maxf(world.ground_at(eye), world.tide.level) + 1.6
 	_falling.global_position = eye + Vector3.UP * 7.0
+	if world.inner_sun:
+		_motes.color = Color(0.5, 0.72, 1.0, 0.95).lerp(Color(1.0, 0.86, 0.5, 0.9), world.day_here)
+		_falling.color = Color(0.3, 0.36, 0.6, 0.8).lerp(Color.WHITE, world.day_here)
 	if _storm:
 		_storm.global_position = eye + Vector3(-9.0, 1.5, -3.5)
 		if _storm.emitting != wild:

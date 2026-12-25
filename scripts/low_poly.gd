@@ -312,8 +312,9 @@ func ovoid(centre: Vector3, radii: Vector3, col: Color, under: Color, lat := 5, 
 	return self
 
 
-## A tube or cone from a to b. Set rb to 0 for a point.
-func prism(a: Vector3, b: Vector3, ra: float, rb: float, sides: int, col: Color) -> LowPoly:
+## A tube or cone from a to b. Set rb to 0 for a point. `closed`: 1 for its end at a, 2 for that at b, and nothing for
+## one whose ends are never seen.
+func prism(a: Vector3, b: Vector3, ra: float, rb: float, sides: int, col: Color, closed := 3) -> LowPoly:
 	var axis := (b - a).normalized()
 	var side := axis.cross(Vector3.UP)
 	if side.length_squared() < 0.001:
@@ -338,7 +339,8 @@ func prism(a: Vector3, b: Vector3, ra: float, rb: float, sides: int, col: Color)
 		var d1 := side * cos(t1) + up * sin(t1)
 		_tri(a + d0 * ra, a + d1 * ra, b + d0 * rb, centre, col)
 		_tri(a + d1 * ra, b + d1 * rb, b + d0 * rb, centre, col)
-		_tri(a, a + d0 * ra, a + d1 * ra, centre, ends)
-		if rb > 0.0:
+		if closed & 1:
+			_tri(a, a + d0 * ra, a + d1 * ra, centre, ends)
+		if closed & 2 and rb > 0.0:
 			_tri(b, b + d0 * rb, b + d1 * rb, centre, ends)
 	return self

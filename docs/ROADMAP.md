@@ -3,7 +3,7 @@
 Mario sets priorities request by request. There is no long-term plan beyond what is listed here (his long-term feature list was put on hold on 5 Nov). Items marked **(needs Mario)** must not start without his say.
 
 ## Now
-**0.23.5** (Campanara) is released (21 Dec). On `dev`: the classes balanced (DEC-059), one look for everything (DEC-058), truthful buttons and effects (DEC-057), two performance rounds (DEC-054, DEC-056), two graphics rounds (DEC-034, DEC-035), path-finding fixes, the **Magitechian** (DEC-036, DEC-042, DEC-046), **Times of Conquest** (title, icon, music; DEC-044) with **Astravale** and **Conquest** (DEC-038 to DEC-040, `docs/ASTRAVALE.md`), its maps **Gelmar** and **Alhora** (DEC-050, DEC-051), a Map Upgrade for each island (DEC-047), minimaps and messages (DEC-041) and the game in **Valencian** (DEC-043). The crash is gone (LL-110, confirmed on his phone). He plays them, gives a number and asks for the release.
+**0.23.5** (Campanara) is released (21 Dec). On `dev`: the classes balanced (DEC-059), one look for everything (DEC-058), truthful buttons and effects (DEC-057), two performance rounds (DEC-054, DEC-056), two graphics rounds (DEC-034, DEC-035), path-finding fixes, the **Magitechian** (DEC-036, DEC-042, DEC-046), **Times of Conquest** (title, icon, music; DEC-044) with **Astravale** and **Conquest** (DEC-038 to DEC-040, `docs/ASTRAVALE.md`), its maps **Gelmar**, **Alhora**, **Rodamón** and **Endins** (DEC-050, DEC-051, DEC-061, DEC-063), a Map Upgrade for each island (DEC-047), minimaps and messages (DEC-041) and the game in **Valencian** (DEC-043). The crash is gone (LL-110, confirmed on his phone). He plays them, gives a number and asks for the release.
 
 ## Any next release (needs Mario)
 - Acceptance: all suites, all network modes and renders green; a CHANGELOG entry per DEC-016; README updated; Validate, Android and iOS green on `main` (Leaderboard when `server/` changed); Release published with APK, `.sha256` and `.ipa`.
@@ -14,7 +14,7 @@ Mario sets priorities request by request. There is no long-term plan beyond what
 - More Archipelago islands and gods (the uncharted islands on the sea chart), each with an Ascendant profession earned by slaying its god.
 - **Gelmar and Alhora** (DEC-050, DEC-051): built on `dev` on 23 Dec; tuning after Mario plays them.
 - **Rodamón** (DEC-061, `docs/RODAMON.md`): built on `dev` on 24 Dec; tuning after Mario plays it.
-- **Endins** (DEC-060, `docs/ENDINS.md`): approved on 24 Dec, next to build. Ideas he was also given: Menut (tiny, in a giant's house), Faràndula (a theatre whose acts change the rules).
+- **Endins** (DEC-063, `docs/ENDINS.md`): built on `dev` on 25 Dec; tuning after Mario plays it. With it Times of Conquest has its five maps. Ideas he was also given: Menut (tiny, in a giant's house), Faràndula (a theatre whose acts change the rules).
 - More maps; skins in the Store (cosmetics section exists: White Stag).
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.
 

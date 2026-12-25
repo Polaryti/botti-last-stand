@@ -3,7 +3,7 @@ class_name Places
 ## screen and the world atlas. Each has a name, an icon, a colour, its goal (what to do there, in a line or
 ## two: the pickers and the loading screen), its lore (the Codex), what is played there and a few short hints.
 
-const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon"]
+const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins"]
 
 const ALL := {
 	"village": {"name": "The Village", "icon": "map_village", "color": Color("efe8d8"), "plays": "Survive the Night, Co-op, All vs All and Teams",
@@ -99,6 +99,14 @@ const ALL := {
 			"A bale of fodder in the trough mends its legs.",
 			"Stand by a wagon's bridge to throw it off.",
 			"The short roads are harder. The long ones have supplies."]},
+	"endins": {"name": "Endins", "icon": "map_endins", "color": Color("e8b552"), "plays": "Conquest, alone or in Co-op",
+		"goal": "Take four regions, then the Tower of the Sun. The day goes round the land: go with it.",
+		"lore": "A piece of Astravale's star fell through the ground and lit a hollow inside the world. A people lived there with fields over their heads. That sun never set, so they built it an eyelid of iron, and as it turned everyone had a night to sleep in. They are gone. The Eyelid still turns, and the guardians they fired out of clay still get up with the dark.",
+		"tips": ["By day its guardians are stone, and stone takes three times the damage.",
+			"Sun-stones are open by day and shut by night.",
+			"A Lampbearer's lamp makes a night of its own: break it first.",
+			"Every statue left standing gets up when the day goes.",
+			"The Lidkeeper is fought in the dark. In the light nothing hurts it."]},
 	"lantern_road": {"name": "The Lantern Road", "icon": "map_lantern_road", "color": Color("ffd36e"), "plays": "Last Light, alone or in Co-op",
 		"goal": "Walk the Lantern Barge to the lighthouse. Stay inside its light.",
 		"lore": "Beyond Port Vael an old causeway runs out across the drowned Sound to the Isle of Lamps, where the ferrymen once rowed the dead. Its lanterns went out when the Mists rose. Only the Lantern Barge still carries a light along it, and the Mist Tide never goes out.",

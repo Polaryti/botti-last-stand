@@ -83,11 +83,12 @@ static func chips(p: Player) -> Array:
 			out.append(["They come for %s in %d s" % [name, maxi(0, ceili(war.strike_lands - war.elapsed()))], "standard", Color(1.0, 0.65, 0.35)])
 	if i >= 0 and i != war.land.capital and not war.owned[i]:
 		if war.wards_left(i) > 0:
-			out.append(["%s: %d ward-stones stand" % [war.land.short[i], war.wards_left(i)] if war.wards_left(i) > 1 else "%s: 1 ward-stone stands" % war.land.short[i], "ward_stone", RED])
+			out.append([war.land.stand_words % [war.land.short[i], war.wards_left(i)] if war.wards_left(i) > 1 else war.land.stands_words % war.land.short[i], war.land.ward, RED])
 		else:
 			out.append(["Raise the standard: %d%%" % floori(war.hold[i] * 100.0), "standard", GOLD])
 	elif war.open() and war.boss == null and i != war.land.capital:
-		out.append(["The Orrery is open", "region_orrery", GOLD])
+		out.append([war.land.open_chip, war.land.icons[war.land.capital], GOLD])
+	out.append_array(war.chips(p))
 	if war.slide().length() > 0.4:
 		out.append(["The ground slides", "region_orrery", RED])
 	return out
@@ -122,7 +123,7 @@ static func draw_marks(h: Hud) -> void:
 						near = k
 			for k in 3:
 				if war.broken[i] & (1 << k) == 0:
-					_mark(h, war.ward_at(i, k) + Vector3.UP * 4.2, "ward_stone", RED, "", k == near)
+					_mark(h, war.ward_at(i, k) + Vector3.UP * 4.2, war.land.ward, RED, "", k == near)
 		else:
 			_mark(h, war.standard_at(i) + Vector3.UP * 3.0, "standard", GOLD, "HOLD HERE", true)
 		return
@@ -130,7 +131,7 @@ static func draw_marks(h: Hud) -> void:
 	if war.strike >= 0:
 		_mark(h, war.standard_at(war.strike) + Vector3.UP * 6.0, "standard", Color(1.0, 0.6, 0.25), war.land.short[war.strike], true)
 	if war.open() and war.boss == null:
-		_mark(h, war.standard_at(war.land.capital) + Vector3.UP * 8.0, war.land.icons[war.land.capital], GOLD, "Orrery", war.strike < 0)
+		_mark(h, war.standard_at(war.land.capital) + Vector3.UP * 8.0, war.land.icons[war.land.capital], GOLD, war.land.short[war.land.capital], war.strike < 0)
 	var nearest := -1
 	var least := INF
 	for n in war.land.ring:
@@ -176,6 +177,9 @@ static func draw_choice(h: Hud, s: Vector2) -> Array[Rect2]:
 		var lines := h._wrap(war.gift(i), w - 20.0, h.HUD_SMALL - 1)
 		for n in mini(lines.size(), 3):
 			h._text(lines[n], r.position + Vector2(10, 60 + n * 17.0), h.HUD_SMALL - 1, Color(UiTheme.BONE, 0.88))
+		var hour := war.hour_words(i)
+		if hour != "":
+			h._text(hour, r.position + Vector2(10, tall - 9.0), h.HUD_SMALL - 1, GOLD if war.world.day_at(war.standard_at(i)) > 0.5 else Color(0.62, 0.7, 1.0))
 		for n in war.votes_for(i):
 			Ink.circle(h.pen, r.position + Vector2(w - 14.0 - n * 13.0, 14.0), 5.0, GOLD)
 	return out

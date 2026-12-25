@@ -44,6 +44,8 @@ func _run() -> void:
 		for v: int in [half, w.terrain.vertices_per_side, side, volume_side, LightBake.LAYERS, points.size() / 3, lamps.size(), lamp_side, volume_side]:
 			out.store_32(v)
 		var moon := Basis.from_euler(Vector3(deg_to_rad(-48.0), deg_to_rad(-32.0), 0.0)).z
+		if w.map_id == "endins": # (there it is a place, not a way: the sun in the middle of it)
+			moon = EndinsLand.SUN
 		for v: float in [moon.x, moon.y, moon.z, LightBake.TOP]:
 			out.store_float(v)
 		out.store_buffer(w.terrain.visual.to_byte_array())
