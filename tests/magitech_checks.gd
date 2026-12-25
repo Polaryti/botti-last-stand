@@ -33,6 +33,11 @@ func rig(cards: Array, frame := "spark_pistol", style := "steady", core := "disc
 		(c["node"] as Node).queue_free()
 	f.coils.clear()
 	f.later.clear()
+	for g: Dictionary in f.greats.going:
+		for part: String in ["node", "haze"]:
+			if g.has(part) and is_instance_valid(g[part]):
+				(g[part] as Node).queue_free()
+	f.greats.going.clear()
 	for m: Dictionary in f.mines:
 		(m["node"] as Node).queue_free()
 	f.mines.clear()
@@ -1259,12 +1264,22 @@ func _more_kits() -> void:
 	attack()
 	await settle()
 	t.check(others.all(func(o: Zombie) -> bool: return lost(o) > 0.0), "the Storm Harp leaps to two by itself")
+	# An enemy that died while something drew it leaves its body to the next one, which nothing draws (LL-154).
+	z = foe(6.0)
+	z.pull_to(t.p.global_position)
+	z._drift = Vector3.FORWARD * 5.0
+	z._drift_left = 0.35
+	var rises := z.position
+	z.spawn("normal", rises)
+	z._stun = 9999.0
+	await ticks(20)
+	t.check(z.position.distance_to(rises) < 0.1, "a body used again is not drawn to where the last one was pulled (%.1f m)" % z.position.distance_to(rises))
 	rig([], "star_mortar")
 	z = foe(4.0)
 	others = [foe(4.0, 2.0)]
 	attack()
 	await settle()
-	t.check(near(lost(others[0]), float(Magitech.FRAMES["star_mortar"]["v"]["dmg"]) * float(Magitech.FRAMES["star_mortar"]["v"]["share"]) * 0.01, 0.05), "the Star Mortar bursts (%.1f)" % lost(others[0]))
+	t.check(near(lost(others[0]), float(Magitech.FRAMES["star_mortar"]["v"]["dmg"]) * float(Magitech.FRAMES["star_mortar"]["v"]["share"]) * 0.01, 0.05), "the Star Mortar bursts (%.1f; what it struck %.1f at %s, its neighbour alive %s at %s, moving %s)" % [lost(others[0]), lost(z), z.position, others[0].is_alive(), others[0].position, others[0].velocity])
 
 
 ## One attack of a weapon that has become something else, on one enemy.

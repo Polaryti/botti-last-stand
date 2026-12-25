@@ -14010,6 +14010,12 @@ msgstr "Gual"
 
 # --- CHANGELOG.md
 
+msgid "On iPhone, you stop walking and attacking as soon as you lift your finger."
+msgstr "En l'iPhone, deixes de caminar i d'atacar tan prompte com alces el dit."
+
+msgid "A newly risen enemy is no longer dragged to where a harpoon, a crook or a magnet was pulling another."
+msgstr "Un enemic que s'acaba d'alçar ja no és arrossegat cap a on un arpó, un gaiato o un imant n'arrossegava un altre."
+
 msgid "Five new maps, two of them to conquer region by region, a class you build yourself, and a new look for every map by moonlight."
 msgstr "Cinc mapes nous, dos d'ells per a conquerir regió a regió, una classe que construïxes tu, i un aspecte nou per a cada mapa a la llum de la lluna."
 
@@ -14378,66 +14384,6 @@ msgstr "Els arbres i la malea llunyans són més senzills."
 
 msgid "Tap the version on the title screen five times to measure how fast your phone draws every map."
 msgstr "Toca cinc vegades la versió en la pantalla inicial per a mesurar com de ràpid dibuixa cada mapa el teu telèfon."
-
-msgid "The last island, Campanara: a walled mountain city of bells, at war."
-msgstr "L'última illa, Campanara: una ciutat de campanes emmurallada en una muntanya, en guerra."
-
-msgid "New island for Survive the Night and Co-op: the Bell-Mountain, a city climbing four tiers to the Carillon. Twelve minutes in the battle between the tribes of the Archipelago and the Brass Armada. There is no god to wait for at dawn."
-msgstr "Illa nova per a Sobreviu a la Nit i Cooperatiu: la Muntanya de les Campanes, una ciutat que puja quatre nivells fins al Carilló. Dotze minuts en la batalla entre les tribus de l'Arxipèlag i l'Armada de Llautó. A l'alba no hi ha cap déu a qui esperar."
-
-msgid "Sail in from Selvaria on a merchant ship, under fire, and land in Founders' Cove."
-msgstr "Arriba des de Selvaria en un vaixell mercant, sota el foc, i desembarca a la Cala dels Fundadors."
-
-msgid "Five bell towers, each with a bell cast against one god. Stand in a silent bell's ring at the rope to ring it. Ringing pays doubloons and XP, musters the Armada there and calls a gunship barrage."
-msgstr "Cinc torres, cada una amb una campana fosa contra un déu. Posa't al cercle d'una campana callada, a la corda, per a tocar-la. Tocar-la paga doblons i XP, hi reunix l'Armada i crida un bombardeig de les canoneres."
-
-msgid "Near a ringing bell you heal and deal more damage. Each silent bell makes the tribes stronger."
-msgstr "Prop d'una campana que sona et cures i fas més dany. Cada campana callada fa més fortes les tribus."
-
-msgid "Bell-Silencers climb the towers to muffle the bells. Climb the ladder to fight them at the top."
-msgstr "Els Silenciadors de Campanes pugen a les torres per a callar-les. Puja per l'escala per a lluitar contra ells a dalt."
-
-msgid "Warbands and elite assaults march to cut the ropes of ringing bells. Hold the rope to stop them."
-msgstr "Colles de guerra i assalts d'elit marxen a tallar les cordes de les campanes que sonen. Aguanta la corda per a aturar-los."
-
-msgid "Three ferry airships. One boards every 30 s at the beach, by its rope ladder, and at the Boarding Stage. Leap off anywhere with the parachute button."
-msgstr "Tres aeronaus de passatge. Cada 30 s n'embarca una a la platja, per l'escala de corda, i a l'Embarcador. Salta on vulgues amb el botó del paracaigudes."
-
-msgid "Gunships fire artillery barrages on the tribes. Compline falls at six minutes, and the flagship Lauds arrives near the end."
-msgstr "Les canoneres bombardegen les tribus. La Completes cau als sis minuts, i la nau insígnia, la Laudes, arriba prop del final."
-
-msgid "The Brass Armada fights beside you with steam rifles, piston halberds, steam hammers and wrenches. Its soldiers roam the island, and more parachute in."
-msgstr "L'Armada de Llautó lluita al teu costat amb fusells de vapor, alabardes de pistó, martells de vapor i claus angleses. Els seus soldats recorren l'illa, i en cauen més en paracaigudes."
-
-msgid "New enemies: the Bell-Silencer, the Kite-Raider and the Godsbreaker Ram, which climbs the Processional Way."
-msgstr "Enemics nous: el Silenciador de Campanes, el Saquejador de Milotxa i l'Ariet Trencadeus, que puja per la Via Processional."
-
-msgid "Steam bell-lifts climb the walls, and the Bell Bridge crosses to the Hermitage Crag."
-msgstr "Uns muntacampanes de vapor pugen per les muralles, i el Pont de la Campana travessa fins al Penyal de l'Ermita."
-
-msgid "Enter the Carillon and climb to its belfry. Its clock shows the night's time, and its jacquemarts strike every minute."
-msgstr "Entra al Carilló i puja al campanar. El rellotge marca l'hora de la nit, i els seus autòmats toquen cada minut."
-
-msgid "Rest in the Temple Beneath, under the carved old gods, to heal."
-msgstr "Descansa al Temple de Davall, sota els déus antics tallats, per a curar-te."
-
-msgid "Towers burn red while silent and gold while ringing. Bells, lifts and airship stops are marked on screen and on the map."
-msgstr "Les torres cremen roges mentre callen i daurades mentre sonen. Les campanes, els ascensors i les parades de les aeronaus estan marcats a la pantalla i al mapa."
-
-msgid "New battle music carried by bells."
-msgstr "Música de batalla nova, portada per campanes."
-
-msgid "Everywhere"
-msgstr "Pertot arreu"
-
-msgid "The title screen flies over Campanara, with its own theme."
-msgstr "La pantalla inicial vola sobre Campanara, amb música pròpia."
-
-msgid "The Archipelago chart is complete."
-msgstr "La carta de l'Arxipèlag està completa."
-
-msgid "Maps load faster."
-msgstr "Els mapes es carreguen més ràpid."
 
 # --- scripts/workshop_panel.gd
 

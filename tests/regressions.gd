@@ -26,6 +26,7 @@ func _ready() -> void:
 	_test_settings()
 	_test_dev_channel()
 	_test_cancelled_scroll()
+	await _test_slow_scroll()
 	_test_meshes()
 	_test_water_mesh()
 	_test_paths()
@@ -188,6 +189,51 @@ func _test_cancelled_scroll() -> void:
 		check(not scroll._held and (scroll._speed == 0.0 if canceled else scroll._speed > 0.0),
 			"a cancelled touch releases the list without a fling" if canceled else "an ordinary drag can still fling")
 	scroll.free()
+
+
+## A list pulled slowly on an iPhone: half a second in, Godot 4.8 says the finger is down again, and the tile under it
+## must not take that for a new tap (LL-153). Real input, through the engine.
+func _test_slow_scroll() -> void:
+	var scroll := DragScroll.new()
+	scroll.size = Vector2(400, 300)
+	add_child(scroll)
+	var list := VBoxContainer.new()
+	scroll.add_child(list)
+	var tapped := [0]
+	for i in 20:
+		var tile := Button.new()
+		tile.custom_minimum_size = Vector2(380, 80)
+		tile.pressed.connect(func() -> void: tapped[0] += 1)
+		list.add_child(tile)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var send := func(at: Vector2, down: bool, long: bool) -> void:
+		var e := InputEventScreenTouch.new()
+		e.pressed = down
+		e.long_press = long
+		e.position = get_viewport().get_final_transform() * at
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+	var at := Vector2(190, 200)
+	send.call(at, true, false)
+	send.call(at, false, false)
+	check(tapped[0] == 1, "a tap on a tile of a list counts")
+	send.call(at, true, false)
+	send.call(at, true, true)
+	send.call(at, false, false)
+	check(tapped[0] == 2, "and so does one held for a while")
+	send.call(at, true, false)
+	for i in 6:
+		at.y -= 8.0
+		var d := InputEventScreenDrag.new()
+		d.position = get_viewport().get_final_transform() * at
+		d.relative = Vector2(0, -8)
+		Input.parse_input_event(d)
+		Input.flush_buffered_events()
+	send.call(at, true, true)
+	send.call(at, false, false)
+	check(tapped[0] == 2 and scroll._pos > 20.0, "a list pulled slowly scrolls, and taps nothing when let go")
+	scroll.queue_free()
 
 
 func _test_meshes() -> void:

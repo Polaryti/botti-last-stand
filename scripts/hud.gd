@@ -218,10 +218,19 @@ func _input(event: InputEvent) -> void:
 	# A finger lifted always counts, whatever happened while it was down.
 	if event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed:
 		var touch := event as InputEventScreenTouch
-		_touch_up(touch.index, touch.canceled or get_tree().paused or menu_open or not visible, touch.position)
+		if touch.canceled:
+			release_all() # the phone took the touches away, and numbers any finger still down anew
+		else:
+			_touch_up(touch.index, get_tree().paused or menu_open or not visible, touch.position)
 		return
 	if player == null or get_tree().paused or menu_open or not visible:
 		return
+	if event is InputEventScreenTouch:
+		var again := event as InputEventScreenTouch
+		if again.long_press:
+			return # not a new finger: Godot 4.8 says "down" twice of one that has rested half a second (LL-153)
+		if _fingers.has(again.index):
+			_touch_up(again.index, true) # its release was lost: it lets go of what it held first
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_M:
 		map_requested.emit()
 		return
@@ -406,6 +415,11 @@ func _tap(id: String) -> void:
 				var ll := player.world.last_light
 				if ll and i < ll.offer.size():
 					ll.choose(ll.offer[i])
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		release_all() # a finger lifted while the game is not in front is never reported
 
 
 func release_all() -> void:

@@ -1,11 +1,11 @@
 # Project state
 
 **Verified on:** 25 Dec 2026, Godot 4.8 (DEC-049), on `dev` with Endins mended (DEC-066): features 3,141, fit 1,242, rework 1,687, creatures 498, regressions 83, gameplay core 245, recent 658, legacy 927, classes 718 and world 484, no failures; LAN endins, astravale, coop and magitechian; pytest 18; production check; on Endins the walker (205 ways, 2 held), the crawl (no trap), the march (nobody held). Board and the other LAN modes run in CI.
-**Production:** `main` @ `45cc05d`, version **0.23.5** (21 Dec 2026, merged from `dev` `41fefd0`: Campanara), Android and iOS build code 41. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.23.5) with the APK, `.sha256` and `.ipa`; Validate, Android, iOS and Leaderboard succeeded. Before it 0.23.4 (`8891650`).
-**Development:** `dev` = 0.23.5 plus the graphics and speed round (DEC-034), lamplight, wet, falls and the hand (DEC-035), faster path-finding (LL-083, LL-086), the Magitechian (DEC-036) Astravale with its Conquest (DEC-039, DEC-040), the messages and minimaps (DEC-041), the second box of parts (DEC-042), Valencian (DEC-043), Times of Conquest (DEC-044 to DEC-048), Godot 4.8 (DEC-049) and its maps Gelmar and Alhora (DEC-050 to DEC-053), the rounds of 24 Dec (DEC-054 to DEC-059) Rodamón (DEC-061), the Magitechian brought down (DEC-062, its Mist eased in DEC-064, his big shots and changing weapons in DEC-065) and Endins (DEC-063), not released. `Net.PROTOCOL` 107.
+**Production:** `main` @ `1cb00ff`, version **0.25.0 — Times of Conquest** (25 Dec 2026, merged from `dev` `43b8c8f`), Android and iOS build code 42, `Net.PROTOCOL` 108. [Release](https://github.com/Polaryti/botti-last-stand/releases/tag/v0.25.0) with the APK, `.sha256` and `.ipa`; Validate, Android and iOS succeeded, Leaderboard on the push before (`e79b5ad`, whose iOS build failed: LL-152). Before it 0.23.5 (`45cc05d`).
+**Development:** `dev` = 0.25.0 and the cure for the iPhone's held stick and ATTACK (LL-153): features 3,151, core 244, regressions 86, pytest 18, no failures. And enemies that no longer inherit a pull (LL-154): rework 1,688, twenty runs under load without a failure.
 
 ## Version history
-0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara). Its one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
+0.23.0 (27 Nov), 0.23.1 (1 Dec, Thalys; first published as v0.24.0 and superseded 24 min later; Mario deleted the v0.24.0 GitHub release on 4 Dec, and its Git tag remains), 0.23.2 (3 Dec, professions and pacing), 0.23.3 (3 Dec, combat controls, co-op and performance fixes), 0.23.4 (14 Dec, Selvaria and the minimap), 0.23.5 (21 Dec, Campanara), 0.25.0 (25 Dec, Times of Conquest: DEC-034 to DEC-066). The number 0.24.0 is skipped for its old tag. 0.23.1's one-off `release-correction` job in `validate.yml` is keyed to the 0.24.0 → 0.23.1 push only and stays inert.
 
 ## Verified working (tests or Mario on phones)
 - Modes: solo night, Defend the Fort, Sandbox, co-op, All vs All, Teams, Spectator Mode; LAN and Epic online (Mario on phones, Nov). iOS sideload works.
@@ -17,6 +17,7 @@
 - CI: 0.23.4 passed every workflow on `main` (14 Dec); the suites listed under "Verified on" passed locally.
 
 ## Implemented but not confirmed on a phone (tests and renders only)
+- 25 Dec: the iPhone's stick and ATTACK let go (LL-153): proved with the events the engine's source says an iPhone sends, not on one.
 - 25 Dec: the Magitechian's nine big shots and eighteen weapon forms (DEC-065): how they feel and read on a phone, and their cost in frames.
 - 25 Dec: **Endins** as mended (DEC-066): its look, frame rate, first loading, length and difficulty (bots only); the Sun Sickle, the Eyelid, the Lamplighters; the key beside the map on every map.
 - 25 Dec: the Magitechian's new numbers and his Mist (DEC-062); nights that refill (LL-140).
