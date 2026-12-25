@@ -2834,6 +2834,8 @@ func _vael_weapons() -> void:
 	codex.add_child(codex._list)
 	codex._weapons()
 	var texts := codex._list.find_children("*", "RichTextLabel", true, false).map(func(l: RichTextLabel) -> String: return l.get_parsed_text())
+	var long := WeaponDefs.ALL.keys().filter(func(id: String) -> bool: return WeaponDefs.lies_around(id) and WeaponDefs.brief(id).length() > 60)
+	check(long.is_empty(), "a weapon on the ground says what it does in a few words (%s)" % ", ".join(long))
 	check(ids.all(func(id: String) -> bool: return texts.has(WeaponDefs.ALL[id]["desc"] + "\n" + WeaponDefs.ALL[id]["lore"])), "the Codex tells what each does and where it comes from")
 	codex.queue_free()
 	p.setup_class("infantry")

@@ -343,6 +343,22 @@ func dawn_amount() -> float:
 	return minf(dawn, 0.45) if requires_regent() and not _mist_boss_defeated else dawn
 
 
+## How long until the next one comes. One every GAP seconds was all there ever was, however many players were killing and
+## however fast: a strong class, or a company, emptied the map and it never filled again (LL-140). Now the ranks close
+## quicker the more of you there are, and twice as quickly while a third of them are missing.
+const GAP := 2.5
+const GAP_LAST := 1.25 # in the last stand
+const THIN := 0.7 # of the crowd there should be
+const EASY_START := 60.0 # seconds in which nobody hurries: you are looking for a weapon
+
+func spawn_gap(living: int, budget: int) -> float:
+	var gap := GAP_LAST if _last_stand else GAP
+	gap /= 1.0 + 0.35 * (world.players.size() - 1)
+	if living < budget * THIN and elapsed > EASY_START:
+		gap *= 0.5
+	return gap
+
+
 ## The night starts calm and fills toward the match’s enemy budget.
 func target_population() -> int:
 	var cap := Game.max_live_zombies()
@@ -427,12 +443,17 @@ func _process(delta: float) -> void:
 	_tick_last_stand(delta)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
-		_spawn_timer = 1.25 if _last_stand else 2.5
 		var budget := target_population()
+		var living := world.count_living()
+		_spawn_timer = spawn_gap(living, budget)
 		if world.vael_sites and not Net.fog_rules():
 			world.vael_sites.maintain_pressure(_pick_roamer(), budget, _spawn_timer)
-		elif world.count_living() < budget:
-			_spawn_roamer()
+		elif living < budget:
+			for again in 3: # (whoever was picked may have no body left, or nowhere to rise: then somebody else)
+				var were := world.zombies.size()
+				_spawn_roamer()
+				if world.zombies.size() > were or world.land or world.astra_war:
+					break
 	if world.map_id not in ["thalys", "astravale"] and world.land == null and elapsed >= _next_beast:
 		_next_beast = elapsed + (LAST_STAND_BEAST_EVERY if _last_stand else BEAST_EVERY)
 		if world.count_type("beast") < (LAST_STAND_BEASTS if _last_stand else MAX_BEASTS) and world.spawn_zombie("beast"):

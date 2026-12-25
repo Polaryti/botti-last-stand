@@ -1041,7 +1041,10 @@ func _draw_status(s: Vector2) -> void:
 		xp_f = float(player.xp) / float(player.xp_needed())
 	_bar(Rect2(x, 43, BAR_W, 7), xp_f, UiTheme.EMBER)
 	if has_mana:
-		_bar(Rect2(x, 56, BAR_W, 16), player.mana / maxf(player.max_mana(), 1.0), KI_COLOUR if player.class_def().get("ki", false) else TidecallerKit.TIDE if player.class_id == "tidecaller" else UiTheme.MIST)
+		var full := KI_COLOUR if player.class_def().get("ki", false) else TidecallerKit.TIDE if player.class_id == "tidecaller" else UiTheme.MIST
+		if player.rig and player.rig.dry: # (his sparks are weak until some comes back)
+			full = UiTheme.BLOOD.lightened(0.15 + 0.15 * sin(player.world.now * 9.0))
+		_bar(Rect2(x, 56, BAR_W, 16), player.mana / maxf(player.max_mana(), 1.0), full)
 		_text("%d" % int(player.mana), Vector2(x + 9, 70), HUD_SMALL - 2, Color.WHITE)
 	var y := card.end.y + 6.0
 	var cx := _pad - 10.0

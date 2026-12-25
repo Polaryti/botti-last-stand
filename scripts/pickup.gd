@@ -156,7 +156,7 @@ func display_name() -> String:
 
 func effect_description(who: Player) -> String:
 	match kind:
-		Kind.WEAPON: return WeaponDefs.ALL[weapon_id]["desc"]
+		Kind.WEAPON: return WeaponDefs.brief(weapon_id)
 		Kind.FOOD: return PowerDefs.food_description(item_id)
 		Kind.ARROWS: return "Refills up to %d arrows." % ARROW_BUNDLE
 		Kind.POWER: return PowerDefs.effect_description(item_id, who.power_duration(item_id))

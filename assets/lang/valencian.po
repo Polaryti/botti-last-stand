@@ -6312,8 +6312,8 @@ msgstr "Cadena d'Arcs"
 msgid "Lightning leaps from what you hit to {n} enemies within {r} m, for {share}% of the damage."
 msgstr "Un llamp salta del que toques a {n} enemics a menys de {r} m, amb el {share}% del dany."
 
-msgid "Lightning leaps to {n} more enemies, and {r} m further. On its own it makes your sparks leap."
-msgstr "El llamp salta a {n} enemics més, i {r} m més lluny. Per si a soles ja fa saltar les teues espurnes."
+msgid "Lightning leaps to {n} more enemy, and {r} m further. On its own it makes your sparks leap."
+msgstr "El llamp salta a {n} enemic més, i {r} m més lluny. Per si a soles ja fa saltar les teues espurnes."
 
 msgid "Static Charge"
 msgstr "Càrrega Estàtica"
@@ -6696,8 +6696,8 @@ msgstr "Ataca un {fast}% més ràpid, però rep un {hurt}% més de dany."
 msgid "Black Pact"
 msgstr "Pacte Negre"
 
-msgid "{more} more sparks every attack, at full damage, but {hp} less health."
-msgstr "{more} espurnes més en cada atac, amb tot el dany, però {hp} menys de vida."
+msgid "{more} more spark every attack, at full damage, but {hp} less health."
+msgstr "{more} espurna més en cada atac, amb tot el dany, però {hp} menys de vida."
 
 msgid "Hungry Rune"
 msgstr "Runa Famolenca"
@@ -6813,8 +6813,8 @@ msgstr "Un enemic que mor cremant i enverinat explota: {dmg} de dany a menys de 
 msgid "Superconductor"
 msgstr "Superconductor"
 
-msgid "Lightning loses nothing as it leaps, and stuns slowed enemies for {secs} s."
-msgstr "El llamp no perd res quan salta, i atordix {secs} s els enemics alentits."
+msgid "Lightning leaps with {share}% of the damage, and stuns slowed enemies for {secs} s."
+msgstr "El llamp salta amb el {share}% del dany, i atordix {secs} s els enemics alentits."
 
 msgid "Hornet Swarm"
 msgstr "Eixam de Vespots"
@@ -6978,8 +6978,8 @@ msgstr "Les Metxes Lentes fan tot el dany de l'espurna i arriben {r} m més llun
 msgid "Choir"
 msgstr "Cor de Veus"
 
-msgid "Every attack echoes {n} more times."
-msgstr "Cada atac fa eco {n} vegades més."
+msgid "Every attack echoes {n} more time."
+msgstr "Cada atac ressona {n} vegada més."
 
 msgid "Long Shot"
 msgstr "Tir Llarg"
@@ -7408,6 +7408,9 @@ msgid "Win a match with {goal} cursed upgrades fitted."
 msgstr "Guanya una partida amb {goal} millores maleïdes muntades."
 
 # --- scripts/magitechian_kit.gd
+
+msgid "Out of Mist: your sparks are weak"
+msgstr "Sense Boira: les teues espurnes són febles"
 
 msgid "Wind"
 msgstr "Vent"
@@ -11418,11 +11421,17 @@ msgstr "Llança"
 msgid "Chivalry only. Cannot be dropped or found as loot. The longest reach, through up to two enemies. Half as strong again while you run or ride."
 msgstr "Només Cavalleria. No es pot soltar ni trobar. L'abast més llarg, a través de dos enemics. La mitat més de força mentre corres o cavalques."
 
+msgid "The longest reach. Stronger on the move."
+msgstr "La que més lluny arriba. Més forta en moviment."
+
 msgid "Scythe"
 msgstr "Dalla"
 
 msgid "Slow, and sweeps a huge arc through a whole crowd. Leaves them bleeding."
 msgstr "Lenta, i escombra un arc enorme a través de tota una multitud. La deixa sagnant."
+
+msgid "Slow and wide. Leaves them bleeding."
+msgstr "Lenta i ampla. Els deixa sagnant."
 
 msgid "Flail"
 msgstr "Fuet de Bola"
@@ -11466,11 +11475,17 @@ msgstr "Arc Llarg"
 msgid "Slow, but one arrow kills a zombie and goes on through two more. Reaches across the map. Zoom in to aim."
 msgstr "Lent, però una fletxa mata un zombi i en travessa dos més. Arriba a l'altra punta del mapa. Apropa la vista per a apuntar."
 
+msgid "Slow, but goes through several. Uses arrows."
+msgstr "Lent, però en travessa uns quants. Usa fletxes."
+
 msgid "Throwing Axes"
 msgstr "Destrals de Llançar"
 
 msgid "They come back to you, cutting on the way out and back. No arrows needed."
 msgstr "Tornen a tu, i tallen a l'anada i a la tornada. No necessiten fletxes."
+
+msgid "Thrown, and they come back."
+msgstr "Es llancen i tornen."
 
 msgid "Javelins"
 msgstr "Javelines"
@@ -11478,11 +11493,17 @@ msgstr "Javelines"
 msgid "Heavy, with a falling arc. Passes through the first enemy. Uses arrows."
 msgstr "Pesants, amb un arc que cau. Travessen el primer enemic. Gasten fletxes."
 
+msgid "Thrown. Goes through the first enemy. Uses arrows."
+msgstr "Es llança i travessa el primer enemic. Usa fletxes."
+
 msgid "Blowgun"
 msgstr "Sarbatana"
 
 msgid "Silent darts that poison what they hit: damage over time, and it takes 5% more from everything. Uses arrows."
 msgstr "Dards silenciosos que enverinen el que toquen: dany a poc a poc i un 5% més de tot. Gasta fletxes."
+
+msgid "Silent, poisoned darts. Uses arrows."
+msgstr "Dards silenciosos i enverinats. Usa fletxes."
 
 msgid "Bo Staff"
 msgstr "Bastó Bo"
@@ -11508,11 +11529,17 @@ msgstr "Mandoble"
 msgid "A long blade swung with both hands. Wide, heavy sweeps cut through up to five."
 msgstr "Una fulla llarga que es mou amb les dos mans. Escombrats amples i pesants que tallen fins a cinc."
 
+msgid "Slow and heavy. Cuts through a whole group."
+msgstr "Lenta i pesant. Talla un grup sencer."
+
 msgid "Battleaxe"
 msgstr "Destral de Guerra"
 
 msgid "A bearded axe from the mountain outposts. Every third blow in a row is a cleaving chop: double damage, and it throws them back."
 msgstr "Una destral barbada de les avançades de muntanya. Cada tercer colp seguit és una destralada: el doble de dany, i els llança arrere."
+
+msgid "Every third blow does double damage."
+msgstr "Cada tercer colp fa el doble de mal."
 
 msgid "Rift Chakram"
 msgstr "Chakram del Clavill"
@@ -11520,11 +11547,17 @@ msgstr "Chakram del Clavill"
 msgid "A ring of mist-glass that the valley scouts throw. Ricochets on to three more enemies. Needs no arrows: each Rift Chakram picked up gives 20 throws, up to 40. When the last is thrown it is gone, and its slot is empty."
 msgstr "Un anell de vidre de boira que llancen els exploradors de les valls. Rebota a tres enemics més. No necessita fletxes: cada Chakram del Clavill que agafes dona 20 tirs, fins a 40. Quan llances l'últim s'acaba, i deixa el lloc buit."
 
+msgid "Bounces from one enemy to the next. Runs out."
+msgstr "Rebota d'un enemic a l'altre. S'acaba."
+
 msgid "Pathfinder's Machete"
 msgstr "Matxet del Caminant"
 
 msgid "Pathfinder only, unearthed by its beacons. Quick, wide chops that clear a path and leave enemies bleeding."
 msgstr "Només Obridor de Camins, desenterrat per les seues fites. Talls ràpids i amples que obrin pas i fan sagnar els enemics."
+
+msgid "Quick chops that leave them bleeding."
+msgstr "Colps ràpids que els deixen sagnant."
 
 msgid "Pathfinder's Bolas"
 msgstr "Boles del Caminant"
@@ -11532,11 +11565,17 @@ msgstr "Boles del Caminant"
 msgid "Pathfinder only, unearthed by its beacons. Weighted cords that tangle the legs: everything they hit is slowed for 2.5 s. No arrows needed."
 msgstr "Només Obridor de Camins, desenterrades per les seues fites. Cordes amb pes que s'enreden a les cames: tot el que toquen queda alentit 2,5 s. No necessiten fletxes."
 
+msgid "Thrown. Slows what it catches."
+msgstr "Es llancen. Alentixen el que atrapen."
+
 msgid "Cutlass"
 msgstr "Sabre d'Abordatge"
 
 msgid "A sailor's curved blade, quick, cutting up to two. Each kill quickens your swings by 15%, up to 3 times; it fades 3 s after your last kill."
 msgstr "La fulla corba d'un mariner, ràpida, que en talla fins a dos. Cada baixa accelera els teus colps un 15%, fins a 3 vegades; es perd 3 s després de l'última baixa."
+
+msgid "Quick, and quicker with each kill."
+msgstr "Ràpid, i més ràpid amb cada mort."
 
 msgid "Every deckhand of Vael carried one. The salt never quite came off the blades, and neither did the habit of fighting in a hurry."
 msgstr "Cada mariner de Vael en portava un. La sal mai no va acabar d'anar-se'n de les fulles, ni el costum de lluitar de pressa."
@@ -11547,6 +11586,9 @@ msgstr "Ganxo d'Abordatge"
 msgid "An iron hook on a short haft, for pulling ships together. Catches one enemy and drags it 1.6 m towards you, off balance for 0.4 s. Large lesser creatures are staggered. Bosses resist its control effects."
 msgstr "Un ganxo de ferro amb mànec curt, per a acostar vaixells. Agafa un enemic i l'arrossega 1,6 m cap a tu, desequilibrat 0,4 s. Les criatures grans menors trontollen. Els caps resistixen els seus efectes de control."
 
+msgid "Drags one enemy towards you."
+msgstr "Arrossega un enemic cap a tu."
+
 msgid "Thrown over the rail of a rival ship, a hook like this ended most arguments on the Sound of Vael before a blade was drawn."
 msgstr "Llançat per damunt de la borda d'un vaixell rival, un ganxo com este acabava la majoria de discussions a l'estret de Vael abans de traure cap fulla."
 
@@ -11555,6 +11597,9 @@ msgstr "Arpó de Balener"
 
 msgid "A barbed whaling iron on a rope. Pins what it strikes to the spot for 2 s (half as long for bosses). There is only one: thrown, it leaves its slot empty and lies where it lands until you walk over it, or comes back by itself after 15 s."
 msgstr "Un ferro de balener amb pues i una corda. Clava 2 s al lloc el que toca (la mitat en els caps). Només n'hi ha un: llançat, deixa el lloc buit i es queda on cau fins que hi passes per damunt, o torna a soles al cap de 15 s."
+
+msgid "Pins what it strikes. Only one: go and fetch it."
+msgstr "Clava el que toca. Només n'hi ha un: ves a buscar-lo."
 
 msgid "The whalers of Vael hunted things under the mist long before the mist came ashore. Their irons were made to hold whatever they struck."
 msgstr "Els baleners de Vael caçaven coses davall de la boira molt abans que la boira arribara a terra. Els seus ferros estaven fets per a retindre el que tocaven."
@@ -11565,6 +11610,9 @@ msgstr "Pistola de Bengales"
 msgid "A brass signal pistol. Its flare sets alight what it hits and everything within 3 m of where it lands, then burns there for 8 s, showing every enemy within 7 m, hidden ones and invisible rivals too. Each Flare Pistol picked up gives 6 flares, up to 12; when the last is fired it is gone."
 msgstr "Una pistola de senyals de llautó. La bengala encén el que toca i tot el que hi ha a menys de 3 m d'on cau, i després crema allí 8 s, mostrant tots els enemics a menys de 7 m, també els amagats i els rivals invisibles. Cada Pistola de Bengales que agafes dona 6 bengales, fins a 12; quan dispares l'última s'acaba."
 
+msgid "Sets them and the ground on fire. Runs out."
+msgstr "Els crema, i la terra també. S'acaba."
+
 msgid "Harbour pilots fired these to guide ships in through the fog. Fired into the mist now, they show what has come ashore."
 msgstr "Els pràctics del port les disparaven per a guiar els vaixells entre la boira. Ara, disparades a la boira, mostren què ha arribat a terra."
 
@@ -11573,6 +11621,9 @@ msgstr "Àncora de Vaixell"
 
 msgid "A ship's anchor on a short chain, swung with both hands. Very slow, but each slam shakes the ground: everything within 4.5 m takes half the blow and staggers for 0.6 s. You move at 90% speed while you carry it."
 msgstr "L'àncora d'un vaixell amb una cadena curta, que es mou amb les dos mans. Molt lenta, però cada colp sacseja la terra: tot el que hi ha a menys de 4,5 m rep la mitat del colp i trontolla 0,6 s. Et mous al 90% de la velocitat mentre la portes."
+
+msgid "Very slow. Shakes the ground all round."
+msgstr "Molt lenta. Fa tremolar la terra al voltant."
 
 msgid "Torn from a wreck in the harbour mud. Whoever first swung it at the Drowned found that they, too, remember what an anchor means."
 msgstr "Arrancada d'un naufragi en el fang del port. Qui la va moure primer contra els Ofegats va descobrir que ells també recorden què vol dir una àncora."
@@ -11583,6 +11634,9 @@ msgstr "Fuet Encenser"
 msgid "A bronze temple censer on a chain, swung like a flail. Each blow that lands packs it with burning resin. After 5, the next swing is a release that sweeps all round you, out to 3.6 m, for double damage, and its smoke poisons what it strikes for 6 a second over 3 s."
 msgstr "Un encenser de temple de bronze amb una cadena, usat com un fuet. Cada colp que encerta l'ompli de resina ardent. Al cap de 5, el pròxim colp el solta tot al teu voltant, fins a 3,6 m, amb el doble de dany, i el fum enverina el que toca, 6 per segon durant 3 s."
 
+msgid "Every few blows, a sweep of poison all round."
+msgstr "Cada pocs colps, una volta de verí al voltant."
+
 msgid "The priests of Fontanova swung these down the Sacred Way at every rite. The smoke was said to carry prayers up to the gods. Lately it has carried other things down."
 msgstr "Els sacerdots de Fontanova els movien per la Via Sacra en cada ritu. Es deia que el fum pujava les pregàries als déus. Últimament ha baixat altres coses."
 
@@ -11591,6 +11645,9 @@ msgstr "Repetidora de Resina"
 
 msgid "A repeating crossbow from the temple armoury, its stinger bolts tipped with hardened resin. Quick, flat shots that fly true out to 34 m, and strike flying enemies 75% harder. Uses arrows."
 msgstr "Una ballesta de repetició de l'armeria del temple, amb virots de fibló endurits amb resina. Tirs ràpids i rectes que volen certers fins a 34 m, i peguen un 75% més fort als enemics voladors. Gasta fletxes."
+
+msgid "Quick. Strong against what flies. Uses arrows."
+msgstr "Ràpida. Forta contra el que vola. Usa fletxes."
 
 msgid "The temple guard kept these for the swarms. A bolt that could find a wasp in the air could find anything else, too."
 msgstr "La guàrdia del temple les guardava per als eixams. Un virot capaç de trobar una vespa en l'aire podia trobar qualsevol altra cosa."
@@ -11601,6 +11658,9 @@ msgstr "Gran Destral Trencaruïnes"
 msgid "A great double-bitted axe, made to bring down temple doors. Slow, wide chops through up to four. Shields do not stop it, and it strikes stone things 50% harder."
 msgstr "Una gran destral de dos talls, feta per a tirar avall portes de temples. Destralades lentes i amples a través de quatre enemics. Els escuts no la paren, i pega un 50% més fort a les coses de pedra."
 
+msgid "Slow and wide. Breaks shields and stone."
+msgstr "Lenta i ampla. Trenca escuts i pedra."
+
 msgid "When the people of Fontanova turned from their god, they took axes like this to its doors. The doors were stone, and so were the things behind them."
 msgstr "Quan la gent de Fontanova va donar l'esquena al seu déu, va portar destrals com esta a les seues portes. Les portes eren de pedra, i també el que hi havia darrere."
 
@@ -11610,6 +11670,9 @@ msgstr "Trident del Cridador de la Marea"
 msgid "Tidecaller only. Long thrusts that strike up to two in a line; each blow that lands draws 6 tide. The Tidecaller's tree makes it reach further, skewer and soak."
 msgstr "Només Cridador de la Marea. Estocades llargues que toquen fins a dos en línia; cada colp que encerta atrau 6 de marea. L'arbre del Cridador de la Marea el fa arribar més lluny, traspassar i mullar."
 
+msgid "Long thrusts that draw the tide."
+msgstr "Estocades llargues que atrauen la marea."
+
 msgid "Coral has grown over the haft where the sea held it. The tines still taste of salt."
 msgstr "El corall ha crescut pel mànec, on la mar el tenia. Les pues encara saben a sal."
 
@@ -11618,6 +11681,9 @@ msgstr "Rem de Barquer"
 
 msgid "A long black oar from the ferries of Vael. Wide sweeps through up to eight that shove everything hit far back and slow it for 1 s."
 msgstr "Un rem llarg i negre de les barques de Vael. Escombrats amples a través de huit enemics que ho espenten tot molt arrere i ho alentixen 1 s."
+
+msgid "Wide sweeps that shove them far back."
+msgstr "Colps amples que els tiren ben arrere."
 
 msgid "The ferrymen rowed the dead across the Sound to the Isle of Lamps. Their oars were blessed to keep the drowned from climbing aboard."
 msgstr "Els barquers portaven els morts per l'estret fins a l'Illa dels Llums. Els seus rems estaven beneïts perquè els ofegats no pujaren a bord."
@@ -11688,11 +11754,17 @@ msgstr "Mosquet"
 msgid "Fire shoots; Melee thrusts the bayonet. Powder replenishes while reloading."
 msgstr "Atacar dispara; Cos a cos clava la baioneta. La pólvora es recupera mentre recarregues."
 
+msgid "Shoots, and thrusts its bayonet."
+msgstr "Dispara, i clava la baioneta."
+
 msgid "Venadora's Recurve"
 msgstr "Arc Recorbat de Venadora"
 
 msgid "Venadora's own bow, from the Trophy Hall. Strong, quick shots that reach 48 m. Each arrow marks the enemy it hits as the hunt's quarry: everyone deals 25% more damage to it for 5 s. Uses arrows."
 msgstr "L'arc de Venadora, del Saló dels Trofeus. Tirs forts i ràpids que arriben a 48 m. Cada fletxa marca l'enemic que toca com a presa de la cacera: tots li fan un 25% més de dany durant 5 s. Gasta fletxes."
+
+msgid "Strong. Marks what it hits. Uses arrows."
+msgstr "Fort. Marca el que toca. Usa fletxes."
 
 msgid "Horn and green-stained ash, bound in silver. Every beast it ever marked, she brought down."
 msgstr "Banya i freixe tenyit de verd, lligats amb plata. Cada bèstia que va marcar, ella la va abatre."
@@ -11703,6 +11775,9 @@ msgstr "Llança de Senglar"
 msgid "A heavy hunting spear, a crossbar behind its broad blade. Long, strong thrusts at one enemy. In your hands it is braced: a charge that comes at you from the front runs onto it, is stopped and takes 4 times a thrust's damage, and you take none."
 msgstr "Una llança de caça pesant, amb una creu darrere de la fulla ampla. Estocades llargues i fortes a un enemic. A les teues mans està afermada: qui et carrega de cara s'hi clava, queda aturat i rep 4 vegades el dany d'una estocada, i tu no en reps gens."
 
+msgid "Long thrusts. Stops a charge from the front."
+msgstr "Estocades llargues. Para una càrrega de cara."
+
 msgid "The crossbar is there so the boar cannot run up the shaft to the hunter. It has stopped worse than boars."
 msgstr "La creu hi és perquè el senglar no puga pujar pel mànec fins al caçador. Ha parat coses pitjors que senglars."
 
@@ -11711,6 +11786,9 @@ msgstr "Boles de Caçador"
 
 msgid "Weighted cords thrown to tangle the legs. The first enemy hit is rooted to the spot for 2 s, a charging one stopped in its tracks. Bosses shrug them off. Uses arrows."
 msgstr "Cordes amb pes llançades per a enredar les cames. El primer enemic que toquen queda clavat 2 s, i el que carrega es para en sec. Els caps se les lleven de damunt. Gasten fletxes."
+
+msgid "Thrown. Roots the first enemy. Uses arrows."
+msgstr "Es llancen. Claven el primer enemic. Usen fletxes."
 
 msgid "Hide-wrapped weights on ochre cord, the way Venadora's Master of the Horn throws them."
 msgstr "Pesos folrats de pell amb corda ocre, com els llança el Mestre del Corn de Venadora."
@@ -11721,6 +11799,9 @@ msgstr "Glavi del Guarda"
 msgid "A blade of light on a porcelain haft. Broad cuts through up to three. Every third blow in a row lets a crescent of light go, which flies 14 m through everything in its way."
 msgstr "Una fulla de llum amb mànec de porcellana. Talls amples a través de tres enemics. Cada tercer colp seguit solta una mitja lluna de llum que vola 14 m a través de tot el que troba."
 
+msgid "Wide. Every third blow throws a crescent of light."
+msgstr "Ampla. Cada tercer colp llança una mitja lluna de llum."
+
 msgid "Take it from a Warden and it lets go of the light it was holding. It has been holding it a long time."
 msgstr "Lleva-li'l a un Guarda i soltarà la llum que retenia. Fa molt de temps que la retenia."
 
@@ -11729,6 +11810,9 @@ msgstr "Cércol del Lumen"
 
 msgid "A hoop of gold that draws a line of light. It flies straight and at once, out to 60 m, and burns through two enemies into a third. Needs no arrows: each Lumen's Hoop picked up holds 16 shots, up to 32. When the last is gone, so is the hoop."
 msgstr "Un cércol d'or que dibuixa una línia de llum. Vola recta i a l'instant, fins a 60 m, i crema dos enemics i arriba a un tercer. No necessita fletxes: cada Cércol del Lumen que agafes porta 16 tirs, fins a 32. Quan s'acaba l'últim, també el cércol."
+
+msgid "A line of light through several enemies. Runs out."
+msgstr "Un raig de llum que en travessa uns quants. S'acaba."
 
 msgid "There is no string. You pull, and something agrees to be pulled."
 msgstr "No hi ha corda. Tu estires, i alguna cosa accepta ser estirada."
@@ -11739,6 +11823,9 @@ msgstr "Destral de Gebre"
 msgid "A jarl's axe, its blade of ice older than the sea. Heavy cuts through up to two. Each slows what it hits for 2 s, and an enemy already slowed takes 50% more from it."
 msgstr "La destral d'un jarl, amb la fulla d'un gel més antic que el mar. Talls pesants que en travessen fins a dos. Cada un alentix 2 s el que toca, i un enemic que ja estava alentit en rep un 50% més."
 
+msgid "Slows them, and hits the slowed harder."
+msgstr "Els alentix, i colpeja més fort els alentits."
+
 msgid "It never melted in his hand. By the end, nothing did."
 msgstr "No se li va fondre mai a la mà. Al final, no s'hi fonia res."
 
@@ -11748,6 +11835,9 @@ msgstr "Simitarra de la Reina"
 msgid "The Last Queen's sword, there and here at the same time. Quick cuts through up to two. What it cuts is cut again 0.7 s later by the same blow in the other time, for 50% of the damage."
 msgstr "L'espasa de l'Última Reina, allà i ací al mateix temps. Talls ràpids que en travessen fins a dos. El que talla rep un altre tall 0,7 s després, del mateix colp en l'altre temps, amb el 50% del dany."
 
+msgid "Quick. Everything it cuts is cut twice."
+msgstr "Ràpida. Tot el que talla ho talla dues vegades."
+
 msgid "Her guard swore they always heard it twice."
 msgstr "La seua guàrdia jurava que la sentia sempre dos vegades."
 
@@ -11756,6 +11846,9 @@ msgstr "Gaiato del Menador"
 
 msgid "A goad with a claw of iron, longer than you are tall. It catches one enemy and throws it over your shoulder, 6 m behind you. Mind what is behind you: an edge will do. Bosses, minibosses and the very big stay where they are."
 msgstr "Una agullada amb una urpa de ferro, més llarga que tu. Enganxa un enemic i el llança per damunt del teu muscle, 6 m darrere teu. Mira què tens darrere: una vora ja va bé. Els caps, els minicaps i els que són molt grans no es mouen del lloc."
+
+msgid "Throws one enemy over your shoulder."
+msgstr "Tira un enemic per damunt del teu muscle."
 
 msgid "It was made to turn the head of something the size of a hill. Anything smaller leaves the ground."
 msgstr "La van fer per a girar el cap d'una cosa gran com una muntanya. Tot el que siga més xicotet alça els peus de terra."
@@ -11820,6 +11913,9 @@ msgstr "%d de Boira, llesta cada %d s"
 
 msgid "%s attacks a second"
 msgstr "%s atacs per segon"
+
+msgid "Each attack uses %s Mist. Without it, sparks do %d%% of their damage."
+msgstr "Cada atac gasta %s de Boira. Sense Boira, les espurnes fan el %d%% del seu dany."
 
 msgid "%s, with %s. %s"
 msgstr "%s, amb %s. %s"
@@ -13509,8 +13605,8 @@ msgstr "Classe nova: el Magitechià"
 msgid "A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades."
 msgstr "Un portador de cristall, or i llum dibuixada, que es desbloqueja en acabar una partida en qualsevol mapa de Temps de Conquesta. Sense professions: tries l'arma, l'habilitat, l'estil de joc i una baralla de millores."
 
-msgid "It fights with its own weapon and no other: nine to choose from, that fire sparks and never run out. Nine abilities and nine playstyles."
-msgstr "Lluita amb la seua arma i amb cap altra: n'hi ha nou per a triar, que llancen espurnes i no s'acaben mai. Nou habilitats i nou estils de joc."
+msgid "It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or save it for your ability. Nine abilities and nine playstyles."
+msgstr "Lluita amb la seua arma i cap altra: nou per a triar, amb espurnes que gasten la teua Boira. Sense Boira són febles: descansa, o guarda-la per a l'habilitat. Nou habilitats i nou estils de joc."
 
 msgid "132 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
 msgstr "132 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
@@ -13661,6 +13757,12 @@ msgstr "Els enemics que tornen per a una segona vida ja no ho fan invisibles: el
 
 msgid "Picking up a weapon in place of another never costs a Magitechian its own."
 msgstr "Agafar una arma en lloc d'una altra ja no li costa mai al Magitechià la seua."
+
+msgid "The night fills up again as fast as you empty it. A strong class or a group used to be left with a third fewer enemies than there should be."
+msgstr "La nit es torna a omplir tan de pressa com la buides. A una classe forta o a un grup li quedava un terç menys d'enemics dels que tocava."
+
+msgid "A weapon on the ground says what it does in a few words. The rest is in the Codex."
+msgstr "Una arma a terra diu què fa en poques paraules. La resta és al Còdex."
 
 msgid "In multiplayer, friends see every enemy walk and strike. Some slid along with their legs still (Campanara)."
 msgstr "En multijugador, els amics veuen caminar i colpejar tots els enemics. Alguns lliscaven amb les cames quietes (Campanara)."

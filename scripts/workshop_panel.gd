@@ -270,6 +270,7 @@ func _pick(id: String) -> void:
 		prose.add_child(_text("%d Mist, ready every %d s" % [int(Magitech.CORES[id]["cost"]), int(Magitech.CORES[id]["cd"])], UiTheme.FS_BODY, UiTheme.MIST))
 	if Magitech.FRAMES.has(id):
 		prose.add_child(_text("%s attacks a second" % Magitech.number(snappedf(1.0 / float(WeaponDefs.ALL[id]["rate"]), 0.1)), UiTheme.FS_BODY, UiTheme.ASH))
+		prose.add_child(_text("Each attack uses %s Mist. Without it, sparks do %d%% of their damage." % [Magitech.number(Magitech.FRAMES[id]["mist"]), Magitech.DRY], UiTheme.FS_BODY, UiTheme.MIST))
 	if Magitech.CARDS.has(id):
 		var known: Array = Magitech.synergies_of(id).filter(func(s: String) -> bool: return b.seen.has(s))
 		var hidden := Magitech.synergies_of(id).size() - known.size()

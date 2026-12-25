@@ -214,4 +214,6 @@ need human testing before another pass.
 
 **Not touched:** Gunner 88, Warlock 88 (one a match, one night each), Stormcaller 105, Guardian 108, Mercenary 109, Apothecary 112, Thief 114, Magitechian 116, Elementalist 120, Pyromaniac 121, Necromancer 129, Tidewarden 130, Spirit Walker 134, Vanguard 137, Leaper 140, Rat King 140, Sharpshooter 142, Inventor 145, Rift 145, Beastmaster 148, Horse Archer 150, Berserker 153, Bo Master 154, Warlord 157, Pestilence 158, Warpriest 159, Duelist 165, Mechanic 174.
 
+**25 December: these numbers are from half empty nights** (LL-140). With the crowd refilled as fast as it is thinned the same classes kill 280 to 610 in ten minutes instead of 270 to 390, and are hurt more; compare only nights measured after `spawn_gap`. The Magitechian: DEC-062, `tests/dps.tscn`.
+
 **Next, if Mario wants it:** the same from 0:00 at level 1 (`--part early`); the strong seven looked at by people before any is lowered.

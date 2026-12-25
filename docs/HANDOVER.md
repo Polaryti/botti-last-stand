@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 24 Dec 2026, night: **Rodamón is built and playable on `dev`** (DEC-061, `docs/RODAMON.md`); Endins is approved and next. Before it the same day: the classes balanced (DEC-059), one look (DEC-058), buttons and effects that tell the truth (DEC-057), the frame's work cut (DEC-056). `main` is 0.23.5.
+**Updated:** 25 Dec 2026, early: Mario's four points of the night (DEC-062): the Magitechian brought down, his Mist runs out, weapons on the ground speak briefly, and the night refills as fast as it is emptied (LL-140). Before it **Rodamón, built and playable on `dev`** (DEC-061, `docs/RODAMON.md`). Endins is approved and begun. Before it the same day: the classes balanced (DEC-059), one look (DEC-058), buttons and effects that tell the truth (DEC-057), the frame's work cut (DEC-056). `main` is 0.23.5.
 
 ## State
 - `main` is **0.23.5** (`45cc05d`), Release complete. Nothing on `dev` since then is released.
@@ -8,10 +8,11 @@
 - **Gelmar and Alhora are whole and playable.** Mario has looked at Gelmar once; his list of 23 Dec is done, and nothing of it seen on a phone yet. Tests, LAN tests, simulated players, three bots through each to its end, and software renders only. Nothing of them is measured on a phone.
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
-- Latest decision DEC-061. Latest lesson LL-139.
+- Latest decision DEC-062. Latest lesson LL-141.
 
 ## Immediate next task
 0. **Build Endins** (Conquest; approved by Mario on 24 Dec with the defaults of `docs/ENDINS.md`: alone, at night guardians wake only in regions not yet taken, and in company they also come for what you hold; 12 to 16 minutes). First step: make `AstraWar` serve any land. Prototype in `docs/prototypes/endins/` (copy the game, drop `.txt`, apply `engine.diff.txt`).
+0. **Mario plays the Magitechian again:** is firing until the Mist runs out and then resting fun or a nuisance (`Magitech.DRY`, `mist` in `FRAMES`), and is he still too strong? And any class on Normal: is the night full enough now, or too full (`Director.THIN`, `GAP`)?
 0. **Mario plays Rodamón** on the development build: does the road go past smoothly, do the two beasts and the crowd at the end slow the phone, is it clear that legs, gong and fodder are what to look after, and does a fork feel like a choice?
 1. **Mario looks at the last two rounds on his phone:**
    - *Buttons:* a skill he cannot use is dark and says what it lacks; one that waits is dark and counts. Is any dark when it should not be?

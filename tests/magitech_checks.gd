@@ -3,6 +3,7 @@ extends RefCounted
 ## tests/rework.gd, whose pawn(), foe() and frames() it uses.
 
 var t: Node
+var P: float = Magitech.FRAMES["spark_pistol"]["v"]["dmg"] # what a bare spark does
 
 
 func _init(suite: Node) -> void:
@@ -52,6 +53,7 @@ func foe(ahead: float, side := 0.0, hp := 10000.0) -> Zombie:
 
 func attack(times := 1) -> void:
 	for i in times:
+		t.p.mana = t.p.max_mana() # (what it costs is _mist's to check)
 		MagitechianKit.attack(t.p, t.p.weapon_def())
 
 
@@ -76,6 +78,41 @@ func one(cards: Array, ahead := 6.0, frame := "spark_pistol", style := "steady")
 	return lost(z)
 
 
+## What it fires draws on its Mist, and without any it is weak; and what makes it hit harder adds up (DEC-062).
+func _mist() -> void:
+	for frame: String in Magitech.FRAMES:
+		var r := rig([], frame)
+		var cost: float = Magitech.FRAMES[frame]["mist"]
+		var a_second: float = cost / t.p.attack_interval(t.p.weapon_def())
+		t.check(a_second > Player.MANA_REGEN * 1.6 and a_second < Player.MANA_REGEN * 2.3, "%s draws more Mist than comes back while it fires (%.1f a second)" % [frame, a_second])
+		MagitechianKit.attack(t.p, t.p.weapon_def())
+		t.check(near(t.p.mana, 100.0 - cost, 0.001) and not r.dry, "%s draws %s Mist" % [frame, cost])
+		t.p.mana = cost - 0.1
+		MagitechianKit.attack(t.p, t.p.weapon_def())
+		t.check(r.dry and near(t.p.mana, cost - 0.1, 0.001), "and fires without it")
+		await settle()
+	rig([])
+	var z := foe(6.0)
+	t.p.mana = 0.0
+	MagitechianKit.attack(t.p, t.p.weapon_def())
+	await settle()
+	t.check(near(lost(z), P * Magitech.DRY * 0.01, 0.12), "a spark without Mist does %d%% of its damage (%.1f)" % [Magitech.DRY, lost(z)])
+	var bare := await one([], 6.0)
+	var both := await one(["glass_lens", "blindfold", "slug"], 2.0)
+	t.check(near(both / bare, 1.0 + q("glass_lens", "dmg") + q("blindfold", "dmg") + q("slug", "dmg"), 0.05), "three upgrades that do more damage add up (%.2f times)" % (both / bare))
+	var r := rig(["overclock", "open_wound"])
+	t.check(near(r.pace(t.p), 1.0 + q("overclock", "fast") + q("open_wound", "fast"), 0.001), "and so with how fast it attacks (%.2f)" % r.pace(t.p))
+
+
+## A number off a card, as a share of one, and as it is.
+func q(id: String, key: String) -> float:
+	return float(Magitech.thing(id)["v"][key]) * 0.01
+
+
+func num(id: String, key: String) -> float:
+	return float(Magitech.thing(id)["v"][key])
+
+
 func near(a: float, b: float, slack := 0.03) -> bool:
 	return absf(a - b) <= maxf(0.6, absf(b) * slack)
 
@@ -86,6 +123,7 @@ func run() -> void:
 	Game.workshop = MagitechBench.new()
 	_data()
 	_bench()
+	await _mist()
 	await _shape()
 	await _elements()
 	await _machines()
@@ -171,20 +209,20 @@ func _shape() -> void:
 	var plain := foe(6.0)
 	attack()
 	await settle()
-	t.check(near(lost(plain), 17.0), "a Spark Pistol does what it says (%.2f; marked %.2f for %.1f s, burning %.1f, poisoned %.1f, powers %s)" % [lost(plain), plain._mark_mult, plain._mark_time, plain.burn_time, plain.poison_left, t.p.powers])
-	t.check(near(await one(["slug"]), 17.0 * 1.7), "Heavy Slug")
-	t.check(near(await one(["glass_lens"]), 17.0 * 1.4), "Glass Lens")
-	t.check(near(await one(["big_bore"]), 17.0 * 1.2), "Big Bore")
+	t.check(near(lost(plain), P), "a Spark Pistol does what it says (%.2f; marked %.2f for %.1f s, burning %.1f, poisoned %.1f, powers %s)" % [lost(plain), plain._mark_mult, plain._mark_time, plain.burn_time, plain.poison_left, t.p.powers])
+	t.check(near(await one(["slug"]), P * (1.0 + q("slug", "dmg"))), "Heavy Slug")
+	t.check(near(await one(["glass_lens"]), P * (1.0 + q("glass_lens", "dmg"))), "Glass Lens")
+	t.check(near(await one(["big_bore"]), P * (1.0 + q("big_bore", "dmg"))), "Big Bore")
 	rig(["snowball"])
 	var far := foe(12.0)
 	var stood := far.position
 	attack()
 	await settle()
-	t.check(lost(far) > 17.0 * 1.35 and lost(far) < 17.0 * 1.65, "Rolling Charge grows with the distance (%.1f at 12 m; it moved %.1f m, state %d, stun %.0f)" % [lost(far), stood.distance_to(far.position), far.state, far._stun])
+	t.check(lost(far) > P * 1.35 and lost(far) < P * 1.65, "Rolling Charge grows with the distance (%.1f at 12 m; it moved %.1f m, state %d, stun %.0f)" % [lost(far), stood.distance_to(far.position), far.state, far._stun])
 	# Fork: two sparks, both land close by.
 	rig(["fork"])
 	attack()
-	t.check(t.w.spark_field().sparks.size() == 2 and near(t.w.spark_field().sparks[0].dmg, 17.0 * 0.7), "Fork fires two at 30% less")
+	t.check(t.w.spark_field().sparks.size() == 2 and near(t.w.spark_field().sparks[0].dmg, P * 0.7), "Fork fires two at 30% less")
 	rig(["fork", "fan"])
 	attack()
 	t.check(t.w.spark_field().sparks.size() == 4, "and with Fan Coil four")
@@ -214,7 +252,7 @@ func _shape() -> void:
 	var twice := foe(6.0)
 	attack()
 	await settle(1200)
-	t.check(lost(twice) >= 42.0 and lost(twice) < 48.0, "Return Current hits twice, and Perpetual Saw harder coming home (%.1f)" % lost(twice))
+	t.check(near(lost(twice), P * (2.0 + q("perpetual_saw", "dmg")), 0.06), "Return Current hits twice, and Perpetual Saw harder coming home (%.1f)" % lost(twice))
 	# Splitter, Shatterglass, Burst Cell.
 	rig(["splitter"])
 	var first := foe(5.0)
@@ -223,7 +261,7 @@ func _shape() -> void:
 		await t.frames(1)
 		if lost(first) > 0.0: break
 	var parts: Array = t.w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.gen == 1)
-	t.check(parts.size() == 2 and near(parts[0].dmg, 17.0 * 0.45), "Splitter splits in two")
+	t.check(parts.size() == 2 and near(parts[0].dmg, P * q("splitter", "share")), "Splitter splits in two")
 	rig(["shatter"])
 	attack()
 	var shards := 0
@@ -236,7 +274,7 @@ func _shape() -> void:
 	var beside := foe(6.0, 1.7)
 	attack()
 	await settle()
-	t.check(near(lost(first), 17.0) and near(lost(beside), 17.0 * 0.45), "Burst Cell reaches what stands beside (%.1f, %.1f)" % [lost(first), lost(beside)])
+	t.check(near(lost(first), P) and near(lost(beside), P * q("burst_cell", "share")), "Burst Cell reaches what stands beside (%.1f, %.1f)" % [lost(first), lost(beside)])
 	# Every so many.
 	rig(["thirteenth"])
 	first = foe(5.0)
@@ -245,12 +283,12 @@ func _shape() -> void:
 	var before := lost(first)
 	attack()
 	await settle()
-	t.check(near(lost(first) - before, 17.0 * 4.0), "the thirteenth does four times the damage (%.1f)" % (lost(first) - before))
+	t.check(near(lost(first) - before, P * num("thirteenth", "times")), "the thirteenth does three times the damage (%.1f)" % (lost(first) - before))
 	rig(["echo"])
 	first = foe(5.0)
 	attack()
 	await settle(900)
-	t.check(near(lost(first), 17.0 * 1.45), "Echo Chamber sounds again at 45%% (%.1f)" % lost(first))
+	t.check(near(lost(first), P * (1.0 + q("echo", "share"))), "Echo Chamber sounds again, weaker (%.1f)" % lost(first))
 	rig(["metronome"])
 	first = foe(4.0)
 	for i in 4:
@@ -295,7 +333,7 @@ func _shape() -> void:
 	var all := 0.0
 	for x: SparkField.Spark in t.w.spark_field().sparks:
 		all += MagitechianKit.rival_share(t.p, x)
-	t.check(wild.count == 7 and near(all, 17.0 * MagitechianKit.RIVAL_MOST), "the wildest attack does another player %.1f" % all)
+	t.check(wild.count == 7 and near(all, P * MagitechianKit.RIVAL_MOST), "the wildest attack does another player %.1f" % all)
 	t.check(not MagitechianKit.shard(t.w.spark_field().sparks[0], Vector3.ZERO, Vector3.FORWARD, 1.0, 5.0).foes, "and what splits from it, nothing")
 	# Never more than the field holds, whatever is fitted.
 	rig(["fork", "fan", "splitter", "shatter", "burst_cell", "echo", "arc", "conductor", "backfire", "satellites", "needle", "ricochet"], "scatter_horn")
@@ -336,14 +374,14 @@ func _elements() -> void:
 	await settle()
 	attack()
 	await settle()
-	t.check(lost(z) >= 17.0 + 17.0 * 1.35 - 0.6, "Pyre does more to what burns (%.1f)" % lost(z))
+	t.check(lost(z) >= P + P * 1.35 - 0.6, "Pyre does more to what burns (%.1f)" % lost(z))
 	rig(["rime", "icebreaker"])
 	z = foe(5.0)
 	attack()
 	await settle()
 	attack()
 	await settle()
-	t.check(near(lost(z), 17.0 + 17.0 * 1.4), "Icebreaker does more to what is slowed (%.1f)" % lost(z))
+	t.check(near(lost(z), P + P * (1.0 + q("icebreaker", "dmg"))), "Icebreaker does more to what is slowed (%.1f)" % lost(z))
 	rig(["deep_freeze"])
 	z = foe(5.0)
 	attack(4)
@@ -359,19 +397,19 @@ func _elements() -> void:
 	var others := [foe(6.0, 2.4), foe(6.0, -2.4), foe(12.0, 6.0)]
 	attack()
 	await settle()
-	t.check(near(lost(z), 17.0) and others.filter(func(o: Zombie) -> bool: return near(lost(o), 17.0 * 0.45)).size() == 2, "Arc Chain leaps to two, at 45%% (%.1f, %s)" % [lost(z), others.map(func(o: Zombie) -> float: return snappedf(lost(o), 0.1))])
+	t.check(near(lost(z), P) and others.filter(func(o: Zombie) -> bool: return near(lost(o), P * q("arc", "share"))).size() == 2, "Arc Chain leaps to two, weaker (%.1f, %s)" % [lost(z), others.map(func(o: Zombie) -> float: return snappedf(lost(o), 0.1))])
 	rig(["arc", "conductor"])
 	z = foe(5.0)
 	others = [foe(6.0, 2.4), foe(6.0, -2.4), foe(8.0, 4.0), foe(9.0, -3.0)]
 	attack()
 	await settle()
-	t.check(others.all(func(o: Zombie) -> bool: return lost(o) > 0.0), "and with a Conductor to four")
+	t.check(others.filter(func(o: Zombie) -> bool: return lost(o) > 0.0).size() == int(num("arc", "n") + num("conductor", "n")), "and with a Conductor to one more")
 	rig(["static"])
 	z = foe(5.0)
 	t.p.rig.charge = 10.0
 	attack()
 	await settle()
-	t.check(near(lost(z), 17.0 * 2.5), "Static Charge saves up to 150%% (%.1f)" % lost(z))
+	t.check(near(lost(z), P * (1.0 + q("static", "most"))), "Static Charge saves up (%.1f)" % lost(z))
 	rig(["corrode"])
 	z = foe(5.0)
 	attack(12)
@@ -379,7 +417,7 @@ func _elements() -> void:
 	var before := lost(z)
 	attack()
 	await settle()
-	t.check(near(lost(z) - before, 17.0 * 1.4), "Corrode goes up to 40%% (%.1f)" % (lost(z) - before))
+	t.check(near(lost(z) - before, P * (1.0 + q("corrode", "most"))), "Corrode goes up to its most (%.1f)" % (lost(z) - before))
 	rig(["reaper"])
 	z = foe(5.0)
 	z.hp = z.max_hp * 0.14
@@ -395,9 +433,12 @@ func _elements() -> void:
 	rig(["siphon"])
 	z = foe(4.0)
 	t.p.hp = 50.0
-	attack(8)
+	attack(11)
 	await settle()
-	t.check(t.p.hp >= 54.0 and t.p.hp < 56.0, "Mist Siphon heals 4 on the eighth hit (%.1f)" % t.p.hp)
+	t.check(t.p.hp < 51.0, "Mist Siphon waits for the twelfth hit")
+	attack()
+	await settle()
+	t.check(t.p.hp >= 54.0 and t.p.hp < 56.0, "and heals 4 on it (%.1f)" % t.p.hp)
 	rig(["gravity"])
 	z = foe(8.0, 3.0)
 	z._stun = 0.0
@@ -452,7 +493,7 @@ func _machines() -> void:
 	for i in 420:
 		await t.frames(1)
 		if lost(z) > 0.0: break
-	t.check(near(lost(z), 17.0 * 0.35) and t.w.spark_field().crews[t.p]["drones"] == 1, "a Drone fires at 35%% (%.1f)" % lost(z))
+	t.check(near(lost(z), P * 0.35) and t.w.spark_field().crews[t.p]["drones"] == 1, "a Drone fires at 35%% (%.1f)" % lost(z))
 	rig(["saw_halo"])
 	z = foe(1.5)
 	for i in 240: await t.frames(1)
@@ -467,7 +508,7 @@ func _machines() -> void:
 	for i in 300:
 		await t.frames(1)
 		if lost(z) > 0.0: break
-	t.check(near(lost(z), 17.0 * 0.6), "and fires at 60%% (%.1f)" % lost(z))
+	t.check(near(lost(z), P * 0.6), "and fires at 60%% (%.1f)" % lost(z))
 	rig(["kickback", "live_casing"])
 	z = foe(2.0)
 	z._stun = 0.0
@@ -494,7 +535,7 @@ func _machines() -> void:
 
 
 func _styles_and_cores() -> void:
-	t.check(near(await one([], 6.0, "spark_pistol", "glass"), 17.0 * 1.7) and is_equal_approx(t.p.max_hp(), 50.0), "a Glass Reactor: 70% more, half the health")
+	t.check(near(await one([], 6.0, "spark_pistol", "glass"), P * (1.0 + q("glass", "dmg"))) and is_equal_approx(t.p.max_hp(), 50.0), "a Glass Reactor: more, half the health")
 	rig([], "spark_pistol", "blood")
 	var hp: float = t.p.hp
 	var z := foe(4.0, 0.0, 5.0)
@@ -511,7 +552,7 @@ func _styles_and_cores() -> void:
 	for i in 90: await t.frames(1)
 	t.check(r.wind == 0.0, "and gone after a second standing still")
 	r = rig([], "spark_pistol", "overseer")
-	t.check(r.drones == 2 and near(await _first_hit(), 17.0 * 0.6), "an Overseer has two drones and does 40% less itself")
+	t.check(r.drones == 2 and near(await _first_hit(), P * 0.6), "an Overseer has two drones and does 40% less itself")
 	rig([], "spark_pistol", "steady")
 	t.p.points = 1
 	t.check(t.p.rig.deal().size() == 4, "Steady Hands choose from four")
@@ -603,16 +644,16 @@ func _pairs() -> void:
 	by._stun = 0.0
 	attack(3)
 	await settle()
-	t.check(lost(by) >= 50.0, "Superconductor loses nothing (%.1f)" % lost(by))
+	t.check(near(lost(by), P * 3.0 * q("superconductor", "share"), 0.06), "Superconductor leaps stronger (%.1f)" % lost(by))
 	rig(["reaper", "harvest"])
 	z = foe(5.0)
-	z.hp = z.max_hp * 0.24
+	z.hp = z.max_hp * (q("grim_harvest", "below") - 0.01)
 	attack()
 	await settle()
-	t.check(not z.is_alive(), "Grim Harvest takes them under a quarter")
+	t.check(not z.is_alive(), "Grim Harvest takes them sooner")
 	rig(["adrenal", "glass_lens"])
 	t.p.hp = 10.0
-	t.check(near(await _first_hit(), 17.0 * 1.4 * 1.6), "Last Stand")
+	t.check(near(await _first_hit(), P * (1.0 + q("glass_lens", "dmg") + q("last_stand", "dmg"))), "Last Stand")
 	rig(["static", "arc"])
 	z = foe(5.0)
 	by = foe(5.0, 3.0)
@@ -620,10 +661,10 @@ func _pairs() -> void:
 	attack()
 	await settle()
 	t.check(lost(by) >= 60.0, "Skyfall comes down (%.1f)" % lost(by))
-	t.check(rig(["fan", "lodestone"]).count == 5 and rig(["ricochet", "snowball"]).bounces == 6 and rig(["thirteenth", "slug"]).great_every() == 7 and rig(["wake", "venom"]).alive("necromachine"), "Hornet Swarm, Pinball, Meteorite")
+	t.check(rig(["fan", "lodestone"]).count == 5 and rig(["ricochet", "snowball"]).bounces == 6 and rig(["thirteenth", "slug"]).great_every() == int(num("meteorite", "every")) and rig(["wake", "venom"]).alive("necromachine"), "Hornet Swarm, Pinball, Meteorite")
 	rig(["echo", "overclock"])
 	attack()
-	t.check(t.p.rig.echoes[0][2] == 3, "Endless Echo")
+	t.check(t.p.rig.echoes[0][2] == int(num("endless_echo", "n")), "Endless Echo")
 
 
 # --- The second box of parts (DEC-042)
@@ -641,15 +682,15 @@ func _more_shapes() -> void:
 	await settle()
 	t._face_ahead()
 	t.check(lost(by) > 5.0, "Skipping Stone bursts where it touches the ground (%.1f)" % lost(by))
-	t.check(near(await one(["stutter"]), 17.0 * 0.45 * 3.0, 0.05), "Stutter Coil: three times, at 55% less")
+	t.check(near(await one(["stutter"]), P * (1.0 - q("stutter", "less")) * 3.0, 0.05), "Stutter Coil: three times, each weaker")
 	rig(["fuse"])
 	var z := foe(6.0)
 	by = foe(6.0, 1.6)
 	attack()
 	await settle()
-	t.check(near(lost(z), 17.0) and lost(by) == 0.0, "Slow Fuse: nothing yet")
+	t.check(near(lost(z), P) and lost(by) == 0.0, "Slow Fuse: nothing yet")
 	await ticks(280)
-	t.check(near(lost(by), 17.0 * 0.6), "and a second later it bursts (%.1f)" % lost(by))
+	t.check(near(lost(by), P * q("fuse", "share")), "and a second later it bursts (%.1f)" % lost(by))
 	rig(["light_mine"])
 	t.p.pitch = -0.5
 	t.p.head.rotation.x = -0.5
@@ -666,31 +707,31 @@ func _more_shapes() -> void:
 	t.w.spark_field().sparks.clear()
 	attack()
 	t.check(t.w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.p == t.p).size() == 11, "Firework: ten more on the eighth")
-	t.check(near(await one(["far_sight"], 6.0), 17.0) and near(await one(["far_sight"], 14.0), 17.0 * 1.45), "Far Sight, from 12 m")
-	t.check(near(await one(["point_blank"], 9.0), 17.0) and near(await one(["point_blank"], 3.0), 17.0 * 1.45), "Point Blank, to 5 m")
+	t.check(near(await one(["far_sight"], 6.0), P) and near(await one(["far_sight"], 14.0), P * (1.0 + q("far_sight", "dmg"))), "Far Sight, from 12 m")
+	t.check(near(await one(["point_blank"], 9.0), P) and near(await one(["point_blank"], 3.0), P * (1.0 + q("point_blank", "dmg"))), "Point Blank, to 5 m")
 	rig(["opening_note"])
 	z = foe(5.0)
 	attack()
 	await settle()
 	attack()
 	await settle()
-	t.check(near(lost(z), 17.0 * 1.8 + 17.0), "Opening Note: the first hit only (%.1f)" % lost(z))
+	t.check(near(lost(z), P * (1.0 + q("opening_note", "dmg")) + P), "Opening Note: the first hit only (%.1f)" % lost(z))
 	rig(["dice"])
 	var rolls: Array = []
 	for i in 60:
 		attack()
-		rolls.append(t.w.spark_field().sparks.back().dmg / 17.0)
+		rolls.append(t.w.spark_field().sparks.back().dmg / P)
 		t.w.spark_field().sparks.clear()
 	t.check(rolls.min() >= 0.6 and rolls.max() <= 2.1 and rolls.max() - rolls.min() > 0.7, "Loaded Die rolls from %.2f to %.2f" % [rolls.min(), rolls.max()])
 	rig(["dice", "bad_penny"])
 	rolls.clear()
 	for i in 60:
 		attack()
-		if not t.w.spark_field().sparks.is_empty(): rolls.append(t.w.spark_field().sparks.back().dmg / 17.0)
+		if not t.w.spark_field().sparks.is_empty(): rolls.append(t.w.spark_field().sparks.back().dmg / P)
 		t.w.spark_field().sparks.clear()
-	t.check(rolls.size() > 12 and rolls.size() < 48 and rolls.min() >= 1.3 * 2.8 - 0.01, "Bad Penny fizzles half the time, and a High Roller never rolls low (%d of 60)" % rolls.size())
+	t.check(rolls.size() > 12 and rolls.size() < 48 and rolls.min() >= q("high_roller", "least") * num("bad_penny", "times") - 0.01, "Bad Penny fizzles half the time, and a High Roller never rolls low (%d of 60)" % rolls.size())
 	rig(["hook"])
-	t.check(t.p.rig.knock < 0.0 and near(t.p.rig.dmg, 17.0 * 1.15), "Hook Line pulls")
+	t.check(t.p.rig.knock < 0.0 and near(t.p.rig.dmg, P * 1.15), "Hook Line pulls")
 	rig(["prism"])
 	var kinds := {}
 	for i in 40:
@@ -788,14 +829,14 @@ func _more_elements() -> void:
 	attack()
 	await settle()
 	await ticks(240)
-	t.check(near(lost(z), 17.0 * 1.35), "Late Thunder (%.1f)" % lost(z))
+	t.check(near(lost(z), P * (1.0 + q("late_thunder", "share"))), "Late Thunder (%.1f)" % lost(z))
 	rig(["short_circuit"])
 	z = foe(5.0)
 	await ticks(2)
 	MagitechianKit.daze(t.p, z, 5.0)
 	attack()
 	await settle()
-	t.check(near(lost(z), 17.0 * 1.6), "Short Circuit (%.1f)" % lost(z))
+	t.check(near(lost(z), P * (1.0 + q("short_circuit", "dmg"))), "Short Circuit (%.1f)" % lost(z))
 	rig(["venom", "contagion", "leech"])
 	t.p.hp = 50.0
 	z = foe(5.0, 0.0, 10.0)
@@ -807,7 +848,7 @@ func _more_elements() -> void:
 	z = foe(5.0)
 	attack()
 	await settle()
-	t.check(near(z._poison_dps, 10.8) and z.poison_left > 4.5, "Virulence (%.1f a second)" % z._poison_dps)
+	t.check(near(z._poison_dps, num("venom", "dps") * (1.0 + q("virulence", "more"))) and z.poison_left > 4.5, "Virulence (%.1f a second)" % z._poison_dps)
 	rig(["venom", "spores"])
 	z = foe(5.0)
 	by = foe(9.0, 4.0)
@@ -815,7 +856,7 @@ func _more_elements() -> void:
 	await settle()
 	attack()
 	await settle(1500)
-	t.check(lost(by) >= 17.0 * 0.3 - 0.2, "Spore Burst hunts another (%.1f)" % lost(by))
+	t.check(lost(by) >= P * 0.3 - 0.2, "Spore Burst hunts another (%.1f)" % lost(by))
 
 
 func _more_parts() -> void:
@@ -829,7 +870,7 @@ func _more_parts() -> void:
 	attack(3)
 	await settle()
 	await ticks(800)
-	t.check(near(lost(z), 17.0 * 3.0 * 1.4), "Doom Clock (%.1f)" % lost(z))
+	t.check(near(lost(z), P * 3.0 * (1.0 + q("doom", "share"))), "Doom Clock (%.1f)" % lost(z))
 	var r := rig(["soul_jar"])
 	r.souls_kept = 5
 	z = foe(9.0)
@@ -893,7 +934,7 @@ func _more_parts() -> void:
 	r = rig(["short_count", "thirteenth", "deep_freeze"])
 	t.check(r.great_every() == 12 and r.freeze_every() == 4, "Short Count")
 	r = rig(["full_heart", "compound", "jack"])
-	t.check(near(r.scale_now(t.p), 1.35 * 1.09 * 1.12, 0.01) if r.families() == 1 else near(r.scale_now(t.p), 1.35 * 1.09 * (1.0 + 0.06 * r.families()), 0.001), "Full Heart, Compound Interest and Jack of All Trades (%.3f)" % r.scale_now(t.p))
+	t.check(near(r.scale_now(t.p), 1.0 + 0.35 + 0.09 + 0.06 * r.families(), 0.001), "Full Heart, Compound Interest and Jack of All Trades add up (%.3f)" % r.scale_now(t.p))
 	rig(["red_thirst"])
 	t.p.hp = 50.0
 	z = foe(3.0, 0.0, 5.0)
@@ -907,14 +948,14 @@ func _curses() -> void:
 	var z := foe(2.0)
 	t.p._cooldown = 0.0
 	t.p.hurt(3.0, z.position, z)
-	t.check(near(r.dmg, 17.0 * 1.6) and t.p._cooldown > 0.9, "Cracked Core jams")
+	t.check(near(r.dmg, P * (1.0 + q("cracked_core", "dmg"))) and t.p._cooldown > 0.9, "Cracked Core jams")
 	var speed: float = rig([]).v("leaden", "slow") * 0.0 + float(t.p.m("speed"))
 	rig(["leaden"])
 	t.check(near(t.p.m("damage_taken") * 100.0, 65.0) and near((speed - float(t.p.m("speed"))) * 100.0, 15.0), "Leaden Heart")
 	r = rig(["open_wound"])
 	t.check(near(r.hurt_scale(t.p, null) * 100.0, 125.0) and near(r.rate, 1.45), "Open Wound")
 	r = rig(["pact"])
-	t.check(r.count == 3 and near(t.p.max_hp(), 60.0), "Black Pact")
+	t.check(r.count == 2 and near(t.p.max_hp(), 60.0), "Black Pact")
 	r = rig(["hungry"])
 	r.hunger = 2.99
 	await ticks(6)
@@ -931,7 +972,7 @@ func _curses() -> void:
 	t.p._cooldown = 0.0
 	t.p.guard_left = 0.0
 	t.p.hurt(3.0, z.position, z)
-	t.check(near(t.p.max_hp(), 70.0) and near(t.p.m("speed"), speed) and near(r.hurt_scale(t.p, null), 1.0) and t.p._cooldown == 0.0 and r.count == 3, "Hexed pays none of it")
+	t.check(near(t.p.max_hp(), 70.0) and near(t.p.m("speed"), speed) and near(r.hurt_scale(t.p, null), 1.0) and t.p._cooldown == 0.0 and r.count == 2, "Hexed pays none of it")
 
 
 func _attunements() -> void:
@@ -993,7 +1034,7 @@ func _legacies() -> void:
 	z = foe(10.0)
 	attack()
 	await settle()
-	t.check(near(lost(z), 17.0 + 4 * 18.0, 0.06), "Arrows of the Wood: four more find it (%.1f)" % lost(z))
+	t.check(near(lost(z), P + 4 * 18.0, 0.06), "Arrows of the Wood: four more find it (%.1f)" % lost(z))
 	# Heavy Infantry.
 	r = rig(["shield_wall"])
 	z = foe(2.0)
@@ -1006,7 +1047,7 @@ func _legacies() -> void:
 	# Chivalry.
 	r = rig(["cavalry_charge"])
 	r.ridden = 9.0
-	t.check(near(await _next_hit(), 17.0 * 2.2) and r.ridden == 0.0, "a Cavalry Charge")
+	t.check(near(await _next_hit(), P * (1.0 + q("cavalry_charge", "dmg"))) and r.ridden == 0.0, "a Cavalry Charge")
 	# Magician.
 	r = rig(["spellbook"], "spark_pistol", "steady", "overload")
 	z = foe(8.0)
@@ -1058,9 +1099,9 @@ func _legacies() -> void:
 	r = rig(["in_the_back"])
 	z = foe(6.0)
 	z.rotation.y = atan2(t.p.global_position.x - z.position.x, t.p.global_position.z - z.position.z)
-	t.check(near(r.scale_against(t.p, z), 1.0), "Knife in the Dark: not to its face")
+	t.check(near(1.0 + r.more_against(t.p, z), 1.0), "Knife in the Dark: not to its face")
 	z.rotation.y += PI
-	t.check(near(r.scale_against(t.p, z), 1.75), "but in its back")
+	t.check(near(1.0 + r.more_against(t.p, z), 1.75), "but in its back")
 	# Cartographer.
 	r = rig(["marked_map"])
 	foe(5.0, 1.0, 100.0)
@@ -1082,7 +1123,7 @@ func _legacies() -> void:
 	for i in 6:
 		attack()
 		await settle()
-	t.check(near(lost(z), 17.0 * 6 + 55.0, 0.05), "the sixth spark breaks it open (%.1f)" % lost(z))
+	t.check(near(lost(z), P * 6 + 55.0, 0.05), "the sixth spark breaks it open (%.1f)" % lost(z))
 	# Commander.
 	r = rig(["covering_fire"], "spark_pistol", "steady", "overload")
 	z = foe(14.0)
@@ -1127,7 +1168,7 @@ func _more_kits() -> void:
 	var d: Dictionary = t.p.art_def()
 	t.check(d["cost"] == 0.0 and near(d["cd"], 5.0), "a Conduit's ability is free, and ready in half the time")
 	attack()
-	t.check(near(t.w.spark_field().sparks[0].dmg, 17.0 * 0.7), "for 30% off its weapon")
+	t.check(near(t.w.spark_field().sparks[0].dmg, P * 0.7), "for 30% off its weapon")
 	rig([], "storm_harp")
 	z = foe(5.0)
 	var others := [foe(6.0, 2.4), foe(6.0, -2.4)]
@@ -1139,7 +1180,7 @@ func _more_kits() -> void:
 	others = [foe(4.0, 2.0)]
 	attack()
 	await settle()
-	t.check(near(lost(others[0]), 38.0 * 0.7, 0.05), "the Star Mortar bursts (%.1f)" % lost(others[0]))
+	t.check(near(lost(others[0]), float(Magitech.FRAMES["star_mortar"]["v"]["dmg"]) * float(Magitech.FRAMES["star_mortar"]["v"]["share"]) * 0.01, 0.05), "the Star Mortar bursts (%.1f)" % lost(others[0]))
 
 
 func _a_full_deck() -> void:

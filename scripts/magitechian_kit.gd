@@ -35,6 +35,14 @@ static func attack(p: Player, _d: Dictionary) -> void:
 	r.attacks += 1
 	_judge(r, r.attacks - 1)
 	var opts := {"attack": r.attacks, "share": 1.0}
+	var more := 0.0 # what this one attack has saved up: added together, as everything that adds is (MagitechRig.tune)
+	if not r.draw_mist(p):
+		opts["share"] *= Magitech.DRY * 0.01
+		opts["weak"] = true
+		if r.dry_told < 2 and p.world.now > r.dry_said + 20.0:
+			r.dry_told += 1
+			r.dry_said = p.world.now
+			p.say("Out of Mist: your sparks are weak")
 	if r.style == "overseer":
 		opts["share"] *= 1.0 - r.v("overseer", "less") * 0.01
 	if r.style == "conduit":
@@ -55,12 +63,12 @@ static func attack(p: Player, _d: Dictionary) -> void:
 	if r.has("static"):
 		var most := r.v("static", "most")
 		var got := minf(most, r.charge * r.v("static", "per"))
-		opts["share"] *= 1.0 + got * 0.01
+		more += got * 0.01
 		opts["full"] = got >= most - 0.5
 	r.charge = 0.0
 	if r.capacitor > 0:
 		r.capacitor -= 1
-		opts["share"] *= 1.0 + r.v("capacitor", "dmg") * 0.01
+		more += r.v("capacitor", "dmg") * 0.01
 	if r.has("thirteenth") and r.attacks % r.great_every() == 0:
 		opts["share"] *= r.v("thirteenth", "times")
 		opts["great"] = true
@@ -68,7 +76,7 @@ static func attack(p: Player, _d: Dictionary) -> void:
 	if r.has("cavalry_charge") and r.ridden >= r.v("cavalry_charge", "far"):
 		r.ridden = 0.0
 		r.charge_attack = r.attacks
-		opts["share"] *= 1.0 + r.v("cavalry_charge", "dmg") * 0.01
+		more += r.v("cavalry_charge", "dmg") * 0.01
 		p.sfx("gallop", -6.0, 1.1)
 		p.shake(0.35)
 	if r.has("three_stances") and r.attacks % int(r.v("three_stances", "every")) == 0:
@@ -76,6 +84,7 @@ static func attack(p: Player, _d: Dictionary) -> void:
 			r.stance_said = p.world.now
 			p.say(STANCES[r.stance()])
 		p.sfx("relay", -14.0, 1.0 + 0.2 * r.stance())
+	opts["share"] *= 1.0 + more
 	opts["freeze"] = r.comes("deep_freeze", "permafrost")
 	opts["knot"] = r.comes("gravity")
 	opts["scorch"] = r.comes("scorch")
@@ -90,7 +99,7 @@ static func attack(p: Player, _d: Dictionary) -> void:
 	_besides(p, from, dir, opts["share"])
 	p.magitech_recoil(float(Magitech.FRAMES[r.frame]["kick"]) * (1.8 if opts.get("great", false) else 1.0))
 	var sound: String = {"spark_pistol": "spark_shot", "thunder_gauntlet": "gauntlet", "coil_lance": "coil_lance", "scatter_horn": "scatter_horn", "disc_thrower": "disc", "burning_lens": "lens", "star_mortar": "star_mortar", "mist_pipe": "mist_pipe", "storm_harp": "storm_harp"}[r.frame]
-	p.sfx(sound, -9.0 if r.frame == "burning_lens" else -5.0, 0.62 if opts.get("great", false) else randf_range(0.95, 1.06))
+	p.sfx(sound, -9.0 if r.frame == "burning_lens" else -5.0, 0.62 if opts.get("great", false) else 0.78 if r.dry else randf_range(0.95, 1.06))
 	p.magitech_noise(4.0 if r.frame == "burning_lens" else 9.0)
 
 
@@ -273,7 +282,7 @@ static func volley(f: SparkField, p: Player, from: Vector3, dir: Vector3, opts :
 		dirs.append(way)
 	if r.has("backfire") and not opts.get("helper", false) and not ring:
 		dirs.append(Vector3(-dir.x, dir.y * 0.3, -dir.z).normalized())
-	var big := r.size * (3.0 if opts.get("great", false) else 1.0)
+	var big := r.size * (3.0 if opts.get("great", false) else 1.0) * (0.7 if opts.get("weak", false) else 1.0)
 	for i in dirs.size():
 		var s := spark(p, from, dirs[i] * r.speed, r.reach, r.dmg * share, big)
 		s.attack = opts.get("attack", 0)
@@ -290,6 +299,8 @@ static func volley(f: SparkField, p: Player, from: Vector3, dir: Vector3, opts :
 			s.colour = Magitech.TAG_COLOURS[s.whim[0]]
 		if opts.has("colour"):
 			s.colour = opts["colour"]
+		if opts.get("weak", false):
+			s.colour = s.colour.darkened(0.45)
 		f.add(s)
 	if Net.active():
 		Net.magi_volley(p.net_id(), from, dirs, r.speed, r.reach, big, r.colour, r.pierce > 0, r.frame == "disc_thrower")
@@ -349,9 +360,8 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 	var w := p.world
 	var id := z.get_instance_id()
 	var was := w.begin_act(p)
-	var dmg := s.dmg * p.damage_multiplier() * p.m("spell_damage") * r.scale_now(p) * r.scale_against(p, z)
-	if r.has("snowball"):
-		dmg *= 1.0 + minf(r.v("snowball", "most"), s.flown * r.v("snowball", "per")) * 0.01
+	var rolled := minf(r.v("snowball", "most"), s.flown * r.v("snowball", "per")) * 0.01 if r.has("snowball") else 0.0
+	var dmg := s.dmg * p.damage_multiplier() * p.m("spell_damage") * r.whole(p, z, rolled)
 	if s.orbit > 0.0:
 		dmg *= 1.2 if r.alive("planets") else 0.6
 	var luck := r.crit_bonus()
@@ -533,7 +543,7 @@ static func skips(f: SparkField, s: SparkField.Spark) -> void:
 	var r := s.rig
 	if p == null or not f.allow():
 		return
-	burst(f, p, s.at + Vector3.UP * 0.4, r.v("hop", "r"), s.dmg * r.v("hop", "share") * 0.01 * p.damage_multiplier() * r.scale_now(p), s.colour)
+	burst(f, p, s.at + Vector3.UP * 0.4, r.v("hop", "r"), s.dmg * r.v("hop", "share") * 0.01 * p.damage_multiplier() * r.whole(p, null), s.colour)
 	if r.alive("volcano") and s.gen == 0:
 		_fire_at(p, s.at, r.v("volcano", "secs"))
 
@@ -677,7 +687,7 @@ static func rival_share(p: Player, s: SparkField.Spark) -> float:
 	if r.rival_attack != s.attack:
 		r.rival_attack = s.attack
 		r.rival_left = float(f["v"]["dmg"]) * int(f["count"]) * RIVAL_MOST
-	var dmg := minf(s.dmg * r.scale_now(p), r.rival_left)
+	var dmg := minf(s.dmg * r.whole(p, null), r.rival_left)
 	r.rival_left -= dmg
 	return dmg
 
@@ -739,7 +749,7 @@ static func spark_ends(f: SparkField, s: SparkField.Spark, spent: bool) -> bool:
 	if not spent or s.orbit < 0.0:
 		return false
 	if s.shell:
-		burst(f, p, s.at, float(Magitech.FRAMES["star_mortar"]["v"]["r"]) * maxf(1.0, r.size / 0.3 * 0.7), s.dmg * float(Magitech.FRAMES["star_mortar"]["v"]["share"]) * 0.01 * p.damage_multiplier() * r.scale_now(p), s.colour)
+		burst(f, p, s.at, float(Magitech.FRAMES["star_mortar"]["v"]["r"]) * maxf(1.0, r.size / 0.3 * 0.7), s.dmg * float(Magitech.FRAMES["star_mortar"]["v"]["share"]) * 0.01 * p.damage_multiplier() * r.whole(p, null), s.colour)
 	if r.has("light_mine") and s.gen == 0 and s.hit.is_empty() and s.ball <= 0.0:
 		f.lay_mine(p, s.at, r.v("light_mine", "r"), r.v("light_mine", "dmg") * (1.0 + r.v("minefield", "dmg") * 0.01 if r.alive("minefield") else 1.0), r.v("light_mine", "secs"))
 	if s.knot:

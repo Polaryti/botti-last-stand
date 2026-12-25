@@ -57,6 +57,11 @@ var phoenix_spent := false
 var echoes: Array = [] # [seconds left, share, sounds still to come]
 var touched := {} # an enemy's id -> what this rig has put on it, and until when (see mark/has_mark)
 var drone_left := 0.0
+var gain := 0.0 # how much harder its sparks are made to hit, and
+var haste := 0.0 # how much faster it attacks: sums of what each upgrade says
+var dry := false # the last attack had no Mist to draw on
+var dry_told := 0
+var dry_said := -99.0
 var saw_left := 0.0
 var sun_left := 0.0
 var landed := {} # attack number -> true once one of its sparks has hit
@@ -98,14 +103,16 @@ static func from_bench(bench: Dictionary) -> MagitechRig:
 	return r
 
 
+static var bot_wants := {} # (tests/trial.gd: "frame", "core", "style", "deck", to measure one thing at a time)
+
 static func for_bot() -> MagitechRig:
 	var r := MagitechRig.new()
-	r.frame = Magitech.FRAMES.keys().pick_random()
-	r.core = Magitech.CORES.keys().pick_random()
-	r.style = ["steady", "glass", "motion", "overseer", "tinker", "conduit", "hexed"].pick_random()
+	r.frame = bot_wants.get("frame", Magitech.FRAMES.keys().pick_random())
+	r.core = bot_wants.get("core", Magitech.CORES.keys().pick_random())
+	r.style = bot_wants.get("style", ["steady", "glass", "motion", "overseer", "tinker", "conduit", "hexed"].pick_random())
 	var all: Array = Magitech.CARDS.keys()
 	all.shuffle()
-	r.deck.assign(all.slice(0, Magitech.DECK_MAX))
+	r.deck.assign(bot_wants.get("deck", all.slice(0, Magitech.DECK_MAX)))
 	r.tune()
 	return r
 
@@ -206,7 +213,12 @@ func unfit(card: String) -> void:
 	tune()
 
 
+## The machine worked out anew. What makes sparks hit harder adds up, here and in `more_now` and `more_against`: 70% and
+## 40% more are 110% more, not 138%. Multiplied through one another, eight good upgrades hit forty times as hard as the
+## bare weapon (DEC-062). The same with how fast it attacks (`pace`). What makes a spark weaker still takes its share off.
 func tune() -> void:
+	gain = 0.0
+	haste = 0.0
 	var f: Dictionary = Magitech.FRAMES[frame]
 	dmg = f["v"]["dmg"]
 	count = f["count"]
@@ -249,35 +261,36 @@ func tune() -> void:
 	if has("sidewinder"):
 		size *= 1.0 + v("sidewinder", "size") * 0.01
 	if has("slug"):
-		dmg *= 1.0 + v("slug", "dmg") * 0.01
+		gain += v("slug", "dmg") * 0.01
 		rate *= 1.0 - v("slug", "slow") * 0.01
 		knock *= 1.8
 	if has("overclock"):
-		rate *= 1.0 + v("overclock", "fast") * 0.01
+		haste += v("overclock", "fast") * 0.01
 	if has("long_coil"):
 		reach *= 1.0 + v("long_coil", "far") * 0.01
 		speed *= 1.0 + v("long_coil", "fast") * 0.01
 	if has("big_bore"):
 		size *= 2.0
-		dmg *= 1.0 + v("big_bore", "dmg") * 0.01
+		gain += v("big_bore", "dmg") * 0.01
 	if has("glass_lens"):
-		dmg *= 1.0 + v("glass_lens", "dmg") * 0.01
+		gain += v("glass_lens", "dmg") * 0.01
 	if attuned("form_shape"):
 		count += int(v("form_shape", "more"))
 	if has("pact"):
 		count += int(v("pact", "more"))
 	if has("hook"):
-		dmg *= 1.0 + v("hook", "dmg") * 0.01
+		gain += v("hook", "dmg") * 0.01
 		knock = -maxf(2.0, knock * 1.5) * (2.0 if alive("knife_fight") else 1.0)
 	if has("open_wound"):
-		rate *= 1.0 + v("open_wound", "fast") * 0.01
+		haste += v("open_wound", "fast") * 0.01
 	for c: String in ["cracked_core", "hungry", "blindfold"]:
 		if has(c):
-			dmg *= 1.0 + v(c, "dmg") * 0.01
+			gain += v(c, "dmg") * 0.01
 	if style == "glass":
-		dmg *= 1.0 + v("glass", "dmg") * 0.01
+		gain += v("glass", "dmg") * 0.01
 	if style == "blood":
-		dmg *= 1.0 + v("blood", "dmg") * 0.01
+		gain += v("blood", "dmg") * 0.01
+	dmg *= 1.0 + gain
 	if style == "overseer":
 		drones += int(v("overseer", "n"))
 	if has("drone"):
@@ -301,7 +314,7 @@ func tune() -> void:
 	if has("conductor"):
 		chain += int(v("conductor", "n"))
 		chain_reach += v("conductor", "r")
-	chain_share = 1.0 if alive("superconductor") else v("arc", "share") * 0.01
+	chain_share = v("superconductor" if alive("superconductor") else "arc", "share") * 0.01
 	colours = _palette()
 	colour = colours[colours.size() - 1]
 
@@ -322,35 +335,56 @@ func next_colour() -> Color:
 	return colours[_turn % colours.size()]
 
 
-## How hard it hits an enemy just now, over what a spark carries.
-func scale_against(p: Player, z: Zombie) -> float:
-	var k := 1.0
+## How hard a spark hits, over what it carries: all there is to add, with what it was made with.
+func whole(p: Player, z: Zombie, besides := 0.0) -> float:
+	return (1.0 + gain + besides + more_now(p) + (more_against(p, z) if z else 0.0)) / (1.0 + gain)
+
+
+## Mist an attack draws, and whether there was enough. Without it the weapon still fires, but its sparks are weak
+## (Magitech.DRY). It comes back as anyone's does, so whoever never stops firing runs dry in some eleven seconds, and
+## what the ability costs is no longer nothing (Mario, 25 Dec: "it never runs out").
+func draw_mist(p: Player) -> bool:
+	var cost: float = Magitech.FRAMES[frame]["mist"]
+	dry = p.mana < cost
+	if not dry:
+		p.mana -= cost
+	return not dry
+
+
+## How hard it hits altogether just now, for what is not a spark of its own weapon.
+func scale_now(p: Player) -> float:
+	return 1.0 + more_now(p)
+
+
+## How much harder it hits this enemy just now.
+func more_against(p: Player, z: Zombie) -> float:
+	var k := 0.0
 	var id := z.get_instance_id()
 	var frozen := marked(id, "frozen")
 	if has("pyre") and marked(id, "burn"):
-		k *= 1.0 + v("pyre", "dmg") * 0.01
+		k += v("pyre", "dmg") * 0.01
 	if has("icebreaker") and (frozen or marked(id, "slow")):
-		k *= 1.0 + (v("permafrost", "dmg") if frozen and alive("permafrost") else v("icebreaker", "dmg")) * 0.01
+		k += (v("permafrost", "dmg") if frozen and alive("permafrost") else v("icebreaker", "dmg")) * 0.01
 	if has("titan_drill") and (z.is_boss() or z.is_miniboss()):
-		k *= 1.0 + v("titan_drill", "dmg") * 0.01
+		k += v("titan_drill", "dmg") * 0.01
 	var off := p.global_position.distance_to(z.global_position)
 	if has("far_sight") and off > v("far_sight", "far"):
-		k *= 1.0 + v("long_shot" if alive("long_shot") else "far_sight", "dmg") * 0.01
+		k += v("long_shot" if alive("long_shot") else "far_sight", "dmg") * 0.01
 	if has("point_blank") and off < v("point_blank", "near") + z.body_radius():
-		k *= 1.0 + v("knife_fight" if alive("knife_fight") else "point_blank", "dmg") * 0.01
+		k += v("knife_fight" if alive("knife_fight") else "point_blank", "dmg") * 0.01
 	if has("opening_note") and z.hp >= z.max_hp - 0.5:
-		k *= 1.0 + v("opening_note", "dmg") * 0.01
+		k += v("opening_note", "dmg") * 0.01
 	if has("short_circuit") and (frozen or marked(id, "stunned")):
-		k *= 1.0 + v("short_circuit", "dmg") * 0.01
+		k += v("short_circuit", "dmg") * 0.01
 	if has("in_the_back") and behind(p, z):
-		k *= 1.0 + v("in_the_back", "dmg") * 0.01
+		k += v("in_the_back", "dmg") * 0.01
 	var sick := marked(id, "venom")
 	if sick and attuned("form_rust"):
-		k *= 1.0 + v("form_rust", "dmg") * 0.01
+		k += v("form_rust", "dmg") * 0.01
 	if sick and alive("horsemen") and marked(id, "burn") and marked(id, "slow"):
-		k *= 1.0 + v("horsemen", "dmg") * 0.01
+		k += v("horsemen", "dmg") * 0.01
 	if has("corrode"):
-		k *= 1.0 + minf(corrode_most(), v("corrode", "per") * int((touched.get(id, {}) as Dictionary).get("rust", 0))) * 0.01
+		k += minf(corrode_most(), v("corrode", "per") * int((touched.get(id, {}) as Dictionary).get("rust", 0))) * 0.01
 	return k
 
 
@@ -358,37 +392,37 @@ func corrode_most() -> float:
 	return v("acid_rain", "most") if alive("acid_rain") else v("corrode", "most")
 
 
-## How hard it hits altogether just now: what winds up, runs down and piles up as the match goes on.
-func scale_now(p: Player) -> float:
-	var k := 1.0
+## And how much harder it hits anything: what winds up, runs down and piles up as the match goes on.
+func more_now(p: Player) -> float:
+	var k := 0.0
 	if style == "motion":
-		k *= 1.0 + wind * v("motion", "dmg") * 0.01
+		k += wind * v("motion", "dmg") * 0.01
 	if has("metronome"):
-		k *= 1.0 + minf(metronome_most(), streak * v("metronome", "per")) * 0.01
+		k += minf(metronome_most(), streak * v("metronome", "per")) * 0.01
 	if has("harvest"):
-		k *= 1.0 + minf(v("grim_harvest", "most") if alive("grim_harvest") else v("harvest", "most"), souls * v("harvest", "per")) * 0.01
+		k += minf(v("grim_harvest", "most") if alive("grim_harvest") else v("harvest", "most"), souls * v("harvest", "per")) * 0.01
 	if alive("last_stand") and p.hp < p.max_hp() * v("adrenal", "below") * 0.01:
-		k *= 1.0 + v("last_stand", "dmg") * 0.01
+		k += v("last_stand", "dmg") * 0.01
 	if has("full_heart") and p.hp >= p.max_hp() * (v("serenity", "above") * 0.01 if alive("serenity") else 0.995):
-		k *= 1.0 + v("full_heart", "dmg") * 0.01
+		k += v("full_heart", "dmg") * 0.01
 	if has("compound"):
-		k *= 1.0 + cards.size() * v("old_money" if alive("old_money") else "compound", "per") * 0.01
+		k += cards.size() * v("old_money" if alive("old_money") else "compound", "per") * 0.01
 	if has("jack"):
-		k *= 1.0 + families() * v("jack", "per") * 0.01
+		k += families() * v("jack", "per") * 0.01
 	if has("kindling"):
-		k *= 1.0 + minf(v("kindling", "most"), burning * v("kindling", "per")) * 0.01
+		k += minf(v("kindling", "most"), burning * v("kindling", "per")) * 0.01
 	if fury > 0.0:
-		k *= 1.0 + fury * 0.01
+		k += fury * 0.01
 	if attuned("form_curse"):
-		k *= 1.0 + Magitech.of_family(cards, "curse") * v("form_curse", "per") * 0.01
+		k += Magitech.of_family(cards, "curse") * v("form_curse", "per") * 0.01
 	if attuned("form_legacy"):
-		k *= 1.0 + v("form_legacy", "all") * 0.01
+		k += v("form_legacy", "all") * 0.01
 	if has("hold_the_line"):
-		k *= 1.0 + minf(v("hold_the_line", "most"), crowd * v("hold_the_line", "per")) * 0.01
+		k += minf(v("hold_the_line", "most"), crowd * v("hold_the_line", "per")) * 0.01
 	if stance() == Stance.FLAME:
-		k *= 1.0 + v("three_stances", "dmg") * 0.01
+		k += v("three_stances", "dmg") * 0.01
 	if alive("trailblazer") and Vector2(p.velocity.x, p.velocity.z).length() > 1.5:
-		k *= 1.0 + v("trailblazer", "dmg") * 0.01
+		k += v("trailblazer", "dmg") * 0.01
 	return k
 
 
@@ -449,18 +483,16 @@ static func behind(p: Player, z: Zombie) -> bool:
 
 ## How fast it attacks just now.
 func pace(p: Player) -> float:
-	var k := rate
-	if overload_left > 0.0:
-		k *= 2.0
+	var k := 1.0 + haste
 	if has("adrenal") and p.hp < p.max_hp() * v("adrenal", "below") * 0.01:
-		k *= 1.0 + v("adrenal", "fast") * 0.01
+		k += v("adrenal", "fast") * 0.01
 	if has("forge_heat"):
-		k *= 1.0 + heat * v("forge_heat", "most") * 0.01
+		k += heat * v("forge_heat", "most") * 0.01
 	if attuned("form_legacy"):
-		k *= 1.0 + v("form_legacy", "all") * 0.01
+		k += v("form_legacy", "all") * 0.01
 	if stance() == Stance.WIND:
-		k *= 1.0 + v("three_stances", "fast") * 0.01
-	return k
+		k += v("three_stances", "fast") * 0.01
+	return k * rate * (2.0 if overload_left > 0.0 else 1.0)
 
 
 func crit_bonus() -> float:

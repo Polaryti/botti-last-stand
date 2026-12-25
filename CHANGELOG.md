@@ -53,7 +53,7 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 
 ### New class: the Magitechian
 - A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
-- It fights with its own weapon and no other: nine to choose from, that fire sparks and never run out. Nine abilities and nine playstyles.
+- It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or save it for your ability. Nine abilities and nine playstyles.
 - 132 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
 - Each level offers three from your deck, and there are five more after level 10.
 - 72 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else.
@@ -114,6 +114,8 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 - If the game ever closes by itself, the title screen offers a report to copy.
 - Enemies that come back for a second life no longer do so invisible: Selvaria's boars, hounds, bloodticks and the White Hart, and all of Astravale's guardians.
 - Picking up a weapon in place of another never costs a Magitechian its own.
+- The night fills up again as fast as you empty it. A strong class or a group used to be left with a third fewer enemies than there should be.
+- A weapon on the ground says what it does in a few words. The rest is in the Codex.
 - In multiplayer, friends see every enemy walk and strike. Some slid along with their legs still (Campanara).
 - Heavy Infantry: Last Rites and Faultline, from the Store, now do what they say.
 - Campanara: its ramparts and their parapets are solid. You could walk into the walls and out through the battlements.
