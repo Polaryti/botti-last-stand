@@ -192,7 +192,7 @@ const CARDS := {
 	"compound": {"name": "Compound Interest", "icon": "coin", "tag": "body", "tier": 2, "say": "{per}% more damage for every upgrade you have fitted.", "v": {"per": 2}},
 	"jack": {"name": "Jack of All Trades", "icon": "star+swap", "tag": "body", "tier": 2, "say": "{per}% more damage for every different family among your upgrades.", "v": {"per": 4}},
 	"red_thirst": {"name": "Red Thirst", "icon": "tooth", "tag": "body", "tier": 1, "say": "Killing something within {r} m heals you {heal}.", "v": {"r": 5.0, "heal": 3}},
-	"eyelid": {"name": "Eyelid", "icon": "eyelid", "tag": "machine", "tier": 3, "feat": "win_endins", "say": "An eye opens over your weapon. Whatever you keep in your sights for {hold} s turns to stone for {secs} s and takes {dmg}% more damage. Then it rests {every} s. It does nothing to bosses.", "v": {"hold": 1.2, "secs": 2.5, "dmg": 30, "every": 5.0}},
+	"eyelid": {"name": "Eyelid", "icon": "eyelid", "tag": "machine", "tier": 3, "feat": "win_endins", "say": "What you keep in your sights for {hold} s turns to stone for {secs} s and takes {dmg}% more damage. Rests {every} s. Not on bosses.", "v": {"hold": 1.2, "secs": 2.5, "dmg": 30, "every": 5.0}},
 	"rodamon_tread": {"name": "Rodamón's Tread", "icon": "rodamon_tread", "tag": "body", "tier": 3, "feat": "win_rodamon", "say": "While you walk, every {every} s one of your steps shakes the ground: {dmg} damage within {r} m, and a stun of {secs} s.", "v": {"every": 3.0, "dmg": 34.0, "r": 5.0, "secs": 0.6}},
 	# --- Cursed: more than they should give, and a price
 	"cracked_core": {"name": "Cracked Core", "icon": "orb+skull", "tag": "curse", "tier": 1, "say": "{dmg}% more damage, but every blow that hurts you jams your weapon for {secs} s.", "v": {"dmg": 35, "secs": 1.0}},

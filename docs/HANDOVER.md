@@ -9,7 +9,7 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-063. Latest lesson LL-146.
+- Latest decision DEC-063. Latest lesson LL-147.
 
 ## Immediate next task
 0. **Mario plays Endins** (chart of the Magitechian Navy, then Conquest) on the development build: is it clear within the first minutes that the light goes round and that it is what one goes after? Does he take a region in one day at level 1? Is the night a fright or a wait? Does it run smoothly in the Sunflowers and beside the tower, from where the whole land is in sight? Numbers to turn: `HOSTS` in `endins_war.gd`, `InnerSun.ROUND`, and `ALONE_*` in `astra_war.gd` (Astravale's too).

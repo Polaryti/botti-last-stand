@@ -6825,8 +6825,8 @@ msgstr "Matar a menys de {r} m et cura {heal}."
 msgid "Eyelid"
 msgstr "Parpella"
 
-msgid "An eye opens over your weapon. Whatever you keep in your sights for {hold} s turns to stone for {secs} s and takes {dmg}% more damage. Then it rests {every} s. It does nothing to bosses."
-msgstr "Un ull s'obri damunt de la teua arma. Allò que tingues en el punt de mira durant {hold} s es torna pedra durant {secs} s i rep un {dmg}% més de dany. Després descansa {every} s. Als caps no els fa res."
+msgid "What you keep in your sights for {hold} s turns to stone for {secs} s and takes {dmg}% more damage. Rests {every} s. Not on bosses."
+msgstr "El que tingues {hold} s en el punt de mira es torna pedra {secs} s i rep un {dmg}% més de dany. Descansa {every} s. No afecta els caps."
 
 msgid "Rodamón's Tread"
 msgstr "Petjada de Rodamón"

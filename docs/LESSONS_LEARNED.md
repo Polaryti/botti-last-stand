@@ -295,3 +295,5 @@ Each entry: system · problem · root cause · failed approach · solution · **
 **LL-145 · Maps · walls one can stand on.** A retaining wall's solid reaches back under the ground above it, so it may not close the paths there: `EndinsGround._dry_wall` gives the grid only the line of its face. Found by `tests/arrive.tscn` (13 held of 44, then 2).
 
 **LL-146 · Speed · in a bowl everything is in sight.** Nothing hides anything on Endins, so what is small is kept in meshes of its own that are not drawn from across the land (`StaticBatch.TILL`, `EndinsGround._fine`), closed tubes are built without the ends nobody sees (`LowPoly.prism(..., closed)`), and only a window's pane stays with its house, for its light is seen from everywhere.
+
+**LL-147 · Tests · a check that leans on a shuffle passes one day and fails the next.** The Eyelid's text, too long in Valencian at 16:9, passed `fit` here and failed in CI. The deal shuffles the cards, and of four columns two are 286 pixels wide and two 287: in a narrow one the text took one line more and left its card. **Rule:** a test of a screen deals for itself (`rig.offer`), and shows each thing in every kind of place it can have.

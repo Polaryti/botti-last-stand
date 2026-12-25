@@ -97,11 +97,15 @@ func _tour(how: String) -> void:
 				MagitechianKit.fit(p, c)
 	m.toggle_tree(); await _look(how, "machine"); m.close_tree()
 	var all := Magitech.CARDS.keys().filter(func(c: String) -> bool: return not p.rig.cards.has(c))
-	for at in range(0, all.size(), 4): # (every upgrade, as it is offered)
-		p.points = 1
-		p.rig.deck.assign(all.slice(at, at + 4))
-		p.rig.offer.clear()
-		m.toggle_tree(); await _look(how, "offer of " + ", ".join(all.slice(at, at + 4))); m.close_tree()
+	var hand := p.rig.choices()
+	for at in range(0, all.size(), hand): # (every upgrade, as it is offered)
+		var four: Array = all.slice(at, at + hand)
+		for turned in 2: # (each beside its neighbours both ways about: one column in two is a pixel narrower, LL-147)
+			p.points = 1
+			p.rig.deck.assign(four)
+			p.rig.offer.assign(four)
+			m.toggle_tree(); await _look(how, "offer of " + ", ".join(four)); m.close_tree()
+			four.push_back(four.pop_front())
 	p.points = 0
 	m.show_pause(); await _look(how, "pause"); m._resume()
 	m.hud.map_requested.emit(); await _look(how, "map"); m._resume()
