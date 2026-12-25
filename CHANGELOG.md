@@ -61,10 +61,10 @@ Times of Conquest: a land in the sky to conquer, a class you build yourself, and
 
 ### New class: the Magitechian
 - A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades.
-- It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or save it for your ability. Nine abilities and nine playstyles.
+- It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or build something that brings you more. Nine abilities and nine playstyles.
 - 134 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most.
 - Each level offers three from your deck, and there are five more after level 10.
-- 72 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else.
+- 82 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else.
 - The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces.
 - Every other class earns points of its own. Spend them on the one upgrade that class has to give the Magitechian.
 - Every upgrade shows on its weapon and on the rings that turn behind its shoulders.

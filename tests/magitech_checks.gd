@@ -84,7 +84,7 @@ func _mist() -> void:
 		var r := rig([], frame)
 		var cost: float = Magitech.FRAMES[frame]["mist"]
 		var a_second: float = cost / t.p.attack_interval(t.p.weapon_def())
-		t.check(a_second > Player.MANA_REGEN * 1.6 and a_second < Player.MANA_REGEN * 2.3, "%s draws more Mist than comes back while it fires (%.1f a second)" % [frame, a_second])
+		t.check(a_second > Player.MANA_REGEN * 1.2 and a_second < Player.MANA_REGEN * 1.55, "%s draws more Mist than comes back while it fires (%.1f a second)" % [frame, a_second])
 		MagitechianKit.attack(t.p, t.p.weapon_def())
 		t.check(near(t.p.mana, 100.0 - cost, 0.001) and not r.dry, "%s draws %s Mist" % [frame, cost])
 		t.p.mana = cost - 0.1
@@ -672,9 +672,81 @@ func _pairs() -> void:
 	await settle()
 	t.check(lost(by) >= 60.0, "Skyfall comes down (%.1f)" % lost(by))
 	t.check(rig(["fan", "lodestone"]).count == 5 and rig(["ricochet", "snowball"]).bounces == 6 and rig(["thirteenth", "slug"]).great_every() == int(num("meteorite", "every")) and rig(["wake", "venom"]).alive("necromachine"), "Hornet Swarm, Pinball, Meteorite")
+	await _springs()
 	rig(["echo", "overclock"])
 	attack()
 	t.check(t.p.rig.echoes[0][2] == int(num("endless_echo", "n")), "Endless Echo")
+
+
+## Mist that comes back in `secs`, with these upgrades and whatever `first` arranges, over what anyone gets.
+func _comes_back(cards: Array, secs: float, first := Callable()) -> float:
+	var r := rig(cards)
+	r.charge = 0.0
+	t.p.mana = 5.0
+	if first.is_valid():
+		first.call(r)
+	for i in int(secs * 60.0):
+		await t.frames(1)
+	return (t.p.mana - 5.0) / (Player.MANA_REGEN * t.p.m("mana_regen") * secs)
+
+
+## Where Mist comes from: a way to it for every family (DEC-064).
+func _springs() -> void:
+	var plain := await _comes_back([], 0.5)
+	t.check(near(plain * 100.0, 100.0, 0.1), "Mist comes back as anyone's does (%.2f)" % plain)
+	# Deep Well, at full health too.
+	var r := rig(["siphon", "spare_fuse"])
+	foe(5.0)
+	r.hits = int(num("siphon", "every")) - 1
+	attack()
+	t.p.mana = 20.0
+	await settle()
+	t.check(t.p.mana >= 20.0 + num("deep_well", "mist") and t.p.mana < 30.0 + num("deep_well", "mist"), "Deep Well (%.1f)" % t.p.mana)
+	# Clean Through: three in a line, and not two.
+	for many: int in [3, 2]:
+		r = rig(["needle", "overclock"])
+		for i in many: foe(3.0 + i * 1.5)
+		attack()
+		var left: float = t.p.mana
+		t.p.mana = 20.0
+		await settle()
+		var back: float = t.p.mana - 20.0
+		var drew: float = t.p.max_mana() - left
+		t.check((back >= drew) == (many == 3) or back < drew + 6.0 and many == 2 and r.drew.size() == 1, "Clean Through with %d (%.1f of %.1f)" % [many, back, drew])
+		t.check(r.drew.is_empty() == (many == 3), "and it is paid once, for %d" % many)
+	# Soul Tide, Rich Soil and Between Worlds: what a kill brings.
+	for c: Array in [[["harvest", "recycler"], num("soul_tide", "mist")], [["venom", "leech"], num("rich_soil", "mist")], [["gravity", "reaper", "siphon", "wisps"], num("form_mist", "mist")]]:
+		r = rig(c[0])
+		var z := foe(5.0)
+		r.touch(z.get_instance_id(), "venom", r.now + 5.0)
+		t.p.mana = 20.0
+		MagitechianKit.on_kill(t.p, z)
+		t.check(near(t.p.mana, 20.0 + float(c[1]), 0.001), "a kill gives back %d Mist with %s" % [c[1], ", ".join(c[0])])
+	r = rig(["open_wound", "siphon"])
+	t.p.mana = 20.0
+	MagitechianKit.on_hurt(t.p, null)
+	t.check(near(t.p.mana, 20.0 + num("bitter_cup", "mist"), 0.001), "Bitter Cup")
+	# Morning Fog: two enemies within its breath.
+	var fog := await _comes_back(["winter", "rime"], 0.2, func(it: MagitechRig) -> void:
+		foe(3.0); foe(3.0, 2.0)
+		it.clocks["winter"] = 0.05)
+	t.check(near(fog * Player.MANA_REGEN * 0.2, Player.MANA_REGEN * 0.2 + 2.0 * num("morning_fog", "mist"), 0.08), "Morning Fog (%.1f)" % (fog * Player.MANA_REGEN * 0.2))
+	var carried := await _comes_back(["drone", "mist_cell"], 0.5)
+	t.check(near(carried * 100.0, 100.0 * (1.0 + num("water_carriers", "mist") / (Player.MANA_REGEN * t.p.m("mana_regen"))), 0.05), "Water Carriers (%.2f)" % carried)
+	var waited := await _comes_back(["static", "capacitor"], 0.5, func(it: MagitechRig) -> void: it.charge = 5.0)
+	t.check(near(waited * 100.0, 100.0 * num("dynamo", "times"), 0.1), "Dynamo (%.2f)" % waited)
+	var firing := await _comes_back(["static", "capacitor"], 0.5)
+	t.check(near(firing * 100.0, 100.0, 0.1), "and not before (%.2f)" % firing)
+	r = rig(["ember", "mist_cell"])
+	r.burning = 2
+	t.check(near(r.spring(t.p) * 10.0, Player.MANA_REGEN * t.p.m("mana_regen") * 2.0 * q("boiler", "per") * 10.0, 0.01), "Boiler, with two burning")
+	r.burning = 50
+	t.check(near(r.spring(t.p) * 10.0, Player.MANA_REGEN * t.p.m("mana_regen") * q("boiler", "most") * 10.0, 0.01), "and its most")
+	r = rig(["spring_heels", "mist_cell"])
+	var stood := r.spring(t.p)
+	t.p.velocity = Vector3(4.0, 0.0, 0.0)
+	t.check(stood == 0.0 and near(r.spring(t.p) * 10.0, Player.MANA_REGEN * t.p.m("mana_regen") * q("windmill", "fast") * 10.0, 0.01), "Windmill")
+	t.p.velocity = Vector3.ZERO
 
 
 # --- The second box of parts (DEC-042)

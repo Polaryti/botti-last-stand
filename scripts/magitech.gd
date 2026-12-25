@@ -17,33 +17,33 @@ const LEGACY_COST := 75 # what a class's own upgrade costs, in the points earned
 const PER_MINUTE := 1 # Class Points a match pays
 const KILLS_PER_POINT := 10
 const WIN_POINTS := 15
-const DRY := 50 # of its damage, what a spark does without Mist, in %
+const DRY := 65 # of its damage, what a spark does without Mist, in %
 
 const TAGS := {"shape": "Shape", "fire": "Fire", "frost": "Frost", "storm": "Storm", "rust": "Blight", "mist": "Mist", "machine": "Construct", "body": "Body", "curse": "Cursed", "legacy": "Legacy"}
 const TAG_COLOURS := {"shape": Color(1.0, 0.84, 0.46), "fire": Color(1.0, 0.46, 0.16), "frost": Color(0.55, 0.88, 1.0), "storm": Color(0.72, 0.66, 1.0),
 	"rust": Color(0.64, 0.9, 0.26), "mist": Color(0.36, 0.95, 0.86), "machine": Color(0.86, 0.6, 0.32), "body": Color(1.0, 0.5, 0.56), "curse": Color(0.86, 0.22, 0.62), "legacy": Color(0.93, 0.93, 1.0)}
 
 ## The weapons it can start with. `dmg` is each spark's; how often each attacks is in WeaponDefs. `mist` is what an
-## attack draws: some 17 a second for all of them, where 8 come back (Player.MANA_REGEN).
+## attack draws: some 11 a second for all of them, where 8 come back (Player.MANA_REGEN).
 const FRAMES := {
 	"spark_pistol": {"name": "Spark Pistol", "say": "One quick, steady spark at a time. {dmg} damage, reaches {reach} m.",
-		"v": {"dmg": 17.0, "reach": 30.0}, "mist": 7.0, "count": 1, "spread": 7.0, "speed": 40.0, "size": 0.16, "knock": 1.2, "kick": 0.7},
+		"v": {"dmg": 17.0, "reach": 30.0}, "mist": 4.5, "count": 1, "spread": 7.0, "speed": 40.0, "size": 0.16, "knock": 1.2, "kick": 0.7},
 	"thunder_gauntlet": {"name": "Thunder Gauntlet", "say": "A punch that throws {count} short sparks through what is in front of you. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 12.0, "reach": 5.0, "count": 3}, "mist": 8.0, "count": 3, "spread": 17.0, "speed": 30.0, "size": 0.34, "knock": 3.2, "pierce": 1, "kick": 1.2},
+		"v": {"dmg": 12.0, "reach": 5.0, "count": 3}, "mist": 5.0, "count": 3, "spread": 17.0, "speed": 30.0, "size": 0.34, "knock": 3.2, "pierce": 1, "kick": 1.2},
 	"coil_lance": {"name": "Coil Lance", "say": "Slow and heavy. One bolt through {pierce} enemies, {dmg} damage to each, reaches {reach} m.",
-		"v": {"dmg": 48.0, "reach": 46.0, "pierce": 3}, "mist": 21.0, "count": 1, "spread": 6.0, "speed": 74.0, "size": 0.2, "knock": 3.0, "pierce": 2, "kick": 1.6},
+		"v": {"dmg": 48.0, "reach": 46.0, "pierce": 3}, "mist": 13.5, "count": 1, "spread": 6.0, "speed": 74.0, "size": 0.2, "knock": 3.0, "pierce": 2, "kick": 1.6},
 	"scatter_horn": {"name": "Scatter Horn", "say": "{count} sparks at once, in a wide cone. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 9.0, "reach": 12.0, "count": 6}, "mist": 16.0, "count": 6, "spread": 5.0, "speed": 34.0, "size": 0.13, "knock": 1.4, "kick": 1.5},
+		"v": {"dmg": 9.0, "reach": 12.0, "count": 6}, "mist": 10.5, "count": 6, "spread": 5.0, "speed": 34.0, "size": 0.13, "knock": 1.4, "kick": 1.5},
 	"disc_thrower": {"name": "Disc Thrower", "say": "A whirling disc that cuts through everything and comes back. {dmg} damage each way, reaches {reach} m.",
-		"v": {"dmg": 14.0, "reach": 14.0}, "mist": 14.0, "count": 1, "spread": 14.0, "speed": 24.0, "size": 0.32, "knock": 0.8, "pierce": 99, "returning": true, "kick": 0.8},
+		"v": {"dmg": 14.0, "reach": 14.0}, "mist": 9.0, "count": 1, "spread": 14.0, "speed": 24.0, "size": 0.32, "knock": 0.8, "pierce": 99, "returning": true, "kick": 0.8},
 	"burning_lens": {"name": "Burning Lens", "say": "A stream of tiny sparks, {rate} a second. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 6.0, "reach": 15.0, "rate": 6.0}, "mist": 2.8, "count": 1, "spread": 6.0, "speed": 46.0, "size": 0.1, "knock": 0.2, "kick": 0.15},
+		"v": {"dmg": 6.0, "reach": 15.0, "rate": 6.0}, "mist": 1.8, "count": 1, "spread": 6.0, "speed": 46.0, "size": 0.1, "knock": 0.2, "kick": 0.15},
 	"star_mortar": {"name": "Star Mortar", "say": "Lobs a heavy star in an arc. {dmg} damage to what it strikes, and {share}% of that to everything within {r} m of where it comes down. Reaches {reach} m.",
-		"v": {"dmg": 32.0, "share": 60, "r": 3.0, "reach": 24.0}, "mist": 17.0, "count": 1, "spread": 9.0, "speed": 19.0, "size": 0.3, "knock": 2.6, "lob": 13.0, "kick": 1.7},
+		"v": {"dmg": 32.0, "share": 60, "r": 3.0, "reach": 24.0}, "mist": 11.0, "count": 1, "spread": 9.0, "speed": 19.0, "size": 0.3, "knock": 2.6, "lob": 13.0, "kick": 1.7},
 	"mist_pipe": {"name": "Mist Pipe", "say": "Blows {count} slow bubbles of light that drift after enemies. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 10.0, "reach": 18.0, "count": 3}, "mist": 12.0, "count": 3, "spread": 15.0, "speed": 8.0, "size": 0.3, "knock": 0.8, "homing": 3.2, "kick": 0.4},
+		"v": {"dmg": 10.0, "reach": 18.0, "count": 3}, "mist": 8.0, "count": 3, "spread": 15.0, "speed": 8.0, "size": 0.3, "knock": 0.8, "homing": 3.2, "kick": 0.4},
 	"storm_harp": {"name": "Storm Harp", "say": "A plucked string of lightning, almost at once where you aim, that leaps on to {n} more enemies. {dmg} damage, reaches {reach} m.",
-		"v": {"dmg": 15.0, "reach": 18.0, "n": 2}, "mist": 8.5, "count": 1, "spread": 8.0, "speed": 110.0, "size": 0.12, "knock": 0.6, "chain": 2, "kick": 0.5},
+		"v": {"dmg": 15.0, "reach": 18.0, "n": 2}, "mist": 5.5, "count": 1, "spread": 8.0, "speed": 110.0, "size": 0.12, "knock": 0.6, "chain": 2, "kick": 0.5},
 }
 
 ## The one ability it brings. `cost` is Mist, `cd` seconds.
@@ -293,6 +293,17 @@ const SYNERGIES := {
 	"endless_feast": {"name": "Endless Feast", "needs": ["hungry", "red_thirst"], "say": "The Hungry Rune no longer feeds on you.", "v": {}},
 	"blind_seer": {"name": "Blind Seer", "needs": ["blindfold", "lodestone"], "say": "Sparks bend toward enemies three times as hard.", "v": {}},
 	"horsemen": {"name": "Three Horsemen", "needs": ["ember", "rime", "venom"], "say": "An enemy that is burning, slowed and poisoned at once takes {dmg}% more damage.", "v": {"dmg": 35}},
+	# (Where Mist comes from: every family has its own way to it, DEC-064.)
+	"deep_well": {"name": "Deep Well", "needs": ["siphon", "spare_fuse"], "say": "Mist Siphon also gives back {mist} Mist each time.", "v": {"mist": 12}},
+	"clean_through": {"name": "Clean Through", "needs": ["needle", "overclock"], "say": "An attack that hits {n} enemies gives back the Mist it drew.", "v": {"n": 3}},
+	"boiler": {"name": "Boiler", "needs": ["ember", "mist_cell"], "say": "Your Mist comes back {per}% faster for every enemy you have burning, up to {most}%.", "v": {"per": 15, "most": 90}},
+	"morning_fog": {"name": "Morning Fog", "needs": ["winter", "rime"], "say": "Winter's Breath gives back {mist} Mist for every enemy it reaches, up to {most}.", "v": {"mist": 3, "most": 18}},
+	"dynamo": {"name": "Dynamo", "needs": ["static", "capacitor"], "say": "After {secs} s without attacking, your Mist comes back {times} times as fast.", "v": {"secs": 1.0, "times": 3}},
+	"rich_soil": {"name": "Rich Soil", "needs": ["venom", "leech"], "say": "A poisoned enemy that dies gives back {mist} Mist.", "v": {"mist": 8}},
+	"soul_tide": {"name": "Soul Tide", "needs": ["harvest", "recycler"], "say": "Each kill gives back {mist} Mist.", "v": {"mist": 6}},
+	"water_carriers": {"name": "Water Carriers", "needs": ["drone", "mist_cell"], "say": "Every Seeker brings you {mist} Mist a second.", "v": {"mist": 1}},
+	"windmill": {"name": "Windmill", "needs": ["spring_heels", "mist_cell"], "say": "Your Mist comes back {fast}% faster while you move.", "v": {"fast": 50}},
+	"bitter_cup": {"name": "Bitter Cup", "needs": ["open_wound", "siphon"], "say": "Each blow that hurts you gives back {mist} Mist.", "v": {"mist": 15}},
 	"machine_god": {"name": "Queen's Court", "needs": ["drone", "twin_drones", "master_key"], "say": "Your Seekers fire twice as fast.", "v": {}},
 }
 
@@ -303,7 +314,7 @@ const FORMS := {
 	"form_frost": {"name": "Heart of Winter", "tag": "frost", "say": "Enemies you have slowed or frozen do {less}% less damage to you.", "v": {"less": 40}},
 	"form_storm": {"name": "Thunderhead", "tag": "storm", "say": "Every {every} s, lightning strikes the nearest enemy within {r} m for {dmg}.", "v": {"every": 3.0, "r": 14.0, "dmg": 40.0}},
 	"form_rust": {"name": "Plaguebearer", "tag": "rust", "say": "{dmg}% more damage to poisoned enemies.", "v": {"dmg": 25}},
-	"form_mist": {"name": "Between Worlds", "tag": "mist", "say": "Using your ability makes you untouchable for {secs} s.", "v": {"secs": 1.5}},
+	"form_mist": {"name": "Between Worlds", "tag": "mist", "say": "Using your ability makes you untouchable for {secs} s, and each kill gives back {mist} Mist.", "v": {"secs": 1.5, "mist": 4}},
 	"form_machine": {"name": "Hive Mind", "tag": "machine", "say": "{n} more Seekers.", "v": {"n": 2}},
 	"form_body": {"name": "Titan", "tag": "body", "say": "{hp} more health, and {less}% less damage taken.", "v": {"hp": 40, "less": 15}},
 	"form_curse": {"name": "Beloved of the Dark", "tag": "curse", "say": "{per}% more damage for every cursed upgrade fitted.", "v": {"per": 7}},

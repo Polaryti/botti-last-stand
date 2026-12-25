@@ -60,6 +60,7 @@ var drone_left := 0.0
 var gain := 0.0 # how much harder its sparks are made to hit, and
 var haste := 0.0 # how much faster it attacks: sums of what each upgrade says
 var dry := false # the last attack had no Mist to draw on
+var drew := {} # Clean Through: attack number -> [Mist it drew, the enemies it has hit]
 var dry_told := 0
 var dry_said := -99.0
 var saw_left := 0.0
@@ -345,14 +346,48 @@ func whole(p: Player, z: Zombie, besides := 0.0) -> float:
 
 
 ## Mist an attack draws, and whether there was enough. Without it the weapon still fires, but its sparks are weak
-## (Magitech.DRY). It comes back as anyone's does, so whoever never stops firing runs dry in some eleven seconds, and
-## what the ability costs is no longer nothing (Mario, 25 Dec: "it never runs out").
+## (Magitech.DRY). It comes back as anyone's does, so whoever never stops firing runs dry in half a minute, sooner with
+## faster attacks or the ability, and later with whatever brings Mist (DEC-062, DEC-064).
 func draw_mist(p: Player) -> bool:
 	var cost: float = Magitech.FRAMES[frame]["mist"]
 	dry = p.mana < cost
 	if not dry:
 		p.mana -= cost
+		if alive("clean_through"):
+			if drew.size() > 30:
+				drew.clear()
+			drew[attacks] = [cost, {}]
 	return not dry
+
+
+## Mist given back all at once.
+func sip(p: Player, mist: float) -> void:
+	p.mana = minf(p.max_mana(), p.mana + mist)
+
+
+## One more enemy hit by a spark of its own: with enough of them, what the attack drew comes back.
+func through(p: Player, attack: int, id: int) -> void:
+	if not drew.has(attack):
+		return
+	drew[attack][1][id] = true
+	if (drew[attack][1] as Dictionary).size() >= int(v("clean_through", "n")):
+		sip(p, drew[attack][0])
+		drew.erase(attack)
+
+
+## Mist that comes back each second over what anyone's does.
+func spring(p: Player) -> float:
+	var more := 0.0
+	if alive("boiler"):
+		more += minf(v("boiler", "most"), burning * v("boiler", "per")) * 0.01
+	if alive("windmill") and Vector2(p.velocity.x, p.velocity.z).length() > 1.0:
+		more += v("windmill", "fast") * 0.01
+	if alive("dynamo") and charge >= v("dynamo", "secs"):
+		more += v("dynamo", "times") - 1.0
+	var out := Player.MANA_REGEN * p.m("mana_regen") * more
+	if alive("water_carriers"):
+		out += MagitechianKit.seen_drones(self) * v("water_carriers", "mist")
+	return out
 
 
 ## How hard it hits altogether just now, for what is not a spark of its own weapon.

@@ -194,3 +194,8 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **A second gift button stands beside the first** (the winch and the beam): the only land with both.
 - **The Eyelid** for the Magitechian turns to stone what you keep in your sights, rather than another blow every so many seconds: there were four of those.
 - **The key of the map is beside it**, on every map, where the screen is wide enough: it hid a region.
+
+**DEC-064 · Mist lasts, and is something to build for** (25 Dec). Mario: "The Magitechnian has been nerfed too much. It should consume less mist, and some synergies should improve its regeneration or mist acquisition." (Over DEC-062.)
+- **Each attack draws a third less** (some 11 a second where 8 come back, not 17): a bar with nothing else lasts half a minute of firing without a pause, not eleven seconds. Without Mist a spark does 65% (`Magitech.DRY`), not half. The damage on the cards stays as DEC-062 left it.
+- **Ten synergies bring Mist, one for nearly every family** (`MagitechRig.spring`, `sip`, `through`): Deep Well, Clean Through, Boiler, Morning Fog, Dynamo, Rich Soil, Soul Tide, Water Carriers, Windmill, Bitter Cup. The deck everyone begins with has the first two. Between Worlds, the Mist attunement, gives some with each kill.
+- Clean Through counts different enemies, not hits: six sparks in one body are one.

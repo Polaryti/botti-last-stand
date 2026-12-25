@@ -401,6 +401,8 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 	var spot := z.centre()
 	w.damage_zombie(z, p.modify_damage(z, dmg), dir, 11.0 if s.attack == r.charge_attack and s.gen == 0 else r.knock * (1.0 if s.gen == 0 else HELPER_KNOCK), at, false)
 	r.hits += 1
+	if s.gen == 0 and s.attack > 0:
+		r.through(p, s.attack, id)
 	if splits:
 		burst(f, p, spot, r.v("ruin", "r"), r.v("ruin", "dmg") * p.damage_multiplier(), Magitech.colour("ruin"), true)
 	if r.has("rising_tide") and s.gen == 0:
@@ -426,8 +428,11 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 		_scatter(f, s, at, int(r.v("diamond_dust" if r.alive("diamond_dust") else "brittle", "n")), r.v("brittle", "share") * 0.01, Magitech.TAG_COLOURS["frost"], false)
 	if r.has("spores") and was_sick and s.gen < 2:
 		_scatter(f, s, at, int(r.v("fairy_ring" if r.alive("fairy_ring") else "spores", "n")), r.v("spores", "share") * 0.01, Magitech.TAG_COLOURS["rust"], true)
-	if r.has("siphon") and r.hits % int(r.v("siphon", "every")) == 0 and p.hp < p.max_hp():
-		p.heal(r.v("siphon", "heal") * (2.0 if r.alive("blood_engine") else 1.0))
+	if r.has("siphon") and r.hits % int(r.v("siphon", "every")) == 0:
+		if p.hp < p.max_hp():
+			p.heal(r.v("siphon", "heal") * (2.0 if r.alive("blood_engine") else 1.0))
+		if r.alive("deep_well"):
+			r.sip(p, r.v("deep_well", "mist"))
 	if steam and f.allow():
 		r.touch(id, "steamed", r.now + r.v("steam_burst", "rest"))
 		burst(f, p, spot, r.v("steam_burst", "r"), r.v("steam_burst", "dmg") * p.damage_multiplier(), Color(0.85, 0.95, 1.0))
@@ -904,6 +909,9 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 				chill(p, z, 1.2)
 			w.end_act(was)
 	_tick_legacy(p, r, delta, pace)
+	var more_mist := r.spring(p)
+	if more_mist > 0.0:
+		r.sip(p, more_mist * delta)
 	if r.has("winter") and r.due("winter", r.v("blizzard" if r.alive("blizzard") else "winter", "every"), delta):
 		var reach := r.v("blizzard" if r.alive("blizzard") else "winter", "r")
 		var was := w.begin_act(p)
@@ -911,6 +919,8 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 		for z: Zombie in cold:
 			chill(p, z, r.v("winter", "secs"))
 		w.end_act(was)
+		if r.alive("morning_fog"):
+			r.sip(p, minf(r.v("morning_fog", "most"), cold.size() * r.v("morning_fog", "mist")))
 		w.fx_ring(p.global_position, reach, Magitech.TAG_COLOURS["frost"])
 	if r.has("thin_ice") and r.due("thin_ice", r.v("thin_ice", "every"), delta):
 		_thin_ice(p, r)
@@ -938,7 +948,7 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 				Net.magi_arc(p.net_id(), z.centre() + Vector3.UP * 8.0, z.centre())
 			w.sfx_here("chain_lightning", z.centre(), -6.0)
 			_strike(p, z, r.v("form_storm", "dmg") * p.damage_multiplier())
-	if r.has("kindling") and r.due("count", 0.3, delta):
+	if (r.has("kindling") or r.alive("boiler")) and r.due("count", 0.3, delta):
 		r.burning = 0
 		for id: int in r.touched:
 			if r.marked(id, "burn"):
@@ -1108,6 +1118,13 @@ static func on_kill(p: Player, z: Zombie) -> void:
 			near.slow(r.v("rime", "secs"))
 			r.touch(near.get_instance_id(), "slow", r.now + r.v("rime", "secs"))
 		burst(f, p, at, r.v("cold_snap", "r"), r.v("cold_snap", "dmg") * p.damage_multiplier(), Magitech.TAG_COLOURS["frost"], false, z)
+	var mist := r.v("form_mist", "mist") if r.attuned("form_mist") else 0.0
+	if r.alive("soul_tide"):
+		mist += r.v("soul_tide", "mist")
+	if r.alive("rich_soil") and poisoned:
+		mist += r.v("rich_soil", "mist")
+	if mist > 0.0:
+		r.sip(p, mist)
 	if r.has("leech") and poisoned:
 		p.heal(r.v("blood_garden" if r.alive("blood_garden") else "leech", "heal"))
 	if r.has("contagion") and poisoned and f.allow():
@@ -1165,6 +1182,8 @@ static func stops(p: Player, attacker: Zombie) -> bool:
 
 static func on_hurt(p: Player, attacker: Zombie) -> void:
 	var r := p.rig
+	if r.alive("bitter_cup"):
+		r.sip(p, r.v("bitter_cup", "mist"))
 	if r.has("shield_wall") and attacker and MagitechRig.in_front(p, attacker):
 		var was := p.world.begin_act(p)
 		p.world.damage_zombie(attacker, r.v("shield_wall", "dmg") * p.damage_multiplier(), attacker.position - p.global_position, 8.0, attacker.centre(), false)

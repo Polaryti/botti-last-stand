@@ -7374,6 +7374,63 @@ msgstr "Tres Genets"
 msgid "An enemy that is burning, slowed and poisoned at once takes {dmg}% more damage."
 msgstr "Un enemic que crema, està alentit i enverinat alhora rep un {dmg}% més de dany."
 
+msgid "Mist Siphon also gives back {mist} Mist each time."
+msgstr "El Sifó de Boira també torna {mist} de Boira cada vegada."
+
+msgid "Clean Through"
+msgstr "De Banda a Banda"
+
+msgid "An attack that hits {n} enemies gives back the Mist it drew."
+msgstr "Un atac que toca {n} enemics torna la Boira que ha gastat."
+
+msgid "Boiler"
+msgstr "Caldera"
+
+msgid "Your Mist comes back {per}% faster for every enemy you have burning, up to {most}%."
+msgstr "La Boira et torna un {per}% més ràpid per cada enemic que tingues cremant, fins a un {most}%."
+
+msgid "Morning Fog"
+msgstr "Boira Matinera"
+
+msgid "Winter's Breath gives back {mist} Mist for every enemy it reaches, up to {most}."
+msgstr "L'Alé d'Hivern torna {mist} de Boira per cada enemic que toca, fins a {most}."
+
+msgid "Dynamo"
+msgstr "Dinamo"
+
+msgid "After {secs} s without attacking, your Mist comes back {times} times as fast."
+msgstr "Després de {secs} s sense atacar, la Boira et torna {times} vegades més ràpid."
+
+msgid "Rich Soil"
+msgstr "Terra Bona"
+
+msgid "A poisoned enemy that dies gives back {mist} Mist."
+msgstr "Un enemic enverinat que mor torna {mist} de Boira."
+
+msgid "Soul Tide"
+msgstr "Marea d'Ànimes"
+
+msgid "Each kill gives back {mist} Mist."
+msgstr "Cada baixa torna {mist} de Boira."
+
+msgid "Water Carriers"
+msgstr "Aiguaders"
+
+msgid "Every Seeker brings you {mist} Mist a second."
+msgstr "Cada Cercador et porta {mist} de Boira per segon."
+
+msgid "Windmill"
+msgstr "Molí de vent"
+
+msgid "Your Mist comes back {fast}% faster while you move."
+msgstr "La Boira et torna un {fast}% més ràpid mentre et mous."
+
+msgid "Bitter Cup"
+msgstr "Copa Amarga"
+
+msgid "Each blow that hurts you gives back {mist} Mist."
+msgstr "Cada colp que et fa mal torna {mist} de Boira."
+
 msgid "Queen's Court"
 msgstr "Cort de la Reina"
 
@@ -7407,8 +7464,8 @@ msgstr "Portaplagues"
 msgid "{dmg}% more damage to poisoned enemies."
 msgstr "{dmg}% més de dany als enemics enverinats."
 
-msgid "Using your ability makes you untouchable for {secs} s."
-msgstr "Usar l'habilitat et fa intocable {secs} s."
+msgid "Using your ability makes you untouchable for {secs} s, and each kill gives back {mist} Mist."
+msgstr "Usar l'habilitat et fa intocable durant {secs} s, i cada baixa torna {mist} de Boira."
 
 msgid "Hive Mind"
 msgstr "Ment d'Eixam"
@@ -13759,9 +13816,6 @@ msgstr "Castell"
 msgid "Graveyard"
 msgstr "Cementeri"
 
-msgid "Windmill"
-msgstr "Molí de vent"
-
 msgid "Mill"
 msgstr "Molí"
 
@@ -13938,8 +13992,8 @@ msgstr "Classe nova: el Magitechià"
 msgid "A bearer of crystal, gold and drawn light, unlocked by finishing a match on any map of Times of Conquest. No professions: you choose its weapon, its ability, its playstyle and a deck of upgrades."
 msgstr "Un portador de cristall, or i llum dibuixada, que es desbloqueja en acabar una partida en qualsevol mapa de Temps de Conquesta. Sense professions: tries l'arma, l'habilitat, l'estil de joc i una baralla de millores."
 
-msgid "It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or save it for your ability. Nine abilities and nine playstyles."
-msgstr "Lluita amb la seua arma i cap altra: nou per a triar, amb espurnes que gasten la teua Boira. Sense Boira són febles: descansa, o guarda-la per a l'habilitat. Nou habilitats i nou estils de joc."
+msgid "It fights with its own weapon and no other: nine to choose from, whose sparks draw on your Mist. Without Mist they are weak: rest, or build something that brings you more. Nine abilities and nine playstyles."
+msgstr "Lluita amb la seua arma i cap altra: nou per a triar, amb espurnes que gasten la teua Boira. Sense Boira són febles: descansa, o munta alguna cosa que te'n porte més. Nou habilitats i nou estils de joc."
 
 msgid "134 upgrades change how the sparks fly and what they do. Some are cursed: they give more than they should, and take something for it. A deck holds 20 at most."
 msgstr "134 millores canvien com volen les espurnes i què fan. Algunes estan maleïdes: donen més del que toca, i es cobren alguna cosa. En una baralla en caben 20 com a màxim."
@@ -13947,8 +14001,8 @@ msgstr "134 millores canvien com volen les espurnes i què fan. Algunes estan ma
 msgid "Each level offers three from your deck, and there are five more after level 10."
 msgstr "Cada nivell n'oferix tres de la baralla, i n'hi ha cinc més després del nivell 10."
 
-msgid "72 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else."
-msgstr "72 sinergies per descobrir entre elles, i deu afinacions: munta quatre millores d'una família i et convertixes en una altra cosa."
+msgid "82 synergies to discover between them, and ten attunements: fit four upgrades of one family and you become something else."
+msgstr "82 sinergies per descobrir entre elles, i deu afinacions: munta quatre millores d'una família i et convertixes en una altra cosa."
 
 msgid "The Workshop, in the Armory: spend Class Points earned by playing it, or do feats to open the best pieces."
 msgstr "El Taller, a l'Armeria: gasta els Punts de Classe que guanyes jugant, o fes proeses per a obrir les millors peces."

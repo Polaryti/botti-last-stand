@@ -9,11 +9,11 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-063. Latest lesson LL-147.
+- Latest decision DEC-064 (Mist lasts; ten synergies bring it). Latest lesson LL-147.
 
 ## Immediate next task
 0. **Mario plays Endins** (chart of the Magitechian Navy, then Conquest) on the development build: is it clear within the first minutes that the light goes round and that it is what one goes after? Does he take a region in one day at level 1? Is the night a fright or a wait? Does it run smoothly in the Sunflowers and beside the tower, from where the whole land is in sight? Numbers to turn: `HOSTS` in `endins_war.gd`, `InnerSun.ROUND`, and `ALONE_*` in `astra_war.gd` (Astravale's too).
-0. **Mario plays the Magitechian again:** is firing until the Mist runs out and then resting fun or a nuisance (`Magitech.DRY`, `mist` in `FRAMES`), and is he still too strong? And any class on Normal: is the night full enough now, or too full (`Director.THIN`, `GAP`)?
+0. **Mario plays the Magitechian again** (he found DEC-062 too much; DEC-064 lowers what an attack draws by a third): does the Mist last as it should (`Magitech.DRY`, `mist` in `FRAMES`), and is he strong enough? He also asked for more variety and fun in the class: ideas were put to him on 25 Dec; build none before he chooses. And any class on Normal: is the night full enough now, or too full (`Director.THIN`, `GAP`)?
 0. **Mario plays Rodamón** on the development build: does the road go past smoothly, do the two beasts and the crowd at the end slow the phone, is it clear that legs, gong and fodder are what to look after, and does a fork feel like a choice?
 1. **Mario looks at the last two rounds on his phone:**
    - *Buttons:* a skill he cannot use is dark and says what it lacks; one that waits is dark and counts. Is any dark when it should not be?
