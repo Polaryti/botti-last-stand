@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 25 Dec 2026: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.25.0 — Times of Conquest** goes to `main` (not 0.24.0: a tag of that name has stood on an old commit since 1 Dec).
+**Updated:** 25 Dec 2026: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.25.0 — Times of Conquest** went to `main` and is published for Android and iPhone (not 0.24.0: a tag of that name has stood on an old commit since 1 Dec).
 
 ## State
 - `main`: see `docs/PROJECT_STATE.md`, "Production".
