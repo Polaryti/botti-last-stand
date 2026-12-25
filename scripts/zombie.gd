@@ -914,6 +914,11 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	burn_time = 0.0
 	_stop_flames()
 	_knock = Vector3.ZERO
+	# Whoever had this body before may have died on the end of a harpoon: what drew it lets go (LL-154).
+	_pull_left = 0.0
+	_toss_from = Vector3.INF
+	_drift_left = 0.0
+	toll_until = 0.0
 	_think = randf() * 0.2
 	_attack_cd = 0.5
 	_attack_left = 0.0

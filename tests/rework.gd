@@ -610,6 +610,11 @@ func _mists() -> void:
 		walker._direct = true
 		walker._flank = Vector3.ZERO
 		walker._speed = 8.0
+		# Nothing to find on the way: a call to arms lying by a shrine raised a soldier, who killed the walker (LL-015).
+		for item: Pickup in mw.pickups.duplicate():
+			mw.remove_pickup(item)
+		for friend: Ally in mw.allies.duplicate():
+			mw.remove_ally(friend)
 		await frames(2) # let the activated body enter the isolated physics space
 		for goal: Vector3 in [inside, outside]:
 			# Each leg starts a fresh pursuit; this fixture runs the mover without its AI thinker.
@@ -639,7 +644,7 @@ func _mists() -> void:
 				touching.transform = Transform3D(Basis(), walker.centre())
 				touching.exclude = [walker.get_rid()]
 				var near := mw.get_world_3d().direct_space_state.intersect_shape(touching, 8).map(func(h: Dictionary) -> String: return "%s(layer %d)" % [(h["collider"] as Node).name if h["collider"] is Node else "?", (h["collider"] as CollisionObject3D).collision_layer if h["collider"] is CollisionObject3D else -1])
-				blocker += "; speed %.1f hop %s vel %s sep %s tick %d gate %.1f layer %d shape_off %s; touching %s" % [walker._desired_speed(), walker._hop_walk, walker.velocity, walker._separation, walker._tick_every, walker._gate_wait, walker.collision_layer, walker._shape.disabled, near]
+				blocker += "; friends %s; hp %.0f dying %.1f stun %.1f active %s; speed %.1f hop %s vel %s sep %s tick %d gate %.1f layer %d shape_off %s; touching %s" % [mw.allies.map(func(a: Ally) -> String: return a.kind), walker.hp, walker._dying, walker._hurt_stun, walker.active, walker._desired_speed(), walker._hop_walk, walker.velocity, walker._separation, walker._tick_every, walker._gate_wait, walker.collision_layer, walker._shape.disabled, near]
 			check(reached, "physical mob (%s) from %s reaches goal %s (ended %s, blocked %.1f s)%s" % [body, outside, goal, walker.position, walker._blocked_timer, blocker])
 		walker.release()
 	mp.position = Vector3(0, 10.06, 16)

@@ -14013,6 +14013,9 @@ msgstr "Gual"
 msgid "On iPhone, you stop walking and attacking as soon as you lift your finger."
 msgstr "En l'iPhone, deixes de caminar i d'atacar tan prompte com alces el dit."
 
+msgid "A newly risen enemy is no longer dragged to where a harpoon, a crook or a magnet was pulling another."
+msgstr "Un enemic que s'acaba d'alçar ja no és arrossegat cap a on un arpó, un gaiato o un imant n'arrossegava un altre."
+
 msgid "Five new maps, two of them to conquer region by region, a class you build yourself, and a new look for every map by moonlight."
 msgstr "Cinc mapes nous, dos d'ells per a conquerir regió a regió, una classe que construïxes tu, i un aspecte nou per a cada mapa a la llum de la lluna."
 

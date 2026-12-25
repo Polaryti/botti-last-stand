@@ -3,6 +3,7 @@
 ## Development
 
 - On iPhone, you stop walking and attacking as soon as you lift your finger.
+- A newly risen enemy is no longer dragged to where a harpoon, a crook or a magnet was pulling another.
 
 ## 0.25.0 — Times of Conquest (25 December 2026)
 

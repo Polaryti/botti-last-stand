@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 25 Dec 2026, evening: **the iPhone's stick and ATTACK stayed held in 0.25.0** (Mario): mended on `dev` (LL-153), not yet released nor tried on an iPhone. Earlier that day: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.25.0 — Times of Conquest** went to `main` and is published for Android and iPhone (not 0.24.0: a tag of that name has stood on an old commit since 1 Dec).
+**Updated:** 25 Dec 2026, evening: **the iPhone's stick and ATTACK stayed held in 0.25.0** (Mario): mended on `dev` (LL-153), not yet released nor tried on an iPhone. With it, enemies no longer inherit a pull from the body's last owner (LL-154). Earlier that day: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.25.0 — Times of Conquest** went to `main` and is published for Android and iPhone (not 0.24.0: a tag of that name has stood on an old commit since 1 Dec).
 
 ## State
 - `main`: see `docs/PROJECT_STATE.md`, "Production".
@@ -9,7 +9,7 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-066 (Endins mended). Latest lesson LL-153.
+- Latest decision DEC-066 (Endins mended). Latest lesson LL-154.
 
 ## Immediate next task
 0. **Release 0.25.1 when Mario says so:** iPhones get builds only from `main`, and 0.25.0 is hard to play there. Then he tries it on an iPhone: walk and attack for several seconds, aim while attacking, lift.
@@ -74,5 +74,5 @@
 - In a headless night with an idle player (no bell rung by hand) the Armada was gone by 7:00 and every bell silent to dawn: expected without players, worth watching on Hard with few of them.
 - `dev_features` `_selva_kept` ("builds in well under half the time") failed once in three local runs (2.9 s against 4.1 s): a timing check, sensitive to load.
 - Network mode `selvaria`, "both phones see the Bloodtick", failed once in CI (`327c32e`): the test now waits for a late guest.
-- LL-015 rework shrine-walk flake (unresolved); intermittent network checks; Epic shutdown memory corruption at exit; host sleep stops the match. See `docs/PROJECT_STATE.md` "Known bugs".
+- LL-015 rework shrine-walk flake (cured 25 Dec in 20 loaded runs; its cause partly inferred); intermittent network checks; Epic shutdown memory corruption at exit; host sleep stops the match. See `docs/PROJECT_STATE.md` "Known bugs".
 - Still unchecked on phones from before Selvaria: pickup text and colours, class-aware arrow loot, the Gunner's Breach Round, the Thief Imp's choices.
