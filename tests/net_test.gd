@@ -169,10 +169,14 @@ func _as_host() -> void:
 		Net.set_conquest_map("endins")
 		Net.set_rules(Net.Rules.CONQUEST)
 		ok(Net.listed_map() == "endins" and Net.rules == Net.Rules.CONQUEST, "the host takes the party to Endins, for its Conquest")
+	if rules == "tornada":
+		Net.set_conquest_map("tornada")
+		Net.set_rules(Net.Rules.CONQUEST)
+		ok(Net.listed_map() == "tornada" and Net.rules == Net.Rules.CONQUEST, "the host takes the party home to Tornada")
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"titella": Net.Rules.PUPPETS, "gelmar": Net.Rules.FORT, "rodamon": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "endins": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"titella": Net.Rules.PUPPETS, "gelmar": Net.Rules.FORT, "rodamon": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "endins": Net.Rules.CONQUEST, "tornada": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -318,7 +322,7 @@ func _play() -> void:
 			if puddle.visible: phantom = true
 		ok(not phantom, "loading-screen hazards do not escape into the live multiplayer world")
 		ok(_avatar()._attack_left <= 0.0, "the initial remote pose does not replay an attack")
-	if rules in ["astravale", "endins"]:
+	if rules in ["astravale", "endins", "tornada"]:
 		ok(pl.aboard == 0, "everyone starts on the flagship's deck")
 	elif rules in ["gelmar", "alhora", "rodamon"]:
 		ok(w.land != null and w.land.elapsed() < 6.0, "the first army is on its way, the city still stands (%.1f)" % w.land.elapsed())
@@ -374,6 +378,8 @@ func _play() -> void:
 		await _astravale()
 	elif rules == "endins":
 		await _endins()
+	elif rules == "tornada":
+		await _tornada()
 	elif rules == "titella":
 		await _titella()
 	elif rules == "gelmar":
@@ -3059,6 +3065,127 @@ func _look_to(at: Vector3) -> void:
 	pl.rotation.y = pl.yaw
 	pl.pitch = atan2(way.y, Vector2(way.x, way.z).length())
 	pl.head.rotation.x = pl.pitch
+
+
+## The way home, the wreck, a district lost and won, the train and the Marshal: the same on two phones.
+func _tornada() -> void:
+	var war := w.astra_war as TornadaWar
+	ok(w.map_id == "tornada" and war != null and w.faces != null and war.battle == 1, "both phones are over Tornada")
+	if war == null:
+		return
+	pl.guard_left = 9999.0
+	war._muster = INF
+	await sync(1200)
+	if host:
+		w.director.elapsed = TornadaWar.TEAR_AT + 0.4
+	await wait(1.2)
+	await sync(1202)
+	ok(war.train.wide > 0.5, "the sky tears open over both")
+	if host:
+		w.director.elapsed = TornadaWar.DOWN_AT - 0.4
+	await wait(2.0)
+	await sync(1204)
+	ok(war.phase == AstraWar.Phase.WAR and pl.aboard < 0 and war.flagship.global_position.y < -100.0 and war.land.region_at(pl.global_position) == TornadaLand.AVENUE, "the Lauds comes down, and both get out of her in the Avenue (phase %d, aboard %d, ship %s, at %s)" % [war.phase, pl.aboard, war.flagship.visible, pl.global_position])
+	war._muster = INF
+	var clear_ := func() -> void:
+		if host:
+			for z: Zombie in w.zombies.duplicate():
+				if z.type_id != "ferral_pylon":
+					z.release()
+	for a: Ally in w.allies.duplicate():
+		a.hp = 0.0
+		a.deactivate()
+		w.allies.erase(a)
+	if host:
+		war._next_strike = INF
+	var i := TornadaLand.AVENUE
+	ok(not war.owned[i] and w.faces.shown[i] == TornadaFaces.THEIRS, "it is the Ferrals', and looks it, on both")
+	pl.velocity = Vector3.ZERO
+	pl.global_position = war.standard_at(i) + Vector3(-1.5 if host else 1.5, 0.3, 0.5)
+	await wait(1.6)
+	clear_.call()
+	await sync(1206)
+	var pylons := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "ferral_pylon" and z.is_alive() and war.land.region_at(z.position) == i)
+	ok(pylons.size() == 3, "its three dampers stand on both (%d)" % pylons.size())
+	await sync(1208)
+	if not host:
+		for z: Zombie in pylons:
+			z.take_damage(9999.0 * 0.4, Vector3.FORWARD, 0.0, z.centre())
+			await wait(0.2)
+	await wait(1.6)
+	await sync(1210)
+	ok(war.wards_left(i) == 0, "the guest breaks them, on both (%d left)" % war.wards_left(i))
+	if host:
+		clear_.call()
+		war.hold[i] = 0.94
+	await wait(5.0)
+	await sync(1212)
+	ok(war.owned[i] and w.faces.shown[i] == TornadaFaces.OURS, "standing by its standard takes it on both, and the blue goes up again")
+	await sync(1214)
+	if host:
+		war.lose(TornadaLand.ARSENAL)
+		war.take(TornadaLand.WORKS)
+		war.take(TornadaLand.MARKET)
+	await wait(1.6)
+	await sync(1216)
+	ok(not war.owned[TornadaLand.ARSENAL] and w.faces.shown[TornadaLand.ARSENAL] == TornadaFaces.THEIRS and war.owned[TornadaLand.MARKET], "what one loses, both have lost")
+	if not host:
+		pl.global_position = war.standard_at(TornadaLand.MARKET) + Vector3(2, 0.3, 0)
+		await wait(0.2)
+		ok(war.button(pl).size() == 2 and war.button_ready(pl), "with the Works taken, the guest can ride the tram")
+		war.press(pl)
+		ok(war.land.region_at(pl.global_position) != TornadaLand.MARKET, "and is carried off")
+	await wait(0.6)
+	await sync(1218)
+	ok(war.trams.cars[TornadaLand.MARKET].visible and not war.trams.cars[TornadaLand.ARSENAL].visible, "the trams run in the districts that are yours")
+	# The Overture.
+	if host:
+		clear_.call()
+		war._shells = INF
+		war._hands = INF
+		war.call_overture()
+	pl.global_position = war.standard_at(i) + Vector3(-1.5 if host else 1.5, 0.3, 0.5)
+	await wait(1.0)
+	if host:
+		w.director.elapsed = war.overture_at + TornadaWar.OVERTURE_WARN + TornadaTrain.RUN + 0.4
+	await wait(2.2)
+	await sync(1220)
+	ok(war.train_here() and war.train.running() and war.train.cars[0].visible, "the Overture stands in the station on both")
+	var three := w.zombies.filter(func(z: Zombie) -> bool: return z.type_id == "overture_boiler" and z.is_alive())
+	ok(three.size() == 3, "with its three boilers (%d)" % three.size())
+	await sync(1222)
+	if not host:
+		for z: Zombie in three:
+			z.take_damage(9999.0 * 0.4, Vector3.FORWARD, 0.0, z.centre())
+			await wait(0.25)
+	var boss := func() -> Zombie:
+		for z: Zombie in w.zombies:
+			if z.type_id == "marshal_karrag" and z.is_alive():
+				return z
+		return null
+	for k in 24:
+		await wait(0.5)
+		if boss.call() != null:
+			break
+	await sync(1224)
+	ok(war.boilers == 7 and boss.call() != null, "the guest breaks them, and Marshal Karrag gets down on both")
+	await wait(4.0)
+	await sync(1226)
+	if host:
+		clear_.call()
+		var m: Zombie = boss.call()
+		if m == null:
+			w.spawn_zombie("marshal_karrag", war.marshal_at())
+			m = w.zombies.back()
+		(m.mesenlla_mind as FerralMind).phase = ""
+		m.take_damage(9999999.0, Vector3.FORWARD, 0.0, m.centre())
+	await wait(2.0)
+	await sync(1228)
+	ok(war.phase == AstraWar.Phase.WON and war.gone_at > 0.0, "with him the battle is won, on both")
+	if host:
+		ok(int(Game.siege["battle"]) == 2, "and the host's phone remembers the front")
+	else:
+		ok(int(Game.siege.get("battle", 1)) == 1, "and the guest's own siege is where it was")
 
 
 func _endins() -> void:

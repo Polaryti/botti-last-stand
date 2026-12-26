@@ -548,6 +548,24 @@ func _machines() -> void:
 	attack()
 	await settle()
 	t.check(lost(z) > 0.0 and near(lost(tied) / maxf(lost(z), 0.01), q("tangled_threads", "share"), 0.06), "and what one suffers, the other feels (%.1f, %.1f)" % [lost(z), lost(tied)])
+	# Tornada's two.
+	rig(["black_powder"])
+	z = foe(6.0)
+	attack(3)
+	await settle()
+	var shot := lost(z)
+	var laid := int(t.p.rig.touched.get(z.get_instance_id(), {}).get("powder", 0))
+	MagitechianKit._powder(t.w.spark_field(), t.p)
+	t.check(laid == 3 and near(lost(z) - shot, laid * num("black_powder", "dmg") * t.p.damage_multiplier()), "Black Powder: what %d sparks have left goes off at once (%.1f)" % [laid, lost(z) - shot])
+	MagitechianKit._powder(t.w.spark_field(), t.p)
+	t.check(int(t.p.rig.touched[z.get_instance_id()]["powder"]) == 0, "and once only")
+	rig(["damper_core"])
+	z = foe(5.0)
+	z._stun = 0.0
+	t.p.mana = 10.0
+	t.check(not MagitechianKit._damp(t.p, t.p.rig) and t.p.mana == 10.0, "the Damper leaves alone who is doing nothing")
+	z.mesenlla_warning = true
+	t.check(MagitechianKit._damp(t.p, t.p.rig) and z._stun > 0.0 and near(t.p.mana, 10.0 + num("damper_core", "mist")), "and breaks off a blow that was coming, for its Mist (%.0f)" % t.p.mana)
 	# He does less to the big ones (Magitech.against).
 	rig([])
 	for kind: Array in [["warden", Magitech.MINIBOSS_LESS], ["winter_king", Magitech.BOSS_LESS]]:

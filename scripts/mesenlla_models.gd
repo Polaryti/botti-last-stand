@@ -27,7 +27,10 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# On Endins (EndinsModels).
 	"sleeper", "lampbearer", "reaper", "roof_runner", "rice_heron", "millstone", "sun_stone", "lidkeeper",
 	# On the stage of Titella (PuppetModels).
-	"nutcracker", "harlequin", "ballerina", "understudy", "string_knot"]
+	"nutcracker", "harlequin", "ballerina", "understudy", "string_knot",
+	# In Tornada (FerralModels).
+	"hyena_grenadier", "boar_bulwark", "hare_marksman", "badger_engineer", "weasel_sapper", "ox_breacher", "otter_rider", "iron_rook",
+	"ferral_gun", "ferral_pylon", "land_crawler", "quartermistress", "overture_boiler", "marshal_karrag"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern", "night_owl"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}
 
@@ -696,6 +699,8 @@ static func build(id: String) -> Node3D:
 		return RodamonModels.build(id)
 	if id in EndinsModels.KINDS:
 		return EndinsModels.build(id)
+	if id in FerralModels.KINDS:
+		return FerralModels.build(id)
 	if id in PuppetModels.KINDS:
 		return PuppetModels.build(id)
 	if id in CampanaModels.KINDS:
@@ -891,6 +896,9 @@ static func animate(z: Zombie, root: Node3D, delta: float, moving: float) -> voi
 		return
 	if z.model_id in EndinsModels.KINDS:
 		EndinsModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
+		return
+	if z.model_id in FerralModels.KINDS:
+		FerralModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
 		return
 	if z.model_id in PuppetModels.KINDS:
 		PuppetModels.animate(z, root, delta, moving, t, float(root.get_meta("act_t", 0.0)))
@@ -1561,6 +1569,8 @@ static func death_time(id: String) -> float:
 		return RodamonModels.death_time(id)
 	if id in EndinsModels.KINDS:
 		return EndinsModels.death_time(id)
+	if id in FerralModels.KINDS:
+		return FerralModels.death_time(id)
 	if id in PuppetModels.KINDS:
 		return PuppetModels.death_time(id)
 	if id in CampanaModels.KINDS:
@@ -1612,6 +1622,9 @@ static func begin_death(z: Zombie, root: Node3D) -> void:
 		return
 	if z.model_id in EndinsModels.KINDS:
 		EndinsModels.begin_death(z, root)
+		return
+	if z.model_id in FerralModels.KINDS:
+		FerralModels.begin_death(z, root)
 		return
 	if z.model_id in PuppetModels.KINDS:
 		PuppetModels.begin_death(z, root)
@@ -1687,6 +1700,9 @@ static func animate_death(z: Zombie, root: Node3D, k: float, delta: float) -> vo
 		return
 	if z.model_id in EndinsModels.KINDS:
 		EndinsModels.fall(z, root, k, delta)
+		return
+	if z.model_id in FerralModels.KINDS:
+		FerralModels.fall(z, root, k, delta)
 		return
 	if z.model_id in PuppetModels.KINDS:
 		PuppetModels.fall(z, root, k, delta)

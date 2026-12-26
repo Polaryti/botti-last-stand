@@ -1,58 +1,44 @@
-# Tornada: design proposal
+# Tornada
 
-**Status:** a proposal of 26 Dec 2026. Nothing is built and nothing starts until Mario says so (questions at the end). His words: "It should be the capital of the Magitechnian Empire, where the characters are returning from a conquest in their airships and a portal opens up from the Mist, from which emerges a civilisation of beasts (like the Chaars from GW2) with a high level of (non-magical) technology; they shoot down the airship you're in, it crashes, and the game begins. It will be a campaign, but some districts will already have been conquered by the Chaars, whilst others remain under Imperial control."
+**Status:** built on 26 Dec 2026, on `dev` (DEC-069). Mario approved the design that day: the front carries over, the names Tornada and Ferrals stand, and Crown Hill lost is that match lost and no more. Seen in tests, bots' battles and software renders only. Nothing of it has been on a phone.
 
-*Tornada*: Valencian for coming home. The five conquests were theirs; this one is yours to undo. It is a **Conquest** turned about: the ground was ours this morning.
+His words: "It should be the capital of the Magitechnian Empire… some districts will already have been conquered by [beasts], whilst others remain under Imperial control." Our beasts are our own: a nation of many animals, each with a trade, who never had magic. They were hunted for a thousand years, and it was the Navy's conquests that opened the Mist over their land too.
 
-## The city
-White stone, broken-tile mosaic, iron and coloured glass, after Valencia's own markets and stations of 1910, with crystal and gold for its magic. It climbs a hill in three rings, cut by a canal, with a tram that runs on light. Seven districts, each told from afar by its skyline and its colour:
+*Tornada*: Valencian for coming home. A **Conquest** turned about: the ground was ours this morning.
 
-| District | As the match begins | What it gives whoever holds it |
-|---|---|---|
-| **Avenue of Triumph** (the crash) | Nobody's | Where you begin. The wreck gives weapons and shelter |
-| **The Arsenal** | Empire | Musketeers go with you; a walking engine every two minutes |
-| **The Academy** | Empire, under siege | One power more for everyone |
-| **The Glass Market** | The front runs through it | Food, potions and arrows |
-| **The Crystal Works** | Beasts | Magic burns brighter: abilities ready sooner. The tram runs again |
-| **The Air Docks** | Beasts | A gunship you call down on a place |
-| **Crown Hill** | Empire, the last | If it falls, you lose |
+## The city (`TornadaLand`, `MapTornada`, `TornadaKit`)
+A round city on a hill, after Valencia's markets and stations of 1910: lower town and canal (out to 130 m), upper town behind a wall (82 m), Crown Hill (40 m). Six avenues climb from the edge; a district lies between each two. A place in a district is (u, v): out from the middle, and along the ring.
 
-The city shows who holds it. Theirs: scaffolds of iron, coal smoke, red lamps, bells taken down. Yours: windows lit, the tram moving, bells. Taking one back changes it before your eyes.
+| District | Gives |
+|---|---|
+| Avenue of Triumph (the station; the wreck of the Lauds) | You come back here, supplies |
+| Glass Market | You heal in any district of yours |
+| Crystal Works | Everyone hits harder; the trams run |
+| Air Docks | A broadside |
+| Arsenal | Two more soldiers |
+| Academy | Mist and abilities come back faster |
+| Crown Hill | Yours from the first. Lost, the battle is lost |
 
-## The enemy: the Ferrals
-From *ferro* (iron) and *feral*. Our own people, not the Charr: no horned cats, no four ears, no legions. A nation of many beasts, each with its trade, who have never had magic and are proud of it. They have coal, steam, springs and black powder, and everything they build is loud. They come for a reason: every conquest of the Navy opened the Mist a little more, and it was their home it opened under.
+**Two faces** (`TornadaFaces`): what stands while the Empire holds a district, and what the Ferrals put up. Each is a node, a body and cells nobody walks; they give way to one another along a ring from the standard. The houses and the baked light are the same under both.
 
-- **Hyena grenadiers:** throw in threes, laughing before each.
-- **Boar bulwarks:** a riveted shield that vents steam; strike when it does.
-- **Hare marksmen:** a glint and a red thread show the shot before it comes.
-- **Badger engineers:** put up guns and pylons. Always the first to go for.
-- **Weasel sappers:** run for your gates with a charge on their back.
-- **Ox breachers:** walk through walls that can break.
-- **Otter riders** on two-wheeled motors, along the avenues.
-- **Minibosses:** the *Land-Crawler*, a tank with a crew you can drive out of it; the *Quartermistress*, a she-bear with a cannon for an arm.
-- **Boss: Marshal Karrag,** an old rhinoceros in a suit of steam, on the *Overture*: a train as long as a street that comes out of the portal.
+**Trams** (`TornadaTram`): a car to a district, hung from its lit line, placed by the match's clock. Each has its own run (`SPANS`) so that it goes through nothing. To ride: the button at a standard of yours; it goes where they are marching, else to the front.
 
-**Dampers:** iron pylons that ring like a struck pan and put out magic around them: Mist does not come back and abilities take longer. Break them, or fight by steel. It gives a reason to bring any class, not only casters.
+## A battle (`TornadaWar`, extends `AstraWar`)
+1. **Coming home** (31 s, the first battle of a siege only; Skip once seen): aboard the Lauds, the sky tears at 9 s, she is hit at 13, falls at 25.
+2. **The front.** Three dampers and the standard, as any region. They march on yours from the district beside it (`MARCH_*`); on Crown Hill only once one or none of the six is yours (`HILL_AT`).
+3. **The Overture** (`TornadaTrain`): with five of six yours, but not before 150 s, or at 10 minutes whatever is. It stands in the station and shells everyone. Three boilers, then Marshal Karrag.
+4. **What is left** (`Game.siege`, on the host's phone or yours alone): the front as it stood. Won with all six: the city is free, 150 doubloons and 600 XP to everyone, and the next siege is harder (`SIEGE_HARDER`). Lost: nothing changes.
 
-## A match (about 14 minutes)
-1. **Coming home (45 s, played).** You stand on the flagship's deck over the lit city; crowds wave, there are fireworks, and you can walk and wave back. The sky tears. The first shells hit the ships beside yours. Hooks land on your rail: fight the first boarders on a deck that begins to tilt. It goes down through the glass roof of the station and stops in the Avenue. After the first time, a button skips it.
-2. **The front.** You choose which way to go, as on Astravale. A district is taken by breaking its two pylons and holding its square. The Ferrals attack too: every 100 seconds they march on a district beside theirs, and it is lost if nobody goes. The map shows the line moving.
-3. **The Overture.** When you hold five districts, or at 10:00 whatever you hold, the train comes through and shells the city from its rails. Board it, put out its three boilers, face the Marshal on the engine, and send it back through the portal, which shuts behind it.
+## The Ferrals (`FerralMind`, `FerralModels`)
+Hyena Grenadier, Boar Bulwark, Hare Marksman, Badger Engineer (guns), Weasel Sapper, Ox Breacher, Otter Rider, Iron Rook; the Land-Crawler and the Quartermistress; the Marshal in three acts. All of it is thrown, fired, built or run into you, and shown before it comes. Within 16 m of a **damper** abilities and Mist come back at half the pace (`Player.dampen`).
 
-You win by shutting the portal; you lose if Crown Hill falls. What you hold at the end decides how hard the train is.
+`BigRig` knows a pose that is held (`"holds"`: a joint and its turn): a shield, a rifle at the shoulder.
 
-## The campaign
-Proposed: **the front is remembered.** A battle won or lost leaves the line where it was, and the next match on Tornada begins from there. Freeing the whole city takes three or four battles, ends with the Overture, and gives a reward of its own; then it begins again, harder. In Co-op the host's front counts. A quick match with a front of its own stays on offer.
+## What it brings (DEC-068)
+The Powder Maul (`keg` in `WeaponDefs`); the Tram Drivers (`IslandAid.TRAMS`); Black Powder (win) and Damper (win with all six: `TornadaWar.freed`, part `liberator`); painting, chart, 47 sounds (`tools/make_tornada_audio.py`), three stems (`tornada_score`).
 
-## What it brings, as every map does (DEC-068)
-- **Magitechian upgrades,** one for freeing the city and one for the campaign: *Black Powder* (one attack in so many is a charge that sticks and goes off) and *Damper* (enemies near you cannot use their special attacks for a moment).
-- **A Map Upgrade:** *The Tram Drivers*.
-- Its painted picture, its chart, its music (brass and drums against bells), its own weapons to pick up: a hand mortar and a steam lance.
+## Balance (bots only)
+Three bots behind a leader who does not fight: the first district at 3:30 to 4:00, the second near 5:30, the train at 10:00, the Marshal (four players' health) in 2:30 to 4:45. A whole battle about 16 minutes. Numbers to turn: `FERRALS`, `MARCH_*`, `OVERTURE_*`, `TRAIN_*` in `tornada_war.gd`; the marshal's health in `ZombieDefs`.
 
-## How it would be built
-On what Astravale and Endins share (`ConquestLand`, `AstraWar`): regions, holds, allies, the chart, voting where to land. New: districts that change hands both ways, a city drawn twice and mixed by who holds it (as Alhora's two faces are, in one shader), the deck and the fall (Campanara's ships), the train (Rodamón's moving ground). In four rounds, each playable: the city and its two faces; the Ferrals; the front and the campaign; the arrival, the train and the Marshal. Budget as Endins: no more drawn at once than its Sunflowers.
-
-## Questions for Mario
-1. The campaign: does the front carry over from one match to the next, or is each match whole?
-2. The names: *Tornada* for the city, *Ferrals* for the beasts?
-3. Can the Empire lose for good (Crown Hill falls and the campaign starts over), or is it only that match?
+## Where things are
+Tests: `tests/tornada_checks.gd` (`ONLY=lands`), LAN mode `tornada`. After moving anything: `tools/bake_light.py tornada`, `crawl` (its traps outside the wall, beyond 134 m from the middle, are the test's own: it walks through a wall it hugs), `arrive`, `tools/map_faults.py`.

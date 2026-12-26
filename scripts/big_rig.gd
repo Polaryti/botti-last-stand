@@ -85,6 +85,12 @@ static func pose(root: Node3D, state: String, warning: bool, act_t: float, t: fl
 	root.set_meta("step", step)
 	var pace := clampf(speed / (hip * 1.6), 0.0, 1.0)
 	var h := _held(state, warning, act_t, t, step, pace)
+	# What its hands hold, where that says how they are held (FerralModels): a joint -> how it is turned.
+	var own: Dictionary = root.get_meta("holds", {})
+	if not own.is_empty():
+		for n in 4:
+			h[n] = own.get(["arm_l", "fore_l", "arm_r", "fore_r"][n], h[n])
+		h[4] = own.get("lean", h[4])
 	var quick: bool = not warning and state in ["m_swipe", "m_slam", "m_throw"]
 	var k := minf(1.0, delta * (22.0 if quick else 9.0 / sqrt(weight)))
 	var hips := at(root, "hips")
@@ -94,7 +100,7 @@ static func pose(root: Node3D, state: String, warning: bool, act_t: float, t: fl
 	var breath := sin(t * 1.5 / sqrt(weight)) * 0.025
 	AstraModels._ease(hips, Vector3(float(h[4]) * 0.4, float(h[5]) * 0.4 + sin(step * TAU) * 0.1 * pace, sin(step * TAU) * 0.05 * pace), k)
 	AstraModels._ease(chest, Vector3(float(h[4]) * 0.6 + breath, float(h[5]) * 0.6, -sin(step * TAU) * 0.04 * pace), k)
-	AstraModels._ease(at(root, "head"), Vector3(-float(h[4]) * (0.7 if state != "m_roar" else 1.6), -float(h[5]) * 0.75, sin(t * 0.6) * 0.03), k)
+	AstraModels._ease(at(root, "head"), own.get("head", Vector3.ZERO) + Vector3(-float(h[4]) * (0.7 if state != "m_roar" else 1.6), -float(h[5]) * 0.75, sin(t * 0.6) * 0.03), k)
 	AstraModels._ease(at(root, "arm_l"), h[0], k)
 	AstraModels._ease(at(root, "fore_l"), h[1], k)
 	AstraModels._ease(at(root, "arm_r"), h[2], k)

@@ -238,6 +238,8 @@ const CARDS := {
 	"rodamon_tread": {"name": "Rodamón's Tread", "icon": "rodamon_tread", "tag": "body", "tier": 3, "feat": "win_rodamon", "say": "While you walk, every {every} s one of your steps shakes the ground: {dmg} damage within {r} m, and a stun of {secs} s.", "v": {"every": 3.0, "dmg": 34.0, "r": 5.0, "secs": 0.6}},
 	"golden_scissors": {"name": "Golden Scissors", "icon": "scissors", "tag": "machine", "tier": 3, "feat": "win_titella", "say": "Every {every} s, your next spark that hits cuts away {share}% of the enemy's full health. {big}% from bosses and minibosses.", "v": {"every": 7.0, "share": 30, "big": 4}},
 	"tangled_threads": {"name": "Tangled Threads", "icon": "puppet_threads", "tag": "mist", "tier": 3, "feat": "win_puppeteer", "say": "Every {every} s, threads tie together the {n} enemies nearest you within {r} m, for {secs} s. Of whatever your sparks do to one, the others take {share}%.", "v": {"every": 9.0, "n": 5, "secs": 5.0, "share": 35, "r": 15.0}},
+	"black_powder": {"name": "Black Powder", "icon": "black_powder", "tag": "fire", "tier": 3, "feat": "win_tornada", "say": "Each spark that hits leaves powder on an enemy. Every {every} s it all goes off: {dmg} damage within {r} m for each, up to {most} an enemy.", "v": {"every": 4.0, "dmg": 6.0, "most": 8, "r": 2.4}},
+	"damper_core": {"name": "Damper", "icon": "damper_core", "tag": "mist", "tier": 3, "feat": "win_tornada_free", "say": "Every {every} s, if anything within {r} m is about to strike, it is broken off: stunned for {secs} s, and you get {mist} Mist back. Not on bosses.", "v": {"every": 6.0, "r": 9.0, "secs": 1.0, "mist": 15}},
 	# --- Cursed: more than they should give, and a price
 	"cracked_core": {"name": "Cracked Core", "icon": "orb+skull", "tag": "curse", "tier": 1, "say": "{dmg}% more damage, but every blow that hurts you jams your weapon for {secs} s.", "v": {"dmg": 35, "secs": 1.0}},
 	"bad_penny": {"name": "Bad Penny", "icon": "coin+skull", "tag": "curse", "tier": 1, "say": "One attack in two, at random, does {times} times the damage. The others fizzle out.", "v": {"times": 2.5}},
@@ -383,6 +385,8 @@ const FEATS := {
 	"win_alhora": {"name": "High Time", "say": "Win a match in Alhora.", "map": "alhora"},
 	"win_rodamon": {"name": "Free Range", "say": "Hold Rodamón until dawn.", "map": "rodamon"},
 	"win_endins": {"name": "Lights Out", "say": "Take Endins.", "map": "endins"},
+	"win_tornada": {"name": "Home Again", "say": "Win a battle for Tornada.", "map": "tornada"},
+	"win_tornada_free": {"name": "Every Street", "say": "Win on Tornada with all six districts yours, whatever your class.", "map": "tornada", "as": "liberator"},
 	"win_titella": {"name": "Cut Loose", "say": "Win on Titella against the Puppeteer.", "map": "titella"},
 	"win_puppeteer": {"name": "Final Bow", "say": "Win on Titella as the Puppeteer, whatever your class.", "map": "titella", "as": "puppeteer"},
 	"kills": {"name": "Gravedigger", "say": "Kill {goal} enemies.", "goal": 1000},

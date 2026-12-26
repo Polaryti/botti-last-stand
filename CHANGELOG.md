@@ -1,5 +1,21 @@
 # Changelog
 
+## Development
+
+### New map: Tornada, for Conquest
+- The Empire's own capital, and the way home goes wrong: the sky tears open over it, your ship is shot down, and you climb out of the wreck into the station.
+- Six districts round Crown Hill, some yours and some lost. Break a district's three dampers and raise its standard to take it back; every one gives you something.
+- The Ferrals march on what you hold, from the district beside it. If Crown Hill falls the battle is lost.
+- The city shows who holds it, street by street: lit windows and blue banners, or scaffolds, iron and smoke.
+- The front stays where you leave it: the next battle begins from there. Win with all six districts and the city is free, for 150 doubloons; the next siege is harder.
+- Trams run over the streets once you hold the Works, and carry you to the front.
+- The Overture, an armoured train, comes out of the hole in the sky. Break its three boilers, and face Marshal Karrag.
+- The Ferrals: eight kinds of beast with bombs, rifles, rams and engines, two minibosses and a boss.
+- A new weapon, the Powder Maul: every third blow that lands goes off.
+- A Map Upgrade, the Tram Drivers.
+- Two Magitechian upgrades: Black Powder, for winning there, and Damper, for freeing the whole city.
+- Its own sounds and music, an anthem and a march played against each other.
+
 ## 0.25.2 — Times of Conquest (26 December 2026)
 
 ### New mode and map: the Puppeteer, on Titella

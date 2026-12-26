@@ -2475,6 +2475,8 @@ func _on_dawn() -> void:
 	_run_over = true
 	Game.note_mists_win()
 	Game.note_beyond_win()
+	if world.astra_war is TornadaWar and (world.astra_war as TornadaWar).freed():
+		Game.note_beyond_win("liberator")
 	if world.last_light:
 		Game.note_last_light()
 	if world.map_id == "vael":
@@ -3519,7 +3521,7 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora", "endins": "Endins", "titella": "Titella"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora", "endins": "Endins", "tornada": "Tornada", "titella": "Titella"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",

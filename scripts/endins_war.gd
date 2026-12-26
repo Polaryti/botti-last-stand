@@ -407,15 +407,6 @@ func take(i: int) -> void:
 			z.release()
 
 
-## All of it can be walked: no bridge opens anything, and nobody is ever cut off.
-func apart(_from: Vector3, _to: Vector3) -> bool:
-	return false
-
-
-func waypoint(_from: Vector3, to: Vector3) -> Vector3:
-	return to
-
-
 ## Where to go next: as in Astravale, but the nearest sun-stone that is open, or soon will be; and a region with none is only
 ## worth it for its standard. (The map's arrow, and the bots.)
 func next_step(from: Vector3) -> Vector3:

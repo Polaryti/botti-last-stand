@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 109 # (108: 0.25.1) (109: Titella and the Puppeteer) (107: the Magitechian's big shots, and what its weapon becomes) (106: Endins) (105: a room says which land its Conquest is for; the Magitechian's Mist) (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
+const PROTOCOL := 110 # (108: 0.25.1) (109: Titella and the Puppeteer) (107: the Magitechian's big shots, and what its weapon becomes) (106: Endins) (105: a room says which land its Conquest is for; the Magitechian's Mist) (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -101,7 +101,9 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"beast_step", "beast_call", "beast_pain", "beast_mourn", "beast_eats", "beast_stamp", "beast_horn", "beast_gong", "bale", "horn_drovers", "plank_drop", "plank_crash", "herd_run", "herd_crash", "chained_call", "chain_break", "beasts_free", "dawn_rodamon", "drover_voice", "drover_hurt", "drover_death", "raider_whoop", "baron_voice", "baron_hurt", "baron_death", "mistress_voice", "mistress_hurt", "mistress_death", "ram_bleat", "mram_hurt", "mram_death", "ram_charge", "ibex_voice", "ibex_hurt", "ibex_death", "mudback_growl", "mudback_spit", "mud_land", "mudback_hurt", "mudback_death", "marrow_snarl", "marrow_hurt", "marrow_death", "bull_voice", "bull_charge", "bull_hurt", "bull_death", "vulture_voice", "vulture_scream", "vulture_wings", "vulture_hurt", "vulture_death", "great_voice", "great_hurt", "great_death",
 	"clay_tick", "clay_hurt", "clay_break", "sleeper_voice", "sleeper_wake", "sleeper_stone", "lamp_voice", "lamp_dark", "reaper_voice", "reaper_whirl", "runner_voice", "runner_hurt", "heron_call", "heron_break", "millstone_voice", "millstone_roll", "sunstone_hum", "sunstone_hurt", "sunstone_break", "eyelid_turn", "eyelid_shut", "day_beam", "endins_won", "lidkeeper_voice", "lidkeeper_hurt", "lidkeeper_stone", "lidkeeper_dash", "lidkeeper_plates", "lidkeeper_death", "boss_bells_lidkeeper",
 	# Titella: the troupe, the threads and the stage (tools/make_titella_audio.py).
-	"puppet_tick", "puppet_voice", "puppet_hurt", "puppet_break", "nut_crack", "harlequin_bells", "ballerina_key", "ballerina_turn", "troupe_raise", "thread_zip", "thread_swap", "thread_cut", "tangle_drop", "tangle_pull", "needle_throw", "puppeteer_laugh", "puppeteer_hurt", "knot_creak", "knot_hurt", "knot_snap", "cross_falls", "cross_crash", "limelight", "footlight_out", "footlight_on", "scissors_ring", "scissors_snip", "bag_lands", "scene_dark", "scene_bags", "scene_encore", "curtain"]
+	"puppet_tick", "puppet_voice", "puppet_hurt", "puppet_break", "nut_crack", "harlequin_bells", "ballerina_key", "ballerina_turn", "troupe_raise", "thread_zip", "thread_swap", "thread_cut", "tangle_drop", "tangle_pull", "needle_throw", "puppeteer_laugh", "puppeteer_hurt", "knot_creak", "knot_hurt", "knot_snap", "cross_falls", "cross_crash", "limelight", "footlight_out", "footlight_on", "scissors_ring", "scissors_snip", "bag_lands", "scene_dark", "scene_bags", "scene_encore", "curtain",
+	# Tornada: the Ferrals, their machines and the hole in the sky (tools/make_tornada_audio.py).
+	"hyena_laugh", "hyena_hurt", "hyena_death", "boar_voice", "hare_voice", "hare_cock", "hare_shot", "badger_voice", "badger_build", "weasel_squeak", "weasel_fuse", "ox_bellow", "ox_charge", "otter_rev", "rook_call", "gun_burst", "pylon_hum", "pylon_break", "iron_hurt", "machine_break", "ferral_clank", "ferral_hurt", "ferral_death", "steam_hiss", "steam_burst", "crawler_run", "crawler_shell", "mistress_voice", "mistress_cannon", "mistress_death", "karrag_voice", "karrag_hammer", "karrag_steam", "karrag_hurt", "karrag_death", "boss_bells_karrag", "bomb_lob", "bomb_blast", "shell_whistle", "shell_blast", "boiler_break", "horn_ferrals", "train_whistle", "portal_tear", "portal_shut", "tram_bell", "tornada_won"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -2688,7 +2690,7 @@ func astra_pay(doubloons: int, xp: int) -> void:
 @rpc("authority", "reliable")
 func _astra_pay(doubloons: int, xp: int) -> void:
 	if world and is_instance_valid(world) and world.astra_war:
-		world.astra_war._pay(clampi(doubloons, 0, 50), clampi(xp, 0, 500))
+		world.astra_war._pay(clampi(doubloons, 0, 200), clampi(xp, 0, 800))
 
 
 func astra_tilt(way: Vector3) -> void:

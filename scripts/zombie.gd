@@ -722,6 +722,8 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	elif model_id in EndinsModels.KINDS:
 		stone = false
 		EndinsModels.restore(_visual)
+	elif model_id in FerralModels.KINDS:
+		FerralModels.restore(_visual)
 	elif model_id in PuppetModels.KINDS:
 		PuppetModels.restore(_visual)
 	if elite:
@@ -730,7 +732,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		if _elite_glow:
 			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = PuppetMind.new(id) if PuppetMind.handles(id) else EndinsMind.new(id) if EndinsMind.handles(id) else RodamonMind.new(id) if RodamonMind.handles(id) else GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = FerralMind.new(id) if FerralMind.handles(id) else PuppetMind.new(id) if PuppetMind.handles(id) else EndinsMind.new(id) if EndinsMind.handles(id) else RodamonMind.new(id) if RodamonMind.handles(id) else GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -802,8 +804,8 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		hp *= might
 		_damage *= might
 		_armed_damage *= might
-	if world.astra_war and (type_id in AstraMind.KINDS or type_id in EndinsMind.KINDS) and not is_boss():
-		# Astravale and Endins: every region taken wakes the rest of it further.
+	if world.astra_war and (type_id in AstraMind.KINDS or type_id in EndinsMind.KINDS or type_id in FerralMind.KINDS) and not is_boss():
+		# Astravale and Endins: every region taken wakes the rest of it further. Tornada: every siege is harder.
 		var might := world.astra_war.might()
 		hp *= might.x
 		_damage *= might.y
@@ -1667,6 +1669,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		amount = (mesenlla_mind as RodamonMind).absorb(self, amount, from_dir)
 	elif mesenlla_mind is EndinsMind:
 		amount = (mesenlla_mind as EndinsMind).absorb(self, amount)
+	elif mesenlla_mind is FerralMind:
+		amount = (mesenlla_mind as FerralMind).absorb(self, amount, from_dir)
 	if dot != "":
 		_show_dot(amount, dot)
 	elif ours:
@@ -1710,6 +1714,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 
 ## The voices of Mesenlla: for an alert, an idle sound, and a death.
 const MESENLLA_VOICES := {"nutcracker": "puppet_voice", "harlequin": "harlequin_bells", "ballerina": "ballerina_key", "understudy": "puppet_voice", "string_knot": "knot_creak",
+	"hyena_grenadier": "hyena_laugh", "boar_bulwark": "boar_voice", "hare_marksman": "hare_voice", "badger_engineer": "badger_voice", "weasel_sapper": "weasel_squeak", "ox_breacher": "ox_bellow", "otter_rider": "otter_rev", "iron_rook": "rook_call", "ferral_gun": "ferral_clank", "ferral_pylon": "pylon_hum", "land_crawler": "crawler_run", "quartermistress": "mistress_voice", "overture_boiler": "steam_hiss", "marshal_karrag": "karrag_voice",
 	"sleeper": "sleeper_voice", "lampbearer": "lamp_voice", "reaper": "reaper_voice", "roof_runner": "runner_voice", "rice_heron": "heron_call", "millstone": "millstone_voice", "sun_stone": "sunstone_hum", "lidkeeper": "lidkeeper_voice",
 	"drover": "drover_voice", "hookclimber": "drover_voice", "bough_raider": "raider_whoop", "salt_baron": "baron_voice", "herdmistress": "mistress_voice", "ram_rider": "ram_bleat", "ibex_king": "ibex_voice", "mudback": "mudback_growl", "marrow_hound": "marrow_snarl", "thunder_bull": "bull_voice", "bonepicker": "vulture_voice", "great_drover": "great_voice",
 	"legionary": "frozen_voice", "legate": "frozen_voice", "steppe_rider": "steppe_voice", "steppe_khan": "steppe_voice", "draugr": "draugr_voice", "jarl": "draugr_voice", "frost_thrall": "frozen_voice", "frost_giant": "giant_grunt", "mammoth": "mammoth_call", "ice_borer": "borer_drill", "winter_king": "winter_king_voice", "sandbound": "sand_voice", "tile_scorpion": "scorpion_click", "mirage": "mirage_voice", "lamp_guard": "lampguard_voice", "astrologer": "astrologer_voice", "hour_eater": "hour_eater_voice", "last_queen": "queen_voice",
@@ -1730,6 +1735,7 @@ const MESENLLA_VOICES := {"nutcracker": "puppet_voice", "harlequin": "harlequin_
 
 ## How each of them sounds when struck, and when it dies.
 const MESENLLA_HURT := {"nutcracker": "puppet_hurt", "harlequin": "puppet_hurt", "ballerina": "puppet_hurt", "understudy": "puppet_hurt", "string_knot": "knot_hurt",
+	"hyena_grenadier": "hyena_hurt", "boar_bulwark": "ferral_hurt", "hare_marksman": "ferral_hurt", "badger_engineer": "ferral_hurt", "weasel_sapper": "weasel_squeak", "ox_breacher": "ox_bellow", "otter_rider": "iron_hurt", "iron_rook": "rook_call", "ferral_gun": "iron_hurt", "ferral_pylon": "iron_hurt", "land_crawler": "iron_hurt", "quartermistress": "ferral_hurt", "overture_boiler": "iron_hurt", "marshal_karrag": "karrag_hurt",
 	"sleeper": "clay_hurt", "lampbearer": "clay_hurt", "reaper": "clay_hurt", "roof_runner": "runner_hurt", "rice_heron": "clay_hurt", "millstone": "clay_hurt", "sun_stone": "sunstone_hurt", "lidkeeper": "lidkeeper_hurt",
 	"drover": "drover_hurt", "hookclimber": "drover_hurt", "bough_raider": "drover_hurt", "salt_baron": "baron_hurt", "herdmistress": "mistress_hurt", "ram_rider": "mram_hurt", "ibex_king": "ibex_hurt", "mudback": "mudback_hurt", "marrow_hound": "marrow_hurt", "thunder_bull": "bull_hurt", "bonepicker": "vulture_hurt", "great_drover": "great_hurt",
 	"legionary": "frozen_hurt", "legate": "frozen_hurt", "steppe_rider": "frozen_hurt", "steppe_khan": "frozen_hurt", "draugr": "frozen_hurt", "jarl": "frozen_hurt", "frost_thrall": "ice_hit", "frost_giant": "giant_hurt", "mammoth": "mammoth_hurt", "ice_borer": "borer_hurt", "winter_king": "winter_king_hurt", "sandbound": "sand_hurt", "tile_scorpion": "scorpion_hurt", "mirage": "mirage_hurt", "lamp_guard": "lampguard_hurt", "astrologer": "lampguard_hurt", "hour_eater": "hour_eater_hurt", "last_queen": "queen_hurt",
@@ -1746,6 +1752,7 @@ const MESENLLA_HURT := {"nutcracker": "puppet_hurt", "harlequin": "puppet_hurt",
 	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"nutcracker": "puppet_break", "harlequin": "puppet_break", "ballerina": "puppet_break", "understudy": "puppet_break", "string_knot": "knot_snap",
+	"hyena_grenadier": "hyena_death", "boar_bulwark": "ferral_death", "hare_marksman": "ferral_death", "badger_engineer": "ferral_death", "weasel_sapper": "weasel_squeak", "ox_breacher": "ferral_death", "otter_rider": "machine_break", "iron_rook": "rook_call", "ferral_gun": "machine_break", "ferral_pylon": "pylon_break", "land_crawler": "machine_break", "quartermistress": "mistress_death", "overture_boiler": "boiler_break", "marshal_karrag": "karrag_death",
 	"sleeper": "clay_break", "lampbearer": "clay_break", "reaper": "clay_break", "roof_runner": "clay_break", "rice_heron": "heron_break", "millstone": "clay_break", "sun_stone": "sunstone_break", "lidkeeper": "lidkeeper_death",
 	"drover": "drover_death", "hookclimber": "drover_death", "bough_raider": "drover_death", "salt_baron": "baron_death", "herdmistress": "mistress_death", "ram_rider": "mram_death", "ibex_king": "ibex_death", "mudback": "mudback_death", "marrow_hound": "marrow_death", "thunder_bull": "bull_death", "bonepicker": "vulture_death", "great_drover": "great_death",
 	"legionary": "frozen_death", "legate": "frozen_death", "steppe_rider": "frozen_death", "steppe_khan": "frozen_death", "draugr": "frozen_death", "jarl": "frozen_death", "frost_thrall": "ice_shatter", "frost_giant": "giant_death", "mammoth": "mammoth_death", "ice_borer": "borer_death", "winter_king": "winter_king_death", "sandbound": "sand_fall", "tile_scorpion": "scorpion_death", "mirage": "mirage_death", "lamp_guard": "lampguard_death", "astrologer": "astrologer_death", "hour_eater": "hour_eater_death", "last_queen": "queen_death",

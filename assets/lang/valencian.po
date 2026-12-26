@@ -3888,6 +3888,15 @@ msgstr "un martell de llum"
 
 # --- scripts/astra_hud.gd
 
+msgid "Going down"
+msgstr "Caiem"
+
+msgid "Hold the deck"
+msgstr "Aguanta la coberta"
+
+msgid "Home again"
+msgstr "Per fi a casa"
+
 msgid "Landing chosen in %d"
 msgstr "Desembarcament triat en %d"
 
@@ -4145,6 +4154,9 @@ msgstr "Alta"
 
 msgid "Endins"
 msgstr "Endins"
+
+msgid "Tornada"
+msgstr "Tornada"
 
 msgid "The Fort"
 msgstr "El Fort"
@@ -4839,6 +4851,9 @@ msgstr "Els Adormits d'Endins"
 msgid "The troupe of Titella"
 msgstr "La companyia de Titella"
 
+msgid "The Ferrals"
+msgstr "Els Ferrals"
+
 msgid "The Mists"
 msgstr "Les Boires"
 
@@ -5062,6 +5077,12 @@ msgstr "Astrarca"
 
 msgid "the order still stands"
 msgstr "l'orde encara es manté"
+
+msgid "Marshal Karrag"
+msgstr "Mariscal Karrag"
+
+msgid "you opened the sky over his house"
+msgstr "vas obrir el cel damunt de sa casa"
 
 msgid "Lidkeeper"
 msgstr "Guardaparpella"
@@ -5374,6 +5395,11 @@ msgstr "Pelagros crida reforços a les portes."
 msgid "You interrupted Pelagros’s offering."
 msgstr "Has interromput l'ofrena de Pelagros."
 
+# --- scripts/ferral_mind.gd
+
+msgid "[danger]Its crew gets out to fight[/danger]"
+msgstr "[danger]La tripulació ix a lluitar[/danger]"
+
 # --- scripts/ferryman_kit.gd
 
 msgid "Crossing"
@@ -5589,6 +5615,9 @@ msgstr "Set regions flotants davall d'un estel trencat. Conquerix-les."
 
 msgid "The inside of the world, under a sun with an eyelid. Take it by day."
 msgstr "L'interior del món, davall d'un sol amb parpella. Conquerix-lo de dia."
+
+msgid "The Empire's own capital, under siege. Hold what is left, and take back the rest."
+msgstr "La capital de l'Imperi, assetjada. Aguanta el que queda i recupera la resta."
 
 msgid "Four gates round a keep, and the portal inside."
 msgstr "Quatre portes al voltant d'una torre, i el portal a dins."
@@ -7011,6 +7040,18 @@ msgstr "Fils Enredats"
 msgid "Every {every} s, threads tie together the {n} enemies nearest you within {r} m, for {secs} s. Of whatever your sparks do to one, the others take {share}%."
 msgstr "Cada {every} s, uns fils lliguen entre si els {n} enemics més pròxims a menys de {r} m, durant {secs} s. Del dany que les teues espurnes fan a un, els altres en reben el {share}%."
 
+msgid "Black Powder"
+msgstr "Pólvora Negra"
+
+msgid "Each spark that hits leaves powder on an enemy. Every {every} s it all goes off: {dmg} damage within {r} m for each, up to {most} an enemy."
+msgstr "Cada espurna que encerta deixa pólvora en l'enemic. Cada {every} s esclata tota: {dmg} de dany a menys de {r} m per cada una, fins a {most} per enemic."
+
+msgid "Damper"
+msgstr "Sordina"
+
+msgid "Every {every} s, if anything within {r} m is about to strike, it is broken off: stunned for {secs} s, and you get {mist} Mist back. Not on bosses."
+msgstr "Cada {every} s, si algú a menys de {r} m està a punt de pegar, se li talla: queda atordit {secs} s i recuperes {mist} de Boira. No val amb els caps."
+
 msgid "Cracked Core"
 msgstr "Nucli Badat"
 
@@ -7757,6 +7798,18 @@ msgstr "Apagueu els llums"
 
 msgid "Take Endins."
 msgstr "Conquerix Endins."
+
+msgid "Home Again"
+msgstr "A Casa"
+
+msgid "Win a battle for Tornada."
+msgstr "Guanya una batalla per Tornada."
+
+msgid "Every Street"
+msgstr "Tots els Carrers"
+
+msgid "Win on Tornada with all six districts yours, whatever your class."
+msgstr "Guanya a Tornada amb els sis districtes teus, siga quina siga la teua classe."
 
 msgid "Cut Loose"
 msgstr "Sense Fils"
@@ -9788,6 +9841,27 @@ msgstr "Tota estàtua que quede dreta s'alça quan se'n va el dia."
 msgid "The Lidkeeper is fought in the dark. In the light nothing hurts it."
 msgstr "Contra el Guardaparpella es lluita a la foscor. A la llum res li fa mal."
 
+msgid "Your own capital has six districts, and some are lost. Take back what you can, then stop the train."
+msgstr "La teua capital té sis districtes i alguns s'han perdut. Recupera els que pugues i després para el tren."
+
+msgid "The Empire's capital, and the only place its Navy ever meant to come home to. Every land it took opened the Mist a little wider, and in the end it opened over this one. What came through had been hunted for a thousand years and had learnt to make guns. They call themselves the Ferrals. They have no quarrel with magic: they only want it to stop."
+msgstr "La capital de l'Imperi, i l'únic lloc on la seua Marina pensava tornar. Cada terra que prenia obria la Boira una mica més, i al final es va obrir damunt d'esta. Als que en van eixir els havien caçat durant mil anys, i havien aprés a fer armes. Es diuen a si mateixos els Ferrals. No tenen res contra la màgia: només volen que pare."
+
+msgid "The front stays where you leave it: the next battle begins from there."
+msgstr "El front es queda on el deixes: la batalla següent comença des d'ací."
+
+msgid "They march on yours from the district beside it. Somebody has to be at its standard."
+msgstr "Marxen contra els teus des del districte del costat. Algú ha d'estar al seu estendard."
+
+msgid "Near a damper your abilities come back at half the pace: break it first."
+msgstr "Prop d'una sordina les teues habilitats tornen a la mitat de ritme: trenca-la primer."
+
+msgid "If Crown Hill falls the battle is lost, and nothing else."
+msgstr "Si cau el Tossal de la Corona es perd la batalla, i res més."
+
+msgid "With five districts, or after 10 minutes, the Overture comes. Break its three boilers."
+msgstr "Amb cinc districtes, o als 10 minuts, arriba l'Obertura. Trenca-li les tres calderes."
+
 msgid "The Puppeteer, with friends or bots"
 msgstr "El Titellaire, amb amics o amb bots"
 
@@ -11742,6 +11816,36 @@ msgstr "Els Fanalers mantenen obert el raig de dia."
 msgid "The Lamplighters have loosened the sun-stones."
 msgstr "Els Fanalers han afluixat les pedres de sol."
 
+msgid "The Tram Drivers"
+msgstr "Els Tramviaires"
+
+msgid "On Tornada, whoever drove the trams will not hear of stopping. They run from the start, whoever holds the Works, and are ready again in 12 s instead of 25. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: two more soldiers hold each standard the Ferrals march on. Level 3: a ride gives back 40% of your health. Level 4: the Overture comes in with one of its three boilers out already."
+msgstr "A Tornada, els que portaven els tramvies no volen ni sentir parlar de parar. Circulen des del principi, tinga qui tinga la Cristalleria, i tornen a estar a punt en 12 s en lloc de 25. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: dos soldats més defenen cada estendard contra el qual marxen els Ferrals. Nivell 3: un viatge et torna el 40% de la vida. Nivell 4: l'Obertura arriba amb una de les tres calderes ja apagada."
+
+msgid "The trams run from the start, ready again in 12 s"
+msgstr "Els tramvies circulen des del principi, a punt una altra vegada en 12 s"
+
+msgid "Two more soldiers hold each standard they march on"
+msgstr "Dos soldats més defenen cada estendard contra el qual marxen"
+
+msgid "A ride gives back 40% of your health"
+msgstr "Un viatge et torna el 40% de la vida"
+
+msgid "The Overture comes in with a boiler out already"
+msgstr "L'Obertura arriba amb una caldera ja apagada"
+
+msgid "The Tram Drivers have their trams out."
+msgstr "Els Tramviaires han tret els tramvies."
+
+msgid "The Tram Drivers have brought soldiers down the line."
+msgstr "Els Tramviaires han portat soldats per la línia."
+
+msgid "The Tram Drivers carry a doctor aboard."
+msgstr "Els Tramviaires porten un metge a bord."
+
+msgid "The Tram Drivers have left something on the Overture's rails."
+msgstr "Els Tramviaires han deixat alguna cosa als rails de l'Obertura."
+
 msgid "Your horse comes as a white stag of the Valleys, the shape the Shapeshifter takes, antlers and all. It rides exactly as the horse does; only its look changes, for you and everyone you play with."
 msgstr "El teu cavall ve com un cérvol blanc de les Valls, la forma que pren el Canviaformes, amb banyes i tot. Es cavalca igual que el cavall; només en canvia l'aspecte, per a tu i per a tots els que juguen amb tu."
 
@@ -12006,6 +12110,159 @@ msgstr "Remolí!"
 
 msgid "Unbroken Sea!"
 msgstr "Mar Indomable!"
+
+# --- scripts/tornada_land.gd
+
+msgid "The Avenue of Triumph"
+msgstr "L'Avinguda del Triomf"
+
+msgid "The Glass Market"
+msgstr "El Mercat de Vidre"
+
+msgid "The Crystal Works"
+msgstr "La Cristalleria"
+
+msgid "The Air Docks"
+msgstr "El Moll de l'Aire"
+
+msgid "The Arsenal"
+msgstr "L'Arsenal"
+
+msgid "The Academy"
+msgstr "L'Acadèmia"
+
+msgid "Crown Hill"
+msgstr "El Tossal de la Corona"
+
+msgid "Avenue"
+msgstr "Avinguda"
+
+msgid "Glass Market"
+msgstr "Mercat de Vidre"
+
+msgid "Crystal Works"
+msgstr "Cristalleria"
+
+msgid "Air Docks"
+msgstr "Moll de l'Aire"
+
+msgid "Arsenal"
+msgstr "Arsenal"
+
+msgid "Academy"
+msgstr "Acadèmia"
+
+# --- scripts/tornada_plan.gd
+
+msgid "Tornada holds"
+msgstr "Tornada resistix"
+
+msgid "%s held Tornada for %s"
+msgstr "%s va mantindre Tornada durant %s"
+
+msgid "[objective]Break its three dampers[/objective]\nThen hold the ring at its standard"
+msgstr "[objective]Trenca-li les tres sordines[/objective]\nDesprés aguanta el cercle de l'estendard"
+
+msgid "[objective]A damper breaks[/objective]\n%d left"
+msgstr "[objective]Una sordina es trenca[/objective]\nEn queden %d"
+
+msgid "[objective]Its dampers are down: raise the standard[/objective]\nHold the ring %d s"
+msgstr "[objective]Ja no té sordines: alça l'estendard[/objective]\nAguanta el cercle %d s"
+
+msgid "%s: %d dampers stand"
+msgstr "%s: queden %d sordines"
+
+msgid "%s: 1 damper stands"
+msgstr "%s: queda 1 sordina"
+
+msgid "[objective]Aboard the Lauds, home from five conquests[/objective]\nThe whole city is out to see you"
+msgstr "[objective]A bord de la Laudes, a casa després de cinc conquestes[/objective]\nTota la ciutat ha eixit a veure't"
+
+msgid "The Overture is in the station"
+msgstr "L'Obertura és a l'estació"
+
+# --- scripts/tornada_war.gd
+
+msgid "You heal %s%% of your health a second in any district of yours"
+msgstr "Cures un %s%% de la vida cada segon en qualsevol districte teu"
+
+msgid "Everyone hits %d%% harder, and the tram runs"
+msgstr "Tots pegueu un %d%% més fort, i el tramvia circula"
+
+msgid "%d more soldiers go with you"
+msgstr "T'acompanyen %d soldats més"
+
+msgid "[danger]The sky is tearing open[/danger]"
+msgstr "[danger]El cel s'esgarra[/danger]"
+
+msgid "[danger]They have hit the Lauds[/danger]\nMan the deck guns"
+msgstr "[danger]Han tocat la Laudes[/danger]\nServix els canons de coberta"
+
+msgid "[danger]She is going down: hold on![/danger]"
+msgstr "[danger]Caiem: agarra't![/danger]"
+
+msgid "[objective]Battle %d for Tornada[/objective]\n%d of its six districts are yours"
+msgstr "[objective]Batalla %d per Tornada[/objective]\n%d dels sis districtes són teus"
+
+msgid "Skip"
+msgstr "Salta"
+
+msgid "Ride the tram"
+msgstr "Agafa el tramvia"
+
+msgid "[danger]A Land-Crawler[/danger]\nStep out of its line, and strike it while it stands"
+msgstr "[danger]Una Eruga de Terra[/danger]\nIx de la seua línia i pega-li mentre està parada"
+
+msgid "[danger]The Quartermistress[/danger]\nHer shells walk up to you: go sideways"
+msgstr "[danger]La Intendenta[/danger]\nEls seus obusos vénen cap a tu: aparta't de costat"
+
+msgid "[objective]All six districts are yours[/objective]\nSend the Overture back, and the city is free"
+msgstr "[objective]Els sis districtes són teus[/objective]\nFes tornar arrere l'Obertura i la ciutat serà lliure"
+
+msgid "[danger]Crown Hill has fallen[/danger]"
+msgstr "[danger]El Tossal de la Corona ha caigut[/danger]"
+
+msgid "[danger]They are marching on %s[/danger]\n%d s"
+msgstr "[danger]Marxen contra %s[/danger]\n%d s"
+
+msgid "[danger]They are at %s[/danger]"
+msgstr "[danger]Ja han arribat: %s[/danger]"
+
+msgid "A damper near: abilities come back slower"
+msgstr "Una sordina prop: les habilitats tornen més a poc a poc"
+
+msgid "The Overture in %s"
+msgstr "L'Obertura en %s"
+
+msgid "Boilers left: %d"
+msgstr "Calderes que queden: %d"
+
+msgid "[danger]A whistle, out of the hole in the sky[/danger]\nThe Overture is coming into the station"
+msgstr "[danger]Un xiulit, des del forat del cel[/danger]\nL'Obertura entra a l'estació"
+
+msgid "[objective]Break the Overture's three boilers[/objective]\nIts guns can reach the whole city"
+msgstr "[objective]Trenca les tres calderes de l'Obertura[/objective]\nEls seus canons arriben a tota la ciutat"
+
+msgid "[danger]The Overture is out of steam[/danger]\nSomebody is getting down from the engine"
+msgstr "[danger]L'Obertura s'ha quedat sense vapor[/danger]\nAlgú baixa de la màquina"
+
+msgid "[objective]A boiler bursts[/objective]\n%d left"
+msgstr "[objective]Una caldera rebenta[/objective]\nEn queden %d"
+
+msgid "[danger]He opens the valves of his suit[/danger]\nStep between the rings of steam, and strike while it is open"
+msgstr "[danger]Obri les vàlvules de l'armadura[/danger]\nPosa't entre els anells de vapor i pega-li mentre està oberta"
+
+msgid "[danger]His suit is burning[/danger]\nWhat he runs over burns too"
+msgstr "[danger]Li crema l'armadura[/danger]\nPer on passa també crema"
+
+msgid "[objective]Tornada is free[/objective]\nAll of it"
+msgstr "[objective]Tornada és lliure[/objective]\nTota sencera"
+
+msgid "[objective]The Overture goes back where it came from[/objective]\n%d of six districts are yours: the front holds here"
+msgstr "[objective]L'Obertura se'n torna per on ha vingut[/objective]\n%d dels sis districtes són teus: el front es queda ací"
+
+msgid "the Overture"
+msgstr "l'Obertura"
 
 # --- scripts/trappers_guild.gd
 
@@ -12626,6 +12883,18 @@ msgstr "Els crema. Els que mata esclaten en pedra."
 
 msgid "They harvested by day, slept by night, and wasted neither."
 msgstr "Segaven de dia, dormien de nit i no malgastaven ni una cosa ni l'altra."
+
+msgid "Powder Maul"
+msgstr "Maça de Pólvora"
+
+msgid "A Ferral's hammer with a chamber in its head. Heavy blows on up to two. Every 3rd blow that lands sets off its charge: 40 damage more to every enemy within 3.5 m of it."
+msgstr "Un martell dels Ferrals amb una recambra al cap. Colps pesants a dos enemics com a màxim. Cada 3r colp que encerta fa esclatar la càrrega: 40 de dany més a tots els enemics a menys de 3,5 m."
+
+msgid "Every 3rd blow that lands goes off."
+msgstr "Cada 3r colp que encerta esclata."
+
+msgid "The instructions are one drawing long. It shows somebody standing well back."
+msgstr "Les instruccions són un sol dibuix. S'hi veu algú que s'ho mira de lluny."
 
 msgid "Melee"
 msgstr "Cos a cos"
@@ -13324,6 +13593,129 @@ msgstr "Va encadenar la primera, i porta al cap la calavera del que tirava de la
 
 msgid "He was a boy when he learned that they kneel if you hurt the same leg twice."
 msgstr "Era un xiquet quan va aprendre que s'agenollen si els fas mal dos vegades a la mateixa pota."
+
+msgid "Hyena Grenadier"
+msgstr "Hiena Granadera"
+
+msgid "It laughs, and then it throws three bombs: one where you are, and one either side of where you are going. Keep moving between them, or get close: it has nothing else."
+msgstr "Riu i després tira tres bombes: una on eres i una a cada costat d'on vas. No pares i passa entre elles, o acosta't: no té res més."
+
+msgid "Nobody has ever told them a joke. They laugh at how long the fuse is."
+msgstr "Ningú els ha contat mai un acudit. Riuen de com és de llarga la metxa."
+
+msgid "Boar Bulwark"
+msgstr "Senglar Baluard"
+
+msgid "As wide as a door, and carries one. From in front its shield stops 75% of any blow. Every few seconds it has to let off steam: leave the ring, and strike in the 2.6 s after it, when it takes 30% more."
+msgstr "Ample com una porta, i en porta una. De cara, l'escut para el 75% de qualsevol colp. Cada pocs segons ha de soltar vapor: ix del cercle i pega-li en els 2,6 s de després, quan rep un 30% més."
+
+msgid "The shield is the door of the first boiler that blew up on its grandfather."
+msgstr "L'escut és la porta de la primera caldera que li va esclatar al seu iaio."
+
+msgid "Hare Marksman"
+msgstr "Llebre Tiradora"
+
+msgid "A red thread, and 1.4 s later the shot goes down it, through whoever is in the way. Step out of the thread or put a wall in it. It runs from whoever comes within 9 m."
+msgstr "Un fil roig, i 1,4 s després el tret passa per ell i travessa tot el que troba. Ix del fil o posa-hi una paret. Fuig de qui s'acosta a menys de 9 m."
+
+msgid "Hunted for a thousand years. They took notes."
+msgstr "Les han caçades durant mil anys. Prenien apunts."
+
+msgid "Badger Engineer"
+msgstr "Teixó Enginyer"
+
+msgid "Puts up a gun in 2.4 s, and mends dampers and guns with a wrench. Always the first to go for."
+msgstr "Munta una metralladora en 2,4 s, i repara sordines i metralladores amb una clau anglesa. Sempre el primer a qui atacar."
+
+msgid "It has never been introduced to anything it could not take apart."
+msgstr "No li han presentat mai res que no poguera desmuntar."
+
+msgid "Weasel Sapper"
+msgstr "Mostela Sapadora"
+
+msgid "Small, very fast, and with a keg alight on its back. Beside you it stops for 0.95 s, and goes off. Kill it far from you: the keg goes off where it falls, too."
+msgstr "Xicoteta, molt ràpida i amb un barril encés a l'esquena. Al teu costat es para 0,95 s, i esclata. Mata-la lluny de tu: el barril també esclata on cau."
+
+msgid "They are paid beforehand."
+msgstr "Cobren per avançat."
+
+msgid "Ox Breacher"
+msgstr "Bou Rebentador"
+
+msgid "It lowers a ram of iron, marks its line and comes down it. Stand before a wall and step aside: it runs into it, and is giddy for 2.2 s."
+msgstr "Abaixa un ariet de ferro, marca la seua línia i carrega. Posa't davant d'una paret i aparta't: hi xoca i es queda marejat 2,2 s."
+
+msgid "It has opened every gate it was ever shown. Two of them were not locked."
+msgstr "Ha obert totes les portes que li han ensenyat. Dos no estaven tancades."
+
+msgid "Otter Rider"
+msgstr "Llúdria Motorista"
+
+msgid "On a motor of two wheels, with a blade held out. It goes round you until it sees its line, revs for 0.75 s and comes down it. Off the line, nothing: and it always goes past."
+msgstr "En un motor de dos rodes, amb un full estés. Et volta fins que veu la seua línia, accelera 0,75 s i ve per ella. Fora de la línia, res: i sempre passa de llarg."
+
+msgid "They used to hold hands while they slept. Now they hold the handlebars."
+msgstr "Abans s'agafaven de la mà per a dormir. Ara agafen el manillar."
+
+msgid "Iron Rook"
+msgstr "Graula de Ferro"
+
+msgid "A rook in goggles. It stoops at you as every bird does, and as it goes over it lets a bomb fall."
+msgstr "Una graula amb ulleres d'aviador. Es llança contra tu com tots els pardals, i quan et passa per damunt deixa caure una bomba."
+
+msgid "The goggles are for the smoke. The scarf was a present."
+msgstr "Les ulleres són pel fum. La bufanda va ser un regal."
+
+msgid "Badger's Gun"
+msgstr "Metralladora del Teixó"
+
+msgid "Six barrels on three legs. A thread shows its shot 0.75 s before it comes, as far as 27 m. A wall stops it."
+msgstr "Sis canons sobre tres potes. Un fil mostra el tret 0,75 s abans, fins a 27 m. Una paret el para."
+
+msgid "It comes with a guarantee. The guarantee is the gun."
+msgstr "Porta garantia. La garantia és la metralladora."
+
+msgid "A fork of iron that never stops ringing, and what holds a district for the Ferrals: each has three. Within 16 m of it abilities come back at half the pace, and so does the Mist. Break all three and the standard can be raised."
+msgstr "Una forqueta de ferro que no deixa mai de sonar, i el que manté un districte per als Ferrals: cada un en té tres. A menys de 16 m les habilitats tornen a la mitat de ritme, i la Boira també. Trenca-les totes tres i es podrà alçar l'estendard."
+
+msgid "They have no quarrel with magic. They cannot hear themselves think beside it."
+msgstr "No tenen res contra la màgia. Al seu costat no se senten ni pensar."
+
+msgid "Land-Crawler"
+msgstr "Eruga de Terra"
+
+msgid "A house of iron on treads. It shells you from afar, and runs down whoever is in the line it marks. With 45% of its health left, its crew gets out to fight beside it."
+msgstr "Una casa de ferro sobre cadenes. Et bombardeja de lluny i atropella qui estiga en la línia que marca. Quan li queda el 45% de la vida, la tripulació ix a lluitar al seu costat."
+
+msgid "Its first driver asked where the brake was. They are still working on it."
+msgstr "El primer conductor va preguntar on era el fre. Encara hi treballen."
+
+msgid "The Quartermistress"
+msgstr "La Intendenta"
+
+msgid "A she-bear who counts every bullet, with a cannon where an arm was. Her shells land one after another from her feet to yours and past them: go sideways, not back. Near, she brings both arms down. She calls for more hands every 22 s."
+msgstr "Una óssa que compta totes les bales, amb un canó on tenia un braç. Els obusos cauen un darrere de l'altre des dels seus peus fins als teus i més enllà: aparta't de costat, no cap arrere. De prop, abaixa els dos braços. Demana més mans cada 22 s."
+
+msgid "She has a form for the arm. It was signed in triplicate, with the other one."
+msgstr "Té un formulari pel braç. El va firmar per triplicat, amb l'altre."
+
+msgid "The Overture's Boiler"
+msgstr "Caldera de l'Obertura"
+
+msgid "One of the three that feed the train. While any of them is alight its guns shell the whole city, and its last wagon sends out more Ferrals."
+msgstr "Una de les tres que alimenten el tren. Mentre en quede una d'encesa, els seus canons bombardegen tota la ciutat i de l'últim vagó ixen més Ferrals."
+
+msgid "An overture is what is played before the curtain goes up."
+msgstr "Una obertura és el que es toca abans que s'alce el teló."
+
+msgid "An old rhinoceros in a suit of steam. He brings down a hammer that was his right hand, runs you down head first, and has only to point for the train's guns to fire: a wall in his way leaves him giddy. At 66% of his health he opens every valve of his suit: rings of steam, one outside another; step between them, for while it is open he takes 30% more. At 33% the suit burns: he charges three times running, and what he runs over burns."
+msgstr "Un vell rinoceront dins d'una armadura de vapor. Abaixa un martell que era la seua mà dreta, et carrega amb el cap per davant, i només ha d'assenyalar perquè disparen els canons del tren: una paret pel mig el deixa marejat. Al 66% de la vida obri totes les vàlvules de l'armadura: anells de vapor, un per fora de l'altre; posa't entre ells, perquè mentre està oberta rep un 30% més. Al 33% l'armadura crema: carrega tres vegades seguides, i per on passa crema."
+
+msgid "You opened the sky over my house. I have come to see about yours."
+msgstr "Vau obrir el cel damunt de ma casa. He vingut a veure què passa amb la vostra."
+
+msgid "Every time the Navy went out to conquer, the Mist opened a little more. It opened over his orchard first."
+msgstr "Cada vegada que la Marina eixia a conquerir, la Boira s'obria una mica més. Primer es va obrir damunt del seu hort."
 
 msgid "Sleeper"
 msgstr "Adormit"
@@ -14360,6 +14752,45 @@ msgid "Ford"
 msgstr "Gual"
 
 # --- CHANGELOG.md
+
+msgid "New map: Tornada, for Conquest"
+msgstr "Mapa nou: Tornada, per a Conquesta"
+
+msgid "The Empire's own capital, and the way home goes wrong: the sky tears open over it, your ship is shot down, and you climb out of the wreck into the station."
+msgstr "La capital de l'Imperi, i la tornada a casa ix malament: el cel s'esgarra damunt d'ella, abaten la teua nau i ixes de les restes dins de l'estació."
+
+msgid "Six districts round Crown Hill, some yours and some lost. Break a district's three dampers and raise its standard to take it back; every one gives you something."
+msgstr "Sis districtes al voltant del Tossal de la Corona, uns teus i altres perduts. Trenca les tres sordines d'un districte i alça-hi l'estendard per a recuperar-lo; cada un et dona alguna cosa."
+
+msgid "The Ferrals march on what you hold, from the district beside it. If Crown Hill falls the battle is lost."
+msgstr "Els Ferrals marxen contra el que tens, des del districte del costat. Si cau el Tossal de la Corona es perd la batalla."
+
+msgid "The city shows who holds it, street by street: lit windows and blue banners, or scaffolds, iron and smoke."
+msgstr "La ciutat mostra de qui és, carrer a carrer: finestres enceses i banderes blaves, o bastides, ferro i fum."
+
+msgid "The front stays where you leave it: the next battle begins from there. Win with all six districts and the city is free, for 150 doubloons; the next siege is harder."
+msgstr "El front es queda on el deixes: la batalla següent comença des d'ací. Guanya amb els sis districtes i la ciutat serà lliure, per 150 doblons; el setge següent és més difícil."
+
+msgid "Trams run over the streets once you hold the Works, and carry you to the front."
+msgstr "Quan tens la Cristalleria els tramvies passen per damunt dels carrers, i et porten al front."
+
+msgid "The Overture, an armoured train, comes out of the hole in the sky. Break its three boilers, and face Marshal Karrag."
+msgstr "L'Obertura, un tren blindat, ix del forat del cel. Trenca-li les tres calderes i enfronta't al mariscal Karrag."
+
+msgid "The Ferrals: eight kinds of beast with bombs, rifles, rams and engines, two minibosses and a boss."
+msgstr "Els Ferrals: huit classes de bèsties amb bombes, rifles, ariets i motors, dos caps menors i un cap."
+
+msgid "A new weapon, the Powder Maul: every third blow that lands goes off."
+msgstr "Una arma nova, la Maça de Pólvora: cada tercer colp que encerta esclata."
+
+msgid "A Map Upgrade, the Tram Drivers."
+msgstr "Una Millora de Mapa, els Tramviaires."
+
+msgid "Two Magitechian upgrades: Black Powder, for winning there, and Damper, for freeing the whole city."
+msgstr "Dos millores del Magitecnià: Pólvora Negra, per guanyar allí, i Sordina, per alliberar tota la ciutat."
+
+msgid "Its own sounds and music, an anthem and a march played against each other."
+msgstr "Sons i música propis: un himne i una marxa que es toquen l'un contra l'altra."
 
 msgid "New mode and map: the Puppeteer, on Titella"
 msgstr "Mode i mapa nous: el Titellaire, en Titella"

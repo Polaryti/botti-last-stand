@@ -112,6 +112,8 @@ jobs:
           - suite: network
             mode: titella
           - suite: network
+            mode: tornada
+          - suite: network
             mode: magitechian
           - suite: network
             mode: coop

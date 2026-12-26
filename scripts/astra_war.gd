@@ -164,6 +164,7 @@ static func make(w: World) -> AstraWar:
 	match w.map_id:
 		"astravale": return AstraWar.new(w)
 		"endins": return EndinsWar.new(w)
+		"tornada": return TornadaWar.new(w)
 	return null
 
 
@@ -333,8 +334,10 @@ func _regions_between(a: int, b: int) -> Array[int]:
 	return out
 
 
-## Whether no lit bridge leads from one place to the other (PathGrid.sealed).
+## Whether no lit bridge leads from one place to the other (PathGrid.sealed). Where everything can be walked, never.
 func apart(from: Vector3, to: Vector3) -> bool:
+	if land.walked:
+		return false
 	var a := land.nearest_region(from)
 	var b := land.nearest_region(to)
 	return a != b and _regions_between(a, b).is_empty()
@@ -343,6 +346,8 @@ func apart(from: Vector3, to: Vector3) -> bool:
 ## Where to walk to next, to get from one place to another: the place itself on the same region, else the far
 ## end of the next bridge.
 func waypoint(from: Vector3, to: Vector3) -> Vector3:
+	if land.walked:
+		return to
 	var a := land.nearest_region(from)
 	var b := land.nearest_region(to)
 	if a == b:

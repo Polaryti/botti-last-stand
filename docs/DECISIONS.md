@@ -231,3 +231,10 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **Dawn** takes three minutes (`Director.DAWN_GLOW`): the moon goes down, a blue hour, the sun. The one light is turned while it gives nothing. What no fog hides by night takes the haze by day (`dawn_air`), and every wall gets light back (`dawn_back`, `day_fill`). In Endins the evening is some 25 s wide (`InnerSun.EDGE`).
 - **The Magitechian** does 25% less to minibosses, 50% less to bosses and other players (`Magitech.against`, in `World.damage_zombie`), and his weapons, abilities and big shots a tenth less.
 - **The next map**, *Tornada*, is proposed in `docs/TORNADA.md`. Not to be begun without his word.
+
+**DEC-069 · Coming home: Tornada, and a front that is remembered** (26 Dec). Mario approved the design with "1. Your suggestion 2. Yes 3. Match lost". `docs/TORNADA.md`.
+- **The front carries over** from battle to battle (`Game.siege`), on the phone of whoever hosts, or yours alone. A guest's own siege is not touched. A battle lost changes nothing of it.
+- **Its beasts are our own** (the Ferrals): a nation with trades, guns and steam, and no magic. No likeness to anybody else's.
+- **They come for you.** Districts change hands both ways, and the city shows whose each is.
+- **Everything can be walked to** (`ConquestLand.walked`): `AstraWar.apart` and `waypoint` say so for any such land, not each land for itself.
+- **What moves over the streets is placed by the clock** (trams, train), so that nothing of it has to be sent.

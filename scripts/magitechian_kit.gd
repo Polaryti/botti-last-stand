@@ -504,6 +504,9 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 		w.sfx_here("scissors_snip", spot, -6.0)
 	if r.has("tangled_threads"):
 		_tugs(f, p, z, dmg)
+	if r.has("black_powder") and s.gen < 2:
+		r.touch(id, "powdered", r.now + r.v("black_powder", "every") * 2.0)
+		r.touched[id]["powder"] = mini(int(r.v("black_powder", "most")), int(r.touched[id].get("powder", 0)) + 1)
 	w.damage_zombie(z, p.modify_damage(z, dmg), dir, 11.0 if s.attack == r.charge_attack and s.gen == 0 else r.knock * (1.0 if s.gen == 0 else HELPER_KNOCK), at, false)
 	r.hits += 1
 	if s.gen == 0 and s.attack > 0:
@@ -793,6 +796,41 @@ static func _stare(p: Player, r: MagitechRig, delta: float) -> void:
 	w.fx_ring(seen.position + Vector3.UP * 0.1, seen.body_radius() + 0.9, Color(1.0, 0.8, 0.42))
 	w.fx_dust(seen.position, 0.8)
 	w.sfx_here("sleeper_stone", seen.centre(), -4.0)
+
+
+## Black Powder: what its sparks have left on whoever they hit, all at once.
+static func _powder(f: SparkField, p: Player) -> void:
+	var r := p.rig
+	var w := p.world
+	var shown := 0
+	for z: Zombie in w.zombies.duplicate():
+		var id := z.get_instance_id()
+		if not z.is_alive() or not r.marked(id, "powdered"):
+			continue
+		var many := int(r.touched[id].get("powder", 0))
+		r.touched[id]["powder"] = 0
+		if many > 0:
+			burst(f, p, z.centre(), r.v("black_powder", "r"), many * r.v("black_powder", "dmg") * p.damage_multiplier(), Magitech.TAG_COLOURS["fire"], shown < 2)
+			shown += 1
+
+
+## Damper: the nearest thing about to strike is made not to. False if nothing is.
+static func _damp(p: Player, r: MagitechRig) -> bool:
+	var w := p.world
+	var it: Zombie = null
+	for z: Zombie in w.zombies_near(p.global_position, r.v("damper_core", "r"), 24):
+		if not z.control_immune() and (z.mesenlla_warning or z._windup > 0.0) and (it == null or z.position.distance_squared_to(p.global_position) < it.position.distance_squared_to(p.global_position)):
+			it = z
+	if it == null:
+		return false
+	var was := w.begin_act(p)
+	it.stun(r.v("damper_core", "secs"))
+	w.end_act(was)
+	r.touch(it.get_instance_id(), "stunned", r.now + r.v("damper_core", "secs"))
+	r.sip(p, r.v("damper_core", "mist"))
+	w.fx_ring(it.position + Vector3.UP * 0.1, it.body_radius() + 0.9, Color(0.54, 0.85, 1.0))
+	w.sfx_here("pylon_hum", it.centre(), -8.0)
+	return true
 
 
 ## Rodamón's Tread: one of its bearer's steps lands as the beast's do.
@@ -1100,6 +1138,10 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 		w.sfx_here("clock_turn", p.global_position, -16.0)
 	if r.has("eyelid"):
 		_stare(p, r, delta)
+	if r.has("black_powder") and r.due("black_powder", r.v("black_powder", "every"), delta):
+		_powder(f, p)
+	if r.has("damper_core") and r.due("damper_core", r.v("damper_core", "every"), delta) and not _damp(p, r):
+		r.clocks["damper_core"] = 0.15 # (nothing to break off yet: it goes on listening)
 	if r.has("rodamon_tread") and pace > 1.0 and p.is_on_floor() and r.due("rodamon_tread", r.v("rodamon_tread", "every"), delta):
 		_tread(p, r)
 	if r.attuned("form_fire") and r.due("flame", 1.0, delta):

@@ -23,6 +23,8 @@ uniform float smooth_land = 0.0; // snow and sand: their grain fine and even, wi
 uniform float cliffs = 0.0; // on the islands, the steep faces are rock
 uniform vec3 rock_tint = vec3(1.0); // that rock's colour, for each land (Selvaria's dark and mossy)
 uniform float highland = 0.0;
+uniform float paved = 0.0; // a city's ground (Tornada): flags of stone, their joints and their wear
+uniform sampler2DArray grain : filter_linear_mipmap, repeat_enable; // (Grain's own pictures, for those)
 uniform float shore = -1000.0; // below this height the land is the seabed: sand, then wet sand, mud and weed
 
 varying vec3 world_at;
@@ -53,6 +55,10 @@ void fragment() {
 	}
 	vec3 grass = COLOR.rgb * tint * patches;
 	vec3 land = grass * mix(0.52 + near.r * 0.96, 0.84 + near.g * 0.24 + near.b * 0.08, smooth_land);
+	if (paved > 0.0) {
+		float flags = texture(grain, vec3(at * 0.36, 2.0)).r - 0.5;
+		land *= 1.0 + (flags * 1.5 + (texture(grain, vec3(at * 0.05 + 0.3, 0.0)).r - 0.5) * 0.7) * paved;
+	}
 	vec3 earth = dirt * (0.55 + near.g * 1.2);
 	// Bare soil: in worn blotches, on slopes, and where trees and walls keep the sky off.
 	float worn = blotch * 0.75 + near.g * 0.25 + (1.0 - open.y) * 0.34 + (1.0 - flat_ground) * 0.9 + bare - 1.0;

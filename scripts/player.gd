@@ -270,6 +270,7 @@ var riding_left := 0.0
 var _shot_count := 0
 var _flail_stacks := 0
 var _flail_idle := 0.0
+var _keg_blows := 0 # landed since its charge last went off
 var _cleave_count := 0 # Battleaxe blows in a row
 var _cleave_idle := 0.0
 var _axe_out := false
@@ -433,7 +434,7 @@ func _init(owner_world: World, as_bot := 0) -> void:
 	camera.fov = BASE_FOV
 	camera.near = 0.06
 	# The Mists and Mesenlla have islands far off in the sky; elsewhere the fog ends the view.
-	camera.far = 620.0 if owner_world.map_id == "endins" else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 250.0 if owner_world.map_id == "titella" else 480.0 if owner_world.map_id == "rodamon" else 100.0
+	camera.far = 620.0 if owner_world.map_id in ["endins", "tornada"] else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 250.0 if owner_world.map_id == "titella" else 480.0 if owner_world.map_id == "rodamon" else 100.0
 	head.add_child(camera)
 	_vm_root = Node3D.new()
 	camera.add_child(_vm_root)
@@ -791,6 +792,8 @@ func readiness() -> Array[Dictionary]:
 	if d.has("crescent"):
 		var n := int(d["crescent"])
 		every.call("crescent", {"name": "Crescent", "icon": "warden_glaive+up", "color": Color(0.62, 0.92, 1.0)}, "fire", n, (_cleave_count % n) if _cleave_idle < 2.0 else 0)
+	if d.has("keg"):
+		every.call("keg", {"name": "Charge", "icon": "powder_maul+up", "color": Color(1.0, 0.62, 0.25)}, "fire", int((d["keg"] as Vector3).x), _keg_blows)
 	if has_flag("bo_master") and d.get("swing", "") == "bo":
 		var n := 2 if has_flag("hundred_hands") else 3
 		every.call("bo_sweep", _ability_look("bo_master"), "fire", n, _bo_hits % n)
@@ -5056,6 +5059,15 @@ func quicken(delta: float) -> void:
 		mana = minf(max_mana(), mana + MANA_REGEN * m("mana_regen") * delta)
 
 
+## And later: what is on its way back comes slower, and so does the Mist (a Ferral damper, TornadaWar).
+func dampen(delta: float) -> void:
+	for clock: StringName in [&"burst_cd_left", &"art_cd_left", &"path_art_cd_left"]:
+		if float(get(clock)) > 0.0:
+			set(clock, float(get(clock)) + delta)
+	if class_def().get("mana", false):
+		mana = maxf(0.0, mana - MANA_REGEN * m("mana_regen") * delta)
+
+
 ## Riding behind a friend: their horse goes where they go. You can look around and fight.
 func _tick_seat(delta: float) -> void:
 	var a: Avatar = Net.avatar(ride_behind)
@@ -5566,6 +5578,11 @@ func _do_melee_hit() -> void:
 			sfx("censer_ready", -4.0)
 	if d.has("quake") and d != BASH:
 		hits += _anchor_quake(d, stats)
+	if d.has("keg") and hits > 0: # the Powder Maul: every so many that land
+		_keg_blows += 1
+		if _keg_blows >= int((d["keg"] as Vector3).x):
+			_keg_blows = 0
+			world.keg_off(self, world.last_melee[0].centre() if not world.last_melee.is_empty() else eye_position() - camera.global_basis.z * 1.8, d["keg"])
 	if hits > 0 and d != BASH:
 		fire("melee_swing", {})
 	_next_hit_mult = 1.0

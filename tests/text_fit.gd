@@ -134,7 +134,7 @@ func _tour(how: String) -> void:
 		m.panel.queue_free()
 	_key(how)
 	# The lands of Times of Conquest: their screens in play, and their maps.
-	for land: Array in [["gelmar", Game.Mode.FORT], ["alhora", Game.Mode.NIGHT], ["rodamon", Game.Mode.FORT], ["endins", Game.Mode.NIGHT]]:
+	for land: Array in [["gelmar", Game.Mode.FORT], ["alhora", Game.Mode.NIGHT], ["rodamon", Game.Mode.FORT], ["endins", Game.Mode.NIGHT], ["tornada", Game.Mode.NIGHT]]:
 		m.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame

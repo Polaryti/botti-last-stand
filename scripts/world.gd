@@ -100,6 +100,7 @@ var astra_war: AstraWar
 var land: LandRule # what makes Gelmar or Alhora its own (LandRule), or null
 var gelmar_ice: GelmarIce
 var times: AlhoraTimes # Alhora's two times
+var faces: TornadaFaces # and the two faces of each of Tornada's districts
 var air: Ambience # Gelmar's and Alhora's: their storms
 var astra_sights: AstraSights
 var light_bridges: Array[LightBridge] = []
@@ -365,7 +366,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "endins" if file.contains("endins") else "titella" if file.contains("titella") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "endins" if file.contains("endins") else "tornada" if file.contains("tornada") else "titella" if file.contains("titella") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	aid_level = IslandAid.level_for(map_id, mode)
@@ -437,6 +438,8 @@ func setup(game_mode: int) -> void:
 	_stand_in_baked_light(built_from)
 	if times:
 		times.settle(file, builder.ground_tint())
+	if faces:
+		faces.settle()
 	damage_numbers = DamageNumbers.new()
 	add_child(damage_numbers)
 	map.free()
@@ -458,11 +461,11 @@ func setup(game_mode: int) -> void:
 			grid.fine_only = true # (its ways open and shut)
 		if map_id == "astravale":
 			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
-		if map_id == "endins":
+		if map_id in ["endins", "tornada"]:
 			grid.fine_only = true # a terrace's wall is a line between two levels, and the stairs are few
 		grid.astar.update()
 		grid.build_far_grid()
-		if map_id in ["selvaria", "campanara", "endins"]:
+		if map_id in ["selvaria", "campanara", "endins", "tornada"]:
 			grid.build_mid_grid(terrain.bridges())
 		if map_id == "thalys" and not Net.is_client():
 			_prepare_feast_spawns()
@@ -471,6 +474,8 @@ func setup(game_mode: int) -> void:
 		_astra_look()
 	elif map_id == "endins":
 		_endins_look()
+	elif map_id == "tornada":
+		_tornada_look()
 	elif map_id == "gelmar":
 		_gelmar_look()
 	elif map_id == "alhora":
@@ -551,7 +556,7 @@ func setup(game_mode: int) -> void:
 	if aid_level > 0:
 		aid = IslandAid.new(self)
 		add_child(aid)
-		if map_id not in ["campanara", "endins"] and aid_level >= 2:
+		if map_id not in ["campanara", "endins", "tornada"] and aid_level >= 2:
 			prepare_allies(IslandAid.kind_for(map_id), 3)
 	if TrappersGuild.wanted(self):
 		guild = TrappersGuild.new(self, ShopDefs.map_upgrade_level(TrappersGuild.ID))
@@ -1746,6 +1751,25 @@ func _alhora_look() -> void:
 	_apply_sky(_last_dawn)
 
 
+## Tornada: a clear night over a city with every lamp lit, and to one side of it the red of the hole in the sky.
+func _tornada_look() -> void:
+	night_bg = Color(0.04, 0.055, 0.12)
+	night_fog_colour = Color(0.15, 0.14, 0.22)
+	night_fog = 0.0036 if Game.quality > 0 else 0.0052
+	day_fog = 0.002
+	night_ambient = Color(0.58, 0.58, 0.72)
+	night_sky_shows = true
+	night_moon_colour = Color(0.84, 0.88, 1.0)
+	night_moon = 1.05
+	baked_dark = 0.55
+	_sky_root.scale = Vector3.ONE * 3.4
+	_sky_material.set_shader_parameter("tint", Vector3(1.02, 0.96, 1.12))
+	air = Ambience.new(self)
+	add_child(air)
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
 ## Titella: a violet night over a house without a roof, warm where its lamps burn; the scenes change it (PuppetNight).
 func _titella_look() -> void:
 	night_bg = Color(0.045, 0.045, 0.11)
@@ -2543,6 +2567,17 @@ func sunset(z: Zombie, by: Player, burst: Vector2) -> void:
 	for near: Zombie in zombies_near(z.position, burst.x, 12):
 		if near != z:
 			damage_zombie(near, burst.y * by.damage_multiplier(), (near.position - z.position).normalized(), 2.0, near.centre(), false)
+
+
+## The Powder Maul's charge, where the blow landed: x of `keg` is how many blows, y its reach, z its damage.
+func keg_off(by: Player, at: Vector3, keg: Vector3) -> void:
+	var was := begin_act(by)
+	for z: Zombie in zombies_near(at - Vector3.UP, keg.y, 16):
+		damage_zombie(z, keg.z * by.damage_multiplier(), (z.position - at) * Vector3(1, 0, 1), 3.0, z.centre(), false)
+	end_act(was)
+	fx_blast(at, keg.y * 0.8, Color(1.0, 0.62, 0.25, 0.75))
+	fx_dust(Vector3(at.x, ground_at(at), at.z), 1.4)
+	sfx_here("bomb_blast", at, -2.0)
 
 
 ## The Queen's Scimitar: the same cut, from the other time, a moment later.

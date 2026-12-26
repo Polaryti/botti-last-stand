@@ -4,7 +4,7 @@ extends RefCounted
 ## stands with somebody and shoots at what comes, by the thing its island is known for. The springs, the hearth and
 ## the bell are the ones a night has.
 
-const LOOP := {"altar_keepers": 4.0, "harvest_militia": 4.0, "lodge_wardens": 4.2, "founders_guild": 4.0, "harbour_watch": 4.0, "keepers_of_hours": 4.0, "the_carriers": 4.4, "the_lamplighters": 5.0}
+const LOOP := {"altar_keepers": 4.0, "harvest_militia": 4.0, "lodge_wardens": 4.2, "founders_guild": 4.0, "harbour_watch": 4.0, "keepers_of_hours": 4.0, "the_carriers": 4.4, "the_lamplighters": 5.0, "the_tram_drivers": 4.8}
 const ARCHER := {"altar_keepers": Vector2(1.35, -0.55), "harvest_militia": Vector2(0.0, -0.95), "lodge_wardens": Vector2(1.45, -0.6), "founders_guild": Vector2(1.45, -0.35), "harbour_watch": Vector2(1.45, -0.2), "keepers_of_hours": Vector2(1.45, -0.35)}
 const FOE_FROM := Vector2(-2.5, 1.5)
 const FOE_TO := Vector2(-0.75, 0.95)
@@ -16,7 +16,7 @@ const TIMBER := Color(0.45, 0.31, 0.18)
 
 
 static func stage_height(id: String) -> float:
-	return {"harvest_militia": 4.9, "the_carriers": 4.0, "the_lamplighters": 3.9}.get(id, 4.3)
+	return {"harvest_militia": 4.9, "the_carriers": 4.0, "the_lamplighters": 3.9, "the_tram_drivers": 4.3}.get(id, 4.3)
 
 
 static func build(s: UpgradeShowcase, id: String) -> void:
@@ -26,6 +26,9 @@ static func build(s: UpgradeShowcase, id: String) -> void:
 			return
 		"the_lamplighters":
 			_build_lamplighters(s)
+			return
+		"the_tram_drivers":
+			_build_trams(s)
 			return
 	s._ground_shadow(0.7)
 	var navy := id in ["founders_guild", "harbour_watch", "keepers_of_hours"]
@@ -317,7 +320,7 @@ static func _play_lamplighters(s: UpgradeShowcase, t: float) -> void:
 	var up := UpgradeShowcase._window(t, 0.7, LIT_AT) * (1.0 - UpgradeShowcase._window(t, 2.4, 3.2))
 	var end := rest.lerp((s._parts["lamp_at"] as Vector3) + Vector3.DOWN * 0.12, smoothstep(0.0, 1.0, up))
 	var pole: Node3D = s._parts["pole"]
-	pole.basis = Basis.looking_at((end - hand).normalized(), Vector3.UP).scaled(Vector3(1, 1, hand.distance_to(end) / 2.12))
+	pole.basis = Basis.looking_at((end - hand).normalized(), Vector3.UP) * Basis.from_scale(Vector3(1, 1, hand.distance_to(end) / 2.12))
 	pole.position = hand
 	(s._parts["tip"] as Node3D).position = end + Vector3.UP * 0.05
 	(s._parts["tip"] as Node3D).scale = Vector3(1, flicker * 1.05, 1)
@@ -341,6 +344,61 @@ static func _play_lamplighters(s: UpgradeShowcase, t: float) -> void:
 	(s._parts["dust"] as Node3D).position = clay.position + Vector3.UP * 0.9
 
 
+# --- The Tram Drivers: a car comes in along its line, and whoever of the Ferrals stood under it goes out the other side ----
+
+const TRAM_SIZE := 0.56
+const TRAM_LINE := 2.75
+const TRAM_HITS := 1.0
+
+static func _build_trams(s: UpgradeShowcase) -> void:
+	s._ground_shadow(0.7)
+	s._parts["way"] = (PathScenes._sp(s, Vector2(3.4, -0.5)) - PathScenes._sp(s, Vector2(-3.4, -0.5))).normalized()
+	s._parts["mid"] = PathScenes._sp(s, Vector2(0.0, -0.45))
+	var line := PathScenes._bar(s, Color(0.62, 0.9, 1.0), 0.035)
+	PathScenes._lay(line, (s._parts["mid"] as Vector3) + Vector3.UP * TRAM_LINE - (s._parts["way"] as Vector3) * 3.6, (s._parts["mid"] as Vector3) + Vector3.UP * TRAM_LINE + (s._parts["way"] as Vector3) * 3.6)
+	var car := TornadaTram.make()
+	car.scale = Vector3.ONE * TRAM_SIZE
+	s.add_child(car)
+	s._parts["car"] = car
+	var hyena := FerralModels.build("hyena_grenadier")
+	hyena.scale = Vector3.ONE * 0.86
+	s.add_child(hyena)
+	s._parts["hyena"] = hyena
+	s._parts["bang"] = s._puff(Color(0.95, 0.85, 0.65), 9)
+	s._person = PathScenes._person_at(s, "lodge_hunter", "", Vector2(1.3, 0.75), Vector2(-0.4, 0.9))
+	var waves: Array[MeshInstance3D] = []
+	for k in 2:
+		waves.append(s._ring(Color(1.0, 0.86, 0.45), 0.7, 0.03))
+	s._parts["waves"] = waves
+
+
+static func _play_trams(s: UpgradeShowcase, t: float) -> void:
+	var way: Vector3 = s._parts["way"]
+	var mid: Vector3 = s._parts["mid"]
+	var car: Node3D = s._parts["car"]
+	# In from one side, a halt in the middle for whoever is getting on, and away.
+	var k := -4.4 + 4.4 * UpgradeShowcase._ease_out(UpgradeShowcase._window(t, 0.3, 2.4)) + 4.6 * pow(UpgradeShowcase._window(t, 3.6, 4.8), 2.0)
+	car.position = mid + Vector3.UP * TRAM_LINE + way * k
+	car.basis = Basis.looking_at(way, Vector3.UP).scaled(Vector3.ONE * TRAM_SIZE) * Basis(Vector3.BACK, sin(t * 2.3) * 0.02)
+	var hyena: Node3D = s._parts["hyena"]
+	var stood := mid + way * -0.2
+	var off := clampf((t - TRAM_HITS) / 0.9, 0.0, 1.0)
+	hyena.visible = t < TRAM_HITS + 0.95
+	hyena.position = stood + (way * 2.6 + Vector3(0, 0, 0)) * off + Vector3.UP * (4.0 * off * (1.0 - off) * 1.3)
+	hyena.basis = (Basis(Vector3.UP, atan2(-way.x, -way.z)) * Basis(Vector3.RIGHT, off * 7.0)).scaled(Vector3.ONE * 0.86 * (1.0 - 0.6 * smoothstep(0.7, 1.0, off)))
+	FerralModels.drive(hyena, "hyena_grenadier", "stagger" if off > 0.0 else "m_laugh", false, t, t, 0.0, 0.016)
+	s._show_puff(s._parts["bang"], t - TRAM_HITS, 0.7, 0.8)
+	(s._parts["bang"] as Node3D).position = stood + Vector3.UP * 1.1
+	for n in 2: # its bell
+		var age := (t - 0.55 - n * 0.28) / 0.8
+		var wave: MeshInstance3D = s._parts["waves"][n]
+		wave.visible = age > 0.0 and age < 1.0
+		wave.position = car.position + Vector3.DOWN * 0.5 + way * 1.4
+		wave.scale = Vector3.ONE * (0.3 + age * 1.3)
+		(wave.material_override as StandardMaterial3D).albedo_color.a = 0.7 * (1.0 - age)
+	s._play(s._person["anim"], "Idle" if t < 2.6 else "1H_Melee_Attack_Chop" if t < 3.2 else "Idle", 0.7)
+
+
 static func play(s: UpgradeShowcase, id: String, t: float) -> void:
 	match id:
 		"the_carriers":
@@ -348,6 +406,9 @@ static func play(s: UpgradeShowcase, id: String, t: float) -> void:
 			return
 		"the_lamplighters":
 			_play_lamplighters(s, t)
+			return
+		"the_tram_drivers":
+			_play_trams(s, t)
 			return
 	var archer: Dictionary = s._person
 	var ah: Node3D = archer["holder"]

@@ -55,6 +55,9 @@ var night_map := "village"
 var conquest := false # a match alone is a Conquest, not a night (internally a Mode.NIGHT on Astravale)
 var fort_map := "fort"
 var conquest_map := "astravale" # the land a Conquest alone is for
+## Tornada's front, which is remembered from battle to battle (TornadaWar): which districts are the Empire's (bits),
+## which battle of the siege comes next, which siege it is, and whether the way home has been seen.
+var siege := {"held": siege_begins(), "battle": 1, "round": 1, "seen": false}
 ## A random place instead of a chosen one: rolled afresh each time a night or a siege begins.
 var night_random := false
 var fort_random := false
@@ -69,10 +72,11 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 ## Where a land can be conquered (Conquest, AstraWar), with the Armada: not places to survive a night.
 ## The maps of Times of Conquest, the expansion after the Archipelagos. Any of them, played to the end, earns the Magitechian.
 const CONQUEST_MAPS := {"astravale": {"name": "Astravale", "desc": "Seven floating regions under a broken star. Take them."},
-	"endins": {"name": "Endins", "desc": "The inside of the world, under a sun with an eyelid. Take it by day."}}
+	"endins": {"name": "Endins", "desc": "The inside of the world, under a sun with an eyelid. Take it by day."},
+	"tornada": {"name": "Tornada", "desc": "The Empire's own capital, under siege. Hold what is left, and take back the rest."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
 ## All of the expansion: any of them, played to the end, earns the Magitechian.
-const EXPANSION_MAPS := ["astravale", "gelmar", "alhora", "rodamon", "endins"]
+const EXPANSION_MAPS := ["astravale", "gelmar", "alhora", "rodamon", "endins", "tornada"]
 const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
 const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a keep, and the portal inside."},
@@ -222,7 +226,7 @@ func night_length() -> float:
 		"alhora": return 600.0 # and until the Queen falls
 		"rodamon": return 540.0 # its road, and until the Chained One is free (RodamonWalk)
 		"titella": return 900.0 # (PuppetNight keeps its own time)
-		"astravale", "endins": return 900.0 # (no clock ends it: what a match there is measured against)
+		"astravale", "endins", "tornada": return 900.0 # (no clock ends it: what a match there is measured against)
 	return NIGHT_LENGTH
 
 
@@ -588,10 +592,18 @@ const RODAMON_POOLS := {"drover": 26, "hookclimber": 8, "bough_raider": 10, "ram
 const ENDINS_POOLS := {"sleeper": 22, "lampbearer": 6, "reaper": 9, "roof_runner": 9, "rice_heron": 9, "millstone": 3, "sun_stone": 15, "lidkeeper": 1}
 ## Titella: the troupe, whoever stands in for the fallen, and the knots that hold the cross up (PuppetNight).
 const TITELLA_POOLS := {"nutcracker": 12, "harlequin": 14, "ballerina": 8, "understudy": 3, "string_knot": 3}
+## Tornada: the Ferrals, their guns and dampers, one captain of each at a time, the train's boilers and the Marshal.
+const TORNADA_POOLS := {"hyena_grenadier": 14, "boar_bulwark": 11, "hare_marksman": 7, "badger_engineer": 5, "weasel_sapper": 9, "ox_breacher": 6, "otter_rider": 5, "iron_rook": 9,
+	"ferral_gun": 6, "ferral_pylon": 15, "land_crawler": 2, "quartermistress": 2, "overture_boiler": 3, "marshal_karrag": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
 	"polemarch": 1, "pelagros": 1, "beehive": 6, "mutant_bee": 14}
+
+
+## What of Tornada is the Empire's as a siege begins.
+static func siege_begins() -> int:
+	return TornadaLand.HELD_AT_FIRST.reduce(func(bits: int, i: int) -> int: return bits | (1 << i), 0)
 
 
 func zombie_pool_plan() -> Dictionary:
@@ -630,6 +642,8 @@ func zombie_pool_plan() -> Dictionary:
 		return ASTRA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() == "endins":
 		return ENDINS_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "tornada":
+		return TORNADA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() in SpawnRules.ARCHIPELAGO:
 		return FONTA_POOLS.duplicate()
 	var plan := _zombie_pools()
@@ -647,7 +661,7 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
 		for model: String in ASTRA_POOLS:
 			plan[model] = mini(int(ASTRA_POOLS[model]), 3)
-		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS, ENDINS_POOLS, TITELLA_POOLS]:
+		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS, ENDINS_POOLS, TITELLA_POOLS, TORNADA_POOLS]:
 			for model: String in pools:
 				plan[model] = mini(int(pools[model]), 3)
 		plan["leviathan"] = 1
@@ -758,6 +772,10 @@ func load_settings() -> void:
 	conquest_map = _saved(c, "progress", "conquest_map", "astravale")
 	if not CONQUEST_MAPS.has(conquest_map):
 		conquest_map = "astravale"
+	var kept: Variant = _saved(c, "progress", "siege", {})
+	siege = {"held": siege_begins(), "battle": 1, "round": 1, "seen": false}
+	if kept is Dictionary and not (kept as Dictionary).is_empty():
+		siege = {"held": int(kept.get("held", siege_begins())) & 63, "battle": clampi(int(kept.get("battle", 1)), 1, 99), "round": clampi(int(kept.get("round", 1)), 1, 99), "seen": bool(kept.get("seen", false))}
 	night_random = bool(_saved(c, "progress", "night_random", false))
 	fort_random = bool(_saved(c, "progress", "fort_random", false))
 	if not ShopDefs.PETS.has(pet) or (pet != "wolf" and not owned_items.has(pet)):
@@ -833,6 +851,7 @@ func _to_save() -> ConfigFile:
 	c.set_value("progress", "night_map", night_map)
 	c.set_value("progress", "fort_map", fort_map)
 	c.set_value("progress", "conquest_map", conquest_map)
+	c.set_value("progress", "siege", siege)
 	c.set_value("progress", "night_random", night_random)
 	c.set_value("progress", "fort_random", fort_random)
 	c.set_value("progress", "best_time", best_time)

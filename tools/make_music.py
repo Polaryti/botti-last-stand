@@ -36,6 +36,7 @@ TARGET_RMS = {"night": -15.5, "hunted": -13.5, "dawn": -14.5,
     "astra_night": -15.0, "astra_hunted": -13.3, "astra_dawn": -14.3, "conquest_title": -15.5,
     "gelmar_night": -15.3, "gelmar_hunted": -13.4, "gelmar_dawn": -14.4, "alhora_night": -15.6, "alhora_hunted": -13.5, "alhora_dawn": -14.5,
     "rodamon_night": -15.4, "rodamon_hunted": -13.4, "rodamon_dawn": -14.3,
+    "tornada_night": -15.2, "tornada_hunted": -13.2, "tornada_dawn": -14.0,
     "endins_night": -15.4, "endins_hunted": -13.4, "endins_day": -14.4,
     "titella_night": -15.6, "titella_hunted": -13.4, "titella_dawn": -14.4}
 
@@ -3342,6 +3343,125 @@ def compose_titella_dawn(o):
     return titella_score("titella_dawn", 1603, o, False, bright=True)
 
 
+# --- Tornada: the capital, and two armies in its streets (docs/TORNADA.md). Two tunes that fit the same bars. The Guard's is
+# an anthem in E flat, square-shouldered and a little sad. The Ferrals' is a tread in C minor that leans on the flat second
+# and the raised fourth, low, on trombones and bassoon. "night" has the anthem far off, on one horn; in "hunted" the two are
+# played against each other; "dawn", for a city that is winning, gives it to everyone.
+TEMPOS["tornada"] = (4 * 60.0 / 2.25, 40)
+CHORDS.setdefault("Db", (1, 5, 8))
+TORNADA_CHORDS = (["Cm", "Cm", "Db", "Cm", "Cm", "Fm", "Db", "G"]        # 1-8 the tread, by itself
+    + ["Eb", "Bb", "Cm", "Ab", "Eb", "Fm", "Bb", "Bb"]                  # 9-16 the anthem
+    + ["Cm", "Db", "Cm", "Fm", "Cm", "Ab", "Db", "G"]                   # 17-24 the tread, with the other over it
+    + ["Eb", "Bb", "Cm", "Ab", "Fm", "Eb", "Bb", "Eb"]                  # 25-32 the anthem, whole
+    + ["Cm", "Ab", "Fm", "Db", "Cm", "Ab", "Db", "G"])                  # 33-40 and into the streets again
+TORNADA_TREAD = ("C3:1 C3:.5 Eb3:.5 C3:1 F#3:1 | G3:1.5 F#3:.5 Eb3:1 C3:1 | Db3:1 Db3:.5 F3:.5 Ab3:1 F3:1 | Eb3:1 Db3:1 C3:2 | "
+    "C3:1 C3:.5 Eb3:.5 C3:1 G3:1 | Ab3:1.5 G3:.5 F3:1 C3:1 | Db3:1 F3:1 Ab3:1 Bb3:1 | B3:1 G3:1 D3:2")
+TORNADA_ANTHEM = ("Bb4:1 Eb5:2 F5:1 | D5:1.5 C5:.5 Bb4:2 | C5:1 Eb5:1 G5:1.5 F5:.5 | Eb5:3 C5:1 | "
+    "Bb4:1 Eb5:2 G5:1 | Ab5:1.5 G5:.5 F5:1 Eb5:1 | F5:1 D5:1 Bb4:1 C5:.5 D5:.5 | F5:4")
+TORNADA_ANTHEM_B = ("Bb4:1 Eb5:2 F5:1 | D5:1.5 C5:.5 Bb4:1 D5:1 | C5:1 Eb5:1 G5:1.5 Bb5:.5 | C6:3 Bb5:1 | "
+    "Ab5:1.5 G5:.5 F5:1 Ab5:1 | G5:2 Eb5:1 G5:1 | F5:1.5 Eb5:.5 D5:1 F5:1 | Eb5:4")
+TORNADA_OVER = ("G4:2 Eb4:1 G4:1 | Ab4:3 F4:1 | G4:1 C5:1 Eb5:1.5 D5:.5 | C5:3 Ab4:1 | G4:1 C5:1 Eb5:1 G5:1 | F5:1.5 Eb5:.5 C5:2 | Db5:1 F5:1 Ab5:1.5 F5:.5 | G5:2 D5:2")
+
+
+def tornada_score(name, seed, o, hard, bright=False):
+    s = Score(name, seed)
+    d = o.drums
+    s.dynamics = [(1, 0.9), (8, 0.96), (9, 0.96), (16, 1.0), (17, 0.96), (24, 1.0), (25, 1.0), (32, 1.0), (33, 0.92), (40, 0.92)] if hard else [(1, 0.6), (8, 0.7), (9, 0.8), (16, 0.86), (17, 0.76), (24, 0.88), (25, 0.94), (32, 0.9), (33, 0.68), (40, 0.6)]
+    ch = list(TORNADA_CHORDS)
+    if not hard and not bright: # a city holding its breath: somebody drilling in a square, and a horn on a wall
+        for bar in range(1, 41):
+            if bar % 8 != 0:
+                march_bar(s, d, bar, 0.26 if bar < 9 or bar > 32 else 0.36, False)
+            if bar % 2 == 1:
+                d.timp(s, root_in(ch[bar - 1], 40), (bar - 1) * 4.0, 0.5)
+        pulse_low(s, o, ch, 1, 0.44)
+        play_pad(s, o.cel_trem, ch, 1, 2, 43, 58, 0.34)
+        s.play_line(o.bassoon, TORNADA_TREAD, 1, vel=0.86)
+        s.play_line(o.cel_pizz, TORNADA_TREAD, 1, vel=0.5)
+        s.play_line(o.horns, TORNADA_ANTHEM, 9, shift=-12, vel=0.86)
+        play_pad(s, o.violas, ch[8:16], 9, 3, 53, 68, 0.44, players=2)
+        s.play_line(o.bassoon, TORNADA_TREAD, 17, vel=0.8)
+        s.play_line(o.oboe, TORNADA_OVER, 17, vel=0.8)
+        s.play_line(o.violas, TORNADA_OVER, 17, shift=-12, vel=0.5, players=2)
+        s.play_line(o.solo_violin, TORNADA_ANTHEM_B, 25, vel=0.92)
+        s.play_line(o.horns, TORNADA_ANTHEM_B, 25, shift=-12, vel=0.6, players=2)
+        play_pad(s, o.violins, ch[24:32], 25, 2, 62, 76, 0.4, players=2)
+        s.play_line(o.cellos, TORNADA_TREAD, 33, vel=0.66, players=2)
+        for i in range(0, 8, 2):
+            sing(s, o.choir, root_in(ch[32 + i], 48), (32 + i) * 4.0, 7.6, 0.42)
+        return s
+    if bright: # the whole city out in its streets
+        for bar in range(1, 41):
+            march_bar(s, d, bar, 0.62, bar >= 25)
+            harp_bar(s, o.harp, ch[bar - 1], bar, 0.4)
+        pulse_low(s, o, ch, 1, 0.62)
+        s.play_line(o.horns, TORNADA_OVER, 1, shift=-12, vel=0.74, players=2)
+        s.play_line(o.cellos, TORNADA_OVER, 1, shift=-12, vel=0.7, players=2)
+        s.play_line(o.trumpets, TORNADA_ANTHEM, 9, vel=0.76, players=2)
+        s.play_line(o.violins, TORNADA_ANTHEM, 9, vel=0.94, players=3)
+        play_pad(s, o.trombones, ch[8:16], 9, 2, 46, 60, 0.52)
+        s.play_line(o.violins, TORNADA_OVER, 17, vel=0.9, players=3)
+        s.play_line(o.violas, TORNADA_OVER, 17, shift=-12, vel=0.7, players=2)
+        s.play_line(o.flute, TORNADA_OVER, 17, shift=12, vel=0.5)
+        s.play_line(o.trumpets, TORNADA_ANTHEM_B, 25, vel=0.86, players=3)
+        s.play_line(o.horns, TORNADA_ANTHEM_B, 25, shift=-12, vel=0.86, players=3)
+        s.play_line(o.violins, TORNADA_ANTHEM_B, 25, shift=12, vel=0.84, players=3)
+        play_pad(s, o.trombones, ch[24:32], 25, 3, 44, 60, 0.6)
+        for i in range(8):
+            for up in (0, 7):
+                sing(s, o.choir, root_in(ch[24 + i], 53) + up, (24 + i) * 4.0, 3.8, 0.6)
+        for bar in (9, 17, 25, 33):
+            d.crash(s, (bar - 1) * 4.0, 0.6)
+        for i, m in enumerate((63, 70, 67, 58) * 2):
+            d.tubular(s, m, (24 + i) * 4.0, 0.5)
+        s.play_line(o.oboe, TORNADA_OVER, 33, vel=0.6)
+        s.play_line(o.violas, TORNADA_OVER, 33, shift=-12, vel=0.62, players=2)
+        return s
+    drive_strings(s, o, ch, 1, 0.76)
+    for bar in range(1, 41):
+        march_bar(s, d, bar, 0.74, bar % 4 in (3, 0))
+        d.boom(s, (bar - 1) * 4.0, 0.74)
+        d.boom(s, (bar - 1) * 4.0 + 2.0, 0.44)
+        d.timp(s, root_in(ch[bar - 1], 40), (bar - 1) * 4.0, 0.84)
+    for bar in (8, 16, 24, 32, 40):
+        drum_fill(s, d, ch[bar - 1], bar, 0.84)
+    for bar in (1, 9, 17, 25, 33):
+        d.crash(s, (bar - 1) * 4.0, 0.64)
+    for at, end in ((1, 8), (17, 24), (33, 40)): # the Ferrals have these
+        s.play_line(o.trombones, TORNADA_TREAD, at, vel=0.96, players=3)
+        s.play_line(o.bassoon, TORNADA_TREAD, at, vel=0.8)
+        s.play_line(o.cellos, TORNADA_TREAD, at, vel=0.84, players=3)
+        s.play_line(o.basses, TORNADA_TREAD, at, shift=-12, vel=0.8)
+    for bar in (2, 4, 6, 34, 36, 38):
+        brass_stabs(s, o, ch[bar - 1], bar, 0.56)
+    s.play_line(o.trumpets, TORNADA_ANTHEM, 9, vel=0.84, players=3) # and the Guard answers
+    s.play_line(o.horns, TORNADA_ANTHEM, 9, shift=-12, vel=0.86, players=3)
+    s.play_line(o.violins, TORNADA_ANTHEM, 9, vel=0.8, players=3)
+    s.play_line(o.violins, TORNADA_OVER, 17, shift=0, vel=0.94, players=3)
+    s.play_line(o.horns, TORNADA_OVER, 17, shift=-12, vel=0.72, players=2)
+    s.play_line(o.trumpets, TORNADA_ANTHEM_B, 25, vel=0.9, players=3)
+    s.play_line(o.violins, TORNADA_ANTHEM_B, 25, shift=12, vel=0.9, players=3)
+    s.play_line(o.horns, TORNADA_ANTHEM_B, 25, shift=-12, vel=0.84, players=2)
+    play_pad(s, o.trombones, ch[24:32], 25, 2, 44, 58, 0.66)
+    for i in range(8):
+        for up in (0, 7):
+            sing(s, o.choir, root_in(ch[24 + i], 50) + up, (24 + i) * 4.0, 3.8, 0.66)
+    play_pad(s, o.vln_trem, ch[32:], 33, 3, 63, 80, 0.6)
+    return s
+
+
+def compose_tornada_night(o):
+    return tornada_score("tornada_night", 1701, o, False)
+
+
+def compose_tornada_hunted(o):
+    return tornada_score("tornada_hunted", 1702, o, True)
+
+
+def compose_tornada_dawn(o):
+    return tornada_score("tornada_dawn", 1703, o, False, bright=True)
+
+
 COMPOSERS = {"conquest_title": compose_conquest_title, "night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
     "mists_night": compose_mists_night, "mists_hunted": compose_mists_hunted, "mists_dawn": compose_mists_dawn,
     "fort_night": compose_fort_night, "fort_hunted": compose_fort_hunted, "fort_dawn": compose_fort_dawn,
@@ -3361,7 +3481,8 @@ COMPOSERS = {"conquest_title": compose_conquest_title, "night": compose_night, "
     "alhora_night": compose_alhora_night, "alhora_hunted": compose_alhora_hunted, "alhora_dawn": compose_alhora_dawn,
     "rodamon_night": compose_rodamon_night, "rodamon_hunted": compose_rodamon_hunted, "rodamon_dawn": compose_rodamon_dawn,
     "endins_night": compose_endins_night, "endins_hunted": compose_endins_hunted, "endins_day": compose_endins_day,
-    "titella_night": compose_titella_night, "titella_hunted": compose_titella_hunted, "titella_dawn": compose_titella_dawn}
+    "titella_night": compose_titella_night, "titella_hunted": compose_titella_hunted, "titella_dawn": compose_titella_dawn,
+    "tornada_night": compose_tornada_night, "tornada_hunted": compose_tornada_hunted, "tornada_dawn": compose_tornada_dawn}
 
 
 def main():

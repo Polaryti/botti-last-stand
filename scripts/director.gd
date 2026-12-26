@@ -221,6 +221,7 @@ const BOSS_CARDS := {
 	VenaMind.ID: {"name": "Venadora", "line": "the Huntress comes out of the forest", "color": Color(0.78, 1.0, 0.55), "glow": Color(0.25, 0.4, 0.12), "bells": "boss_bells_venadora", "strikes": [0.0, 0.5, 1.0, 1.25, 1.5, 2.4]},
 	ALQUIMELEA: {"name": "Al'quimelea", "line": "the god of change comes down from its temple", "color": Color(0.86, 0.6, 1.0), "glow": Color(0.2, 0.5, 0.18), "bells": "boss_bells_alquimelea", "strikes": [0.0, 0.4, 0.8, 1.4, 2.06, 2.6]},
 	"astrarch": {"name": "Astrarch", "line": "the order still stands", "color": Color(1.0, 0.88, 0.62), "glow": Color(0.42, 0.22, 0.7), "bells": "boss_bells_astrarch", "strikes": [0.0, 0.9, 1.8, 2.4, 3.0, 3.6]},
+	"marshal_karrag": {"name": "Marshal Karrag", "line": "you opened the sky over his house", "color": Color(1.0, 0.66, 0.36), "glow": Color(0.42, 0.08, 0.05), "bells": "boss_bells_karrag", "strikes": [0.0, 0.55, 1.1, 1.65, 2.2, 3.1]},
 	"lidkeeper": {"name": "Lidkeeper", "line": "it is long past everyone's bedtime", "color": Color(1.0, 0.78, 0.38), "glow": Color(0.12, 0.16, 0.5), "bells": "boss_bells_lidkeeper", "strikes": [0.0, 0.7, 1.4, 2.1, 2.8, 3.5]},
 	"last_queen": {"name": "The Last Queen", "line": "the night she would not let end", "color": Color(1.0, 0.8, 0.46), "glow": Color(0.05, 0.36, 0.52), "bells": "boss_bells_queen", "strikes": [0.0, 0.6, 1.2, 1.8, 2.4, 3.2]},
 	KRAKEN: {"name": "The Kraken", "line": "the last of Vael rises from the deep", "color": Color(0.45, 1.0, 0.8), "glow": Color(0.32, 0.06, 0.2), "bells": "boss_bells_kraken", "strikes": [0.0, 0.32, 1.2, 1.86, 2.3, 3.3]},
@@ -455,7 +456,7 @@ func _process(delta: float) -> void:
 				_spawn_roamer()
 				if world.zombies.size() > were or world.land or world.astra_war:
 					break
-	if world.map_id not in ["thalys", "astravale", "endins"] and world.land == null and elapsed >= _next_beast:
+	if world.map_id not in ["thalys", "astravale", "endins", "tornada"] and world.land == null and elapsed >= _next_beast:
 		_next_beast = elapsed + (LAST_STAND_BEAST_EVERY if _last_stand else BEAST_EVERY)
 		if world.count_type("beast") < (LAST_STAND_BEASTS if _last_stand else MAX_BEASTS) and world.spawn_zombie("beast"):
 			_sound("howl", 0.0)
@@ -693,7 +694,7 @@ func _raise_sovereign() -> void:
 ## A boss has fallen: the Veil Regent, the Great Revenant Elemental, the War Wyvern or the Hollow
 ## Sovereign. Dawn can come now.
 func boss_fallen(_z: Zombie) -> void:
-	if _z.type_id in ["astrarch", "lidkeeper"]:
+	if _z.type_id in ["astrarch", "lidkeeper", "marshal_karrag"]:
 		MistSeal.break_from(world, _z.net_id)
 		if world.astra_war and _z.type_id == "astrarch":
 			world.astra_war.planets_home()

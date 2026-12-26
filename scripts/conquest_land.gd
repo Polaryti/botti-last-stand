@@ -40,6 +40,7 @@ static func of(map_id: String) -> ConquestLand:
 	match map_id:
 		"astravale": return AstraPlan.new()
 		"endins": return EndinsPlan.new()
+		"tornada": return TornadaPlan.new()
 	return null
 
 

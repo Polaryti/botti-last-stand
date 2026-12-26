@@ -138,6 +138,19 @@ func _ready() -> void:
 		_falling.gravity = Vector3(0.12, -0.32, 0.1)
 		for wisp in _wisps:
 			wisp.visible = false
+	elif world.map_id == "tornada":
+		# Embers up off the districts that burn, and their ash coming down over all of them.
+		_motes.color_ramp = _blinks()
+		_motes.color = Color(1.0, 0.62, 0.3, 0.9)
+		_motes.gravity = Vector3(0.12, 0.22, 0.04)
+		_motes.amount = 30 if quiet else 80
+		_motes.emitting = true
+		_motes.emission_box_extents = Vector3(24, 3, 24)
+		_falling = _particles(20 if quiet else 64, Vector3(22, 4, 22), 0.055, 9.0)
+		_falling.color = Color(0.62, 0.6, 0.66, 0.6)
+		_falling.gravity = Vector3(0.16, -0.24, 0.08)
+		for wisp in _wisps:
+			wisp.visible = false
 	elif world.map_id == "rodamon":
 		# Fireflies and seeds over the grass it carries, streaming back past it as it walks; and the steppe's rain of dust.
 		_motes.color = Color(1.0, 0.9, 0.6, 0.8)
