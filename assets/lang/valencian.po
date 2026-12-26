@@ -14319,6 +14319,9 @@ msgstr "La pantalla final d'Endins parla d'Endins."
 msgid "The notes of version 0.23.5 are in Valencian again."
 msgstr "Les notes de la versió 0.23.5 tornen a estar en valencià."
 
+msgid "A Highwayman's Ricochet and a Gunner's corrected barrage go where you look when no enemy is near."
+msgstr "El Rebot del Bandoler i la canonada corregida del Fuseller van on mires quan no hi ha cap enemic prop."
+
 msgid "On Endins, fields, mill sails and statues no longer appear and vanish in the distance."
 msgstr "En Endins, els camps, les veles dels molins i les estàtues ja no apareixen i desapareixen a la llunyania."
 

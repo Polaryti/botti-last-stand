@@ -30,6 +30,12 @@ func run() -> void:
 	_house()
 	await _troupe()
 	_powers()
+	# With nobody about, what is aimed at the nearest enemy goes where the player looks, not nowhere (LL-158).
+	var p := w.player
+	var eye := p.eye_position()
+	var far := ProfessionCapstone._aimed(p, eye, 52.0)
+	var off := ProfessionCapstone._aimed(p, eye, 16.0, p.camera.global_basis.z)
+	check(w.zombies.is_empty() and far.is_finite() and off.is_finite() and off.distance_to(eye) < 13.0 and (off - eye).dot(p.camera.global_basis.z) > 5.0, "a Ricochet and a barrage have somewhere to go with nobody there (%s, %s)" % [far, off])
 	await two.gone(w)
 
 

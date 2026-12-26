@@ -9,7 +9,7 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-067 (Titella). Latest lesson LL-157.
+- Latest decision DEC-067 (Titella). Latest lesson LL-158.
 
 ## Immediate next task
 0. **Mario plays the Puppeteer** (Play Together, host, Game: The Puppeteer, with friends or three bots) on a development build: is flying easy with a thumb (Fly, then JUMP in the air), are the five buttons too many, is eight minutes long, who wins? Its frame rate and its first loading on a phone. Numbers to turn: `docs/TITELLA.md`, "Balance". Everyone needs the same build (`Net.PROTOCOL` 109).

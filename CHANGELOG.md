@@ -17,6 +17,7 @@
 - In Campanara, coming back to life no longer pulls you to the ladder or ship you fell on.
 - The last card of Endins speaks of Endins.
 - The notes of version 0.23.5 are in Valencian again.
+- A Highwayman's Ricochet and a Gunner's corrected barrage go where you look when no enemy is near.
 - On Endins, fields, mill sails and statues no longer appear and vanish in the distance.
 - Lamplight and light shafts no longer go out before your eyes at the edge of a square.
 

@@ -162,6 +162,21 @@ static func line_hit(p: Player, from: Vector3, to: Vector3, radius: float, damag
 	p.world.end_act(held)
 	return hits
 
+## Whoever is nearest to `from`; and with nobody in reach, where the player looks (or off the wall, given its `out`).
+## World.aim_point says INF then, and what was sent there was lost: no number is left of a turn of INF (LL-158).
+static func _aimed(p: Player, from: Vector3, reach: float, out := Vector3.ZERO) -> Vector3:
+	var at := p.world.aim_point(from, reach)
+	if at != Vector3.INF:
+		return at
+	var way := -p.camera.global_basis.z
+	if out != Vector3.ZERO:
+		return from + (way.bounce(out.normalized()) if way.dot(out) < 0.0 else way) * reach * 0.75
+	var eye := p.eye_position()
+	var hit := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + way * reach, 1 | Terrain.LAYER))
+	var to: Vector3 = eye + way * reach if hit.is_empty() else hit["position"]
+	return Vector3(to.x, p.world.ground_at(to), to.z)
+
+
 static func point(p: Player, key: String) -> Vector3:
 	return p.capstone.get(key, p.global_position)
 
@@ -407,7 +422,7 @@ static func press(p: Player, path := false) -> bool:
 		"gunner":
 			if armed(p, "ranging"):
 				p.capstone.erase("ranging")
-				Net.adjust_command_field(p.world, p.world.aim_point(muzzle, 52.0))
+				Net.adjust_command_field(p.world, _aimed(p, muzzle, 52.0))
 				return true
 		"vanguard":
 			if armed(p, "shield_line"):
@@ -436,7 +451,7 @@ static func press(p: Player, path := false) -> bool:
 			if armed(p, "knife"):
 				p.capstone.erase("knife")
 				var start := point(p, "pin")
-				var to := p.world.aim_point(muzzle, 16.0)
+				var to := _aimed(p, start, 16.0, p.capstone.get("pin_out", Vector3.ZERO))
 				for i in 3:
 					var end := start + (to - start).rotated(Vector3.UP, (i - 1) * 0.22)
 					line_hit(p, start, end, 0.7, 42.0)
@@ -535,6 +550,7 @@ static func cast(p: Player, art: String, from: Vector3) -> void:
 				var surface := p.get_world_3d().direct_space_state.intersect_ray(ray)
 				if not surface.is_empty():
 					p.capstone["pin"] = Vector3(surface.position) + Vector3(surface.normal) * 0.14
+					p.capstone["pin_out"] = surface.normal
 					window(p, "knife", tune(p, "window"))
 					CapstoneFlight.launch(p, "pin", point(p, "pin"), point(p, "pin"), 5.0)
 		"adorer":
