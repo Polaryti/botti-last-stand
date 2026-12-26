@@ -2127,7 +2127,9 @@ func test_version_15() -> void:
 	var atlas := m.panel.find_child("WorldAtlas", true, false) as WorldAtlas
 	ok(atlas != null and atlas.allowed == ["fort", "bastion", "thalys", "gelmar", "rodamon"], "Defend the Fort offers the Fort, Mist Bastion, Thalys, Gelmar and Rodamón")
 	if atlas:
-		ok(Places.ORDER.all(func(id: String) -> bool: return (atlas.find_child("Place_" + id, true, false) as Button).disabled == (not Game.FORT_MAPS.has(id))), "only strongholds can be picked")
+		ok(Places.ORDER.all(func(id: String) -> bool:
+			var there := atlas.find_child("Place_" + id, true, false) as Button
+			return there == null if Game.PUPPET_MAPS.has(id) else there.disabled == (not Game.FORT_MAPS.has(id))), "only strongholds can be picked, and Titella is on no chart")
 		atlas.show_view(WorldAtlas.ARCHIPELAGO)
 		await frames(1)
 		var thalys := atlas.find_child("Place_thalys", true, false) as Button
