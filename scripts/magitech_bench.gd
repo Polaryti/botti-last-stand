@@ -158,12 +158,13 @@ func killed(big: bool, so_far := 0) -> void:
 	_count()
 
 
-## A match won on a map. The dawn ones want a night or a siege, not a versus match.
-func won(map: String, dawn: bool) -> void:
+## A match won on a map. The dawn ones want a night or a siege, not a versus match. `part`: what they were in it, if not
+## one of the rest (the Puppeteer).
+func won(map: String, dawn: bool, part := "") -> void:
 	for f: String in Magitech.FEATS:
-		if Magitech.FEATS[f].get("map", "") == map and (dawn or not map in ["village", "fort", "mists"]):
+		if Magitech.FEATS[f].get("map", "") == map and Magitech.FEATS[f].get("as", "") == part and (dawn or not map in ["village", "fort", "mists"]):
 			_done(f)
-	if curses >= int(Magitech.FEATS["cursed"]["goal"]):
+	if part == "" and curses >= int(Magitech.FEATS["cursed"]["goal"]):
 		_done("cursed")
 
 

@@ -2127,7 +2127,9 @@ func test_version_15() -> void:
 	var atlas := m.panel.find_child("WorldAtlas", true, false) as WorldAtlas
 	ok(atlas != null and atlas.allowed == ["fort", "bastion", "thalys", "gelmar", "rodamon"], "Defend the Fort offers the Fort, Mist Bastion, Thalys, Gelmar and Rodamón")
 	if atlas:
-		ok(Places.ORDER.all(func(id: String) -> bool: return (atlas.find_child("Place_" + id, true, false) as Button).disabled == (not Game.FORT_MAPS.has(id))), "only strongholds can be picked")
+		ok(Places.ORDER.all(func(id: String) -> bool:
+			var there := atlas.find_child("Place_" + id, true, false) as Button
+			return there == null if Game.PUPPET_MAPS.has(id) else there.disabled == (not Game.FORT_MAPS.has(id))), "only strongholds can be picked, and Titella is on no chart")
 		atlas.show_view(WorldAtlas.ARCHIPELAGO)
 		await frames(1)
 		var thalys := atlas.find_child("Place_thalys", true, false) as Button
@@ -2627,10 +2629,27 @@ func test_version_11() -> void:
 	ok(Net.host_game() == OK, "a game starts")
 	m.show_lobby()
 	await frames(2)
-	var flows: Array = m.ui_layer.find_children("*", "HFlowContainer", true, false)
-	var places := flows.filter(func(f: HFlowContainer) -> bool: return f.get_children().any(func(b: Node) -> bool: return b is Button and (b as Button).text == "Selvaria"))
-	ok(places.size() == 1 and (places[0] as Control).get_global_rect().end.x <= m.get_viewport().get_visible_rect().size.x + 1.0,
-		"the room's places wrap onto more lines and stay on the screen")
+	var room := m.panel as RoomScreen
+	ok(room != null and room.find_child("AddBot1", true, false) != null and room.find_child("Player_1", true, false) != null, "you stand in the room, and a bot can be called to a free place")
+	room.go("where")
+	await frames(2)
+	var grid := room.find_child("PlaceGrid", true, false) as Control
+	ok(grid.get_child_count() == Net.playable_maps().size() + 1 and grid.get_global_rect().end.x <= m.get_viewport().get_visible_rect().size.x + 1.0, "every place of the game is there by its picture, and Random, all on the screen")
+	(room.find_child("Place_selvaria", true, false) as Button).pressed.emit()
+	await frames(2)
+	ok(Net.night_map == "selvaria" and room._shown == "selvaria", "a tap goes there, and the room turns into it")
+	(room.find_child("RandomMap", true, false) as Button).pressed.emit()
+	await frames(2)
+	ok(Net.map_random, "or to a random one")
+	for r in Net.RULE_NAMES.size():
+		(room.find_child("Game_%d" % r, true, false) as Button).pressed.emit()
+		await frames(2)
+		ok(Net.rules == r and room.find_child("PlaceGrid", true, false) != null, "%s can be chosen" % Net.RULE_NAMES[r])
+	Net.set_rules(Net.Rules.COOP)
+	Net.set_night_map("village")
+	room.back()
+	await frames(2)
+	ok(room.view == "room" and Net.active(), "Back goes to the room, not out of it")
 	var left_at := Time.get_ticks_msec()
 	m._leave_lobby()
 	ok(Time.get_ticks_msec() - left_at < 300, "Leave is immediate (%d ms)" % (Time.get_ticks_msec() - left_at))

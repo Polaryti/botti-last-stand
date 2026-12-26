@@ -212,3 +212,22 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **The hour is a place's** (`EndinsWar.day_there`, `light`, `_tell_hour`), as it is seen, for statues, stones, words and bots.
 - **A statue takes 0.7 of a blow** (`EndinsMind.STONE_TAKES`), not three times: it stands still for it, and that is enough.
 - **What people built there still runs:** water from the aqueduct down the terraces, through a mill, from field to field, to the baths, down a street; the Winch's wheels, which stop when the Eyelid is held; mirrors that throw the day into the dark; a sundial whose hand says where the day is; a bell at each dawn and dusk. All of it moves in shaders or by the clock, near the eye only, and none of it is solid.
+
+**DEC-067 · One against the rest: Titella and the Puppeteer** (26 Dec). Mario: "a map for multi-player where one player is randomly the 'bad', the boss… Be original, be ambitious!", with leave to build it without asking. `docs/TITELLA.md`.
+- **The boss is not a class.** It is what the light makes of a player for one match (`Player.strings`), whatever they had picked. Its powers are places to be and things to send, not bigger blows.
+- **It cannot be killed before its cross falls,** only sent away: so the heroes are always after a place, and the one alone against three is never out of the game early.
+- **Every fall can be undone** (Understudies) and every power has an answer (rings to leave, friends to cut loose, scissors, limelights).
+- **A mode of its own**, not a kind of Teams: sides are drawn in the match, and its clock, lives and endings are the land's (`LandRule`).
+- **Threads, not nooses:** whoever is caught is tangled by the wrists. No picture of hanging by the neck.
+
+**DEC-068 · Places chosen by their pictures; what every map brings; a gentler dawn; the Magitechian against the big ones** (26 Dec). Mario, after playing Titella: he did not know how to win, nor what a "footlight" or an "Understudy" was; guided shots passed the Puppeteer by; multiplayer was "just plain text"; the Armory made him scroll; the loading screens should be "more realistic (whilst still being a drawing)".
+- **Every map gives the Magitechian something of its own**, "learn your lesson": `Magitech.FEATS` has one for each of `Places.ORDER`, and `magitech_checks` fails without it. Titella has two, one for each side (`as`): Golden Scissors and Tangled Threads.
+- **Plain words before pretty ones.** In a match: Lives, Double, Spotlight, Knot. What there is to do now stands under the clock (`PuppetNight.goal_now`), and who wins how is said in three lines as it begins (`brief`).
+- **Both sides see each other's health**, always.
+- **The Puppeteer counts as an enemy for whatever hunts or strikes round itself** (`Net.puppets`, `World.prey_point`, `MagitechianKit.on_master`). In All vs All and Teams only what is aimed does harm, as before.
+- **The game room is the place itself** (`RoomScreen`): its picture behind, everyone on one stage (`RoomCrew`), games and places by picture, a class with its figure.
+- **Pictures are painted from the map** (`tests/place_shots.gd` takes colours and depths, `tools/place_pictures.py` paints), not drawn by hand: they cannot fail to look like it. They replace `PlaceVista`. What drifts over them is `PlaceAir`.
+- **Long texts fold** (`UiFold`): the name for everyone, what it does for whoever asks.
+- **Dawn** takes three minutes (`Director.DAWN_GLOW`): the moon goes down, a blue hour, the sun. The one light is turned while it gives nothing. What no fog hides by night takes the haze by day (`dawn_air`), and every wall gets light back (`dawn_back`, `day_fill`). In Endins the evening is some 25 s wide (`InnerSun.EDGE`).
+- **The Magitechian** does 25% less to minibosses, 50% less to bosses and other players (`Magitech.against`, in `World.damage_zombie`), and his weapons, abilities and big shots a tenth less.
+- **The next map**, *Tornada*, is proposed in `docs/TORNADA.md`. Not to be begun without his word.

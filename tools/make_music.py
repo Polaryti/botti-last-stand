@@ -36,7 +36,8 @@ TARGET_RMS = {"night": -15.5, "hunted": -13.5, "dawn": -14.5,
     "astra_night": -15.0, "astra_hunted": -13.3, "astra_dawn": -14.3, "conquest_title": -15.5,
     "gelmar_night": -15.3, "gelmar_hunted": -13.4, "gelmar_dawn": -14.4, "alhora_night": -15.6, "alhora_hunted": -13.5, "alhora_dawn": -14.5,
     "rodamon_night": -15.4, "rodamon_hunted": -13.4, "rodamon_dawn": -14.3,
-    "endins_night": -15.4, "endins_hunted": -13.4, "endins_day": -14.4}
+    "endins_night": -15.4, "endins_hunted": -13.4, "endins_day": -14.4,
+    "titella_night": -15.6, "titella_hunted": -13.4, "titella_dawn": -14.4}
 
 NAMES = {"C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11}
 SAMPLES = ""
@@ -3235,6 +3236,112 @@ def compose_endins_day(o):
 
 
 
+# --- Titella: a ruined opera house, and the waltz its last play never got to the end of (docs/TITELLA.md). A bar here is
+# four turns of the waltz (three crotchets each, told in eighths() as threes), in A minor with a middle in C that
+# remembers better nights. "night" is a music box and plucked strings; "hunted" the whole pit, too fast to dance to.
+TEMPOS["titella"] = (60.0 / 1.08, 32)
+CHORDS["G#dim"] = (8, 11, 2)
+TITELLA_A = ["Am Am E Am", "Dm Dm Am Dm", "Am E Am Am", "Dm E Am Am"]
+TITELLA_B = ["C C F G", "F F Dm G", "C C Am F", "E E G#dim E"]
+TITELLA_C = ["Am Am E E", "Bb Bb Dm Dm", "Am Am F F", "E E G#dim E"]
+TITELLA_TURNS = " ".join(TITELLA_A + TITELLA_A + TITELLA_B + TITELLA_B + TITELLA_C + TITELLA_C + TITELLA_A + TITELLA_A).split()
+TITELLA_TUNE = ("E5:2 D#5:1 E5:2 C5:1 B4:2 G#4:1 A4:3 | F5:2 E5:1 F5:2 D5:1 C5:2 E5:1 D5:3 | E5:2 D#5:1 E5:2 G#5:1 A5:2 B5:1 C6:3 | "
+    "B5:2 A5:1 G#5:2 E5:1 A5:3 E5:3 | E5:2 D#5:1 E5:2 C5:1 B4:2 G#4:1 A4:3 | F5:2 E5:1 F5:2 A5:1 C6:2 B5:1 D6:3 | "
+    "C6:2 B5:1 G#5:2 B5:1 A5:2 E5:1 C5:3 | D5:2 F5:1 E5:1 D5:1 B4:1 A4:3 r:3")
+TITELLA_BALL = ("G5:3 E5:3 C6:3 B5:3 | A5:3 F5:3 D5:2 E5:1 F5:2 D5:1 | G5:3 C6:3 E6:3 D6:2 C6:1 | B5:2 G#5:1 E5:3 D6:2 B5:1 G#5:3 | "
+    "G5:3 E5:3 C6:3 D6:3 | C6:3 A5:3 F5:2 G5:1 A5:2 B5:1 | C6:3 E6:3 C6:2 A5:1 F5:3 | E5:2 G#5:1 B5:3 D6:3 B5:3")
+TITELLA_LOW = ("A3:2 C4:1 E4:3 D#4:2 E4:1 B3:3 | Bb3:2 D4:1 F4:3 E4:2 F4:1 A3:3 | A3:2 C4:1 E4:3 F4:2 E4:1 C4:3 | E4:2 G#4:1 B4:3 D5:2 B4:1 G#4:3 | "
+    "A3:2 C4:1 E4:3 D#4:2 E4:1 B3:3 | Bb3:2 D4:1 F4:3 A4:2 G4:1 F4:3 | E4:2 C4:1 A3:3 F3:2 A3:1 C4:3 | B3:2 E4:1 G#4:3 B4:2 G#4:1 E4:3")
+
+
+def titella_turn(s, o, d, vel, hard, from_bar=1, to_bar=32):
+    """One, two, three: the bass, and two light ones over it."""
+    for i, c in enumerate(TITELLA_TURNS):
+        beat = float(i)
+        bar = i // 4 + 1
+        if bar < from_bar or bar > to_bar:
+            continue
+        low = root_in(c, 36) + (7 if i % 2 else 0)
+        s.note(o.cel_pizz, low if low >= 36 else low + 12, beat, 0.6, vel)
+        if hard:
+            s.note(o.bas_short, root_in(c, 33), beat, 0.5, vel)
+            d.timp(s, root_in(c, 40), beat, vel * (0.8 if i % 2 == 0 else 0.45))
+        upper = tones(c, 57, 71)
+        for k in (1, 2):
+            for m in upper[1:4]:
+                s.note(o.vla_short if hard else o.vln_pizz, m, beat + k / 3.0, 0.24, vel * (0.62 if k == 1 else 0.5))
+
+
+def titella_score(name, seed, o, hard, bright=False):
+    s = Score(name, seed)
+    d = o.drums
+    s.dynamics = [(1, 0.84), (8, 0.92), (9, 0.94), (16, 1.0), (17, 0.96), (24, 1.0), (25, 1.0), (32, 0.9)] if hard else [(1, 0.6), (8, 0.7), (9, 0.82), (16, 0.86), (17, 0.7), (24, 0.8), (25, 0.86), (32, 0.62)]
+    chords = [TITELLA_TURNS[i * 4] for i in range(32)]
+    tune, ball, low = eighths(TITELLA_TUNE), eighths(TITELLA_BALL), eighths(TITELLA_LOW)
+    if not hard and not bright: # a music box by itself, and then somebody plucking along
+        titella_turn(s, o, d, 0.5, False, 5, 30)
+        s.play_line(o.glock, tune, 1, vel=0.72, swell=False)
+        s.play_line(o.glock, tune, 1, shift=-12, vel=0.3, swell=False)
+        play_pad(s, o.cel_trem, chords[:8], 1, 2, 43, 58, 0.3)
+        s.play_line(o.solo_violin, ball, 9, vel=0.84)
+        s.play_line(o.glock, ball, 9, vel=0.34, swell=False)
+        play_pad(s, o.violas, chords[8:16], 9, 2, 53, 67, 0.36, players=2)
+        s.play_line(o.bassoon, low, 17, vel=0.92)
+        s.play_line(o.cellos, low, 17, vel=0.5, players=2)
+        play_pad(s, o.vln_trem, chords[16:24], 17, 2, 64, 79, 0.3)
+        for i in range(0, 8, 2):
+            sing(s, o.choir, root_in(chords[16 + i], 57), (16 + i) * 4.0, 7.6, 0.4)
+        s.play_line(o.glock, tune, 25, vel=0.7, swell=False)
+        s.play_line(o.oboe, tune, 25, shift=-12, vel=0.66)
+        return s
+    titella_turn(s, o, d, 0.86 if hard else 0.66, hard)
+    if bright:
+        for bar in range(1, 33):
+            harp_bar(s, o.harp, chords[bar - 1], bar, 0.5)
+    s.play_line(o.violins, tune, 1, vel=0.92, players=3)
+    s.play_line(o.glock, tune, 1, vel=0.42, swell=False)
+    s.play_line(o.oboe, tune, 1, shift=-12, vel=0.62)
+    if hard:
+        for bar in range(1, 33):
+            beat = (bar - 1) * 4.0
+            for k in range(4):
+                d.boom(s, beat + k, 0.62 if k % 2 == 0 else 0.34)
+        for bar in (4, 8, 16, 24, 32):
+            drum_fill(s, d, chords[bar - 1], bar, 0.74)
+        for bar in (1, 9, 17, 25):
+            d.crash(s, (bar - 1) * 4.0, 0.6)
+        play_pad(s, o.trombones, chords[:8], 1, 2, 45, 58, 0.5)
+    s.play_line(o.violins, ball, 9, vel=0.96, players=3)
+    s.play_line(o.violas, ball, 9, shift=-12, vel=0.7, players=2)
+    s.play_line(o.horns, ball, 9, shift=-12, vel=0.6 if hard else 0.5, players=2)
+    s.play_line(o.trombones, low, 17, vel=0.86 if hard else 0.5, players=2)
+    s.play_line(o.cellos, low, 17, vel=0.86, players=3)
+    s.play_line(o.bassoon, low, 17, vel=0.7)
+    play_pad(s, o.vln_trem, chords[16:24], 17, 3, 64, 82, 0.6 if hard else 0.36)
+    for i in range(0, 8, 2):
+        sing(s, o.choir, root_in(chords[16 + i], 57), (16 + i) * 4.0, 7.6, 0.62)
+        sing(s, o.choir, root_in(chords[16 + i], 57) + 7, (16 + i) * 4.0, 7.6, 0.46)
+    s.play_line(o.violins, tune, 25, shift=0, vel=1.0, players=3)
+    s.play_line(o.piccolo, tune, 25, vel=0.4)
+    if hard:
+        s.play_line(o.trumpets, tune, 25, shift=-12, vel=0.74, players=2)
+        play_pad(s, o.horns, chords[24:], 25, 2, 50, 64, 0.6, players=2)
+        play_pad(s, o.trombones, chords[24:], 25, 2, 45, 58, 0.6)
+    return s
+
+
+def compose_titella_night(o):
+    return titella_score("titella_night", 1601, o, False)
+
+
+def compose_titella_hunted(o):
+    return titella_score("titella_hunted", 1602, o, True)
+
+
+def compose_titella_dawn(o):
+    return titella_score("titella_dawn", 1603, o, False, bright=True)
+
+
 COMPOSERS = {"conquest_title": compose_conquest_title, "night": compose_night, "hunted": compose_hunted, "dawn": compose_dawn,
     "mists_night": compose_mists_night, "mists_hunted": compose_mists_hunted, "mists_dawn": compose_mists_dawn,
     "fort_night": compose_fort_night, "fort_hunted": compose_fort_hunted, "fort_dawn": compose_fort_dawn,
@@ -3253,7 +3360,8 @@ COMPOSERS = {"conquest_title": compose_conquest_title, "night": compose_night, "
     "gelmar_night": compose_gelmar_night, "gelmar_hunted": compose_gelmar_hunted, "gelmar_dawn": compose_gelmar_dawn,
     "alhora_night": compose_alhora_night, "alhora_hunted": compose_alhora_hunted, "alhora_dawn": compose_alhora_dawn,
     "rodamon_night": compose_rodamon_night, "rodamon_hunted": compose_rodamon_hunted, "rodamon_dawn": compose_rodamon_dawn,
-    "endins_night": compose_endins_night, "endins_hunted": compose_endins_hunted, "endins_day": compose_endins_day}
+    "endins_night": compose_endins_night, "endins_hunted": compose_endins_hunted, "endins_day": compose_endins_day,
+    "titella_night": compose_titella_night, "titella_hunted": compose_titella_hunted, "titella_dawn": compose_titella_dawn}
 
 
 def main():

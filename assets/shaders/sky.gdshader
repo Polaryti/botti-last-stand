@@ -127,7 +127,8 @@ void fragment() {
 	float presence = smoothstep(0.15, 0.7, dawn);
 	c += vec3(1.0, 0.56, 0.24) * pow(s, 9.0) * 0.5 * presence;
 	c += vec3(1.0, 0.8, 0.52) * pow(s, 90.0) * 0.8 * presence;
-	c = mix(c, vec3(1.0, 0.95, 0.78), smoothstep(0.9988, 0.9994, s) * presence);
+	// (Never less than the glow about it, which is brighter than white: it would be a dark ball. Behind rain it is not seen.)
+	c = mix(c, max(c, vec3(1.0, 0.95, 0.78)) + vec3(0.5, 0.42, 0.26), smoothstep(0.9988, 0.9994, s) * presence * (1.0 - 0.8 * cloud));
 	// Clouds. Each point of a bank is lit by how much less cloud there is towards the light.
 	vec2 p = cloud_place(d);
 	vec3 light_dir = mix(moon_dir, sun_dir, step(0.35, dawn));

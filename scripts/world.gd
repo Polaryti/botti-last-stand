@@ -365,7 +365,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "endins" if file.contains("endins") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "endins" if file.contains("endins") else "titella" if file.contains("titella") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	aid_level = IslandAid.level_for(map_id, mode)
@@ -454,7 +454,7 @@ func setup(game_mode: int) -> void:
 			grid.block_chasms(terrain)
 			grid.block_off_decks(terrain)
 			grid.fine_only = true
-		if map_id in ["gelmar", "alhora", "rodamon"]:
+		if map_id in ["gelmar", "alhora", "rodamon", "titella"]:
 			grid.fine_only = true # (its ways open and shut)
 		if map_id == "astravale":
 			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
@@ -477,6 +477,8 @@ func setup(game_mode: int) -> void:
 		_alhora_look()
 	elif map_id == "rodamon":
 		_rodamon_look()
+	elif map_id == "titella":
+		_titella_look()
 	elif terrain.has_islands():
 		_mists_look()
 	elif map_id in SpawnRules.MESENLLA:
@@ -774,6 +776,7 @@ func storm_air() -> void:
 	set_fog_thickness((4.0 if here.burning() else 1.5) if here else 1.0)
 	if here:
 		_env.fog_light_color = Color(0.16, 0.1, 0.25)
+		_show_haze()
 	elif _storm_inside:
 		_sky_value = -1.0
 		_apply_sky(_last_dawn)
@@ -785,6 +788,7 @@ func set_fog_thickness(amount: float) -> void:
 	if not is_equal_approx(amount, _fog_thick):
 		_fog_thick = amount
 		_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
+		_show_haze()
 
 
 ## The Mist Tide rolling in thickens the fog over all of Port Vael.
@@ -792,6 +796,7 @@ func set_tide_fog(amount: float) -> void:
 	if not is_equal_approx(amount, _tide_fog):
 		_tide_fog = amount
 		_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
+		_show_haze()
 
 
 ## The night's light and fog as the sky has them, darkened by the shade where whoever is looking stands.
@@ -801,6 +806,17 @@ func apply_shade() -> void:
 	_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
 	if not _storm_inside:
 		_env.fog_light_color = _fog_colour_now.lerp(Color(shade_fog_colour, 1.0), shade_fog_colour.a)
+	_show_haze()
+
+
+## What no fog hides by night (still_clear: castles, forts, towers) goes into the haze of morning with the rest, in the
+## very colour and thickness of the fog itself, or a castle stands dark in front of a pale dawn (LL-160).
+func _show_haze() -> void:
+	var air_ := _env.fog_light_color
+	SharedLook.put("dawn_air", Vector4(air_.r, air_.g, air_.b, _env.fog_density * smoothstep(0.1, 0.8, _last_dawn) * HAZE_SCALE))
+
+
+const HAZE_SCALE := 20.0 # (it travels larger than it is: so small a number would pass for no change, SharedLook.SEEN)
 
 
 ## Lightning lights up the whole world for a moment.
@@ -936,7 +952,7 @@ func _map_file() -> String:
 				return "res://maps/selvaria.tscn"
 			if Game.current_map() == "campanara":
 				return "res://maps/campanara.tscn"
-			if Game.CONQUEST_MAPS.has(Game.current_map()):
+			if Game.CONQUEST_MAPS.has(Game.current_map()) or Game.PUPPET_MAPS.has(Game.current_map()):
 				return "res://maps/%s.tscn" % Game.current_map()
 			if Game.current_map() == "alhora":
 				return "res://maps/alhora.tscn"
@@ -1404,7 +1420,7 @@ func flush_beams() -> void:
 			_beam_look.shader = load("res://assets/shaders/beam.gdshader")
 		mi.material_override = _beam_look
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = 75.0
+		mi.visibility_range_end = 75.0 + mi.mesh.get_aabb().size.length() * 0.5
 		add_child(mi)
 
 
@@ -1429,7 +1445,8 @@ func flush_glows() -> void:
 		mmi.multimesh = mm
 		mmi.position = middle
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = float(key[1])
+		if float(key[1]) > 0.0: # from the middle of them all: and half of what they spread over, or those near by go too (LL-157)
+			mmi.visibility_range_end = float(key[1]) + mm.get_aabb().size.length() * 0.5
 		add_child(mmi)
 	_glow_batches.clear()
 
@@ -1729,6 +1746,25 @@ func _alhora_look() -> void:
 	_apply_sky(_last_dawn)
 
 
+## Titella: a violet night over a house without a roof, warm where its lamps burn; the scenes change it (PuppetNight).
+func _titella_look() -> void:
+	night_bg = Color(0.045, 0.045, 0.11)
+	night_fog_colour = Color(0.13, 0.12, 0.2)
+	night_fog = 0.0085 if Game.quality > 0 else 0.011
+	day_fog = 0.0035
+	night_ambient = Color(0.56, 0.5, 0.68)
+	night_sky_shows = true
+	night_moon_colour = Color(0.8, 0.84, 1.0)
+	night_moon = 1.0
+	baked_dark = 0.55
+	_sky_root.scale = Vector3.ONE * 2.4
+	_sky_material.set_shader_parameter("tint", Vector3(1.06, 0.92, 1.22))
+	air = Ambience.new(self)
+	add_child(air)
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
 ## Rodamón: a warm, clear night, high up, with the land going past below it (RodamonWalk changes its air road by road).
 func _rodamon_look() -> void:
 	night_bg = Color(0.05, 0.08, 0.15)
@@ -1819,8 +1855,12 @@ func _apply_sky(dawn: float) -> void:
 	_last_dawn = dawn
 	var wet := weather != null and weather.is_wet()
 	_sky_material.set_shader_parameter("cloud", 1.0 if wet else 0.0)
-	var warm := smoothstep(0.0, 0.7, dawn)
-	var bright := smoothstep(0.25, 1.0, dawn)
+	# Little by little (Mario, 26 Dec): the moon goes down, there is an hour of blue without either, and then the sun comes
+	# up where it is seen. One light does for both, and it is turned while it gives next to nothing.
+	var warm := smoothstep(0.12, 0.95, dawn)
+	var bright := smoothstep(0.2, 1.0, dawn)
+	var moon_left := 1.0 - smoothstep(0.08, 0.56, dawn)
+	var sun_up := smoothstep(0.44, 1.0, dawn)
 	_sky_material.set_shader_parameter("dawn", dawn)
 	if _water_material:
 		_water_material.set_shader_parameter("dawn", bright)
@@ -1835,18 +1875,22 @@ func _apply_sky(dawn: float) -> void:
 	_night_dome.visible = dawn < 0.56 and not wet and night_sky_shows
 	_env.background_color = night_bg.lerp(DAWN_BG, bright)
 	_env.ambient_light_color = night_ambient.lerp(DAWN_AMBIENT, warm)
-	_ambient_now = lerpf(0.58, 0.8, bright) * (1.15 if wet else 1.0) # (cloud spreads what light there is)
+	_ambient_now = lerpf(0.58, 0.82, smoothstep(0.1, 0.85, dawn)) * (1.15 if wet else 1.0) # (cloud spreads what light there is)
 	_fog_colour_now = night_fog_colour.lerp(DAWN_FOG, warm)
 	_fog_now = lerpf(night_fog, day_fog, bright) * (1.35 if wet else 1.0)
 	if map_id != "endins": # (its sun hangs in the middle of it: InnerSun)
-		_moon.rotation_degrees = Vector3(lerpf(MOON_TURN.x, -13.0, bright), lerpf(MOON_TURN.y, -150.0, bright), 0.0)
-	_moon_colour = night_moon_colour.lerp(Color(1.0, 0.68, 0.42), warm)
+		_moon.rotation_degrees = MOON_TURN if dawn < 0.5 else Vector3(lerpf(-5.0, -16.0, sun_up), -150.0, 0.0)
+	_moon_colour = night_moon_colour if dawn < 0.5 else Color(1.0, 0.5, 0.3).lerp(Color(1.0, 0.76, 0.52), sun_up)
 	_moon.light_color = _moon_colour
-	_moon_now = lerpf(night_moon, 1.35, bright) * (0.65 if wet else 1.0)
+	_moon_now = (night_moon * moon_left if dawn < 0.5 else 1.4 * sun_up) * (0.65 if wet else 1.0)
 	# The rim of light on bodies: the moon's by night, much fainter by day.
 	var rim := _moon_colour * lerpf(0.7, 0.2, bright) * (0.7 if wet else 1.0)
 	SharedLook.put("rim_light", Vector3(rim.r, rim.g, rim.b))
-	LightBake.set_moon(LightBake.SHADOW * (1.0 - smoothstep(0.0, 0.3, bright)))
+	LightBake.set_moon(LightBake.SHADOW * moon_left if dawn < 0.5 else 0.0)
+	# And the bright land and sky give light back to every wall, or the stone that looks away from the sun stays as blue
+	# as it was at midnight.
+	var back := Vector3(0.3, 0.27, 0.27).lerp(Vector3(0.44, 0.36, 0.29), sun_up) * smoothstep(0.08, 0.75, dawn) * (0.7 if wet else 1.0)
+	SharedLook.put("dawn_back", Vector4(back.x, back.y, back.z, 0.0))
 	LightBake.set_lamps(lerpf(1.0, 0.14, bright))
 	var haze := _env.fog_light_color.lerp(Color(0.62, 0.7, 0.85) * lerpf(0.2, 0.9, bright), 0.55)
 	var thick := hollow_mist * (0.6 if wet else 1.0) * lerpf(1.0, 1.35, sin(bright * PI)) * (1.0 - smoothstep(0.8, 1.0, bright) * 0.6)
@@ -2119,7 +2163,7 @@ func nearest_player(from: Vector3) -> Target:
 	var best: Target = null
 	var best_d := INF
 	for p in players:
-		if p.dead:
+		if p.dead or p.puppeteer:
 			continue
 		var d := from.distance_squared_to(p.global_position)
 		if selva_hunt and selva_hunt.quarry != 0 and players.size() > 1:
@@ -2279,6 +2323,20 @@ func nearest_rival(from: Vector3, radius: float) -> Target:
 		if d < best_d and has_line_of_sight(from, r.eye_position()):
 			best_d = d
 			best = r
+	return best
+
+
+## The nearest thing to `from` that what hunts by itself may go for: an enemy, or the Puppeteer, who is a player and in no
+## list of enemies (LL-159). Where to aim, or INF.
+func prey_point(from: Vector3, reach: float, need_sight: bool) -> Vector3:
+	var z := nearest_zombie(from, reach, need_sight)
+	var best := z.centre() if z else Vector3.INF
+	for r: Target in rivals_near(from, reach) if Net.puppets() else [] as Array[Target]:
+		var at := r.global_position + Vector3.UP
+		if r is Avatar and (r as Avatar).is_unseen() or best != Vector3.INF and at.distance_squared_to(from) >= best.distance_squared_to(from):
+			continue
+		if not need_sight or has_line_of_sight(from, r.eye_position()):
+			best = at
 	return best
 
 
@@ -2523,6 +2581,8 @@ func _melee_rivals(attacker: Player, origin: Vector3, flat_forward: Vector3, ran
 
 
 func damage_zombie(z: Zombie, amount: float, dir: Vector3, knock: float, at: Vector3, head_shot: bool) -> void:
+	if acting() and acting().rig:
+		amount *= Magitech.against(z)
 	z.take_damage(amount, dir, knock, at)
 	if acting():
 		acting().on_hit(head_shot)
@@ -3297,11 +3357,20 @@ func _launch(kind: int, m: Mesh, at: Vector3, vel: Vector3, grav: float, max_ran
 	return null
 
 
+## Whether whoever left a burn or a poison is a Magitechian, on this phone or another.
+func is_magitechian(peer: int) -> bool:
+	if Net.active():
+		return str(Net.roster.get(peer, {}).get("class", "")) == Magitech.ID
+	return player != null and player.rig != null
+
+
 func burn_tick(z: Zombie) -> void:
 	var who := Net.local_player(z.burn_owner) if Net.active() else player
 	var mult := who.m("burn_damage") if who else z.burn_remote_multiplier
 	if z.phases:
 		mult *= 2.0
+	if is_magitechian(z.burn_owner):
+		mult *= Magitech.against(z)
 	z.next_hitter = z.burn_owner
 	z.dot_kind = "fire"
 	z.take_damage(6.0 * mult, Vector3.ZERO, 0.0, z.centre())
@@ -4007,7 +4076,7 @@ func fleet() -> Node:
 func astra_ended() -> void:
 	director.running = false
 	if Net.is_host():
-		Net.finish("The Armada withdraws", "%d regions were yours after %s.\n%s" % [astra_war.owned_count(), Game.clock(director.elapsed), Net.score_lines()])
+		Net.finish("The Navy withdraws", "%d regions were yours after %s.\n%s" % [astra_war.owned_count(), Game.clock(director.elapsed), Net.score_lines()])
 	elif not Net.active():
 		astra_lost.emit()
 
@@ -4253,6 +4322,8 @@ func collect_supply(who: Player, item: Pickup) -> bool:
 
 ## What lies within reach of one player or bot: taken at once if it is wanted, or offered.
 func _scan_pickups_for(who: Player) -> void:
+	if who.strings:
+		return # (the Puppeteer has no use for any of it)
 	if who.dead:
 		return
 	var near: Pickup = null
@@ -5458,6 +5529,8 @@ func friends_near(at: Vector3, radius: float) -> Array[Target]:
 ## body flashes and shows its health, so the one who struck can see it land.
 func hit_rival(t: Target, amount: float, from: Vector3) -> void:
 	var by := acting()
+	if by and by.rig:
+		amount *= 1.0 - Magitech.BOSS_LESS * 0.01
 	Net.hit_player(peer_of(t), amount, from, by.net_id() if by else 0)
 	if t is Avatar:
 		(t as Avatar).show_hit(amount * Net.PVP_DAMAGE)

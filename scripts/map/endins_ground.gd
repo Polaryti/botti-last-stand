@@ -747,8 +747,9 @@ func _rows(i: int, k0: int, k1: int, along: float, across: float, room: float, s
 	return out
 
 
-## Plants of one kind, a drawing of them for each square of land: near by in full, further off with fewer faces.
-func _sow(b: MapBuilder, near: Mesh, far: Mesh, list: Array[Transform3D], look: Material, near_to: float, far_to: float) -> void:
+## Plants of one kind, a drawing of them for each square of land: near by in full, further off with fewer faces, and
+## from across the valley (`far_to` on) with the fewest that still make a field (EndinsGrown.distant).
+func _sow(b: MapBuilder, distant: Mesh, near: Mesh, far: Mesh, list: Array[Transform3D], look: Material, near_to: float, far_to: float) -> void:
 	var squares := {}
 	for t in list:
 		var key := Vector2i(floori(t.origin.x / 26.0), floori(t.origin.z / 26.0))
@@ -756,10 +757,10 @@ func _sow(b: MapBuilder, near: Mesh, far: Mesh, list: Array[Transform3D], look: 
 			squares[key] = []
 		(squares[key] as Array).append(t)
 	for key: Vector2i in squares:
-		for level in (2 if far else 1):
+		for level: int in ([0, 1, 2] if far else [0, 2]):
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = near if level == 0 else far
+			mm.mesh = [near, far, distant][level]
 			var here: Array = squares[key]
 			mm.instance_count = here.size()
 			for n in here.size():
@@ -770,9 +771,6 @@ func _sow(b: MapBuilder, near: Mesh, far: Mesh, list: Array[Transform3D], look: 
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.extra_cull_margin = 0.6
 			node.set_meta("herbs", true)
-			if far:
-				node.visibility_range_begin = near_to if level == 1 else 0.0
-				node.visibility_range_end = near_to if level == 0 else far_to
-			else:
-				node.visibility_range_end = far_to
+			node.visibility_range_begin = [0.0, near_to, far_to][level]
+			node.visibility_range_end = [near_to if far else far_to, far_to, 0.0][level]
 			b.w.add_child(node)

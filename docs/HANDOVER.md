@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 25 Dec 2026, evening: **the iPhone's stick and ATTACK stayed held in 0.25.0** (Mario): mended on `dev` (LL-153), not yet released nor tried on an iPhone. With it, enemies no longer inherit a pull from the body's last owner (LL-154). Earlier that day: **Endins mended after Mario played it** (DEC-066, LL-149, LL-150): the land cut from its surfaces, so that walls are closed and stairs hold nobody; 84 short flights between terraces; the hour by place; tougher statues; running water, a mill, wheels, smoke, birds. Then, on his word, **0.25.0 — Times of Conquest** went to `main` and is published for Android and iPhone (not 0.24.0: a tag of that name has stood on an old commit since 1 Dec).
+**Updated:** 26 Dec 2026, second round of the day: Mario played Titella, and all he said of it is done on `dev` (DEC-068): plain goals and words, both sides' health, everything of the Magitechian's that hunts goes for the Puppeteer, two upgrades won there; the game room and Play Together redone by pictures; the Armory without its wall of text; the shop scenes of Rodamón and Endins; a painting of every map on its loading screen; a dawn that comes little by little, on the stone too; the Magitechian a tenth weaker, and less against bosses and players. The next map is designed and waits for his answers (`docs/TORNADA.md`). 0.25.1 is still what is out.
 
 ## State
 - `main`: see `docs/PROJECT_STATE.md`, "Production".
@@ -9,10 +9,14 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-066 (Endins mended). Latest lesson LL-154.
+- Latest decision DEC-068. Latest lesson LL-163.
 
 ## Immediate next task
-0. **Release 0.25.1 when Mario says so:** iPhones get builds only from `main`, and 0.25.0 is hard to play there. Then he tries it on an iPhone: walk and attack for several seconds, aim while attacking, lift.
+0. **Mario answers the three questions of `docs/TORNADA.md`** (does the front carry over, the names, can the Empire lose for good) and says yes or no. Nothing of it is begun.
+0. **He looks at the new pictures, the game room, the Armory and the dawn on his phone:** do the four figures in the room run smoothly, does the haze on the castle look right, is the Magitechian about right now (`Magitech.FRAMES`, `BOSS_LESS`, `MINIBOSS_LESS`)?
+0. **Mario plays the Puppeteer** (Play Together, host, Game: The Puppeteer, with friends or three bots) on a development build: is flying easy with a thumb (Fly, then JUMP in the air), are the five buttons too many, is eight minutes long, who wins? Its frame rate and its first loading on a phone. Numbers to turn: `docs/TITELLA.md`, "Balance". Everyone needs the same build (`Net.PROTOCOL` 109).
+0. **When he says so, a release** with all that is on `dev` since 0.25.1. A new mode may deserve more than x.y.N: he names it.
+0. **Mario tries 0.25.1 on an iPhone:** walk and attack for several seconds, aim while attacking, lift. Then, when he says so, 0.25.2 with the faults mended since.
 0. **Mario plays Endins again:** is he held anywhere (his places: walls, the foot and head of a stair)? Does what is said of the hour agree with what he sees, also as the line passes over him? Do statues last as he wanted (`EndinsMind.STONE_TAKES`, 0.7)? Does it run smoothly in the Sunflowers, where most is drawn, and how long does it take to load the first time after an update? Numbers to turn: `HOSTS` in `endins_war.gd`, `InnerSun.ROUND`, and `ALONE_*` in `astra_war.gd` (Astravale's too).
 0. **Mario plays the Magitechian again** (he found DEC-062 too much; DEC-064 lowers what an attack draws by a third): does the Mist last as it should (`Magitech.DRY`, `mist` in `FRAMES`), and is he strong enough? Then **the big shots and the eighteen forms** (DEC-065): are they fun, does he find the second button, is a big shot worth its 40 Mist (`GREAT_COST`, `GREAT_CD`), does a form hide too much of the view? Two more ideas wait for his word: a way of moving for each family, and wagers. And any class on Normal: is the night full enough now, or too full (`Director.THIN`, `GAP`)?
 0. **Mario plays Rodamón** on the development build: does the road go past smoothly, do the two beasts and the crowd at the end slow the phone, is it clear that legs, gong and fodder are what to look after, and does a fork feel like a choice?
@@ -26,6 +30,9 @@
 2. He judges Times of Conquest as a whole, now released.
 3. Open ideas in graphics, if he asks: 120 pictures a second as an option; 3D MSAA on Android. **Redrawing the zombies is off the list for good** (he said no three times on 24 Dec), and so are the five gameplay ideas he was given that day.
 4. Then, if he wants it, 3D MSAA on Android tried again on 4.8, on his phone, before it is switched on for anyone.
+
+## Files to read first for Titella
+`docs/TITELLA.md` ("Where things are"). After moving anything, `tools/bake_light.py titella`. To see bots play one whole: host with three bots and set `PuppetNight._wanted` to whoever is to be it.
 
 ## Files to read first for Endins
 `docs/ENDINS.md` ("Where things are"); `scripts/endins_war.gd`, `endins_plan.gd`, `endins_land.gd`, `inner_sun.gd`; `scripts/astra_war.gd`, which it extends; `tests/endins_checks.gd`. What serves both conquests is in `ConquestLand`: change it there and run `ONLY=lands` and LAN `astravale` and `endins`. After moving anything, `tools/bake_light.py endins`.
@@ -46,6 +53,9 @@
 `docs/SELVARIA.md`; `tools/make_selvaria_map.py` (the map is generated: never edit `maps/selvaria.tscn`); `scripts/selva_hunt.gd`, `selva_mind.gd`, `selva_wild_mind.gd`, `selva_hall.gd`, `selva_gear.gd`; `scripts/map_panel.gd` and `scripts/hud.gd` for the map, minimap and touch buttons.
 
 ## Warnings
+- **Titella's land has a height every 2 m:** a floor laid over it (`MapTitella._floor`) begins and ends on even numbers, or the ground comes through it at a fold.
+- What the Puppeteer asks of the host goes through `Puppeteer._ask`: `LandRule.ask` speaks as this phone's player, and the Puppeteer may be a bot.
+- What a body puts on after it is carved must not be among its first pieces (`PuppetModels.dress`): `RigFuse` keeps those.
 - **Endins's land:** a new surface goes into `EndinsLand.tier` and `tier_height`, both; `tier_height` is also asked a little outside its surface (the corner of a square). A stair is level at both ends (`LANDING`). Then `tests/endins_walk.tscn`, `crawl`, `arrive`, `bake_light`. Wheels and what else turns go to `EndinsLife`, plain in grain (`LowPoly.new()`): a grain laid by the world swims over what moves.
 - The number 0.24.0 is never used again: its Git tag, of 1 Dec, points at an old commit.
 - A solid put on a map with `collider_turned` or `add_collider_xf` is unknown to the grid of ways: shut its cells, then run `tests/arrive.tscn` (LL-138).

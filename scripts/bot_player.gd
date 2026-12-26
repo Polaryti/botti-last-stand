@@ -150,7 +150,12 @@ func hurt_by(amount: float, from: Vector3, zombie_id: int, by_peer: int) -> void
 		pawn.hit_by = str(Net.roster.get(by_peer, {}).get("name", "another player"))
 	else:
 		pawn.last_foe = 0
+		if pawn.strings:
+			return
 	var z: Zombie = world.zombie_by_id(zombie_id) if zombie_id >= 0 else null
+	if pawn.strings:
+		pawn.strings.struck(amount, from, by_peer)
+		return
 	pawn.hurt(amount, from, z)
 
 
@@ -173,12 +178,11 @@ func on_fell() -> void:
 	if Net.fog_rules() and Net.lives_of(peer) <= 0:
 		_respawn = -1.0
 	else:
-		_respawn = Net.FOG_RESPAWN if Net.fog_rules() else AstraWar.RESPAWN if world.astra_war else Net.RESPAWN_TIME
+		_respawn = Net.comes_back_in(peer)
 
 
 func _come_back() -> void:
-	var spot := world.far_from_rivals_of(peer) if Net.pvp() else world.near_friend()
-	pawn.respawn(spot)
+	pawn.respawn(Net.comes_back_at(pawn, peer))
 	if world.astra_war:
 		if world.astra_war.phase == AstraWar.Phase.FLIGHT:
 			world.astra_war.board(pawn, world.astra_war.flagship, Vector3(0, 0, 2))
@@ -189,6 +193,16 @@ func _come_back() -> void:
 	_item = null
 	_path = PackedVector3Array()
 	_raining = -1.0
+
+
+## Back on its feet where it lies, by a friend's doing: a Paladin's rescue, a Last Command.
+func raised(hp := INF) -> void:
+	if not pawn.dead:
+		return
+	_respawn = -1.0
+	pawn.respawn(pawn.global_position)
+	pawn.hp = minf(hp, pawn.max_hp())
+	body.set_fallen(false)
 
 
 func _stop() -> void:
@@ -205,6 +219,9 @@ func _live(delta: float) -> void:
 		pawn.fog_hurt(ClosingFog.damage_at(world.director.elapsed) * delta)
 		if pawn.dead:
 			return
+	if pawn.strings:
+		pawn.strings.think(delta, _smart) # the Puppeteer has a head of its own
+		return
 	_spend_points()
 	_hold_fire -= delta
 	if pawn.attack_count != _attacks_seen:
@@ -267,6 +284,8 @@ func _decide() -> void:
 	if help and (zombie == null or zombie == help or zombie.position.distance_to(pawn.global_position) > AT_YOUR_THROAT):
 		zombie = help
 	var rival := _nearest_rival(SEE_RIVALS * float(_smart["see"]), true)
+	if rival and rival.puppeteer and _out_of_reach(rival):
+		rival = null # (overhead, and nothing to throw at them)
 	_target = zombie
 	if rival:
 		var zombie_far := zombie.position.distance_to(pawn.global_position) if zombie else INF
@@ -280,6 +299,12 @@ func _decide() -> void:
 	_decide_goal()
 	_clear_way = _has_goal and pawn.global_position.distance_to(_goal) < 12.0 and world.has_line_of_sight(eye, _goal + Vector3.UP * 1.5)
 	_manage_weapons()
+
+
+## Hanging from the threads, over the head of whoever has only a blade.
+func _out_of_reach(t: Target) -> bool:
+	var d := pawn.weapon_def()
+	return t.global_position.y > pawn.global_position.y + 2.4 and (d.is_empty() or d["kind"] == WeaponDefs.Kind.MELEE)
 
 
 func _decide_goal() -> void:
@@ -321,6 +346,8 @@ func _decide_goal() -> void:
 		_errand = "mend"
 	elif _target_alive():
 		_goal = _target.global_position
+	elif world.land and _land_errand():
+		pass
 	elif Net.pvp():
 		var anyone := _nearest_rival(INF, false)
 		if anyone:

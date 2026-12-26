@@ -1,7 +1,7 @@
 class_name LandRule
 extends Node3D
 ## What makes a land of Times of Conquest its own, beyond its map: Gelmar's ice and armies (GelmarSiege),
-## Alhora's two times (AlhoraNight), Rodamón's road (RodamonWalk). One of these at most in a World (World.land). The rest of the game asks
+## Alhora's two times (AlhoraNight), Rodamón's road (RodamonWalk), Titella's Puppeteer (PuppetNight). One of these at most in a World (World.land). The rest of the game asks
 ## it, and never which land it is. The host decides; `state` goes to the other phones a few times a second and
 ## `follow` reads it there. `say` is for what happens once, `ask` for what a phone wants done.
 
@@ -21,6 +21,7 @@ static func make(w: World) -> LandRule:
 		"gelmar": return GelmarSiege.new(w)
 		"alhora": return AlhoraNight.new(w)
 		"rodamon": return RodamonWalk.new(w)
+		"titella": return PuppetNight.new(w)
 	return null
 
 
@@ -110,6 +111,29 @@ func dawn() -> void:
 	pass
 
 
+## Someone fell (the host).
+func fell(_peer: int, _by_peer: int) -> void:
+	pass
+
+
+## Seconds until whoever fell gets up again; -1 if they do not. And where: INF, wherever the rules of the match say.
+func comes_back_in(_peer: int) -> float:
+	return Net.RESPAWN_TIME
+
+
+func comes_back_at(_p: Player) -> Vector3:
+	return Vector3.INF
+
+
+func is_out(_peer: int) -> bool:
+	return false
+
+
+## Whether whoever plays on this phone won, where there are sides.
+func won_by_me() -> bool:
+	return false
+
+
 ## Whether the match may end at dawn yet.
 func over() -> bool:
 	return true
@@ -162,6 +186,11 @@ func keys() -> Array[String]:
 ## Under the clock: returns where the next thing goes.
 func draw_state(_h: Hud, _s: Vector2, top: float) -> float:
 	return top
+
+
+## Whether this rule draws somebody's health over them itself, so that nobody carries two bars.
+func shows_health_of(_t: Target) -> bool:
+	return false
 
 
 func chips(_p: Player) -> Array:

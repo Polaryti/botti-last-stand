@@ -13,7 +13,7 @@ signal back_in_room
 signal public_rooms_changed
 
 enum Role { OFFLINE, HOST, CLIENT }
-enum Rules { COOP, FFA, TEAMS, FORT, CONQUEST } # new ones go at the end: they travel between phones
+enum Rules { COOP, FFA, TEAMS, FORT, CONQUEST, PUPPETS } # new ones go at the end: they travel between phones
 enum Way { LOCAL, ONLINE } # how the phones reach each other
 
 const PORT := 27415
@@ -22,7 +22,7 @@ const ASK_PORT := 27417
 const ASK_EVERY := 2.5
 const MAX_PLAYERS := 4
 const MAX_SPECTATORS := 4 # watching a match: on top of the players
-const PROTOCOL := 108 # (107: the Magitechian's big shots, and what its weapon becomes) (106: Endins) (105: a room says which land its Conquest is for; the Magitechian's Mist) (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
+const PROTOCOL := 109 # (108: 0.25.1) (109: Titella and the Puppeteer) (107: the Magitechian's big shots, and what its weapon becomes) (106: Endins) (105: a room says which land its Conquest is for; the Magitechian's Mist) (104: Rodamón) (103: the classes balanced: beacons strike, marks weaken) (102: Campanara's ramparts solid, its land mended) (101: each class's upgrade, a new sound) (100: Gelmar and Alhora) (99: Times of Conquest: map upgrades, own weapons, the war alone) (98: Astravale by day, new Magitechian weapons) (96: the Magitechian) (93: Campanara, its bells, ships, sounds and new fighters; 94: its elite assaults; 95: three ferries)
 const POSE_BYTES := 42 # one player's pose on the wire: see pose_bytes
 const CONNECT_WAIT := 25.0 # how long a relay gets to bring two phones together
 const BOT_BASE := 2147483000 # peer ids this high are never given to real phones in practice
@@ -45,7 +45,7 @@ const TIMEOUT_MIN := 12000
 const TIMEOUT_MAX := 45000
 const PVP_DAMAGE := 0.55 # players hit each other less hard than they hit the undead
 const KILL_POINTS := 5
-const RULE_NAMES := ["Co-op Night", "All vs All", "Teams", "Defend the Fort", "Conquest"]
+const RULE_NAMES := ["Co-op Night", "All vs All", "Teams", "Defend the Fort", "Conquest", "The Puppeteer"]
 const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "crow", "gargoyle", "leaper", "wraith", "banshee", "mimic", "creak",
 	"blast", "gallop", "hammer", "fireball", "bow", "thunk", "howl", "rooster", "bell", "wolf", "chakram_hit", "cleave", "vanish", "steal", "nightfall", "dagger_fan",
 	"beacon_plant", "waygate", "starlight", "falling_star", "unearth", "bolas_wrap",
@@ -99,7 +99,9 @@ const SOUNDS := ["groan", "attack", "zombie_hurt", "zombie_death", "block", "cro
 	"great_gun", "ice_crack", "ice_break", "ice_knit", "ice_splash", "ice_hit", "ice_shatter", "frozen_voice", "frozen_hurt", "frozen_death", "steppe_voice", "draugr_voice", "horn_legion", "horn_steppe", "horn_north", "horn_winter", "rope_throw", "rope_cut", "blizzard", "mammoth_call", "mammoth_step", "mammoth_hurt", "mammoth_death", "giant_grunt", "giant_hurt", "giant_death", "borer_rise", "borer_drill", "borer_hurt", "borer_death", "winter_king_voice", "winter_king_call", "winter_king_hurt", "winter_king_death", "dawn_gelmar", "clock_turn", "clock_warning", "deed_done", "deed_work", "sluice_open", "crypt_bar", "mirror_burn", "sand_voice", "sand_hurt", "sand_fall", "sand_rise", "scorpion_click", "scorpion_strike", "scorpion_hurt", "scorpion_death", "mirage_voice", "mirage_split", "mirage_hurt", "mirage_death", "lampguard_voice", "lampguard_alarm", "lampguard_hurt", "lampguard_death", "astrologer_voice", "astrologer_ring", "astrologer_death", "hour_eater_voice", "hour_eater_bite", "hour_eater_hurt", "hour_eater_death", "queen_voice", "queen_hurt", "queen_dash", "queen_rise", "queen_slam", "queen_break", "queen_death", "dawn_alhora", "boss_bells_queen", "armada_land",
 	# Rodamón: the beast, the Drovers and what lives along its roads (tools/make_rodamon_audio.py)
 	"beast_step", "beast_call", "beast_pain", "beast_mourn", "beast_eats", "beast_stamp", "beast_horn", "beast_gong", "bale", "horn_drovers", "plank_drop", "plank_crash", "herd_run", "herd_crash", "chained_call", "chain_break", "beasts_free", "dawn_rodamon", "drover_voice", "drover_hurt", "drover_death", "raider_whoop", "baron_voice", "baron_hurt", "baron_death", "mistress_voice", "mistress_hurt", "mistress_death", "ram_bleat", "mram_hurt", "mram_death", "ram_charge", "ibex_voice", "ibex_hurt", "ibex_death", "mudback_growl", "mudback_spit", "mud_land", "mudback_hurt", "mudback_death", "marrow_snarl", "marrow_hurt", "marrow_death", "bull_voice", "bull_charge", "bull_hurt", "bull_death", "vulture_voice", "vulture_scream", "vulture_wings", "vulture_hurt", "vulture_death", "great_voice", "great_hurt", "great_death",
-	"clay_tick", "clay_hurt", "clay_break", "sleeper_voice", "sleeper_wake", "sleeper_stone", "lamp_voice", "lamp_dark", "reaper_voice", "reaper_whirl", "runner_voice", "runner_hurt", "heron_call", "heron_break", "millstone_voice", "millstone_roll", "sunstone_hum", "sunstone_hurt", "sunstone_break", "eyelid_turn", "eyelid_shut", "day_beam", "endins_won", "lidkeeper_voice", "lidkeeper_hurt", "lidkeeper_stone", "lidkeeper_dash", "lidkeeper_plates", "lidkeeper_death", "boss_bells_lidkeeper"]
+	"clay_tick", "clay_hurt", "clay_break", "sleeper_voice", "sleeper_wake", "sleeper_stone", "lamp_voice", "lamp_dark", "reaper_voice", "reaper_whirl", "runner_voice", "runner_hurt", "heron_call", "heron_break", "millstone_voice", "millstone_roll", "sunstone_hum", "sunstone_hurt", "sunstone_break", "eyelid_turn", "eyelid_shut", "day_beam", "endins_won", "lidkeeper_voice", "lidkeeper_hurt", "lidkeeper_stone", "lidkeeper_dash", "lidkeeper_plates", "lidkeeper_death", "boss_bells_lidkeeper",
+	# Titella: the troupe, the threads and the stage (tools/make_titella_audio.py).
+	"puppet_tick", "puppet_voice", "puppet_hurt", "puppet_break", "nut_crack", "harlequin_bells", "ballerina_key", "ballerina_turn", "troupe_raise", "thread_zip", "thread_swap", "thread_cut", "tangle_drop", "tangle_pull", "needle_throw", "puppeteer_laugh", "puppeteer_hurt", "knot_creak", "knot_hurt", "knot_snap", "cross_falls", "cross_crash", "limelight", "footlight_out", "footlight_on", "scissors_ring", "scissors_snip", "bag_lands", "scene_dark", "scene_bags", "scene_encore", "curtain"]
 const ANIMS := ["", "Idle", "Walking_A", "Walking_C", "Running_A", "Hit_A", "1H_Melee_Attack_Chop", "Unarmed_Melee_Attack_Punch_A", "Spellcast_Shoot",
 	"2H_Ranged_Shoot", "PickUp", "Death_A", "Death_B", "Thrust", "Overhead", "Sweep",
 	# What the creatures of Mesenlla are doing (MesenllaModels.animate).
@@ -230,7 +232,18 @@ func my_id() -> int:
 
 
 func pvp() -> bool:
-	return active() and (rules == Rules.FFA or rules == Rules.TEAMS)
+	return active() and (rules == Rules.FFA or sided())
+
+
+## Two sides, and nobody on one's own can be hurt: Teams, and the Puppeteer against the rest.
+func sided() -> bool:
+	return rules == Rules.TEAMS or rules == Rules.PUPPETS
+
+
+## The Puppeteer against the rest. What strikes or hunts by itself takes them for one more enemy; between players it
+## does not, or nobody would have to aim.
+func puppets() -> bool:
+	return active() and rules == Rules.PUPPETS
 
 
 ## All vs All: three lives, and the fog.
@@ -265,7 +278,7 @@ func bot_count() -> int:
 
 ## All vs All and Teams need someone to fight. Bots count.
 func can_start() -> bool:
-	if rules == Rules.FFA:
+	if rules == Rules.FFA or rules == Rules.PUPPETS:
 		return roster.size() >= 2
 	if rules == Rules.TEAMS:
 		var teams := {}
@@ -279,7 +292,7 @@ func can_start() -> bool:
 func bots_foes(a: int, b: int) -> bool:
 	if a == b or not pvp():
 		return false
-	if rules == Rules.TEAMS:
+	if sided():
 		return roster.has(a) and roster.has(b) and roster[a]["team"] != roster[b]["team"]
 	return true
 
@@ -341,7 +354,7 @@ func avatar(peer: int) -> Avatar:
 func is_foe(peer: int) -> bool:
 	if not pvp() or spectating:
 		return false
-	if rules == Rules.TEAMS:
+	if sided():
 		# Someone who has just left can still have a message on its way.
 		if not roster.has(peer) or not roster.has(my_id()):
 			return false
@@ -800,7 +813,7 @@ func set_difficulty(d: int) -> void:
 
 
 func set_rules(r: int) -> void:
-	if is_host() and not in_game and r >= Rules.COOP and r <= Rules.CONQUEST:
+	if is_host() and not in_game and r >= Rules.COOP and r <= Rules.PUPPETS:
 		rules = r
 		_share_lobby()
 
@@ -1000,7 +1013,7 @@ func start_match() -> void:
 		if _answer:
 			_answer.close()
 			_answer = null
-	if map_random and rules != Rules.CONQUEST:
+	if map_random and rules not in [Rules.CONQUEST, Rules.PUPPETS]:
 		# Where tonight is, told to everyone before it begins (the same reliable channel, in order).
 		if rules == Rules.FORT:
 			fort_map = Game.roll_map(playable_maps(), fort_map)
@@ -1013,6 +1026,8 @@ func start_match() -> void:
 	_room_dirty = true
 	for p: int in roster:
 		roster[p]["lives"] = LIVES
+		if rules == Rules.PUPPETS:
+			roster[p]["team"] = 0 # friends all, until the light stops on one (PuppetNight)
 	_begin.rpc(rules, Game.difficulty, roster, tonight, fog_at)
 	_begin(rules, Game.difficulty, roster, tonight, fog_at)
 
@@ -1238,8 +1253,10 @@ func set_map_random() -> void:
 
 ## The place a room's listing names: "random" while it waits on a random place, else where it plays.
 func listed_map() -> String:
-	if map_random and not in_game and rules != Rules.CONQUEST:
+	if map_random and not in_game and rules not in [Rules.CONQUEST, Rules.PUPPETS]:
 		return "random"
+	if rules == Rules.PUPPETS:
+		return str(Game.PUPPET_MAPS.keys()[0])
 	return fort_map if rules == Rules.FORT else conquest_map if rules == Rules.CONQUEST else night_map
 
 
@@ -1249,6 +1266,8 @@ func playable_maps() -> Array:
 		return Game.FORT_MAPS.keys()
 	if rules == Rules.CONQUEST:
 		return Game.CONQUEST_MAPS.keys()
+	if rules == Rules.PUPPETS:
+		return Game.PUPPET_MAPS.keys()
 	return Game.VERSUS_MAPS.duplicate() if rules == Rules.FFA or rules == Rules.TEAMS else Game.MAPS.keys()
 
 
@@ -2272,7 +2291,12 @@ func _hurt(amount: float, from: Vector3, zombie_id: int, by_peer: int) -> void:
 		p.hit_by = str(roster.get(by_peer, {}).get("name", "another player"))
 	else:
 		p.last_foe = 0
+		if p.strings:
+			return # (nothing of the troupe's hurts the Puppeteer)
 	var z: Zombie = world.zombie_by_id(zombie_id) if zombie_id >= 0 else null
+	if p.strings:
+		p.strings.struck(amount, from, by_peer)
+		return
 	p.hurt(amount, from, z)
 
 
@@ -2967,10 +2991,39 @@ func local_died(by_peer: int) -> void:
 		_respawn_left = -1.0
 		world.player.say("You are out")
 	else:
-		_respawn_left = FOG_RESPAWN if fog_rules() else AstraWar.RESPAWN if world.astra_war else RESPAWN_TIME
+		_respawn_left = comes_back_in(my_id())
 		world.player.say("You fell")
 	_watching = 0
 	watch_next()
+
+
+## Seconds until whoever fell gets up again; -1 if they do not.
+func comes_back_in(peer: int) -> float:
+	if world and is_instance_valid(world) and world.land:
+		return world.land.comes_back_in(peer)
+	return FOG_RESPAWN if fog_rules() else AstraWar.RESPAWN if world and is_instance_valid(world) and world.astra_war else RESPAWN_TIME
+
+
+## Whoever was out for good is called back on (PuppetNight): this phone's player, or one of the host's bots.
+func call_back(secs: float) -> void:
+	_respawn_left = secs
+
+
+func call_bot_back(peer: int, secs: float) -> void:
+	if _bots.has(peer) and (_bots[peer] as BotPlayer).down:
+		(_bots[peer] as BotPlayer)._respawn = secs
+
+
+## The host has the last word on who gets up again.
+func stay_down() -> void:
+	if world and world.player and world.player.dead:
+		_respawn_left = -1.0
+
+
+## And where.
+func comes_back_at(p: Player, peer: int) -> Vector3:
+	var at := world.land.comes_back_at(p) if world.land else Vector3.INF
+	return at if at != Vector3.INF else world.far_from_rivals_of(peer) if pvp() else world.near_friend()
 
 
 @rpc("any_peer", "reliable")
@@ -2991,6 +3044,8 @@ func _note_death(peer: int, by_peer: int) -> void:
 		(_avatars[peer] as Avatar).set_fallen(true)
 	if world and world.astra_war:
 		world.astra_war.on_fallen(null)
+	if world and world.land and is_host():
+		world.land.fell(peer, by_peer)
 	_score.rpc(peer, roster[peer]["score"], roster[peer]["deaths"], lives_of(peer))
 	if by_peer > 0 and roster.has(by_peer):
 		roster[by_peer]["score"] = int(roster[by_peer]["score"]) + KILL_POINTS
@@ -3080,7 +3135,7 @@ func _tick_respawn(delta: float) -> void:
 	if _respawn_left <= 0.0 and world.player:
 		_respawn_left = -1.0
 		_stop_watching()
-		world.player.respawn(world.far_from_rivals() if pvp() else world.near_friend())
+		world.player.respawn(comes_back_at(world.player, my_id()))
 		if world.astra_war:
 			if world.astra_war.phase == AstraWar.Phase.FLIGHT:
 				world.astra_war.board(world.player, world.astra_war.flagship, Vector3(0, 0, 2))
@@ -3099,7 +3154,7 @@ func watch_next() -> void:
 	ids.sort()
 	# On a team you only see through your own side's eyes: no scouting the enemy from the grave.
 	var alive: Array = ids.filter(func(p: int) -> bool:
-		return not (_avatars[p] as Avatar).dead and not (rules == Rules.TEAMS and is_foe(p)))
+		return not (_avatars[p] as Avatar).dead and not (sided() and is_foe(p)))
 	if alive.is_empty():
 		_stop_watching()
 		return
@@ -3411,7 +3466,7 @@ func respawn_seconds() -> float:
 ## For the list of players: how one of them is doing. {hp (0..1), down, out, back_in (seconds,
 ## or -1 when unknown)}. Another phone's countdown is worked out from when its player fell here.
 func player_state(peer: int) -> Dictionary:
-	var out := fog_rules() and lives_of(peer) <= 0
+	var out := fog_rules() and lives_of(peer) <= 0 or world != null and is_instance_valid(world) and world.land != null and world.land.is_out(peer)
 	if peer == my_id():
 		var me := world.player if world else null
 		if me == null:
@@ -3422,7 +3477,7 @@ func player_state(peer: int) -> Dictionary:
 		return {"hp": 1.0, "down": false, "out": out, "back_in": -1.0, "level": 1}
 	var back := -1.0
 	if a.dead and not out and a.world:
-		back = maxf(0.0, (FOG_RESPAWN if fog_rules() else RESPAWN_TIME) - (a.world.now - a.down_since))
+		back = maxf(0.0, comes_back_in(peer) - (a.world.now - a.down_since))
 	return {"hp": a.hp_fraction, "down": a.dead, "out": out, "back_in": back, "level": a.level}
 
 
@@ -3580,6 +3635,11 @@ func _accept_rally(peer: int, radius: float, last: bool) -> void:
 			continue
 		if target is Player:
 			_apply_rally_player(target, last)
+		elif is_bot(other): # (it has no phone to be told on: LL-155)
+			if _bots.has(other):
+				if last and (_bots[other] as BotPlayer).pawn.dead and not (fog_rules() and lives_of(other) <= 0):
+					(_bots[other] as BotPlayer).raised()
+				_apply_rally_player((_bots[other] as BotPlayer).pawn, last)
 		else:
 			_receive_rally.rpc_id(other, last)
 
@@ -3862,6 +3922,9 @@ func _accept_paladin_rescue(by: int, peer: int) -> void:
 	_paladin_ready[by] = world.now + 12.0
 	if peer == my_id():
 		_receive_paladin_rescue()
+	elif is_bot(peer):
+		if _bots.has(peer):
+			(_bots[peer] as BotPlayer).raised(float(ProfessionCapstone.TUNING["paladin"]["rescue_hp"]))
 	else:
 		_receive_paladin_rescue.rpc_id(peer)
 

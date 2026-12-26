@@ -83,6 +83,8 @@ jobs:
             mode: coop
           - suite: fit
             mode: coop
+          - suite: monkey
+            mode: coop
           - suite: board
             mode: coop
           - suite: render
@@ -107,6 +109,8 @@ jobs:
             mode: rodamon
           - suite: network
             mode: endins
+          - suite: network
+            mode: titella
           - suite: network
             mode: magitechian
           - suite: network

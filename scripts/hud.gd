@@ -150,6 +150,12 @@ func _layout() -> void:
 		"art": {"pos": Vector2(right - 352, bottom - 260), "r": 56.0},
 		# A path's own ability beside the class's (the Bandit's Steal, Nightfall or Dagger Fan).
 		"path_art": {"pos": Vector2(right - 470, bottom - 190), "r": 52.0},
+		# The Puppeteer's five, in place of a class's (Puppeteer.IDS).
+		"pull_zip": {"pos": Vector2(right - 196, bottom - 268), "r": 60.0},
+		"pull_troupe": {"pos": Vector2(right - 262, bottom - 118), "r": 58.0},
+		"pull_tangle": {"pos": Vector2(right - 390, bottom - 76), "r": 52.0},
+		"pull_swap": {"pos": Vector2(right - 390, bottom - 206), "r": 52.0},
+		"pull_scene": {"pos": Vector2(right - 326, bottom - 332), "r": 54.0},
 	}
 	# Under the menu buttons and the skill tree's label, clear of the jump and zoom buttons below it.
 	const MINI_TOP := 132.0
@@ -175,6 +181,10 @@ func _can_ride() -> bool:
 
 func _button_visible(id: String) -> bool:
 	if player == null:
+		return false
+	if id.begins_with("pull_"):
+		return player.strings != null and not player.dead
+	if player.strings and id not in ["fire", "jump", "pause"]:
 		return false
 	match id:
 		"take":
@@ -290,6 +300,10 @@ func _touch_down(index: int, at: Vector2) -> void:
 		if best in ON_RELEASE:
 			_fingers[index] = "tap:" + best
 			_taps[index] = at
+			return
+		if best.begins_with("pull_"):
+			player.pull(best)
+			_fingers[index] = "look" # (the thumb goes on looking round)
 			return
 		match best:
 			"fire": player.input_fire = true
@@ -545,7 +559,12 @@ func taken() -> Array[Rect2]:
 	out.append(Rect2(size.x - _pad - 270.0, 0.0, _pad + 270.0, 118.0))
 	if minimap and minimap.visible:
 		out.append(Rect2(minimap.position, minimap.size))
+	if _others.has_area():
+		out.append(_others)
 	return out
+
+
+var _others := Rect2() # the list of who else is playing, while there is one
 
 
 ## How wide something centred on the screen may be between two heights.
@@ -998,15 +1017,17 @@ func _draw_together(s: Vector2, centre: Vector2) -> float:
 	var shown := ids.filter(func(peer: int) -> bool: return peer != Net.my_id())
 	var top := _status_bottom + 6.0
 	var y := top + 26.0
+	_others = Rect2()
 	if not shown.is_empty():
 		var height := 12.0
 		for peer: int in shown:
 			height += 44.0
-		Ink.style_box(pen, _backing, Rect2(_pad - 10.0, top, W, height))
+		_others = Rect2(_pad - 10.0, top, W, height)
+		Ink.style_box(pen, _backing, _others)
 	for peer: int in shown:
 		var info: Dictionary = Net.roster[peer]
 		var col := UiTheme.BONE
-		if Net.rules == Net.Rules.TEAMS:
+		if Net.sided():
 			col = Net.team_colour(int(info["team"]))
 		var state := Net.player_state(peer)
 		var out: bool = state["out"]
@@ -1058,7 +1079,7 @@ func _draw_status(s: Vector2) -> void:
 	var has_mana: bool = player.class_def().get("mana", false)
 	var card := Rect2(_pad - 10.0, 8.0, 10.0 + 54.0 + 10.0 + BAR_W + 12.0, 80.0 if has_mana else 64.0)
 	Ink.style_box(pen, _backing, card)
-	_emblem(Rect2(_pad, 14, 52, 52), ClassDefs.icon(cls), ClassDefs.color(cls))
+	_emblem(Rect2(_pad, 14, 52, 52), "puppeteer" if player.strings else ClassDefs.icon(cls), PuppetNight.THREAD_TONE if player.strings else ClassDefs.color(cls))
 	var x := _pad + 64.0
 	var f := clampf(player.hp / player.max_hp(), 0.0, 1.0)
 	var hp_col := UiTheme.MOSS.darkened(0.15) if f > 0.35 else UiTheme.BLOOD
@@ -1069,7 +1090,8 @@ func _draw_status(s: Vector2) -> void:
 	var xp_f := 1.0
 	if not player.at_top():
 		xp_f = float(player.xp) / float(player.xp_needed())
-	_bar(Rect2(x, 43, BAR_W, 7), xp_f, UiTheme.EMBER)
+	if not player.strings:
+		_bar(Rect2(x, 43, BAR_W, 7), xp_f, UiTheme.EMBER)
 	if has_mana:
 		var full := KI_COLOUR if player.class_def().get("ki", false) else TidecallerKit.TIDE if player.class_id == "tidecaller" else UiTheme.MIST
 		if player.rig and player.rig.dry: # (his sparks are weak until some comes back)
@@ -1187,7 +1209,9 @@ func _draw_chips(s: Vector2) -> void:
 	if Game.is_night() and director:
 		var hunting := player.world.count_hunting()
 		var hiding := hiding_chip(player)
-		if player.invis_left > 0.0:
+		if player.strings:
+			pass # (everybody is after the Puppeteer, and nobody of the troupe)
+		elif player.invis_left > 0.0:
 			chips.append(["Invisible", "invisible", UiTheme.MIST])
 		elif not hiding.is_empty():
 			chips.append(hiding)
@@ -1454,7 +1478,7 @@ func _draw_enemy_bars() -> void:
 		if not is_instance_valid(t) or not t is Avatar:
 			continue
 		var a := t as Avatar
-		if a.dead or a.bar_time <= 0.0 or a.is_unseen():
+		if a.dead or a.bar_time <= 0.0 or a.is_unseen() or player.world.land and player.world.land.shows_health_of(a):
 			continue
 		var top: Vector3 = a.global_position + Vector3.UP * 2.35
 		if cam.is_position_behind(top) or top.distance_squared_to(cam.global_position) > 2500.0:
@@ -1837,7 +1861,7 @@ func _draw_controls() -> void:
 		_buttons["broadside"]["pos"] = (_buttons["land"]["pos"] as Vector2) - Vector2(190 if _button_visible("land") else 0, 0)
 	var faces: Array[Array] = [] # [button, middle, radius, pressed, square, tint, off, wait, what is missing]
 	for id: String in _buttons:
-		var shown := not art.is_empty() if id == "art" else not path_art.is_empty() if id == "path_art" else _button_visible(id)
+		var shown := _button_visible(id) if player.strings else not art.is_empty() if id == "art" else not path_art.is_empty() if id == "path_art" else _button_visible(id)
 		if not shown or (player.dead and id != "pause" and id != "tree"):
 			continue
 		var b: Dictionary = _buttons[id]
@@ -1866,6 +1890,11 @@ func _draw_controls() -> void:
 				tint = Color(1.0, 0.78, 0.45)
 				off = not astra.can_broadside()
 				wait = astra.broadside_wait() if off else Vector2.ZERO
+			"pull_zip", "pull_troupe", "pull_tangle", "pull_swap", "pull_scene":
+				tint = Color(1.0, 0.5, 0.42)
+				wait = player.strings.wait(id)
+				need = player.strings.missing(id)
+				off = not player.strings.may(id)
 			"burst", "art", "path_art":
 				tint = UiTheme.MIST
 				wait = AbilityGate.wait(player, id)
@@ -1927,6 +1956,11 @@ func _draw_controls() -> void:
 				_chip(str(_works().button(player)[1]) if id == "land" else str(astra.guns_button()[1]), "", UiTheme.ASH if off else UiTheme.BONE, pos + Vector2(0, -r - 34 - CHIP_H), true)
 				if not off:
 					_draw_call(pos, r)
+			"pull_zip", "pull_troupe", "pull_tangle", "pull_swap", "pull_scene":
+				_centered(str(f[8]) if str(f[8]) != "" and (f[7] as Vector2).x <= 0.0 else player.strings.words(id), pos + Vector2(0, r + 13), HUD_SMALL, UiTheme.ASH if off else UiTheme.BONE)
+				if id == "pull_zip":
+					for k in Puppeteer.ZIP_CHARGES:
+						Ink.circle(pen, pos + Vector2(-9 + 18 * k, -r - 9), 5.0, PuppetNight.THREAD_TONE if k < player.strings.charges else Color(0.2, 0.17, 0.18, 0.9))
 			"burst", "art", "path_art":
 				_draw_ability_words(id, pos, r, art if id == "art" else path_art, off, f[7], f[8], unlinked)
 			"tree":
@@ -2006,6 +2040,8 @@ func _draw_points_badge(at: Vector2, points: int) -> void:
 func _button_glyph(id: String) -> String:
 	match id:
 		"fire":
+			if player.strings:
+				return "needle"
 			return Icons.weapon(player.weapon_id()).split("+")[0]
 		"jump": return "jump"
 		"bayonet": return "spear"
@@ -2018,6 +2054,7 @@ func _button_glyph(id: String) -> String:
 		"sandbox": return "gear"
 		"leap": return "parachute"
 		"land": return str(_works().button(player)[0])
+		"pull_zip", "pull_troupe", "pull_tangle", "pull_swap", "pull_scene": return player.strings.icon(id)
 		"broadside": return str(player.world.astra_war.guns_button()[0])
 		"horse":
 			var chariot := player.ride_kind() == "chariot"

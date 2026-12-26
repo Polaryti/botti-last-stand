@@ -3,7 +3,7 @@ class_name Places
 ## screen and the world atlas. Each has a name, an icon, a colour, its goal (what to do there, in a line or
 ## two: the pickers and the loading screen), its lore (the Codex), what is played there and a few short hints.
 
-const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins"]
+const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins", "titella"]
 
 const ALL := {
 	"village": {"name": "The Village", "icon": "map_village", "color": Color("efe8d8"), "plays": "Survive the Night, Co-op, All vs All and Teams",
@@ -107,6 +107,14 @@ const ALL := {
 			"A Lampbearer's lamp makes a night of its own: break it first.",
 			"Every statue left standing gets up when the day goes.",
 			"The Lidkeeper is fought in the dark. In the light nothing hurts it."]},
+	"titella": {"name": "Titella", "icon": "map_titella", "color": Color("e0566a"), "plays": "The Puppeteer, with friends or bots",
+		"goal": "One of you, at random, is the Puppeteer. The rest cut three knots, then kill them before the time is up.",
+		"lore": "The great house of the Navy's home port. On its last night they gave a play about a puppet that cut its own threads, and the one who held them would not let it end. The roof fell in, and still nobody was allowed to leave. The cross that worked the puppets hangs over the ruin yet, as long as a ship, and every night it takes somebody new to hold it.",
+		"tips": ["The players share their lives. With none left, whoever dies stays out.",
+			"A wooden Double takes the place of whoever dies. Break it in time to win the life back.",
+			"Turn on a spotlight in the galleries: you see the Puppeteer, and hit them harder.",
+			"With the golden scissors, one hit brings the Puppeteer down from the air.",
+			"Puppeteer: jump in the air to hang there. Your thread comes back faster on the ground."]},
 	"lantern_road": {"name": "The Lantern Road", "icon": "map_lantern_road", "color": Color("ffd36e"), "plays": "Last Light, alone or in Co-op",
 		"goal": "Walk the Lantern Barge to the lighthouse. Stay inside its light.",
 		"lore": "Beyond Port Vael an old causeway runs out across the drowned Sound to the Isle of Lamps, where the ferrymen once rowed the dead. Its lanterns went out when the Mists rose. Only the Lantern Barge still carries a light along it, and the Mist Tide never goes out.",

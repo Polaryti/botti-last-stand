@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.25.2 — Times of Conquest (26 December 2026)
+
+### New mode and map: the Puppeteer, on Titella
+- In Play Together, for two to four, bots included. You walk on as friends; a light goes from one to another, and whoever it stops on becomes the Puppeteer.
+- The Puppeteer flies on threads, throws needles, calls down a troupe of puppets, changes places with them, ties players up and changes the scene: a blackout, falling sandbags or an encore.
+- The players cut three knots, and then kill the Puppeteer before the time is up. The Puppeteer wins if they run out of the lives they share, or of time.
+- When a player dies, a wooden Double takes their place. Break it in time to win the life back.
+- Golden scissors bring the Puppeteer down from the air, and the spotlights in the galleries make every hit count more.
+- A ruined opera house, four puppets of its own, its own sounds and a waltz.
+
+### Play Together, redone
+- The game room is the place you are going to: its picture fills the screen, and everyone stands before it in their class, weapon in hand.
+- Choose the game and the map by their pictures, and your class with its figure beside it.
+- Games nearby and online are listed with the picture of their map.
+
+### Pictures
+- Every map has a new painting, made from the map itself, on its loading screen and wherever you choose it.
+
+### Armory and Store
+- The Armory shows a class's three paths at once, without scrolling. Tap an upgrade to read what it does.
+- Map Upgrades are listed with the picture of their map; tap one to read its levels.
+- The Carriers and the Lamplighters show what they do in the Store.
+
+### Magitechian
+- Two new upgrades, won on Titella: Golden Scissors, against the Puppeteer, and Tangled Threads, as the Puppeteer.
+- 25% less damage to minibosses, and 50% less to bosses and other players.
+- Weapons, abilities and big shots do about a tenth less damage.
+
+### Dawn and daylight
+- Dawn comes little by little over the last three minutes of the night: the moon sets, there is a blue hour, and then the sun comes up.
+- The stone walls of castles and forts take the light of morning like everything else.
+- The rising sun is no longer a dark ball in its own glow.
+- On Endins, stone walls, statues and houses are lit by the sun, and night comes and goes with a golden evening between.
+
+### Fixes
+- The Adorer of Pelagros's platter strikes again at level 10.
+- Parthian Volley also reaches rival players.
+- A Commander's rally and a Paladin's rescue work on bots.
+- In Campanara, coming back to life no longer pulls you to the ladder or ship you fell on.
+- The last card of Endins speaks of Endins.
+- The notes of version 0.23.5 are in Valencian again.
+- With friends, messages in the middle of the screen no longer run over the list of players.
+- A Highwayman's Ricochet and a Gunner's corrected barrage go where you look when no enemy is near.
+- On Endins, fields, mill sails and statues no longer appear and vanish in the distance.
+- Lamplight and light shafts no longer go out before your eyes at the edge of a square.
+
 ## 0.25.1 — Times of Conquest (25 December 2026)
 
 - On iPhone, you stop walking and attacking as soon as you lift your finger.

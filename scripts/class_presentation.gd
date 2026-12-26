@@ -64,7 +64,7 @@ const COPY := {
 	],
 	"magitechian": [
 		"Crystal, gold and drawn light: choose your weapon, ability, playstyle and deck of upgrades in the Workshop.",
-		"Every level fits one of three upgrades drawn from your deck. Some change each other."
+		"Every level fits one of three upgrades from your deck, but you do 25% less damage to minibosses and 50% less to bosses and other players."
 	],
 	"ascendant": [
 		"Ascend lands in a shockwave that stuns nearby enemies.",

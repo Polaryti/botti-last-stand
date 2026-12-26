@@ -5,6 +5,7 @@ extends CharacterBody3D
 const LAYER := 2
 
 var dead := false
+var puppeteer := false # Titella: whose hands the threads are in. The troupe never goes for them (PuppetNight)
 
 
 func eye_position() -> Vector3:

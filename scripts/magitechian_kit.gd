@@ -127,7 +127,7 @@ static func _besides(p: Player, from: Vector3, dir: Vector3, share: float) -> vo
 		b.back = false
 		b.gen = 2
 		b.chains = false
-		b.foes = false
+		b.foes = Net.puppets()
 		b.colour = Magitech.TAG_COLOURS["storm"]
 		f.add(b)
 		p.sfx("relay", -9.0, 0.7)
@@ -137,7 +137,7 @@ static func _besides(p: Player, from: Vector3, dir: Vector3, share: float) -> vo
 		c.back = true
 		c.disc = true
 		c.gen = 1
-		c.foes = false
+		c.foes = Net.puppets()
 		f.add(c)
 		p.sfx("disc", -9.0, 1.15)
 	if r.comes("dragon_breath", "dragon_heart"):
@@ -146,7 +146,7 @@ static func _besides(p: Player, from: Vector3, dir: Vector3, share: float) -> vo
 		for i in int(r.v("arrow_rain", "n")):
 			var a := spark(p, from, (dir.rotated(Vector3.UP, (i - 1.5) * 0.35) + Vector3.UP * 0.55).normalized() * 22.0, 60.0, r.v("arrow_rain", "dmg"), 0.12)
 			a.gen = 1
-			a.foes = false
+			a.foes = Net.puppets()
 			a.hunts = true
 			a.homing = 9.0
 			a.pierce = 0
@@ -172,7 +172,18 @@ static func _shove(p: Player, at: Vector3, r: float, dmg: float, slow := 0.0) ->
 		if slow > 0.0:
 			chill(p, z, slow)
 		p.world.damage_zombie(z, dmg * p.damage_multiplier() * p.rig.scale_now(p), z.position - p.global_position, 9.0, z.centre(), false)
+	on_master(p, at, r, dmg * p.damage_multiplier())
 	p.world.end_act(was)
+
+
+## What strikes everything round a place strikes the Puppeteer too (Titella), who is no enemy like the rest but a
+## player: as much of it as a big shot does to one. Between players (All vs All, Teams) only sparks do harm.
+static func on_master(p: Player, at: Vector3, r: float, dmg: float) -> void:
+	if not Net.puppets():
+		return
+	for t: Target in p.world.rivals_near(at - Vector3.UP * 0.9, r + 0.6):
+		if t.puppeteer:
+			p.world.hit_rival(t, minf(GreatShots.RIVAL_MOST, dmg * GreatShots.RIVAL), p.global_position)
 
 
 const STANCES := ["Wind", "Stone", "Flame"]
@@ -180,7 +191,10 @@ const STANCES := ["Wind", "Stone", "Flame"]
 
 ## The nearest thing for a wisp to hunt; without one it stays where it is.
 static func _send(p: Player, w: SparkField.Spark, dir: Vector3) -> bool:
-	if p.world.nearest_zombie(p.global_position, 24.0, false) == null:
+	var was := p.world.begin_act(p)
+	var prey := p.world.prey_point(p.global_position, 24.0, false)
+	p.world.end_act(was)
+	if prey == Vector3.INF:
 		return false
 	w.wisp = false
 	w.orbit = 0.0
@@ -189,6 +203,7 @@ static func _send(p: Player, w: SparkField.Spark, dir: Vector3) -> bool:
 	w.left = 60.0
 	w.homing = 12.0
 	w.hunts = true
+	w.foes = Net.puppets()
 	w.ghost = true
 	w.hit.clear()
 	return true
@@ -300,7 +315,7 @@ static func great_def(p: Player) -> Dictionary:
 
 
 static func great_need(p: Player) -> String:
-	if p.rig.frame == "storm_harp" and GreatShots.first_struck(p) == null:
+	if p.rig.frame == "storm_harp" and GreatShots.first_struck(p) == null and GreatShots.rival_ahead(p, 22.0) == null:
 		return "Nothing in reach"
 	return ""
 
@@ -370,7 +385,7 @@ static func volley(f: SparkField, p: Player, from: Vector3, dir: Vector3, opts :
 		s.scorch = opts.get("scorch", false)
 		s.star = opts.get("star", false) and i == 0
 		s.full = opts.get("full", false)
-		s.foes = not opts.get("helper", false) or ring
+		s.foes = not opts.get("helper", false) or ring or Net.puppets()
 		if r.has("prism"):
 			var kinds := ["fire", "frost", "rust", "storm"]
 			kinds.shuffle()
@@ -425,7 +440,7 @@ static func shard(s: SparkField.Spark, at: Vector3, dir: Vector3, share: float, 
 	c.hop = false
 	c.lob = 0.0
 	c.whim = s.whim
-	c.foes = false
+	c.foes = Net.puppets()
 	c.colour = s.colour
 	c.hit = s.hit.duplicate()
 	return c
@@ -482,6 +497,13 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 		dmg = maxf(dmg, z.hp + 1.0)
 	var steam := r.alive("steam_burst") and r.marked(id, "burn") and r.marked(id, "slow") and not r.marked(id, "steamed")
 	var spot := z.centre()
+	if r.has("golden_scissors") and r.snip <= 0.0:
+		r.snip = r.v("golden_scissors", "every")
+		dmg += z.max_hp * r.v("golden_scissors", "big" if big else "share") * 0.01 / Magitech.against(z)
+		w.fx_blast(spot, 0.9, Color(1.0, 0.85, 0.4, 0.5))
+		w.sfx_here("scissors_snip", spot, -6.0)
+	if r.has("tangled_threads"):
+		_tugs(f, p, z, dmg)
 	w.damage_zombie(z, p.modify_damage(z, dmg), dir, 11.0 if s.attack == r.charge_attack and s.gen == 0 else r.knock * (1.0 if s.gen == 0 else HELPER_KNOCK), at, false)
 	r.hits += 1
 	if s.gen == 0 and s.attack > 0:
@@ -538,6 +560,48 @@ static func land(f: SparkField, s: SparkField.Spark, z: Zombie, at: Vector3) -> 
 				break
 			f.add(c)
 	w.end_act(was)
+
+
+## Tangled Threads: they tie up whoever is nearest.
+static func _tie_up(f: SparkField, p: Player) -> bool:
+	var r := p.rig
+	var w := p.world
+	var near := w.zombies_near(p.global_position, r.v("tangled_threads", "r"), 40)
+	if near.size() < 2:
+		return false
+	near.sort_custom(func(a: Zombie, b: Zombie) -> bool: return a.position.distance_squared_to(p.global_position) < b.position.distance_squared_to(p.global_position))
+	r.tied.clear()
+	for z: Zombie in near.slice(0, int(r.v("tangled_threads", "n"))):
+		r.tied.append(z)
+	r.tied_left = r.v("tangled_threads", "secs")
+	_show_threads(f, p)
+	w.sfx_here("tangle_drop", r.tied[0].centre(), -8.0)
+	return true
+
+
+static func _tied_now(r: MagitechRig) -> Array[Zombie]:
+	r.tied = r.tied.filter(func(z: Variant) -> bool: return is_instance_valid(z) and (z as Zombie).is_alive())
+	return r.tied
+
+
+const THREAD := Color(1.0, 0.42, 0.36)
+static func _show_threads(f: SparkField, p: Player) -> void:
+	var tied := _tied_now(p.rig)
+	for i in tied.size() - 1:
+		f.arc(tied[i].centre(), tied[i + 1].centre(), THREAD, 0.35)
+		if Net.active() and i == 0:
+			Net.magi_arc(p.net_id(), tied[i].centre(), tied[i + 1].centre())
+
+
+## A blow to one that is tied, felt by the others.
+static func _tugs(f: SparkField, p: Player, z: Zombie, dmg: float) -> void:
+	var r := p.rig
+	if r.tied_left <= 0.0 or not r.tied.has(z) or not f.allow():
+		return
+	for other: Zombie in _tied_now(r).duplicate():
+		if other != z:
+			f.arc(z.centre(), other.centre(), THREAD)
+			p.world.damage_zombie(other, dmg * r.v("tangled_threads", "share") * 0.01, Vector3.ZERO, 0.0, other.centre(), false)
 
 
 ## Rising Tide: a wave from the player's feet, ahead.
@@ -624,6 +688,7 @@ static func ball_strikes(f: SparkField, s: SparkField.Spark) -> void:
 	for z: Zombie in p.world.zombies_near(s.at - Vector3.UP, r.v(how, "r"), 8):
 		f.arc(s.at, z.centre(), Magitech.TAG_COLOURS["storm"])
 		p.world.damage_zombie(z, r.v(how, "dmg") * p.damage_multiplier() * r.scale_now(p), Vector3.ZERO, 0.0, z.centre(), false)
+	on_master(p, s.at, r.v(how, "r"), r.v(how, "dmg") * p.damage_multiplier())
 	p.world.end_act(was)
 
 
@@ -738,6 +803,7 @@ static func _tread(p: Player, r: MagitechRig) -> void:
 	for z: Zombie in w.zombies_near(at, r.v("rodamon_tread", "r"), 24):
 		w.damage_zombie(z, r.v("rodamon_tread", "dmg") * p.damage_multiplier(), (z.position - at).normalized(), 3.0, z.centre(), false)
 		z.stun(r.v("rodamon_tread", "secs"))
+	on_master(p, at, r.v("rodamon_tread", "r"), r.v("rodamon_tread", "dmg") * p.damage_multiplier())
 	w.end_act(was)
 	w.fx_ring(at, r.v("rodamon_tread", "r"), Color(0.95, 0.78, 0.45))
 	w.fx_dust(at, 1.4)
@@ -802,6 +868,7 @@ static func burst(f: SparkField, p: Player, at: Vector3, radius: float, dmg: flo
 		if lights:
 			light(p, z)
 		w.damage_zombie(z, dmg, z.position - at, 2.0, z.centre(), false)
+	on_master(p, at, radius, dmg)
 	w.end_act(was)
 	f.flash(at, radius, col)
 	if Net.active():
@@ -860,20 +927,22 @@ static func spark_ends(f: SparkField, s: SparkField.Spark, spent: bool) -> bool:
 			s.orbit_r = randf_range(1.5, 2.6)
 			s.angle = randf() * TAU
 			s.pierce = 99
-			s.foes = false
+			s.foes = Net.puppets()
 			s.lob = 0.0
 			s.at = p.global_position + Vector3(cos(s.angle) * s.orbit_r, 1.1, sin(s.angle) * s.orbit_r)
 			s.from = s.at
 			s.hit.clear()
 			return true
 	if r.has("trapdoor") and s.gen == 0 and s.hit.is_empty() and s.traps < (int(r.v("wormhole", "n")) if r.alive("wormhole") else 1) and s.ball <= 0.0:
-		var prey := p.world.nearest_zombie(s.at, r.v("trapdoor", "r"), false)
-		if prey != null:
+		var was := p.world.begin_act(p)
+		var prey := p.world.prey_point(s.at, r.v("trapdoor", "r"), false)
+		p.world.end_act(was)
+		if prey != Vector3.INF:
 			f.flash(s.at, 0.8, Magitech.TAG_COLOURS["mist"])
 			s.traps += 1
-			s.at = prey.centre() + Vector3(randf_range(-0.5, 0.5), 2.6, randf_range(-0.5, 0.5))
+			s.at = prey + Vector3(randf_range(-0.5, 0.5), 2.6, randf_range(-0.5, 0.5))
 			s.from = s.at
-			s.vel = (prey.centre() - s.at).normalized() * minf(r.speed, 30.0)
+			s.vel = (prey - s.at).normalized() * minf(r.speed, 30.0)
 			s.left = 5.0
 			s.lob = 0.0
 			s.homeward = false
@@ -1013,6 +1082,13 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 		if r.alive("morning_fog"):
 			r.sip(p, minf(r.v("morning_fog", "most"), cold.size() * r.v("morning_fog", "mist")))
 		w.fx_ring(p.global_position, reach, Magitech.TAG_COLOURS["frost"])
+	r.snip = maxf(0.0, r.snip - delta)
+	if r.has("tangled_threads"):
+		r.tied_left = maxf(0.0, r.tied_left - delta)
+		if r.due("threads", r.v("tangled_threads", "every"), delta) and not _tie_up(f, p):
+			r.clocks["threads"] = 0.5
+		if r.tied_left > 0.0 and r.due("threads_seen", 0.3, delta):
+			_show_threads(f, p)
 	if r.has("thin_ice") and r.due("thin_ice", r.v("thin_ice", "every"), delta):
 		_thin_ice(p, r)
 	if r.has("stopped_clock") and r.due("stopped_clock", r.v("stopped_clock", "every"), delta):
@@ -1032,13 +1108,19 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 			light(p, z)
 		w.end_act(was)
 	if r.attuned("form_storm") and r.due("thunder", r.v("form_storm", "every"), delta):
-		var z := w.nearest_zombie(p.eye_position(), r.v("form_storm", "r"), true)
-		if z:
-			f.arc(z.centre() + Vector3.UP * 8.0, z.centre(), Magitech.TAG_COLOURS["storm"])
+		var was := w.begin_act(p)
+		var prey := w.prey_point(p.eye_position(), r.v("form_storm", "r"), true)
+		if prey != Vector3.INF:
+			f.arc(prey + Vector3.UP * 8.0, prey, Magitech.TAG_COLOURS["storm"])
 			if Net.active():
-				Net.magi_arc(p.net_id(), z.centre() + Vector3.UP * 8.0, z.centre())
-			w.sfx_here("chain_lightning", z.centre(), -6.0)
-			_strike(p, z, r.v("form_storm", "dmg") * p.damage_multiplier())
+				Net.magi_arc(p.net_id(), prey + Vector3.UP * 8.0, prey)
+			w.sfx_here("chain_lightning", prey, -6.0)
+			var z := w.nearest_zombie(p.eye_position(), r.v("form_storm", "r"), true)
+			if z and z.centre().is_equal_approx(prey):
+				_strike(p, z, r.v("form_storm", "dmg") * p.damage_multiplier())
+			else:
+				on_master(p, prey, 0.6, r.v("form_storm", "dmg") * p.damage_multiplier())
+		w.end_act(was)
 	if (r.has("kindling") or r.alive("boiler")) and r.due("count", 0.3, delta):
 		r.burning = 0
 		for id: int in r.touched:
@@ -1065,18 +1147,21 @@ static func _tick_parts(p: Player, r: MagitechRig, delta: float) -> void:
 				for z: Zombie in w.zombies_near(p.global_position, r.v(how, "r"), 16):
 					daze(p, z, r.v("thunder_boots", "secs"))
 					w.damage_zombie(z, r.v(how, "dmg") * p.damage_multiplier(), z.position - p.global_position, 2.5, z.centre(), false)
+				on_master(p, p.global_position, r.v(how, "r"), r.v(how, "dmg") * p.damage_multiplier())
 				w.end_act(was)
 				w.fx_ring(p.global_position, r.v(how, "r"), Magitech.TAG_COLOURS["storm"])
 				p.sfx("gauntlet", -3.0, 0.8)
 				p.shake(0.3)
 			r.aloft = 0.0
 	if r.has("bombardier") and r.due("bomb", r.v("air_raid" if r.alive("air_raid") else "bombardier", "every"), delta):
-		var z := w.nearest_zombie(p.eye_position(), DRONE_REACH, true)
-		if z == null:
+		var was := w.begin_act(p)
+		var prey := w.prey_point(p.eye_position(), DRONE_REACH, true)
+		w.end_act(was)
+		if prey == Vector3.INF:
 			r.clocks["bomb"] = 0.4
 		else:
-			f.arc(f.drone_at(p, 0, maxi(1, seen_drones(r))), z.centre(), Color(1.0, 0.7, 0.3))
-			burst(f, p, z.centre(), r.v("bombardier", "r"), r.v("bombardier", "dmg") * r.helper_dmg * p.damage_multiplier(), Color(1.0, 0.7, 0.3), true)
+			f.arc(f.drone_at(p, 0, maxi(1, seen_drones(r))), prey, Color(1.0, 0.7, 0.3))
+			burst(f, p, prey, r.v("bombardier", "r"), r.v("bombardier", "dmg") * r.helper_dmg * p.damage_multiplier(), Color(1.0, 0.7, 0.3), true)
 	if r.has("mender") and p.hp < p.max_hp() and r.due("mend", r.v("mender", "every"), delta):
 		p.heal(r.v("nursery" if r.alive("nursery") else "mender", "heal"))
 		f.flash(p.global_position + Vector3.UP * 1.3, 0.8, Color(1.0, 0.6, 0.7))
@@ -1186,7 +1271,7 @@ static func on_kill(p: Player, z: Zombie) -> void:
 		s.orbit_r = randf_range(0.9, 1.4)
 		s.angle = randf() * TAU
 		s.gen = 1
-		s.foes = false
+		s.foes = Net.puppets()
 		s.colour = Magitech.TAG_COLOURS["mist"]
 		f.add(s)
 	if r.style == "blood":
@@ -1372,7 +1457,7 @@ static func cast(p: Player) -> void:
 			var a := TAU * i / r.souls_kept
 			var soul := spark(p, chest, Vector3(cos(a), 0.5, sin(a)) * 14.0, 60.0, r.v("soul_jar", "dmg"), 0.15)
 			soul.gen = 1
-			soul.foes = false
+			soul.foes = Net.puppets()
 			soul.hunts = true
 			soul.ghost = true
 			soul.homing = 9.0

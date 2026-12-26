@@ -80,6 +80,8 @@ const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a kee
 	"thalys": {"name": "Thalys", "desc": "Hold three harvest roads and defend the Golden Cornucopia from Pelagros."},
 	"gelmar": {"name": "Gelmar", "desc": "A star fort in a frozen sea. Break the ice under four armies."},
 	"rodamon": {"name": "Rodamón", "desc": "A town on the back of the last free walker. Choose its road."}}
+## Where the Puppeteer plays (Net.Rules.PUPPETS, PuppetNight): one of the players against the rest.
+const PUPPET_MAPS := {"titella": {"name": "Titella", "desc": "A ruined opera house. One of you is the Puppeteer."}}
 ## The maps All vs All and Teams can be played on: the Mists have no room to run.
 const VERSUS_MAPS := ["village", "mesenlla", "vael", "fontanova"]
 
@@ -219,6 +221,7 @@ func night_length() -> float:
 		"gelmar": return 600.0 # four armies of 150 s (GelmarSiege)
 		"alhora": return 600.0 # and until the Queen falls
 		"rodamon": return 540.0 # its road, and until the Chained One is free (RodamonWalk)
+		"titella": return 900.0 # (PuppetNight keeps its own time)
 		"astravale", "endins": return 900.0 # (no clock ends it: what a match there is measured against)
 	return NIGHT_LENGTH
 
@@ -229,6 +232,8 @@ func current_map() -> String:
 			return Net.fort_map if FORT_MAPS.has(Net.fort_map) else "fort"
 		if Net.rules == Net.Rules.CONQUEST:
 			return Net.conquest_map
+		if Net.rules == Net.Rules.PUPPETS:
+			return PUPPET_MAPS.keys()[0]
 		if Net.pvp():
 			return Net.night_map if Net.night_map in VERSUS_MAPS else "village"
 		return "vael" if Net.night_map == "lantern_road" else Net.night_map
@@ -358,8 +363,12 @@ func note_last_light() -> void:
 ## A match won beyond the Mists: dawn reached in the Valleys of Mesenlla, at Mist Bastion or in Port
 ## Vael, or a versus match won there. Three wins in each of the first two earn the Cartographer; the
 ## first win in Port Vael earns the Tidecaller.
-func note_beyond_win() -> void:
+func note_beyond_win(part := "") -> void:
 	if mode == Mode.SANDBOX:
+		return
+	if part != "":
+		workshop.won(current_map(), false, part)
+		save_settings()
 		return
 	if player_class == Magitech.ID:
 		workshop.won(current_map(), is_night() and not Net.pvp())
@@ -577,6 +586,8 @@ const RODAMON_POOLS := {"drover": 26, "hookclimber": 8, "bough_raider": 10, "ram
 	"ibex_king": 1, "salt_baron": 1, "bonepicker": 1, "herdmistress": 1, "great_drover": 1}
 ## Endins: its guardians, the sun-stones of as many regions as are near at once, and the Lidkeeper.
 const ENDINS_POOLS := {"sleeper": 22, "lampbearer": 6, "reaper": 9, "roof_runner": 9, "rice_heron": 9, "millstone": 3, "sun_stone": 15, "lidkeeper": 1}
+## Titella: the troupe, whoever stands in for the fallen, and the knots that hold the cross up (PuppetNight).
+const TITELLA_POOLS := {"nutcracker": 12, "harlequin": 14, "ballerina": 8, "understudy": 3, "string_knot": 3}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
@@ -588,6 +599,8 @@ func zombie_pool_plan() -> Dictionary:
 		return GELMAR_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() == "alhora":
 		return ALHORA_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "titella":
+		return TITELLA_POOLS.duplicate()
 	if mode == Mode.FORT and current_map() == "rodamon":
 		return RODAMON_POOLS.duplicate()
 	if mode == Mode.FORT and current_map() == "thalys":
@@ -634,7 +647,7 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
 		for model: String in ASTRA_POOLS:
 			plan[model] = mini(int(ASTRA_POOLS[model]), 3)
-		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS, ENDINS_POOLS]:
+		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS, ENDINS_POOLS, TITELLA_POOLS]:
 			for model: String in pools:
 				plan[model] = mini(int(pools[model]), 3)
 		plan["leviathan"] = 1

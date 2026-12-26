@@ -27,6 +27,9 @@ var pierce := 0
 var bounces := 0
 var returning := false
 var homing := 0.0
+var snip := 0.0 # until the Golden Scissors cut again
+var tied: Array[Zombie] = [] # by Tangled Threads, and for how long yet
+var tied_left := 0.0
 var rate := 1.0 # attacks this many times as fast
 var colour := Color(1.0, 0.84, 0.46)
 var colours: Array[Color] = [Color(1.0, 0.84, 0.46)]
@@ -648,9 +651,11 @@ func kick_drone(p: Player) -> void:
 	_next_drone = (_next_drone + 1) % drones
 	var f := p.world.spark_field()
 	var at := f.drone_at(p, _next_drone, drones)
-	var z := p.world.nearest_zombie(at, MagitechianKit.DRONE_REACH, true)
-	if z == null:
+	var was := p.world.begin_act(p)
+	var prey := p.world.prey_point(at, MagitechianKit.DRONE_REACH, true)
+	p.world.end_act(was)
+	if prey == Vector3.INF:
 		drone_left = 0.3
 		return
-	MagitechianKit.volley(f, p, at, (z.centre() - at).normalized(), {"share": drone_share * helper_dmg, "helper": true})
+	MagitechianKit.volley(f, p, at, (prey - at).normalized(), {"share": drone_share * helper_dmg, "helper": true})
 	p.world.sfx_here("spark_shot", at, -17.0)

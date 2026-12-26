@@ -359,6 +359,11 @@ func ground() -> void:
 		mat.set_shader_parameter("bare", 0.0)
 		mat.set_shader_parameter("dirt", Vector3(0.55, 0.42, 0.28))
 		mat.set_shader_parameter("rock_tint", Vector3(1.3, 1.1, 0.85))
+	elif look == "titella":
+		mat.set_shader_parameter("smooth_land", 0.0) # boards, carpets and tiles: TitellaLand.colour
+		mat.set_shader_parameter("bare", -2.0)
+		mat.set_shader_parameter("dirt", Vector3(0.24, 0.18, 0.14))
+		mat.set_shader_parameter("rock_tint", Vector3(0.9, 0.7, 0.55))
 	elif look == "rodamon":
 		mat.set_shader_parameter("smooth_land", 1.0) # moss and trodden earth over shell
 		mat.set_shader_parameter("bare", -2.0)
@@ -1102,7 +1107,7 @@ func windmill() -> void:
 		sails.box(turn * Vector3(0.48, 3.6, 0.3), Vector3(0.8, 4.8, 0.04), Color(0.72, 0.68, 0.58), Vector3(0, 0, -rad_to_deg(TAU * i / 4.0)))
 	var node := MeshInstance3D.new()
 	node.mesh = sails.commit()
-	node.material_override = no_fog()
+	node.material_override = StaticBatch.still_clear()
 	node.transform = xf.translated_local(Vector3(0, 8.0, 3.2))
 	w.add_child(node)
 	w.add_spinner(node, Vector3.BACK, 0.55)

@@ -329,6 +329,36 @@ func set_souls(n: int) -> void:
 	_soul_ring.set_count(n)
 
 
+## Titella: the light stopped on them. Their own body is put away, and what everybody sees is the mask.
+var master: Node3D
+var _master_state := ""
+var _master_t := 0.0
+
+
+func wear_mask(on: bool) -> void:
+	if on == (master != null):
+		return
+	if not on:
+		master.queue_free()
+		master = null
+	else:
+		master = PuppetModels.build("puppeteer")
+		add_child(master)
+	for part: Node in _visual.get_children():
+		if part is Node3D:
+			(part as Node3D).visible = not on
+
+
+## Hanging when they are off the ground, as their phone says where they are; a needle thrown is an attack.
+func _play_master(delta: float) -> void:
+	master.visible = _visual.visible
+	var state := "m_kneel" if dead else "m_throw" if _attack_left > 0.0 else "m_float" if global_position.y > world.ground_at(global_position) + 0.5 else ""
+	_master_t = _master_t + delta if state == _master_state else 0.0
+	_master_state = state
+	PuppetModels.pose_master(master, state, _master_t, world.now, velocity.length(), delta)
+	master.rotation.x = lerpf(master.rotation.x, 1.42 if dead else 0.0, minf(1.0, delta * 5.0)) if dead or state == "" else master.rotation.x
+
+
 func teleport(at: Vector3) -> void:
 	_target = at
 	global_position = at
@@ -465,7 +495,9 @@ func _process(delta: float) -> void:
 	if _banner and _banner.visible:
 		var wave := sin(world.now * (10.0 if _attack_left > 0.0 else 2.0)) * (0.18 if _attack_left > 0.0 else 0.035)
 		_banner.global_transform = Transform3D(global_basis * Basis.from_euler(Vector3(0, PI - 0.4, wave)), (_banner.get_parent() as Node3D).global_position)
-	if _hoisted and not dead:
+	if master:
+		_play_master(delta)
+	elif _hoisted and not dead:
 		_hang(delta)
 	elif not dead and _attack_left <= 0.0:
 		if _riding and not in_chariot:

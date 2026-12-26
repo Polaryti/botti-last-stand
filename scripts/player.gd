@@ -403,6 +403,7 @@ var _rat_timer := 0.0
 var stone_ward := false
 var _stone_timer := 0.0
 var _ward_stones: Node3D
+var strings: Puppeteer # Titella: they are the Puppeteer, and this is what they can do instead of a class
 ## The Mistberry Draught's trail: where each patch of mist lies, and until when (x, y, z, until).
 var _mistberry: Array[Vector4] = []
 var _mist_timer := 0.0
@@ -432,7 +433,7 @@ func _init(owner_world: World, as_bot := 0) -> void:
 	camera.fov = BASE_FOV
 	camera.near = 0.06
 	# The Mists and Mesenlla have islands far off in the sky; elsewhere the fog ends the view.
-	camera.far = 620.0 if owner_world.map_id == "endins" else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 480.0 if owner_world.map_id == "rodamon" else 100.0
+	camera.far = 620.0 if owner_world.map_id == "endins" else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 250.0 if owner_world.map_id == "titella" else 480.0 if owner_world.map_id == "rodamon" else 100.0
 	head.add_child(camera)
 	_vm_root = Node3D.new()
 	camera.add_child(_vm_root)
@@ -531,6 +532,55 @@ func setup_class(id: String) -> void:
 	_equip()
 
 
+## Titella: the threads take them out of their class, with nothing in their hands and nothing of what they had learned.
+func leave_class() -> void:
+	if not capstone.is_empty():
+		ProfessionCapstone.cleanup(self)
+	cancel_art_aim()
+	if is_riding():
+		dismount()
+	rig = null
+	class_id = "infantry"
+	spec_id = ""
+	mods = BASE_MODS.duplicate()
+	flags.clear()
+	_triggers.clear()
+	_buffs.clear()
+	powers.clear()
+	chosen.clear()
+	points = 0
+	arrows = 0
+	mana = 0.0
+	ward_hp = 0.0
+	slots = [null, null]
+	current = 0
+	nearby_weapon = null
+	zoomed = false
+	_melee_pending = -1.0
+	_equip()
+	_vm_root.visible = false
+	if _vm_forearm:
+		_vm_forearm.visible = false
+
+
+## Titella's heroes begin some way along (PuppetNight.START_LEVEL).
+func start_at_level(to: int) -> void:
+	if level >= to:
+		return
+	points += to - level
+	level = to
+	xp = 0
+	hp = max_hp()
+
+
+## One of the Puppeteer's five buttons.
+func pull(id: String) -> void:
+	if strings and not dead:
+		var was := world.begin_act(self)
+		strings.press(id)
+		world.end_act(was)
+
+
 func class_def() -> Dictionary:
 	return ClassDefs.ALL[class_id]
 
@@ -576,6 +626,8 @@ func _cast_anim(anim_name := "") -> void:
 
 
 func max_hp() -> float:
+	if strings:
+		return strings.max_hp()
 	return float(class_def()["hp"]) + m("max_hp")
 
 
@@ -1324,6 +1376,8 @@ func hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 	if dead or guard_left > 0.0 or (is_riding() and has_flag("unstoppable")):
 		return
+	if strings and not strings.open:
+		return # (their own troupe's rings and blows: only the heroes hurt the Puppeteer)
 	if m("dodge") > 0.0 and randf() < m("dodge"):
 		say("DODGE")
 		return
@@ -1801,6 +1855,10 @@ func fog_hurt(amount: float) -> void:
 
 
 func _on_fatal() -> void:
+	if strings:
+		if not strings.spared():
+			_kill()
+		return
 	if ProfessionCapstone.lethal(self):
 		return
 	if class_id == "ferryman" and FerrymanKit.gate_of_the_dead(self):
@@ -1941,6 +1999,14 @@ func respawn(at: Vector3) -> void:
 	_cast_kind = ""
 	ride_behind = 0
 	passenger = 0
+	if at.distance_to(global_position) > 3.0: # back somewhere else: off the ladder or the deck you fell on (LL-155)
+		aboard = -1
+		_deck_yaw = INF
+		deck_climb = 0.0
+		canopy = false
+		climbing = -1
+		if has_meta("ladder_move"):
+			remove_meta("ladder_move")
 	if bot_peer == 0:
 		camera.current = true
 	global_position = Vector3(at.x, world.ground_at(at) + 0.05, at.z)
@@ -2577,7 +2643,8 @@ func _act(e: Dictionary, ctx: Dictionary) -> Variant:
 		"pack_call":
 			return _pack_call()
 		"volley":
-			var targets: Array = world.zombies_near(here, 18.0, int(e["n"]))
+			var targets: Array[Node3D] = [] # (a list of enemies cannot hold a rival: LL-155)
+			targets.append_array(world.zombies_near(here, 18.0, int(e["n"])))
 			targets.append_array(world.rivals_near(here, 18.0))
 			if targets.is_empty():
 				return false
@@ -4807,6 +4874,9 @@ func _physics_step(delta: float) -> void:
 		move_and_slide()
 		_tick_riding(delta)
 		return
+	if strings:
+		strings.step(delta)
+		return
 	if capstone.has("riding_serpent"):
 		return
 	if ride_behind != 0:
@@ -5162,6 +5232,12 @@ func _process_step(delta: float) -> void:
 		_tick_sea(delta)
 	if _flail_idle > 1.4:
 		_flail_stacks = 0
+	if strings:
+		strings.tick(delta)
+		strings.fire()
+		if bot_peer == 0:
+			_animate_view(delta)
+		return
 	_handle_fire()
 	if bot_peer == 0:
 		_animate_view(delta)
@@ -5875,6 +5951,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key.echo:
 			return
 		match key.keycode:
+			KEY_Q when strings: pull("pull_zip")
+			KEY_E when strings: pull("pull_troupe")
+			KEY_R when strings: pull("pull_tangle")
+			KEY_F when strings: pull("pull_swap")
+			KEY_G when strings: pull("pull_scene")
 			KEY_Q: switch_weapon()
 			KEY_E: take_nearby_weapon()
 			KEY_F: mount()

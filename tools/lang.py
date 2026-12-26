@@ -22,7 +22,7 @@ CODE = re.compile(r"print\(|push_error|push_warning|preload\(|\bload\(|shader_pa
 NAMES = re.compile(r'_part\(|_pivot\(|\.name = "|get_node|find_bone|has_node|_anim\(|\.play\(|set_meta|get_meta|RigFuse|add_theme_stylebox|"anim"|call\("|has_method|shader')
 MONTHS = "January February March April May June July August September October November December".split()
 WORDS = ["synergy", "synergies", "1 change", "%d changes", "North", "South", "East", "West", "Middle", "north", "south", "east", "west", "middle", "Tail", "Left", "Right", "tail", "left", "right", "Wolf", "%d/%d obols", "%d/%d souls", "%d doubloons and a %s", "%d doubloons and %s", "%s pet", "change", "changes", "LIVE", "DODGE", "English", "Archipelagos of the Forgotten Gods"] + ["%%d %s %%d" % m for m in MONTHS]
-NEWS = 2 # how many versions of CHANGELOG.md, from the top, are told in Valencian too
+NEWS_FROM = "0.23.5" # the notes of this version and of every later one are told in Valencian too, and stay so (a count dropped them, LL-156)
 
 
 def without_comment(line):
@@ -72,7 +72,9 @@ def texts():
         for m in re.finditer(r'^(?:text|title|label|sign) = "((?:[^"\\]|\\.)*)"', open(path, encoding="utf-8").read(), re.M):
             if m.group(1) and m.group(1) not in skip:
                 out.setdefault(m.group(1), path)
-    for section in open("CHANGELOG.md", encoding="utf-8").read().split("\n## ")[1:1 + NEWS]:
+    sections = open("CHANGELOG.md", encoding="utf-8").read().split("\n## ")[1:]
+    last = next(i for i, section in enumerate(sections) if section.startswith(NEWS_FROM))
+    for section in sections[:last + 1]:
         for line in section.split("\n")[1:]:
             line = re.sub(r"^(### |- )", "", line.strip()).replace('"', '\\"')
             if line and line not in skip:

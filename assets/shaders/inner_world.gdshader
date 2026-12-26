@@ -19,7 +19,7 @@ void vertex() {
 	} else {
 		vec3 out_of = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		float faces = 0.42 + 0.58 * max(dot(out_of, to_sun), 0.0);
-		vec3 lit = COLOR.rgb * mix(vec3(0.13, 0.18, 0.36), vec3(1.2, 1.07, 0.85) * faces, day);
+		vec3 lit = COLOR.rgb * mix(vec3(0.13, 0.18, 0.36), vec3(1.2, 1.07, 0.85) * faces, day) * mix(vec3(1.0), LOW_SUN, 2.0 * day * (1.0 - day));
 		if (COLOR.a < 0.75) {
 			vec3 to_eye = normalize(CAMERA_POSITION_WORLD - there);
 			lit += vec3(1.0, 0.88, 0.6) * pow(max(dot(reflect(-to_sun, out_of), to_eye), 0.0), 14.0) * (0.12 + 0.7 * day);

@@ -1590,58 +1590,95 @@ func _maps_row() -> Button:
 	return row
 
 
-## Every Map Upgrade: what each level does, and, for the ones you own, a switch that says whether you
-## bring it to your matches.
+## Every Map Upgrade, two in a row by the picture of its place: tapping one opens what each level does, and those you
+## own have a switch that says whether you bring them to your matches.
 func _fill_armory_maps(detail: VBoxContainer) -> void:
 	for child in detail.get_children():
 		detail.remove_child(child)
 		child.queue_free()
+	var top := HBoxContainer.new()
+	top.set_meta("tag", true) # (its words stay on one line)
+	top.add_theme_constant_override("separation", 18)
+	detail.add_child(top)
 	var title := _body(ShopDefs.SECTIONS["maps"], UiTheme.FS_HEAD)
 	title.add_theme_font_override("font", UiTheme.title_font())
-	detail.add_child(title)
-	detail.add_child(_body("Each works on its map for everyone in the match. Every player who brings one adds a level, up to Level %d. Switched Off, yours stays at home." % ShopDefs.MAP_LEVELS, UiTheme.FS_BODY))
+	top.add_child(title)
+	var about := _soft("For everyone in the match. Level = players who bring it, up to %d." % ShopDefs.MAP_LEVELS, UiTheme.FS_SMALL)
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	about.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(about)
 	var scroll := DragScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail.add_child(scroll)
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 22)
-	scroll.add_child(content)
+	var pair := HBoxContainer.new()
+	pair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pair.add_theme_constant_override("separation", UiTheme.GAP)
+	scroll.add_child(pair)
+	var columns: Array[VBoxContainer] = []
+	for i in 2:
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
+		pair.add_child(column)
+		columns.append(column)
+	var n := 0
 	for id: String in ShopDefs.in_section("maps"):
-		var d: Dictionary = ShopDefs.ITEMS[id]
-		var block := VBoxContainer.new()
-		block.name = "Map_" + id
-		block.add_theme_constant_override("separation", 6)
-		content.add_child(block)
-		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 12)
-		block.add_child(head)
-		var medal := IconView.new(str(d["icon"]), ShopDefs.color_of(id), 58.0)
-		medal.dim = not Game.owns_item(id)
-		head.add_child(medal)
-		var words := VBoxContainer.new()
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		words.add_theme_constant_override("separation", 0)
-		head.add_child(words)
-		var name_label := _body(d["name"], UiTheme.FS_LEAD)
-		name_label.add_theme_font_override("font", UiTheme.bold_font())
-		words.add_child(name_label)
-		words.add_child(_soft(Places.ALL[d["map"]]["name"], UiTheme.FS_SMALL))
-		if not Game.owns_item(id):
-			var chosen := id
-			var go := _button("In the Store", func() -> void: show_store(chosen, -1, "maps", func() -> void: show_armory(ARMORY_MAPS)), Vector2(190, UiTheme.BTN_SHORT))
-			go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			head.add_child(go)
-		var levels: Array = d.get("levels", [])
-		for i in levels.size():
-			block.add_child(EffectText.label("Level %d: %s" % [i + 1, levels[i]], UiTheme.FS_SMALL, UiTheme.ASH))
-		if Game.owns_item(id):
-			var item := id
-			var knob := _toggle("Bring it to my matches", func() -> bool: return Game.item_active(item), func(on: bool) -> void: Game.set_item_on(item, on))
-			knob.name = "MapSwitch_" + id
-			block.add_child(knob)
+		columns[n % 2].add_child(_map_upgrade_card(id))
+		n += 1
 	_wrap_labels(detail)
+
+
+func _map_upgrade_card(id: String) -> Control:
+	var d: Dictionary = ShopDefs.ITEMS[id]
+	var levels := VBoxContainer.new()
+	levels.add_theme_constant_override("separation", 3)
+	var all: Array = d.get("levels", [])
+	for i in all.size():
+		levels.add_child(EffectText.label("Level %d: %s" % [i + 1, all[i]], UiTheme.FS_SMALL, UiTheme.ASH))
+	var card := UiFold.new(levels)
+	card.name = "Map_" + id
+	var picture := PlacePicture.new(str(d["map"]), Vector2(104, 62))
+	picture.modulate = Color.WHITE if Game.owns_item(id) else Color(0.55, 0.57, 0.62)
+	card.head.add_child(picture)
+	var words := VBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_theme_constant_override("separation", 0)
+	card.head.add_child(words)
+	var name_label := _body(d["name"], UiTheme.FS_BODY)
+	name_label.add_theme_font_override("font", UiTheme.bold_font())
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(name_label)
+	var where := _soft(Places.ALL[d["map"]]["name"], UiTheme.FS_TINY)
+	where.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(where)
+	if Game.owns_item(id):
+		var item := id
+		var knob := UiSwitch.new(Game.item_active(item))
+		knob.name = "Switch"
+		var b := Button.new()
+		b.name = "MapSwitch_" + id
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(84, UiTheme.BTN)
+		b.tooltip_text = "Bring it to my matches"
+		b.add_child(knob)
+		knob.position = Vector2(10, 13)
+		b.pressed.connect(func() -> void:
+			Sfx.play("ui_click", -5.0)
+			Game.set_item_on(item, not Game.item_active(item))
+			Game.save_settings()
+			knob.on = Game.item_active(item))
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		card.head.add_child(b)
+	else:
+		var chosen := id
+		var go := _button("In the Store", func() -> void: show_store(chosen, -1, "maps", func() -> void: show_armory(ARMORY_MAPS)), Vector2(130, UiTheme.BTN_SHORT))
+		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		go.add_theme_font_size_override("font_size", UiTheme.FS_TINY)
+		card.head.add_child(go)
+	return card
 
 
 func _fill_armory(detail: VBoxContainer, id: String) -> void:
@@ -1651,44 +1688,46 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 	if not Game.owns_class(id):
 		_armory_locked(detail, id)
 		return
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 18)
-	head.size_flags_vertical = Control.SIZE_FILL
-	detail.add_child(head)
-	# On the Appearance tab the stage below is the class's; up here, only its name and line.
+	# The class stands on the left with its numbers under it; on the right, from the very top, what it can be.
 	var looks_tab := _armory_tab == 1
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 20)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detail.add_child(split)
 	if not looks_tab:
-		var view := ModelView.new(Vector2(170, 180))
-		view.show_class(id)
-		head.add_child(view)
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_theme_constant_override("separation", 8)
-	head.add_child(words)
+		split.add_child(_armory_figure(id))
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 8)
+	split.add_child(page)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	page.add_child(top)
 	var title := _body(ClassDefs.ALL[id]["name"], UiTheme.FS_HEAD)
 	title.add_theme_font_override("font", UiTheme.title_font())
-	words.add_child(title)
-	words.add_child(EffectText.label(ClassPresentation.description(id), UiTheme.FS_BODY))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UiTheme.keep_whole(title, UiTheme.FS_HEAD)
+	top.add_child(title)
+	var tabs := UiScreen.tabs(page, ["Build", ARMORY_TABS[1]] if id == Magitech.ID else ARMORY_TABS, _armory_tab, func(i: int) -> void:
+		_armory_tab = i
+		_fill_armory(detail, id))
+	tabs.reparent(top, false)
+	var wide := 0.0
+	for tab: Control in tabs.get_children():
+		wide += tab.custom_minimum_size.x + UiTheme.GAP_SMALL
+	tabs.custom_minimum_size.x = wide
+	page.add_child(EffectText.label(ClassPresentation.description(id), UiTheme.FS_SMALL, UiTheme.ASH))
 	if looks_tab:
-		_armory_tabs(detail, id)
-		detail.add_child(_appearance(id))
+		page.add_child(_appearance(id))
 		_wrap_labels(detail)
 		return
-	var d: Dictionary = ClassDefs.ALL[id]
-	var start := "Starting weapon: %s" % WeaponDefs.ALL[d["weapon"]]["name"]
-	if id == Magitech.ID:
-		start = "Starting weapon: %s" % Magitech.title(Game.workshop.frame)
-	if d.has("second"):
-		start = "Starting weapons: %s and %s" % [WeaponDefs.ALL[d["weapon"]]["name"], WeaponDefs.ALL[d["second"]]["name"]]
-	words.add_child(_soft("%s\n%s · Starting arrows: %d" % [ClassPresentation.stats_line(id), start, int(d["arrows"])], UiTheme.FS_SMALL))
-	words.add_child(ClassPresentation.weapon_tags(id))
-	_armory_tabs(detail, id)
 	var scroll := DragScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	detail.add_child(scroll)
+	page.add_child(scroll)
 	var content := VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 22)
+	content.add_theme_constant_override("separation", UiTheme.GAP)
 	scroll.add_child(content)
 	if id == Magitech.ID:
 		_armory_machine(content)
@@ -1697,51 +1736,85 @@ func _fill_armory(detail: VBoxContainer, id: String) -> void:
 	var tree := AbilityData.tree(id)
 	var items := ShopDefs.for_class(id)
 	for spec: Dictionary in tree["specs"]:
-		# Each path keeps its Class Upgrades close under its own words, apart from the next path.
+		# Each path on a card of its own, its Class Upgrades in it.
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", UiTheme.flat(Color(UiTheme.DUSK, 0.75), Color.TRANSPARENT, UiTheme.RADIUS, 10.0))
+		content.add_child(card)
 		var section := HBoxContainer.new()
 		section.name = "Profession_" + str(spec["id"])
 		section.add_theme_constant_override("separation", 12)
-		content.add_child(section)
-		var emblem := IconView.new(spec["entry"]["icon"], ClassDefs.color(id), 58.0)
+		card.add_child(section)
+		var emblem := IconView.new(spec["entry"]["icon"], ClassDefs.color(id), 52.0)
 		emblem.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		section.add_child(emblem)
 		var block := VBoxContainer.new()
 		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		block.add_theme_constant_override("separation", 6)
+		block.add_theme_constant_override("separation", 3)
 		section.add_child(block)
-		block.add_child(_body(spec["name"], UiTheme.FS_HEAD))
-		block.add_child(EffectText.label(ClassPresentation.profession(spec), UiTheme.FS_BODY))
+		var spec_name := _body(spec["name"], UiTheme.FS_BODY)
+		spec_name.add_theme_font_override("font", UiTheme.bold_font())
+		block.add_child(spec_name)
+		block.add_child(EffectText.label(ClassPresentation.profession(spec), UiTheme.FS_SMALL, UiTheme.ASH))
 		if not Game.owns_spec(spec):
-			block.add_child(_soft(Game.spec_earn_text(spec), UiTheme.FS_SMALL))
+			block.add_child(_soft(Game.spec_earn_text(spec), UiTheme.FS_TINY))
 		var upgrades := items.filter(func(item: String) -> bool: return ShopDefs.ITEMS[item]["spec"] == spec["id"])
 		if not upgrades.is_empty():
 			block.add_child(_armory_profession_upgrades(id, upgrades))
-		else:
-			block.add_child(_soft("No Class Upgrades available for this profession.", UiTheme.FS_SMALL))
 	_wrap_labels(detail)
+
+
+## The class on its stage, and under it what it starts with.
+func _armory_figure(id: String) -> Control:
+	var d: Dictionary = ClassDefs.ALL[id]
+	var side := VBoxContainer.new()
+	side.name = "Figure"
+	side.custom_minimum_size.x = 196
+	side.add_theme_constant_override("separation", 6)
+	var view := ModelView.new(Vector2(196, 230))
+	view.show_class(id)
+	side.add_child(view)
+	side.add_child(_soft(ClassPresentation.stats_line(id), UiTheme.FS_TINY))
+	var start := "Starting weapon: %s" % (Magitech.title(Game.workshop.frame) if id == Magitech.ID else WeaponDefs.ALL[d["weapon"]]["name"])
+	if d.has("second"):
+		start = "Starting weapons: %s and %s" % [WeaponDefs.ALL[d["weapon"]]["name"], WeaponDefs.ALL[d["second"]]["name"]]
+	if int(d["arrows"]) > 0:
+		start += "\nStarting arrows: %d" % int(d["arrows"])
+	side.add_child(_soft(start, UiTheme.FS_TINY))
+	side.add_child(ClassPresentation.weapon_tags(id))
+	return side
 
 
 ## The Magitechian in the Armory: what it takes to a match, and the way into its Workshop.
 func _armory_machine(content: VBoxContainer) -> void:
 	var b := Game.workshop
 	b.mend()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
+	content.add_child(row)
+	for id: String in [b.frame, b.core, b.style]:
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", UiTheme.flat(Color(UiTheme.DUSK, 0.75), Color(Magitech.colour(id), 0.4), UiTheme.RADIUS, 12.0))
+		row.add_child(card)
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", 4)
+		card.add_child(words)
+		words.add_child(_soft("Weapon" if id == b.frame else "Ability" if id == b.core else "Playstyle", UiTheme.FS_TINY))
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 10)
+		words.add_child(head)
+		head.add_child(IconView.new(Magitech.icon(id), Magitech.colour(id), 50.0))
+		var title := _body(Magitech.title(id), UiTheme.FS_BODY)
+		title.add_theme_font_override("font", UiTheme.bold_font())
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(title)
+		words.add_child(EffectText.label(Magitech.says(id), UiTheme.FS_TINY, UiTheme.ASH))
+	content.add_child(_soft("%d upgrades in your deck. %d of %d synergies discovered. %d Class Points to spend." % [b.deck.size(), b.seen.size(), Magitech.SYNERGIES.size(), b.points], UiTheme.FS_SMALL))
 	var go := _button("Open the Workshop", func() -> void: show_workshop(), Vector2(320, UiTheme.BTN_TALL), true)
 	go.name = "OpenWorkshop"
 	go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	content.add_child(go)
-	for id: String in [b.frame, b.core, b.style]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		content.add_child(row)
-		row.add_child(IconView.new(Magitech.icon(id), Magitech.colour(id), 58.0))
-		var words := VBoxContainer.new()
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(words)
-		var title := _body(Magitech.title(id), UiTheme.FS_LEAD)
-		title.add_theme_font_override("font", UiTheme.bold_font())
-		words.add_child(title)
-		words.add_child(EffectText.label(Magitech.says(id), UiTheme.FS_BODY))
-	content.add_child(_soft("%d upgrades in your deck. %d of %d synergies discovered. %d Class Points to spend." % [b.deck.size(), b.seen.size(), Magitech.SYNERGIES.size(), b.points], UiTheme.FS_BODY))
 
 
 ## A class you don't own, in the Armory: locked, with nothing of it shown but its name, crest and
@@ -1788,12 +1861,6 @@ static func armory_unlock_text(id: String) -> String:
 	if _class_for_sale(id):
 		return "Unlock it in the Store for %d Botti Doubloons." % ClassDefs.price(id)
 	return CodexPanel.acquisition(id)
-
-
-func _armory_tabs(detail: VBoxContainer, id: String) -> void:
-	UiScreen.tabs(detail, ["Build", ARMORY_TABS[1]] if id == Magitech.ID else ARMORY_TABS, _armory_tab, func(i: int) -> void:
-		_armory_tab = i
-		_fill_armory(detail, id))
 
 
 func _wrap_labels(detail: Control) -> void:
@@ -1942,7 +2009,6 @@ static func _look_worn(class_id: String, look: String) -> bool:
 func _armory_profession_upgrades(class_id: String, items: Array) -> Control:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
-	column.add_child(_body("Class Upgrades", UiTheme.FS_BODY))
 	if ShopDefs.ITEMS[items[0]].get("pet", false):
 		column.add_child(_pet_row())
 	else:
@@ -1951,28 +2017,28 @@ func _armory_profession_upgrades(class_id: String, items: Array) -> Control:
 	return column
 
 
-## One item's name and what it does, with Equipped / Not equipped when you own it, or the way to the
-## Store when you do not.
+## One Class Upgrade: its name, and Equipped / Not equipped when you own it, or the way to the Store when you do not.
+## Tapping it opens what it does.
 func _item_switch(class_id: String, item: String) -> Control:
 	var d: Dictionary = ShopDefs.ITEMS[item]
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 12)
-	column.add_child(line)
-	var name_label := _soft(d["name"], UiTheme.FS_BODY)
+	var fold := UiFold.new(EffectText.label(d["desc"], UiTheme.FS_SMALL, UiTheme.ASH), true)
+	fold.name = "Upgrade_" + item
+	var line := fold.head
+	line.add_child(IconView.new(str(d["icon"]), ClassDefs.color(class_id), 38.0))
+	var name_label := _body(d["name"], UiTheme.FS_SMALL)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(name_label)
-	column.add_child(EffectText.label(d["desc"], UiTheme.FS_SMALL, UiTheme.ASH))
 	if Game.item_locked(item):
 		# The class first: the Store's page for it, and back here after (or, earned, how to earn it).
-		line.add_child(_unlock_class_button(class_id, func() -> void: show_armory(class_id), Vector2(190, UiTheme.BTN_SHORT)))
-		return column
+		line.add_child(_unlock_class_button(class_id, func() -> void: show_armory(class_id), Vector2(180, UiTheme.BTN_SHORT)))
+		return fold
 	if not Game.owns_item(item):
-		line.add_child(_button("In the Store", func() -> void: show_store(item, -1, "", func() -> void: show_armory(class_id)), Vector2(190, UiTheme.BTN_SHORT)))
-		return column
+		line.add_child(_button("In the Store", func() -> void: show_store(item, -1, "", func() -> void: show_armory(class_id)), Vector2(180, UiTheme.BTN_SHORT)))
+		return fold
 	var on := Game.item_active(item)
-	var toggle := _choice("Equipped" if on else "Not equipped", func() -> void: pass, Vector2(190, UiTheme.BTN_SHORT), on)
+	var toggle := _choice("Equipped" if on else "Not equipped", func() -> void: pass, Vector2(180, UiTheme.BTN_SHORT), on)
 	line.add_child(toggle)
 	toggle.pressed.connect(func() -> void:
 		Game.set_item_on(item, not Game.item_active(item))
@@ -1980,7 +2046,7 @@ func _item_switch(class_id: String, item: String) -> Control:
 		toggle.text = "Equipped" if active else "Not equipped"
 		if active: UiTheme.selected(toggle)
 		else: UiTheme.plain(toggle))
-	return column
+	return fold
 
 
 static func _spec_name(class_id: String, spec: String) -> String:
@@ -2100,7 +2166,7 @@ func start_game(mode: int) -> void:
 	# Nothing moves until the shaders are ready and the screen is showing the game.
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	await world.warm_up()
-	if world != current or not is_instance_valid(world):
+	if world != current or not is_instance_valid(world) or not is_instance_valid(loading):
 		return
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	if Net.active():
@@ -2132,34 +2198,30 @@ func _loading_screen() -> Control:
 	root.theme = _theme
 	ui_layer.add_child(root)
 	_fill(root)
-	var vista := PlaceVista.new(where if where != "" else "village")
-	vista.name = "Vista"
-	root.add_child(vista)
-	_fill(vista)
-	# A darker band at the bottom, so the words read over any sky.
-	var shade := TextureRect.new()
-	shade.texture = load("res://assets/ui/menu_shade.png")
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.flip_h = true
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.modulate = Color(1, 1, 1, 0.85)
-	root.add_child(shade)
-	_fill(shade)
-	if where in ["astravale", "endins"]: # the two places drawn by day: the words need a dark of their own
-		shade.flip_h = false
-		var low := Gradient.new()
-		low.offsets = PackedFloat32Array([0.0, 0.4, 0.62, 1.0])
-		low.colors = PackedColorArray([Color(0.02, 0.05, 0.12, 0.0), Color(0.02, 0.05, 0.12, 0.0), Color(0.02, 0.05, 0.12, 0.6), Color(0.02, 0.05, 0.12, 0.88)])
-		var fade := GradientTexture2D.new()
-		fade.gradient = low
-		fade.fill_from = Vector2(0, 0)
-		fade.fill_to = Vector2(0, 1)
-		var band := TextureRect.new()
-		band.texture = fade
-		band.stretch_mode = TextureRect.STRETCH_SCALE
-		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(band)
-		_fill(band)
+	var picture := PlacePicture.new(where if where != "" else "village")
+	picture.name = "Picture"
+	root.add_child(picture)
+	_fill(picture)
+	# (It comes a little nearer all the while, whenever the loading lets a frame through.)
+	picture.pivot_offset = get_viewport().get_visible_rect().size * Vector2(0.5, 0.42)
+	picture.create_tween().tween_property(picture, "scale", Vector2.ONE * 1.08, 14.0)
+	var air := PlaceAir.new(where if where != "" else "village")
+	root.add_child(air)
+	_fill(air)
+	# Darker towards the foot, so the words read over any picture.
+	var low := Gradient.new()
+	low.offsets = PackedFloat32Array([0.0, 0.36, 0.66, 1.0])
+	low.colors = PackedColorArray([Color(0.02, 0.03, 0.06, 0.0), Color(0.02, 0.03, 0.06, 0.05), Color(0.02, 0.03, 0.06, 0.62), Color(0.02, 0.03, 0.06, 0.94)])
+	var fade := GradientTexture2D.new()
+	fade.gradient = low
+	fade.fill_from = Vector2(0, 0)
+	fade.fill_to = Vector2(0, 1)
+	var band := TextureRect.new()
+	band.texture = fade
+	band.stretch_mode = TextureRect.STRETCH_SCALE
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
+	_fill(band)
 	var margin := _screen_margin(64, 40)
 	root.add_child(margin)
 	var box := VBoxContainer.new()
@@ -2175,6 +2237,8 @@ func _loading_screen() -> Control:
 		mode_word = "Defend the Fort"
 	var caption := _label(mode_word, UiTheme.FS_LEAD, UiTheme.EMBER)
 	caption.name = "Mode"
+	caption.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.03, 0.8))
+	caption.add_theme_constant_override("outline_size", 7)
 	box.add_child(caption)
 	var title := _label(str(place.get("name", "Sandbox")), 64, UiTheme.BONE)
 	title.name = "Place"
@@ -2278,27 +2342,6 @@ func _purse() -> HBoxContainer:
 	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(count)
 	return row
-
-
-## A setting with its name in a column of its own, so a page of them lines up.
-## A setting's name in a column and, beside it, the place for its choices, which wrap onto more lines
-## when there are more than the screen is wide (the Place row, with every map).
-func _setting_row(box: Control, title: String) -> HFlowContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
-	box.add_child(row)
-	var name_label := _soft(title, UiTheme.FS_BODY)
-	name_label.custom_minimum_size.x = 150
-	name_label.custom_minimum_size.y = UiTheme.BTN_SHORT
-	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(name_label)
-	var choices := HFlowContainer.new()
-	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	choices.add_theme_constant_override("h_separation", UiTheme.GAP_SMALL)
-	choices.add_theme_constant_override("v_separation", UiTheme.GAP_SMALL)
-	row.add_child(choices)
-	return choices
 
 
 func show_pause() -> void:
@@ -2473,7 +2516,7 @@ func _on_astra_lost() -> void:
 	var kills := world.player.kills
 	var taken := world.astra_war.owned_count()
 	var earned := Game.award_doubloons(seconds, kills, false, false)
-	_end_screen("The Navy withdraws", "%d of Astravale's regions were yours after %s, and you broke %d of its guardians.%s" % [taken, Game.clock(seconds), kills, _earned_line(earned) + _board_line(seconds, kills, false)])
+	_end_screen("The Navy withdraws", "%s: %d regions were yours after %s, and you broke %d of its guardians.%s" % [world.astra_war.land.name, taken, Game.clock(seconds), kills, _earned_line(earned) + _board_line(seconds, kills, false)])
 
 
 func _on_fort_lost() -> void:
@@ -2576,7 +2619,7 @@ func _on_net_over(title: String, line: String, reached_dawn: bool) -> void:
 		_back = show_menu
 		_end_card(title, line, [["Menu", show_menu]])
 		return
-	var won := reached_dawn or Net.last_winner == Net.my_id()
+	var won := reached_dawn or Net.last_winner == Net.my_id() or world.land != null and world.land.won_by_me()
 	if reached_dawn:
 		Game.note_mists_win()
 		if world.last_light:
@@ -2584,7 +2627,7 @@ func _on_net_over(title: String, line: String, reached_dawn: bool) -> void:
 		if world.map_id == "vael":
 			Game.note_vael_night()
 	if won:
-		Game.note_beyond_win()
+		Game.note_beyond_win("puppeteer" if world.player.strings else "")
 	if not Net.pvp():
 		var p := world.player
 		var credit: int = p.support_counts[0] + p.support_counts[1] + p.support_counts[2]
@@ -2726,7 +2769,21 @@ func show_together(tab := -1) -> void:
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right.add_child(who)
 	UiScreen.tabs(root.get_meta("box"), TOGETHER_TABS, _together_tab, func(i: int) -> void: show_together(i))
-	var page := UiScreen.page(root.get_meta("box"))
+	# To the left, a game of your own (by the picture of where it was last) and a friend's by its code; to the right,
+	# the games there are, each by the picture of its place.
+	var split := HBoxContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 16)
+	root.get_meta("box").add_child(split)
+	var own := VBoxContainer.new()
+	own.custom_minimum_size.x = 470
+	own.add_theme_constant_override("separation", UiTheme.GAP)
+	split.add_child(own)
+	var page := PanelContainer.new()
+	page.name = "Page"
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_stylebox_override("panel", UiTheme.flat(Color(UiTheme.NIGHT, 0.9), UiTheme.STEEL, UiTheme.RADIUS_CARD, 16.0))
+	split.add_child(page)
 	var scroll := DragScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -2735,37 +2792,64 @@ func show_together(tab := -1) -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", UiTheme.GAP)
 	scroll.add_child(box)
-	# What this way needs on the left; starting a game on the right, the same on every tab.
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", UiTheme.GAP)
-	box.add_child(top)
-	var about := _body(["Everyone on the same Wi-Fi network.", "Over the internet, from almost any network, mobile data included."][_together_tab], UiTheme.FS_LEAD)
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	about.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(about)
-	if _together_tab == ONLINE_TAB:
-		if EpicNet.available():
-			top.add_child(_button("Start a game", _start_online, Vector2(280, UiTheme.BTN_TALL), true))
-	else:
-		top.add_child(_button("Start a game", func() -> void:
-			var problem := Net.host_game()
-			if problem == OK:
-				show_lobby()
-			else:
-				_on_net_left("Could not start a game here (%d)." % problem), Vector2(280, UiTheme.BTN_TALL), true))
 	match _together_tab:
 		0:
+			own.add_child(_start_card("Everyone on the same Wi-Fi network.", func() -> void:
+				var problem := Net.host_game()
+				if problem == OK:
+					show_lobby()
+				else:
+					_on_net_left("Could not start a game here (%d)." % problem)))
+			_by_address(own)
 			_nearby_games(box, root)
 		ONLINE_TAB:
-			_online_tab(box)
+			if not EpicNet.available():
+				own.add_child(_start_card("Over the internet, from almost any network, mobile data included.", Callable()))
+				var missing := _body("This build has no online play.", UiTheme.FS_BODY)
+				missing.add_theme_color_override("font_color", UiTheme.EMBER)
+				box.add_child(missing)
+				return
+			own.add_child(_start_card("Over the internet, from almost any network, mobile data included.", _start_online))
+			_by_code(own)
+			_public_games(box)
+
+
+## A game of your own: the picture of where it would be, and the button over it.
+func _start_card(about: String, start: Callable) -> Control:
+	var place := Net.listed_map()
+	if place == "random" or not Places.ALL.has(place):
+		place = "village"
+	var frame := PanelContainer.new()
+	frame.name = "StartCard"
+	frame.clip_contents = true
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_theme_stylebox_override("panel", UiTheme.flat(UiTheme.NIGHT, UiTheme.STEEL, 0, 2.0))
+	var picture := PlacePicture.new(place)
+	picture.custom_minimum_size.y = 170
+	frame.add_child(picture)
+	var pad := MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 14)
+	frame.add_child(pad)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_END
+	words.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
+	pad.add_child(words)
+	var l := _body(about, UiTheme.FS_SMALL)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.03, 0.85))
+	l.add_theme_constant_override("outline_size", 8)
+	words.add_child(l)
+	if start.is_valid():
+		words.add_child(_button("Start a game", start, Vector2(0, UiTheme.BTN_TALL), true))
+	return frame
 
 
 func _nearby_games(box: VBoxContainer, root: Control) -> void:
 	_section(box, "Games nearby")
 	var rooms := VBoxContainer.new()
 	rooms.custom_minimum_size.y = 80
-	rooms.add_theme_constant_override("separation", 6)
+	rooms.add_theme_constant_override("separation", UiTheme.GAP_SMALL)
 	box.add_child(rooms)
 	var fill := func() -> void:
 		if not is_instance_valid(rooms):
@@ -2777,8 +2861,7 @@ func _nearby_games(box: VBoxContainer, root: Control) -> void:
 		if open.is_empty():
 			rooms.add_child(_body("Looking...", UiTheme.FS_BODY))
 		for address: String in open:
-			var info: Dictionary = Net.rooms[address]
-			rooms.add_child(_button("%s's game: %s, %d of %d players" % [info["name"], Net.RULE_NAMES[int(info["rules"])], info["players"], Net.MAX_PLAYERS], func() -> void: _join(address), Vector2(0, UiTheme.BTN)))
+			rooms.add_child(_room_row(Net.rooms[address], func() -> void: _join(address)))
 		if not live.is_empty():
 			_section(rooms, "Matches to watch")
 		for address: String in live:
@@ -2799,68 +2882,58 @@ func _nearby_games(box: VBoxContainer, root: Control) -> void:
 		if still and still.is_inside_tree() and not searching[0]:
 			searching[0] = true
 			Net.start_search())
+
+
+func _by_address(own: VBoxContainer) -> void:
 	var manual := HBoxContainer.new()
 	manual.add_theme_constant_override("separation", 10)
-	box.add_child(manual)
-	var by := _soft("Join by address", UiTheme.FS_BODY)
-	by.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	manual.add_child(by)
+	own.add_child(manual)
 	var address_edit := LineEdit.new()
-	address_edit.placeholder_text = _example_address()
-	address_edit.custom_minimum_size = Vector2(400, UiTheme.BTN)
+	address_edit.placeholder_text = "Address, like %s" % _example_address()
+	address_edit.custom_minimum_size = Vector2(300, UiTheme.BTN)
+	address_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Number keyboards on Android allow a single dot, and an address has three.
 	address_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_URL
 	manual.add_child(address_edit)
 	manual.add_child(_button("Join", func() -> void:
 		if address_edit.text.strip_edges() != "":
-			_join(address_edit.text.strip_edges()), Vector2(140, UiTheme.BTN)))
+			_join(address_edit.text.strip_edges()), Vector2(120, UiTheme.BTN)))
 
 
-func _online_tab(box: VBoxContainer) -> void:
-	if not EpicNet.available():
-		var missing := _body("This build has no online play.", UiTheme.FS_BODY)
-		missing.add_theme_color_override("font_color", UiTheme.EMBER)
-		box.add_child(missing)
-		return
+func _by_code(own: VBoxContainer) -> void:
 	# Whether the game you start shows in everyone's list, or is found only with its code.
 	var kind := HBoxContainer.new()
 	kind.add_theme_constant_override("separation", 8)
-	box.add_child(kind)
-	var new_game := _soft("New game", UiTheme.FS_BODY)
-	new_game.custom_minimum_size.x = 150
-	new_game.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	kind.add_child(new_game)
+	own.add_child(kind)
 	kind.add_child(_choice("Public", func() -> void:
 		_start_listed = true
-		show_together(ONLINE_TAB), Vector2(150, UiTheme.BTN_SHORT), _start_listed))
+		show_together(ONLINE_TAB), Vector2(110, UiTheme.BTN_SHORT), _start_listed))
 	kind.add_child(_choice("Private", func() -> void:
 		_start_listed = false
-		show_together(ONLINE_TAB), Vector2(150, UiTheme.BTN_SHORT), not _start_listed))
-	var says := _soft("Anyone can find it in the list below, or join with its code." if _start_listed else "Only friends with its code can join.", UiTheme.FS_SMALL)
+		show_together(ONLINE_TAB), Vector2(110, UiTheme.BTN_SHORT), not _start_listed))
+	var says := _soft("Anyone can find it and join." if _start_listed else "Only friends with its code can join.", UiTheme.FS_TINY)
 	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kind.add_child(says)
 	var join := HBoxContainer.new()
-	join.add_theme_constant_override("separation", 10)
-	box.add_child(join)
-	var code_title := _soft("Room code", UiTheme.FS_BODY)
-	code_title.custom_minimum_size.x = 150
-	code_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	join.add_child(code_title)
+	join.add_theme_constant_override("separation", 8)
+	own.add_child(join)
 	var code_edit := LineEdit.new()
-	code_edit.placeholder_text = "ABC234"
+	code_edit.placeholder_text = "Room code"
 	code_edit.max_length = EpicNet.USER_ID_LENGTH
-	code_edit.custom_minimum_size = Vector2(260, UiTheme.BTN)
+	code_edit.custom_minimum_size = Vector2(170, UiTheme.BTN)
+	code_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	join.add_child(code_edit)
 	join.add_child(_button("Join", func() -> void:
 		if code_edit.text.strip_edges() != "":
-			_join_online(code_edit.text), Vector2(140, UiTheme.BTN)))
+			_join_online(code_edit.text), Vector2(110, UiTheme.BTN)))
 	# A private match under way can be watched by whoever has its code.
 	var watch_code := _button("Watch", func() -> void:
 		if code_edit.text.strip_edges() != "":
-			_watch_online(code_edit.text), Vector2(140, UiTheme.BTN))
+			_watch_online(code_edit.text), Vector2(110, UiTheme.BTN))
 	watch_code.name = "WatchByCode"
 	join.add_child(watch_code)
-	_public_games(box)
 
 
 ## Games other people started as public, waiting for players. Looked up again every few seconds.
@@ -2891,7 +2964,8 @@ func _public_games(box: VBoxContainer) -> void:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			rows.add_child(l)
 		for room: Dictionary in waiting:
-			rows.add_child(_public_room_row(room))
+			var host := str(room["host"])
+			rows.add_child(_room_row(room, func() -> void: _join_online(host)))
 		if not live.is_empty():
 			_section(rows, "Matches to watch")
 		for room: Dictionary in live:
@@ -2910,13 +2984,67 @@ func _public_games(box: VBoxContainer) -> void:
 	Net.look_for_rooms()
 
 
-func _public_room_row(room: Dictionary) -> Button:
-	var map_name: String = "a random place" if str(room["map"]) == "random" else Game.MAPS.get(str(room["map"]), {}).get("name", "")
-	var rules: String = Net.RULE_NAMES[clampi(int(room["rules"]), 0, Net.RULE_NAMES.size() - 1)]
-	var what := rules if int(room["rules"]) != Net.Rules.COOP or map_name == "" else "%s, %s" % [rules, map_name]
-	var b := _button("%s's game: %s. %d of %d players" % [room["name"], what, int(room["players"]), Net.MAX_PLAYERS], func() -> void: _join_online(str(room["host"])), Vector2(0, UiTheme.BTN))
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+## A game waiting for players.
+func _room_row(room: Dictionary, join: Callable) -> Button:
+	return _game_row(room, "%s's game" % room["name"], "%d of %d players" % [int(room["players"]), Net.MAX_PLAYERS], "Join", UiTheme.EMBER, join)
+
+
+## A game in a list: the picture of its place, whose it is, what is played and where, and what a tap does.
+func _game_row(room: Dictionary, whose: String, how_many: String, verb: String, tone: Color, tapped: Callable) -> Button:
+	var r := clampi(int(room["rules"]), 0, Net.RULE_NAMES.size() - 1)
+	var map_id := str(room.get("map", ""))
+	var place: String = "a random place" if map_id == "random" else str(Places.ALL.get(map_id, {}).get("name", ""))
+	var b := Button.new()
+	b.name = "GameRow"
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size.y = 88
+	b.tooltip_text = "%s: %s, %s" % [whose, Net.RULE_NAMES[r], how_many]
+	b.clip_contents = true
+	UiTheme.give(b)
+	b.pressed.connect(func() -> void: Sfx.play("ui_click", -3.0))
+	b.pressed.connect(tapped)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 14)
+	b.add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+	row.add_child(PlacePicture.new(map_id if Places.ALL.has(map_id) else "village", Vector2(164, 82)))
+	var words := VBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_theme_constant_override("separation", 0)
+	row.add_child(words)
+	var who := _body(whose, UiTheme.FS_BODY)
+	who.name = "Whose"
+	who.add_theme_font_override("font", UiTheme.bold_font())
+	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.keep_whole(who, UiTheme.FS_BODY)
+	words.add_child(who)
+	var what := _soft(Net.RULE_NAMES[r] if place == "" else "%s · %s" % [Net.RULE_NAMES[r], place], UiTheme.FS_SMALL)
+	what.name = "What"
+	what.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.keep_whole(what, UiTheme.FS_SMALL, 13)
+	words.add_child(what)
+	var many := _soft(how_many, UiTheme.FS_TINY)
+	many.name = "HowMany"
+	many.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(many)
+	var act := _body(verb, UiTheme.FS_BODY)
+	act.add_theme_font_override("font", UiTheme.bold_font())
+	act.add_theme_color_override("font_color", tone)
+	act.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(act)
+	row.add_child(_right_gap(8))
 	return b
+
+
+func _right_gap(wide: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.x = wide
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
 
 
 func _online_wait() -> void:
@@ -2967,14 +3095,8 @@ func _join(address: String) -> void:
 
 ## A match under way, in a list: who hosts it, what and where, how many watch, and the way in.
 func _live_row(room: Dictionary, watch: Callable) -> Button:
-	var map_id := str(room.get("map", ""))
-	var place: String = Places.ALL.get(map_id, {}).get("name", "") if map_id != "" else ""
-	var rules: String = Net.RULE_NAMES[clampi(int(room["rules"]), 0, Net.RULE_NAMES.size() - 1)]
-	var what := rules if place == "" else "%s, %s" % [rules, place]
-	var b := _button("Watch %s's match: %s. %d watching" % [room["name"], what, int(room.get("watchers", 0))], watch, Vector2(0, UiTheme.BTN))
+	var b := _game_row(room, "%s's match" % room["name"], "%d watching" % int(room.get("watchers", 0)), "Watch", SPECTATE_RED.lightened(0.35), watch)
 	b.name = "WatchRow"
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_color_override("font_color", SPECTATE_RED.lightened(0.35))
 	return b
 
 
@@ -3010,33 +3132,16 @@ func _watch_wait() -> void:
 
 
 ## Who is here, and what the game will be.
-func show_lobby() -> void:
+## The game room (RoomScreen), on one of its pages.
+func show_lobby(page := "room") -> void:
 	_clear_ui()
-	_back = _leave_lobby
-	var root := _screen("Game room", _leave_lobby, "", "Leave")
-	var box: VBoxContainer = root.get_meta("box")
-	var page := UiScreen.page(box)
-	var inside := VBoxContainer.new()
-	inside.add_theme_constant_override("separation", UiTheme.GAP)
-	page.add_child(inside)
-	var scroll := DragScroll.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	inside.add_child(scroll)
-	var body := VBoxContainer.new()
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 8)
-	scroll.add_child(body)
-	# Start and Leave stay in reach below the scrolling part, however long the room gets.
-	var foot := HBoxContainer.new()
-	foot.name = "LobbyFoot"
-	foot.add_theme_constant_override("separation", UiTheme.GAP)
-	inside.add_child(foot)
-	body.set_meta("foot", foot)
-	var refresh := func() -> void: _fill_lobby(body)
-	Net.lobby_changed.connect(refresh)
-	root.tree_exiting.connect(func() -> void: Net.lobby_changed.disconnect(refresh))
-	refresh.call()
+	var room := RoomScreen.new(self)
+	room.theme = _theme
+	room.view = page
+	_back = room.back
+	ui_layer.add_child(room)
+	_fill(room)
+	panel = room
 
 
 func _leave_lobby() -> void:
@@ -3044,160 +3149,12 @@ func _leave_lobby() -> void:
 	show_together()
 
 
-func _fill_lobby(body: VBoxContainer) -> void:
-	if not is_instance_valid(body):
-		return
-	var foot: HBoxContainer = body.get_meta("foot")
-	for holder: Node in [body, foot]:
-		for c in holder.get_children():
-			# This can run from inside one of these buttons' own press.
-			holder.remove_child(c)
-			c.queue_free()
-	if Net.is_client() and not Net.roster.has(Net.my_id()):
-		body.add_child(_body("Connecting...", UiTheme.FS_HEAD))
-		return
-	if Net.is_host():
-		if Net.way == Net.Way.ONLINE:
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 10)
-			body.add_child(row)
-			var shown := _body("Room code: %s" % Net.room_code, UiTheme.FS_HEAD if Net.room_problem == "" else UiTheme.FS_BODY)
-			shown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(shown)
-			row.add_child(_button("Copy", func() -> void: DisplayServer.clipboard_set(Net.room_code), Vector2(120, UiTheme.BTN_SHORT)))
-			row.add_child(_choice("Public", func() -> void: Net.set_listed(true), Vector2(130, UiTheme.BTN_SHORT), Net.room_listed))
-			row.add_child(_choice("Private", func() -> void: Net.set_listed(false), Vector2(130, UiTheme.BTN_SHORT), not Net.room_listed))
-			if Net.room_problem != "":
-				var why := _soft("%s This longer code still works: copy it and send it to your friends." % Net.room_problem, UiTheme.FS_BODY)
-				why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				body.add_child(why)
-		else:
-			var where := Net.local_addresses()
-			body.add_child(_body("Your address, if someone needs it: %s" % (where[0] if not where.is_empty() else "no Wi-Fi?"), UiTheme.FS_BODY))
-		# Each setting of the night on its own line, its name in a column, its choices beside it.
-		var kinds := _setting_row(body, "Game")
-		for r in Net.RULE_NAMES.size():
-			var pick := r
-			kinds.add_child(_choice(Net.RULE_NAMES[r], func() -> void: Net.set_rules(pick), Vector2(210, UiTheme.BTN_SHORT), Net.rules == r))
-		var maps := _setting_row(body, "Place")
-		if Net.rules == Net.Rules.FORT:
-			for id: String in Game.FORT_MAPS:
-				var chosen_fort := id
-				maps.add_child(_choice(Game.FORT_MAPS[id]["name"], func() -> void: Net.set_fort_map(chosen_fort), Vector2(210, UiTheme.BTN_SHORT), Net.fort_map == id and not Net.map_random))
-		elif Net.rules == Net.Rules.CONQUEST:
-			for id: String in Game.CONQUEST_MAPS:
-				var chosen_land := id
-				maps.add_child(_choice(Game.CONQUEST_MAPS[id]["name"], func() -> void: Net.set_conquest_map(chosen_land), Vector2(210, UiTheme.BTN_SHORT), Net.conquest_map == id))
-		else:
-			for id: String in Game.MAPS:
-				if Net.pvp() and id not in Game.VERSUS_MAPS:
-					continue
-				var chosen_map := id
-				maps.add_child(_choice(Game.MAPS[id]["name"], func() -> void: Net.set_night_map(chosen_map), Vector2(210, UiTheme.BTN_SHORT), Net.night_map == id and not Net.map_random))
-		var dice := _choice("Random", func() -> void: Net.set_map_random(), Vector2(150, UiTheme.BTN_SHORT), Net.map_random)
-		dice.name = "RandomMap"
-		dice.visible = Net.rules != Net.Rules.CONQUEST
-		maps.add_child(dice)
-		var levels := _setting_row(body, "Difficulty")
-		for d in 3:
-			var level := d
-			levels.add_child(_choice(["Easy", "Normal", "Hard"][d], func() -> void: Net.set_difficulty(level), Vector2(150, UiTheme.BTN_SHORT), Net.difficulty == d))
-		var bots_row := _setting_row(body, "Bots")
-		for n in Net.MAX_PLAYERS - Net.humans() + 1:
-			var wanted := n
-			bots_row.add_child(_choice(str(n), func() -> void: Net.set_bots(wanted), Vector2(72, UiTheme.BTN_SHORT), Net.bot_count() == n))
-		var watch_row := _setting_row(body, "Spectators")
-		var allow := _choice("Allowed", func() -> void: Net.set_allow_spectators(true), Vector2(150, UiTheme.BTN_SHORT), Net.allow_spectators)
-		allow.name = "AllowSpectators"
-		watch_row.add_child(allow)
-		var refuse := _choice("Not allowed", func() -> void: Net.set_allow_spectators(false), Vector2(180, UiTheme.BTN_SHORT), not Net.allow_spectators)
-		refuse.name = "RefuseSpectators"
-		watch_row.add_child(refuse)
-		var watch_says := _soft("Up to %d more can watch once it starts." % Net.MAX_SPECTATORS if Net.allow_spectators else "Nobody can watch this match.", UiTheme.FS_SMALL)
-		watch_says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		watch_row.add_child(watch_says)
-	else:
-		body.add_child(_body("Game: %s, %s. The host starts when everyone is ready." % [Net.RULE_NAMES[Net.rules], ["Easy", "Normal", "Hard"][Net.difficulty]], UiTheme.FS_BODY))
-	if Net.rules == Net.Rules.FFA:
-		body.add_child(_soft("Three lives each, and a deadly fog closes in. The last one standing wins.", UiTheme.FS_BODY))
-	if not Net.can_start():
-		var need := "All vs All needs someone to fight." if Net.rules == Net.Rules.FFA else "Teams needs a player or bot on each side."
-		if Net.is_host():
-			need += " Wait for a friend or add a bot."
-		var why := _soft(need, UiTheme.FS_BODY)
-		why.add_theme_color_override("font_color", UiTheme.EMBER)
-		body.add_child(why)
-	# Who is in the room on the left, the class you play on the right.
-	var split := HBoxContainer.new()
-	split.add_theme_constant_override("separation", 18)
-	body.add_child(split)
-	var people := VBoxContainer.new()
-	people.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	people.add_theme_constant_override("separation", 6)
-	split.add_child(people)
-	people.add_child(_soft("In the room", UiTheme.FS_BODY))
-	var ids: Array = Net.roster.keys()
-	ids.sort()
-	for peer: int in ids:
-		people.add_child(_lobby_person(peer))
-	var side := VBoxContainer.new()
-	side.add_theme_constant_override("separation", 6)
-	split.add_child(side)
-	side.add_child(_soft("Your class", UiTheme.FS_BODY))
-	var classes := GridContainer.new()
-	classes.name = "LobbyClasses"
-	classes.columns = 4
-	classes.add_theme_constant_override("h_separation", 8)
-	classes.add_theme_constant_override("v_separation", 8)
-	side.add_child(classes)
-	var mine := str(Net.roster[Net.my_id()]["class"])
-	for id: String in ClassDefs.available():
-		var pick := id
-		classes.add_child(_class_tile(id, mine == id, Net.class_slot_available(id, Net.my_id()), func() -> void: Net.set_my_class(pick)))
-	if Net.rules == Net.Rules.TEAMS:
-		foot.add_child(_button("Change team", Net.switch_team, Vector2(240, UiTheme.BTN)))
-	foot.add_child(_expand())
-	if Net.is_host():
-		var go := _button("Set sail" if Net.rules == Net.Rules.CONQUEST else "Start the night", Net.start_match, Vector2(360, UiTheme.BTN_TALL), true)
-		go.disabled = not Net.can_start()
-		foot.add_child(go)
-
-
-## One person in the room: the emblem of their class, their name, the class and, in Teams, their side.
-func _lobby_person(peer: int) -> PanelContainer:
-	var info: Dictionary = Net.roster[peer]
-	var cls := str(info["class"])
-	var card := PanelContainer.new()
-	var me := peer == Net.my_id()
-	card.add_theme_stylebox_override("panel", UiTheme.flat(Color(UiTheme.EMBER, 0.12) if me else Color(UiTheme.DUSK, 0.7), Color(UiTheme.EMBER, 0.55) if me else Color.TRANSPARENT, 8, 8.0))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	card.add_child(row)
-	row.add_child(IconView.new(ClassDefs.icon(cls), ClassDefs.color(cls), 54.0))
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 0)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(words)
-	var who := _body(str(info["name"]) + (" (you)" if me else ""), UiTheme.FS_LEAD)
-	who.add_theme_font_override("font", UiTheme.bold_font())
-	UiTheme.keep_whole(who, UiTheme.FS_LEAD)
-	words.add_child(who)
-	var as_class := _soft(str(ClassDefs.ALL[cls]["name"]), UiTheme.FS_SMALL)
-	as_class.add_theme_color_override("font_color", ClassDefs.color(cls).lightened(0.35))
-	words.add_child(as_class)
-	if Net.rules == Net.Rules.TEAMS:
-		var team := _body("Team %s" % ("Gold" if int(info["team"]) == 0 else "Blue"), UiTheme.FS_BODY)
-		team.add_theme_color_override("font_color", Net.team_colour(int(info["team"])))
-		team.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(team)
-	return card
-
-
 ## A class to pick in the room: its emblem over its name, lit when it is yours. A class that cannot be
 ## taken (a second Commander) is faded and says why.
 func _class_tile(id: String, chosen: bool, can: bool, action: Callable) -> Button:
 	var col := ClassDefs.color(id)
-	var b := _button(String(ClassDefs.ALL[id]["name"]).get_slice(" ", 0), action, Vector2(128, 112))
+	var b := _button(String(ClassDefs.ALL[id]["name"]).get_slice(" ", 0), action, Vector2(112, 112))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.name = "Class_" + id
 	b.add_theme_font_size_override("font_size", UiTheme.FS_SMALL)
 	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3222,8 +3179,13 @@ func _class_tile(id: String, chosen: bool, can: bool, action: Callable) -> Butto
 	b.add_theme_color_override("font_hover_color", UiTheme.EMBER if chosen else UiTheme.BONE)
 	var emblem := IconView.new(ClassDefs.icon(id), col, 58.0)
 	emblem.dim = not can
-	emblem.position = Vector2(35, 9)
 	b.add_child(emblem)
+	emblem.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	emblem.position = Vector2(-29, 9)
+	emblem.offset_left = -29.0
+	emblem.offset_right = 29.0
+	emblem.offset_top = 9.0
+	emblem.offset_bottom = 67.0
 	b.disabled = not can
 	b.tooltip_text = "Only one Commander per match" if not can else ""
 	return b
@@ -3398,7 +3360,7 @@ func _board_line(seconds: float, kills: int, won: bool) -> String:
 		return ""
 	var mode := "fort" if Game.mode == Game.Mode.FORT else "night"
 	if Net.active():
-		mode = {Net.Rules.COOP: "coop", Net.Rules.FFA: "ffa", Net.Rules.TEAMS: "teams", Net.Rules.FORT: "fort"}.get(Net.rules, "coop")
+		mode = {Net.Rules.COOP: "coop", Net.Rules.FFA: "ffa", Net.Rules.TEAMS: "teams", Net.Rules.FORT: "fort", Net.Rules.PUPPETS: "teams"}.get(Net.rules, "coop")
 	var map := Game.current_map()
 	var difficulty: int = Net.difficulty if Net.active() else Game.difficulty
 	var points := Board.record_match(seconds, kills, won, mode, map, world.player.class_id, world.player.spec_id, difficulty)
@@ -3557,7 +3519,7 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora", "endins": "Endins"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora", "endins": "Endins", "titella": "Titella"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",

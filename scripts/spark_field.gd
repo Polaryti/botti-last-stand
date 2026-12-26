@@ -213,8 +213,8 @@ func _step(s: Spark, delta: float, looks: bool) -> bool:
 		s.vel = s.vel.lerp(home.normalized() * maxf(pace, 18.0), minf(1.0, delta * 9.0))
 	elif s.homing > 0.0 and looks and s.p != null:
 		var prey := _nearest(s)
-		if prey >= 0:
-			var to := (_centres[prey] - s.at).normalized()
+		if prey != Vector3.INF:
+			var to := (prey - s.at).normalized()
 			s.vel = (s.vel.normalized() + to * s.homing * delta * 2.0).normalized() * pace
 	if s.lob > 0.0:
 		s.vel.y -= s.lob * delta
@@ -279,8 +279,9 @@ func _over(s: Spark, spent: bool) -> bool:
 	return MagitechianKit.spark_ends(self, s, spent)
 
 
-func _nearest(s: Spark) -> int:
-	var best := -1
+## Where whatever this spark would turn toward is: an enemy, or a player on the other side.
+func _nearest(s: Spark) -> Vector3:
+	var best := Vector3.INF
 	var near := 81.0 if not s.hunts else 900.0
 	for i in _bodies.size():
 		if s.hit.has(_bodies[i].get_instance_id()):
@@ -289,7 +290,16 @@ func _nearest(s: Spark) -> int:
 		var d := to.length_squared()
 		if d < near and (s.hunts or to.dot(s.vel) > 0.0):
 			near = d
-			best = i
+			best = _centres[i]
+	if s.p != null and s.foes and Net.pvp():
+		for t: Target in world.players:
+			if t.dead or s.hit.has(t.get_instance_id()) or not Net.bots_foes(s.p.net_id(), world.peer_of(t)) or t is Avatar and (t as Avatar).is_unseen():
+				continue
+			var at := t.global_position + Vector3.UP
+			var to := at - s.at
+			if to.length_squared() < near and (s.hunts or to.dot(s.vel) > 0.0):
+				near = to.length_squared()
+				best = at
 	return best
 
 
@@ -432,9 +442,11 @@ func _tick_coils(delta: float) -> void:
 		var p: Player = c["p"] if is_instance_valid(c["p"]) else null
 		if p != null and not p.dead and c["wait"] <= 0.0:
 			c["wait"] = 0.8
-			var z := world.nearest_zombie(c["at"], COIL_REACH, true)
-			if z:
-				MagitechianKit.volley(self, p, c["at"], (z.centre() - (c["at"] as Vector3)).normalized(), {"share": float(c["share"]) * p.rig.helper_dmg, "helper": true})
+			var was := world.begin_act(p)
+			var prey := world.prey_point(c["at"], COIL_REACH, true)
+			world.end_act(was)
+			if prey != Vector3.INF:
+				MagitechianKit.volley(self, p, c["at"], (prey - (c["at"] as Vector3)).normalized(), {"share": float(c["share"]) * p.rig.helper_dmg, "helper": true})
 				world.sfx_here("spark_shot", c["at"], -13.0)
 
 

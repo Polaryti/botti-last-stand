@@ -118,6 +118,11 @@ func num(id: String, key: String) -> float:
 	return float(Magitech.thing(id)["v"][key])
 
 
+## What a weapon does, before anything is fitted.
+func base(frame: String) -> float:
+	return float(Magitech.FRAMES[frame]["v"]["dmg"])
+
+
 func near(a: float, b: float, slack := 0.03) -> bool:
 	return absf(a - b) <= maxf(0.6, absf(b) * slack)
 
@@ -172,6 +177,9 @@ func _data() -> void:
 				t.check(false, "%s needs an upgrade that exists (%s)" % [s, c])
 	for feat: String in Magitech.FEATS:
 		t.check(not Magitech.gives(feat).is_empty(), "%s opens something" % Magitech.title(feat))
+	# Every place leaves him something of its own (DEC-068): a new map without it fails here.
+	for place: String in Places.ORDER:
+		t.check(Magitech.FEATS.keys().any(func(f: String) -> bool: return Magitech.FEATS[f].get("map", "") == place and not Magitech.gives(f).is_empty()), "winning on %s opens something for the Magitechian" % Places.ALL[place]["name"])
 	for id: String in Magitech.CARDS.keys() + Magitech.FEAT_KITS.keys():
 		if Magitech.feat_of(id) != "" and not Magitech.FEATS.has(Magitech.feat_of(id)):
 			t.check(false, "%s has a feat that exists" % id)
@@ -526,6 +534,33 @@ func _machines() -> void:
 	t.check(z.petrified and near(looked / 60.0, num("eyelid", "hold"), 0.35) and beside._frozen <= 0.0, "the Eyelid turns what is kept in sight to stone, and only that (after %.1f s)" % (looked / 60.0))
 	t.check(is_equal_approx(t.p.rig.more_against(t.p, z), q("eyelid", "dmg")) and t.p.rig.more_against(t.p, beside) == 0.0, "and it takes more damage")
 	t.check(t.p.rig.eye_rest > 0.0 and t.p.rig.eye_held == 0.0, "then it rests")
+	# Titella's two (DEC-068).
+	rig(["golden_scissors"])
+	z = foe(6.0)
+	attack()
+	await settle()
+	t.check(lost(z) >= z.max_hp * q("golden_scissors", "share") and t.p.rig.snip > 0.0, "the Golden Scissors cut a share of the whole (%.1f of %.0f)" % [lost(z), z.max_hp])
+	rig(["tangled_threads"])
+	z = foe(6.0)
+	var tied := foe(6.0, 5.0)
+	MagitechianKit._tie_up(t.w.spark_field(), t.p)
+	t.check(t.p.rig.tied.has(z) and t.p.rig.tied.has(tied), "Tangled Threads tie up the nearest")
+	attack()
+	await settle()
+	t.check(lost(z) > 0.0 and near(lost(tied) / maxf(lost(z), 0.01), q("tangled_threads", "share"), 0.06), "and what one suffers, the other feels (%.1f, %.1f)" % [lost(z), lost(tied)])
+	# He does less to the big ones (Magitech.against).
+	rig([])
+	for kind: Array in [["warden", Magitech.MINIBOSS_LESS], ["winter_king", Magitech.BOSS_LESS]]:
+		var big: Zombie = foe(6.0, 0.0, 9000.0)
+		var was: Dictionary = big.def
+		big.def = big.def.duplicate()
+		big.def["miniboss" if kind[1] == Magitech.MINIBOSS_LESS else "mist_boss"] = true
+		var before := big.hp
+		var acted: Player = t.w.begin_act(t.p)
+		t.w.damage_zombie(big, 100.0, Vector3.ZERO, 0.0, big.centre(), false)
+		t.w.end_act(acted)
+		t.check(near(before - big.hp, 100.0 - float(kind[1]), 0.6), "he does %d%% less to a %s (%.1f)" % [kind[1], "miniboss" if kind[1] == Magitech.MINIBOSS_LESS else "boss", before - big.hp])
+		big.def = was
 	rig(["kickback", "live_casing"])
 	z = foe(2.0)
 	z._stun = 0.0
@@ -770,7 +805,7 @@ func _more_shapes() -> void:
 	attack()
 	await settle()
 	t._face_ahead()
-	t.check(lost(by) > 5.0, "Skipping Stone bursts where it touches the ground (%.1f)" % lost(by))
+	t.check(lost(by) > base("spark_pistol") * 0.28, "Skipping Stone bursts where it touches the ground (%.1f)" % lost(by))
 	t.check(near(await one(["stutter"]), P * (1.0 - q("stutter", "less")) * 3.0, 0.05), "Stutter Coil: three times, each weaker")
 	rig(["fuse"])
 	var z := foe(6.0)
@@ -953,7 +988,7 @@ func _more_parts() -> void:
 	var z := foe(21.0, 6.0)
 	attack()
 	await settle(1500)
-	t.check(lost(z) >= 16.5, "Trapdoor: a miss comes out above somebody (%.1f)" % lost(z))
+	t.check(lost(z) >= base("spark_pistol") - 0.5, "Trapdoor: a miss comes out above somebody (%.1f)" % lost(z))
 	rig(["doom"])
 	z = foe(5.0)
 	attack(3)
@@ -1012,7 +1047,7 @@ func _more_parts() -> void:
 	t.check(near(rig(["master_key", "drone"]).helper_dmg, 1.5), "Master Key")
 	rig(["loose_blade"])
 	attack(4)
-	t.check(t.w.spark_field().sparks.any(func(s: SparkField.Spark) -> bool: return s.disc and near(s.dmg, 13.6)), "Loose Blade")
+	t.check(t.w.spark_field().sparks.any(func(s: SparkField.Spark) -> bool: return s.disc and near(s.dmg, base("spark_pistol") * 0.8)), "Loose Blade")
 	r = rig(["red_mist"])
 	z = foe(2.0)
 	t.p.hurt(3.0, z.position, z)
@@ -1317,7 +1352,7 @@ func _evolutions() -> void:
 	z._stun = 0.0
 	attack()
 	await settle()
-	t.check(near(lost(z), num("titan_fist", "dmg")) and z._stun > 0.0 or lost(z) > 22.0, "Titan Fist (%.1f)" % lost(z))
+	t.check(near(lost(z), num("titan_fist", "dmg")) and z._stun > 0.0 or lost(z) >= num("titan_fist", "dmg") - 1.0, "Titan Fist (%.1f)" % lost(z))
 	z = _as("hundred_hands", 3.0)
 	t.p.hp = 50.0
 	attack()
@@ -1327,7 +1362,7 @@ func _evolutions() -> void:
 	behind = [foe(7.0), foe(9.0)]
 	attack()
 	await settle()
-	var first := 48.0 * (1.0 + q("skybreaker", "dmg"))
+	var first := base("coil_lance") * (1.0 + q("skybreaker", "dmg"))
 	t.check(near(lost(z), first) and near(lost(behind[1]), first * (1.0 + 2.0 * q("skybreaker", "per"))), "Skybreaker grows (%.1f, %.1f)" % [lost(z), lost(behind[1])])
 	z = _as("star_nail")
 	attack()
@@ -1340,7 +1375,7 @@ func _evolutions() -> void:
 	r = rig([], "scatter_horn")
 	r.evo = "long_horn"
 	r.tune()
-	t.check(r.reach == num("long_horn", "reach") and near(r.dmg, 9.0 * (1.0 + q("long_horn", "dmg")), 0.001) and r.spread < 3.0, "Long Horn")
+	t.check(r.reach == num("long_horn", "reach") and near(r.dmg, base("scatter_horn") * (1.0 + q("long_horn", "dmg")), 0.001) and r.spread < 3.0, "Long Horn")
 	z = _as("twin_discs")
 	attack()
 	t.check(t.w.spark_field().sparks.size() == 2, "Twin Discs")
@@ -1352,22 +1387,22 @@ func _evolutions() -> void:
 	t.check(lost(z) > cut + hung * 0.7 and lost(z) < cut * 2.0 + hung * 1.3, "Moon Disc hangs and cuts (%.1f)" % lost(z))
 	z = _as("prism_lens")
 	attack()
-	t.check(t.w.spark_field().sparks.size() == 3 and near(t.p.rig.dmg, 6.0 * q("prism_lens", "share"), 0.001), "Prism Lens")
+	t.check(t.w.spark_field().sparks.size() == 3 and near(t.p.rig.dmg, base("burning_lens") * q("prism_lens", "share"), 0.001), "Prism Lens")
 	z = _as("sun_glass")
 	for i in 3:
 		attack()
 		await settle()
-	t.check(near(lost(z), 6.0 * (3.0 + 3.0 * q("sun_glass", "per")), 0.02), "Sun Glass warms to one enemy (%.1f)" % lost(z))
+	t.check(near(lost(z), base("burning_lens") * (3.0 + 3.0 * q("sun_glass", "per")), 0.02), "Sun Glass warms to one enemy (%.1f)" % lost(z))
 	z = _as("cluster_mortar", 6.0)
 	attack()
 	await settle()
 	await t.frames(40)
-	t.check(lost(z) > 32.0 * (1.0 + q("cluster_mortar", "share")), "Cluster Mortar (%.1f)" % lost(z))
+	t.check(lost(z) > base("star_mortar") * (1.0 + q("cluster_mortar", "share")), "Cluster Mortar (%.1f)" % lost(z))
 	z = _as("comet", 8.0)
 	var by := foe(8.0, num("comet", "r") - 0.6)
 	attack()
 	await settle()
-	t.check(near(lost(by), 32.0 * q("comet", "share"), 0.05) and t.p.rig.lob == 0.0, "Comet bursts wide (%.1f)" % lost(by))
+	t.check(near(lost(by), base("star_mortar") * q("comet", "share"), 0.05) and t.p.rig.lob == 0.0, "Comet bursts wide (%.1f)" % lost(by))
 	r = rig([], "mist_pipe")
 	r.evo = "swarm_pipe"
 	r.tune()
@@ -1381,10 +1416,10 @@ func _evolutions() -> void:
 	by = foe(5.0, 2.0)
 	attack()
 	await settle()
-	t.check(near(lost(by), 15.0 * q("grand_harp", "share"), 0.05) and t.p.rig.chain == 2 + int(num("grand_harp", "n")), "Grand Harp (%.1f)" % lost(by))
+	t.check(near(lost(by), base("storm_harp") * q("grand_harp", "share"), 0.05) and t.p.rig.chain == 2 + int(num("grand_harp", "n")), "Grand Harp (%.1f)" % lost(by))
 	z = _as("war_harp")
 	attack()
-	t.check(t.w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.arc <= 0.0).size() == 3 and near(t.p.rig.dmg, 15.0 * q("war_harp", "share"), 0.001), "War Harp")
+	t.check(t.w.spark_field().sparks.filter(func(s: SparkField.Spark) -> bool: return s.arc <= 0.0).size() == 3 and near(t.p.rig.dmg, base("storm_harp") * q("war_harp", "share"), 0.001), "War Harp")
 
 
 ## Fires its big shot, and waits until all of it is over.

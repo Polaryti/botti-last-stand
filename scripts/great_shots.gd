@@ -43,6 +43,18 @@ func fire(p: Player, what: String) -> void:
 			going.append({"what": what, "p": p, "n": int(v["n"]), "i": 0, "wait": 0.0, "left": 3.0})
 			return
 		"crescendo":
+			# At a player, all its leaps are one stroke.
+			var rival := rival_ahead(p, 22.0)
+			var struck_first := first_struck(p)
+			if rival and (struck_first == null or rival.global_position.distance_to(from) < struck_first.position.distance_to(from)):
+				var on := rival.global_position + Vector3.UP
+				field.arc(from, on, Color(0.8, 0.96, 1.0), 0.2)
+				if Net.active():
+					Net.magi_arc(p.net_id(), from, on)
+				field.flash(on, 1.1, SKY)
+				w.sfx_here("chain_lightning", on, -2.0)
+				_hit_rival(p, rival, float(v["dmg"]) * int(v["n"]))
+				return
 			going.append({"what": what, "p": p, "n": int(v["n"]), "i": 0, "wait": 0.0, "left": 3.0, "at": from, "on": first_struck(p), "met": {}})
 			return
 		"thunderclap":
@@ -82,9 +94,36 @@ static func spot(p: Player, far: float) -> Vector3:
 		if good > best_of and absf(to.normalized().y - ahead.y) < 0.4:
 			best = z.global_position
 			best_of = good
+	for t: Target in _rivals(p, far):
+		var to := t.global_position + Vector3.UP - eye
+		var good := Vector2(to.x, to.z).normalized().dot(flat) - to.length() * 0.0008
+		if good > best_of and absf(to.normalized().y - ahead.y) < 0.4:
+			best = t.global_position
+			best_of = good
 	if best == Vector3.INF:
 		return MagitechianKit._ahead(p, far)
 	return Vector3(best.x, p.world.ground_at(best + Vector3.UP * 0.6), best.z)
+
+
+## The players on the other side this near, who are in no list of enemies.
+static func _rivals(p: Player, far: float) -> Array[Target]:
+	var was := p.world.begin_act(p)
+	var out := p.world.rivals_near(p.global_position, far)
+	p.world.end_act(was)
+	return out
+
+
+## The one of them most in front, if any is.
+static func rival_ahead(p: Player, far: float) -> Target:
+	var eye := p.camera.global_position
+	var best: Target = null
+	var best_of := 0.8
+	for t: Target in _rivals(p, far):
+		var good := (t.global_position + Vector3.UP - eye).normalized().dot(-p.camera.global_basis.z)
+		if good > best_of and not (t is Avatar and (t as Avatar).is_unseen()):
+			best = t
+			best_of = good
+	return best
 
 
 func _tell(p: Player, what: String, at: Vector3, to: Vector3) -> void:
@@ -271,9 +310,11 @@ func _tick(g: Dictionary, delta: float) -> bool:
 				_hit_round(p, (g["at"] as Vector3) - Vector3.UP * 0.95, v["r"], v["dmg"], 0.4)
 		"noon":
 			var at: Vector3 = g["at"]
-			var prey := w.nearest_zombie(at + Vector3.UP, 13.0, false)
-			if prey != null:
-				var to := prey.global_position - at
+			var was := w.begin_act(p if p != null else w.player)
+			var prey := w.prey_point(at + Vector3.UP, 13.0, false)
+			w.end_act(was)
+			if prey != Vector3.INF:
+				var to := prey - at
 				to.y = 0.0
 				if to.length() > 0.4:
 					at += to.normalized() * minf(WALK * delta, to.length())
@@ -381,7 +422,10 @@ func _one_of_deadeye(p: Player, i: int, v: Dictionary) -> void:
 		return (z.centre() - eye).normalized().dot(ahead) > 0.45)
 	prey.sort_custom(func(a: Zombie, b: Zombie) -> bool: return a.position.distance_squared_to(p.global_position) < b.position.distance_squared_to(p.global_position))
 	var dir := ahead
-	if not prey.is_empty():
+	var rival := rival_ahead(p, 30.0)
+	if rival and (prey.is_empty() or i % 2 == 0):
+		dir = (rival.global_position + Vector3.UP - eye).normalized()
+	elif not prey.is_empty():
 		dir = ((prey[i % mini(prey.size(), int(v["n"]))] as Zombie).centre() - eye).normalized()
 	var from := MagitechianKit.muzzle(p, ahead)
 	MagitechianKit.volley(field, p, from, dir, {"count": 1, "share": float(v["times"]), "colour": GOLD, "attack": 0, "great": true})

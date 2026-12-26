@@ -166,6 +166,35 @@ func _tour(how: String) -> void:
 			m.world.player.global_position = war.standard_at(war.land.ring - 1) + Vector3(0, 0.5, 6)
 			await _look(how, "at war on " + land[0])
 		m.hud.map_requested.emit(); await _look(how, "map of " + land[0]); m._resume()
+	# Titella, as the Puppeteer sees it: five buttons of its own, and its threads.
+	m.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Game.conquest = false
+	Game.test_map = "res://maps/titella.tscn"
+	m = load("res://scenes/main.tscn").instantiate()
+	add_child(m)
+	for i in 3000:
+		await get_tree().process_frame
+		if m.world and m.world.player and m.world.now > 0.4 and m.world.land is PuppetNight:
+			break
+	Game.test_map = ""
+	var night := m.world.land as PuppetNight
+	await _look(how, "the light goes round on titella")
+	night.lights_most = 7
+	night.lights = 5
+	night.boss = m.world.player.net_id()
+	night.phase = PuppetNight.Phase.PLAY
+	m.world.player.strings = Puppeteer.new(m.world.player, night)
+	m.world.player.strings.begin()
+	m.world.player.strings.hauled = 0.0
+	await _look(how, "holding the threads on titella")
+	for k in 3:
+		m.world.player.strings.next_scene = k
+		for id: String in Puppeteer.IDS:
+			var wide := UiTheme.bold_font().get_string_size(Lingo.say(m.world.player.strings.words(id)), HORIZONTAL_ALIGNMENT_LEFT, -1.0, m.hud.HUD_SMALL).x
+			_check(wide < 118.0, "%s: \"%s\" fits under its button (%.0f)" % [how, Lingo.say(m.world.player.strings.words(id)), wide])
+	m.world.player.strings = null
 	Game.night_map = "village"
 	Game.fort_map = "fort"
 	Game.conquest = false
