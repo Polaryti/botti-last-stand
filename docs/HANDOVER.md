@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 26 Dec 2026, third round of the day: **0.25.2 is released** (with the castle and the belfry no longer burning orange at dawn, and the sun no longer dark), and **Tornada is built whole on `dev`** (DEC-069, `docs/TORNADA.md`): the capital under siege, a front that is remembered, the Ferrals, the Overture and Marshal Karrag.
+**Updated:** 26 Dec 2026, fourth round of the day: Mario played Tornada and found it plain, its beasts ridiculous. **City and beasts are made again** (DEC-070, `docs/TORNADA.md`): trees everywhere and the Mother Fig, a canal one can walk out of, nothing on the rails, eleven sculpted beasts that hunt in packs, fewer soldiers of ours. On `dev`; 0.25.2 is what is released.
 
 ## State
 - `main`: see `docs/PROJECT_STATE.md`, "Production".
@@ -9,13 +9,13 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-069. Latest lesson LL-166.
+- Latest decision DEC-070. Latest lesson LL-171.
 
 ## Immediate next task
-0. **Mario plays Tornada** on a development build: is the way home worth its 31 seconds, does he see where they march and get there in time, is the train clear, how long is a battle and is the Marshal too long with four (bots only so far)? Its frame rate aboard the ship and in the squares, and its first loading. Everyone needs the same build (`Net.PROTOCOL` 110). Not to be released until he says so.
+0. **Mario plays Tornada again** on a development build: do the beasts frighten now, are they too many or too hard (numbers: `FERRALS`, `MARCH_*` in `tornada_war.gd`; health in `ZombieDefs`; `_my_turn` in `ferral_mind.gd`), is the city like no other, does the phone keep up with trees and a full pack? And as before: is the way home worth its 31 seconds, does he see where they march and get there in time, is the train clear, how long is a battle and is the Marshal too long with four (bots only so far)? Its frame rate aboard the ship and in the squares, and its first loading. Everyone needs the same build (`Net.PROTOCOL` 111). Not to be released until he says so.
 0. **He looks at the castle at dawn in the Village again** (0.25.2): it was wrong twice.
 0. **He looks at the new pictures, the game room, the Armory and the dawn on his phone:** do the four figures in the room run smoothly, does the haze on the castle look right, is the Magitechian about right now (`Magitech.FRAMES`, `BOSS_LESS`, `MINIBOSS_LESS`)?
-0. **Mario plays the Puppeteer** (Play Together, host, Game: The Puppeteer, with friends or three bots) on a development build: is flying easy with a thumb (Fly, then JUMP in the air), are the five buttons too many, is eight minutes long, who wins? Its frame rate and its first loading on a phone. Numbers to turn: `docs/TITELLA.md`, "Balance". Everyone needs the same build (`Net.PROTOCOL` 109 in 0.25.2, 110 on `dev`).
+0. **Mario plays the Puppeteer** (Play Together, host, Game: The Puppeteer, with friends or three bots) on a development build: is flying easy with a thumb (Fly, then JUMP in the air), are the five buttons too many, is eight minutes long, who wins? Its frame rate and its first loading on a phone. Numbers to turn: `docs/TITELLA.md`, "Balance". Everyone needs the same build (`Net.PROTOCOL` 109 in 0.25.2, 111 on `dev`).
 0. **Mario tries 0.25.2 on an iPhone:** walk and attack for several seconds, aim while attacking, lift.
 0. **Mario plays Endins again:** is he held anywhere (his places: walls, the foot and head of a stair)? Does what is said of the hour agree with what he sees, also as the line passes over him? Do statues last as he wanted (`EndinsMind.STONE_TAKES`, 0.7)? Does it run smoothly in the Sunflowers, where most is drawn, and how long does it take to load the first time after an update? Numbers to turn: `HOSTS` in `endins_war.gd`, `InnerSun.ROUND`, and `ALONE_*` in `astra_war.gd` (Astravale's too).
 0. **Mario plays the Magitechian again** (he found DEC-062 too much; DEC-064 lowers what an attack draws by a third): does the Mist last as it should (`Magitech.DRY`, `mist` in `FRAMES`), and is he strong enough? Then **the big shots and the eighteen forms** (DEC-065): are they fun, does he find the second button, is a big shot worth its 40 Mist (`GREAT_COST`, `GREAT_CD`), does a form hide too much of the view? Two more ideas wait for his word: a way of moving for each family, and wagers. And any class on Normal: is the night full enough now, or too full (`Director.THIN`, `GAP`)?
@@ -32,7 +32,7 @@
 4. Then, if he wants it, 3D MSAA on Android tried again on 4.8, on his phone, before it is switched on for anyone.
 
 ## Files to read first for Tornada
-`docs/TORNADA.md`; `scripts/tornada_war.gd`, `tornada_land.gd`, `tornada_faces.gd`, `ferral_mind.gd`; `tests/tornada_checks.gd`. A thing put on a district belongs to its houses (both faces) or to one face (`MapTornada._ours`, `_theirs`).
+`docs/TORNADA.md`; `scripts/tornada_war.gd`, `tornada_land.gd`, `tornada_faces.gd`, `ferral_mind.gd`, `beast_rig.gd`, `beast_moves.gd`; `tools/beasts/`; `tests/tornada_checks.gd`. A thing put on a district belongs to its houses (both faces) or to one face (`MapTornada._ours`, `_theirs`).
 
 ## Files to read first for Titella
 `docs/TITELLA.md` ("Where things are"). After moving anything, `tools/bake_light.py titella`. To see bots play one whole: host with three bots and set `PuppetNight._wanted` to whoever is to be it.
@@ -56,6 +56,7 @@
 `docs/SELVARIA.md`; `tools/make_selvaria_map.py` (the map is generated: never edit `maps/selvaria.tscn`); `scripts/selva_hunt.gd`, `selva_mind.gd`, `selva_wild_mind.gd`, `selva_hall.gd`, `selva_gear.gd`; `scripts/map_panel.gd` and `scripts/hud.gd` for the map, minimap and touch buttons.
 
 ## Warnings
+- **The sculpted beasts:** `tools/sculpt_beasts.py` needs numpy, scikit-image and fast-simplification; after a change run `tools/beast_icons.py` too. A state a mind gives must be in `Net.ANIMS` and have its move in `BeastMoves`, or the body stands still (LL-167).
 - **Titella's land has a height every 2 m:** a floor laid over it (`MapTitella._floor`) begins and ends on even numbers, or the ground comes through it at a fold.
 - What the Puppeteer asks of the host goes through `Puppeteer._ask`: `LandRule.ask` speaks as this phone's player, and the Puppeteer may be a bot.
 - What a body puts on after it is carved must not be among its first pieces (`PuppetModels.dress`): `RigFuse` keeps those.

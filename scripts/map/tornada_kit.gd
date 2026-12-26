@@ -36,6 +36,31 @@ func land(t: Terrain, _at: Transform3D) -> void:
 	t.paint = TornadaLand.colour
 
 
+## (Endins' own way, but a street hides more than a terrace does: what is small is let go sooner, and what climbs the
+## walls is kept in between.)
+const SMALL_SEEN: Array[float] = [34.0, 48.0, 110.0]
+const LEAFY_SEEN: Array[float] = [60.0, 84.0, 170.0]
+var _leafy := {}
+
+func _on_walls(b: MapBuilder) -> LowPoly:
+	var key := Vector2i(floori(b.xf.origin.x / 48.0), floori(b.xf.origin.z / 48.0))
+	if not _leafy.has(key):
+		_leafy[key] = LowPoly.built()
+	(_leafy[key] as LowPoly).base = b.xf
+	return _leafy[key]
+
+
+func _lay_details(b: MapBuilder) -> void:
+	b.xf = Transform3D.IDENTITY
+	for all: Array in [[_details, SMALL_SEEN], [_leafy, LEAFY_SEEN]]:
+		for key: Vector2i in all[0]:
+			var mi := b.add(all[0][key])
+			mi.set_meta(StaticBatch.TILL, (all[1] as Array[float])[clampi(Game.quality, 0, 2)])
+			if all[0] == _leafy:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(all[0] as Dictionary).clear()
+
+
 func _begin(i: int) -> void:
 	_r = i
 	_taken.clear()
@@ -242,6 +267,23 @@ func _finca(b: MapBuilder, h: Array) -> void:
 				_pane(l, b.xf * Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * (wide * 0.5 + 0.02), GROUND_FLOOR + n * FLOOR_TALL + 1.4, q * deep)), Vector2(0.8, 1.5))
 				f.box(Vector3(s * (wide * 0.5 + 0.06), GROUND_FLOOR + n * FLOOR_TALL + 2.24, q * deep), Vector3(0.14, 0.18, 1.1), STONE_PALE)
 				f.box(Vector3(s * (wide * 0.5 + 0.09), GROUND_FLOOR + n * FLOOR_TALL + 0.6, q * deep), Vector3(0.22, 0.12, 1.1), STONE)
+	# And its back, with a gallery of glass across it where the kitchens are.
+	if row != 0:
+		var back := Basis(Vector3.UP, PI)
+		for n in floors - 1:
+			var y := GROUND_FLOOR + n * FLOOR_TALL
+			for k in bays:
+				var x := (k - (bays - 1) * 0.5) * each
+				if (k + n + kind) % 4 == 3:
+					continue
+				_pane(l, b.xf * Transform3D(back, Vector3(x, y + 1.4, -zf - 0.03)), Vector2(0.85, 1.5))
+				f.box(Vector3(x, y + 2.26, -zf - 0.06), Vector3(1.15, 0.18, 0.14), STONE_PALE)
+				f.box(Vector3(x, y + 0.6, -zf - 0.09), Vector3(1.15, 0.12, 0.22), STONE)
+				for s: float in [-1.0, 1.0]: # shutters, laid back
+					f.box(Vector3(x + s * 0.68, y + 1.4, -zf - 0.05), Vector3(0.44, 1.5, 0.07), [GREEN_IRON, ROOFS[0], ROOFS[2]][(kind + row) % 3])
+		f.prism(Vector3(wide * 0.5 - 0.35, 0.2, -zf - 0.1), Vector3(wide * 0.5 - 0.35, tall, -zf - 0.1), 0.07, 0.07, 5, BLACK_IRON)
+		_pane(l, b.xf * Transform3D(back, Vector3(-wide * 0.2, 1.25, -zf - 0.03)), Vector2(1.2, 2.2))
+		f.box(Vector3(-wide * 0.2, 2.45, -zf - 0.06), Vector3(1.6, 0.24, 0.16), STONE_PALE)
 	_top(b, l, f, kind, wide, deep, tall, zf, tone, row)
 	_done(b, l)
 
@@ -275,7 +317,7 @@ func _top(b: MapBuilder, l: LowPoly, f: LowPoly, kind: int, wide: float, deep: f
 			var n := int(wide / 0.7)
 			for k in n:
 				var x := (k + 0.5) * wide / n - wide * 0.5
-				f.box(Vector3(x, tall - 0.62, zf + 0.03), Vector3(0.62, 0.5, 0.05), TILES[(k % 2) * 3 + (0 if kind == 0 else 1) * (1 - k % 2)])
+				f.box(Vector3(x, tall - 0.62, zf + 0.041), Vector3(0.62, 0.5, 0.05), TILES[(k % 2) * 3 + (0 if kind == 0 else 1) * (1 - k % 2)])
 				if k % 2:
 					f.ovoid(Vector3(x, tall - 0.62, zf + 0.08), Vector3(0.16, 0.16, 0.06), TILES[2], TILES[2].darkened(0.3), 3, 6)
 		1: # a glazed bay the height of the front, and a cupola over it

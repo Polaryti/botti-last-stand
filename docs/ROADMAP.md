@@ -15,7 +15,7 @@ Mario sets priorities request by request. There is no long-term plan beyond what
 - **Gelmar and Alhora** (DEC-050, DEC-051): built on `dev` on 23 Dec; tuning after Mario plays them.
 - **Rodamón** (DEC-061, `docs/RODAMON.md`): built on `dev` on 24 Dec; tuning after Mario plays it.
 - **Endins** (DEC-063, `docs/ENDINS.md`): built on 25 Dec, mended the same day after Mario played it (DEC-066). With it Times of Conquest has its five maps. Ideas he was also given: Menut (tiny, in a giant's house), Faràndula (a theatre whose acts change the rules).
-- **Titella and the Puppeteer** (DEC-067, `docs/TITELLA.md`): built on `dev` on 26 Dec; tuning after Mario plays it with friends. Next there, if he wants it: a second house, or other bosses to be.
+- **Titella and the Puppeteer** (DEC-067, `docs/TITELLA.md`): built on `dev` on 26 Dec, city and beasts made again the same day (DEC-070); tuning after Mario plays it once more with friends. Next there, if he wants it: a second house, or other bosses to be.
 - **Tornada**, the capital under siege (DEC-069, `docs/TORNADA.md`): built on `dev` on 26 Dec; tuning after Mario plays it **(needs Mario**: play it, and say when it is released).
 - More maps; skins in the Store (cosmetics section exists: White Stag).
 - Re-enable or retire the Harpooner, the Ferryman and Last Light **(needs Mario)**.

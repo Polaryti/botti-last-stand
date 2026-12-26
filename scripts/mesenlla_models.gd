@@ -29,7 +29,7 @@ const KINDS := ["bear", "mist_bear", "eagle", "mist_eagle", "shapeshifter", "ear
 	# On the stage of Titella (PuppetModels).
 	"nutcracker", "harlequin", "ballerina", "understudy", "string_knot",
 	# In Tornada (FerralModels).
-	"hyena_grenadier", "boar_bulwark", "hare_marksman", "badger_engineer", "weasel_sapper", "ox_breacher", "otter_rider", "iron_rook",
+	"hyena_grenadier", "boar_bulwark", "hare_marksman", "badger_engineer", "weasel_sapper", "ox_breacher", "wolf_reaver", "iron_rook",
 	"ferral_gun", "ferral_pylon", "land_crawler", "quartermistress", "overture_boiler", "marshal_karrag"]
 const FLYERS := ["eagle", "mist_eagle", "wyvern", "war_wyvern", "night_owl"]
 const BOSS_NAMES := {"great_revenant_elemental": "GREAT REVENANT ELEMENTAL", "war_wyvern": "WAR WYVERN"}

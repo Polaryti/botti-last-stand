@@ -24,8 +24,10 @@ const MARCH_LOSE := 45.0 # seconds they need at a standard with nobody by
 const MARCH_LOSE_ALONE := 80.0
 const MARCH_STRAY := 60.0
 const HILL_AT := 1 # they go for Crown Hill once no more than this many of the six are yours
-const HOLDERS := 2 # soldiers of the Navy at a standard they come for
-const HOLDERS_ALONE := 4
+const HOLDERS := 1 # soldiers of the Navy at a standard they come for
+const HOLDERS_ALONE := 2
+const SQUAD_HERE := 1 # and with you, however many you are (Mario: "Fewer allies and more enemies")
+const CROWD_HERE := 6 # more of theirs at once than in other lands
 const MARKET_MENDS := 0.012 # of one's health a second, in any district of yours
 const ARSENAL_MORE := 2 # soldiers
 const DAMPED := 16.0 # metres round a damper
@@ -50,15 +52,15 @@ const GIFTS_HERE := ["You come back here, and supplies land every %d s" % int(QU
 	"%d more soldiers go with you" % ARSENAL_MORE, "Mist and abilities come back %d%% faster" % int(ORCHARD_FASTER * 100.0), "Tornada holds"]
 ## Who holds each district while it is theirs: [kind, how many alone].
 const FERRALS := [
-	[["hyena_grenadier", 3], ["boar_bulwark", 3], ["otter_rider", 2], ["weasel_sapper", 2]],
-	[["hyena_grenadier", 4], ["weasel_sapper", 4], ["boar_bulwark", 2], ["badger_engineer", 1]],
-	[["badger_engineer", 2], ["ox_breacher", 2], ["boar_bulwark", 3], ["hyena_grenadier", 2]],
-	[["hare_marksman", 3], ["iron_rook", 5], ["hyena_grenadier", 3], ["badger_engineer", 1]],
-	[["boar_bulwark", 4], ["ox_breacher", 2], ["hyena_grenadier", 3], ["badger_engineer", 1]],
-	[["hare_marksman", 3], ["otter_rider", 2], ["weasel_sapper", 3], ["hyena_grenadier", 2]],
-	[["ox_breacher", 2], ["boar_bulwark", 3], ["hyena_grenadier", 3]],
+	[["hyena_grenadier", 4], ["boar_bulwark", 3], ["wolf_reaver", 4], ["weasel_sapper", 3]],
+	[["hyena_grenadier", 5], ["weasel_sapper", 5], ["boar_bulwark", 2], ["badger_engineer", 1], ["wolf_reaver", 1]],
+	[["badger_engineer", 2], ["ox_breacher", 2], ["boar_bulwark", 4], ["hyena_grenadier", 4], ["weasel_sapper", 2]],
+	[["hare_marksman", 4], ["iron_rook", 6], ["hyena_grenadier", 4], ["badger_engineer", 1]],
+	[["boar_bulwark", 4], ["ox_breacher", 3], ["hyena_grenadier", 4], ["badger_engineer", 1], ["wolf_reaver", 2]],
+	[["hare_marksman", 4], ["wolf_reaver", 4], ["weasel_sapper", 4], ["hyena_grenadier", 2]],
+	[["ox_breacher", 2], ["boar_bulwark", 3], ["hyena_grenadier", 4], ["wolf_reaver", 2]],
 ]
-const MARCHERS: Array[String] = ["hyena_grenadier", "boar_bulwark", "weasel_sapper", "hyena_grenadier", "hare_marksman", "ox_breacher", "boar_bulwark", "otter_rider", "badger_engineer"]
+const MARCHERS: Array[String] = ["hyena_grenadier", "boar_bulwark", "weasel_sapper", "hyena_grenadier", "hare_marksman", "ox_breacher", "boar_bulwark", "wolf_reaver", "badger_engineer", "wolf_reaver"]
 const CAPTAINS: Array[String] = ["land_crawler", "quartermistress"]
 const BOILERS: Array[float] = [15.2, 4.0, -7.2] # where each stands along the Avenue: before its wagon
 
@@ -140,8 +142,12 @@ func might() -> Vector2:
 	return by if struck_back() else by * Vector2(ALONE_HP, ALONE_DAMAGE)
 
 
+func crowd() -> int:
+	return super() + CROWD_HERE
+
+
 func squad_size() -> int:
-	return SQUAD + (ARSENAL_MORE if has("squad") else 0)
+	return SQUAD_HERE + (ARSENAL_MORE if has("squad") else 0)
 
 
 func home_region(from: Vector3) -> int:
@@ -495,7 +501,7 @@ func _land_strike() -> void:
 		for n in TornadaLand.beside(i):
 			if not owned[n] and (from < 0 or randi() % 2 == 0):
 				from = n
-	var many := mini((3 if struck_back() else 2) + int((elapsed() - war_from) / 170.0) + (world.players.size() - 1) * 2 + round_ - 1, 14)
+	var many := mini((5 if struck_back() else 4) + int((elapsed() - war_from) / 170.0) + (world.players.size() - 1) * 2 + round_ - 1, 18)
 	var landed := 0
 	for k in many:
 		if _send_from(MARCHERS[(k + _strikes * 2) % MARCHERS.size()], from, i):
@@ -636,7 +642,7 @@ func _tick_orrery(delta: float) -> void:
 			_salvo()
 		if _hands <= 0.0:
 			_hands = TRAIN_HANDS
-			train_sends(1 + world.players.size())
+			train_sends(3 + world.players.size())
 	elif not marshal_out:
 		if world.spawn_zombie("marshal_karrag", marshal_at()):
 			marshal_out = true
@@ -701,7 +707,7 @@ func ward_broken(z: Zombie) -> void:
 
 func boss_act(act: int, z: Zombie) -> void:
 	world.director.show_banner("[danger]He opens the valves of his suit[/danger]\nStep between the rings of steam, and strike while it is open" if act == 1 else "[danger]His suit is burning[/danger]\nWhat he runs over burns too", 4.5)
-	train_sends(1 + world.players.size() + act)
+	train_sends(3 + world.players.size() + act)
 	if z:
 		world.sfx_at("karrag_voice", z.position, 8.0)
 

@@ -583,6 +583,8 @@ func _build_visual() -> void:
 ## Its many pieces drawn as one for each material (RigFuse), all but those handled by themselves: eyes
 ## (hidden far off), what drops at its death or is put away, and the Mists' few-pieced creatures.
 func _fuse_parts() -> void:
+	if _visual.has_meta("beast"):
+		return # (one skin already: BeastRig)
 	var fused: Array[MeshInstance3D] = []
 	if not _custom:
 		if _skeleton == null:
@@ -1714,7 +1716,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 
 ## The voices of Mesenlla: for an alert, an idle sound, and a death.
 const MESENLLA_VOICES := {"nutcracker": "puppet_voice", "harlequin": "harlequin_bells", "ballerina": "ballerina_key", "understudy": "puppet_voice", "string_knot": "knot_creak",
-	"hyena_grenadier": "hyena_laugh", "boar_bulwark": "boar_voice", "hare_marksman": "hare_voice", "badger_engineer": "badger_voice", "weasel_sapper": "weasel_squeak", "ox_breacher": "ox_bellow", "otter_rider": "otter_rev", "iron_rook": "rook_call", "ferral_gun": "ferral_clank", "ferral_pylon": "pylon_hum", "land_crawler": "crawler_run", "quartermistress": "mistress_voice", "overture_boiler": "steam_hiss", "marshal_karrag": "karrag_voice",
+	"hyena_grenadier": "hyena_laugh", "boar_bulwark": "boar_voice", "hare_marksman": "hare_voice", "badger_engineer": "badger_voice", "weasel_sapper": "weasel_squeak", "ox_breacher": "ox_bellow", "wolf_reaver": "marrow_snarl", "iron_rook": "rook_call", "ferral_gun": "ferral_clank", "ferral_pylon": "pylon_hum", "land_crawler": "crawler_run", "quartermistress": "mistress_voice", "overture_boiler": "steam_hiss", "marshal_karrag": "karrag_voice",
 	"sleeper": "sleeper_voice", "lampbearer": "lamp_voice", "reaper": "reaper_voice", "roof_runner": "runner_voice", "rice_heron": "heron_call", "millstone": "millstone_voice", "sun_stone": "sunstone_hum", "lidkeeper": "lidkeeper_voice",
 	"drover": "drover_voice", "hookclimber": "drover_voice", "bough_raider": "raider_whoop", "salt_baron": "baron_voice", "herdmistress": "mistress_voice", "ram_rider": "ram_bleat", "ibex_king": "ibex_voice", "mudback": "mudback_growl", "marrow_hound": "marrow_snarl", "thunder_bull": "bull_voice", "bonepicker": "vulture_voice", "great_drover": "great_voice",
 	"legionary": "frozen_voice", "legate": "frozen_voice", "steppe_rider": "steppe_voice", "steppe_khan": "steppe_voice", "draugr": "draugr_voice", "jarl": "draugr_voice", "frost_thrall": "frozen_voice", "frost_giant": "giant_grunt", "mammoth": "mammoth_call", "ice_borer": "borer_drill", "winter_king": "winter_king_voice", "sandbound": "sand_voice", "tile_scorpion": "scorpion_click", "mirage": "mirage_voice", "lamp_guard": "lampguard_voice", "astrologer": "astrologer_voice", "hour_eater": "hour_eater_voice", "last_queen": "queen_voice",
@@ -1735,7 +1737,7 @@ const MESENLLA_VOICES := {"nutcracker": "puppet_voice", "harlequin": "harlequin_
 
 ## How each of them sounds when struck, and when it dies.
 const MESENLLA_HURT := {"nutcracker": "puppet_hurt", "harlequin": "puppet_hurt", "ballerina": "puppet_hurt", "understudy": "puppet_hurt", "string_knot": "knot_hurt",
-	"hyena_grenadier": "hyena_hurt", "boar_bulwark": "ferral_hurt", "hare_marksman": "ferral_hurt", "badger_engineer": "ferral_hurt", "weasel_sapper": "weasel_squeak", "ox_breacher": "ox_bellow", "otter_rider": "iron_hurt", "iron_rook": "rook_call", "ferral_gun": "iron_hurt", "ferral_pylon": "iron_hurt", "land_crawler": "iron_hurt", "quartermistress": "ferral_hurt", "overture_boiler": "iron_hurt", "marshal_karrag": "karrag_hurt",
+	"hyena_grenadier": "hyena_hurt", "boar_bulwark": "ferral_hurt", "hare_marksman": "ferral_hurt", "badger_engineer": "ferral_hurt", "weasel_sapper": "weasel_squeak", "ox_breacher": "ox_bellow", "wolf_reaver": "iron_hurt", "iron_rook": "rook_call", "ferral_gun": "iron_hurt", "ferral_pylon": "iron_hurt", "land_crawler": "iron_hurt", "quartermistress": "ferral_hurt", "overture_boiler": "iron_hurt", "marshal_karrag": "karrag_hurt",
 	"sleeper": "clay_hurt", "lampbearer": "clay_hurt", "reaper": "clay_hurt", "roof_runner": "runner_hurt", "rice_heron": "clay_hurt", "millstone": "clay_hurt", "sun_stone": "sunstone_hurt", "lidkeeper": "lidkeeper_hurt",
 	"drover": "drover_hurt", "hookclimber": "drover_hurt", "bough_raider": "drover_hurt", "salt_baron": "baron_hurt", "herdmistress": "mistress_hurt", "ram_rider": "mram_hurt", "ibex_king": "ibex_hurt", "mudback": "mudback_hurt", "marrow_hound": "marrow_hurt", "thunder_bull": "bull_hurt", "bonepicker": "vulture_hurt", "great_drover": "great_hurt",
 	"legionary": "frozen_hurt", "legate": "frozen_hurt", "steppe_rider": "frozen_hurt", "steppe_khan": "frozen_hurt", "draugr": "frozen_hurt", "jarl": "frozen_hurt", "frost_thrall": "ice_hit", "frost_giant": "giant_hurt", "mammoth": "mammoth_hurt", "ice_borer": "borer_hurt", "winter_king": "winter_king_hurt", "sandbound": "sand_hurt", "tile_scorpion": "scorpion_hurt", "mirage": "mirage_hurt", "lamp_guard": "lampguard_hurt", "astrologer": "lampguard_hurt", "hour_eater": "hour_eater_hurt", "last_queen": "queen_hurt",
@@ -1752,7 +1754,7 @@ const MESENLLA_HURT := {"nutcracker": "puppet_hurt", "harlequin": "puppet_hurt",
 	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"nutcracker": "puppet_break", "harlequin": "puppet_break", "ballerina": "puppet_break", "understudy": "puppet_break", "string_knot": "knot_snap",
-	"hyena_grenadier": "hyena_death", "boar_bulwark": "ferral_death", "hare_marksman": "ferral_death", "badger_engineer": "ferral_death", "weasel_sapper": "weasel_squeak", "ox_breacher": "ferral_death", "otter_rider": "machine_break", "iron_rook": "rook_call", "ferral_gun": "machine_break", "ferral_pylon": "pylon_break", "land_crawler": "machine_break", "quartermistress": "mistress_death", "overture_boiler": "boiler_break", "marshal_karrag": "karrag_death",
+	"hyena_grenadier": "hyena_death", "boar_bulwark": "ferral_death", "hare_marksman": "ferral_death", "badger_engineer": "ferral_death", "weasel_sapper": "weasel_squeak", "ox_breacher": "ferral_death", "wolf_reaver": "machine_break", "iron_rook": "rook_call", "ferral_gun": "machine_break", "ferral_pylon": "pylon_break", "land_crawler": "machine_break", "quartermistress": "mistress_death", "overture_boiler": "boiler_break", "marshal_karrag": "karrag_death",
 	"sleeper": "clay_break", "lampbearer": "clay_break", "reaper": "clay_break", "roof_runner": "clay_break", "rice_heron": "heron_break", "millstone": "clay_break", "sun_stone": "sunstone_break", "lidkeeper": "lidkeeper_death",
 	"drover": "drover_death", "hookclimber": "drover_death", "bough_raider": "drover_death", "salt_baron": "baron_death", "herdmistress": "mistress_death", "ram_rider": "mram_death", "ibex_king": "ibex_death", "mudback": "mudback_death", "marrow_hound": "marrow_death", "thunder_bull": "bull_death", "bonepicker": "vulture_death", "great_drover": "great_death",
 	"legionary": "frozen_death", "legate": "frozen_death", "steppe_rider": "frozen_death", "steppe_khan": "frozen_death", "draugr": "frozen_death", "jarl": "frozen_death", "frost_thrall": "ice_shatter", "frost_giant": "giant_death", "mammoth": "mammoth_death", "ice_borer": "borer_death", "winter_king": "winter_king_death", "sandbound": "sand_fall", "tile_scorpion": "scorpion_death", "mirage": "mirage_death", "lamp_guard": "lampguard_death", "astrologer": "astrologer_death", "hour_eater": "hour_eater_death", "last_queen": "queen_death",
@@ -3230,7 +3232,7 @@ func _physics_process(delta: float) -> void:
 		var warning := mesenlla_warning
 		# An animation or attack already underway owns its timing. Idle enemies can reposition
 		# through the regular movement path while another creature has the opening.
-		var can_tick := mesenlla_mind.phase != "" or warning or (not _attack_hit_pending and world.attack_open(self, target))
+		var can_tick := mesenlla_mind.phase != "" or warning or (mesenlla_mind is FerralMind and not _attack_hit_pending) or (not _attack_hit_pending and world.attack_open(self, target))
 		if can_tick:
 			var busy := mesenlla_mind.tick(self, target, to, dist, delta)
 			if not warning and mesenlla_warning:

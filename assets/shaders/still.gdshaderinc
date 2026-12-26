@@ -61,7 +61,14 @@ void vertex() {
 	faces_up = out_of.y;
 	int stuff = int(COLOR.a * 255.0 + 0.5);
 	grain_kind = stuff == 255 ? 0 : stuff >> 5;
-	pane = stuff == 16 ? 1.0 : 0.0;
+	pane = stuff == 16 ? 1.0 : stuff == 17 ? -1.0 : 0.0;
+	if (stuff == 17) { // leaves (Grain.LEAF): a crown sways as one, and each lump of it a little by itself
+		highp vec2 there = VERTEX.xz;
+		vec3 on = abs(NORMAL);
+		grain_at = (on.y > 0.6 ? VERTEX.xz : on.x > on.z ? VERTEX.zy : VERTEX.xy) * 4.6;
+		VERTEX.xz += vec2(0.95, 0.3) * (sin(TIME * 0.9 + dot(floor(there * 0.12), vec2(1.7, 2.3))) * 0.05 + sin(TIME * 2.1 + there.x * 0.9 + there.y * 0.7) * 0.035);
+		VERTEX.y += sin(TIME * 1.7 + there.x * 1.1 - there.y * 0.8) * 0.03;
+	}
 	if (grain_kind > 0) {
 		// Laid on in metres, in the frame every face has of its own (Grain.frame_u, frame_v): along the wall, and up.
 		highp vec3 there = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -94,6 +101,22 @@ void vertex() {
 	at_corner = fine_picture ? vec2(1.0) : baked_light(baked_at, faces_up);
 }
 
+// Leaves on a crown, two layers of them: how light it is there, dark between one leaf and the next.
+float leaves(highp vec2 p) {
+	float seen = 0.62;
+	for (int k = 0; k < 2; k++) {
+		highp vec2 cell = floor(p);
+		highp float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 4375.5);
+		vec2 f = p - cell - 0.5 - vec2(h - 0.5, fract(h * 7.3) - 0.5) * 0.5;
+		float turn = h * 6.28;
+		f = vec2(f.x * cos(turn) + f.y * sin(turn), f.y * cos(turn) - f.x * sin(turn));
+		float leaf = 1.0 - smoothstep(0.3, 0.44, length(f * vec2(0.8, 1.5)));
+		seen = mix(seen, 0.84 + 0.42 * fract(h * 13.7) - abs(f.y) * 0.6, leaf);
+		p = p * 1.24 + vec2(7.3, 3.9);
+	}
+	return seen;
+}
+
 void fragment() {
 #ifdef TURNING
 	float line = turn_line(turn_place);
@@ -111,6 +134,12 @@ void fragment() {
 		}
 		made *= 1.0 + shows;
 	}
+	if (pane < -0.5) {
+		float far = length(VERTEX);
+		if (far < 40.0) {
+			made *= mix(leaves(grain_at), 0.93, smoothstep(12.0, 40.0, far));
+		}
+	}
 	ALBEDO = made + NIGHT_SHEEN;
 	vec3 lamps = lamp_corner;
 	if (fine_picture && lamp_level > 0.0) {
@@ -121,7 +150,7 @@ void fragment() {
 			lamps *= clamp(0.72 + (dot(lamp_light(further_out), vec3(0.34)) / here - 1.0) * 0.9, 0.18, 1.35);
 		}
 	}
-	EMISSION = ALBEDO * lamps * (LAMP_WAVER * lamps_by(day)) + COLOR.rgb * (pane * (1.0 - day) * 1.5);
+	EMISSION = ALBEDO * lamps * (LAMP_WAVER * lamps_by(day)) + COLOR.rgb * (max(pane, 0.0) * (1.0 - day) * 1.5);
 	// Moonlight along the edges of crowns and roofs, as on the forest's leaves.
 	EMISSION += rim_of(NORMAL, VIEW, (VIEW_MATRIX * vec4(-0.35, 0.85, 0.4, 0.0)).xyz) * (0.05 + made * 0.5) * light.x;
 	// Rain darkens what it can reach, and leaves a shine on it.

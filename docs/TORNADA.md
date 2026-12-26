@@ -1,6 +1,6 @@
 # Tornada
 
-**Status:** built on 26 Dec 2026, on `dev` (DEC-069). Mario approved the design that day: the front carries over, the names Tornada and Ferrals stand, and Crown Hill lost is that match lost and no more. Seen in tests, bots' battles and software renders only. Nothing of it has been on a phone.
+**Status:** built on 26 Dec 2026, on `dev` (DEC-069), and done again the same day after Mario had played it (DEC-070): he found it plain, treeless, its beasts ridiculous and simple. Mario approved the design that day: the front carries over, the names Tornada and Ferrals stand, and Crown Hill lost is that match lost and no more. The second making has been seen in tests, bots' battles and software renders only.
 
 His words: "It should be the capital of the Magitechnian Empire… some districts will already have been conquered by [beasts], whilst others remain under Imperial control." Our beasts are our own: a nation of many animals, each with a trade, who never had magic. They were hunted for a thousand years, and it was the Navy's conquests that opened the Mist over their land too.
 
@@ -21,6 +21,12 @@ A round city on a hill, after Valencia's markets and stations of 1910: lower tow
 
 **Two faces** (`TornadaFaces`): what stands while the Empire holds a district, and what the Ferrals put up. Each is a node, a body and cells nobody walks; they give way to one another along a ring from the standard. The houses and the baked light are the same under both.
 
+**Trees and green** (`TornadaFlora`): planes, oranges, palms, cypresses, jacarandas, pines, figs, willows and almonds, a mixture to each district (`MapTornada.PLANTS`); hanging gardens, ivy and roof gardens on the walls; the **Mother Fig** over Crown Hill, that the palace is built into. On a district the Ferrals hold, all of it is charred. Leaves are `Grain.LEAF`: they stir in `still.gdshaderinc` and have a pattern within 40 m.
+
+**The canal** (84 to 95 m): steps the whole length of its outer bank (`SLOPE`, `bank()`), a wall inside, and four barges to an arc that lie on the steps (`DECK`, `aboard()`), one jump from the quay. Whoever falls in walks out. The sea outside is `night_sea.gdshader`.
+
+**The rails** cross the city wall and the ring road: nothing stands on them (`TornadaLand.on_track`, and a check walks a train's width along them).
+
 **Trams** (`TornadaTram`): a car to a district, hung from its lit line, placed by the match's clock. Each has its own run (`SPANS`) so that it goes through nothing. To ride: the button at a standard of yours; it goes where they are marching, else to the front.
 
 ## A battle (`TornadaWar`, extends `AstraWar`)
@@ -29,8 +35,12 @@ A round city on a hill, after Valencia's markets and stations of 1910: lower tow
 3. **The Overture** (`TornadaTrain`): with five of six yours, but not before 150 s, or at 10 minutes whatever is. It stands in the station and shells everyone. Three boilers, then Marshal Karrag.
 4. **What is left** (`Game.siege`, on the host's phone or yours alone): the front as it stood. Won with all six: the city is free, 150 doubloons and 600 XP to everyone, and the next siege is harder (`SIEGE_HARDER`). Lost: nothing changes.
 
-## The Ferrals (`FerralMind`, `FerralModels`)
-Hyena Grenadier, Boar Bulwark, Hare Marksman, Badger Engineer (guns), Weasel Sapper, Ox Breacher, Otter Rider, Iron Rook; the Land-Crawler and the Quartermistress; the Marshal in three acts. All of it is thrown, fired, built or run into you, and shown before it comes. Within 16 m of a **damper** abilities and Mist come back at half the pace (`Player.dampen`).
+## The Ferrals (`FerralMind`, `FerralModels`, `BeastRig`, `BeastMoves`, `BeastFall`)
+Bodies are **sculpted** in Python (`tools/beasts/`, one file to a beast; `python3 tools/sculpt_beasts.py --godot <godot> [ids]`, then `tools/beast_icons.py` for their faces) into `assets/beasts/`, one skinned mesh each and a plainer one for afar. `BeastRig` moves them: feet planted by how far they have gone, a head that looks at you, weight, tails, and moves from `BeastMoves`; the dead fall by `BeastFall`.
+
+They **hunt in packs**: each has a place round you (`COME_IN`, `PLACES`), few strike at once (`_my_turn`) and the rest circle (`_prowl`); they leap, dodge, strike in twos and threes, and a wolf's howl hurries those near it. Garrisons and marches are larger than before, and the Empire's soldiers fewer (`FERRALS`, `SQUAD_HERE`, `HOLDERS`, `CROWD_HERE`).
+
+Hyena Grenadier, Boar Bulwark, Hare Marksman, Badger Engineer (guns), Weasel Sapper, Ox Breacher, Wolf Reaver, Iron Rook; the Land-Crawler and the Quartermistress; the Marshal in three acts. All of it is thrown, fired, built or run into you, and shown before it comes. Within 16 m of a **damper** abilities and Mist come back at half the pace (`Player.dampen`).
 
 `BigRig` knows a pose that is held (`"holds"`: a joint and its turn): a shield, a rifle at the shoulder.
 

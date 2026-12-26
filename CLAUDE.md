@@ -32,6 +32,7 @@ The repository is the source of truth. Never assume code from a conversation was
 - **Maps:** after moving, adding or removing anything on a map or its land, run `python3 tools/bake_light.py --godot <godot> <map>` (its baked shadows, DEC-034) and commit `assets/light/`.
 - **A new map is not finished without** (DEC-068): an upgrade of its own for the Magitechian, won there (`Magitech.FEATS`, and one for each side where there are sides), and its painted picture (a view in `tests/place_shots.gd`, a sky in `tools/place_pictures.py`, then `python3 tools/place_pictures.py --godot <godot> <map>`). The checks fail without either.
 - **Faults:** after building on a map, `python3 tools/map_faults.py --godot <godot> <map>` finds faces that flicker through one another and things that float (LL-116; `--all` lists them).
+- **Sculpted beasts** (DEC-070): `python3 tools/sculpt_beasts.py --godot <godot> [ids]`, then `python3 tools/beast_icons.py --godot <godot>`.
 - **Icons:** a new icon drawn as SVG goes through `python3 tools/house_icons.py` (DEC-058).
 - **Balance:** `python3 tools/balance.py run --godot <godot> --out <x.jsonl> --seeds 3 --only <class:path>`, then `show <x.jsonl> [<before.jsonl>]` (DEC-059, LL-135). About four nights a minute. Buffs before nerfs. For the Magitechian, whose power is in what is built, also `tests/dps.tscn` (his best builds beside other classes, LL-141).
 - **Sounds:** after adding or changing one in `assets/sounds/`, `python3 tools/pack_sounds.py` (LL-127).

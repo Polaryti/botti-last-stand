@@ -5,6 +5,7 @@ render_mode unshaded, fog_disabled, cull_back, shadows_disabled;
 #include "res://assets/shaders/light_bake.gdshaderinc"
 #include "res://assets/shaders/hollow_mist.gdshaderinc"
 
+uniform float dusk = 0.0; // how dark a water of the night it is (Tornada's canal)
 varying highp vec3 at;
 varying float mist;
 varying float day;
@@ -38,9 +39,11 @@ void fragment() {
 	float glance = pow(1.0 - clamp(dot(to_eye, n), 0.0, 1.0), 3.0);
 	vec3 deep = mix(vec3(0.06, 0.2, 0.22), vec3(0.16, 0.36, 0.36), ripple);
 	vec3 over = mix(vec3(0.09, 0.12, 0.26), vec3(0.72, 0.76, 0.66), day);
+	deep = mix(deep, mix(vec3(0.012, 0.05, 0.075), vec3(0.03, 0.12, 0.15), ripple), dusk);
+	over = mix(over, vec3(0.1, 0.14, 0.27) + vec3(0.2, 0.13, 0.04) * smoothstep(0.62, 0.8, b), dusk);
 	vec3 to_sun = normalize(vec3(0.0, eyelid.z, 0.0) - at);
 	float spark = smoothstep(0.93, 0.995, dot(reflect(-to_eye, n), to_sun)) * day;
-	float foam = smoothstep(0.62 - 0.5 * COLOR.r, 0.86 - 0.42 * COLOR.r, ripple + 0.16 * smoothstep(0.7, 1.0, side));
+	float foam = (1.0 - dusk * 0.85) * smoothstep(0.62 - 0.5 * COLOR.r, 0.86 - 0.42 * COLOR.r, ripple + 0.16 * smoothstep(0.7, 1.0, side));
 	vec3 seen = mix(deep, vec3(0.88, 0.95, 0.95), foam * (0.4 + 0.6 * COLOR.r)) * by_day(day);
 	seen += seen * lamps * 1.4;
 	seen = mix(seen, over, (0.14 + 0.62 * glance) * (1.0 - 0.7 * foam * COLOR.r)) + vec3(1.0, 0.88, 0.62) * spark * 0.9;

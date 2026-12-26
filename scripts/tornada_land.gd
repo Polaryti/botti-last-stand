@@ -12,7 +12,13 @@ const LOW := 0.0
 const HIGH := 4.2
 const CROWN := 10.2
 const ROAD_HALF := 5.0
-const CANAL := Vector2(85.0, 92.0) # from and to, out from the middle
+const CANAL := Vector2(WALL, 91.0) # from the foot of the upper town's wall, out to where its bank begins
+const BANK := 95.2 # and that comes up, one long flight of low steps from end to end: whoever is in the water walks out of it anywhere
+## The barges, moored with their sterns on the bank: how far round from the middle of a district (radians), and how far
+## out from the middle each lies, from bow to stern. One walks aboard over the stern, or steps up out of the water.
+const BARGES: Array[float] = [-0.37, -0.19, 0.19, 0.37]
+const BARGE := Vector2(85.2, 93.9)
+const BARGE_HALF := 2.05
 const CANAL_FLOOR := -1.5
 const CANAL_WATER := -0.85
 const RING := 6
@@ -51,16 +57,13 @@ const PORTAL_OUT := 236.0
 const PORTAL_ALONG := 96.0
 const PORTAL_HIGH := 58.0
 const PORTAL_R := 44.0
-const WRECK := Vector3(-2.0, 0.0, -33.0) # of the Lauds: u, how high, v
+const WRECK := Vector3(-6.0, 0.0, -33.0) # of the Lauds: u, how high, v
 
-enum { GROUND, UPPER, TOP, ROAD, STAIR_UP, STAIR_DOWN, DITCH, STEPS, SKIRT }
+enum { GROUND, UPPER, TOP, ROAD, STAIR_UP, STAIR_DOWN, DITCH, SLOPE, DECK, SKIRT }
 const UP_HALF := 3.2
 const UP := Vector2(CORE - 0.5, 52.0)
 const DOWN_HALF := 4.4
 const DOWN := Vector2(73.0, WALL)
-const STEPS_AT := 0.22 # radians either side of a district's middle, by the canal
-const STEPS_HALF := 1.7
-const STEPS_LONG := 3.8
 
 
 static func bearing(i: int) -> float:
@@ -143,17 +146,26 @@ static func tier(x: float, z: float) -> int:
 		return UPPER
 	if not has_canal(i) or absf(v) < DOWN_HALF or road < ROAD_HALF + 1.2:
 		return GROUND
-	if r > CANAL.x and r < CANAL.y:
-		return DITCH
-	if r >= CANAL.y and r < CANAL.y + STEPS_LONG and step_off(x, z, a) < STEPS_HALF:
-		return STEPS
-	return GROUND
+	if r >= BANK:
+		return GROUND
+	if aboard(x, z, a) >= 0:
+		return DECK
+	return DITCH if r < CANAL.y else SLOPE
 
 
-## How far beside the nearest of a district's two steps down to the canal.
-static func step_off(x: float, z: float, a: float) -> float:
-	var d := angle_difference(a, atan2(x, z))
-	return absf(sin(absf(d) - STEPS_AT)) * Vector2(x, z).length()
+## Which of a district's barges a place is on, or -1.
+static func aboard(x: float, z: float, a: float) -> int:
+	for k in BARGES.size():
+		var t := a + BARGES[k]
+		var out := x * sin(t) + z * cos(t)
+		if out > BARGE.x and out < BARGE.y and absf(x * cos(t) - z * sin(t)) < BARGE_HALF:
+			return k
+	return -1
+
+
+## The bank's height, so far out.
+static func bank(r: float) -> float:
+	return lerpf(CANAL_FLOOR, LOW, clampf((r - CANAL.y) / (BANK - CANAL.y), 0.0, 1.0))
 
 
 static func tier_height(which: int, x: float, z: float) -> float:
@@ -166,7 +178,8 @@ static func tier_height(which: int, x: float, z: float) -> float:
 		ROAD: return climb(Vector2(x, z).length())
 		STAIR_UP: return lerpf(CROWN, HIGH, clampf((_along(x, z) - UP.x - 0.9) / (UP.y - UP.x - 1.8), 0.0, 1.0))
 		STAIR_DOWN: return lerpf(HIGH, LOW, clampf((_along(x, z) - DOWN.x - 0.9) / (DOWN.y - DOWN.x - 1.8), 0.0, 1.0))
-		STEPS: return lerpf(CANAL_FLOOR, LOW, clampf((Vector2(x, z).length() - CANAL.y - 0.3) / (STEPS_LONG - 0.7), 0.0, 1.0))
+		SLOPE: return bank(Vector2(x, z).length())
+		DECK: return bank(BARGE.y)
 	var past := Vector2(x, z).length() - EDGE - 6.0
 	return LOW - 13.0 * smoothstep(0.0, 14.0, past)
 
@@ -196,6 +209,10 @@ static func colour(x: float, z: float, _h: float, fine: float, broad: float, _st
 	var which := tier(x, z)
 	if which == DITCH:
 		return Color(0.2, 0.2, 0.17).lerp(Color(0.14, 0.15, 0.13), fine)
+	if which == SLOPE or which == DECK: # steps, each with a worn pale edge; green where the water has been
+		var step := fposmod((r - CANAL.y) / 0.6, 1.0)
+		var tone := Color(0.5, 0.48, 0.45).lerp(Color(0.33, 0.32, 0.31), smoothstep(0.7, 0.95, step) * 0.9).lerp(Color(0.42, 0.4, 0.37), fine * 0.5)
+		return tone.lerp(Color(0.2, 0.26, 0.16), smoothstep(93.2, 92.0, r) * 0.7)
 	var off := off_road(x, z)
 	if off < ROAD_HALF + 0.4:
 		return setts.lerp(flags.lightened(0.12), smoothstep(ROAD_HALF - 1.4, ROAD_HALF - 0.9, off))
@@ -215,6 +232,13 @@ static func in_the_way(i: int, u: float, v: float, room := 2.0) -> bool:
 		if at.distance_to(Vector2(w.x, w.y)) < 2.6 + room:
 			return true
 	return i == AVENUE and u > TRACK_U - TRACK_HALF - room and u < TRACK_U + TRACK_HALF + room
+
+
+## Whether a place in the world is on the railway, or near enough for a train to take it with it.
+static func on_track(at: Vector3, room := 1.2) -> bool:
+	var i := region(at.x, at.z)
+	var uv := within(i, at.x, at.z)
+	return i == AVENUE and absf(uv.x - TRACK_U) < TRACK_HALF + room
 
 
 ## The houses, in four rows: along the edge with their backs to the open, along the quays, and either side of the street

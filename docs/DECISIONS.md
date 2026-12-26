@@ -238,3 +238,9 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **They come for you.** Districts change hands both ways, and the city shows whose each is.
 - **Everything can be walked to** (`ConquestLand.walked`): `AstraWar.apart` and `waypoint` say so for any such land, not each land for itself.
 - **What moves over the streets is placed by the clock** (trams, train), so that nothing of it has to be sent.
+
+**DEC-070 · Beasts are sculpted, not assembled; and the last city is a garden** (26 Dec). Mario, having played Tornada: "it doesn't look unique and lacks vegetation… the enemy models are ridiculous; they aren't scary, and their animations and attacks are simplistic… Fewer allies and more enemies."
+- **New beasts are made as the Ferrals are:** one skin over a skeleton, sculpted in `tools/beasts/` and moved by `BeastRig`. Bodies put together from pieces (`BigRig`) stay where they are. The baked meshes are committed: the tools are needed only to change them.
+- **A pack, not a queue:** places round the player, turns to strike, and signs before every blow. More of them, but never all at once.
+- **The capital of a people who live by growing things:** a fig older than the Empire over Crown Hill, trees in every street, and all of it burnt where the Ferrals are. That is what tells whose a street is, and what makes the city like no other here.
+- **Fewer of ours:** one soldier follows you, and one or two hold a standard; six more Ferrals at a time than other lands allow.

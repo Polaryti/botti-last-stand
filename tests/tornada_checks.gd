@@ -41,6 +41,7 @@ func run() -> void:
 	check(war != null and w.faces != null and war.land.walked and war.land.count == 7 and war.train != null, "Tornada: six districts round a hill, two faces to each, and a train")
 	check(war.owned_count() == 2 and war.owned[TornadaLand.HILL] and war.phase == AstraWar.Phase.FLIGHT, "a siege begins aboard, with Crown Hill and two districts still yours (%d)" % war.owned_count())
 	_ground()
+	_canal_and_rails()
 	_trams()
 	await _front()
 	await _ferrals()
@@ -209,12 +210,93 @@ func _ferrals() -> void:
 	war.overture_at = -1.0
 	clear()
 	await t.frames(2)
+	# What a mind shows, its body does, and every phone is told (it once did none of it: LL-167).
+	var idle: Array[String] = []
+	for id: String in FerralModels.BEASTS:
+		var z: Zombie = two.foe(w, id, here)
+		var rig := FerralModels.rig_of(z._visual)
+		for state: String in ["", "m_swipe"] + ["m_howl", "m_charge", "m_cast"].filter(func(m_: String) -> bool: return BeastMoves.has(id, m_) or BeastMoves._find(id, m_, true) != null):
+			z._current_anim = state
+			z.mesenlla_warning = state != ""
+			for n in 14:
+				z._animate_custom(0.05, 0.0)
+				rig._count = 11
+			var now := ["hand_r", "hand_l", "head"].map(func(b_: String) -> Vector3: return rig.skeleton.get_bone_global_pose(rig.shape.bone[b_]).origin)
+			if state == "":
+				rig.set_meta("still", now)
+			else:
+				var was: Array = rig.get_meta("still")
+				if range(3).all(func(k: int) -> bool: return (now[k] as Vector3).distance_to(was[k]) < 0.08 * rig.shape.tall):
+					idle.append(id + " " + state)
+			if not Net.ANIMS.has(state):
+				idle.append(state + " is not sent")
+		clear()
+	check(idle.is_empty(), "every Ferral moves as its mind says (%s)" % ", ".join(idle))
+	# Killed before anyone had looked at it, a beast falls from its feet and not from a point.
+	var fresh := FerralModels.build("hyena_grenadier")
+	w.add_child(fresh)
+	var rig := FerralModels.rig_of(fresh)
+	rig.let_go(Vector3(2, 0, 0), 0.0)
+	check(rig.fallen._p[4].distance_to(rig.fallen._p[0]) > 0.3, "a beast killed at once falls whole")
+	fresh.queue_free()
+	var pack: Array[Zombie] = []
+	for k in 6:
+		pack.append(two.foe(w, "hyena_grenadier", here + Vector3(k * 1.2 - 3.0, 0, 9.0)))
+	for z in pack:
+		mind(z)._prey = w.player.get_instance_id()
+	FerralMind._packed = -1.0
+	var coming := pack.filter(func(z: Zombie) -> bool: return mind(z)._my_turn(z, w.player)).size()
+	check(coming == FerralMind.COME_IN + 2, "of six Hyenas %d come in at once, and the rest go round" % coming)
+	clear()
 	for id: String in Game.TORNADA_POOLS:
 		var d: Dictionary = ZombieDefs.ALL[id]
 		var root := FerralModels.build(id)
 		if root.get_child_count() == 0 or not Icons.exists(str(d["icon"]).split("+")[0]) or not Net.SOUNDS.has(str(Zombie.MESENLLA_DEATHS.get(id, ""))):
 			check(false, "%s has a body, an icon and a death of its own" % id)
 		root.free()
+
+
+## Whoever is in the canal can walk out of it, and onto the barges; and nothing stands on the railway, in either face.
+func _canal_and_rails() -> void:
+	var stuck: Array[String] = []
+	for i: int in [TornadaLand.MARKET, TornadaLand.WORKS, TornadaLand.DOCKS]:
+		var goal := war.standard_at(i)
+		for k in 26:
+			var a := TornadaLand.bearing(i) + lerpf(-0.44, 0.44, k / 25.0)
+			var d := Vector3(sin(a), 0, cos(a))
+			for r: float in [84.0, 89.0]:
+				var at := d * r
+				if not w.grid.is_free(w.grid.to_cell(at)):
+					continue
+				if w.grid.route(Vector3(at.x, w.ground_at(at), at.z), goal).is_empty():
+					stuck.append("%s %.0f, %.0f" % [war.land.short[i], at.x, at.z])
+		for k in TornadaLand.BARGES.size():
+			var a := TornadaLand.bearing(i) + TornadaLand.BARGES[k]
+			var deck := Vector3(sin(a), 0, cos(a)) * 91.0
+			var cell := w.grid.nearest_free(w.grid.to_cell(deck))
+			var on := w.grid.to_world(cell)
+			if TornadaLand.aboard(on.x, on.z, TornadaLand.bearing(i)) != k or w.grid.route(goal, Vector3(on.x, w.ground_at(on), on.z)).is_empty():
+				stuck.append("barge %d of %s" % [k, war.land.short[i]])
+	check(stuck.is_empty(), "one walks out of the canal anywhere along it, and aboard its barges (%s)" % ", ".join(stuck.slice(0, 4)))
+	var space := w.get_world_3d().direct_space_state
+	var bulk := BoxShape3D.new()
+	bulk.size = Vector3(3.6, 3.2, 1.0)
+	var on_it: Array[String] = []
+	for face in 2:
+		w.faces.stand(TornadaLand.AVENUE, face)
+		w.faces.stand(TornadaLand.beside(TornadaLand.AVENUE)[0], face)
+		for k in 93: # (past that something keeps anyone from walking out along it)
+			var v := k - 46.0
+			var p := TornadaLand.place(TornadaLand.AVENUE, TornadaLand.TRACK_U, v)
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = bulk
+			q.collision_mask = 1
+			q.transform = Transform3D(Basis(Vector3.UP, TornadaLand.bearing(TornadaLand.AVENUE)), Vector3(p.x, 2.2, p.y))
+			var there := space.intersect_shape(q, 1)
+			if not there.is_empty():
+				var owner_ := (there[0]["collider"] as CollisionObject3D)
+				on_it.append("%d/%.0f %s" % [face, v, owner_.shape_owner_get_transform(owner_.shape_find_owner(int(there[0]["shape"]))).origin.round()])
+	check(on_it.is_empty(), "nothing stands on the railway (%s)" % ", ".join(on_it.slice(0, 6)))
 
 
 ## The train: when it comes, what stops it, and what is left behind it.

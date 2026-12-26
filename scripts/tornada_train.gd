@@ -30,6 +30,7 @@ var _was := -1.0
 var _puffs: Array[MeshInstance3D] = []
 var _puff_at := 0.0
 var _wheels: Array[Node3D] = []
+var _sea: ShaderMaterial
 
 
 func _init(w: World) -> void:
@@ -136,6 +137,11 @@ func _show_hole() -> void:
 	hole.visible = open_ > 0.01
 	_frame.visible = open_ > 0.6
 	_look.set_shader_parameter("open_", smoothstep(0.0, 1.0, open_))
+	if _sea == null:
+		var there := world.get_node_or_null("Sea") as MeshInstance3D
+		_sea = there.material_override as ShaderMaterial if there != null else null
+	if _sea != null:
+		_sea.set_shader_parameter("open", smoothstep(0.0, 1.0, open_)) # its fire on the water
 
 
 func _tick_smoke(delta: float, fast: float) -> void:

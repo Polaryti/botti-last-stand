@@ -386,7 +386,7 @@ static func _play_trams(s: UpgradeShowcase, t: float) -> void:
 	hyena.visible = t < TRAM_HITS + 0.95
 	hyena.position = stood + (way * 2.6 + Vector3(0, 0, 0)) * off + Vector3.UP * (4.0 * off * (1.0 - off) * 1.3)
 	hyena.basis = (Basis(Vector3.UP, atan2(-way.x, -way.z)) * Basis(Vector3.RIGHT, off * 7.0)).scaled(Vector3.ONE * 0.86 * (1.0 - 0.6 * smoothstep(0.7, 1.0, off)))
-	FerralModels.drive(hyena, "hyena_grenadier", "stagger" if off > 0.0 else "m_laugh", false, t, t, 0.0, 0.016)
+	FerralModels.drive(hyena, "hyena_grenadier", "m_sink" if off > 0.0 else "m_howl", false, t, t, 0.0, 0.016)
 	s._show_puff(s._parts["bang"], t - TRAM_HITS, 0.7, 0.8)
 	(s._parts["bang"] as Node3D).position = stood + Vector3.UP * 1.1
 	for n in 2: # its bell

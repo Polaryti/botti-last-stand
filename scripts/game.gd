@@ -593,7 +593,7 @@ const ENDINS_POOLS := {"sleeper": 22, "lampbearer": 6, "reaper": 9, "roof_runner
 ## Titella: the troupe, whoever stands in for the fallen, and the knots that hold the cross up (PuppetNight).
 const TITELLA_POOLS := {"nutcracker": 12, "harlequin": 14, "ballerina": 8, "understudy": 3, "string_knot": 3}
 ## Tornada: the Ferrals, their guns and dampers, one captain of each at a time, the train's boilers and the Marshal.
-const TORNADA_POOLS := {"hyena_grenadier": 14, "boar_bulwark": 11, "hare_marksman": 7, "badger_engineer": 5, "weasel_sapper": 9, "ox_breacher": 6, "otter_rider": 5, "iron_rook": 9,
+const TORNADA_POOLS := {"hyena_grenadier": 16, "boar_bulwark": 12, "hare_marksman": 8, "badger_engineer": 5, "weasel_sapper": 12, "ox_breacher": 6, "wolf_reaver": 10, "iron_rook": 9,
 	"ferral_gun": 6, "ferral_pylon": 15, "land_crawler": 2, "quartermistress": 2, "overture_boiler": 3, "marshal_karrag": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,

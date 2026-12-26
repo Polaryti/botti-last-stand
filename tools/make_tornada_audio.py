@@ -143,15 +143,6 @@ def ox_charge():
 
 
 @sound
-def otter_rev():
-    m = n(1.3)
-    up = np.concatenate([np.linspace(26, 92, int(m * 0.55)), np.linspace(92, 58, m - int(m * 0.55))])
-    ph = np.cumsum(up) / SR
-    fire = (np.sin(2 * np.pi * ph) > 0.35) * noise(m) * 1.4 + np.sin(2 * np.pi * ph) * 0.9 + 0.5 * (2 * (ph * 2 % 1) - 1)
-    return reverb((band(fire, 70, 900) + band(fire, 900, 3400) * 0.45) * swell(m, 0.35), 0.5, 0.14, 3600)
-
-
-@sound
 def rook_call():
     """A rook with a brass throat."""
     a = beast(((0, 620), (0.3, 700), (1, 470)), 0.34, 1.7, 0.72, 0.03, 40, 0.5)

@@ -7,10 +7,13 @@
 - Six districts round Crown Hill, some yours and some lost. Break a district's three dampers and raise its standard to take it back; every one gives you something.
 - The Ferrals march on what you hold, from the district beside it. If Crown Hill falls the battle is lost.
 - The city shows who holds it, street by street: lit windows and blue banners, or scaffolds, iron and smoke.
+- A city of gardens: planes, oranges, palms and jacarandas in its streets, green down its walls, and over Crown Hill a fig as old as the Empire. What the Ferrals hold is burnt.
+- A canal goes through it, with steps down to the water and barges to jump onto.
 - The front stays where you leave it: the next battle begins from there. Win with all six districts and the city is free, for 150 doubloons; the next siege is harder.
 - Trams run over the streets once you hold the Works, and carry you to the front.
 - The Overture, an armoured train, comes out of the hole in the sky. Break its three boilers, and face Marshal Karrag.
-- The Ferrals: eight kinds of beast with bombs, rifles, rams and engines, two minibosses and a boss.
+- The Ferrals, sculpted beasts that hunt in packs: eight kinds, with bombs, shields, rifles, blades and rams. They come at you from several sides, leap, dodge, run on all fours and rally one another.
+- Two minibosses, the Land-Crawler and the Quartermistress, and a boss in three acts.
 - A new weapon, the Powder Maul: every third blow that lands goes off.
 - A Map Upgrade, the Tram Drivers.
 - Two Magitechian upgrades: Black Powder, for winning there, and Damper, for freeing the whole city.

@@ -5400,6 +5400,9 @@ msgstr "Has interromput l'ofrena de Pelagros."
 msgid "[danger]Its crew gets out to fight[/danger]"
 msgstr "[danger]La tripulació ix a lluitar[/danger]"
 
+msgid "[danger]The Quartermistress has stopped counting[/danger]"
+msgstr "[danger]La Intendenta ha deixat de comptar[/danger]"
+
 # --- scripts/ferryman_kit.gd
 
 msgid "Crossing"
@@ -13597,8 +13600,8 @@ msgstr "Era un xiquet quan va aprendre que s'agenollen si els fas mal dos vegade
 msgid "Hyena Grenadier"
 msgstr "Hiena Granadera"
 
-msgid "It laughs, and then it throws three bombs: one where you are, and one either side of where you are going. Keep moving between them, or get close: it has nothing else."
-msgstr "Riu i després tira tres bombes: una on eres i una a cada costat d'on vas. No pares i passa entre elles, o acosta't: no té res més."
+msgid "It laughs, and throws three bombs: one where you are, and one either side of where you are going. Nearer, it gathers itself and leaps, and what lands has claws. Struck, it jumps aside."
+msgstr "Riu, i tira tres bombes: una on estàs i una a cada costat d'on vas. Més de prop s'arronsa i salta, i el que cau té urpes. Si la ferixes, s'aparta d'un bot."
 
 msgid "Nobody has ever told them a joke. They laugh at how long the fuse is."
 msgstr "Ningú els ha contat mai un acudit. Riuen de com és de llarga la metxa."
@@ -13606,8 +13609,8 @@ msgstr "Ningú els ha contat mai un acudit. Riuen de com és de llarga la metxa.
 msgid "Boar Bulwark"
 msgstr "Senglar Baluard"
 
-msgid "As wide as a door, and carries one. From in front its shield stops 75% of any blow. Every few seconds it has to let off steam: leave the ring, and strike in the 2.6 s after it, when it takes 30% more."
-msgstr "Ample com una porta, i en porta una. De cara, l'escut para el 75% de qualsevol colp. Cada pocs segons ha de soltar vapor: ix del cercle i pega-li en els 2,6 s de després, quan rep un 30% més."
+msgid "As wide as a door, and carries one. From in front its shield stops 80% of any blow; it shoves with it, and the club comes after. When it lets off steam, leave the ring and then strike: for 2.4 s it takes 30% more."
+msgstr "Ample com una porta, i en porta una. De cara, el seu escut para el 80% de qualsevol colp; espenta amb ell, i després ve la porra. Quan solte vapor, ix del cercle i llavors pega: durant 2,4 s rep un 30% més."
 
 msgid "The shield is the door of the first boiler that blew up on its grandfather."
 msgstr "L'escut és la porta de la primera caldera que li va esclatar al seu iaio."
@@ -13615,8 +13618,8 @@ msgstr "L'escut és la porta de la primera caldera que li va esclatar al seu iai
 msgid "Hare Marksman"
 msgstr "Llebre Tiradora"
 
-msgid "A red thread, and 1.4 s later the shot goes down it, through whoever is in the way. Step out of the thread or put a wall in it. It runs from whoever comes within 9 m."
-msgstr "Un fil roig, i 1,4 s després el tret passa per ell i travessa tot el que troba. Ix del fil o posa-hi una paret. Fuig de qui s'acosta a menys de 9 m."
+msgid "A red thread, and 1.2 s later the shot goes down it, through whoever is in the way. It never fires twice from the same place, leaps away from whoever comes within 9 m, and keeps a bayonet for whoever does."
+msgstr "Un fil roig, i 1,2 s després el tret el seguix i travessa qui estiga enmig. No dispara mai dos vegades des del mateix lloc, s'allunya d'un salt de qui se li acosta a menys de 9 m, i li guarda una baioneta."
 
 msgid "Hunted for a thousand years. They took notes."
 msgstr "Les han caçades durant mil anys. Prenien apunts."
@@ -13624,8 +13627,8 @@ msgstr "Les han caçades durant mil anys. Prenien apunts."
 msgid "Badger Engineer"
 msgstr "Teixó Enginyer"
 
-msgid "Puts up a gun in 2.4 s, and mends dampers and guns with a wrench. Always the first to go for."
-msgstr "Munta una metralladora en 2,4 s, i repara sordines i metralladores amb una clau anglesa. Sempre el primer a qui atacar."
+msgid "Puts up a gun in 2.2 s, mends dampers and guns, and burns whoever comes within 7.5 m of its torch. Always the first to go for."
+msgstr "Munta un canó en 2,2 s, arregla sordines i canons, i crema qui s'acosta a menys de 7,5 m del seu bufador. Sempre el primer a qui cal anar."
 
 msgid "It has never been introduced to anything it could not take apart."
 msgstr "No li han presentat mai res que no poguera desmuntar."
@@ -13633,8 +13636,8 @@ msgstr "No li han presentat mai res que no poguera desmuntar."
 msgid "Weasel Sapper"
 msgstr "Mostela Sapadora"
 
-msgid "Small, very fast, and with a keg alight on its back. Beside you it stops for 0.95 s, and goes off. Kill it far from you: the keg goes off where it falls, too."
-msgstr "Xicoteta, molt ràpida i amb un barril encés a l'esquena. Al teu costat es para 0,95 s, i esclata. Mata-la lluny de tu: el barril també esclata on cau."
+msgid "On all fours, very fast and never in a straight line, with a keg alight on its back. Beside you it stands up, and 0.85 s later it goes off. Kill it far from you: the keg goes off where it falls, too."
+msgstr "A quatre potes, molt ràpida i mai en línia recta, amb un barril encés a l'esquena. Al teu costat s'alça, i 0,85 s després esclata. Mata-la lluny de tu: el barril també esclata on cau."
 
 msgid "They are paid beforehand."
 msgstr "Cobren per avançat."
@@ -13642,26 +13645,26 @@ msgstr "Cobren per avançat."
 msgid "Ox Breacher"
 msgstr "Bou Rebentador"
 
-msgid "It lowers a ram of iron, marks its line and comes down it. Stand before a wall and step aside: it runs into it, and is giddy for 2.2 s."
-msgstr "Abaixa un ariet de ferro, marca la seua línia i carrega. Posa't davant d'una paret i aparta't: hi xoca i es queda marejat 2,2 s."
+msgid "It lowers a ram of iron, marks its line and comes down it. Stand before a wall and step aside: it runs into it, and for 2.2 s it is giddy and takes 40% more. At close quarters it has its fists and its horns."
+msgstr "Abaixa un ariet de ferro, marca la seua línia i ve per ella. Posa't davant d'una paret i aparta't: xocarà, i durant 2,2 s estarà marejat i rebrà un 40% més. De prop té els punys i les banyes."
 
 msgid "It has opened every gate it was ever shown. Two of them were not locked."
 msgstr "Ha obert totes les portes que li han ensenyat. Dos no estaven tancades."
 
-msgid "Otter Rider"
-msgstr "Llúdria Motorista"
+msgid "Wolf Reaver"
+msgstr "Llop Segador"
 
-msgid "On a motor of two wheels, with a blade held out. It goes round you until it sees its line, revs for 0.75 s and comes down it. Off the line, nothing: and it always goes past."
-msgstr "En un motor de dos rodes, amb un full estés. Et volta fins que veu la seua línia, accelera 0,75 s i ve per ella. Fora de la línia, res: i sempre passa de llarg."
+msgid "It goes round you with the rest of the pack until it sees its line, drops flat for 0.7 s, and comes down it with both blades out. Its howl makes every Ferral near it 30% faster for 6 s."
+msgstr "Et rodeja amb la resta de la bandada fins que veu la seua línia, s'ajup durant 0,7 s i ve per ella amb les dos fulles fora. El seu udol fa que tots els Ferrals que té prop siguen un 30% més ràpids durant 6 s."
 
-msgid "They used to hold hands while they slept. Now they hold the handlebars."
-msgstr "Abans s'agafaven de la mà per a dormir. Ara agafen el manillar."
+msgid "The blades were bolted on when it was a cub. The arms grew round them."
+msgstr "Li van cargolar les fulles quan era un cadell. Els braços van créixer al seu voltant."
 
 msgid "Iron Rook"
 msgstr "Graula de Ferro"
 
-msgid "A rook in goggles. It stoops at you as every bird does, and as it goes over it lets a bomb fall."
-msgstr "Una graula amb ulleres d'aviador. Es llança contra tu com tots els pardals, i quan et passa per damunt deixa caure una bomba."
+msgid "A carrion bird with a beak of iron. It stoops at you as every bird does, and as it goes over it lets a bomb fall."
+msgstr "Un ocell carronyer amb el bec de ferro. Es llança contra tu com tots els ocells, i quan et passa per damunt deixa caure una bomba."
 
 msgid "The goggles are for the smoke. The scarf was a present."
 msgstr "Les ulleres són pel fum. La bufanda va ser un regal."
@@ -13684,8 +13687,8 @@ msgstr "No tenen res contra la màgia. Al seu costat no se senten ni pensar."
 msgid "Land-Crawler"
 msgstr "Eruga de Terra"
 
-msgid "A house of iron on treads. It shells you from afar, and runs down whoever is in the line it marks. With 45% of its health left, its crew gets out to fight beside it."
-msgstr "Una casa de ferro sobre cadenes. Et bombardeja de lluny i atropella qui estiga en la línia que marca. Quan li queda el 45% de la vida, la tripulació ix a lluitar al seu costat."
+msgid "An engine in the likeness of what drives it. Three shells from afar: where you are, where you are going, and where you would turn back to. It runs down whoever is in its line, and breathes fire within 10 m of its jaw. With 50% of its health left its crew gets out to fight beside it."
+msgstr "Una màquina feta a semblança de qui la porta. Tres projectils des de lluny: on estàs, on vas i on tornaries arrere. Atropella qui té en la seua línia, i trau foc a menys de 10 m de la mandíbula. Quan li queda el 50% de la vida, la tripulació ix a lluitar al seu costat."
 
 msgid "Its first driver asked where the brake was. They are still working on it."
 msgstr "El primer conductor va preguntar on era el fre. Encara hi treballen."
@@ -13693,8 +13696,8 @@ msgstr "El primer conductor va preguntar on era el fre. Encara hi treballen."
 msgid "The Quartermistress"
 msgstr "La Intendenta"
 
-msgid "A she-bear who counts every bullet, with a cannon where an arm was. Her shells land one after another from her feet to yours and past them: go sideways, not back. Near, she brings both arms down. She calls for more hands every 22 s."
-msgstr "Una óssa que compta totes les bales, amb un canó on tenia un braç. Els obusos cauen un darrere de l'altre des dels seus peus fins als teus i més enllà: aparta't de costat, no cap arrere. De prop, abaixa els dos braços. Demana més mans cada 22 s."
+msgid "A she-bear with half a face of iron and a cannon for an arm. Her shells land one after another from her feet to yours and past them: go sideways, not back. She runs you down on all fours, and calls for more hands every 20 s. With 50% of her health left, she fires three ways at once."
+msgstr "Una ossa amb mitja cara de ferro i un canó per braç. Els seus projectils cauen l'un darrere de l'altre des dels seus peus fins als teus i més enllà: ves de costat, no cap arrere. Et perseguix a quatre potes, i crida més gent cada 20 s. Quan li queda el 50% de la vida, dispara en tres direccions alhora."
 
 msgid "She has a form for the arm. It was signed in triplicate, with the other one."
 msgstr "Té un formulari pel braç. El va firmar per triplicat, amb l'altre."
@@ -13708,8 +13711,8 @@ msgstr "Una de les tres que alimenten el tren. Mentre en quede una d'encesa, els
 msgid "An overture is what is played before the curtain goes up."
 msgstr "Una obertura és el que es toca abans que s'alce el teló."
 
-msgid "An old rhinoceros in a suit of steam. He brings down a hammer that was his right hand, runs you down head first, and has only to point for the train's guns to fire: a wall in his way leaves him giddy. At 66% of his health he opens every valve of his suit: rings of steam, one outside another; step between them, for while it is open he takes 30% more. At 33% the suit burns: he charges three times running, and what he runs over burns."
-msgstr "Un vell rinoceront dins d'una armadura de vapor. Abaixa un martell que era la seua mà dreta, et carrega amb el cap per davant, i només ha d'assenyalar perquè disparen els canons del tren: una paret pel mig el deixa marejat. Al 66% de la vida obri totes les vàlvules de l'armadura: anells de vapor, un per fora de l'altre; posa't entre ells, perquè mentre està oberta rep un 30% més. Al 33% l'armadura crema: carrega tres vegades seguides, i per on passa crema."
+msgid "What is left of an old rhinoceros, in a suit of steam. He has a hammer that was his right hand, a horn, a leap that shakes the ground, and the train's guns when he points; a wall in his way leaves him giddy. At 66% of his health he opens every valve of his suit: step between the rings of steam, for while it is open he takes 30% more; and from then on he breathes fire. At 33% the suit burns: his blows come three at a time, he charges three times running, and what he runs over burns."
+msgstr "El que queda d'un vell rinoceront, dins d'una armadura de vapor. Té un martell que era la seua mà dreta, una banya, un salt que fa tremolar el sòl, i els canons del tren quan assenyala; una paret enmig del seu camí el deixa marejat. Al 66% de la vida obri totes les vàlvules de l'armadura: posa't entre els cercles de vapor, perquè mentre està oberta rep un 30% més; i des de llavors trau foc per la boca. Al 33% l'armadura crema: els seus colps venen de tres en tres, carrega tres vegades seguides, i el que trepitja crema."
 
 msgid "You opened the sky over my house. I have come to see about yours."
 msgstr "Vau obrir el cel damunt de ma casa. He vingut a veure què passa amb la vostra."
@@ -14768,6 +14771,12 @@ msgstr "Els Ferrals marxen contra el que tens, des del districte del costat. Si 
 msgid "The city shows who holds it, street by street: lit windows and blue banners, or scaffolds, iron and smoke."
 msgstr "La ciutat mostra de qui és, carrer a carrer: finestres enceses i banderes blaves, o bastides, ferro i fum."
 
+msgid "A city of gardens: planes, oranges, palms and jacarandas in its streets, green down its walls, and over Crown Hill a fig as old as the Empire. What the Ferrals hold is burnt."
+msgstr "Una ciutat de jardins: plàtans, tarongers, palmeres i xicrandes als carrers, verd que baixa per les parets, i damunt del Tossal de la Corona una figuera tan vella com l'Imperi. El que tenen els Ferrals està cremat."
+
+msgid "A canal goes through it, with steps down to the water and barges to jump onto."
+msgstr "La travessa un canal, amb escales que baixen a l'aigua i barcasses on saltar."
+
 msgid "The front stays where you leave it: the next battle begins from there. Win with all six districts and the city is free, for 150 doubloons; the next siege is harder."
 msgstr "El front es queda on el deixes: la batalla següent comença des d'ací. Guanya amb els sis districtes i la ciutat serà lliure, per 150 doblons; el setge següent és més difícil."
 
@@ -14777,8 +14786,11 @@ msgstr "Quan tens la Cristalleria els tramvies passen per damunt dels carrers, i
 msgid "The Overture, an armoured train, comes out of the hole in the sky. Break its three boilers, and face Marshal Karrag."
 msgstr "L'Obertura, un tren blindat, ix del forat del cel. Trenca-li les tres calderes i enfronta't al mariscal Karrag."
 
-msgid "The Ferrals: eight kinds of beast with bombs, rifles, rams and engines, two minibosses and a boss."
-msgstr "Els Ferrals: huit classes de bèsties amb bombes, rifles, ariets i motors, dos caps menors i un cap."
+msgid "The Ferrals, sculpted beasts that hunt in packs: eight kinds, with bombs, shields, rifles, blades and rams. They come at you from several sides, leap, dodge, run on all fours and rally one another."
+msgstr "Els Ferrals, bèsties esculpides que cacen en bandada: huit classes, amb bombes, escuts, rifles, fulles i ariets. Venen per diversos costats, salten, esquiven, corren a quatre potes i s'animen entre ells."
+
+msgid "Two minibosses, the Land-Crawler and the Quartermistress, and a boss in three acts."
+msgstr "Dos caps menors, l'Eruga de Terra i la Intendenta, i un cap en tres actes."
 
 msgid "A new weapon, the Powder Maul: every third blow that lands goes off."
 msgstr "Una arma nova, la Maça de Pólvora: cada tercer colp que encerta esclata."
