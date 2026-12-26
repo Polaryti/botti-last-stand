@@ -776,6 +776,7 @@ func storm_air() -> void:
 	set_fog_thickness((4.0 if here.burning() else 1.5) if here else 1.0)
 	if here:
 		_env.fog_light_color = Color(0.16, 0.1, 0.25)
+		_show_haze()
 	elif _storm_inside:
 		_sky_value = -1.0
 		_apply_sky(_last_dawn)
@@ -787,6 +788,7 @@ func set_fog_thickness(amount: float) -> void:
 	if not is_equal_approx(amount, _fog_thick):
 		_fog_thick = amount
 		_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
+		_show_haze()
 
 
 ## The Mist Tide rolling in thickens the fog over all of Port Vael.
@@ -794,6 +796,7 @@ func set_tide_fog(amount: float) -> void:
 	if not is_equal_approx(amount, _tide_fog):
 		_tide_fog = amount
 		_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
+		_show_haze()
 
 
 ## The night's light and fog as the sky has them, darkened by the shade where whoever is looking stands.
@@ -803,6 +806,17 @@ func apply_shade() -> void:
 	_env.fog_density = _fog_now * _fog_thick * _tide_fog * shade_fog
 	if not _storm_inside:
 		_env.fog_light_color = _fog_colour_now.lerp(Color(shade_fog_colour, 1.0), shade_fog_colour.a)
+	_show_haze()
+
+
+## What no fog hides by night (still_clear: castles, forts, towers) goes into the haze of morning with the rest, in the
+## very colour and thickness of the fog itself, or a castle stands dark in front of a pale dawn (LL-160).
+func _show_haze() -> void:
+	var air_ := _env.fog_light_color
+	SharedLook.put("dawn_air", Vector4(air_.r, air_.g, air_.b, _env.fog_density * smoothstep(0.1, 0.8, _last_dawn) * HAZE_SCALE))
+
+
+const HAZE_SCALE := 20.0 # (it travels larger than it is: so small a number would pass for no change, SharedLook.SEEN)
 
 
 ## Lightning lights up the whole world for a moment.
@@ -1873,10 +1887,8 @@ func _apply_sky(dawn: float) -> void:
 	var rim := _moon_colour * lerpf(0.7, 0.2, bright) * (0.7 if wet else 1.0)
 	SharedLook.put("rim_light", Vector3(rim.r, rim.g, rim.b))
 	LightBake.set_moon(LightBake.SHADOW * moon_left if dawn < 0.5 else 0.0)
-	# What no fog hides by night (still_clear) goes into the haze of morning with the rest, and the bright land and sky
-	# give light back to every wall, or the stone that looks away from the sun stays as blue as it was at midnight.
-	var haze_now := _fog_colour_now.srgb_to_linear()
-	SharedLook.put("dawn_air", Vector4(haze_now.r, haze_now.g, haze_now.b, _fog_now * smoothstep(0.1, 0.8, dawn)))
+	# And the bright land and sky give light back to every wall, or the stone that looks away from the sun stays as blue
+	# as it was at midnight.
 	var back := Vector3(0.3, 0.27, 0.27).lerp(Vector3(0.44, 0.36, 0.29), sun_up) * smoothstep(0.08, 0.75, dawn) * (0.7 if wet else 1.0)
 	SharedLook.put("dawn_back", Vector4(back.x, back.y, back.z, 0.0))
 	LightBake.set_lamps(lerpf(1.0, 0.14, bright))

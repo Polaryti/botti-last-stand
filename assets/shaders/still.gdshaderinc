@@ -24,7 +24,7 @@ varying float moonlit;
 varying float mist;
 varying float day;
 varying vec3 fill; // by day, the light on faces the one light does not reach (day_fill)
-global uniform highp vec4 dawn_air; // the morning's haze, for what no fog takes by night, and how thick
+global uniform highp vec4 dawn_air; // the morning's haze, for what no fog takes by night, and how thick (times 20: World.HAZE_SCALE)
 varying float pane; // glass with a light behind it (Grain.LIT)
 varying float upward;
 varying float faces_up;
@@ -137,7 +137,7 @@ void fragment() {
 	ALBEDO *= by_day(day) * (1.0 - mist);
 	EMISSION = mix(EMISSION, mist_tone(day), mist);
 #ifdef CLEAR
-	float hazed = 1.0 - exp(-length(VERTEX) * dawn_air.a * 1.2);
+	float hazed = 1.0 - exp(-length(VERTEX) * dawn_air.a * 0.05);
 	ALBEDO *= 1.0 - hazed;
 	EMISSION = mix(EMISSION, dawn_air.rgb, hazed);
 #endif

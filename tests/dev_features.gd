@@ -43,6 +43,7 @@ func _ready() -> void:
 		print("RESULT: %d checks, %d failures" % [checks, failures])
 		get_tree().quit()
 		return
+	_morning()
 	await _ui_initialization()
 	_codex_and_concealment()
 	_prices()
@@ -8429,6 +8430,20 @@ func _after_a_crash() -> void:
 	for i in 30:
 		Sfx._process(0.05)
 	check(Sfx._music.map(func(p: AudioStreamPlayer) -> float: return p.volume_db) == volumes, "the music fades by its channels, its own volume untouched")
+
+
+## Castles and towers, which no fog hides by night, take the morning's own haze: its colour, and as thick (LL-160).
+func _morning() -> void:
+	for dawn: float in [0.0, 0.5, 0.75, 1.0]:
+		w._sky_value = -1.0
+		w._apply_sky(dawn)
+		SharedLook.flush()
+		var haze: Vector4 = SharedLook._shown["dawn_air"]
+		var air := w._env.fog_light_color
+		check(Vector3(haze.x - air.r, haze.y - air.g, haze.z - air.b).length() < 0.02 and absf(haze.w / World.HAZE_SCALE - w._env.fog_density * smoothstep(0.1, 0.8, dawn)) < 0.001, "the stone is in the same haze as the land, at %.2f of the dawn (%s, %s)" % [dawn, haze, air])
+	w._sky_value = -1.0
+	w._apply_sky(0.0)
+	SharedLook.flush()
 
 
 ## The Map Upgrades of the Archipelagos (IslandAid), each at its highest level.

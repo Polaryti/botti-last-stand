@@ -31,6 +31,7 @@
 ### Dawn and daylight
 - Dawn comes little by little over the last three minutes of the night: the moon sets, there is a blue hour, and then the sun comes up.
 - The stone walls of castles and forts take the light of morning like everything else.
+- The rising sun is no longer a dark ball in its own glow.
 - On Endins, stone walls, statues and houses are lit by the sun, and night comes and goes with a golden evening between.
 
 ### Fixes

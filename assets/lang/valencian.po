@@ -14430,6 +14430,9 @@ msgstr "L'alba arriba a poc a poc en els tres últims minuts de la nit: es pon l
 msgid "The stone walls of castles and forts take the light of morning like everything else."
 msgstr "Els murs de pedra dels castells i els forts reben la llum del matí com tota la resta."
 
+msgid "The rising sun is no longer a dark ball in its own glow."
+msgstr "El sol que ix ja no és una bola fosca enmig de la seua claror."
+
 msgid "On Endins, stone walls, statues and houses are lit by the sun, and night comes and goes with a golden evening between."
 msgstr "A Endins, el sol il·lumina murs de pedra, estàtues i cases, i entre el dia i la nit hi ha una vesprada daurada."
 

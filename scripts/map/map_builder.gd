@@ -1107,7 +1107,7 @@ func windmill() -> void:
 		sails.box(turn * Vector3(0.48, 3.6, 0.3), Vector3(0.8, 4.8, 0.04), Color(0.72, 0.68, 0.58), Vector3(0, 0, -rad_to_deg(TAU * i / 4.0)))
 	var node := MeshInstance3D.new()
 	node.mesh = sails.commit()
-	node.material_override = no_fog()
+	node.material_override = StaticBatch.still_clear()
 	node.transform = xf.translated_local(Vector3(0, 8.0, 3.2))
 	w.add_child(node)
 	w.add_spinner(node, Vector3.BACK, 0.55)
