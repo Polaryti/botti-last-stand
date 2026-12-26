@@ -4,9 +4,11 @@
 
 *Titella* is Valencian for a puppet. A mode of its own, **The Puppeteer** (`Net.Rules.PUPPETS`), on a map of its own, for two to four, bots included (one may be the Puppeteer). Only from a room (Play Together): alone, host one and add bots.
 
+**Words** (DEC-068): the game says Lives, Double, Spotlight; the code keeps footlight, understudy, limelight.
+
 ## A match
 1. **Prologue (9 s).** All walk on stage as friends, at level 4 with points to spend. A light goes from one to another and stops: that one is the Puppeteer. Nobody is it twice running while there is anybody else (`PuppetNight.last_boss`).
-2. **The play (8:00).** The heroes cut three **knots** (Workshop, Wardrobe, Foyer). Each cut lowers the cross over the house, and the other knots draw tight again (full health). Meanwhile they share the **footlights** (3, 5 or 7 for one, two or three heroes): one goes out with every fall. With none left, whoever falls stays down.
+2. **The play (8:00).** The heroes cut three **knots** (Workshop, Wardrobe, Foyer). Each cut lowers the cross over the house, and the other knots draw tight again (full health). Meanwhile they share their **lives** (3, 5 or 7; the footlights on the stage show them for one, two or three heroes): one goes with every death. With none left, whoever falls stays down.
 3. **Finale.** With the third knot the cross falls on the walls. The Puppeteer has no threads, 55% of their health and at least 90 s to last. Now they can be beaten.
 
 **The heroes win** by beating the Puppeteer after the cross is down. **The Puppeteer wins** when every hero is out, or when the clock ends.
@@ -27,8 +29,8 @@ Not a class: it takes them out of theirs (`Player.leave_class`). Health 420, and
 Thread comes back at 8.5 a second on the ground, 4.6 hanging, faster with each act, and 25 at once when a hero falls. The troupe never goes for its master (`Target.puppeteer`, `World.nearest_player`) and cannot hurt them.
 
 ## What the heroes have
-- **Understudies:** where somebody fell, a lay figure gets up in their class's colours. It lasts 22 s; broken before that, the footlight burns again (or whoever is out comes back).
-- **Limelights**, one in each gallery (the button beside the minimap): for 7 s everybody sees the Puppeteer, every blow does 35% more and they cannot swap. 35 s until that lamp again.
+- **Doubles** (`understudy` in the code): where somebody died, a lay figure gets up in their class's colours. It lasts 22 s; broken before that, the footlight burns again (or whoever is out comes back).
+- **Spotlights** (`limelight`), one in each gallery (the button beside the minimap): for 7 s everybody sees the Puppeteer, every blow does 35% more and they cannot swap. 35 s until that lamp again.
 - **Golden scissors**, after 75 s and then every 80: 50% more damage for 25 s, and a hit cuts the Puppeteer's thread (on the floor for 2.4 s, at most every 6).
 - **Cut them loose:** beside a tangled friend.
 

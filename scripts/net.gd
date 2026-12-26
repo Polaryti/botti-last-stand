@@ -240,6 +240,12 @@ func sided() -> bool:
 	return rules == Rules.TEAMS or rules == Rules.PUPPETS
 
 
+## The Puppeteer against the rest. What strikes or hunts by itself takes them for one more enemy; between players it
+## does not, or nobody would have to aim.
+func puppets() -> bool:
+	return active() and rules == Rules.PUPPETS
+
+
 ## All vs All: three lives, and the fog.
 func fog_rules() -> bool:
 	return active() and rules == Rules.FFA

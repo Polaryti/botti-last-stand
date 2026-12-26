@@ -87,6 +87,14 @@ fine_picture={
 "type": "bool",
 "value": true
 }
+dawn_air={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+dawn_back={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 mist_colour={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

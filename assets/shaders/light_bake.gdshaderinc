@@ -20,6 +20,10 @@ global uniform highp vec4 eyelid;
 const vec3 SHUT_OFF = vec3(0.225, 0.3, 0.56); // what is left of a colour where the sun does not reach
 const vec3 SHUT_AIR = vec3(0.04, 0.062, 0.135); // and the air there
 
+global uniform highp vec4 dawn_back; // what the morning gives back to every wall (World._apply_sky)
+const float DUSK = 0.32; // how wide the evening is: the sine of it, either side (InnerSun.EDGE is the same)
+const vec3 LOW_SUN = vec3(1.24, 0.87, 0.64); // the colour of a sun that is half behind the lid
+
 // 1 by day, 0 by night. (InnerSun.day_at is the same.)
 float day_at(highp vec3 at) {
 	if (eyelid.w < 0.5 || eyelid.w > 2.5) {
@@ -30,11 +34,26 @@ float day_at(highp vec3 at) {
 	}
 	highp float open_to = eyelid.x + eyelid.y * TIME;
 	highp vec3 out_of = normalize(at - vec3(0.0, eyelid.z, 0.0));
-	return smoothstep(-0.09, 0.09, out_of.x * sin(open_to) + out_of.z * cos(open_to));
+	return smoothstep(-DUSK, DUSK, out_of.x * sin(open_to) + out_of.z * cos(open_to));
 }
 
 vec3 by_day(float day) {
-	return mix(SHUT_OFF, vec3(1.0), day);
+	return mix(SHUT_OFF, vec3(1.0), day) * mix(vec3(1.0), LOW_SUN, 3.2 * day * (1.0 - day));
+}
+
+// By day in Endins, what a face has over what the one light of the map gives it. That light comes from where the sun is
+// seen from the eye, and leaves a wall that looks the other way grey; but the sun hangs in the middle of everything, and
+// a lit land all round gives its light back on every wall (Mario, 26 Dec: "the stone walls aren't lit up").
+const vec3 SUN_LIGHT = vec3(1.3, 1.17, 0.91); // World._endins_look
+const vec3 GIVEN_BACK = vec3(0.42, 0.355, 0.25);
+vec3 day_fill(vec3 out_of, highp vec3 at, highp vec3 eye, float day) {
+	if (eyelid.w < 0.5) {
+		return dawn_back.rgb * (1.0 - 0.75 * max(out_of.y, 0.0));
+	}
+	highp vec3 sun = vec3(0.0, eyelid.z, 0.0);
+	float own = max(dot(out_of, normalize(sun - at)), 0.0);
+	float given = max(dot(out_of, normalize(sun - eye)), 0.0);
+	return (SUN_LIGHT * max(own - given, 0.0) + GIVEN_BACK * (1.0 - 0.8 * max(out_of.y, 0.0))) * day;
 }
 
 // Its lamps are lit where it is night.

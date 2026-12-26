@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 26 Dec 2026: on `dev`, a new mode and map, **the Puppeteer on Titella** (DEC-067, `docs/TITELLA.md`): one player, by lot, against the rest. Whole: map, troupe, powers, a bot's head for the boss, sounds, music, both languages, checks. Before it, the drawing distance mended (LL-157: Endins's fields, sails and statues; lamplight at the edge of a square). 0.25.1 is still what is out.
+**Updated:** 26 Dec 2026, second round of the day: Mario played Titella, and all he said of it is done on `dev` (DEC-068): plain goals and words, both sides' health, everything of the Magitechian's that hunts goes for the Puppeteer, two upgrades won there; the game room and Play Together redone by pictures; the Armory without its wall of text; the shop scenes of Rodamón and Endins; a painting of every map on its loading screen; a dawn that comes little by little, on the stone too; the Magitechian a tenth weaker, and less against bosses and players. The next map is designed and waits for his answers (`docs/TORNADA.md`). 0.25.1 is still what is out.
 
 ## State
 - `main`: see `docs/PROJECT_STATE.md`, "Production".
@@ -9,9 +9,11 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-067 (Titella). Latest lesson LL-158.
+- Latest decision DEC-068. Latest lesson LL-163.
 
 ## Immediate next task
+0. **Mario answers the three questions of `docs/TORNADA.md`** (does the front carry over, the names, can the Empire lose for good) and says yes or no. Nothing of it is begun.
+0. **He looks at the new pictures, the game room, the Armory and the dawn on his phone:** do the four figures in the room run smoothly, does the haze on the castle look right, is the Magitechian about right now (`Magitech.FRAMES`, `BOSS_LESS`, `MINIBOSS_LESS`)?
 0. **Mario plays the Puppeteer** (Play Together, host, Game: The Puppeteer, with friends or three bots) on a development build: is flying easy with a thumb (Fly, then JUMP in the air), are the five buttons too many, is eight minutes long, who wins? Its frame rate and its first loading on a phone. Numbers to turn: `docs/TITELLA.md`, "Balance". Everyone needs the same build (`Net.PROTOCOL` 109).
 0. **When he says so, a release** with all that is on `dev` since 0.25.1. A new mode may deserve more than x.y.N: he names it.
 0. **Mario tries 0.25.1 on an iPhone:** walk and attack for several seconds, aim while attacking, lift. Then, when he says so, 0.25.2 with the faults mended since.

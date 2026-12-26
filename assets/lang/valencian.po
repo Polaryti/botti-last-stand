@@ -4709,8 +4709,8 @@ msgstr "Creua la foscor en una barca fantasmal, a través d'ells, i especialitza
 msgid "Crystal, gold and drawn light: choose your weapon, ability, playstyle and deck of upgrades in the Workshop."
 msgstr "Cristall, or i llum dibuixada: tria l'arma, l'habilitat, l'estil de joc i la baralla de millores al Taller."
 
-msgid "Every level fits one of three upgrades drawn from your deck. Some change each other."
-msgstr "Cada nivell munta una de les tres millores que ixen de la baralla. Algunes es canvien entre elles."
+msgid "Every level fits one of three upgrades from your deck, but you do 25% less damage to minibosses and 50% less to bosses and other players."
+msgstr "Cada nivell munta una de tres millores de la teua baralla, però fas un 25% menys de dany als caps menors i un 50% menys als caps i als altres jugadors."
 
 msgid "Ascend lands in a shockwave that stuns nearby enemies."
 msgstr "Ascendir cau amb una ona de xoc que atordix els enemics pròxims."
@@ -6999,6 +6999,18 @@ msgstr "Petjada de Rodamón"
 msgid "While you walk, every {every} s one of your steps shakes the ground: {dmg} damage within {r} m, and a stun of {secs} s."
 msgstr "Mentres camines, cada {every} s un dels teus passos fa tremolar la terra: {dmg} de dany a menys de {r} m, i atordix {secs} s."
 
+msgid "Golden Scissors"
+msgstr "Tisores d'Or"
+
+msgid "Every {every} s, your next spark that hits cuts away {share}% of the enemy's full health. {big}% from bosses and minibosses."
+msgstr "Cada {every} s, la teua pròxima espurna que encerta talla un {share}% de la vida completa de l'enemic. Un {big}% als caps i caps menors."
+
+msgid "Tangled Threads"
+msgstr "Fils Enredats"
+
+msgid "Every {every} s, threads tie together the {n} enemies nearest you within {r} m, for {secs} s. Of whatever your sparks do to one, the others take {share}%."
+msgstr "Cada {every} s, uns fils lliguen entre si els {n} enemics més pròxims a menys de {r} m, durant {secs} s. Del dany que les teues espurnes fan a un, els altres en reben el {share}%."
+
 msgid "Cracked Core"
 msgstr "Nucli Badat"
 
@@ -7746,6 +7758,18 @@ msgstr "Apagueu els llums"
 msgid "Take Endins."
 msgstr "Conquerix Endins."
 
+msgid "Cut Loose"
+msgstr "Sense Fils"
+
+msgid "Win on Titella against the Puppeteer."
+msgstr "Guanya a Titella contra el Titellaire."
+
+msgid "Final Bow"
+msgstr "Reverència Final"
+
+msgid "Win on Titella as the Puppeteer, whatever your class."
+msgstr "Guanya a Titella sent el Titellaire, siga quina siga la teua classe."
+
 msgid "Gravedigger"
 msgstr "Fosser"
 
@@ -8254,11 +8278,8 @@ msgstr "Bloquejat fins que tingues la classe %s; després costa %d Doblons. %s"
 msgid "See the %s"
 msgstr "Mostra la classe %s"
 
-msgid "Each works on its map for everyone in the match. Every player who brings one adds a level, up to Level %d. Switched Off, yours stays at home."
-msgstr "Cada una funciona al seu mapa per a tots els de la partida. Cada jugador que en porta una afig un nivell, fins al nivell %d. Si la desactives, la teua es queda a casa."
-
-msgid "In the Store"
-msgstr "A la Botiga"
+msgid "For everyone in the match. Level = players who bring it, up to %d."
+msgstr "Per a tota la partida. Nivell = jugadors que la porten, fins a %d."
 
 msgid "Level %d: %s"
 msgstr "Nivell %d: %s"
@@ -8266,32 +8287,41 @@ msgstr "Nivell %d: %s"
 msgid "Bring it to my matches"
 msgstr "Porta-la a les meues partides"
 
+msgid "In the Store"
+msgstr "A la Botiga"
+
+msgid "Build"
+msgstr "Màquina"
+
 msgid "Starting weapon: %s"
 msgstr "Arma inicial: %s"
 
 msgid "Starting weapons: %s and %s"
 msgstr "Armes inicials: %s i %s"
 
-msgid "%s\n%s · Starting arrows: %d"
-msgstr "%s\n%s · Fletxes inicials: %d"
+msgid "\nStarting arrows: %d"
+msgstr "\nFletxes inicials: %d"
 
-msgid "No Class Upgrades available for this profession."
-msgstr "No hi ha Millores de Classe per a esta professió."
+msgid "Weapon"
+msgstr "Arma"
 
-msgid "Open the Workshop"
-msgstr "Obri el Taller"
+msgid "Ability"
+msgstr "Habilitat"
+
+msgid "Playstyle"
+msgstr "Estil de joc"
 
 msgid "%d upgrades in your deck. %d of %d synergies discovered. %d Class Points to spend."
 msgstr "%d millores a la baralla. %d de %d sinergies descobertes. %d Punts de Classe per a gastar."
+
+msgid "Open the Workshop"
+msgstr "Obri el Taller"
 
 msgid "Go to the Store"
 msgstr "Ves a la Botiga"
 
 msgid "Unlock it in the Store for %d Botti Doubloons."
 msgstr "Desbloqueja-la a la Botiga per %d Doblons de Botti."
-
-msgid "Build"
-msgstr "Màquina"
 
 msgid "Default appearance. No other looks for this class yet."
 msgstr "Aparença per defecte. Esta classe encara no en té d'altres."
@@ -8319,9 +8349,6 @@ msgstr "Teua"
 
 msgid "Wear"
 msgstr "Posa-te-la"
-
-msgid "Class Upgrades"
-msgstr "Millores de Classe"
 
 msgid "Equipped"
 msgstr "Equipada"
@@ -8476,14 +8503,14 @@ msgstr "Jugues amb"
 msgid "Everyone on the same Wi-Fi network."
 msgstr "Tots en la mateixa xarxa Wi-Fi."
 
+msgid "Could not start a game here (%d)."
+msgstr "No s'ha pogut crear una partida ací (%d)."
+
 msgid "Over the internet, from almost any network, mobile data included."
 msgstr "Per internet, des de quasi qualsevol xarxa, també amb dades mòbils."
 
 msgid "Start a game"
 msgstr "Crea una partida"
-
-msgid "Could not start a game here (%d)."
-msgstr "No s'ha pogut crear una partida ací (%d)."
 
 msgid "Games nearby"
 msgstr "Partides prop"
@@ -8491,20 +8518,14 @@ msgstr "Partides prop"
 msgid "Looking..."
 msgstr "Buscant..."
 
-msgid "%s's game: %s, %d of %d players"
-msgstr "Partida de %s: %s, %d de %d jugadors"
-
 msgid "Matches to watch"
 msgstr "Partides per a mirar"
 
-msgid "Join by address"
-msgstr "Unix-te amb una adreça"
+msgid "Address, like %s"
+msgstr "Adreça, com %s"
 
 msgid "Join"
 msgstr "Unix-te"
-
-msgid "New game"
-msgstr "Partida nova"
 
 msgid "Public"
 msgstr "Pública"
@@ -8512,8 +8533,8 @@ msgstr "Pública"
 msgid "Private"
 msgstr "Privada"
 
-msgid "Anyone can find it in the list below, or join with its code."
-msgstr "Qualsevol la pot trobar a la llista de baix, o unir-s'hi amb el codi."
+msgid "Anyone can find it and join."
+msgstr "Qualsevol la pot trobar i unir-s'hi."
 
 msgid "Only friends with its code can join."
 msgstr "Només s'hi poden unir amics amb el codi."
@@ -8536,11 +8557,14 @@ msgstr "No s'ha pogut mirar: %s"
 msgid "No public games right now. Start one, or join a friend's with a code."
 msgstr "Ara no hi ha partides públiques. Crea'n una, o unix-te a la d'un amic amb un codi."
 
+msgid "%s's game"
+msgstr "Partida de %s"
+
+msgid "%d of %d players"
+msgstr "%d de %d jugadors"
+
 msgid "a random place"
 msgstr "un lloc a l'atzar"
-
-msgid "%s's game: %s. %d of %d players"
-msgstr "Partida de %s: %s. %d de %d jugadors"
 
 msgid "Connecting..."
 msgstr "Connectant..."
@@ -8548,8 +8572,11 @@ msgstr "Connectant..."
 msgid "That address does not look right."
 msgstr "Eixa adreça no pareix correcta."
 
-msgid "Watch %s's match: %s. %d watching"
-msgstr "Mira la partida de %s: %s. %d mirant"
+msgid "%s's match"
+msgstr "Partida de %s"
+
+msgid "%d watching"
+msgstr "%d mirant"
 
 msgid "Spectator Mode"
 msgstr "Mode espectador"
@@ -8559,99 +8586,6 @@ msgstr "Entrant a la partida per a mirar-la..."
 
 msgid "Cancel"
 msgstr "Cancel·la"
-
-msgid "Game room"
-msgstr "Sala de joc"
-
-msgid "Leave"
-msgstr "Ix"
-
-msgid "Room code: %s"
-msgstr "Codi de la sala: %s"
-
-msgid "%s This longer code still works: copy it and send it to your friends."
-msgstr "%s Este codi més llarg encara funciona: copia'l i envia'l als amics."
-
-msgid "Your address, if someone needs it: %s"
-msgstr "La teua adreça, si algú la necessita: %s"
-
-msgid "no Wi-Fi?"
-msgstr "sense Wi-Fi?"
-
-msgid "Place"
-msgstr "Lloc"
-
-msgid "Random"
-msgstr "A l'atzar"
-
-msgid "Bots"
-msgstr "Bots"
-
-msgid "Spectators"
-msgstr "Espectadors"
-
-msgid "Allowed"
-msgstr "Permesos"
-
-msgid "Not allowed"
-msgstr "No permesos"
-
-msgid "Up to %d more can watch once it starts."
-msgstr "Quan comence, fins a %d més poden mirar."
-
-msgid "Nobody can watch this match."
-msgstr "Ningú pot mirar esta partida."
-
-msgid "Game: %s, %s. The host starts when everyone is ready."
-msgstr "Joc: %s, %s. Qui l'ha creada comença quan tots estiguen llestos."
-
-msgid "Three lives each, and a deadly fog closes in. The last one standing wins."
-msgstr "Tres vides per cap, i una boira mortal que es tanca. Guanya l'últim que quede dret."
-
-msgid "One of you, at random, becomes the Puppeteer. The rest cut the three knots that hold up the cross, then bring them down."
-msgstr "Un de vosaltres, a l'atzar, es convertix en el Titellaire. Els altres tallen els tres nucs que sostenen la creu i després el fan caure."
-
-msgid "All vs All needs someone to fight."
-msgstr "Tots contra Tots necessita algú contra qui lluitar."
-
-msgid "The Puppeteer needs somebody to play with."
-msgstr "El Titellaire necessita algú amb qui jugar."
-
-msgid "Teams needs a player or bot on each side."
-msgstr "Equips necessita un jugador o un bot a cada costat."
-
-msgid " Wait for a friend or add a bot."
-msgstr " Espera un amic o afig un bot."
-
-msgid "In the room"
-msgstr "A la sala"
-
-msgid "Your class"
-msgstr "La teua classe"
-
-msgid "Change team"
-msgstr "Canvia d'equip"
-
-msgid "Set sail"
-msgstr "Salpem"
-
-msgid "Raise the curtain"
-msgstr "Alceu el teló"
-
-msgid "Start the night"
-msgstr "Comença la nit"
-
-msgid " (you)"
-msgstr " (tu)"
-
-msgid "Team %s"
-msgstr "Equip %s"
-
-msgid "Gold"
-msgstr "Or"
-
-msgid "Blue"
-msgstr "Blau"
 
 msgid "Only one Commander per match"
 msgstr "Només un Comandant per partida"
@@ -9545,6 +9479,12 @@ msgstr "Empat"
 msgid "Team %s wins"
 msgstr "Guanya l'equip %s"
 
+msgid "Gold"
+msgstr "Or"
+
+msgid "Blue"
+msgstr "Blau"
+
 msgid "%s, %d to %d.\n%s"
 msgstr "%s, %d a %d.\n%s"
 
@@ -9851,23 +9791,23 @@ msgstr "Contra el Guardaparpella es lluita a la foscor. A la llum res li fa mal.
 msgid "The Puppeteer, with friends or bots"
 msgstr "El Titellaire, amb amics o amb bots"
 
-msgid "One of you is the Puppeteer. The rest cut three knots, bring down the cross, and then them."
-msgstr "Un de vosaltres és el Titellaire. Els altres tallen tres nucs, fan caure la creu i després a ell."
+msgid "One of you, at random, is the Puppeteer. The rest cut three knots, then kill them before the time is up."
+msgstr "Un de vosaltres, a sorts, és el Titellaire. La resta talla tres nucs i després l'ha de matar abans que s'acabe el temps."
 
 msgid "The great house of the Navy's home port. On its last night they gave a play about a puppet that cut its own threads, and the one who held them would not let it end. The roof fell in, and still nobody was allowed to leave. The cross that worked the puppets hangs over the ruin yet, as long as a ship, and every night it takes somebody new to hold it."
 msgstr "El gran teatre del port de l'Armada. En l'última nit feien una obra sobre una titella que es tallava els fils, i qui els sostenia no la va deixar acabar. El sostre es va afonar i, així i tot, no deixaven eixir ningú. La creu que movia les titelles encara penja damunt de la ruïna, llarga com un vaixell, i cada nit busca algú nou que la sostinga."
 
-msgid "A footlight goes out with every fall. With none left, whoever falls stays down."
-msgstr "Amb cada caiguda s'apaga un llum de bateria. Quan no en queda cap, qui cau ja no s'alça."
+msgid "The players share their lives. With none left, whoever dies stays out."
+msgstr "Els jugadors compartixen les vides. Quan no en queden, qui mor ja no torna."
 
-msgid "Break the Understudy of whoever fell, and their footlight burns again."
-msgstr "Trenca el Substitut de qui ha caigut i el seu llum tornarà a encendre's."
+msgid "A wooden Double takes the place of whoever dies. Break it in time to win the life back."
+msgstr "Un Doble de fusta ocupa el lloc de qui mor. Trenqueu-lo a temps per a recuperar la vida."
 
-msgid "Turn a gallery's limelight on the Puppeteer: you see them, and hit them harder."
-msgstr "Enfoca el Titellaire amb el focus d'una galeria: el veus i li pegues més fort."
+msgid "Turn on a spotlight in the galleries: you see the Puppeteer, and hit them harder."
+msgstr "Encén un focus de les galeries: veus el Titellaire i li pegues més fort."
 
-msgid "Whoever carries the golden scissors brings the Puppeteer down with a hit."
-msgstr "Qui porta les tisores d'or fa caure el Titellaire amb un colp."
+msgid "With the golden scissors, one hit brings the Puppeteer down from the air."
+msgstr "Amb les tisores d'or, un colp fa caure el Titellaire de l'aire."
 
 msgid "Puppeteer: jump in the air to hang there. Your thread comes back faster on the ground."
 msgstr "Titellaire: salta en l'aire per a quedar-te penjat. En terra recuperes el fil més de pressa."
@@ -10773,113 +10713,182 @@ msgstr "Sacs d'arena"
 msgid "Prologue"
 msgstr "Pròleg"
 
-msgid "The Puppeteer is down."
-msgstr "El Titellaire ha caigut."
+msgid "The Puppeteer is dead."
+msgstr "El Titellaire ha mort."
 
-msgid "The Puppeteer has left the house."
-msgstr "El Titellaire se n'ha anat del teatre."
+msgid "The Puppeteer has left the match."
+msgstr "El Titellaire ha abandonat la partida."
 
 msgid "There is nobody left to play with."
 msgstr "No queda ningú amb qui jugar."
 
-msgid "Every footlight is out."
-msgstr "Tots els llums de bateria estan apagats."
+msgid "The players have no lives left."
+msgstr "Als jugadors no els queden vides."
 
-msgid "The curtain has fallen, and nobody got off the stage."
-msgstr "Ha caigut el teló i ningú ha eixit de l'escenari."
+msgid "The time ran out before the Puppeteer was killed."
+msgstr "S'ha acabat el temps sense que ningú matara el Titellaire."
 
-msgid "The threads are cut"
-msgstr "Els fils estan tallats"
+msgid "The players win"
+msgstr "Guanyen els jugadors"
 
-msgid "%s takes a bow"
-msgstr "%s saluda el públic"
+msgid "The Puppeteer wins"
+msgstr "Guanya el Titellaire"
 
-msgid "%s fell. Footlights left: %d"
-msgstr "%s ha caigut. Llums que queden: %d"
+msgid "%s\nThe Puppeteer was %s.\n%s"
+msgstr "%s\nEl Titellaire era %s.\n%s"
 
-msgid "%s is out. No footlights left!"
-msgstr "%s està fora. No queden llums!"
+msgid "%s fell. Lives left: %d"
+msgstr "%s ha mort. Vides que queden: %d"
 
-msgid "The Understudy is broken: a footlight burns again"
-msgstr "El Substitut s'ha trencat: torna a cremar un llum"
+msgid "%s is out: there are no lives left"
+msgstr "%s està fora: no queden vides"
 
-msgid "An Understudy has your place. Your friends can break it"
-msgstr "Un Substitut té el teu lloc. Els teus amics el poden trencar"
+msgid "The Double is broken: you win a life back"
+msgstr "Doble trencat: recupereu una vida"
 
-msgid "They are cutting a knot!"
-msgstr "Estan tallant un nuc!"
+msgid "They broke the Double: they win a life back"
+msgstr "Han trencat el Doble: recuperen una vida"
 
-msgid "%s is cut loose. %d to go"
-msgstr "%s: nuc tallat. En queden %d"
+msgid "A wooden Double of you fights for the Puppeteer.\nIf it is broken in time, you win a life back."
+msgstr "Un Doble teu de fusta lluita per al Titellaire.\nSi el trenquen a temps, recupereu una vida."
 
-msgid "The cross comes down! No more threads."
-msgstr "La creu cau! S'han acabat els fils."
+msgid "They are cutting one of your knots!"
+msgstr "Estan tallant un dels teus nucs!"
 
-msgid "Your threads are gone. Outlast them!"
-msgstr "T'has quedat sense fils. Aguanta més que ells!"
+msgid "Knot cut! Knots left: %d"
+msgstr "Nuc tallat! Nucs que queden: %d"
 
-msgid "The golden scissors have been left somewhere"
-msgstr "Algú ha deixat les tisores d'or en algun lloc"
+msgid "All the knots are cut! Now kill the Puppeteer"
+msgstr "Tots els nucs tallats! Ara mateu el Titellaire"
 
-msgid "You have the golden scissors: hit the Puppeteer to bring them down"
-msgstr "Tens les tisores d'or: pega al Titellaire per a fer-lo caure"
+msgid "Your knots are cut: now you can die.\nStay alive until the time is up."
+msgstr "T'han tallat els nucs: ara pots morir.\nAguanta viu fins que s'acabe el temps."
+
+msgid "Golden scissors have appeared: follow the golden mark"
+msgstr "Han aparegut unes tisores d'or: seguix la marca daurada"
+
+msgid "Golden scissors: %d%% more damage for %d s.\nHit the Puppeteer in the air to bring them down."
+msgstr "Tisores d'or: un %d%% més de dany durant %d s.\nPega al Titellaire en l'aire per a fer-lo caure."
+
+msgid "%s has the golden scissors: they can bring you down"
+msgstr "%s té les tisores d'or: et pot fer caure"
 
 msgid "%s has the golden scissors"
 msgstr "%s té les tisores d'or"
 
-msgid "You are in the limelight!"
-msgstr "Tens el focus damunt!"
+msgid "A spotlight is on you: you take %d%% more damage"
+msgstr "Tens un focus damunt: reps un %d%% més de dany"
 
-msgid "The limelight is on the Puppeteer"
-msgstr "El focus il·lumina el Titellaire"
+msgid "Spotlight on the Puppeteer: %d%% more damage"
+msgstr "Focus sobre el Titellaire: un %d%% més de dany"
 
-msgid "%s is tangled in the threads. Cut them loose!"
-msgstr "%s s'ha enredrat en els fils. Solteu-lo!"
+msgid "%s is tied up by the threads. Go and cut them loose!"
+msgstr "Els fils han lligat %s. Ves a soltar-lo!"
 
 msgid "Cut loose!"
 msgstr "Solt!"
 
-msgid "The threads haul the Puppeteer away. A footlight burns again"
-msgstr "Els fils s'enduen el Titellaire. Torna a cremar un llum"
+msgid "Puppeteer beaten back for %d s: you win a life back"
+msgstr "Titellaire fora durant %d s: recupereu una vida"
 
-msgid "You are the Puppeteer. Put out their lights, and keep your knots"
-msgstr "Eres el Titellaire. Apaga'ls els llums i guarda els nucs"
+msgid "Beaten back: they win a life back"
+msgstr "T'han fet fora un moment: recuperen una vida"
 
-msgid "%s is the Puppeteer! Cut the three knots"
-msgstr "%s és el Titellaire! Talleu els tres nucs"
+msgid "Blackout: only the Puppeteer can see well"
+msgstr "Apagada: només el Titellaire hi veu bé"
 
-msgid "Blackout!"
-msgstr "Apagada!"
+msgid "Sandbags are falling: keep moving"
+msgstr "Cauen sacs d'arena: no et pares"
 
-msgid "The rigging is coming down!"
-msgstr "Cau la tramoia!"
-
-msgid "Encore! The troupe is mended, and quicker"
-msgstr "Bis! La companyia es refà i va més de pressa"
+msgid "Encore: the puppets are healed, and faster"
+msgstr "Bis: les titelles es curen i van més ràpid"
 
 msgid "Cut them loose"
 msgstr "Solta'l"
 
-msgid "Light up the Puppeteer"
-msgstr "Il·lumina el Titellaire"
+msgid "Spotlight on the Puppeteer"
+msgstr "Focus sobre el Titellaire"
 
-msgid "The light is choosing one of you"
-msgstr "La llum està triant un de vosaltres"
+msgid "The light is choosing who will be the Puppeteer"
+msgstr "La llum tria qui serà el Titellaire"
+
+msgid "Lives: %d"
+msgstr "Vides: %d"
+
+msgid "Beaten back: here again in %d s"
+msgstr "Fora un moment: torna en %d s"
+
+msgid "Your knots are cut: stay alive"
+msgstr "T'han tallat els nucs: aguanta viu"
+
+msgid "Now kill the Puppeteer"
+msgstr "Ara mateu el Titellaire"
+
+msgid "Kill them until no lives are left"
+msgstr "Mata'ls fins que no els queden vides"
+
+msgid "Cut the knots: %d left"
+msgstr "Talleu els nucs: en queden %d"
+
+msgid "Cut the last knot"
+msgstr "Talleu l'últim nuc"
+
+msgid "You are the Puppeteer"
+msgstr "Eres el Titellaire"
+
+msgid "Kill the others until they have no lives left"
+msgstr "Mata els altres fins que no els queden vides"
+
+msgid "They share %d lives. Each death takes one."
+msgstr "Compartixen %d vides. Cada mort en gasta una."
+
+msgid "Or hold out until the time is up"
+msgstr "O aguanta fins que s'acabe el temps"
+
+msgid "At the end of the clock, you win."
+msgstr "Quan el rellotge arriba a zero, guanyes."
+
+msgid "Protect your three knots"
+msgstr "Protegix els teus tres nucs"
+
+msgid "While one of them holds, you cannot die."
+msgstr "Mentres en quede un, no pots morir."
+
+msgid "%s is the Puppeteer"
+msgstr "%s és el Titellaire"
+
+msgid "1. Cut the three knots"
+msgstr "1. Talleu els tres nucs"
+
+msgid "Follow the red marks. Until then the Puppeteer cannot die."
+msgstr "Seguiu les marques roges. Fins llavors no pot morir."
+
+msgid "2. Then kill the Puppeteer"
+msgstr "2. Després, mateu el Titellaire"
+
+msgid "Before the time is up."
+msgstr "Abans que s'acabe el temps."
+
+msgid "You share %d lives"
+msgstr "Compartiu %d vides"
+
+msgid "Run out of them and the Puppeteer wins."
+msgstr "Si es gasten totes, guanya el Titellaire."
 
 msgid "Golden scissors: %d s"
 msgstr "Tisores d'or: %d s"
 
-msgid "In the limelight"
+msgid "In the spotlight"
 msgstr "Sota el focus"
 
-msgid "No threads"
-msgstr "Sense fils"
-
-msgid "Bring the Puppeteer down"
-msgstr "Fes caure el Titellaire"
+msgid "You cannot fly"
+msgstr "No pots volar"
 
 msgid "CUT THE KNOT"
 msgstr "TALLA EL NUC"
+
+msgid "BREAK IT"
+msgstr "TRENCA'L"
 
 msgid "CUT THEM LOOSE"
 msgstr "SOLTA'L"
@@ -10907,10 +10916,10 @@ msgstr "Els fils t'arrosseguen!"
 msgid "Back on"
 msgstr "De nou en escena"
 
-msgid "No threads left"
-msgstr "No queden fils"
+msgid "You cannot fly now"
+msgstr "Ara no pots volar"
 
-msgid "Not in the limelight"
+msgid "Not in the spotlight"
 msgstr "Sota el focus no pots"
 
 msgid "Not enough thread"
@@ -10931,8 +10940,8 @@ msgstr "Mira algú de la companyia"
 msgid "The scene is still on"
 msgstr "L'escena encara no ha acabat"
 
-msgid "Thread"
-msgstr "Fil"
+msgid "Thread: %d"
+msgstr "Fil: %d"
 
 # --- scripts/rodamon_walk.gd
 
@@ -11088,6 +11097,98 @@ msgstr "TOCA EL GONG"
 
 msgid "FEED IT"
 msgstr "DONA-LI MENJAR"
+
+# --- scripts/room_screen.gd
+
+msgid "Survive until dawn, all together."
+msgstr "Sobreviviu junts fins a l'alba."
+
+msgid "Three lives each, and a deadly fog closes in. The last one standing wins."
+msgstr "Tres vides per cap, i una boira mortal que es tanca. Guanya l'últim que quede dret."
+
+msgid "Gold against Blue, with the dead all round. The side with the higher score at dawn wins."
+msgstr "Or contra Blau, envoltats de morts. Guanya l'equip amb més punts a l'alba."
+
+msgid "Hold the gates, and what is behind them, until dawn."
+msgstr "Defeneu les portes, i el que hi ha darrere, fins a l'alba."
+
+msgid "One of you, at random, against all the rest."
+msgstr "Un de vosaltres, a sorts, contra tots els altres."
+
+msgid "Start the night"
+msgstr "Comença la nit"
+
+msgid "Start the fight"
+msgstr "Comença el combat"
+
+msgid "Start the siege"
+msgstr "Comença el setge"
+
+msgid "Set sail"
+msgstr "Salpem"
+
+msgid "Raise the curtain"
+msgstr "Alceu el teló"
+
+msgid "Game room"
+msgstr "Sala de joc"
+
+msgid "Leave"
+msgstr "Ix"
+
+msgid "Change game or map"
+msgstr "Canvia joc o mapa"
+
+msgid "Add a bot"
+msgstr "Afig un bot"
+
+msgid "Free place"
+msgstr "Lloc lliure"
+
+msgid "Class"
+msgstr "Classe"
+
+msgid "Remove"
+msgstr "Lleva"
+
+msgid "Room code: %s"
+msgstr "Codi de la sala: %s"
+
+msgid "Your address: %s"
+msgstr "La teua adreça: %s"
+
+msgid "no Wi-Fi?"
+msgstr "sense Wi-Fi?"
+
+msgid "Spectators: on"
+msgstr "Espectadors: sí"
+
+msgid "Spectators: off"
+msgstr "Espectadors: no"
+
+msgid "Change team"
+msgstr "Canvia d'equip"
+
+msgid "%s This longer code still works: copy it and send it to your friends."
+msgstr "%s Este codi més llarg encara funciona: copia'l i envia'l als amics."
+
+msgid "Someone is missing: wait for a friend or add a bot."
+msgstr "Falta algú: espera un amic o afig un bot."
+
+msgid "Someone is still missing."
+msgstr "Encara falta algú."
+
+msgid "The host starts when everyone is ready."
+msgstr "L'amfitrió comença quan tots estiguen a punt."
+
+msgid "Choose a game and a map"
+msgstr "Tria joc i mapa"
+
+msgid "Done"
+msgstr "Fet"
+
+msgid "Random"
+msgstr "A l'atzar"
 
 # --- scripts/selva_hall.gd
 
@@ -11906,17 +12007,6 @@ msgstr "Remolí!"
 msgid "Unbroken Sea!"
 msgstr "Mar Indomable!"
 
-# --- scripts/titella_land.gd
-
-msgid "The Workshop"
-msgstr "El Taller"
-
-msgid "The Wardrobe"
-msgstr "El Vestuari"
-
-msgid "The Foyer"
-msgstr "El Vestíbul"
-
 # --- scripts/trappers_guild.gd
 
 msgid "Ring of Stones"
@@ -12570,15 +12660,6 @@ msgstr "Proeses"
 
 msgid "%d Class Points"
 msgstr "%d Punts de Classe"
-
-msgid "Weapon"
-msgstr "Arma"
-
-msgid "Ability"
-msgstr "Habilitat"
-
-msgid "Playstyle"
-msgstr "Estil de joc"
 
 msgid "Deck: %d of %d"
 msgstr "Baralla: %d de %d"
@@ -13346,11 +13427,11 @@ msgstr "Es dona corda i ve fent una corba, girant sobre un peu amb un ventall de
 msgid "Thirty-two turns, and the house on its feet. Nobody ever told her it was enough."
 msgstr "Trenta-dos girs i el públic dret. Ningú li va dir mai que ja n'hi havia prou."
 
-msgid "Understudy"
-msgstr "Substitut"
+msgid "Double"
+msgstr "Doble"
 
-msgid "It gets up where one of you fell, in the colours of whoever it stands in for. It lasts 22 s. Break it before that, and a footlight burns again."
-msgstr "S'alça on ha caigut un de vosaltres, amb els colors de qui substituïx. Dura 22 s. Trenca'l abans i tornarà a cremar un llum."
+msgid "It gets up where one of you died, in the colours of whoever it was. It lasts 22 s. Break it before that and you win the life back."
+msgstr "S'alça on ha mort un de vosaltres, amb els seus colors. Dura 22 s. Trenqueu-lo abans i recupereu la vida."
 
 msgid "It knows everybody's part. It has never once been called."
 msgstr "Se sap el paper de tots. No l'han cridat mai."
@@ -14286,20 +14367,71 @@ msgstr "Mode i mapa nous: el Titellaire, en Titella"
 msgid "In Play Together, for two to four, bots included. You walk on as friends; a light goes from one to another, and whoever it stops on becomes the Puppeteer."
 msgstr "En Jugar Junts, de dos a quatre, amb bots inclosos. Entreu com a amics; una llum va de l'un a l'altre, i on s'atura, eixe es convertix en el Titellaire."
 
-msgid "The Puppeteer flies on threads, throws needles, calls down a troupe of puppets, changes places with them, tangles players up and changes the scene: a blackout, falling sandbags or an encore."
-msgstr "El Titellaire vola amb fils, tira agulles, fa baixar una companyia de titelles, canvia de lloc amb elles, enredra els jugadors i canvia l'escena: una apagada, sacs d'arena que cauen o un bis."
+msgid "The Puppeteer flies on threads, throws needles, calls down a troupe of puppets, changes places with them, ties players up and changes the scene: a blackout, falling sandbags or an encore."
+msgstr "El Titellaire vola amb fils, llança agulles, fa baixar una companyia de titelles, canvia de lloc amb elles, lliga jugadors i canvia l'escena: apagada, sacs d'arena que cauen o bis."
 
-msgid "The rest cut the three knots that hold up a cross as long as a ship. With the last it falls on the house, and the Puppeteer can be beaten."
-msgstr "Els altres tallen els tres nucs que sostenen una creu llarga com un vaixell. Amb l'últim cau damunt del teatre, i ja es pot vèncer el Titellaire."
+msgid "The players cut three knots, and then kill the Puppeteer before the time is up. The Puppeteer wins if they run out of the lives they share, or of time."
+msgstr "Els jugadors tallen tres nucs i després maten el Titellaire abans que s'acabe el temps. El Titellaire guanya si gasten les vides que compartixen, o el temps."
 
-msgid "You share the footlights: one goes out each time somebody falls. Break the Understudy that takes their place, and it burns again."
-msgstr "Compartiu els llums de bateria: se n'apaga un cada vegada que algú cau. Trenqueu el Substitut que ocupa el seu lloc i tornarà a cremar."
+msgid "When a player dies, a wooden Double takes their place. Break it in time to win the life back."
+msgstr "Quan un jugador mor, un Doble de fusta ocupa el seu lloc. Trenqueu-lo a temps per a recuperar la vida."
 
-msgid "Find the golden scissors to bring the Puppeteer down, and turn the limelights on them from the galleries."
-msgstr "Trobeu les tisores d'or per a fer caure el Titellaire, i il·lumineu-lo amb els focus de les galeries."
+msgid "Golden scissors bring the Puppeteer down from the air, and the spotlights in the galleries make every hit count more."
+msgstr "Les tisores d'or fan caure el Titellaire de l'aire, i amb els focus de les galeries cada colp fa més mal."
 
-msgid "A ruined opera house with a workshop, a wardrobe, galleries and a fallen chandelier; four puppets of its own, its own sounds and a waltz."
-msgstr "Un teatre d'òpera en ruïnes amb taller, vestuari, galeries i una aranya de llums caiguda; quatre titelles pròpies, els seus sons i un vals."
+msgid "A ruined opera house, four puppets of its own, its own sounds and a waltz."
+msgstr "Un teatre d'òpera en ruïnes, quatre titelles pròpies, sons propis i un vals."
+
+msgid "Play Together, redone"
+msgstr "Jugar Junts, refet"
+
+msgid "The game room is the place you are going to: its picture fills the screen, and everyone stands before it in their class, weapon in hand."
+msgstr "La sala de joc és el lloc on aneu: la seua imatge ompli la pantalla, i cadascú hi està davant amb la seua classe i l'arma en la mà."
+
+msgid "Choose the game and the map by their pictures, and your class with its figure beside it."
+msgstr "Tria el joc i el mapa per les imatges, i la classe amb la seua figura al costat."
+
+msgid "Games nearby and online are listed with the picture of their map."
+msgstr "Les partides pròximes i en línia ixen amb la imatge del seu mapa."
+
+msgid "Pictures"
+msgstr "Imatges"
+
+msgid "Every map has a new painting, made from the map itself, on its loading screen and wherever you choose it."
+msgstr "Cada mapa té una pintura nova, feta a partir del mapa mateix, en la pantalla de càrrega i allà on el tries."
+
+msgid "Armory and Store"
+msgstr "Armeria i Botiga"
+
+msgid "The Armory shows a class's three paths at once, without scrolling. Tap an upgrade to read what it does."
+msgstr "L'Armeria mostra d'una vegada els tres camins de cada classe, sense desplaçar la pàgina. Toca una millora per a llegir què fa."
+
+msgid "Map Upgrades are listed with the picture of their map; tap one to read its levels."
+msgstr "Les Millores de Mapa ixen amb la imatge del seu mapa; toca'n una per a llegir els nivells."
+
+msgid "The Carriers and the Lamplighters show what they do in the Store."
+msgstr "Els Portadors i els Fanalers mostren què fan a la Botiga."
+
+msgid "Two new upgrades, won on Titella: Golden Scissors, against the Puppeteer, and Tangled Threads, as the Puppeteer."
+msgstr "Dos millores noves, que es guanyen a Titella: Tisores d'Or, contra el Titellaire, i Fils Enredats, sent el Titellaire."
+
+msgid "25% less damage to minibosses, and 50% less to bosses and other players."
+msgstr "Un 25% menys de dany als caps menors, i un 50% menys als caps i als altres jugadors."
+
+msgid "Weapons, abilities and big shots do about a tenth less damage."
+msgstr "Les armes, les habilitats i els trets grans fan una dècima part menys de dany."
+
+msgid "Dawn and daylight"
+msgstr "L'alba i la llum del dia"
+
+msgid "Dawn comes little by little over the last three minutes of the night: the moon sets, there is a blue hour, and then the sun comes up."
+msgstr "L'alba arriba a poc a poc en els tres últims minuts de la nit: es pon la lluna, ve l'hora blava i després ix el sol."
+
+msgid "The stone walls of castles and forts take the light of morning like everything else."
+msgstr "Els murs de pedra dels castells i els forts reben la llum del matí com tota la resta."
+
+msgid "On Endins, stone walls, statues and houses are lit by the sun, and night comes and goes with a golden evening between."
+msgstr "A Endins, el sol il·lumina murs de pedra, estàtues i cases, i entre el dia i la nit hi ha una vesprada daurada."
 
 msgid "The Adorer of Pelagros's platter strikes again at level 10."
 msgstr "La safata de l'Adorador de Pelagros torna a colpejar al nivell 10."
@@ -14318,6 +14450,9 @@ msgstr "La pantalla final d'Endins parla d'Endins."
 
 msgid "The notes of version 0.23.5 are in Valencian again."
 msgstr "Les notes de la versió 0.23.5 tornen a estar en valencià."
+
+msgid "With friends, messages in the middle of the screen no longer run over the list of players."
+msgstr "Amb amics, els missatges del centre de la pantalla ja no passen per damunt de la llista de jugadors."
 
 msgid "A Highwayman's Ricochet and a Gunner's corrected barrage go where you look when no enemy is near."
 msgstr "El Rebot del Bandoler i la canonada corregida del Fuseller van on mires quan no hi ha cap enemic prop."

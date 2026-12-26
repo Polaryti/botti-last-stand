@@ -3300,7 +3300,7 @@ func _tick_dot(delta: float) -> void:
 		next_hitter = _poison_owner if poison_dominates else _bleed_owner
 		var previous_flinch := _hurt_stun
 		dot_kind = "poison" if poison_dominates else "bleed"
-		take_damage(_dot_pending, Vector3.ZERO, 0.0, centre())
+		take_damage(_dot_pending * (Magitech.against(self) if world.is_magitechian(next_hitter) else 1.0), Vector3.ZERO, 0.0, centre())
 		_hurt_stun = previous_flinch
 		_dot_pending = 0.0
 		_dot_wait = 0.25

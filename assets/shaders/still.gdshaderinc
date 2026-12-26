@@ -23,6 +23,8 @@ varying vec3 further_out;
 varying float moonlit;
 varying float mist;
 varying float day;
+varying vec3 fill; // by day, the light on faces the one light does not reach (day_fill)
+global uniform highp vec4 dawn_air; // the morning's haze, for what no fog takes by night, and how thick
 varying float pane; // glass with a light behind it (Grain.LIT)
 varying float upward;
 varying float faces_up;
@@ -86,6 +88,7 @@ void vertex() {
 	mist = mist_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 #endif
 	day = day_at((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	fill = day_fill(out_of, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD, day);
 	further_out = baked_place((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + out_of * 1.5);
 	lamp_corner = fine_picture ? vec3(0.0) : lamp_light(baked_at) * 0.8;
 	at_corner = fine_picture ? vec2(1.0) : baked_light(baked_at, faces_up);
@@ -126,8 +129,18 @@ void fragment() {
 	ALBEDO *= 1.0 - 0.25 * wet;
 	float glance = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	EMISSION += wet * glance * glance * (vec3(0.03, 0.042, 0.065) + lamps * 0.12);
+	vec3 fill_here = fill;
+#ifdef CLEAR
+	fill_here *= 1.0 + 0.9 * step(0.001, dawn_air.a); // (great walls of dark stone, against a bright sky)
+#endif
+	EMISSION += ALBEDO * fill_here * (0.4 + 0.6 * light.y) * by_day(day);
 	ALBEDO *= by_day(day) * (1.0 - mist);
 	EMISSION = mix(EMISSION, mist_tone(day), mist);
+#ifdef CLEAR
+	float hazed = 1.0 - exp(-length(VERTEX) * dawn_air.a * 1.2);
+	ALBEDO *= 1.0 - hazed;
+	EMISSION = mix(EMISSION, dawn_air.rgb, hazed);
+#endif
 	AO = light.y * upward;
 	AO_LIGHT_AFFECT = 0.3;
 	ROUGHNESS = 1.0;

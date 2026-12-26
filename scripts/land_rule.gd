@@ -188,6 +188,11 @@ func draw_state(_h: Hud, _s: Vector2, top: float) -> float:
 	return top
 
 
+## Whether this rule draws somebody's health over them itself, so that nobody carries two bars.
+func shows_health_of(_t: Target) -> bool:
+	return false
+
+
 func chips(_p: Player) -> Array:
 	return []
 

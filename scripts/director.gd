@@ -21,7 +21,7 @@ const HARRIER_EVERY := 60.0
 const MAX_HARRIERS := 3
 const FIRST_AMBUSH := 90.0
 const AMBUSH_EVERY := 35.0
-const DAWN_GLOW := 120.0 # seconds before dawn when the sky starts to change
+const DAWN_GLOW := 180.0 # seconds before dawn when the sky starts to change
 ## What each land sounds like when the dead sense the dawn. The Village and the Fort keep the wolf.
 const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara", "gelmar": "dawn_gelmar", "alhora": "dawn_alhora", "rodamon": "dawn_rodamon"}
 const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you

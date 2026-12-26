@@ -17,6 +17,8 @@ const LEGACY_COST := 75 # what a class's own upgrade costs, in the points earned
 const PER_MINUTE := 1 # Class Points a match pays
 const KILLS_PER_POINT := 10
 const WIN_POINTS := 15
+const BOSS_LESS := 50 # how much less damage it does to bosses and to other players, in % (Mario, 26 Dec), and
+const MINIBOSS_LESS := 25 # to minibosses
 const DRY := 65 # of its damage, what a spark does without Mist, in %
 
 const TAGS := {"shape": "Shape", "fire": "Fire", "frost": "Frost", "storm": "Storm", "rust": "Blight", "mist": "Mist", "machine": "Construct", "body": "Body", "curse": "Cursed", "legacy": "Legacy"}
@@ -27,23 +29,23 @@ const TAG_COLOURS := {"shape": Color(1.0, 0.84, 0.46), "fire": Color(1.0, 0.46, 
 ## attack draws: some 11 a second for all of them, where 8 come back (Player.MANA_REGEN).
 const FRAMES := {
 	"spark_pistol": {"name": "Spark Pistol", "say": "One quick, steady spark at a time. {dmg} damage, reaches {reach} m.",
-		"v": {"dmg": 17.0, "reach": 30.0}, "mist": 4.5, "count": 1, "spread": 7.0, "speed": 40.0, "size": 0.16, "knock": 1.2, "kick": 0.7},
+		"v": {"dmg": 15.0, "reach": 30.0}, "mist": 4.5, "count": 1, "spread": 7.0, "speed": 40.0, "size": 0.16, "knock": 1.2, "kick": 0.7},
 	"thunder_gauntlet": {"name": "Thunder Gauntlet", "say": "A punch that throws {count} short sparks through what is in front of you. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 12.0, "reach": 5.0, "count": 3}, "mist": 5.0, "count": 3, "spread": 17.0, "speed": 30.0, "size": 0.34, "knock": 3.2, "pierce": 1, "kick": 1.2},
+		"v": {"dmg": 11.0, "reach": 5.0, "count": 3}, "mist": 5.0, "count": 3, "spread": 17.0, "speed": 30.0, "size": 0.34, "knock": 3.2, "pierce": 1, "kick": 1.2},
 	"coil_lance": {"name": "Coil Lance", "say": "Slow and heavy. One bolt through {pierce} enemies, {dmg} damage to each, reaches {reach} m.",
-		"v": {"dmg": 48.0, "reach": 46.0, "pierce": 3}, "mist": 13.5, "count": 1, "spread": 6.0, "speed": 74.0, "size": 0.2, "knock": 3.0, "pierce": 2, "kick": 1.6},
+		"v": {"dmg": 43.0, "reach": 46.0, "pierce": 3}, "mist": 13.5, "count": 1, "spread": 6.0, "speed": 74.0, "size": 0.2, "knock": 3.0, "pierce": 2, "kick": 1.6},
 	"scatter_horn": {"name": "Scatter Horn", "say": "{count} sparks at once, in a wide cone. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 9.0, "reach": 12.0, "count": 6}, "mist": 10.5, "count": 6, "spread": 5.0, "speed": 34.0, "size": 0.13, "knock": 1.4, "kick": 1.5},
+		"v": {"dmg": 8.0, "reach": 12.0, "count": 6}, "mist": 10.5, "count": 6, "spread": 5.0, "speed": 34.0, "size": 0.13, "knock": 1.4, "kick": 1.5},
 	"disc_thrower": {"name": "Disc Thrower", "say": "A whirling disc that cuts through everything and comes back. {dmg} damage each way, reaches {reach} m.",
-		"v": {"dmg": 14.0, "reach": 14.0}, "mist": 9.0, "count": 1, "spread": 14.0, "speed": 24.0, "size": 0.32, "knock": 0.8, "pierce": 99, "returning": true, "kick": 0.8},
+		"v": {"dmg": 13.0, "reach": 14.0}, "mist": 9.0, "count": 1, "spread": 14.0, "speed": 24.0, "size": 0.32, "knock": 0.8, "pierce": 99, "returning": true, "kick": 0.8},
 	"burning_lens": {"name": "Burning Lens", "say": "A stream of tiny sparks, {rate} a second. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 6.0, "reach": 15.0, "rate": 6.0}, "mist": 1.8, "count": 1, "spread": 6.0, "speed": 46.0, "size": 0.1, "knock": 0.2, "kick": 0.15},
+		"v": {"dmg": 5.5, "reach": 15.0, "rate": 6.0}, "mist": 1.8, "count": 1, "spread": 6.0, "speed": 46.0, "size": 0.1, "knock": 0.2, "kick": 0.15},
 	"star_mortar": {"name": "Star Mortar", "say": "Lobs a heavy star in an arc. {dmg} damage to what it strikes, and {share}% of that to everything within {r} m of where it comes down. Reaches {reach} m.",
-		"v": {"dmg": 32.0, "share": 60, "r": 3.0, "reach": 24.0}, "mist": 11.0, "count": 1, "spread": 9.0, "speed": 19.0, "size": 0.3, "knock": 2.6, "lob": 13.0, "kick": 1.7},
+		"v": {"dmg": 29.0, "share": 60, "r": 3.0, "reach": 24.0}, "mist": 11.0, "count": 1, "spread": 9.0, "speed": 19.0, "size": 0.3, "knock": 2.6, "lob": 13.0, "kick": 1.7},
 	"mist_pipe": {"name": "Mist Pipe", "say": "Blows {count} slow bubbles of light that drift after enemies. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 10.0, "reach": 18.0, "count": 3}, "mist": 8.0, "count": 3, "spread": 15.0, "speed": 8.0, "size": 0.3, "knock": 0.8, "homing": 3.2, "kick": 0.4},
+		"v": {"dmg": 9.0, "reach": 18.0, "count": 3}, "mist": 8.0, "count": 3, "spread": 15.0, "speed": 8.0, "size": 0.3, "knock": 0.8, "homing": 3.2, "kick": 0.4},
 	"storm_harp": {"name": "Storm Harp", "say": "A plucked string of lightning, almost at once where you aim, that leaps on to {n} more enemies. {dmg} damage, reaches {reach} m.",
-		"v": {"dmg": 15.0, "reach": 18.0, "n": 2}, "mist": 5.5, "count": 1, "spread": 8.0, "speed": 110.0, "size": 0.12, "knock": 0.6, "chain": 2, "kick": 0.5},
+		"v": {"dmg": 14.0, "reach": 18.0, "n": 2}, "mist": 5.5, "count": 1, "spread": 8.0, "speed": 110.0, "size": 0.12, "knock": 0.6, "chain": 2, "kick": 0.5},
 }
 
 ## Each weapon's big shot, on the second button (DEC-065): a great part of the Mist at once, for one great thing. Its
@@ -52,14 +54,14 @@ const GREAT_COST := 40.0
 const GREAT_CD := 8.0
 const GREATS := {
 	"deadeye": {"name": "Deadeye", "of": "spark_pistol", "icon": "target+star", "say": "{n} sparks, one after another, that find the enemies in front of you by themselves. Each does {times} times its damage.", "v": {"n": 8, "times": 1.5}},
-	"thunderclap": {"name": "Thunderclap", "of": "thunder_gauntlet", "icon": "quake+bolt", "say": "Leap {far} m ahead and strike the ground: {dmg} damage to everything within {r} m, stunned for {secs} s.", "v": {"far": 5.0, "dmg": 85.0, "r": 5.5, "secs": 1.2}},
-	"horizon": {"name": "Horizon", "of": "coil_lance", "icon": "spear+star", "say": "A beam to the far end of the field, up to {far} m. {dmg} damage to everything it goes through.", "v": {"far": 60.0, "dmg": 170.0}},
-	"fanfare": {"name": "Fanfare", "of": "scatter_horn", "icon": "song+up", "say": "One great note: {dmg} damage to everything up to {r} m in front of you, thrown back and slowed for {secs} s.", "v": {"dmg": 80.0, "r": 10.0, "secs": 3.0}},
-	"great_saw": {"name": "Great Saw", "of": "disc_thrower", "icon": "chakram+up", "say": "A disc taller than you, that stays spinning up to {far} m ahead for {secs} s. {dmg} damage {n} times a second within {r} m.", "v": {"far": 12.0, "secs": 5.0, "dmg": 13.0, "n": 4, "r": 2.4}},
-	"noon": {"name": "Noon", "of": "burning_lens", "icon": "sun+up", "say": "A pillar of sun comes down up to {far} m ahead and walks after your enemies for {secs} s. It burns, and does {dmg} damage {n} times a second within {r} m.", "v": {"far": 14.0, "secs": 4.0, "dmg": 14.0, "n": 4, "r": 2.4}},
-	"meteor": {"name": "Meteor", "of": "star_mortar", "icon": "region_star+skull", "say": "Up to {far} m ahead, a whole star comes down: {dmg} damage within {r} m, and the ground burns.", "v": {"far": 22.0, "dmg": 160.0, "r": 5.5}},
-	"great_bubble": {"name": "Great Bubble", "of": "mist_pipe", "icon": "orb+wind", "say": "A bubble rolls ahead for {secs} s and carries off everything within {r} m, unable to fight. Then it bursts: {dmg} damage.", "v": {"secs": 2.6, "r": 2.6, "dmg": 110.0}},
-	"crescendo": {"name": "Crescendo", "of": "storm_harp", "icon": "storm+up", "say": "Lightning leaps {n} times from enemy to enemy. {dmg} damage at first, and {per}% more with each leap.", "v": {"n": 12, "dmg": 34.0, "per": 12}},
+	"thunderclap": {"name": "Thunderclap", "of": "thunder_gauntlet", "icon": "quake+bolt", "say": "Leap {far} m ahead and strike the ground: {dmg} damage to everything within {r} m, stunned for {secs} s.", "v": {"far": 5.0, "dmg": 76.0, "r": 5.5, "secs": 1.2}},
+	"horizon": {"name": "Horizon", "of": "coil_lance", "icon": "spear+star", "say": "A beam to the far end of the field, up to {far} m. {dmg} damage to everything it goes through.", "v": {"far": 60.0, "dmg": 153.0}},
+	"fanfare": {"name": "Fanfare", "of": "scatter_horn", "icon": "song+up", "say": "One great note: {dmg} damage to everything up to {r} m in front of you, thrown back and slowed for {secs} s.", "v": {"dmg": 72.0, "r": 10.0, "secs": 3.0}},
+	"great_saw": {"name": "Great Saw", "of": "disc_thrower", "icon": "chakram+up", "say": "A disc taller than you, that stays spinning up to {far} m ahead for {secs} s. {dmg} damage {n} times a second within {r} m.", "v": {"far": 12.0, "secs": 5.0, "dmg": 11.5, "n": 4, "r": 2.4}},
+	"noon": {"name": "Noon", "of": "burning_lens", "icon": "sun+up", "say": "A pillar of sun comes down up to {far} m ahead and walks after your enemies for {secs} s. It burns, and does {dmg} damage {n} times a second within {r} m.", "v": {"far": 14.0, "secs": 4.0, "dmg": 13.0, "n": 4, "r": 2.4}},
+	"meteor": {"name": "Meteor", "of": "star_mortar", "icon": "region_star+skull", "say": "Up to {far} m ahead, a whole star comes down: {dmg} damage within {r} m, and the ground burns.", "v": {"far": 22.0, "dmg": 144.0, "r": 5.5}},
+	"great_bubble": {"name": "Great Bubble", "of": "mist_pipe", "icon": "orb+wind", "say": "A bubble rolls ahead for {secs} s and carries off everything within {r} m, unable to fight. Then it bursts: {dmg} damage.", "v": {"secs": 2.6, "r": 2.6, "dmg": 99.0}},
+	"crescendo": {"name": "Crescendo", "of": "storm_harp", "icon": "storm+up", "say": "Lightning leaps {n} times from enemy to enemy. {dmg} damage at first, and {per}% more with each leap.", "v": {"n": 12, "dmg": 31.0, "per": 12}},
 }
 
 ## What a weapon may become, once in a match: two ways for each, chosen at this level (DEC-065). `v` is what its text
@@ -68,7 +70,7 @@ const EVOLVES := 5
 const EVOLUTIONS := {
 	"twin_sparks": {"name": "Twin Sparks", "of": "spark_pistol", "badge": "swap", "say": "A second barrel. Attacks {fast}% faster, and each spark does {less}% less damage.", "v": {"fast": 90, "less": 20}, "set": {"mist": 0.55}},
 	"star_rifle": {"name": "Star Rifle", "of": "spark_pistol", "badge": "target", "say": "Slower by {slow}%, but each spark does {dmg}% more damage, goes through {n} enemies and reaches {reach} m.", "v": {"slow": 40, "dmg": 130, "n": 3, "reach": 50.0}, "set": {"mist": 1.6, "pierce": 2, "speed": 1.7, "size": 1.4, "spread": 0.7}},
-	"titan_fist": {"name": "Titan Fist", "of": "thunder_gauntlet", "badge": "up", "say": "One great fist: {dmg} damage to everything it goes through, which is thrown back and stunned for {secs} s.", "v": {"dmg": 24.0, "secs": 0.3}, "set": {"count": 1, "pierce": 99, "size": 2.4, "knock": 2.2}},
+	"titan_fist": {"name": "Titan Fist", "of": "thunder_gauntlet", "badge": "up", "say": "One great fist: {dmg} damage to everything it goes through, which is thrown back and stunned for {secs} s.", "v": {"dmg": 22.0, "secs": 0.3}, "set": {"count": 1, "pierce": 99, "size": 2.4, "knock": 2.2}},
 	"hundred_hands": {"name": "Hundred Hands", "of": "thunder_gauntlet", "badge": "flurry", "say": "Attacks {fast}% faster, and each attack that hits heals you {heal}.", "v": {"fast": 45, "heal": 1}, "set": {"mist": 0.75}},
 	"skybreaker": {"name": "Skybreaker", "of": "coil_lance", "badge": "up", "say": "{dmg}% more damage. Its bolt goes through everything, and does {per}% more for each enemy it has been through, up to {most}%.", "v": {"dmg": 30, "per": 25, "most": 150}, "set": {"pierce": 99, "size": 1.5, "speed": 1.3}},
 	"star_nail": {"name": "Star Nail", "of": "coil_lance", "badge": "anchor", "say": "What it hits is nailed to the spot for {secs} s, and takes {more}% more damage from everyone meanwhile.", "v": {"secs": 1.0, "more": 35}, "set": {}},
@@ -92,10 +94,10 @@ const CORES := {
 	"relay": {"name": "Blink Relay", "icon": "blink", "cost": 25.0, "cd": 7.0, "cast": 0.05, "say": "Flash up to {far} m ahead. {n} sparks burst from where you stood.", "v": {"far": 8.0, "n": 6}},
 	"overload": {"name": "Overload", "icon": "bolt", "cost": 40.0, "cd": 20.0, "cast": 0.2, "say": "For {secs} s you attack twice as fast.", "v": {"secs": 5.0}},
 	"coil": {"name": "Sentry Coil", "icon": "turret", "cost": 40.0, "cd": 14.0, "cast": 0.3, "say": "Set down a coil that fires your sparks for {secs} s, at {share}% of their damage. {most} at most.", "v": {"secs": 14.0, "share": 60, "most": 2}},
-	"well": {"name": "Magnet Well", "icon": "magnet", "cost": 35.0, "cd": 14.0, "cast": 0.25, "say": "Up to {far} m ahead, everything within {r} m is pulled together for {secs} s, then a burst does {dmg} damage.", "v": {"far": 14.0, "r": 5.5, "secs": 2.0, "dmg": 60.0}},
+	"well": {"name": "Magnet Well", "icon": "magnet", "cost": 35.0, "cd": 14.0, "cast": 0.25, "say": "Up to {far} m ahead, everything within {r} m is pulled together for {secs} s, then a burst does {dmg} damage.", "v": {"far": 14.0, "r": 5.5, "secs": 2.0, "dmg": 54.0}},
 	"aegis": {"name": "Aegis Field", "icon": "shield_round", "cost": 35.0, "cd": 16.0, "cast": 0.05, "say": "For {secs} s nothing can hurt you, and every blow it stops throws {n} sparks back.", "v": {"secs": 2.5, "n": 3}},
 	"rewind": {"name": "Rewind", "icon": "clock+swap", "cost": 40.0, "cd": 18.0, "cast": 0.05, "say": "Go back to where you were {secs} s ago, with the health you had then if it was more.", "v": {"secs": 4.0}},
-	"star_rain": {"name": "Star Rain", "icon": "rain+star", "cost": 45.0, "cd": 18.0, "cast": 0.3, "say": "Up to {far} m ahead, {n} stars come down one after another: {dmg} damage within {r} m of each.", "v": {"far": 16.0, "n": 7, "dmg": 34.0, "r": 2.6}},
+	"star_rain": {"name": "Star Rain", "icon": "rain+star", "cost": 45.0, "cd": 18.0, "cast": 0.3, "say": "Up to {far} m ahead, {n} stars come down one after another: {dmg} damage within {r} m of each.", "v": {"far": 16.0, "n": 7, "dmg": 31.0, "r": 2.6}},
 	"die": {"name": "Die of Fates", "icon": "mystery_flask", "cost": 30.0, "cd": 40.0, "cast": 0.2, "say": "Your newest upgrade goes back to your deck and another, at random, takes its place. {n} sparks burst out of you.", "v": {"n": 8}},
 }
 
@@ -234,6 +236,8 @@ const CARDS := {
 	"red_thirst": {"name": "Red Thirst", "icon": "tooth", "tag": "body", "tier": 1, "say": "Killing something within {r} m heals you {heal}.", "v": {"r": 5.0, "heal": 3}},
 	"eyelid": {"name": "Eyelid", "icon": "eyelid", "tag": "machine", "tier": 3, "feat": "win_endins", "say": "What you keep in your sights for {hold} s turns to stone for {secs} s and takes {dmg}% more damage. Rests {every} s. Not on bosses.", "v": {"hold": 1.2, "secs": 2.5, "dmg": 30, "every": 5.0}},
 	"rodamon_tread": {"name": "Rodamón's Tread", "icon": "rodamon_tread", "tag": "body", "tier": 3, "feat": "win_rodamon", "say": "While you walk, every {every} s one of your steps shakes the ground: {dmg} damage within {r} m, and a stun of {secs} s.", "v": {"every": 3.0, "dmg": 34.0, "r": 5.0, "secs": 0.6}},
+	"golden_scissors": {"name": "Golden Scissors", "icon": "scissors", "tag": "machine", "tier": 3, "feat": "win_titella", "say": "Every {every} s, your next spark that hits cuts away {share}% of the enemy's full health. {big}% from bosses and minibosses.", "v": {"every": 7.0, "share": 30, "big": 4}},
+	"tangled_threads": {"name": "Tangled Threads", "icon": "puppet_threads", "tag": "mist", "tier": 3, "feat": "win_puppeteer", "say": "Every {every} s, threads tie together the {n} enemies nearest you within {r} m, for {secs} s. Of whatever your sparks do to one, the others take {share}%.", "v": {"every": 9.0, "n": 5, "secs": 5.0, "share": 35, "r": 15.0}},
 	# --- Cursed: more than they should give, and a price
 	"cracked_core": {"name": "Cracked Core", "icon": "orb+skull", "tag": "curse", "tier": 1, "say": "{dmg}% more damage, but every blow that hurts you jams your weapon for {secs} s.", "v": {"dmg": 35, "secs": 1.0}},
 	"bad_penny": {"name": "Bad Penny", "icon": "coin+skull", "tag": "curse", "tier": 1, "say": "One attack in two, at random, does {times} times the damage. The others fizzle out.", "v": {"times": 2.5}},
@@ -361,7 +365,8 @@ const FORMS := {
 	"form_legacy": {"name": "Every Road Walked", "tag": "legacy", "say": "{all}% more damage, {all}% faster attacks and {all}% less damage taken.", "v": {"all": 10}},
 }
 
-## What has to be done, once, playing as a Magitechian. `gives`: what it opens.
+## What has to be done, once, playing as a Magitechian. `gives`: what it opens. Every place has one, with an upgrade of
+## its own (DEC-068; test_game goes through them all). `as`: only for who played that part, whatever their class.
 const FEATS := {
 	"win_village": {"name": "Home Fires", "say": "Reach the dawn in The Village.", "map": "village"},
 	"win_fort": {"name": "The Long Watch", "say": "Hold The Fort until dawn.", "map": "fort"},
@@ -378,6 +383,8 @@ const FEATS := {
 	"win_alhora": {"name": "High Time", "say": "Win a match in Alhora.", "map": "alhora"},
 	"win_rodamon": {"name": "Free Range", "say": "Hold Rodamón until dawn.", "map": "rodamon"},
 	"win_endins": {"name": "Lights Out", "say": "Take Endins.", "map": "endins"},
+	"win_titella": {"name": "Cut Loose", "say": "Win on Titella against the Puppeteer.", "map": "titella"},
+	"win_puppeteer": {"name": "Final Bow", "say": "Win on Titella as the Puppeteer, whatever your class.", "map": "titella", "as": "puppeteer"},
 	"kills": {"name": "Gravedigger", "say": "Kill {goal} enemies.", "goal": 1000},
 	"bosses": {"name": "Giant Killer", "say": "Kill {goal} bosses or minibosses.", "goal": 15},
 	"synergies": {"name": "Eureka", "say": "Discover {goal} synergies.", "goal": 8},
@@ -398,6 +405,12 @@ const FEAT_KITS := {"wild": "synergies", "aegis": "win_fort", "burning_lens": "w
 const START_CARDS := ["fork", "needle", "ricochet", "snowball", "sidewinder", "overclock", "long_coil", "backfire", "ember", "rime", "arc", "venom", "siphon",
 	"plating", "second_heart", "spring_heels", "spare_fuse", "burst_cell", "drone"]
 const START_DECK := ["fork", "needle", "ricochet", "snowball", "overclock", "backfire", "ember", "rime", "arc", "venom", "siphon", "second_heart", "spring_heels", "spare_fuse", "burst_cell", "drone"]
+
+
+## What is left of the Magitechian's damage against this enemy. (World.damage_zombie, and what goes on burning or
+## poisoning, ask it: nothing else has to.)
+static func against(z: Zombie) -> float:
+	return 1.0 - (BOSS_LESS if z.is_boss() else MINIBOSS_LESS if z.is_miniboss() else 0) * 0.01
 
 
 static func is_kit(id: String) -> bool:

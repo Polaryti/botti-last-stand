@@ -363,8 +363,12 @@ func note_last_light() -> void:
 ## A match won beyond the Mists: dawn reached in the Valleys of Mesenlla, at Mist Bastion or in Port
 ## Vael, or a versus match won there. Three wins in each of the first two earn the Cartographer; the
 ## first win in Port Vael earns the Tidecaller.
-func note_beyond_win() -> void:
+func note_beyond_win(part := "") -> void:
 	if mode == Mode.SANDBOX:
+		return
+	if part != "":
+		workshop.won(current_map(), false, part)
+		save_settings()
 		return
 	if player_class == Magitech.ID:
 		workshop.won(current_map(), is_night() and not Net.pvp())

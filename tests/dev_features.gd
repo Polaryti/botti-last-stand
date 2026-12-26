@@ -482,6 +482,9 @@ func _after_0212() -> void:
 				var spot := Rect2(shape.x * 0.5 - wide * 0.5, top, wide, tall)
 				if wide > 220.0 and hud.taken().any(func(r: Rect2) -> bool: return r.intersects(spot)): covered += 1
 		check(covered == 0 and hud.room(300.0, 340.0) >= 320.0, "no message covers the minimap at %d by %d (%d)" % [int(shape.x), int(shape.y), covered])
+		hud._others = Rect2(14.0, 114.0, 300.0, 144.0)
+		check(shape.x * 0.5 - hud.room(150.0, 220.0) * 0.5 >= 314.0 or hud.room(150.0, 220.0) <= 220.0, "nor the list of who else is playing")
+		hud._others = Rect2()
 		var mini := Rect2(hud.minimap.position, hud.minimap.size)
 		check(not mini.has_point(hud.clear(mini.get_center())), "nor does a mark pinned to a place")
 	hud.size = Vector2(1280, 720)
@@ -1020,7 +1023,7 @@ func _together_store_and_dawn() -> void:
 	Net.rooms_changed.emit()
 	await frames(1)
 	var watch_rows: Array = m.panel.find_children("WatchRow", "Button", true, false)
-	check(watch_rows.size() == 1 and (watch_rows[0] as Button).text.contains("Watch Bo's match") and (watch_rows[0] as Button).text.contains("1 watching"), "Play Together lists the match under its own heading, to watch")
+	check(watch_rows.size() == 1 and ((watch_rows[0] as Node).find_child("Whose", true, false) as Label).text == "Bo's match" and ((watch_rows[0] as Node).find_child("HowMany", true, false) as Label).text == "1 watching", "Play Together lists the match under its own heading, to watch")
 	Net.rooms.clear()
 	# The Armory's Map Upgrades: every level written out, and a switch for each one you own.
 	Game.owned_items["mist_reinforcements"] = true
@@ -1966,7 +1969,7 @@ func _fontanova() -> void:
 	check(Game.MAPS.has("fontanova") and "fontanova" in Game.VERSUS_MAPS and "fontanova" in Board.MAPS and "fontanova" in Game.ARCHIPELAGO_MAPS, "Fontanova can be chosen for the night and for versus, and has its boards")
 	check(Places.ORDER.has("fontanova") and Places.ALL["fontanova"]["tips"].size() == 3 and str(Places.ALL["fontanova"]["lore"]).length() > 80, "it has its page, its lore and its tips")
 	check(WorldAtlas.SEA_SPOTS.has("fontanova") and not WorldAtlas.SPOTS.has("fontanova") and WorldAtlas.view_of("fontanova") == WorldAtlas.ARCHIPELAGO and WorldAtlas.LINKS.has(["vael", "fontanova", false]), "on the Archipelago's chart, the crossing from Port Vael leads to it")
-	check(PlaceVista.LOOKS.has("fontanova") and Icons.exists("map_fontanova"), "its loading view and its icon")
+	check(PlacePicture.of("fontanova") != null and Icons.exists("map_fontanova"), "its loading view and its icon")
 	check(Sfx.MUSIC_SETS.has("fontanova") and (Sfx.MUSIC_SETS["fontanova"] as Array).all(func(n: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % n)), "its own music, night, hunted and dawn")
 	check(Director.DAWN_SOUNDS.get("fontanova", "") == "dawn_fontanova" and Sfx.NAMES.has("dawn_fontanova") and Net.SOUNDS.has("dawn_fontanova"), "and its own sound at dawn")
 	check(Sfx.MUSIC_SETS["menu"][0] == "conquest_title" and ResourceLoader.exists("res://assets/music/conquest_title.ogg"), "the main menu has Times of Conquest's own theme")
@@ -2112,7 +2115,7 @@ func _port_vael() -> void:
 	check(Game.MAPS.has("vael") and "vael" in Game.VERSUS_MAPS and "vael" in Board.MAPS, "Port Vael can be chosen for the night and for versus, and has its boards")
 	check(Places.ORDER.has("vael") and Places.ALL["vael"]["tips"].size() == 3 and str(Places.ALL["vael"]["lore"]).length() > 80, "it has its page, its lore and its tips")
 	check(WorldAtlas.SPOTS.has("vael") and WorldAtlas.LINKS.has(["mesenlla", "vael", false]), "the atlas road from Mesenlla leads to Port Vael")
-	check(PlaceVista.LOOKS.has("vael") and Icons.exists("map_vael"), "its loading view and its icon")
+	check(PlacePicture.of("vael") != null and Icons.exists("map_vael"), "its loading view and its icon")
 	check(Sfx.MUSIC_SETS.has("vael") and (Sfx.MUSIC_SETS["vael"] as Array).all(func(n: String) -> bool: return ResourceLoader.exists("res://assets/music/%s.ogg" % n)), "its own music, night, hunted and dawn")
 	check(Director.DAWN_SOUNDS.get("vael", "") == "dawn_vael" and Sfx.NAMES.has("dawn_vael"), "and its own sound at dawn")
 	# The Sunken Crown's own title tour is kept, and its menu theme stays in the game.
@@ -3126,7 +3129,7 @@ func _selvaria() -> void:
 		"Selvaria is offered for the night and co-op, never in versus, earns the Ascendant and has its boards")
 	var place: Dictionary = Places.ALL.get("selvaria", {})
 	check("selvaria" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() == 3 and str(place.get("lore", "")).length() > 60
-		and PlaceVista.LOOKS.has("selvaria") and WorldAtlas.SEA_SPOTS.has("selvaria") and WorldAtlas.LINKS.has(["thalys", "selvaria", false]) and WorldAtlas.view_of("selvaria") == WorldAtlas.ARCHIPELAGO,
+		and PlacePicture.of("selvaria") != null and WorldAtlas.SEA_SPOTS.has("selvaria") and WorldAtlas.LINKS.has(["thalys", "selvaria", false]) and WorldAtlas.view_of("selvaria") == WorldAtlas.ARCHIPELAGO,
 		"it has its place: its name, icon, lore and tips, its painted view, and its spot on the sea chart, sailed to from Thalys")
 	check(Director.DAWN_SOUNDS.get("selvaria", "") == "dawn_selvaria" and Sfx.NAMES.has("dawn_selvaria") and Net.SOUNDS.find("dawn_selvaria") > Net.SOUNDS.find("spear_braced"), "its own dawn")
 	check(CodexPanel.enemy_group("trophy_thrall") == 7 and CodexPanel.enemy_group("venadora") == 9 and CodexPanel.enemy_group("mutant_bee") == 6 and CodexPanel.enemy_group("cult_priest") == 8,
@@ -3456,7 +3459,7 @@ func _astravale() -> void:
 	var place: Dictionary = Places.ALL.get("astravale", {})
 	check("astravale" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() >= 3 and str(place.get("lore", "")).length() > 80,
 		"Astravale has its place: icon, lore and tips")
-	check(PlaceVista.LOOKS.has("astravale") and WorldAtlas.view_of("astravale") == WorldAtlas.CONQUESTS and not WorldAtlas.SEA_SPOTS.has("astravale") and not WorldAtlas.LINKS.any(func(l: Array) -> bool: return "astravale" in l), "its painted view, and a chart of the Navy's own, apart from the Archipelago's")
+	check(PlacePicture.of("astravale") != null and WorldAtlas.view_of("astravale") == WorldAtlas.CONQUESTS and not WorldAtlas.SEA_SPOTS.has("astravale") and not WorldAtlas.LINKS.any(func(l: Array) -> bool: return "astravale" in l), "its painted view, and a chart of the Navy's own, apart from the Archipelago's")
 	check(AstraMind.KINDS.all(func(id: String) -> bool: return ZombieDefs.ALL.has(id) and Icons.exists(str(ZombieDefs.ALL[id]["icon"]).split("+")[0]) and CodexPanel.enemy_group(id) in [9, 11] and Sfx.NAMES.has(Zombie.MESENLLA_VOICES[id]) and Sfx.NAMES.has(Zombie.MESENLLA_HURT[id]) and Sfx.NAMES.has(Zombie.MESENLLA_DEATHS[id])),
 		"each of its keepers has its words, icon, place in the Codex and voices")
 	var was_mode := Game.mode
@@ -3727,7 +3730,7 @@ func _campanara() -> void:
 	var place: Dictionary = Places.ALL.get("campanara", {})
 	check("campanara" in Places.ORDER and Icons.exists(str(place.get("icon", ""))) and (place.get("tips", []) as Array).size() >= 3 and str(place.get("lore", "")).length() > 80,
 		"Campanara has its place: icon, lore and tips")
-	check(PlaceVista.LOOKS.has("campanara") and WorldAtlas.SEA_SPOTS.has("campanara") and WorldAtlas.LINKS.has(["selvaria", "campanara", false]) and not (load("res://scripts/world_atlas.gd") as Script).get_script_constant_map().has("UNCHARTED"),
+	check(PlacePicture.of("campanara") != null and WorldAtlas.SEA_SPOTS.has("campanara") and WorldAtlas.LINKS.has(["selvaria", "campanara", false]) and not (load("res://scripts/world_atlas.gd") as Script).get_script_constant_map().has("UNCHARTED"),
 		"its painted view and its spot on the sea chart, sailed to from Selvaria, and no uncharted island left")
 	check(Director.DAWN_SOUNDS.get("campanara", "") == "dawn_campanara" and Sfx.NAMES.has("dawn_campanara") and Net.SOUNDS.has("dawn_campanara"), "the dawn sensed on Campanara has its own bells")
 	check(CodexPanel.enemy_group("bell_silencer") == 10 and Icons.exists("bell_silencer"), "the Bell-Silencer is in the Codex with the war for Campanara, with its icon")
@@ -8385,18 +8388,21 @@ func _after_a_crash() -> void:
 					odd.append(file)
 	check(odd.is_empty(), "no sound that moves its own volume while it plays: %s" % ", ".join(odd))
 	# What closed the game on Mario's phone after eight minutes (LL-110): smoothed edges, on Android, in a view that is
-	# scaled, glows or is graded. Only two places may ask for them: the game's own view, and the models on their stands.
+	# scaled, glows or is graded. Only three places may ask for them: the game's own view, the models on their stands, and the game room's.
 	check(Game.smooth_edges(1, "Android") == Viewport.MSAA_DISABLED and Game.smooth_edges(2, "Android") == Viewport.MSAA_DISABLED and Game.smooth_edges(2, "iOS") == Viewport.MSAA_2X and Game.smooth_edges(0, "iOS") == Viewport.MSAA_DISABLED,
 		"edges are never smoothed on Android, where Godot 4.7 loses memory by it")
 	odd.clear()
 	for file in DirAccess.get_files_at("res://scripts"):
-		if file.ends_with(".gd") and not file in ["game.gd", "model_view.gd"] and "msaa_3d" in FileAccess.get_file_as_string("res://scripts/" + file):
+		if file.ends_with(".gd") and not file in ["game.gd", "model_view.gd", "room_crew.gd"] and "msaa_3d" in FileAccess.get_file_as_string("res://scripts/" + file):
 			odd.append(file)
 	var stand := ModelView.new(Vector2(64, 64))
 	var stand_view := stand.find_children("*", "SubViewport", true, false)[0] as SubViewport
 	var stand_air := (stand_view.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
 	check(odd.is_empty() and stand_view.scaling_3d_scale == 1.0 and not stand_air.glow_enabled and not stand_air.adjustment_enabled and not stand_air.ssao_enabled,
 		"and the models' stands ask for them with no scale, glow or grade: %s" % ", ".join(odd))
+	var crew := RoomCrew.new()
+	check(crew._view.scaling_3d_scale == 1.0 and not crew._env.glow_enabled and not crew._env.adjustment_enabled and not crew._env.ssao_enabled, "nor does the game room's")
+	crew.free()
 	stand.free()
 	# Two costs found on the way (LL-108): the block all shaders share, written every frame, and shapes
 	# that take a graphics buffer each time they are drawn, in what is drawn again every frame.

@@ -5953,7 +5953,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key.keycode:
 			KEY_Q when strings: pull("pull_zip")
 			KEY_E when strings: pull("pull_troupe")
-			KEY_R when strings: pull("pull_noose")
+			KEY_R when strings: pull("pull_tangle")
 			KEY_F when strings: pull("pull_swap")
 			KEY_G when strings: pull("pull_scene")
 			KEY_Q: switch_weapon()

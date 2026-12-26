@@ -1841,8 +1841,12 @@ func _apply_sky(dawn: float) -> void:
 	_last_dawn = dawn
 	var wet := weather != null and weather.is_wet()
 	_sky_material.set_shader_parameter("cloud", 1.0 if wet else 0.0)
-	var warm := smoothstep(0.0, 0.7, dawn)
-	var bright := smoothstep(0.25, 1.0, dawn)
+	# Little by little (Mario, 26 Dec): the moon goes down, there is an hour of blue without either, and then the sun comes
+	# up where it is seen. One light does for both, and it is turned while it gives next to nothing.
+	var warm := smoothstep(0.12, 0.95, dawn)
+	var bright := smoothstep(0.2, 1.0, dawn)
+	var moon_left := 1.0 - smoothstep(0.08, 0.56, dawn)
+	var sun_up := smoothstep(0.44, 1.0, dawn)
 	_sky_material.set_shader_parameter("dawn", dawn)
 	if _water_material:
 		_water_material.set_shader_parameter("dawn", bright)
@@ -1857,18 +1861,24 @@ func _apply_sky(dawn: float) -> void:
 	_night_dome.visible = dawn < 0.56 and not wet and night_sky_shows
 	_env.background_color = night_bg.lerp(DAWN_BG, bright)
 	_env.ambient_light_color = night_ambient.lerp(DAWN_AMBIENT, warm)
-	_ambient_now = lerpf(0.58, 0.8, bright) * (1.15 if wet else 1.0) # (cloud spreads what light there is)
+	_ambient_now = lerpf(0.58, 0.82, smoothstep(0.1, 0.85, dawn)) * (1.15 if wet else 1.0) # (cloud spreads what light there is)
 	_fog_colour_now = night_fog_colour.lerp(DAWN_FOG, warm)
 	_fog_now = lerpf(night_fog, day_fog, bright) * (1.35 if wet else 1.0)
 	if map_id != "endins": # (its sun hangs in the middle of it: InnerSun)
-		_moon.rotation_degrees = Vector3(lerpf(MOON_TURN.x, -13.0, bright), lerpf(MOON_TURN.y, -150.0, bright), 0.0)
-	_moon_colour = night_moon_colour.lerp(Color(1.0, 0.68, 0.42), warm)
+		_moon.rotation_degrees = MOON_TURN if dawn < 0.5 else Vector3(lerpf(-5.0, -16.0, sun_up), -150.0, 0.0)
+	_moon_colour = night_moon_colour if dawn < 0.5 else Color(1.0, 0.5, 0.3).lerp(Color(1.0, 0.76, 0.52), sun_up)
 	_moon.light_color = _moon_colour
-	_moon_now = lerpf(night_moon, 1.35, bright) * (0.65 if wet else 1.0)
+	_moon_now = (night_moon * moon_left if dawn < 0.5 else 1.4 * sun_up) * (0.65 if wet else 1.0)
 	# The rim of light on bodies: the moon's by night, much fainter by day.
 	var rim := _moon_colour * lerpf(0.7, 0.2, bright) * (0.7 if wet else 1.0)
 	SharedLook.put("rim_light", Vector3(rim.r, rim.g, rim.b))
-	LightBake.set_moon(LightBake.SHADOW * (1.0 - smoothstep(0.0, 0.3, bright)))
+	LightBake.set_moon(LightBake.SHADOW * moon_left if dawn < 0.5 else 0.0)
+	# What no fog hides by night (still_clear) goes into the haze of morning with the rest, and the bright land and sky
+	# give light back to every wall, or the stone that looks away from the sun stays as blue as it was at midnight.
+	var haze_now := _fog_colour_now.srgb_to_linear()
+	SharedLook.put("dawn_air", Vector4(haze_now.r, haze_now.g, haze_now.b, _fog_now * smoothstep(0.1, 0.8, dawn)))
+	var back := Vector3(0.3, 0.27, 0.27).lerp(Vector3(0.44, 0.36, 0.29), sun_up) * smoothstep(0.08, 0.75, dawn) * (0.7 if wet else 1.0)
+	SharedLook.put("dawn_back", Vector4(back.x, back.y, back.z, 0.0))
 	LightBake.set_lamps(lerpf(1.0, 0.14, bright))
 	var haze := _env.fog_light_color.lerp(Color(0.62, 0.7, 0.85) * lerpf(0.2, 0.9, bright), 0.55)
 	var thick := hollow_mist * (0.6 if wet else 1.0) * lerpf(1.0, 1.35, sin(bright * PI)) * (1.0 - smoothstep(0.8, 1.0, bright) * 0.6)
@@ -2304,6 +2314,20 @@ func nearest_rival(from: Vector3, radius: float) -> Target:
 	return best
 
 
+## The nearest thing to `from` that what hunts by itself may go for: an enemy, or the Puppeteer, who is a player and in no
+## list of enemies (LL-159). Where to aim, or INF.
+func prey_point(from: Vector3, reach: float, need_sight: bool) -> Vector3:
+	var z := nearest_zombie(from, reach, need_sight)
+	var best := z.centre() if z else Vector3.INF
+	for r: Target in rivals_near(from, reach) if Net.puppets() else [] as Array[Target]:
+		var at := r.global_position + Vector3.UP
+		if r is Avatar and (r as Avatar).is_unseen() or best != Vector3.INF and at.distance_squared_to(from) >= best.distance_squared_to(from):
+			continue
+		if not need_sight or has_line_of_sight(from, r.eye_position()):
+			best = at
+	return best
+
+
 func slow_around(at: Vector3, radius: float, seconds: float) -> int:
 	fx_ring(at, radius, Color(0.55, 0.85, 1.0))
 	var n := status_rivals(at, radius, Net.Status.SLOW, seconds)
@@ -2545,6 +2569,8 @@ func _melee_rivals(attacker: Player, origin: Vector3, flat_forward: Vector3, ran
 
 
 func damage_zombie(z: Zombie, amount: float, dir: Vector3, knock: float, at: Vector3, head_shot: bool) -> void:
+	if acting() and acting().rig:
+		amount *= Magitech.against(z)
 	z.take_damage(amount, dir, knock, at)
 	if acting():
 		acting().on_hit(head_shot)
@@ -3319,11 +3345,20 @@ func _launch(kind: int, m: Mesh, at: Vector3, vel: Vector3, grav: float, max_ran
 	return null
 
 
+## Whether whoever left a burn or a poison is a Magitechian, on this phone or another.
+func is_magitechian(peer: int) -> bool:
+	if Net.active():
+		return str(Net.roster.get(peer, {}).get("class", "")) == Magitech.ID
+	return player != null and player.rig != null
+
+
 func burn_tick(z: Zombie) -> void:
 	var who := Net.local_player(z.burn_owner) if Net.active() else player
 	var mult := who.m("burn_damage") if who else z.burn_remote_multiplier
 	if z.phases:
 		mult *= 2.0
+	if is_magitechian(z.burn_owner):
+		mult *= Magitech.against(z)
 	z.next_hitter = z.burn_owner
 	z.dot_kind = "fire"
 	z.take_damage(6.0 * mult, Vector3.ZERO, 0.0, z.centre())
@@ -5482,6 +5517,8 @@ func friends_near(at: Vector3, radius: float) -> Array[Target]:
 ## body flashes and shows its health, so the one who struck can see it land.
 func hit_rival(t: Target, amount: float, from: Vector3) -> void:
 	var by := acting()
+	if by and by.rig:
+		amount *= 1.0 - Magitech.BOSS_LESS * 0.01
 	Net.hit_player(peer_of(t), amount, from, by.net_id() if by else 0)
 	if t is Avatar:
 		(t as Avatar).show_hit(amount * Net.PVP_DAMAGE)

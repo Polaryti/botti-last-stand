@@ -219,3 +219,15 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **Every fall can be undone** (Understudies) and every power has an answer (rings to leave, friends to cut loose, scissors, limelights).
 - **A mode of its own**, not a kind of Teams: sides are drawn in the match, and its clock, lives and endings are the land's (`LandRule`).
 - **Threads, not nooses:** whoever is caught is tangled by the wrists. No picture of hanging by the neck.
+
+**DEC-068 · Places chosen by their pictures; what every map brings; a gentler dawn; the Magitechian against the big ones** (26 Dec). Mario, after playing Titella: he did not know how to win, nor what a "footlight" or an "Understudy" was; guided shots passed the Puppeteer by; multiplayer was "just plain text"; the Armory made him scroll; the loading screens should be "more realistic (whilst still being a drawing)".
+- **Every map gives the Magitechian something of its own**, "learn your lesson": `Magitech.FEATS` has one for each of `Places.ORDER`, and `magitech_checks` fails without it. Titella has two, one for each side (`as`): Golden Scissors and Tangled Threads.
+- **Plain words before pretty ones.** In a match: Lives, Double, Spotlight, Knot. What there is to do now stands under the clock (`PuppetNight.goal_now`), and who wins how is said in three lines as it begins (`brief`).
+- **Both sides see each other's health**, always.
+- **The Puppeteer counts as an enemy for whatever hunts or strikes round itself** (`Net.puppets`, `World.prey_point`, `MagitechianKit.on_master`). In All vs All and Teams only what is aimed does harm, as before.
+- **The game room is the place itself** (`RoomScreen`): its picture behind, everyone on one stage (`RoomCrew`), games and places by picture, a class with its figure.
+- **Pictures are painted from the map** (`tests/place_shots.gd` takes colours and depths, `tools/place_pictures.py` paints), not drawn by hand: they cannot fail to look like it. They replace `PlaceVista`. What drifts over them is `PlaceAir`.
+- **Long texts fold** (`UiFold`): the name for everyone, what it does for whoever asks.
+- **Dawn** takes three minutes (`Director.DAWN_GLOW`): the moon goes down, a blue hour, the sun. The one light is turned while it gives nothing. What no fog hides by night takes the haze by day (`dawn_air`), and every wall gets light back (`dawn_back`, `day_fill`). In Endins the evening is some 25 s wide (`InnerSun.EDGE`).
+- **The Magitechian** does 25% less to minibosses, 50% less to bosses and other players (`Magitech.against`, in `World.damage_zombie`), and his weapons, abilities and big shots a tenth less.
+- **The next map**, *Tornada*, is proposed in `docs/TORNADA.md`. Not to be begun without his word.

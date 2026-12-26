@@ -22,7 +22,6 @@ const SKY := 16.0 # nobody flies higher than this over the stalls
 
 ## The three knots that hold the great cross up: the Workshop, the Wardrobe, the Foyer.
 const KNOTS := [Vector3(-22.0, 0.0, -20.0), Vector3(22.0, 0.0, -20.0), Vector3(0.0, FOYER, 33.0)]
-const KNOT_NAMES := ["The Workshop", "The Wardrobe", "The Foyer"]
 const CALL := Vector3(0.0, STAGE, -17.0) # where everyone stands when the play begins
 ## Where the golden scissors may lie.
 const SCISSORS := [Vector3(0.0, PIT_DEEP, -3.0), Vector3(-22.5, GALLERY, 13.0), Vector3(22.5, GALLERY, 13.0), Vector3(0.0, STAGE, -24.0)]

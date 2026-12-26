@@ -9,7 +9,7 @@ extends Node3D
 const ROUND := 240.0
 const PACE := TAU / ROUND
 enum { HALF = 1, SHUT, OPEN } # half of the land in the light; all of it in the dark; all of it in the light, for good
-const EDGE := 0.09 # how wide dusk is: the sine of it, either side
+const EDGE := 0.32 # how wide dusk is: the sine of it, either side (DUSK in light_bake.gdshaderinc is the same): some 25 s of evening
 const LID := 15.2
 const GOLD := Color(0.86, 0.6, 0.22)
 const DAY_AIR := Color(0.74, 0.74, 0.68)

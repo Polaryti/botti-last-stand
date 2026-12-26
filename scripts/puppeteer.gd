@@ -321,7 +321,7 @@ func may(id: String) -> bool:
 func press(id: String) -> bool:
 	if not may(id):
 		if p.bot_peer == 0 and hauled <= 0.0:
-			p.say("No threads left" if id == "pull_zip" and not strung() else "Not in the limelight" if id == "pull_swap" and night.lit_left > 0.0 else "Not enough thread" if missing(id) != "" else "Not ready")
+			p.say("You cannot fly now" if id == "pull_zip" and not strung() else "Not in the spotlight" if id == "pull_swap" and night.lit_left > 0.0 else "Not enough thread" if missing(id) != "" else "Not ready")
 		return false
 	var done := false
 	match id:
@@ -438,7 +438,7 @@ func draw_thread(h: Hud, r: Rect2) -> void:
 	for id: String in ["pull_swap", "pull_tangle", "pull_troupe"]: # what each costs, marked along it
 		var x := r.position.x + r.size.x * float(COSTS[id]) / THREAD
 		h.pen.draw_rect(Rect2(x - 1.0, r.position.y, 2.0, r.size.y), Color(0, 0, 0, 0.55))
-	h._text("Thread", r.position + Vector2(8, 12), h.HUD_SMALL - 2, Color.WHITE)
+	h._text("Thread: %d" % int(thread), r.position + Vector2(8, 15), h.HUD_SMALL - 1, Color.WHITE)
 
 
 # --- Their hands, as they see them --------------------------------------------------------------------------

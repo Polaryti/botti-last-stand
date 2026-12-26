@@ -163,3 +163,5 @@ Statues
 GreatShots
 Grown0
 Stage
+Room
+Places

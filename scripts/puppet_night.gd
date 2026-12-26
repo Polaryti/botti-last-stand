@@ -83,6 +83,8 @@ var _bot_left := 0.0
 var _dark := 0.0
 var _warned := {} # when each knot was last touched
 var _called := -99.0 # when this phone's player was last called back on (an older word of the host's may still come)
+var away := 0.0 # until the Puppeteer is back, once beaten back
+var brief_left := 0.0
 var _taken := -1.0 # how long the end has been coming
 
 
@@ -208,7 +210,7 @@ func fell(peer: int, _by: int) -> void:
 	if phase == Phase.OVER:
 		return
 	if is_boss(peer):
-		_end(true, "The Puppeteer is down.")
+		_end(true, "The Puppeteer is dead.")
 		return
 	hung.erase(peer)
 	if armed == peer:
@@ -468,7 +470,7 @@ func _bots_lend_a_hand() -> void:
 
 func _see_if_over(delta: float) -> void:
 	if not Net.roster.has(boss):
-		_end(true, "The Puppeteer has left the house.")
+		_end(true, "The Puppeteer has left the match.")
 		return
 	var left := heroes()
 	if left.is_empty():
@@ -476,9 +478,9 @@ func _see_if_over(delta: float) -> void:
 	elif left.all(func(t: Target) -> bool: return gone.has(world.peer_of(t))):
 		_taken = maxf(0.0, _taken) + delta
 		if _taken > 1.2:
-			_end(false, "Every footlight is out.")
+			_end(false, "The players have no lives left.")
 	elif clock <= 0.0:
-		_end(false, "The curtain has fallen, and nobody got off the stage.")
+		_end(false, "The time ran out before the Puppeteer was killed.")
 	else:
 		_taken = -1.0
 
@@ -488,7 +490,7 @@ func _end(heroes_win: bool, why: String) -> void:
 		return
 	var who := str(Net.roster.get(boss, {}).get("name", "The Puppeteer"))
 	say("over", [heroes_win])
-	Net.finish("The threads are cut" if heroes_win else "%s takes a bow" % who, "%s\n%s" % [why, Net.score_lines()])
+	Net.finish("The players win" if heroes_win else "The Puppeteer wins", "%s\nThe Puppeteer was %s.\n%s" % [why, who, Net.score_lines()])
 
 
 # --- What they ask for --------------------------------------------------------------------------------------
@@ -577,14 +579,14 @@ func said(what: String, args: Array) -> void:
 		"out":
 			lights = int(args[1])
 			AstraBeam.hear(world, "footlight_out", TitellaLand.footlight(lights, maxi(lights_most, 1)), 4.0)
-			_tell("%s fell. Footlights left: %d" % [_name(args[0]), lights], 2.6)
+			_tell("%s fell. Lives left: %d" % [_name(args[0]), lights], 2.6)
 		"last":
-			_tell("%s is out. No footlights left!" % _name(args[0]), 3.2)
+			_tell("%s is out: there are no lives left" % _name(args[0]), 3.2)
 		"relit":
 			var at: Vector3 = args[0]
 			if at.is_finite():
 				world.fx_blast(at + Vector3.UP, 2.4, Color(1.0, 0.8, 0.4, 0.4))
-				_tell("The Understudy is broken: a footlight burns again", 2.8)
+				_tell("The Double is broken: you win a life back" if not i_am else "They broke the Double: they win a life back", 3.0)
 			Sfx.play("footlight_on", 0.0)
 		"back":
 			gone.erase(int(args[0]))
@@ -596,21 +598,21 @@ func said(what: String, args: Array) -> void:
 		"stands_in":
 			_roles[int(args[0])] = [str(args[1]), int(args[2])]
 			if int(args[2]) == Net.my_id():
-				_tell("An Understudy has your place. Your friends can break it", 3.0)
+				_tell("A wooden Double of you fights for the Puppeteer.\nIf it is broken in time, you win a life back.", 4.5)
 		"pulled":
 			if i_am:
-				_tell("They are cutting a knot!", 2.0)
+				_tell("They are cutting one of your knots!", 2.0)
 		"cut_knot":
 			var i := int(args[0])
 			knot_left[i] = 0.0
 			stage.knot_cut(i)
 			AstraBeam.hear(world, "knot_snap", TitellaLand.KNOTS[i], 8.0)
 			if knots_left() > 0:
-				_tell("%s is cut loose. %d to go" % [TitellaLand.KNOT_NAMES[i], knots_left()], 3.2)
+				_tell("Knot cut! Knots left: %d" % knots_left(), 3.2)
 		"falls":
 			phase = Phase.FINALE
 			stage.fall()
-			_tell("The cross comes down! No more threads." if not i_am else "Your threads are gone. Outlast them!", 4.5)
+			_tell("All the knots are cut! Now kill the Puppeteer" if not i_am else "Your knots are cut: now you can die.\nStay alive until the time is up.", 5.0)
 			if me and me.strings:
 				me.strings.cut_loose()
 			for p: Player in Net.bot_pawns():
@@ -620,7 +622,7 @@ func said(what: String, args: Array) -> void:
 			scissors = int(args[0])
 			AstraBeam.hear(world, "scissors_ring", TitellaLand.SCISSORS[scissors], 4.0)
 			if not i_am:
-				_tell("The golden scissors have been left somewhere", 3.0)
+				_tell("Golden scissors have appeared: follow the golden mark", 3.0)
 		"armed":
 			scissors = -1
 			armed = int(args[0])
@@ -629,7 +631,7 @@ func said(what: String, args: Array) -> void:
 			if p:
 				p._act({"do": "buff", "key": "scissors", "stat": "damage", "val": SCISSORS_POWER, "secs": SCISSORS_TIME}, {})
 			AstraBeam.hear(world, "scissors_snip", stage.over(armed), 2.0)
-			_tell("You have the golden scissors: hit the Puppeteer to bring them down" if armed == Net.my_id() else "%s has the golden scissors" % _name(armed), 3.2)
+			_tell("Golden scissors: %d%% more damage for %d s.\nHit the Puppeteer in the air to bring them down." % [int(SCISSORS_POWER * 100.0), int(SCISSORS_TIME)] if armed == Net.my_id() else "%s has the golden scissors: they can bring you down" % _name(armed) if i_am else "%s has the golden scissors" % _name(armed), 3.2)
 		"disarmed":
 			armed = 0
 			armed_left = 0.0
@@ -638,7 +640,7 @@ func said(what: String, args: Array) -> void:
 			lit_left = LIGHT_TIME
 			rest[lit_by] = LIGHT_REST
 			AstraBeam.hear(world, "limelight", LAMPS[lit_by], 6.0)
-			_tell("You are in the limelight!" if i_am else "The limelight is on the Puppeteer", 2.4)
+			_tell("A spotlight is on you: you take %d%% more damage" % roundi((LIGHT_HURTS - 1.0) * 100.0) if i_am else "Spotlight on the Puppeteer: %d%% more damage" % roundi((LIGHT_HURTS - 1.0) * 100.0), 2.6)
 		"tangle":
 			stage.tangle(args[0])
 			AstraBeam.hear(world, "tangle_drop", args[0], 2.0)
@@ -650,7 +652,7 @@ func said(what: String, args: Array) -> void:
 				p.hoist(args[1], float(args[2]))
 			AstraBeam.hear(world, "tangle_pull", args[1], 4.0)
 			if peer != Net.my_id() and not i_am:
-				_tell("%s is tangled in the threads. Cut them loose!" % _name(peer), 2.6)
+				_tell("%s is tied up by the threads. Go and cut them loose!" % _name(peer), 2.6)
 		"cut_down":
 			var peer := int(args[0])
 			hung.erase(peer)
@@ -669,10 +671,10 @@ func said(what: String, args: Array) -> void:
 		"scene": _open(int(args[0]))
 		"bag": stage.bag(args[0], BAG_TELL)
 		"hauled":
+			away = float(args[0])
 			stage.hauled(float(args[0]))
 			AstraBeam.hear(world, "puppeteer_hurt", args[1], 8.0)
-			if not i_am:
-				_tell("The threads haul the Puppeteer away. A footlight burns again", 3.2)
+			_tell("Puppeteer beaten back for %d s: you win a life back" % int(args[0]) if not i_am else "Beaten back: they win a life back", 3.2)
 		"snipped":
 			world.fx_blast((args[0] as Vector3) + Vector3.UP * 2.0, 2.0, Color(1.0, 0.85, 0.4, 0.4))
 			AstraBeam.hear(world, "thread_cut", args[0], 6.0)
@@ -704,17 +706,14 @@ func _crown(peer: int) -> void:
 			p.strings.begin()
 			stage.hauled(Puppeteer.ENTRANCE)
 	Sfx.play("puppeteer_laugh", 2.0)
-	if peer == Net.my_id():
-		_tell("You are the Puppeteer. Put out their lights, and keep your knots", 5.5)
-	else:
-		_tell("%s is the Puppeteer! Cut the three knots" % _name(peer), 5.0)
+	brief_left = BRIEF_TIME
 
 
 func _open(to: int) -> void:
 	scene = to
 	scene_left = [BLACKOUT_TIME, BAGS * BAG_EVERY + BAG_TELL, ENCORE_TIME][to]
 	Sfx.play(["scene_dark", "scene_bags", "scene_encore"][to], 2.0)
-	_tell(["Blackout!", "The rigging is coming down!", "Encore! The troupe is mended, and quicker"][to], 2.8)
+	_tell(["Blackout: only the Puppeteer can see well", "Sandbags are falling: keep moving", "Encore: the puppets are healed, and faster"][to], 2.8)
 
 
 func _name(peer: Variant) -> String:
@@ -753,6 +752,8 @@ func tick(delta: float) -> void:
 			hung[peer] = float(hung[peer]) - delta
 			if float(hung[peer]) <= 0.0:
 				hung.erase(peer)
+	away = maxf(0.0, away - delta)
+	brief_left = maxf(0.0, brief_left - delta)
 	note_knots()
 	_shade(delta)
 
@@ -835,7 +836,7 @@ func button(p: Player) -> Array:
 	if _hung_near(p) != 0:
 		return ["scissors", "Cut them loose"]
 	if _lamp_near(p) >= 0 and phase == Phase.PLAY:
-		return ["limelight", "Light up the Puppeteer"]
+		return ["limelight", "Spotlight on the Puppeteer"]
 	return []
 
 
@@ -865,31 +866,145 @@ const THREAD_TONE := Color(1.0, 0.4, 0.34)
 
 func draw_state(h: Hud, s: Vector2, top: float) -> float:
 	if phase == Phase.PROLOGUE:
-		h._centered("The light is choosing one of you", Vector2(s.x * 0.5, top + 14.0), h.HUD_TEXT, LAMP_TONE)
+		h._centered("The light is choosing who will be the Puppeteer", Vector2(s.x * 0.5, top + 14.0), h.HUD_TEXT, LAMP_TONE)
 		return top + 30.0
-	const W := 316.0
+	var mine := h.player.strings
+	const W := 340.0
 	var x := s.x * 0.5 - W * 0.5
-	Ink.style_box(h.pen, h._backing, Rect2(x, top, W, 48.0))
-	# The footlights, a lamp for each; beside them the three knots.
-	var step := minf(19.0, 150.0 / maxi(lights_most, 1))
-	for k in lights_most:
-		var at := Vector2(x + 20.0 + k * step, top + 25.0)
-		var on := k < lights
-		if on:
-			Ink.circle(h.pen, at + Vector2(0, -2), 8.0, Color(LAMP_TONE, 0.22))
-		Ink.circle(h.pen, at + Vector2(0, -2), 5.0, LAMP_TONE if on else Color(0.2, 0.17, 0.16))
-		h.pen.draw_rect(Rect2(at + Vector2(-5, 5), Vector2(10, 4)), Color(0.55, 0.38, 0.16) if on else Color(0.3, 0.24, 0.18))
+	Ink.style_box(h.pen, h._backing, Rect2(x, top, W, 92.0))
+	# The lives they share, and the three knots.
+	h._sign(Icons.glyph("heart"), Rect2(x + 10.0, top + 7.0, 28.0, 28.0), Color.WHITE if lights > 0 else Color(1, 1, 1, 0.4))
+	h._text("Lives: %d" % lights, Vector2(x + 44.0, top + 28.0), h.HUD_TEXT, UiTheme.BONE if lights > 1 else THREAD_TONE)
 	for i in 3:
-		var at := Vector2(x + W - 116.0 + i * 42.0, top + 24.0)
+		var at := Vector2(x + W - 104.0 + i * 38.0, top + 21.0)
 		var left := knot_left[i]
-		Ink.circle(h.pen, at, 17.0, Color(0.05, 0.04, 0.06, 0.95) if left > 0.0 else Color(0.16, 0.4, 0.3, 0.9))
-		h._sign(Icons.glyph("string_knot"), Rect2(at - Vector2.ONE * 12.0, Vector2.ONE * 24.0), Color.WHITE if left > 0.0 else Color(1, 1, 1, 0.4))
+		Ink.circle(h.pen, at, 15.0, Color(0.05, 0.04, 0.06, 0.95) if left > 0.0 else Color(0.16, 0.4, 0.3, 0.9))
+		h._sign(Icons.glyph("string_knot"), Rect2(at - Vector2.ONE * 10.5, Vector2.ONE * 21.0), Color.WHITE if left > 0.0 else Color(1, 1, 1, 0.35))
 		if left > 0.0:
-			Ink.arc(h.pen, at, 15.5, -PI * 0.5, -PI * 0.5 + TAU * left, 24, THREAD_TONE, 3.0, true)
-	if h.player.strings and not h.player.dead:
-		h.player.strings.draw_thread(h, Rect2(x, top + 52.0, W, 14.0))
-		return top + 72.0
-	return top + 52.0
+			Ink.arc(h.pen, at, 13.8, -PI * 0.5, -PI * 0.5 + TAU * left, 24, THREAD_TONE, 3.0, true)
+		else: # cut: a tick
+			h.pen.draw_polyline(PackedVector2Array([at + Vector2(-6, 0), at + Vector2(-1.5, 5), at + Vector2(7, -6)]), Color(0.7, 1.0, 0.8), 3.0, true)
+	_fitted(h, goal_now(mine != null), Vector2(s.x * 0.5, top + 48.0), W - 16.0, LAMP_TONE)
+	var bar := Rect2(x + 10.0, top + 64.0, W - 20.0, 20.0)
+	if mine:
+		mine.draw_thread(h, bar)
+	else:
+		h._bar(bar, health_of(body_of(boss)), Color(0.72, 0.16, 0.2) if away <= 0.0 else Color(0.36, 0.32, 0.36))
+		h._text("The Puppeteer" if away <= 0.0 else "Beaten back: here again in %d s" % ceili(away), bar.position + Vector2(8, 15), h.HUD_SMALL - 1, Color.WHITE)
+	_draw_brief(h, s, top + 100.0)
+	return top + (322.0 if brief_left > 0.4 and phase == Phase.PLAY else 96.0) # (what is said in the middle stays clear of it)
+
+
+## What there is to do now, for whoever holds the threads or for the rest.
+func goal_now(for_boss: bool) -> String:
+	if phase == Phase.FINALE:
+		return "Your knots are cut: stay alive" if for_boss else "Now kill the Puppeteer"
+	if for_boss:
+		return "Kill them until no lives are left"
+	return "Cut the knots: %d left" % knots_left() if knots_left() > 1 else "Cut the last knot"
+
+
+func _fitted(h: Hud, words: String, centre: Vector2, room: float, col: Color, most := 20) -> void:
+	var fs := most
+	while fs > 13 and h.font.get_string_size(Lingo.say(words), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+		fs -= 1
+	h._centered(words, centre, fs, col)
+
+
+func health_of(t: Target) -> float:
+	if t == null or t.dead:
+		return 0.0
+	return (t as Avatar).hp_fraction if t is Avatar else (t as Player).hp / maxf(1.0, (t as Player).max_hp()) if t is Player else 0.0
+
+
+## Who is who and how each side wins, in three lines, as the match begins: it stays long enough to be read, and goes.
+const BRIEF_TIME := 13.0
+func brief(for_boss: bool) -> Array:
+	if for_boss:
+		return ["You are the Puppeteer", [
+			["skull", "Kill the others until they have no lives left", "They share %d lives. Each death takes one." % lights_most],
+			["clock", "Or hold out until the time is up", "At the end of the clock, you win."],
+			["string_knot", "Protect your three knots", "While one of them holds, you cannot die."]]]
+	return ["%s is the Puppeteer" % _name(boss), [
+		["string_knot", "1. Cut the three knots", "Follow the red marks. Until then the Puppeteer cannot die."],
+		["puppeteer", "2. Then kill the Puppeteer", "Before the time is up."],
+		["heart", "You share %d lives" % lights_most, "Run out of them and the Puppeteer wins."]]]
+
+
+func _draw_brief(h: Hud, s: Vector2, top: float) -> void:
+	if brief_left <= 0.0 or phase != Phase.PLAY:
+		return
+	var said_now := brief(h.player.strings != null)
+	var fade := clampf(brief_left * 1.6, 0.0, 1.0) * clampf((BRIEF_TIME - brief_left) * 3.0, 0.0, 1.0)
+	# The Puppeteer has a button more, high on the right: the card keeps to its left.
+	var wide := 500.0 if h.player.strings else 560.0
+	var r := Rect2(minf(s.x * 0.5 - wide * 0.5, s.x - 410.0 - wide) if h.player.strings else s.x * 0.5 - wide * 0.5, top, wide, 218.0)
+	var room := wide - 86.0
+	h.pen.draw_set_transform(Vector2(0, (1.0 - fade) * -14.0))
+	h.pen.draw_rect(r, Color(0.05, 0.035, 0.06, 0.88 * fade))
+	h.pen.draw_rect(Rect2(r.position, Vector2(wide, 4.0)), Color(LAMP_TONE, fade))
+	_fitted(h, said_now[0], Vector2(r.get_center().x, top + 26.0), wide - 30.0, Color(LAMP_TONE, fade), 28)
+	for i in 3:
+		var line: Array = (said_now[1] as Array)[i]
+		var y := top + 50.0 + i * 55.0
+		h._sign(Icons.glyph(line[0]), Rect2(r.position.x + 16.0, y, 42.0, 42.0), Color(1, 1, 1, fade))
+		_line_in(h, line[1], Vector2(r.position.x + 72.0, y + 18.0), room, h.HUD_TEXT, Color(UiTheme.BONE, fade))
+		_line_in(h, line[2], Vector2(r.position.x + 72.0, y + 39.0), room, h.HUD_SMALL, Color(UiTheme.ASH, fade))
+	h.pen.draw_set_transform(Vector2.ZERO)
+
+
+## A line that starts at the left and never leaves its card, in either language.
+func _line_in(h: Hud, words: String, at: Vector2, room: float, fs: int, col: Color) -> void:
+	words = Lingo.say(words)
+	var w := h.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	h._text(words, at, fs if w <= room else int(fs * room / w), col)
+
+
+## Over their heads, always: the health of the players for the Puppeteer, and the Puppeteer's for whoever can see them.
+func _draw_healths(h: Hud) -> void:
+	var p := h.player
+	var cam := p.camera
+	var scale := h.size / Vector2(h.get_viewport().get_visible_rect().size)
+	for t: Target in world.players:
+		if t.dead or not shows_health_of(t) or t is Avatar and (t as Avatar).is_unseen():
+			continue
+		if not p.strings and not _in_sight(p, t):
+			continue
+		var over := t.global_position + Vector3.UP * (2.35 if p.strings else 2.75)
+		if cam.is_position_behind(over):
+			continue
+		var at := cam.unproject_position(over) * scale
+		if p.strings: # one plate each: the class, the health, the name
+			at = h.clear(at, 62.0)
+			var cls := str(Net.roster.get(world.peer_of(t), {}).get("class", "infantry"))
+			var r := Rect2(at + Vector2(-28.0, -5.0), Vector2(76.0, 10.0))
+			_health(h, r, t, false)
+			h._medal(at + Vector2(-42.0, 0.0), 14.0, ClassDefs.icon(cls), Color(1.0, 0.7, 0.5))
+			_fitted(h, _name(world.peer_of(t)), at + Vector2(10.0, 21.0), 116.0, Color(1.0, 0.86, 0.76), h.HUD_SMALL)
+		else: # (clear of the mark on the Puppeteer)
+			_health(h, Rect2(at + Vector2(-58.0, -36.0), Vector2(116.0, 11.0)), t, away > 0.0)
+			h._centered(_name(world.peer_of(t)), at + Vector2(0, -47.0), h.HUD_SMALL, Color(1.0, 0.86, 0.76))
+
+
+func _health(h: Hud, r: Rect2, t: Target, gone_now: bool) -> void:
+	h.pen.draw_rect(r.grow(2.0), Color(0, 0, 0, 0.75))
+	h.pen.draw_rect(Rect2(r.position, Vector2(r.size.x * health_of(t), r.size.y)), Color(0.45, 0.42, 0.45) if gone_now else Color(0.85, 0.2, 0.16))
+
+
+## Whoever stands on the other side from this phone.
+func shows_health_of(t: Target) -> bool:
+	return boss != 0 and t != world.player and (world.player.strings != null) != (world.peer_of(t) == boss)
+
+
+var _sight_at := -9.0
+var _sight := false
+func _in_sight(p: Player, t: Target) -> bool:
+	if lit_left > 0.0:
+		return true
+	if world.now - _sight_at > 0.2:
+		_sight_at = world.now
+		_sight = world.has_line_of_sight(p.camera.global_position, t.global_position + Vector3.UP)
+	return _sight
 
 
 func chips(p: Player) -> Array:
@@ -900,11 +1015,9 @@ func chips(p: Player) -> Array:
 		out.append(["Golden scissors: %d s" % ceili(armed_left), "scissors", LAMP_TONE])
 	if p.strings:
 		if lit_left > 0.0:
-			out.append(["In the limelight", "limelight", LAMP_TONE])
+			out.append(["In the spotlight", "limelight", LAMP_TONE])
 		if phase == Phase.FINALE:
-			out.append(["No threads", "thread_zip", THREAD_TONE])
-	elif phase == Phase.FINALE:
-		out.append(["Bring the Puppeteer down", "puppeteer", THREAD_TONE])
+			out.append(["You cannot fly", "thread_zip", THREAD_TONE])
 	return out
 
 
@@ -912,17 +1025,18 @@ func draw_marks(h: Hud) -> void:
 	var p := h.player
 	if p.dead or boss == 0 or phase == Phase.OVER:
 		return
+	_draw_healths(h)
 	if p.strings:
 		for i in 3:
 			if knot_left[i] > 0.0 and world.now - _seen_pulled[i] < 5.0:
 				AstraHud._mark(h, _above_knot(i), "string_knot", THREAD_TONE, "", true)
-		for t: Target in heroes():
-			if not t.dead:
-				AstraHud._mark(h, t.global_position + Vector3.UP * 2.3, ClassDefs.icon(str(Net.roster.get(world.peer_of(t), {}).get("class", "infantry"))), Color(1.0, 0.7, 0.5), "", false)
 		return
 	for i in 3:
 		if knot_left[i] > 0.0 and _above_knot(i).distance_to(p.global_position) > 6.0:
 			AstraHud._mark(h, _above_knot(i), "string_knot", THREAD_TONE, "CUT THE KNOT", true)
+	for z: Zombie in world.zombies:
+		if z.type_id == "understudy" and z.is_alive():
+			AstraHud._mark(h, z.position + Vector3.UP * 2.7, "understudy", LAMP_TONE, "BREAK IT", true)
 	if scissors >= 0:
 		AstraHud._mark(h, (TitellaLand.SCISSORS[scissors] as Vector3) + Vector3.UP * 1.6, "scissors", LAMP_TONE, "SCISSORS", true)
 	for peer: int in hung:

@@ -559,7 +559,12 @@ func taken() -> Array[Rect2]:
 	out.append(Rect2(size.x - _pad - 270.0, 0.0, _pad + 270.0, 118.0))
 	if minimap and minimap.visible:
 		out.append(Rect2(minimap.position, minimap.size))
+	if _others.has_area():
+		out.append(_others)
 	return out
+
+
+var _others := Rect2() # the list of who else is playing, while there is one
 
 
 ## How wide something centred on the screen may be between two heights.
@@ -1012,11 +1017,13 @@ func _draw_together(s: Vector2, centre: Vector2) -> float:
 	var shown := ids.filter(func(peer: int) -> bool: return peer != Net.my_id())
 	var top := _status_bottom + 6.0
 	var y := top + 26.0
+	_others = Rect2()
 	if not shown.is_empty():
 		var height := 12.0
 		for peer: int in shown:
 			height += 44.0
-		Ink.style_box(pen, _backing, Rect2(_pad - 10.0, top, W, height))
+		_others = Rect2(_pad - 10.0, top, W, height)
+		Ink.style_box(pen, _backing, _others)
 	for peer: int in shown:
 		var info: Dictionary = Net.roster[peer]
 		var col := UiTheme.BONE
@@ -1471,7 +1478,7 @@ func _draw_enemy_bars() -> void:
 		if not is_instance_valid(t) or not t is Avatar:
 			continue
 		var a := t as Avatar
-		if a.dead or a.bar_time <= 0.0 or a.is_unseen():
+		if a.dead or a.bar_time <= 0.0 or a.is_unseen() or player.world.land and player.world.land.shows_health_of(a):
 			continue
 		var top: Vector3 = a.global_position + Vector3.UP * 2.35
 		if cam.is_position_behind(top) or top.distance_squared_to(cam.global_position) > 2500.0:

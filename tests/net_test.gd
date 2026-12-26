@@ -196,19 +196,27 @@ func _as_host() -> void:
 				Net.roster[p]["team"] = 1
 	await wait(0.3)
 	# The lobby buttons rebuild the lobby from inside their own press.
+	_press("Class")
+	await wait(0.1)
 	_press("Ranger")
 	await wait(0.2)
 	ok(Game.player_class == "ranger" and Net.roster[1]["class"] == "ranger", "a class can be picked in the lobby")
 	_press("Infantry")
 	await wait(0.2)
+	_press("Done")
+	await wait(0.1)
 	if rules == "ride":
 		Net.set_my_class("chivalry")
 	if rules == "chariot":
 		Net.set_my_class("artificer")
 	var chosen := Net.rules
-	_press("Teams")
+	_press("Change game or map")
+	await wait(0.1)
+	(m.ui_layer.find_child("Game_%d" % Net.Rules.TEAMS, true, false) as Button).pressed.emit()
 	await wait(0.1)
 	ok(Net.rules == Net.Rules.TEAMS, "the host can pick the rules")
+	_press("Done")
+	await wait(0.1)
 	_press("Change team")
 	await wait(0.1)
 	Net.set_rules(chosen)
@@ -244,10 +252,13 @@ func _as_client() -> void:
 		await wait(0.1)
 		t += 0.1
 	await wait(0.2)
+	_press("Class")
+	await wait(0.1)
 	_press("Magician")
 	await wait(0.4)
 	ok(Game.player_class == "magician", "my class can be picked in the lobby")
 	_press("Infantry")
+	_press("Done")
 	if rules == "commander":
 		Net.set_my_class("commander")
 	if rules == "bandit":
@@ -655,7 +666,7 @@ func _room() -> void:
 	ok(not Net.in_game and Net.active(), "back in the room, still together")
 	ok(m.world != null and m.world.mode == Game.Mode.MENU and not is_instance_valid(first_world), "the night is cleared away (world %s, mode %s, old night still there %s, waited %.1f s)" % [m.world != null, m.world.mode if m.world else -1, is_instance_valid(first_world), t])
 	var labels: Array = m.ui_layer.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	ok(labels.has("Infantry") and labels.has("Ranger"), "the room shows again, with the classes to pick")
+	ok(labels.has("Class"), "the room shows again, with the way to change class")
 	ok(Net.roster.size() == 3 and _human_other() != 0 and Net.roster.keys().filter(Net.is_bot).size() == 1, "the other phone and the bot are still in the room (%d)" % Net.roster.size())
 	ok(Net.roster.values().all(func(r: Dictionary) -> bool: return int(r["score"]) == 0 and int(r["lives"]) == Net.LIVES), "scores start again from nothing")
 	if host:
@@ -664,7 +675,7 @@ func _room() -> void:
 			await snap("room_again")
 	await sync(82)
 	if host:
-		_press("Set sail" if rules in ["astravale", "endins"] else "Raise the curtain" if rules == "titella" else "Start the night")
+		(m.ui_layer.find_child("Start", true, false) as Button).pressed.emit()
 	t = 0.0
 	while (not Net.in_game or m.world == null or m.world.mode == Game.Mode.MENU or not m._net_go) and t < 80.0:
 		await wait(0.1)
@@ -2921,6 +2932,8 @@ func _titella() -> void:
 	await wait(1.2)
 	await sync(1202)
 	ok(night.boss == guest and night.phase == PuppetNight.Phase.PLAY and Net.is_foe(_other()), "it stops on the guest: they are the Puppeteer on both, and foes")
+	var across := w.players.filter(func(t: Target) -> bool: return t is Avatar and (t as Avatar).peer == _other())
+	ok(across.size() == 1 and night.shows_health_of(across[0]) and not night.shows_health_of(pl) and night.health_of(across[0]) > 0.9, "and each sees the other's health, once")
 	ok((pl.strings != null) != host and (not host or _avatar().master != null and _avatar().puppeteer), "the guest has the strings, and the host sees the mask")
 	ok(w.count_type("string_knot") == 3 and night.lights == 3 and night.lights_most == 3, "three knots are tied and three footlights burn (%d, %d)" % [w.count_type("string_knot"), night.lights])
 	if host:
@@ -4405,10 +4418,10 @@ func _spectate_host() -> void:
 	m.show_lobby()
 	await wait(0.2)
 	ok(m.ui_layer.find_child("AllowSpectators", true, false) != null, "the host has a switch for spectators")
-	_press("Not allowed")
+	_press("Spectators: on")
 	await wait(0.1)
 	ok(not Net.allow_spectators, "and can turn them away")
-	_press("Allowed")
+	_press("Spectators: off")
 	await wait(0.1)
 	ok(Net.allow_spectators, "or let them watch")
 	Net.set_bots(1)

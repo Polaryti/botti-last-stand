@@ -17,6 +17,7 @@ static func facts() -> Dictionary:
 	var N := AbilityNumbers
 	return {
 		# Classes (ClassDefs descriptions)
+		"class:magitechian": [Magitech.MINIBOSS_LESS, Magitech.BOSS_LESS],
 		"class:adept": [WorldLight.ARTS["stance"]["cd"], pct(N.STANCE_MASTERY), 3.0, pct(Player.STANCE_ADDS["wind"]["speed"]), pct(Player.STANCE_ADDS["stone"]["damage_taken"]), pct(Player.STANCE_ADDS["flame"]["damage_taken"]), ClassDefs.ALL["adept"]["kill_heal"]],
 		"class:plague_doctor": [pct(1.0 - ClassDefs.ALL["plague_doctor"]["damage_taken"])],
 		"class:commander": [float(ClassDefs.MAX_LEVEL)],
