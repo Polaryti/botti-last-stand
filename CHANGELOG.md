@@ -1,6 +1,6 @@
 # Changelog
 
-## Development
+## 0.25.2 — Times of Conquest (26 December 2026)
 
 ### New mode and map: the Puppeteer, on Titella
 - In Play Together, for two to four, bots included. You walk on as friends; a light goes from one to another, and whoever it stops on becomes the Puppeteer.

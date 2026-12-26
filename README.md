@@ -1,6 +1,6 @@
 # Botti's Last Stand
 
-**0.25.1 — Times of Conquest** brings the Navy's fleet and five maps: a broken continent to take region by region, a fort on the ice, a city in two times, a town on the back of a beast and a land inside the world where the day goes round. With them comes the Magitechian, a class you build yourself, and the game speaks Valencian. Read the [release notes](CHANGELOG.md).
+**0.25.2 — Times of Conquest** brings the Navy's fleet and five maps: a broken continent to take region by region, a fort on the ice, a city in two times, a town on the back of a beast and a land inside the world where the day goes round. With them comes the Magitechian, a class you build yourself, and the game speaks Valencian. On Titella, one of your friends turns out to be the Puppeteer. Read the [release notes](CHANGELOG.md).
 
 A first-person, low-poly medieval zombie survival game built with **Godot 4.8**, designed for landscape play on Android phones. Fight through a ten-minute night, defend a fort, or compete with friends while the undead hunt everyone. Touch controls support moving, looking and attacking at the same time; keyboard and mouse are available for desktop development.
 
@@ -15,6 +15,7 @@ Play solo, add bots, or make a room for **up to four players total**. LAN games 
 | Co-op Night | Survive together on the Village, the Mists, the Valleys of Mesenlla, Port Vael or Fontanova, or a random place. Fallen players normally return after 20 seconds, provided someone is still standing. |
 | All vs All | Fight players and zombies with three lives each. Respawns take six seconds while lives remain. A shrinking, damaging fog forces survivors together; the last player with lives remaining wins. Played on the Village, the Valleys of Mesenlla, Port Vael or Fontanova. |
 | Teams | Team-based PvP with zombies, abilities that affect opponents, friendly support and respawns, on the Village, the Valleys of Mesenlla, Port Vael or Fontanova. |
+| The Puppeteer | For two to four on Titella, bots included. One of you is chosen as the Puppeteer; the rest cut three knots and bring them down before the time is up. |
 | Sandbox | Try owned classes with skill points available immediately. Weapon/item stands, durable target dummies, enemy spawning and weather controls let you test builds without a normal night timer. |
 
 Bots occupy player slots and support multiplayer rules, levelling, skill choices, weapons, abilities, familiars and fort repairs. Multiplayer also includes spectating fallen players and riding as a passenger on another player's horse or war chariot. **Spectator Mode** lets up to four more people watch a match under way, like a broadcast: Same Wi-Fi and public online matches are listed under Matches to watch, and a private match can be watched with its code.
