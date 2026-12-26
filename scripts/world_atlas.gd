@@ -47,6 +47,8 @@ func _init(can_pick: Array, start := "") -> void:
 
 func _ready() -> void:
 	for id: String in Places.ORDER:
+		if not (SPOTS.has(id) or SEA_SPOTS.has(id) or SKY_SPOTS.has(id)):
+			continue # (Titella is on no chart: it is played from a room)
 		var place: Dictionary = Places.ALL[id]
 		var b := Button.new()
 		b.name = "Place_" + id

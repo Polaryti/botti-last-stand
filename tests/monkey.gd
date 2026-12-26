@@ -4,7 +4,7 @@ extends Node
 ## What it finds is in the log: a script error, with the last things done ("DO ...") above it (LL-155).
 ##
 ## `python3 tools/run_checks.py monkey --case <seed>` plays five short matches, as CI does with seed 1. One of a kind:
-## XDG_DATA_HOME=<tmp> godot --headless --path . --fixed-fps 60 res://tests/monkey.tscn -- seed=1 matches=3 secs=60 [map=endins] [class=heavy] [menus=60] [net=coop|ffa|teams|fort|conquest]
+## XDG_DATA_HOME=<tmp> godot --headless --path . --fixed-fps 60 res://tests/monkey.tscn -- seed=1 matches=3 secs=60 [map=endins] [class=heavy] [menus=60] [net=coop|ffa|teams|fort|conquest|puppets]
 ## (net: hosting, with three bots; under `unshare -rn` with `lo` up, for the ports. Rodamón lets its climbers up from below.)
 
 const SKIP := ["quit", "leave", "update", "download", "install", "try again", "delete", "erase", "website", "web", "github"]
@@ -153,10 +153,10 @@ func play() -> void:
 	bench.mend()
 	_spec = int(opts["spec"]) if opts["spec"] != "" else rng.randi() % 3
 	say("MATCH %s mode %d as %s, difficulty %d" % [place, mode, Game.player_class, Game.difficulty])
-	if opts["net"] != "": # hosting, with bots for friends or rivals: coop, ffa, teams, fort, conquest
+	if opts["net"] != "": # hosting, with bots for friends or rivals: coop, ffa, teams, fort, conquest, puppets
 		if m.world == null or m.world.mode != Game.Mode.MENU:
 			m.show_menu()
-		var rule: int = {"coop": Net.Rules.COOP, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT, "conquest": Net.Rules.CONQUEST}[opts["net"]]
+		var rule: int = {"coop": Net.Rules.COOP, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT, "conquest": Net.Rules.CONQUEST, "puppets": Net.Rules.PUPPETS}[opts["net"]]
 		say("host: %d" % Net.host_game())
 		Net.set_rules(rule)
 		Net.set_bots(3)

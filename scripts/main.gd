@@ -2576,7 +2576,7 @@ func _on_net_over(title: String, line: String, reached_dawn: bool) -> void:
 		_back = show_menu
 		_end_card(title, line, [["Menu", show_menu]])
 		return
-	var won := reached_dawn or Net.last_winner == Net.my_id()
+	var won := reached_dawn or Net.last_winner == Net.my_id() or world.land != null and world.land.won_by_me()
 	if reached_dawn:
 		Game.note_mists_win()
 		if world.last_light:
@@ -3088,6 +3088,9 @@ func _fill_lobby(body: VBoxContainer) -> void:
 			for id: String in Game.CONQUEST_MAPS:
 				var chosen_land := id
 				maps.add_child(_choice(Game.CONQUEST_MAPS[id]["name"], func() -> void: Net.set_conquest_map(chosen_land), Vector2(210, UiTheme.BTN_SHORT), Net.conquest_map == id))
+		elif Net.rules == Net.Rules.PUPPETS:
+			for id: String in Game.PUPPET_MAPS:
+				maps.add_child(_choice(Game.PUPPET_MAPS[id]["name"], func() -> void: pass, Vector2(210, UiTheme.BTN_SHORT), true))
 		else:
 			for id: String in Game.MAPS:
 				if Net.pvp() and id not in Game.VERSUS_MAPS:
@@ -3096,7 +3099,7 @@ func _fill_lobby(body: VBoxContainer) -> void:
 				maps.add_child(_choice(Game.MAPS[id]["name"], func() -> void: Net.set_night_map(chosen_map), Vector2(210, UiTheme.BTN_SHORT), Net.night_map == id and not Net.map_random))
 		var dice := _choice("Random", func() -> void: Net.set_map_random(), Vector2(150, UiTheme.BTN_SHORT), Net.map_random)
 		dice.name = "RandomMap"
-		dice.visible = Net.rules != Net.Rules.CONQUEST
+		dice.visible = Net.rules not in [Net.Rules.CONQUEST, Net.Rules.PUPPETS]
 		maps.add_child(dice)
 		var levels := _setting_row(body, "Difficulty")
 		for d in 3:
@@ -3120,8 +3123,12 @@ func _fill_lobby(body: VBoxContainer) -> void:
 		body.add_child(_body("Game: %s, %s. The host starts when everyone is ready." % [Net.RULE_NAMES[Net.rules], ["Easy", "Normal", "Hard"][Net.difficulty]], UiTheme.FS_BODY))
 	if Net.rules == Net.Rules.FFA:
 		body.add_child(_soft("Three lives each, and a deadly fog closes in. The last one standing wins.", UiTheme.FS_BODY))
+	elif Net.rules == Net.Rules.PUPPETS:
+		var how := _soft("One of you, at random, becomes the Puppeteer. The rest cut the three knots that hold up the cross, then bring them down.", UiTheme.FS_BODY)
+		how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(how)
 	if not Net.can_start():
-		var need := "All vs All needs someone to fight." if Net.rules == Net.Rules.FFA else "Teams needs a player or bot on each side."
+		var need := "All vs All needs someone to fight." if Net.rules == Net.Rules.FFA else "The Puppeteer needs somebody to play with." if Net.rules == Net.Rules.PUPPETS else "Teams needs a player or bot on each side."
 		if Net.is_host():
 			need += " Wait for a friend or add a bot."
 		var why := _soft(need, UiTheme.FS_BODY)
@@ -3158,7 +3165,7 @@ func _fill_lobby(body: VBoxContainer) -> void:
 		foot.add_child(_button("Change team", Net.switch_team, Vector2(240, UiTheme.BTN)))
 	foot.add_child(_expand())
 	if Net.is_host():
-		var go := _button("Set sail" if Net.rules == Net.Rules.CONQUEST else "Start the night", Net.start_match, Vector2(360, UiTheme.BTN_TALL), true)
+		var go := _button("Set sail" if Net.rules == Net.Rules.CONQUEST else "Raise the curtain" if Net.rules == Net.Rules.PUPPETS else "Start the night", Net.start_match, Vector2(360, UiTheme.BTN_TALL), true)
 		go.disabled = not Net.can_start()
 		foot.add_child(go)
 
@@ -3398,7 +3405,7 @@ func _board_line(seconds: float, kills: int, won: bool) -> String:
 		return ""
 	var mode := "fort" if Game.mode == Game.Mode.FORT else "night"
 	if Net.active():
-		mode = {Net.Rules.COOP: "coop", Net.Rules.FFA: "ffa", Net.Rules.TEAMS: "teams", Net.Rules.FORT: "fort"}.get(Net.rules, "coop")
+		mode = {Net.Rules.COOP: "coop", Net.Rules.FFA: "ffa", Net.Rules.TEAMS: "teams", Net.Rules.FORT: "fort", Net.Rules.PUPPETS: "teams"}.get(Net.rules, "coop")
 	var map := Game.current_map()
 	var difficulty: int = Net.difficulty if Net.active() else Game.difficulty
 	var points := Board.record_match(seconds, kills, won, mode, map, world.player.class_id, world.player.spec_id, difficulty)
@@ -3557,7 +3564,7 @@ func _note_pending(mine: Label) -> void:
 
 
 static func _map_word(map: String) -> String:
-	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora", "endins": "Endins"}.get(map, map.capitalize())
+	return {"village": "Village", "mists": "Mists", "fort": "Fort", "mesenlla": "Mesenlla", "bastion": "Mist Bastion", "vael": "Port Vael", "lantern_road": "Port Vael", "fontanova": "Fontanova", "thalys": "Thalys", "selvaria": "Selvaria", "campanara": "Campanara", "astravale": "Astravale", "gelmar": "Gelmar", "rodamon": "Rodamón", "alhora": "Alhora", "endins": "Endins", "titella": "Titella"}.get(map, map.capitalize())
 
 
 ## "Night · Mists", "Co-op · Village", "All vs All · Village"; the Fort is its own map, so just "Fort",

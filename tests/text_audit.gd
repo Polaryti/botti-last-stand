@@ -345,6 +345,9 @@ static func facts() -> Dictionary:
 		"enemy:astrarch": [pct(AstraMind.ACT_TWO), pct(AstraMind.ACT_THREE)],
 		"enemy:sandbound": [AlhoraMind.HEAP_TIME],
 		"enemy:astrologer": [AlhoraMind.HOUR_SLOW],
+		"enemy:harlequin": [PuppetMind.LEAP.y],
+		"enemy:ballerina": [PuppetMind.GIDDY],
+		"enemy:understudy": [PuppetMind.STANDS_IN],
 		"enemy:sleeper": [(1.0 - EndinsMind.STONE_TAKES) * 100.0],
 		"enemy:lampbearer": [EndinsMind.LAMP_REACH],
 		"enemy:reaper": [EndinsMind.WHIRL_TELL, EndinsMind.GIDDY],
@@ -424,7 +427,7 @@ func run() -> Array[String]:
 		_audit("item:" + id, str(item["desc"]) + " " + " ".join(PackedStringArray(item.get("levels", []))), [item.get("art", {}), item.get("effect", {})])
 	# Port Vael's foes and the Sunken Crown: what the Codex says of them is what they do.
 	for zid: String in ZombieDefs.ALL:
-		if SpawnRules.is_vael(ZombieDefs.ALL[zid]) or (ZombieDefs.ALL[zid].get("maps", []) as Array).any(func(m: String) -> bool: return m in Game.EXPANSION_MAPS):
+		if SpawnRules.is_vael(ZombieDefs.ALL[zid]) or (ZombieDefs.ALL[zid].get("maps", []) as Array).any(func(m: String) -> bool: return m in Game.EXPANSION_MAPS or m in Game.PUPPET_MAPS):
 			_audit("enemy:" + zid, str(ZombieDefs.ALL[zid]["desc"]), [ZombieDefs.ALL[zid], [VaelSkyMind.REACH, VaelSkyMind.RECOVERY, 1.5, 2.0]] if zid in VaelSkyMind.KINDS else [ZombieDefs.ALL[zid]])
 	_audit("power:sunken_crown", str(PowerDefs.ALL[PowerDefs.CROWN]["desc"]), [PowerDefs.CROWN_DAMAGE])
 	_audit("power:white_hart_heart", str(PowerDefs.ALL[PowerDefs.HART]["desc"]), [roundf((PowerDefs.HART_SPEED - 1.0) * 100.0), PowerDefs.HART_REGEN])

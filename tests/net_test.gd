@@ -172,7 +172,7 @@ func _as_host() -> void:
 	if rules == "lantern":
 		Net.set_night_map("lantern_road")
 		ok(Net.night_map == "lantern_road", "the host picks the Lantern Road")
-	Net.set_rules({"gelmar": Net.Rules.FORT, "rodamon": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "endins": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
+	Net.set_rules({"titella": Net.Rules.PUPPETS, "gelmar": Net.Rules.FORT, "rodamon": Net.Rules.FORT, "alhora": Net.Rules.COOP, "thalys": Net.Rules.FORT, "selvaria": Net.Rules.COOP, "campanara": Net.Rules.COOP, "astravale": Net.Rules.CONQUEST, "endins": Net.Rules.CONQUEST, "fontanova": Net.Rules.COOP, "ferryman": Net.Rules.COOP, "tidecaller": Net.Rules.COOP, "magitechian": Net.Rules.COOP, "harpooner": Net.Rules.COOP, "lantern": Net.Rules.COOP, "vael": Net.Rules.COOP, "bastion": Net.Rules.FORT, "mesenlla": Net.Rules.COOP, "cartographer": Net.Rules.COOP, "bandit": Net.Rules.TEAMS, "commander": Net.Rules.COOP, "mists": Net.Rules.COOP, "coop": Net.Rules.COOP, "ride": Net.Rules.COOP, "chariot": Net.Rules.COOP, "bots": Net.Rules.COOP, "room": Net.Rules.COOP, "botsffa": Net.Rules.FFA, "ffa": Net.Rules.FFA, "teams": Net.Rules.TEAMS, "fort": Net.Rules.FORT}[rules])
 	_press("Hard")
 	await wait(0.1)
 	ok(Net.difficulty == 2 and Game.difficulty == 2, "the host can pick the difficulty")
@@ -311,6 +311,8 @@ func _play() -> void:
 		ok(pl.aboard == 0, "everyone starts on the flagship's deck")
 	elif rules in ["gelmar", "alhora", "rodamon"]:
 		ok(w.land != null and w.land.elapsed() < 6.0, "the first army is on its way, the city still stands (%.1f)" % w.land.elapsed())
+	elif rules == "titella":
+		ok(w.zombies.is_empty() and w.land is PuppetNight and pl.level == PuppetNight.START_LEVEL, "the stage is empty, and everyone comes on knowing something (%d, level %d)" % [w.zombies.size(), pl.level])
 	elif rules == "campanara":
 		ok(w.zombies.is_empty(), "on Campanara no tribe rises while the merchant ship comes in (%d)" % w.zombies.size())
 	else:
@@ -361,6 +363,8 @@ func _play() -> void:
 		await _astravale()
 	elif rules == "endins":
 		await _endins()
+	elif rules == "titella":
+		await _titella()
 	elif rules == "gelmar":
 		await _gelmar()
 	elif rules == "rodamon":
@@ -660,7 +664,7 @@ func _room() -> void:
 			await snap("room_again")
 	await sync(82)
 	if host:
-		_press("Set sail" if rules in ["astravale", "endins"] else "Start the night")
+		_press("Set sail" if rules in ["astravale", "endins"] else "Raise the curtain" if rules == "titella" else "Start the night")
 	t = 0.0
 	while (not Net.in_game or m.world == null or m.world.mode == Game.Mode.MENU or not m._net_go) and t < 80.0:
 		await wait(0.1)
@@ -2894,6 +2898,154 @@ func _astravale() -> void:
 	await wait(6.0)
 	ok(w._dawn_done, "and the match is won on both")
 	await sync(1032)
+
+
+## The Puppeteer (docs/TITELLA.md): the light stops on the guest, and the host is all the heroes there are.
+func _titella() -> void:
+	var night := w.land as PuppetNight
+	var guest := _other() if host else Net.my_id()
+	ok(w.map_id == "titella" and night.phase == PuppetNight.Phase.PROLOGUE and not Net.is_foe(_other()), "both walk on as friends")
+	night._show_left = INF
+	night._scissors_left = INF
+	pl.guard_left = 0.0
+	await sync(1200)
+	var tries := 0
+	while night.spot == 0 and tries < 100:
+		await wait(0.1)
+		tries += 1
+	ok(night.spot != 0, "the light goes from one to another")
+	await sync(1201) # (chosen, it goes out: both have to have seen it first)
+	if host:
+		night._wanted = guest
+		w.director.elapsed = PuppetNight.CHOOSES_AT
+	await wait(1.2)
+	await sync(1202)
+	ok(night.boss == guest and night.phase == PuppetNight.Phase.PLAY and Net.is_foe(_other()), "it stops on the guest: they are the Puppeteer on both, and foes")
+	ok((pl.strings != null) != host and (not host or _avatar().master != null and _avatar().puppeteer), "the guest has the strings, and the host sees the mask")
+	ok(w.count_type("string_knot") == 3 and night.lights == 3 and night.lights_most == 3, "three knots are tied and three footlights burn (%d, %d)" % [w.count_type("string_knot"), night.lights])
+	if host:
+		_put_at(Vector3(0, 0, 0.6), 0.0)
+	await wait(Puppeteer.ENTRANCE + 0.6)
+	await sync(1204)
+	ok((_avatar() if host else pl).global_position.y > 7.0, "they are up on their threads (%s)" % (_avatar() if host else pl).global_position)
+	# The troupe.
+	if not host:
+		pl.strings.thread = 100.0
+		pl.strings._wait["pull_troupe"] = 0.0
+		var at := w.nearest_player(Vector3.ZERO)
+		ok(at != pl, "none of the troupe goes for its own master")
+		_look_to(Vector3(6, 2, 12))
+		ok(pl.strings.press("pull_troupe") and pl.strings.thread < 70.0, "they call the troupe down, for thread")
+	await wait(1.6)
+	await sync(1206)
+	var troupe := w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive() and z.type_id in ["nutcracker", "harlequin", "ballerina"])
+	ok(troupe.size() >= 2, "and it comes down on both (%d)" % troupe.size())
+	if not host:
+		var was := pl.hp
+		pl.hurt(50.0, Vector3.ZERO)
+		ok(pl.hp == was, "nothing of the troupe's hurts them")
+		pl.strings._wait["pull_swap"] = 0.0
+		_look_to((troupe[0] as Zombie).centre())
+		var from := pl.global_position
+		var to: Vector3 = (troupe[0] as Zombie).position
+		ok(pl.strings.press("pull_swap") and Vector2(pl.global_position.x - to.x, pl.global_position.z - to.z).length() < 1.5 and from.distance_to(pl.global_position) > 3.0, "they change places with one of them")
+	await wait(0.8)
+	if host:
+		for z: Zombie in troupe:
+			z.release()
+		_put_at(Vector3(0, 0, 0.6), 0.0)
+	await sync(1208)
+	# A needle, and the threads.
+	var hp_was := pl.hp
+	if not host:
+		pl.strings.hanging = true
+		pl.global_position = Vector3(0, 3.0, 9.0)
+		await wait(0.5)
+		_look_to(_avatar().global_position + Vector3.UP * 1.0)
+		pl.input_fire = true
+		await wait(1.6)
+		pl.input_fire = false
+	else:
+		await wait(2.1)
+		ok(pl.hp < hp_was, "the guest's needles reach the host (%.0f of %.0f)" % [pl.hp, hp_was])
+	await sync(1210)
+	if not host:
+		pl.strings._wait["pull_tangle"] = 0.0
+		pl.strings.thread = 100.0
+		_look_to(_avatar().global_position + Vector3.UP * 1.0)
+		ok(pl.strings.press("pull_tangle"), "they let the threads down on the host")
+	await wait(PuppetNight.TANGLE_TELL + 0.8)
+	ok(night.hung.size() == 1 and (not host or pl.hoisted_left > 0.0), "who did not step aside hangs in them, on both (%s)" % [night.hung])
+	await wait(PuppetNight.TANGLE_ALONE + 0.4)
+	ok(night.hung.is_empty() and pl.hoisted_left <= 0.0, "and gets loose, alone, after a while")
+	await sync(1212)
+	if not host:
+		pl.strings._wait["pull_scene"] = 0.0
+		ok(pl.strings.press("pull_scene"), "they change the scene")
+	await wait(1.4)
+	ok(night.scene == PuppetNight.Scene.BLACKOUT and night.scene_left > 5.0 and (night._dark > 0.9 if host else night._dark < 0.5), "a blackout for the host, and not for them (%.2f)" % night._dark)
+	await sync(1214)
+	# Beaten while a knot holds: hauled away, and a light the more.
+	if host:
+		pl.global_position = Vector3(20, 0.2, -13)
+		night.fell(1, 0)
+		night._understudies.clear()
+	await wait(0.6)
+	ok(night.lights == 2, "a fall puts out a footlight on both (%d)" % night.lights)
+	await sync(1216)
+	if host:
+		Net.hit_player(guest, 4000.0, Vector3.ZERO)
+	await wait(1.0)
+	ok(night.lights == 3 and night.phase == PuppetNight.Phase.PLAY and (host or not pl.dead and pl.strings.hauled > 5.0), "beaten with the knots whole, they are hauled away and a light burns again")
+	await sync(1218)
+	# An Understudy, in the colours of whoever fell.
+	if host:
+		night.fell(1, 0)
+		night._understudies[0]["at"] = Vector3(20, 0, -13)
+		night._understudies[0]["left"] = 0.1
+	await wait(1.8)
+	var stand := w.zombies.filter(func(z: Zombie) -> bool: return z.is_alive() and z.type_id == "understudy")
+	ok(stand.size() == 1 and night.stands_in((stand[0] as Zombie).net_id) == str(Net.roster[1]["class"]), "an Understudy stands in for the host, in the same colours on both")
+	await sync(1220)
+	if host and not stand.is_empty():
+		(stand[0] as Zombie).take_damage(9999.0, Vector3.FORWARD, 0.0, (stand[0] as Zombie).centre())
+	await wait(0.8)
+	ok(night.lights == 3, "broken, it gives the light back (%d)" % night.lights)
+	await sync(1222)
+	# The knots.
+	for i in 3:
+		if host:
+			(night._knots[i] as Zombie).take_damage(99999.0, Vector3.FORWARD, 0.0, (night._knots[i] as Zombie).centre())
+		await wait(0.9)
+		ok(night.knots_left() == 2 - i, "knot %d is cut on both (%d left)" % [i + 1, night.knots_left()])
+		await sync(1224 + i)
+	ok(night.phase == PuppetNight.Phase.FINALE and night.stage._falling >= 0.0 and (host or not pl.strings.strung() and not pl.strings.may("pull_zip")), "the cross comes down, and the threads with it")
+	await sync(1228)
+	if not host:
+		pl.global_position = Vector3(0, 0.2, 0.6)
+		pl.strings.hanging = false
+	await wait(0.6)
+	await sync(1230)
+	if host:
+		Net.hit_player(guest, 4000.0, Vector3.ZERO)
+	await wait(1.2)
+	ok(night.phase == PuppetNight.Phase.OVER and night.heroes_won and night.won_by_me() == host and Net._over, "and now they can fall: the host has won, and the guest has not")
+
+
+## Somewhere to stand, and a way to look.
+func _put_at(at: Vector3, yaw: float) -> void:
+	pl.global_position = Vector3(at.x, w.ground_at(at) + 0.05, at.z)
+	pl.velocity = Vector3.ZERO
+	pl.yaw = yaw
+	pl.rotation.y = yaw
+
+
+func _look_to(at: Vector3) -> void:
+	var way := at - pl.eye_position()
+	pl.yaw = atan2(-way.x, -way.z)
+	pl.rotation.y = pl.yaw
+	pl.pitch = atan2(way.y, Vector2(way.x, way.z).length())
+	pl.head.rotation.x = pl.pitch
 
 
 func _endins() -> void:

@@ -365,7 +365,7 @@ static func make_flames() -> CPUParticles3D:
 func setup(game_mode: int) -> void:
 	mode = game_mode
 	var file := _map_file()
-	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "endins" if file.contains("endins") else "lantern" if file.contains("lantern") else "village")
+	Sfx.use_music("menu" if mode == Game.Mode.MENU else "thalys" if file.contains("thalys") else "bastion" if file.contains("bastion") else "gelmar" if file.contains("gelmar") else "rodamon" if file.contains("rodamon") else "fort" if mode == Game.Mode.FORT else "mists" if file.contains("mists") else "mesenlla" if file.contains("mesenlla") else "vael" if file.contains("vael") else "fontanova" if file.contains("fontanova") else "selvaria" if file.contains("selvaria") else "campanara" if file.contains("campanara") else "alhora" if file.contains("alhora") else "astravale" if file.contains("astravale") else "endins" if file.contains("endins") else "titella" if file.contains("titella") else "lantern" if file.contains("lantern") else "village")
 	var map: MapRoot = (load(file) as PackedScene).instantiate()
 	map_id = map.look if map.look != "village" else ("mists" if file.contains("mists") else "fort" if file.contains("fort") else "village")
 	aid_level = IslandAid.level_for(map_id, mode)
@@ -454,7 +454,7 @@ func setup(game_mode: int) -> void:
 			grid.block_chasms(terrain)
 			grid.block_off_decks(terrain)
 			grid.fine_only = true
-		if map_id in ["gelmar", "alhora", "rodamon"]:
+		if map_id in ["gelmar", "alhora", "rodamon", "titella"]:
 			grid.fine_only = true # (its ways open and shut)
 		if map_id == "astravale":
 			grid.fine_only = true # its regions are small, and AstraWar.waypoint leads from one to the next
@@ -477,6 +477,8 @@ func setup(game_mode: int) -> void:
 		_alhora_look()
 	elif map_id == "rodamon":
 		_rodamon_look()
+	elif map_id == "titella":
+		_titella_look()
 	elif terrain.has_islands():
 		_mists_look()
 	elif map_id in SpawnRules.MESENLLA:
@@ -936,7 +938,7 @@ func _map_file() -> String:
 				return "res://maps/selvaria.tscn"
 			if Game.current_map() == "campanara":
 				return "res://maps/campanara.tscn"
-			if Game.CONQUEST_MAPS.has(Game.current_map()):
+			if Game.CONQUEST_MAPS.has(Game.current_map()) or Game.PUPPET_MAPS.has(Game.current_map()):
 				return "res://maps/%s.tscn" % Game.current_map()
 			if Game.current_map() == "alhora":
 				return "res://maps/alhora.tscn"
@@ -1730,6 +1732,25 @@ func _alhora_look() -> void:
 	_apply_sky(_last_dawn)
 
 
+## Titella: a violet night over a house without a roof, warm where its lamps burn; the scenes change it (PuppetNight).
+func _titella_look() -> void:
+	night_bg = Color(0.045, 0.045, 0.11)
+	night_fog_colour = Color(0.13, 0.12, 0.2)
+	night_fog = 0.0085 if Game.quality > 0 else 0.011
+	day_fog = 0.0035
+	night_ambient = Color(0.56, 0.5, 0.68)
+	night_sky_shows = true
+	night_moon_colour = Color(0.8, 0.84, 1.0)
+	night_moon = 1.0
+	baked_dark = 0.55
+	_sky_root.scale = Vector3.ONE * 2.4
+	_sky_material.set_shader_parameter("tint", Vector3(1.06, 0.92, 1.22))
+	air = Ambience.new(self)
+	add_child(air)
+	_sky_value = -1.0
+	_apply_sky(_last_dawn)
+
+
 ## Rodamón: a warm, clear night, high up, with the land going past below it (RodamonWalk changes its air road by road).
 func _rodamon_look() -> void:
 	night_bg = Color(0.05, 0.08, 0.15)
@@ -2120,7 +2141,7 @@ func nearest_player(from: Vector3) -> Target:
 	var best: Target = null
 	var best_d := INF
 	for p in players:
-		if p.dead:
+		if p.dead or p.puppeteer:
 			continue
 		var d := from.distance_squared_to(p.global_position)
 		if selva_hunt and selva_hunt.quarry != 0 and players.size() > 1:
@@ -4254,6 +4275,8 @@ func collect_supply(who: Player, item: Pickup) -> bool:
 
 ## What lies within reach of one player or bot: taken at once if it is wanted, or offered.
 func _scan_pickups_for(who: Player) -> void:
+	if who.strings:
+		return # (the Puppeteer has no use for any of it)
 	if who.dead:
 		return
 	var near: Pickup = null

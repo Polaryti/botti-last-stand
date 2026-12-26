@@ -1112,7 +1112,7 @@ func _together_store_and_dawn() -> void:
 	check(hud._button_visible("path_art") and hud._button_visible("art"), "both abilities have a button")
 	var b1: Vector2 = hud._buttons["path_art"]["pos"]
 	for other: String in hud._buttons:
-		if other != "path_art":
+		if other != "path_art" and not other.begins_with("pull_"): # (a Puppeteer has those in place of a class's)
 			var o: Dictionary = hud._buttons[other]
 			check(b1.distance_to(o["pos"]) >= float(hud._buttons["path_art"]["r"]) + float(o["r"]), "the second ability button does not cover %s" % other)
 	for z: Zombie in w.zombies.duplicate(): z.release()
@@ -3901,7 +3901,7 @@ func _campanara() -> void:
 	var crowded: Array[String] = []
 	for b: String in hud._buttons:
 		var other: Dictionary = hud._buttons[b]
-		if b not in ["leap", "broadside", "land"] and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
+		if b not in ["leap", "broadside", "land"] and not b.begins_with("pull_") and Vector2(other["pos"]).distance_to(leap["pos"]) < float(other["r"]) + float(leap["r"]) + 4.0:
 			crowded.append(b)
 	var mini := Rect2(hud.minimap.position, hud.minimap.size)
 	check(crowded.is_empty() and not mini.grow(float(leap["r"])).has_point(leap["pos"]), "the leap button overlaps no other button and not the map (%s)" % ", ".join(crowded))
@@ -8226,7 +8226,7 @@ func _graphics_round() -> void:
 	var water := FileAccess.get_file_as_string("res://assets/shaders/water_light.gdshaderinc")
 	check(water.contains("vec3(%.4f, %.4f, %.4f)" % [World.MOON_DIR.x, World.MOON_DIR.y, World.MOON_DIR.z]), "and the water's glitter lies under it")
 	# Every map: its light was baked from the map as it is now, and what stands still is merged.
-	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "rodamon", "endins"]:
+	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "rodamon", "endins", "titella"]:
 		var file := "res://maps/%s.tscn" % place
 		Game.quality = 0
 		Game.mode = LightBake.mode_of(file)

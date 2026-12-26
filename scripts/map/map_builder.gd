@@ -359,6 +359,11 @@ func ground() -> void:
 		mat.set_shader_parameter("bare", 0.0)
 		mat.set_shader_parameter("dirt", Vector3(0.55, 0.42, 0.28))
 		mat.set_shader_parameter("rock_tint", Vector3(1.3, 1.1, 0.85))
+	elif look == "titella":
+		mat.set_shader_parameter("smooth_land", 0.0) # boards, carpets and tiles: TitellaLand.colour
+		mat.set_shader_parameter("bare", -2.0)
+		mat.set_shader_parameter("dirt", Vector3(0.24, 0.18, 0.14))
+		mat.set_shader_parameter("rock_tint", Vector3(0.9, 0.7, 0.55))
 	elif look == "rodamon":
 		mat.set_shader_parameter("smooth_land", 1.0) # moss and trodden earth over shell
 		mat.set_shader_parameter("bare", -2.0)

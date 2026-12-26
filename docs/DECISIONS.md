@@ -212,3 +212,10 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **The hour is a place's** (`EndinsWar.day_there`, `light`, `_tell_hour`), as it is seen, for statues, stones, words and bots.
 - **A statue takes 0.7 of a blow** (`EndinsMind.STONE_TAKES`), not three times: it stands still for it, and that is enough.
 - **What people built there still runs:** water from the aqueduct down the terraces, through a mill, from field to field, to the baths, down a street; the Winch's wheels, which stop when the Eyelid is held; mirrors that throw the day into the dark; a sundial whose hand says where the day is; a bell at each dawn and dusk. All of it moves in shaders or by the clock, near the eye only, and none of it is solid.
+
+**DEC-067 · One against the rest: Titella and the Puppeteer** (26 Dec). Mario: "a map for multi-player where one player is randomly the 'bad', the boss… Be original, be ambitious!", with leave to build it without asking. `docs/TITELLA.md`.
+- **The boss is not a class.** It is what the light makes of a player for one match (`Player.strings`), whatever they had picked. Its powers are places to be and things to send, not bigger blows.
+- **It cannot be killed before its cross falls,** only sent away: so the heroes are always after a place, and the one alone against three is never out of the game early.
+- **Every fall can be undone** (Understudies) and every power has an answer (rings to leave, friends to cut loose, scissors, limelights).
+- **A mode of its own**, not a kind of Teams: sides are drawn in the match, and its clock, lives and endings are the land's (`LandRule`).
+- **Threads, not nooses:** whoever is caught is tangled by the wrists. No picture of hanging by the neck.

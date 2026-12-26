@@ -16,6 +16,7 @@ func run() -> void:
 	await _alhora()
 	await preload("res://tests/rodamon_checks.gd").new(self).run()
 	await preload("res://tests/endins_checks.gd").new(self).run()
+	await preload("res://tests/titella_checks.gd").new(self).run()
 	await _clothed()
 	await _away()
 	Game.night_map = was[0]

@@ -28,6 +28,7 @@ const LOOKS := {
 	"gelmar": {"top": Color(0.02, 0.05, 0.14), "low": Color(0.18, 0.34, 0.46), "far": Color(0.34, 0.52, 0.66), "near": Color(0.12, 0.2, 0.3), "glow": Color(1.0, 0.8, 0.46), "accent": Color(0.75, 0.92, 1.0)},
 	"rodamon": {"top": Color(0.05, 0.07, 0.2), "low": Color(0.78, 0.48, 0.36), "far": Color(0.34, 0.36, 0.42), "near": Color(0.1, 0.13, 0.1), "glow": Color(1.0, 0.82, 0.5), "accent": Color(1.0, 0.72, 0.46)},
 	"endins": {"top": Color(0.03, 0.05, 0.16), "low": Color(0.5, 0.56, 0.42), "far": Color(0.62, 0.6, 0.4), "near": Color(0.3, 0.24, 0.16), "glow": Color(1.0, 0.86, 0.52), "accent": Color(1.0, 0.86, 0.6)},
+	"titella": {"top": Color(0.03, 0.02, 0.08), "low": Color(0.2, 0.08, 0.16), "far": Color(0.26, 0.13, 0.16), "near": Color(0.09, 0.05, 0.07), "glow": Color(1.0, 0.8, 0.46), "accent": Color(0.8, 0.5, 0.5)},
 	"alhora": {"top": Color(0.05, 0.05, 0.16), "low": Color(0.66, 0.4, 0.28), "far": Color(0.52, 0.34, 0.26), "near": Color(0.2, 0.12, 0.1), "glow": Color(1.0, 0.84, 0.56), "accent": Color(1.0, 0.8, 0.5)},
 	"vael": {"top": Color(0.03, 0.07, 0.11), "low": Color(0.3, 0.42, 0.44), "far": Color(0.14, 0.2, 0.24), "near": Color(0.05, 0.08, 0.1), "glow": Color(0.96, 0.87, 0.65), "accent": Color(0.5, 0.84, 0.76)},
 }
@@ -56,7 +57,7 @@ func _plan() -> void:
 	_stars = PackedVector2Array()
 	for i in 90:
 		_stars.append(Vector2(r.randf() * size.x, r.randf() * size.y * 0.55))
-	var layers := 0 if place in ["mists", "lantern_road", "astravale", "gelmar", "alhora", "rodamon", "endins"] else 1 if place in ["vael", "fontanova"] else 3
+	var layers := 0 if place in ["mists", "lantern_road", "astravale", "gelmar", "alhora", "rodamon", "endins", "titella"] else 1 if place in ["vael", "fontanova"] else 3
 	for k in layers:
 		var line := PackedVector2Array()
 		var base := size.y * (0.56 + 0.1 * k)
@@ -139,11 +140,12 @@ func _draw() -> void:
 		"alhora": _alhora(w, h)
 		"rodamon": _rodamon(w, h)
 		"endins": _endins(w, h)
+		"titella": _titella(w, h)
 		"lantern_road": _lantern_road(w, h)
 	# Mist drifting across the bottom of the view (Fontanova's sea is clear).
 	if place == "fontanova":
 		return
-	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins"] else Color(0.7, 0.75, 0.85)
+	var mist := _look("accent") if place in ["mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins", "titella"] else Color(0.7, 0.75, 0.85)
 	if place == "selvaria":
 		mist = Color(mist, 0.5) # a faint green breath over the grass
 	for i in 6:
@@ -423,6 +425,84 @@ func _campanara(w: float, h: float) -> void:
 	draw_line(Vector2(c.x, base_y - h * 0.16), Vector2(c.x - tw * 0.15, base_y - h * 0.16 + tw * 0.5), near, 1.6, true)
 	draw_rect(Rect2(c.x - tw * 3.2, base_y - h * 0.07, tw * 2.4, h * 0.07 + 1.0), near)
 	draw_rect(Rect2(0, ground, w, h - ground), near)
+
+
+## Titella: the great arch from the back of the stalls, the curtain drawn up at each side of it; the cross over the
+## house, and three of the troupe on their threads, in the light of the footlights. Their threads go up out of sight,
+## to two long hands.
+func _titella(w: float, h: float) -> void:
+	var c := w * 0.5
+	var floor_y := h * 0.74
+	var half := minf(w * 0.36, h * 0.72)
+	# The back of the stage, and a painted moon.
+	draw_rect(Rect2(c - half, h * 0.16, half * 2.0, floor_y - h * 0.16), Color(0.1, 0.06, 0.14))
+	_glow(Vector2(c, h * 0.4), h * 0.34, Color(1.0, 0.72, 0.42), 0.3)
+	Ink.circle(self, Vector2(c + half * 0.3, h * 0.3), h * 0.05, Color(0.95, 0.85, 0.62))
+	for k in 9: # a painted city
+		var x := c - half + half * 2.0 * (k + 0.5) / 9.0
+		var tall := h * (0.13 + 0.07 * sin(k * 2.3))
+		draw_rect(Rect2(x - half * 0.1, floor_y - tall, half * 0.2, tall), Color(0.18, 0.1, 0.2).lightened(0.03 * (k % 3)))
+		Ink.colored_polygon(self, PackedVector2Array([Vector2(x - half * 0.12, floor_y - tall), Vector2(x, floor_y - tall - h * 0.05), Vector2(x + half * 0.12, floor_y - tall)]), Color(0.3, 0.1, 0.14))
+		draw_rect(Rect2(x - 2.0, floor_y - tall * 0.6, 4.0, 6.0), Color(1.0, 0.76, 0.4, 0.8))
+	# Its boards.
+	Ink.colored_polygon(self, PackedVector2Array([Vector2(c - half * 0.86, floor_y), Vector2(c + half * 0.86, floor_y), Vector2(c + half * 1.1, h * 0.86), Vector2(c - half * 1.1, h * 0.86)]), Color(0.42, 0.26, 0.16))
+	for k in 13:
+		var f := k / 12.0
+		draw_line(Vector2(lerpf(c - half * 0.86, c + half * 0.86, f), floor_y), Vector2(lerpf(c - half * 1.1, c + half * 1.1, f), h * 0.86), Color(0.24, 0.14, 0.1), 1.6, true)
+	# Three of the troupe.
+	for k in 3:
+		var sway := sin(_t * 0.9 + k * 2.0) * h * 0.012
+		var at := Vector2(c + (k - 1) * half * 0.5 + sway, h * (0.6 + 0.02 * sin(_t * 1.3 + k)) - (h * 0.03 if k == 1 else 0.0))
+		var hold := Vector2(c + (k - 1) * half * 0.2, -10.0)
+		var tone: Color = [Color(0.1, 0.5, 0.48), Color(0.78, 0.12, 0.14), Color(0.92, 0.66, 0.7)][k]
+		var s := h * 0.052
+		for arm: float in [-1.0, 1.0]:
+			var hand := at + Vector2(arm * s * 1.5, -s * (0.3 + 0.5 * sin(_t * 1.1 + k + arm)))
+			draw_line(hand, hold + Vector2(arm * 26.0, 0), Color(1.0, 0.5, 0.42, 0.75), 1.4, true)
+			draw_line(at + Vector2(arm * s * 0.45, -s * 0.3), hand, Color(0.86, 0.72, 0.56), s * 0.28, true)
+			var foot := at + Vector2(arm * s * (0.4 + 0.2 * sin(_t * 1.4 + k)), s * 2.5)
+			draw_line(at + Vector2(arm * s * 0.25, s * 0.8), foot, Color(0.2, 0.16, 0.2) if k != 2 else tone, s * 0.32, true)
+		draw_line(at + Vector2(0, -s * 1.8), hold, Color(1.0, 0.5, 0.42, 0.75), 1.4, true)
+		if k == 2:
+			Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-s * 1.5, s * 1.1), at + Vector2(-s * 0.3, s * 0.4), at + Vector2(s * 0.3, s * 0.4), at + Vector2(s * 1.5, s * 1.1), at + Vector2(0, s * 0.8)]), tone.lightened(0.2))
+		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-s * 0.6, -s * 0.6), at + Vector2(s * 0.6, -s * 0.6), at + Vector2(s * 0.42, s * 1.0), at + Vector2(-s * 0.42, s * 1.0)]), tone)
+		Ink.circle(self, at + Vector2(0, -s * 1.15), s * 0.52, Color(0.94, 0.84, 0.72))
+		if k == 1:
+			draw_rect(Rect2(at + Vector2(-s * 0.45, -s * 2.6), Vector2(s * 0.9, s * 1.15)), Color(0.08, 0.07, 0.1))
+		elif k == 0:
+			for arm: float in [-1.0, 1.0]:
+				Ink.colored_polygon(self, PackedVector2Array([at + Vector2(0, -s * 1.5), at + Vector2(arm * s * 0.5, -s * 1.4), at + Vector2(arm * s * 1.1, -s * 2.0)]), Color(0.78, 0.12, 0.14) if arm > 0.0 else tone)
+	# The footlights, along the edge.
+	for k in 9:
+		var at := Vector2(lerpf(c - half * 0.96, c + half * 0.96, k / 8.0), h * 0.85)
+		_glow(at, h * 0.07, _look("glow"), 0.34 + 0.05 * sin(_t * 5.0 + k * 1.7))
+		Ink.circle(self, at, h * 0.012, Color(1.0, 0.9, 0.62))
+	# The curtain at each side, in folds, and the arch of gilt it hangs from.
+	for side: float in [-1.0, 1.0]:
+		for k in 6:
+			var x0 := c + side * half * (1.04 - k * 0.075)
+			var x1 := c + side * half * (1.04 - (k + 1) * 0.075)
+			var low := h * (0.9 - k * k * 0.018)
+			Ink.colored_polygon(self, PackedVector2Array([Vector2(x0, h * 0.1), Vector2(x1, h * 0.1), Vector2(x1 + side * half * 0.05, low - h * 0.03), Vector2(x0 + side * half * 0.05, low)]), Color(0.62, 0.07, 0.11) if k % 2 == 0 else Color(0.4, 0.03, 0.07))
+		draw_rect(Rect2(c + side * half * 1.08 - h * 0.035, h * 0.14, h * 0.07, h * 0.78), Color(0.72, 0.5, 0.18))
+		draw_rect(Rect2(c + side * half * 1.08 - h * 0.012, h * 0.16, h * 0.024, h * 0.74), Color(0.93, 0.72, 0.32))
+	for k in 24:
+		var f0 := k / 24.0
+		var f1 := (k + 1) / 24.0
+		var a := Vector2(c - cos(f0 * PI) * half * 1.08, h * 0.17 - sin(f0 * PI) * h * 0.12)
+		var b := Vector2(c - cos(f1 * PI) * half * 1.08, h * 0.17 - sin(f1 * PI) * h * 0.12)
+		draw_line(a, b, Color(0.72, 0.5, 0.18), h * 0.06, true)
+		draw_line(a, b, Color(0.93, 0.72, 0.32), h * 0.018, true)
+	for k in 17: # its fringe
+		var x := lerpf(c - half * 0.96, c + half * 0.96, k / 16.0)
+		Ink.colored_polygon(self, PackedVector2Array([Vector2(x - half * 0.062, h * 0.1), Vector2(x + half * 0.062, h * 0.1), Vector2(x, h * (0.2 + 0.015 * (k % 2)))]), Color(0.52, 0.05, 0.09))
+	# The backs of the seats.
+	for row in 2:
+		for k in 16:
+			var x := w * (k + 0.5 * row) / 15.0
+			var y := h * (0.93 + row * 0.05)
+			Ink.circle(self, Vector2(x, y), w * 0.026, Color(0.26, 0.04, 0.07).darkened(0.35 * row))
+			draw_rect(Rect2(x - w * 0.026, y, w * 0.052, h * 0.12), Color(0.26, 0.04, 0.07).darkened(0.35 * row))
 
 
 ## Gelmar: the aurora over a frozen sea with bergs at its edge; the star fort on its rock with its guns run out,

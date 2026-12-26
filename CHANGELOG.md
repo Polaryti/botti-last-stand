@@ -2,6 +2,15 @@
 
 ## Development
 
+### New mode and map: the Puppeteer, on Titella
+- In Play Together, for two to four, bots included. You walk on as friends; a light goes from one to another, and whoever it stops on becomes the Puppeteer.
+- The Puppeteer flies on threads, throws needles, calls down a troupe of puppets, changes places with them, tangles players up and changes the scene: a blackout, falling sandbags or an encore.
+- The rest cut the three knots that hold up a cross as long as a ship. With the last it falls on the house, and the Puppeteer can be beaten.
+- You share the footlights: one goes out each time somebody falls. Break the Understudy that takes their place, and it burns again.
+- Find the golden scissors to bring the Puppeteer down, and turn the limelights on them from the galleries.
+- A ruined opera house with a workshop, a wardrobe, galleries and a fallen chandelier; four puppets of its own, its own sounds and a waltz.
+
+### Fixes
 - The Adorer of Pelagros's platter strikes again at level 10.
 - Parthian Volley also reaches rival players.
 - A Commander's rally and a Paladin's rescue work on bots.

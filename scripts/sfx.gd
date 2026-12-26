@@ -71,7 +71,9 @@ const NAMES := [
 	# Rodamón: the beast, the Drovers and what lives along its roads (tools/make_rodamon_audio.py)
 	"beast_step", "beast_call", "beast_pain", "beast_mourn", "beast_eats", "beast_stamp", "beast_horn", "beast_gong", "bale", "horn_drovers", "plank_drop", "plank_crash", "herd_run", "herd_crash", "chained_call", "chain_break", "beasts_free", "dawn_rodamon", "drover_voice", "drover_hurt", "drover_death", "raider_whoop", "baron_voice", "baron_hurt", "baron_death", "mistress_voice", "mistress_hurt", "mistress_death", "ram_bleat", "mram_hurt", "mram_death", "ram_charge", "ibex_voice", "ibex_hurt", "ibex_death", "mudback_growl", "mudback_spit", "mud_land", "mudback_hurt", "mudback_death", "marrow_snarl", "marrow_hurt", "marrow_death", "bull_voice", "bull_charge", "bull_hurt", "bull_death", "vulture_voice", "vulture_scream", "vulture_wings", "vulture_hurt", "vulture_death", "great_voice", "great_hurt", "great_death",
 	# Endins: clay that wakes, the eyelid, the Lidkeeper (tools/make_endins_audio.py)
-	"clay_tick", "clay_hurt", "clay_break", "sleeper_voice", "sleeper_wake", "sleeper_stone", "lamp_voice", "lamp_dark", "reaper_voice", "reaper_whirl", "runner_voice", "runner_hurt", "heron_call", "heron_break", "millstone_voice", "millstone_roll", "sunstone_hum", "sunstone_hurt", "sunstone_break", "eyelid_turn", "eyelid_shut", "day_beam", "endins_won", "lidkeeper_voice", "lidkeeper_hurt", "lidkeeper_stone", "lidkeeper_dash", "lidkeeper_plates", "lidkeeper_death", "boss_bells_lidkeeper"]
+	"clay_tick", "clay_hurt", "clay_break", "sleeper_voice", "sleeper_wake", "sleeper_stone", "lamp_voice", "lamp_dark", "reaper_voice", "reaper_whirl", "runner_voice", "runner_hurt", "heron_call", "heron_break", "millstone_voice", "millstone_roll", "sunstone_hum", "sunstone_hurt", "sunstone_break", "eyelid_turn", "eyelid_shut", "day_beam", "endins_won", "lidkeeper_voice", "lidkeeper_hurt", "lidkeeper_stone", "lidkeeper_dash", "lidkeeper_plates", "lidkeeper_death", "boss_bells_lidkeeper",
+	# Titella: the troupe, the threads and the stage (tools/make_titella_audio.py).
+	"puppet_tick", "puppet_voice", "puppet_hurt", "puppet_break", "nut_crack", "harlequin_bells", "ballerina_key", "ballerina_turn", "troupe_raise", "thread_zip", "thread_swap", "thread_cut", "tangle_drop", "tangle_pull", "needle_throw", "puppeteer_laugh", "puppeteer_hurt", "knot_creak", "knot_hurt", "knot_snap", "cross_falls", "cross_crash", "limelight", "footlight_out", "footlight_on", "scissors_ring", "scissors_snip", "bag_lands", "scene_dark", "scene_bags", "scene_encore", "curtain"]
 const VARIANTS := {"groan": ["groan_a", "groan_b", "groan_c", "groan_d"], "attack": ["attack_a", "attack_b"],
 	"zombie_hurt": ["zombie_hurt_a", "zombie_hurt_b"], "zombie_death": ["zombie_death_a", "zombie_death_b"],
 	"hurt": ["hurt_a", "hurt_b"], "swing": ["swing_a", "swing_b", "swing_c"], "hit": ["hit_a", "hit_b"],
@@ -94,6 +96,7 @@ const MUSIC_SETS := {
 	"alhora": ["alhora_night", "alhora_hunted", "alhora_dawn"],
 	"rodamon": ["rodamon_night", "rodamon_hunted", "rodamon_dawn"],
 	"endins": ["endins_night", "endins_hunted", "endins_day"], # (its last stem is its day: World says whose half one is in)
+	"titella": ["titella_night", "titella_hunted", "titella_dawn"], # a music box, and the waltz it remembers
 	"campanara": ["campana_night", "campana_hunted", "campana_dawn"],
 	"lantern": ["lantern_night", "lantern_hunted", "lantern_dawn"],
 	"menu": ["conquest_title", "", ""],
