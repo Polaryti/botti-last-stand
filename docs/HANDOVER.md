@@ -9,7 +9,7 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-075. Latest lesson LL-176.
+- Latest decision DEC-075. Latest lesson LL-177.
 
 ## Immediate next task
 0. **Mario plays the Magitechian again**: does every weapon and form feel worth choosing, do more shots feel like more, are the new upgrades fun and readable on a phone, is he now too strong or too weak (`tests/dps.tscn`; `HARD_PAST`, `FAST_PAST`, `BOSS_LESS`)? Is a hidden upgrade found often enough (`Magitech.FIND`), and should any class find them, as now, or only the Magitechian? Nobody has played any of the 73.

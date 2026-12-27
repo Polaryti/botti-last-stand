@@ -5922,7 +5922,10 @@ func _selva_archer(isle: World) -> void:
 	for k in 45:
 		you.global_position = here
 		await frames(1) # (until the flinch has passed)
-	# Come close, and it backs away.
+	# Come close, and it backs away. (From where it first stood: it slips aside by chance, and where a thicket is between
+	# you it comes to look for you, as it should.)
+	z.position = at
+	z._stun = 0.0
 	mind.phase = ""
 	mind.cooldown = 99.0
 	var near := z.position + (here - z.position).normalized() * 5.0
