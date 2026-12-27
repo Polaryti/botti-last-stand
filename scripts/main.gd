@@ -41,7 +41,7 @@ const TIPS := [
 	"In The Village, the bell draws zombies to the church.",
 	"Beasts track by scent. Hiding only delays them.",
 	"A chime means a familiar has appeared close by. Look for its light.",
-	"In the last two minutes, everything comes for you. Save your strength.",
+	"In the last two minutes they know where you are. Save your strength.",
 	"Out of arrows or mana? You can still hit with what you hold.",
 	"Cross the river on a bridge or at the ford. It pulls you downstream.",
 	"The castle has one road up, and several holes in its walls.",
@@ -655,13 +655,8 @@ func show_settings(from_pause := false, scrolled := 0.0) -> void:
 		code_row.add_child(_button("Redeem", func() -> void: _try_code(code, answer), Vector2(140, UiTheme.BTN)))
 		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		left.add_child(answer)
-		# Both of these only apply to a new night, so they stay out of a running game.
+		# (only from the title: a running match keeps its own)
 		_section(left, "Game")
-		left.add_child(_soft("Difficulty", UiTheme.FS_BODY))
-		left.add_child(_choices(["Easy", "Normal", "Hard"], Game.difficulty, 380.0, func(i: int) -> void:
-			Game.difficulty = i
-			Game.save_settings()
-			_settings_again(root)))
 		left.add_child(_soft("Graphics" if not Game.quality_auto else "Graphics (Auto: %s now)" % ["Low", "Medium", "High"][Game.quality], UiTheme.FS_BODY))
 		left.add_child(_choices(["Auto", "Low", "Medium", "High"], 0 if Game.quality_auto else Game.quality + 1, 380.0, func(i: int) -> void:
 			Game.quality_auto = i == 0
@@ -921,6 +916,31 @@ func show_fort_picker() -> void:
 	_show_atlas(Game.Mode.FORT)
 
 
+## How hard the match will be, chosen with its place (Mario, 27 Dec): it was in the settings, where nobody saw it.
+const HOW_HARD := ["Fewer enemies, and weaker ones. You heal faster.", "The night as it was meant.", "More enemies and fiercer ones, sooner. You hardly heal."]
+func _difficulty_row() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.name = "Difficulty"
+	box.add_theme_constant_override("separation", 6)
+	var fill := [Callable()]
+	fill[0] = func() -> void:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+		var row := _choices(["Easy", "Normal", "Hard"], Game.difficulty, 300.0, func(i: int) -> void:
+			Game.difficulty = i
+			Game.save_settings()
+			(fill[0] as Callable).call_deferred())
+		row.name = "Levels"
+		box.add_child(row)
+		var says := _soft(HOW_HARD[clampi(Game.difficulty, 0, 2)], UiTheme.FS_SMALL)
+		says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		says.custom_minimum_size.x = 300
+		box.add_child(says)
+	(fill[0] as Callable).call()
+	return box
+
+
 ## Where to play, chosen on the world atlas: the places this mode can be played in are lit, the rest
 ## dimmed. Tapping a place shows what it is; Play here goes on to choosing a class.
 func _show_atlas(mode: int) -> void:
@@ -974,6 +994,7 @@ func _show_atlas(mode: int) -> void:
 		goal.custom_minimum_size.x = 300
 		detail.add_child(goal)
 		detail.add_child(_expand(true))
+		detail.add_child(_difficulty_row())
 		var chosen := id
 		var go := _button("Play here", func() -> void:
 			if fort:
@@ -1010,6 +1031,7 @@ func _show_atlas(mode: int) -> void:
 		says.custom_minimum_size.x = 300
 		detail.add_child(says)
 		detail.add_child(_expand(true))
+		detail.add_child(_difficulty_row())
 		var go := _button("Play here", func() -> void:
 			if fort:
 				Game.fort_random = true

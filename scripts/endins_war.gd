@@ -92,6 +92,11 @@ func gift(i: int) -> String:
 
 # --- The eyelid ------------------------------------------------------------------------------------------------------
 
+## By day only a Lampbearer walks, in the night it carries: one comes, unless there is one about already.
+func patrols(i: int, p: Target) -> bool:
+	return not day_there(p.global_position) or _lamps_in(i) == 0
+
+
 ## The way it is open at a moment of the match.
 func lid_at(t: float) -> float:
 	return fposmod(lid_from + lid_pace * maxf(0.0, t - maxf(lid_since, lid_held)), TAU)

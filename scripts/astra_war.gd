@@ -50,7 +50,8 @@ const MIGHT_DAMAGE := 0.03
 const ALONE_HP := 0.85
 const ALONE_DAMAGE := 0.7
 const ALONE_FEWER := 0.65 # (0.75 when four of the Navy went with you, and four of the Court)
-const CROWD_MORE := 5 # guardians at once, over what a night holds
+const CROWD_MORE := 3 # guardians at once, over what a night holds
+const MOST_HERE := 36 # and never more, however many play
 const BROADSIDE_EVERY := 60.0
 const BROADSIDE_REACH := 110.0
 const TAKEN_XP := 120
@@ -242,7 +243,7 @@ func might() -> Vector2:
 
 ## How many of them there may be at once.
 func crowd() -> int:
-	return Game.max_live_zombies() + CROWD_MORE
+	return mini(MOST_HERE, roundi((Game.max_live_zombies() + CROWD_MORE) * world.director.pressure.party()))
 
 
 ## How fast a canopy comes down from a height over the ground.
@@ -727,6 +728,34 @@ func _send(kind: String, i: int, march := -1) -> Zombie:
 			Net.astra_arrival(at)
 		return z
 	return null
+
+
+## For somebody left alone in the war (NightPressure): some of theirs step out of the light not far off and come. Not aboard,
+## nor before the war, nor while the Astrarch is there. How many.
+func patrol(p: Target, many: int) -> int:
+	if phase != Phase.WAR:
+		return 0
+	var i := land.region_at(p.global_position, 6.0)
+	if i < 0 or not patrols(i, p):
+		return 0
+	var came := 0
+	for z: Zombie in world.zombies: # (those who are there already go first)
+		if came < many and world.director.pressure.free_to_go(z) and z.astra_march < 0 and z.type_id != land.ward and land.region_at(z.position, 6.0) == i:
+			z.go_for(p)
+			came += 1
+	var kinds: Array = garrison(i).filter(func(entry: Array) -> bool: return str(entry[0]) != "cantor")
+	while came < many and not kinds.is_empty() and world.count_living() < crowd() + 2:
+		var z := _send(str(kinds[randi() % kinds.size()][0]), i)
+		if z == null:
+			break
+		z.go_for(p)
+		came += 1
+	return came
+
+
+## Whether they can come at somebody there.
+func patrols(_i: int, _p: Target) -> bool:
+	return true
 
 
 ## Someone of theirs steps out of the light, on every phone.

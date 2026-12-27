@@ -35,11 +35,11 @@ func _ready() -> void:
 		print("RESULT: %d checks, %d failures" % [checks, failures])
 		get_tree().quit()
 		return
-	if OS.get_environment("ONLY") in ["lands", "speed", "bars", "classes"]:
+	if OS.get_environment("ONLY") in ["lands", "speed", "bars", "classes", "pressure"]:
 		if OS.get_environment("ONLY") == "lands":
 			await preload("res://tests/two_lands_checks.gd").new(self).run()
 		else:
-			await load("res://tests/%s_checks.gd" % {"bars": "bar", "classes": "class", "speed": "speed"}[OS.get_environment("ONLY")]).new(self).run()
+			await load("res://tests/%s_checks.gd" % {"bars": "bar", "classes": "class", "speed": "speed", "pressure": "pressure"}[OS.get_environment("ONLY")]).new(self).run()
 		print("RESULT: %d checks, %d failures" % [checks, failures])
 		get_tree().quit()
 		return
@@ -70,6 +70,7 @@ func _ready() -> void:
 	await preload("res://tests/two_lands_checks.gd").new(self).run()
 	await preload("res://tests/speed_checks.gd").new(self).run()
 	await preload("res://tests/bar_checks.gd").new(self).run()
+	await preload("res://tests/pressure_checks.gd").new(self).run()
 	await preload("res://tests/class_checks.gd").new(self).run()
 	_grain()
 	await _selva_kept()
@@ -1774,10 +1775,8 @@ func _requests_1116() -> void:
 			if b.text == text and b.is_visible_in_tree() and not b.is_queued_for_deletion():
 				b.pressed.emit()
 				return
-	pressed.call("Hard" if Game.difficulty != 2 else "Easy")
-	await frames(4)
 	var again := m.ui_layer.find_children("SettingsScroll", "DragScroll", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
-	check(again.size() == 1 and absf(float((again[0] as DragScroll).scroll_vertical) - settings_at) < 2.0, "a new difficulty keeps Settings where it was (%.0f)" % (float((again[0] as DragScroll).scroll_vertical) if again.size() == 1 else -1.0))
+	check(m.ui_layer.find_children("*", "Button", true, false).all(func(b: Button) -> bool: return b.text != "Hard"), "how hard a match is is not a setting")
 	var world_before := m.world
 	pressed.call("Low" if Game.quality != 0 or Game.quality_auto else "Medium")
 	await frames(4)
@@ -1785,6 +1784,13 @@ func _requests_1116() -> void:
 	check(again.size() == 1 and absf(float((again[0] as DragScroll).scroll_vertical) - settings_at) < 2.0, "a new graphics level keeps you in Settings, where you were, not back at the main menu")
 	check(m.world != world_before and m.world.mode == Game.Mode.MENU, "with the scene behind it built again at that level")
 	get_window().size = window_was
+	m.show_map_picker()
+	await frames(3)
+	pressed.call("Hard" if Game.difficulty != 2 else "Easy")
+	await frames(3)
+	check(Game.difficulty == (2 if saved_difficulty != 2 else 0) and m.panel.find_child("PlayHere", true, false) != null, "it is chosen with the place, on the map")
+	m.show_menu()
+	await frames(2)
 	Game.difficulty = saved_difficulty
 	Game.quality = saved_quality
 	Game.quality_auto = saved_auto

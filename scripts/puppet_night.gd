@@ -935,29 +935,10 @@ func _draw_brief(h: Hud, s: Vector2, top: float) -> void:
 	if brief_left <= 0.0 or phase != Phase.PLAY:
 		return
 	var said_now := brief(h.player.strings != null)
-	var fade := clampf(brief_left * 1.6, 0.0, 1.0) * clampf((BRIEF_TIME - brief_left) * 3.0, 0.0, 1.0)
 	# The Puppeteer has a button more, high on the right: the card keeps to its left.
 	var wide := 500.0 if h.player.strings else 560.0
-	var r := Rect2(minf(s.x * 0.5 - wide * 0.5, s.x - 410.0 - wide) if h.player.strings else s.x * 0.5 - wide * 0.5, top, wide, 218.0)
-	var room := wide - 86.0
-	h.pen.draw_set_transform(Vector2(0, (1.0 - fade) * -14.0))
-	h.pen.draw_rect(r, Color(0.05, 0.035, 0.06, 0.88 * fade))
-	h.pen.draw_rect(Rect2(r.position, Vector2(wide, 4.0)), Color(LAMP_TONE, fade))
-	_fitted(h, said_now[0], Vector2(r.get_center().x, top + 26.0), wide - 30.0, Color(LAMP_TONE, fade), 28)
-	for i in 3:
-		var line: Array = (said_now[1] as Array)[i]
-		var y := top + 50.0 + i * 55.0
-		h._sign(Icons.glyph(line[0]), Rect2(r.position.x + 16.0, y, 42.0, 42.0), Color(1, 1, 1, fade))
-		_line_in(h, line[1], Vector2(r.position.x + 72.0, y + 18.0), room, h.HUD_TEXT, Color(UiTheme.BONE, fade))
-		_line_in(h, line[2], Vector2(r.position.x + 72.0, y + 39.0), room, h.HUD_SMALL, Color(UiTheme.ASH, fade))
-	h.pen.draw_set_transform(Vector2.ZERO)
-
-
-## A line that starts at the left and never leaves its card, in either language.
-func _line_in(h: Hud, words: String, at: Vector2, room: float, fs: int, col: Color) -> void:
-	words = Lingo.say(words)
-	var w := h.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	h._text(words, at, fs if w <= room else int(fs * room / w), col)
+	var x := minf(s.x * 0.5 - wide * 0.5, s.x - 410.0 - wide) if h.player.strings else s.x * 0.5 - wide * 0.5
+	MapBrief.draw(h, Rect2(x, top, wide, MapBrief.HIGH), said_now[0], said_now[1], MapBrief.fade(brief_left, BRIEF_TIME))
 
 
 ## Over their heads, always: the health of the players for the Puppeteer, and the Puppeteer's for whoever can see them.

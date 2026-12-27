@@ -809,6 +809,7 @@ func _draw_panel() -> void:
 	_words_on.queue_redraw()
 	_draw_status(s)
 	_draw_chips(s)
+	_draw_brief(s)
 	if player.class_id == "adept":
 		_draw_stance(s)
 	# Down the left side, each below the last, so nothing lands on anything else.
@@ -1207,7 +1208,7 @@ static func hiding_chip(p: Player) -> Array:
 func _draw_chips(s: Vector2) -> void:
 	var chips: Array[Array] = [] # [words, icon, colour]
 	if Game.is_night() and director:
-		var hunting := player.world.count_hunting()
+		var hunting := player.world.count_hunting(player)
 		var hiding := hiding_chip(player)
 		if player.strings:
 			pass # (everybody is after the Puppeteer, and nobody of the troupe)
@@ -1308,6 +1309,30 @@ func _draw_chips(s: Vector2) -> void:
 			x += float(item[1]) + 6.0
 		y += CHIP_H + 4.0
 	_centre_y = y - 4.0
+
+
+## What is particular to this map, once, as the match begins (MapBrief). What is said in the middle stays clear of it.
+var _brief_world: World
+var _brief_until := -1.0 # when it goes, by the world's clock; -1 while it has not come
+func _draw_brief(s: Vector2) -> void:
+	var w := player.world
+	if director == null or not director.running or player.dead:
+		return
+	if _brief_world != w:
+		_brief_world = w
+		_brief_until = -1.0 if director.elapsed < 90.0 else 0.0 # (whoever comes in late is told nothing)
+	if _brief_until < 0.0 and MapBrief.due(w):
+		_brief_until = w.now + MapBrief.TIME
+	var left := _brief_until - w.now
+	var lines := MapBrief.of(w) if left > 0.0 else []
+	if lines.is_empty():
+		return
+	var wide := 580.0
+	var x := s.x * 0.5 - wide * 0.5
+	if w.astra_war: # (its buttons stand in the middle, on the right of this)
+		x = minf(x, s.x * 0.5 + 40.0 - wide)
+	MapBrief.draw(self, Rect2(x, _centre_y + 6.0, wide, MapBrief.HIGH), str(Places.ALL["lantern_road" if w.last_light else w.map_id]["name"]), lines, MapBrief.fade(left, MapBrief.TIME))
+	_centre_y += MapBrief.HIGH + 8.0
 
 
 func _clock(s: Vector2, t: String) -> void:

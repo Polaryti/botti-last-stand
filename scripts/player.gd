@@ -4946,6 +4946,7 @@ func _physics_step(delta: float) -> void:
 		if world.astra_war.hazards:
 			world.astra_war.hazards.move(self, delta)
 	floor_snap_length = _snap_reach()
+	_keep_off_perches(delta)
 	move_and_slide()
 	if canopy and is_on_floor():
 		canopy = false # down (Campanara)
@@ -5010,6 +5011,49 @@ func _snap_reach() -> float:
 
 
 ## On the floating islands: gates to step through, and a long way down.
+## Nobody stays on top of what is out of every blow's reach (World.out_of_reach; Mario, 27 Dec): a moment to catch their
+## breath, and they slide off it, towards where the enemy walks. Leaping over a roof is still leaping over it.
+const PERCH_TIME := 0.7 # seconds of grace
+const PERCH_LOOK := 0.2
+const SLIDE_PACE := 5.5
+var _perch_wait := 0.0
+var _perched := 0.0
+var _slide := Vector3.ZERO
+var _slid_from := Vector3.ZERO
+func _keep_off_perches(delta: float) -> void:
+	if not is_on_floor():
+		return
+	_perch_wait -= delta
+	if _perch_wait <= 0.0:
+		_perch_wait = PERCH_LOOK
+		var out := not _carried_by_floor() and not world.may_perch(global_position) and world.out_of_reach(global_position)
+		_perched = _perched + PERCH_LOOK if out else 0.0
+		if _perched < PERCH_TIME:
+			_slide = Vector3.ZERO
+		elif _slide == Vector3.ZERO:
+			_slide = world.way_down(global_position)
+			if _slide != Vector3.ZERO and bot_peer == 0 and world.player == self:
+				say("You cannot stay up here")
+		elif global_position.distance_to(_slid_from) < SLIDE_PACE * PERCH_LOOK * 0.3: # held by something: round it
+			_slide = world.way_down(global_position).rotated(Vector3.UP, randf_range(-1.6, 1.6))
+		_slid_from = global_position
+	if _slide != Vector3.ZERO:
+		velocity.x = _slide.x * SLIDE_PACE
+		velocity.z = _slide.z * SLIDE_PACE
+		velocity.y = minf(velocity.y, 0.0)
+
+
+## On something that moves: a lift, a barge, a ship's deck.
+func _carried_by_floor() -> bool:
+	if get_platform_velocity().length_squared() > 0.01:
+		return true
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		if hit.get_normal().y > 0.6 and hit.get_collider() is AnimatableBody3D:
+			return true
+	return false
+
+
 func _tick_islands(delta: float) -> void:
 	_gate_wait -= delta
 	if is_on_floor() and world.terrain.height(global_position.x, global_position.z) > 0.0:

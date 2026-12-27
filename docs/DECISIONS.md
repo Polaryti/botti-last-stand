@@ -244,3 +244,16 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **A pack, not a queue:** places round the player, turns to strike, and signs before every blow. More of them, but never all at once.
 - **The capital of a people who live by growing things:** a fig older than the Empire over Crown Hill, trees in every street, and all of it burnt where the Ferrals are. That is what tells whose a street is, and what makes the city like no other here.
 - **Fewer of ours:** one soldier follows you, and one or two hold a standard; six more Ferrals at a time than other lands allow.
+
+**DEC-071 · The night climbs, and it finds you** (27 Dec). Mario: "even if you set it to Hard, everything is far too easy: very few enemies appear and they hardly move at all… A player can't just stand still in one spot and expect no enemies to come within a minute."
+- **One place for all maps:** `NightPressure`. The crowd grows in a straight line from the first minute to the last (`START`, `Game.max_live_zombies`: 15, 24 or 32 for one player), 40% more for each other player (`EACH_MORE`), never over `MOST` (42). No rush in the last two minutes, and 60% of it while a boss lives (`BOSS_ROOM`).
+- **Kinds as well as numbers:** `heat()` (the hour, the difficulty, how many play) leans the choice towards the strong (`ZombieDefs.strength`, `MILD`, `FIERCE`); on Hard each kind also comes sooner (`HOUR`).
+- **The drift, the light, the watch:** who roams makes for you; light draws them from 30 to 50 m; and whoever is alone for 40, 28 or 20 s has a party sent (`PATIENCE`). In a conquest it steps out of the light where you are (`AstraWar.patrol`); in a fort they come for the gates. It never finds the unseen, nor who is by Selvaria's lit lodge or in its thickets: hiding is that map's game.
+- "Hunted" is said only when something within 50 m is hunting.
+- **How hard is chosen with the place**, on the map screen, and is no longer a setting.
+
+**DEC-072 · A card for each map** (27 Dec). As Titella's: three things particular to it, an icon and two short lines each, 14 s under the clock (`MapBrief.ALL`). In a conquest, once landed. It takes the place of the opening banner. A new map is not finished without its card (`tests/pressure_checks.gd`).
+
+**DEC-073 · The end of a night** (27 Dec). A boss killed early does not bring the day: what is left of the dawn takes what is left of the night (`World._dawn_now`), and the sun takes 7 s to finish once it is won. The burning crowd is silent then, and each map has a piece of its own (`World.ENDINGS`, `tools/make_ending_audio.py`).
+
+**DEC-074 · Nowhere out of reach** (27 Dec). Mario: "places where, if you climb up, enemies can't hit you; such possibilities shouldn't exist." On top of something where no blow arrives (`World.out_of_reach`) you have 0.7 s, and then you slide off, towards open ground. No invisible walls: leaping over a roof is still allowed. It holds on every map without a list. Left alone: the walls of a fort, the Mists' stepping stones (they come over them), Campanara's towers, and what moves. `tests/perches.tscn` finds every such place on a map, and says if anything of the game lies on one.

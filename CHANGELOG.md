@@ -19,6 +19,16 @@
 - Two Magitechian upgrades: Black Powder, for winning there, and Damper, for freeing the whole city.
 - Its own sounds and music, an anthem and a march played against each other.
 
+### Harder nights
+- Enemies come for you on every map: those with nothing better to do make for you, light draws them from afar, and whoever is left alone too long has a party sent for them.
+- The night climbs evenly from its first minute to its last, in how many come and in which. No empty start, no swarm at the end, and room for a boss.
+- Easy, Normal and Hard differ far more, and every other player brings more enemies.
+- Choose the difficulty with the map, before playing. It is no longer in the settings.
+- Nowhere is safe any more: enemies reach you behind a wall you lean on, jump low walls, and you slide off roofs and stalls they cannot reach.
+- As a match begins, a card says what is particular to its map.
+- When a boss falls early the day comes little by little, until the night ends.
+- Each map ends with a sound of its own, in place of everybody's scream.
+
 ## 0.25.2 — Times of Conquest (26 December 2026)
 
 ### New mode and map: the Puppeteer, on Titella

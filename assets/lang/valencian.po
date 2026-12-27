@@ -7974,8 +7974,8 @@ msgstr "Les bèsties seguixen el rastre. Amagar-te només les entreté."
 msgid "A chime means a familiar has appeared close by. Look for its light."
 msgstr "Un dringueig vol dir que un familiar ha aparegut prop. Busca'n la llum."
 
-msgid "In the last two minutes, everything comes for you. Save your strength."
-msgstr "En els últims dos minuts, tot ve a per tu. Guarda forces."
+msgid "In the last two minutes they know where you are. Save your strength."
+msgstr "Els dos últims minuts saben on estàs. Guarda forces."
 
 msgid "Out of arrows or mana? You can still hit with what you hold."
 msgstr "Sense fletxes o sense mana? Encara pots pegar amb el que portes."
@@ -8166,18 +8166,6 @@ msgstr "Bescanvia un codi"
 msgid "Redeem"
 msgstr "Bescanvia"
 
-msgid "Difficulty"
-msgstr "Dificultat"
-
-msgid "Easy"
-msgstr "Fàcil"
-
-msgid "Normal"
-msgstr "Normal"
-
-msgid "Hard"
-msgstr "Difícil"
-
 msgid "Graphics (Auto: %s now)"
 msgstr "Gràfics (Auto: %s ara)"
 
@@ -8237,6 +8225,24 @@ msgstr "Este codi no funciona. Comprova com està escrit."
 
 msgid "Conquests of the Magitechian Navy"
 msgstr "Conquestes de l'Armada Magitechiana"
+
+msgid "Fewer enemies, and weaker ones. You heal faster."
+msgstr "Menys enemics, i més fluixos. Et cures més de pressa."
+
+msgid "The night as it was meant."
+msgstr "La nit tal com es va pensar."
+
+msgid "More enemies and fiercer ones, sooner. You hardly heal."
+msgstr "Més enemics, més ferotges i més prompte. A penes et cures."
+
+msgid "Easy"
+msgstr "Fàcil"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Hard"
+msgstr "Difícil"
 
 msgid "Where will you hold the line?"
 msgstr "On aguantaràs la línia?"
@@ -9006,6 +9012,305 @@ msgstr "Alts del Bosc"
 
 msgid "Trophy Hall gate"
 msgstr "Porta del Saló dels Trofeus"
+
+# --- scripts/map_brief.gd
+
+msgid "The bell counts the minutes"
+msgstr "La campana compta els minuts"
+
+msgid "Every stroke draws the dead to the church."
+msgstr "Cada colp atrau els morts cap a l'església."
+
+msgid "Corn hides you, light gives you away"
+msgstr "La dacsa t'amaga, la llum et delata"
+
+msgid "They see you from afar by a fire or with a torch."
+msgstr "Prop d'un foc o amb una torxa et veuen de lluny."
+
+msgid "Cross the river by a bridge or the ford"
+msgstr "Creua el riu per un pont o pel gual"
+
+msgid "Anywhere else it carries you downstream."
+msgstr "Per qualsevol altre lloc se t'emporta el corrent."
+
+msgid "Keep the four gates standing"
+msgstr "Mantín en peu les quatre portes"
+
+msgid "Whatever gets in goes for the heart of the fort."
+msgstr "El que entra va a pel cor del fort."
+
+msgid "Mend the gates with wood"
+msgstr "Repara les portes amb fusta"
+
+msgid "Carry it to a damaged gate and stand there."
+msgstr "Porta-la a una porta danyada i queda't allí."
+
+msgid "Only you fit through the small doors"
+msgstr "Per les portes xicotetes només caps tu"
+
+msgid "You can also drop off the walls unhurt."
+msgstr "També pots botar de la muralla sense fer-te mal."
+
+msgid "Cross between islands by the portals"
+msgstr "Passa d'una illa a una altra pels portals"
+
+msgid "They open and close in turn: look at the map."
+msgstr "S'obrin i es tanquen per torns: mira el mapa."
+
+msgid "Get off an island when a Mist Storm gathers"
+msgstr "Ix de l'illa quan s'hi forma una tempesta"
+
+msgid "It covers the whole island and hurts all the while."
+msgstr "La cobrix tota i et fa mal tota l'estona."
+
+msgid "Beat the Veil Regent to end the night"
+msgstr "Venç el Regent del Vel per a acabar la nit"
+
+msgid "It wakes in the middle. And don't fall off."
+msgstr "Es desperta al centre. I no caigues al buit."
+
+msgid "Step out of the marks on the ground"
+msgstr "Ix de les marques de terra"
+
+msgid "Elementals strike where they show."
+msgstr "Els elementals colpegen on apareixen."
+
+msgid "Don't stay in the camp"
+msgstr "No et quedes al campament"
+
+msgid "It is shelled, more and more, until it falls."
+msgstr "El bombardegen cada vegada més, fins que cau."
+
+msgid "Beat the Great Revenant Elemental"
+msgstr "Venç el Gran Renascut Elemental"
+
+msgid "It rises at the Ring of Stones near the end."
+msgstr "S'alça a l'Anell de Pedres cap al final."
+
+msgid "Three lanes, three gates, one Great Portal"
+msgstr "Tres camins, tres portes i un Gran Portal"
+
+msgid "Lose the Portal and you lose the match."
+msgstr "Si perds el Portal, perds la partida."
+
+msgid "Mist Soldiers hold each lane with you."
+msgstr "Els Soldats de la Boira defenen cada camí amb tu."
+
+msgid "Bring down the War Wyvern"
+msgstr "Abat la Guivern de Guerra"
+
+msgid "It comes for the Great Portal near the end."
+msgstr "Ve a pel Gran Portal cap al final."
+
+msgid "Leave the flats before the tide comes in"
+msgstr "Ix de la platja abans que puge la marea"
+
+msgid "Bells warn you. High water slows you down."
+msgstr "Les campanes t'avisen. L'aigua alta et frena."
+
+msgid "Open the wreck chests at low tide"
+msgstr "Obri els cofres dels naufragis amb marea baixa"
+
+msgid "They lie out on the flats."
+msgstr "Són a la platja que l'aigua descobrix."
+
+msgid "Beat the three lords of the harbour"
+msgstr "Venç els tres senyors del port"
+
+msgid "Sovereign, Leviathan and, last, the Kraken."
+msgstr "El Sobirà, el Leviatan i, per a acabar, el Kraken."
+
+msgid "Hold an altar when it wakes"
+msgstr "Defén un altar quan es desperte"
+
+msgid "It gives you its god's blessing."
+msgstr "Et dona la benedicció del seu déu."
+
+msgid "Mind the tide and the Ravine"
+msgstr "Compte amb la marea i amb el Barranc"
+
+msgid "Deep water drowns you, and the Ravine kills."
+msgstr "L'aigua fonda t'ofega, i el Barranc mata."
+
+msgid "Beat Al'quimelea to end the night"
+msgstr "Venç Al'quimelea per a acabar la nit"
+
+msgid "The god comes down from its temple."
+msgstr "El déu baixa del seu temple."
+
+msgid "Defend the Golden Cornucopia"
+msgstr "Defén la Cornucòpia Daurada"
+
+msgid "Three roads lead to it. Lose it and all is lost."
+msgstr "Tres camins hi porten. Si la perds, tot està perdut."
+
+msgid "Beat Pelagros, god of feasts"
+msgstr "Venç Pelagros, déu dels banquets"
+
+msgid "Strike him when he goes for the cornucopia."
+msgstr "Colpeja'l quan vaja a per la cornucòpia."
+
+msgid "Hide in the thickets"
+msgstr "Amaga't entre els matolls"
+
+msgid "A blow from hiding does far more harm."
+msgstr "Un colp des de l'amagatall fa molt més mal."
+
+msgid "When the horn sounds, run for the lit lodge"
+msgstr "Quan sone el corn, corre al refugi encés"
+
+msgid "Kindle its fire: nothing rises near it."
+msgstr "Aviva'n el foc: res no apareix a prop."
+
+msgid "Venadora comes to hunt you at the end"
+msgstr "Venadora ve a caçar-te al final"
+
+msgid "Trophies open the gate of the Trophy Hall."
+msgstr "Els trofeus obrin la porta del Saló dels Trofeus."
+
+msgid "Ring the bell towers and keep them ringing"
+msgstr "Fes sonar els campanars i que no callen"
+
+msgid "Stand alone in the red ring. The bell heals and strengthens you."
+msgstr "Posa't sol al cercle roig. La campana et cura i t'enfortix."
+
+msgid "Take the bell-lifts and the ladders"
+msgstr "Usa els ascensors campana i les escales"
+
+msgid "Climb a tower to throw a Bell-Silencer off it."
+msgstr "Puja a una torre per a fer fora un Silenciador."
+
+msgid "Board the airships"
+msgstr "Puja als dirigibles"
+
+msgid "At the beach and at the Boarding Stage."
+msgstr "A la platja i a l'Embarcador."
+
+msgid "Break a region's ward-stones"
+msgstr "Trenca les pedres de guarda d'una regió"
+
+msgid "Then hold its standard, and it is yours."
+msgstr "Després defén l'estendard, i és teua."
+
+msgid "Every region gives you something"
+msgstr "Cada regió et dona alguna cosa"
+
+msgid "And makes those that are left stronger."
+msgstr "I fa més fortes les que queden."
+
+msgid "Take enough of them and go for the Astrarch"
+msgstr "Pren-ne prou i ves a per l'Astrarca"
+
+msgid "It waits in the Orrery, in the middle."
+msgstr "T'espera al Planetari, al centre."
+
+msgid "Break the ice with the great guns"
+msgstr "Trenca el gel amb els grans canons"
+
+msgid "Stand by a loaded one, best with an army before it."
+msgstr "Posa't al costat d'un de carregat, millor amb un exèrcit davant."
+
+msgid "Cut the ropes on the walls"
+msgstr "Talla les cordes de les muralles"
+
+msgid "Whoever is climbing them falls."
+msgstr "Qui hi estiga pujant, cau."
+
+msgid "Keep the Star Splinter until dawn"
+msgstr "Guarda l'Estella d'Estel fins a l'alba"
+
+msgid "Four armies come for it, one after another."
+msgstr "Quatre exèrcits venen a per ella, l'un darrere de l'altre."
+
+msgid "The clock turns the city: ruins, then streets"
+msgstr "El rellotge gira la ciutat: ruïnes i després carrers"
+
+msgid "Its hands show what is about to be there."
+msgstr "Les agulles mostren el que hi haurà a punt d'aparéixer."
+
+msgid "Do the four deeds in the living city"
+msgstr "Fes les quatre gestes a la ciutat viva"
+
+msgid "Each takes a weapon from the Queen."
+msgstr "Cada una li lleva una arma a la Reina."
+
+msgid "Break the Last Queen"
+msgstr "Venç l'Última Reina"
+
+msgid "Her last night has to end."
+msgstr "La seua última nit ha d'acabar."
+
+msgid "Keep the beast's legs safe"
+msgstr "Protegix les potes de la bèstia"
+
+msgid "The gong shakes off climbers. Fodder mends it."
+msgstr "El gong espolsa els que hi pugen. El farratge la cura."
+
+msgid "Choose the road from the prow"
+msgstr "Tria el camí des de la proa"
+
+msgid "Stand left or right. Short roads are harder."
+msgstr "Posa't a l'esquerra o a la dreta. Els camins curts són més durs."
+
+msgid "Throw off the wagons, free the Chained One"
+msgstr "Fes fora els carros i allibera l'Encadenat"
+
+msgid "Stand by a wagon's bridge to throw it off."
+msgstr "Posa't al costat del pont d'un carro per a tirar-lo avall."
+
+msgid "Take regions by day"
+msgstr "Pren les regions de dia"
+
+msgid "By day the guardians are stone, and break easily."
+msgstr "De dia els guardians són de pedra, i es trenquen fàcilment."
+
+msgid "By night every statue wakes"
+msgstr "De nit es desperten totes les estàtues"
+
+msgid "Lampbearers make a night of their own: go for the lamp."
+msgstr "Els Portafanals fan la seua pròpia nit: ves a pel fanal."
+
+msgid "Then climb to the Tower of the Sun"
+msgstr "Després puja a la Torre del Sol"
+
+msgid "The Lidkeeper can only be hurt in the dark."
+msgstr "El Guardaparpella només pot rebre mal a les fosques."
+
+msgid "Take back the city, district by district"
+msgstr "Recupera la ciutat, districte a districte"
+
+msgid "What you hold is still yours in the next battle."
+msgstr "El que conserves continua sent teu en la pròxima batalla."
+
+msgid "Stand by a standard when they march on it"
+msgstr "Queda't a l'estendard quan hi marxen"
+
+msgid "Lose Crown Hill and you lose the battle."
+msgstr "Si perds el Tossal de la Corona, perds la batalla."
+
+msgid "Stop the train and Marshal Karrag"
+msgstr "Para el tren i el Mariscal Karrag"
+
+msgid "Break the Overture's boilers when it comes."
+msgstr "Trenca les calderes de l'Obertura quan arribe."
+
+msgid "Stay in the barge's light"
+msgstr "Queda't a la llum de la barcassa"
+
+msgid "Outside it the tide drowns you."
+msgstr "Fora d'ella, la marea t'ofega."
+
+msgid "Keep the barge moving"
+msgstr "Fes que la barcassa no pare"
+
+msgid "It stops while anything clings to it."
+msgstr "Es para mentre alguna cosa s'hi agarra."
+
+msgid "Reach the lighthouse"
+msgstr "Arriba al far"
+
+msgid "At each waystation, choose a boon."
+msgstr "A cada parada, tria un do."
 
 # --- scripts/map_panel.gd
 
@@ -9817,9 +10122,6 @@ msgstr "El gong li lleva els escaladors de les potes, i fa girar un ramat."
 msgid "A bale of fodder in the trough mends its legs."
 msgstr "Una bala de farratge a la menjadora li cura les potes."
 
-msgid "Stand by a wagon's bridge to throw it off."
-msgstr "Posa't al costat del pont d'un carro per a tirar-lo avall."
-
 msgid "The short roads are harder. The long ones have supplies."
 msgstr "Els camins curts són més durs. Als llargs hi ha provisions."
 
@@ -9903,9 +10205,6 @@ msgstr "Fora de la llum de la barcassa, la marea comença a ofegar-te."
 
 msgid "The barge stops while anything clings to it."
 msgstr "La barcassa es para mentre alguna cosa s'hi aferra."
-
-msgid "At each waystation, choose a boon."
-msgstr "A cada parada, tria un do."
 
 # --- scripts/player.gd
 
@@ -10160,6 +10459,9 @@ msgstr "Ràfega de Fulles!"
 
 msgid "You struggle free!"
 msgstr "T'has soltat!"
+
+msgid "You cannot stay up here"
+msgstr "No et pots quedar ací dalt"
 
 msgid "You climb down"
 msgstr "Baixes"
@@ -14803,6 +15105,33 @@ msgstr "Dos millores del Magitecnià: Pólvora Negra, per guanyar allí, i Sordi
 
 msgid "Its own sounds and music, an anthem and a march played against each other."
 msgstr "Sons i música propis: un himne i una marxa que es toquen l'un contra l'altra."
+
+msgid "Harder nights"
+msgstr "Nits més dures"
+
+msgid "Enemies come for you on every map: those with nothing better to do make for you, light draws them from afar, and whoever is left alone too long has a party sent for them."
+msgstr "Els enemics venen a per tu en tots els mapes: els que no tenen res millor a fer es dirigixen cap a tu, la llum els atrau de lluny, i a qui es queda sol massa estona li envien una bandada."
+
+msgid "The night climbs evenly from its first minute to its last, in how many come and in which. No empty start, no swarm at the end, and room for a boss."
+msgstr "La nit puja a poc a poc del primer minut a l'últim, tant en quants venen com en quins. Ni un començament buit ni una allau al final, i amb lloc per a un cap."
+
+msgid "Easy, Normal and Hard differ far more, and every other player brings more enemies."
+msgstr "Fàcil, Normal i Difícil es diferencien molt més, i cada jugador de més porta més enemics."
+
+msgid "Choose the difficulty with the map, before playing. It is no longer in the settings."
+msgstr "Tria la dificultat amb el mapa, abans de jugar. Ja no és a la configuració."
+
+msgid "Nowhere is safe any more: enemies reach you behind a wall you lean on, jump low walls, and you slide off roofs and stalls they cannot reach."
+msgstr "Ja no hi ha cap lloc segur: els enemics t'arriben encara que t'arrimes a una paret, boten els murs baixos, i rellisques dels sostres i les parades on no arriben."
+
+msgid "As a match begins, a card says what is particular to its map."
+msgstr "Quan comença una partida, una targeta diu què té de particular el mapa."
+
+msgid "When a boss falls early the day comes little by little, until the night ends."
+msgstr "Quan un cap cau prompte, el dia arriba a poc a poc, fins que acaba la nit."
+
+msgid "Each map ends with a sound of its own, in place of everybody's scream."
+msgstr "Cada mapa acaba amb un so propi, en lloc del crit de tots alhora."
 
 msgid "New mode and map: the Puppeteer, on Titella"
 msgstr "Mode i mapa nous: el Titellaire, en Titella"

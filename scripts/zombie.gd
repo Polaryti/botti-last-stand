@@ -4,6 +4,10 @@ extends CharacterBody3D
 ## searches where the player was last seen. Animation is throttled with distance.
 
 enum State { ROAM, INVESTIGATE, CHASE, SEARCH }
+const CALL_REACH := 22.0 # metres round one that sees you, from which the others come
+const ACROSS := 1.9 # metres more than its reach, over furniture
+const REACH_UP := 2.4 # metres over its feet that a blow gets to
+const DRIFT_PACE := 0.55 # of its full speed, on its way to look for you
 enum Effect { STUN, SLOW, IGNITE, MARK, DOT, FORGET, FREEZE, TAUNT, PULL, BLEED, DISARM, FLINCH, ROOT, PIN, REVEAL, HAUL, DRIFT, BLIND, UNGUARD, BREAK, TOSS } # new ones go at the end: the number travels
 
 const DIVE_WARNING := 0.6
@@ -53,6 +57,11 @@ var _court_light: OmniLight3D # the Lighthouse Keeper's great lamp
 const KEEPER_LAMP := 1.4 # its light, until he lifts it and it blazes
 var mesenlla_warning := false # a creature of Mesenlla is showing the tell of a special move
 var astra_march := -1 # Astravale: the region this one marches to take back (AstraWar.tick_march), or -1
+var drifts := false # with nothing better to do it makes for one of you (NightPressure.drift)
+var sought: Target # who it was sent for, seen or not (NightPressure.send), and for how much longer
+var sought_left := 0.0
+var _sought_next := 0.0
+var _drifting := false
 var campana_rope := -1 # Campanara: the ringing tower this one is sent against (CampanaWar)
 var campana_cut := false # ...to cut its rope (a warband); else a raid, to fight whoever holds it
 var elite := false # Campanara: one of an elite assault, bigger, gilded and much harder (make_elite)
@@ -681,6 +690,10 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	brought_until = -99.0
 	fort_gate = -1
 	fort_air_goal = Vector3.INF
+	sought = null
+	sought_left = 0.0
+	_drifting = false
+	drifts = randf() < float(NightPressure.DRIFTS[NightPressure.level()])
 	type_id = id
 	if stone: # it went as one (the Sun Sickle)
 		stone = false
@@ -1633,7 +1646,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		bar_time = 2.5
 		_flash_on()
 		world.fx_gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
-		world.sfx_at(_hurt_sound(), position, -8.0)
+		_sound_out(_hurt_sound(), -8.0)
 		Net.hit_zombie(self, amount, from_dir, knock, hit_pos, ally_strike)
 		return
 	# Your side's blows (yours, your pet's, your summons') show what they took.
@@ -1706,7 +1719,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		world.sfx_at("thunk", position, -8.0)
 		return
 	_check_dismount()
-	world.sfx_at(_hurt_sound(), position, -8.0)
+	_sound_out(_hurt_sound(), -8.0)
 	if type_id != "beast" and not control_immune():
 		_hurt_stun = 0.1
 	var p := world.nearest_player(position)
@@ -1782,12 +1795,19 @@ func _in_beast_form() -> bool:
 ## turn: the same voice is not raised again anywhere within VOICE_GAP (World.voiced).
 const VOICE_GAP := 2.5
 
+## What it gives voice to. Nothing once the night is won: all of them burning at once was one long scream over the end of
+## every match, and that moment has a sound of its own (World.ENDINGS).
+func _sound_out(sound: String, volume_db: float) -> void:
+	if not world._dawn_done:
+		world.sfx_at(sound, position, volume_db)
+
+
 func _say(sound: String, volume_db: float) -> void:
 	if _voice() != "" and sound == _voice():
 		if world.now - float(world.voiced.get(sound, -INF)) < VOICE_GAP:
 			return
 		world.voiced[sound] = world.now
-	world.sfx_at(sound, position, volume_db)
+	_sound_out(sound, volume_db)
 
 
 func _voice() -> String:
@@ -2217,10 +2237,10 @@ func _show_death() -> void:
 		_visual.rotation.x = -PI * 0.5
 		_visual.position.y = 0.2
 		_dying = 0.9
-	if puppet:
+	if puppet and not world._dawn_done:
 		Sfx.play_at(_death_sound(), position, world.player.global_position if world.player else position, -6.0)
-	else:
-		world.sfx_at(_death_sound(), position, -6.0)
+	elif not puppet:
+		_sound_out(_death_sound(), -6.0)
 
 
 ## Caught by an Antler Charm's vines (PowerDefs.ANTLER_ROOT), or pinned by a harpoon (pinned: no
@@ -2633,6 +2653,16 @@ func haul_to(at: Vector3) -> void:
 	_pull_left = clampf(Vector2(at.x - position.x, at.z - position.z).length() / HarpoonerKit.HAUL_SPEED + 0.1, 0.2, 2.2)
 
 
+## Sent for somebody who has been left alone: it knows where they are until it sees them, or they are beyond finding.
+func go_for(p: Target) -> void:
+	if puppet or dormant:
+		return
+	sought = p
+	sought_left = 45.0
+	_sought_next = 0.0
+	_start_chase(p.global_position)
+
+
 func hear(at: Vector3) -> void:
 	if puppet or not is_alive() or state == State.CHASE or dormant:
 		return
@@ -2689,7 +2719,7 @@ func _can_see(target: Target, to: Vector3, dist: float) -> bool:
 
 
 func _set_goal(at: Vector3) -> void:
-	_goal = at
+	_goal = at if flies or phases else world.footing(at)
 	_has_goal = true
 	_needs_path = true
 	_stuck_timer = 0.0
@@ -2761,16 +2791,25 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		_beat_from = Vector3.INF
 		if world.now - _alerted_at > 4.0:
 			_alerted_at = world.now
-			world.call_horde(self, target.global_position, 15.0)
+			world.call_horde(self, target.global_position, CALL_REACH)
 			_say(_alert_sound(), -6.0)
 	match type_id:
 		"beast":
 			# A beast tracks by scent: hiding only delays it.
 			if state != State.CHASE or fmod(world.now, 2.5) < dt:
 				_start_chase(target.global_position)
+	if sought_left > 0.0:
+		sought_left -= dt
+		if _sees or not is_instance_valid(sought) or sought.dead or sought.is_unseen():
+			sought_left = 0.0
+		else:
+			_sought_next -= dt
+			if _sought_next <= 0.0:
+				_sought_next = 2.0
+				_start_chase(sought.global_position)
 	match state:
 		State.CHASE:
-			if not _sees:
+			if not _sees and sought_left <= 0.0:
 				_lost += dt
 				# On Selvaria, someone hidden in cover and out of its sight long enough is lost: it beats
 				# through the thickets where it last saw them (SelvaStealth).
@@ -2783,7 +2822,7 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 					_set_goal(target.global_position + target.velocity * 1.3)
 				# At Vael, reaching the last opening beside a low wall still leaves time to vault.
 				var trying_vault := world.vael_sites != null and not flies and dist < 14.0
-				var pursuit_time := 17.0 if vael_roamer else 9.0
+				var pursuit_time := 17.0 if vael_roamer else 13.0
 				if _lost > pursuit_time or (_arrived() and not trying_vault):
 					state = State.SEARCH
 					_search_left = 12.0
@@ -2814,7 +2853,7 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		_hold = true # a Banshee never comes close: she stares, and calls the others
 	# Straight at you, unless a fence or a cart is in the way: seeing you is not the same as reaching you.
 	_direct = _sees and dist < 8.0 and state == State.CHASE and not _hold and world.now >= _walk_around_until \
-			and (phases or world.grid.line_is_open(position, target.global_position))
+			and (phases or world.grid.line_is_open(position, target.global_position) or _open_to(target.global_position))
 	if flies:
 		_clear = (state == State.CHASE or _sees) and world.has_line_of_sight(position, target.eye_position())
 		return
@@ -2823,6 +2862,15 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 	_separation = Vector3.ZERO
 	if dist < 30.0:
 		_separation = world.crowd_separation(self)
+
+
+## Somebody stands where the grid has no way (a flower bed, the lip of a basin, right by a wall), and nothing solid is between.
+func _open_to(at: Vector3) -> bool:
+	if world.walkers_reach(world.grid.to_cell(at)) or absf(at.y - position.y) > 1.2 or world.terrain.in_water(at.x, at.z):
+		return false
+	var along := Vector3(at.x - position.x, 0, at.z - position.z)
+	along = along.limit_length(maxf(0.0, along.length() - 0.9))
+	return not test_move(global_transform.translated(Vector3.UP * 0.12), along)
 
 
 ## In the fort: a zombie goes for the players only if it can actually get to them. Otherwise it
@@ -2937,6 +2985,7 @@ func _fort_strike(gate: int, at: Vector3) -> void:
 
 
 func _roam(dt: float) -> void:
+	_drifting = _drifting and _has_goal
 	if type_id == "clever" and weapon_id == "":
 		var p := world.nearest_weapon_pickup(position, world.half_size * 2.0)
 		if p:
@@ -2951,7 +3000,12 @@ func _roam(dt: float) -> void:
 		_wait -= dt
 		if _wait <= 0.0:
 			_wait = randf_range(1.5, 6.0)
-			if type_id == "magic" and not world.pois.is_empty():
+			var ahead := world.director.pressure.drift(self) if world.director and world.director.pressure else Vector3.INF
+			if ahead != Vector3.INF:
+				_drifting = true
+				_wait = randf_range(0.3, 1.2)
+				_set_goal(ahead)
+			elif type_id == "magic" and not world.pois.is_empty():
 				_set_goal(world.pois[randi() % world.pois.size()])
 			else:
 				var next := world.vael_sites.patrol(position) if world.vael_sites else position
@@ -3025,6 +3079,14 @@ func _melee_reach() -> float:
 	if weapon_id != "" and not WeaponDefs.is_ranged(weapon_id):
 		r = maxf(r, float(WeaponDefs.ALL[weapon_id]["range"]) * 0.75)
 	return r
+
+
+## Up at somebody who stands over it, it leans in and reaches.
+## And across a bed or a table, at somebody wedged in a corner behind it where there is no ground to get to them.
+func _stretch(target: Target) -> float:
+	if _sees and _path_i >= _path.size() and _arrived() and not world.walkers_reach(world.grid.to_cell(target.global_position)):
+		return ACROSS
+	return 0.4 if target.global_position.y - position.y > 0.6 else 0.0
 
 
 func _attack_interval() -> float:
@@ -3266,11 +3328,11 @@ func _physics_process(delta: float) -> void:
 			_think_hop(target, dist)
 			if _airborne:
 				return
-	elif world.vael_sites and state == State.CHASE and dist < 18.0:
+	elif state == State.CHASE and dist < 18.0 and (world.vael_sites or _sees and not _direct and dist < 9.0):
 		_hop_cd -= delta
 		if _hop_cd <= 0.0:
 			_hop_cd = 0.55
-			if _try_vael_vault(to, dist):
+			if (world.vael_sites or _may_vault(target, dist)) and _try_vael_vault(to, dist):
 				return
 	_tick_hero(target, dist, delta)
 	_try_leap(target, dist)
@@ -3379,6 +3441,21 @@ func _tick_leap(target: Target, delta: float) -> void:
 
 ## Drowned walkers vault low obstacles in pursuit. A blocked arc leaves their route alone so they
 ## can take a nearby door or the path around a wall.
+## On other maps than Port Vael: over a low wall only when the way round it is far longer, or there is none.
+func _may_vault(target: Target, dist: float) -> bool:
+	if world.fort or _custom and _capsule.radius > 0.6 or def.get("rooted", false) or world.tide != null:
+		return false
+	var here := world.walkers_reach(world.grid.to_cell(target.global_position))
+	if here and world.grid.is_free(world.grid.to_cell(position)):
+		var way := 0.0
+		var last := position
+		for i in range(_path_i, _path.size()):
+			way += Vector2(_path[i].x - last.x, _path[i].z - last.z).length()
+			last = _path[i]
+		return _path.size() > 0 and way > dist * 2.5 + 4.0
+	return true
+
+
 func _try_vael_vault(to: Vector3, dist: float) -> bool:
 	if phases or is_boss() or dormant or _hold or _attack_left > 0.0 or root_left > 0.0 or dist < 1.6:
 		return false
@@ -3444,7 +3521,15 @@ func _think_hop(target: Target, dist: float) -> void:
 	var flat := Vector3(at.x - position.x, 0.0, at.z - position.z)
 	if dist < 2.0:
 		return
-	var dir := flat / dist
+	for turn: float in HOP_TURNS: # straight at them, or a little to one side where the far edge is no good
+		if _try_gap((flat / dist).rotated(Vector3.UP, turn), dist, at):
+			return
+
+
+const HOP_TURNS: Array[float] = [0.0, 0.22, -0.22, 0.45, -0.45]
+
+## Over the first gap that way, or up to its edge. False if there is none, or no landing beyond it that brings it nearer.
+func _try_gap(dir: Vector3, dist: float, at: Vector3) -> bool:
 	var gap_at := -1.0
 	var d := 2.0
 	var terrain := world.terrain
@@ -3455,21 +3540,26 @@ func _think_hop(target: Target, dist: float) -> void:
 			if not walkable:
 				gap_at = d
 		elif walkable:
-			var across := d + 1.5
-			if across - gap_at + 1.5 > _hop_reach:
-				return
-			var land := position + dir * across
-			if not terrain.is_walkable(land.x, land.z) or not world.grid.is_free(world.grid.to_cell(land)):
-				return
-			land.y = world.ground_at(land)
-			if land.y - position.y > _hop_up:
-				return
-			if gap_at - 1.5 > 2.0:
-				_head_for(position + dir * (gap_at - 1.5))
-			else:
-				_start_hop(land)
-			return
+			for on: float in [1.5, 2.5, 0.8]:
+				var across := d + on
+				if across - gap_at + 1.5 > _hop_reach:
+					continue
+				var land := position + dir * across
+				if not terrain.is_walkable(land.x, land.z) or not world.grid.is_free(world.grid.to_cell(land)) or Vector2(land.x - at.x, land.z - at.z).length() > dist - 1.0:
+					continue
+				land.y = world.ground_at(land)
+				if land.y - position.y > _hop_up:
+					continue
+				if gap_at - 1.5 > 2.0:
+					_head_for(position + dir * (gap_at - 1.5))
+					if _hop_walk == Vector3.INF:
+						return false # (no straight way to that edge)
+				else:
+					_start_hop(land)
+				return true
+			return false
 		d += 2.0
+	return false
 
 
 ## Straight there on foot, when the grid has no way to get to a place that is about to be jumped from.
@@ -3804,7 +3894,7 @@ func _desired_speed() -> float:
 	match state:
 		State.CHASE: return _speed * mult
 		State.SEARCH, State.INVESTIGATE: return _roam_speed * 1.5 * mult
-	return _roam_speed * mult
+	return (maxf(_roam_speed, _speed * DRIFT_PACE) if _drifting else _roam_speed) * mult
 
 
 func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
@@ -3912,7 +4002,7 @@ func _ask_way(aim: Vector3, whole: bool) -> void:
 	_way_no += 1
 	_way_due = true
 	var no := _way_no
-	world.grid.ask(position, aim, whole, func(way: PackedVector3Array) -> void:
+	world.grid.ask(world.footing(position), aim, whole, func(way: PackedVector3Array) -> void:
 		if no == _way_no:
 			_way_due = false
 			_path = way
@@ -3971,7 +4061,7 @@ func _combat(target: Target, dist: float, delta: float) -> void:
 	var ranged := _attack_style() == "ranged" and dist > 4.0
 	if ranged and dist >= _ranged_reach():
 		return
-	if not ranged and (dist >= _melee_reach() or absf(target.position.y - position.y) >= 2.4):
+	if not ranged and (dist >= _melee_reach() + _stretch(target) or absf(target.position.y - position.y) >= REACH_UP):
 		return
 	if not world.attack_open(self, target):
 		return
@@ -3991,7 +4081,7 @@ func _combat(target: Target, dist: float, delta: float) -> void:
 		_play(_blow_anim(), 1.4, 0.1)
 		if type_id in HarvestMind.KINDS:
 			_current_anim = "m_swipe"
-	world.sfx_at(_attack_sound(), position, -8.0)
+	_sound_out(_attack_sound(), -8.0)
 
 
 func _release_attack() -> void:
@@ -4016,7 +4106,7 @@ func _release_attack() -> void:
 				world.spawn_enemy_arrow(from, aim + Vector3(1.2, 0, 0), _armed_damage, reach, fire_tip, display_name())
 		return
 	var gap := target.global_position - position
-	if Vector2(gap.x, gap.z).length() >= _melee_reach() + 0.5 or absf(gap.y) >= 2.4:
+	if Vector2(gap.x, gap.z).length() >= _melee_reach() + _stretch(target) + 0.5 or absf(gap.y) >= REACH_UP:
 		return
 	if not phases and not world.has_line_of_sight(centre(), target.eye_position()):
 		return

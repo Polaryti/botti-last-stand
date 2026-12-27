@@ -546,24 +546,24 @@ func health_regeneration() -> float:
 
 ## Solo baseline. The director adds the map, mode, time and party-size adjustments.
 func max_live_zombies() -> int:
-	return [14, 16, 19][difficulty]
+	return [15, 24, 32][difficulty]
 
 
 ## Pools are identical on all peers because each pooled body has a network ID.
 ## Beyond the Mists only its own creatures roam: the Children of the Woods and the beasts of the valleys.
-const MESENLLA_POOLS := {"woods_child": 12, "bear": 3, "mist_bear": 2, "eagle": 6, "mist_eagle": 3, "shapeshifter": 2,
-	"earth_elemental": 2, "mist_elemental": 2, "storm_elemental": 2, "wyvern": 2, "great_revenant_elemental": 1, "war_wyvern": 1}
+const MESENLLA_POOLS := {"woods_child": 24, "bear": 5, "mist_bear": 3, "eagle": 6, "mist_eagle": 3, "shapeshifter": 2,
+	"earth_elemental": 3, "mist_elemental": 3, "storm_elemental": 2, "wyvern": 2, "great_revenant_elemental": 1, "war_wyvern": 1}
 
 
 ## Port Vael: the drowned and what the Mist Tide brings in, and the drowned court: two gangs of the
 ## Press Gang and one more at the Harbourmaster's bell; a Kraken's four arms; and one of each of the rest.
-const VAEL_POOLS := {"drowned": 18, "barnacle_brute": 3, "brine_hound": 6, "lantern_jelly": 6, "angler": 3,
+const VAEL_POOLS := {"drowned": 22, "barnacle_brute": 3, "brine_hound": 6, "lantern_jelly": 6, "angler": 3,
 	"wreck_gull": 3, "storm_ray": 2, "bell_wraith": 2, "siren": 2, "press_gang": 9, "tide_witch": 2, "harbourmaster": 1, "lighthouse_keeper": 1, "kraken_arm": 4, "hollow_sovereign": 1, "leviathan": 1, "kraken": 1}
 
 
 ## Fontanova: the mutants of the island, its hives and its ambushers.
 const FONTA_POOLS := {"mutant_bee": 14, "beehive": 6, "mutant_wasp": 9, "mutant_snail": 4, "wasp_hive_snail": 2, "mutant_spider": 4,
-	"battle_ostrich": 4, "ember_moth": 3, "thornback": 3, "cult_worshipper": 9, "cult_priest": 3, "cult_guardian": 5, "hierophant": 1, "polemarch": 1, "alquimelea": 1} # (Ostrich Guardians ride on Guardians' bodies)
+	"battle_ostrich": 4, "ember_moth": 3, "thornback": 3, "cult_worshipper": 12, "cult_priest": 3, "cult_guardian": 6, "hierophant": 1, "polemarch": 1, "alquimelea": 1} # (Ostrich Guardians ride on Guardians' bodies)
 
 
 ## Mist Bastion: more on foot to press the three gates, and the War Wyvern in place of the Revenant.

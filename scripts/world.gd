@@ -287,6 +287,7 @@ var _traps: Array[Dictionary] = []
 static var _trap_mesh: Mesh
 var _lanterns: Array[OmniLight3D] = []
 var _sky_material: ShaderMaterial
+var no_perches := false # (the search for them: tests/perches.gd)
 var _dawn_done := false
 var _sky_timer := 0.0
 var _sky_value := -1.0
@@ -1871,6 +1872,26 @@ func _build_sky() -> void:
 	_sky_root.add_child(_night_dome)
 
 
+## How much of the dawn there is in the sky now. The night says how much there should be; the sky only ever goes there little
+## by little. A boss holds the dawn back while it lives, and when it fell the day used to jump out (Mario, 27 Dec): now what
+## is left of the dawn takes what is left of the night.
+const SUNRISE := 7.0 # seconds the sky takes to finish once the match is won
+var _dawn_seen := 0.0
+var _dawn_clock := -1.0
+func _dawn_now(step: float) -> float:
+	var want := 1.0 if _dawn_done else director.dawn_amount()
+	var clock := director.elapsed
+	if _dawn_clock < 0.0 or absf(clock - _dawn_clock) > step + 2.0:
+		_dawn_seen = want # (just come in, or the clock was set)
+	elif want > _dawn_seen:
+		var rest := SUNRISE if _dawn_done else maxf(SUNRISE, director.night_left())
+		_dawn_seen = minf(want, _dawn_seen + maxf(1.0 - _dawn_seen, 0.05) * step / rest)
+	else:
+		_dawn_seen = want
+	_dawn_clock = clock
+	return _dawn_seen
+
+
 ## 0 is deep night and 1 is sunrise. Colours, light angle, shadows and fog all move together.
 func _apply_sky(dawn: float) -> void:
 	if is_equal_approx(dawn, _sky_value):
@@ -2036,7 +2057,7 @@ func _process(delta: float) -> void:
 	if _sky_timer <= 0.0:
 		_sky_timer = SKY_EVERY
 		if director.running or _dawn_done:
-			var d := 1.0 if _dawn_done else director.dawn_amount()
+			var d := _dawn_now(SKY_EVERY)
 			_apply_sky(d)
 			# The drums keep going through the last stand. The warm music waits for the very end.
 			Sfx.set_mood(1.0 if count_hunting() > 0 else 0.0, smoothstep(0.5, 1.0, d) if inner_sun == null else day_here if count_hunting() == 0 else day_here * 0.25)
@@ -2269,6 +2290,115 @@ func _reachable(a: Vector3, b: Vector3) -> bool:
 	return not walled(a, b, 1 | Terrain.LAYER | Terrain.WINDOW)
 
 
+# --- Out of reach (DEC-074) ---------------------------------------------------------------------------------
+
+const ARM_ALONG := 1.85 # an enemy's blow, along the ground
+const ARM_UP := 2.35 # and up
+
+## Whether somebody standing here is on top of something, where nothing on foot can strike them: the awning of a stall, a
+## stack of crates too wide to reach across, a roof. The land itself never is, nor a floor that enemies walk too.
+func out_of_reach(at: Vector3) -> bool:
+	if terrain.height(at.x, at.z) > at.y - 0.5:
+		return false
+	var cell := grid.to_cell(at)
+	if grid.is_free(cell) and absf(ground_at(at) - at.y) < 0.7:
+		return false
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			var there := cell + Vector2i(x, z)
+			if not walkers_reach(there):
+				continue
+			var mid := grid.to_world(there) # the point of that cell nearest to you
+			var stand := Vector3(clampf(at.x, mid.x - 0.4, mid.x + 0.4), at.y, clampf(at.z, mid.z - 0.4, mid.z + 0.4))
+			if Vector2(stand.x - at.x, stand.z - at.z).length() > ARM_ALONG or not terrain.is_walkable(stand.x, stand.z):
+				continue
+			stand.y = ground_at(stand)
+			if absf(stand.y - at.y) <= ARM_UP and not walled(stand + Vector3.UP, at + Vector3.UP * 1.6, 1 | Terrain.LAYER):
+				return false
+	return true
+
+
+## Which way is down from there, to where they walk: along the ground, or nothing if there is no such place near.
+func way_down(at: Vector3) -> Vector3:
+	for r in range(1, 19):
+		for k in 16:
+			var way := Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0))
+			var there := at + way * r
+			if grid.is_free(grid.to_cell(there)) and terrain.is_walkable(there.x, there.z) and not terrain.in_water(there.x, there.z):
+				var low := ground_at(there)
+				# (open to the sky from here: not the room under this roof)
+				if low < at.y + 0.5 and not walled(Vector3(there.x, at.y + 0.6, there.z), Vector3(there.x, low + 0.3, there.z), 1 | Terrain.LAYER):
+					return way
+	return Vector3.ZERO
+
+
+## Places made to be stood on out of reach: a siege's walls, and what a map has for it.
+func may_perch(at: Vector3) -> bool:
+	if no_perches or fort != null:
+		return true
+	for line: Array in stone_chains: # (the Mists' stepping stones: they come over them too)
+		for top: Vector3 in line:
+			if absf(top.y - at.y) < 1.5 and Vector2(top.x - at.x, top.z - at.z).length() < 2.5:
+				return true
+	for c: Dictionary in campana_climbs: # (up Campanara's ladders: a bell is rung or freed there)
+		var top: Vector3 = c["top"]
+		if absf(top.y - at.y) < 4.0 and Vector2(top.x - at.x, top.z - at.z).length() < 9.0:
+			return true
+	return false
+
+
+## Where to walk to reach somebody at a place. The grid shuts the ground right beside a wall, and the nearest open ground can
+## lie on the wall's other side: a crowd went there and stood, and whoever leant on a wall indoors was safe (LL-172). So:
+## the nearest open ground with nothing between. The same for whoever sets out from beside a wall.
+var _footings := {}
+func footing(at: Vector3) -> Vector3:
+	var cell := grid.to_cell(at)
+	if walkers_reach(cell):
+		return at
+	var key := Vector3i(roundi(at.x * 2.0), roundi(at.y), roundi(at.z * 2.0))
+	if _footings.has(key):
+		return _footings[key]
+	var best := at
+	var best_d := INF
+	for x in range(-4, 5):
+		for z in range(-4, 5):
+			var there := cell + Vector2i(x, z)
+			if not walkers_reach(there):
+				continue
+			var spot := grid.to_world(there)
+			var d := Vector2(spot.x - at.x, spot.z - at.z).length()
+			if d < best_d and not walled(at + Vector3.UP * 1.0, Vector3(spot.x, at.y + 1.0, spot.z), 1 | Terrain.LAYER):
+				best_d = d
+				best = Vector3(spot.x, at.y, spot.z)
+	if _footings.size() > 256:
+		_footings.clear() # (gates break, walls rise: nothing here is for ever)
+		_pockets.clear()
+	_footings[key] = best
+	return best
+
+
+## Whether a cell is open, and not one of a few shut in behind furniture, in a corner of a room, that no way leads into.
+const POCKET := 40 # cells: fewer than these together, and it is one
+var _pockets := {} # cell -> whether it is in one, as each is asked for
+func walkers_reach(cell: Vector2i) -> bool:
+	if not grid.is_free(cell):
+		return false
+	if _pockets.has(cell):
+		return not _pockets[cell]
+	var seen := {cell: true}
+	var open: Array[Vector2i] = [cell]
+	while not open.is_empty() and seen.size() < POCKET:
+		var c: Vector2i = open.pop_back()
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if not seen.has(c + way) and grid.is_free(c + way):
+				seen[c + way] = true
+				open.append(c + way)
+	var shut := seen.size() < POCKET
+	for c: Vector2i in seen:
+		_pockets[c] = shut
+	return not shut
+
+
 func has_line_of_sight(a: Vector3, b: Vector3) -> bool:
 	return not walled(a, b, 1 | Terrain.LAYER)
 
@@ -2300,10 +2430,11 @@ func count_type(id: String) -> int:
 	return n
 
 
-func count_hunting() -> int:
+const HUNT_NEAR := 50.0 # metres: hunting somebody at the other end of the map is not hunting you
+func count_hunting(near: Target = null) -> int:
 	var n := 0
 	for z in zombies:
-		if z.is_hunting() and not z.stone:
+		if z.is_hunting() and not z.stone and (near == null or z.position.distance_squared_to(near.global_position) < HUNT_NEAR * HUNT_NEAR):
 			n += 1
 	return n
 
@@ -2317,11 +2448,11 @@ func call_horde(caller: Zombie, at: Vector3, radius: float) -> void:
 
 
 ## Every zombie learns where its nearest player is.
-func call_all_to_players() -> void:
+func call_all_to_players(reach := INF) -> void:
 	for z in zombies:
 		if z.is_alive():
 			var p := nearest_player(z.position)
-			if p:
+			if p and p.global_position.distance_to(z.position) < reach:
 				z._start_chase(p.global_position)
 
 
@@ -4130,12 +4261,17 @@ func on_player_died(p: Player) -> void:
 
 
 ## Sunrise burns away everything still standing.
+## What is heard as a match is won, on every phone: of its own place (DEC-073). The wars have theirs (AstraWar.dawn, and
+## Campanara's Great Peal).
+const ENDINGS := {"village": "won_village", "fort": "won_fort", "mists": "won_mists", "mesenlla": "won_mesenlla", "bastion": "won_bastion", "vael": "won_vael", "fontanova": "won_fontanova",
+	"thalys": "won_thalys", "selvaria": "won_selvaria", "gelmar": "won_gelmar", "alhora": "won_alhora", "rodamon": "won_rodamon", "titella": "won_titella", "lantern_road": "won_lantern_road"}
 func on_dawn() -> void:
+	var ending := str(ENDINGS.get("lantern_road" if last_light else map_id, ""))
+	if ending != "":
+		Sfx.play(ending, 2.0)
 	for storm: MistStorm in mist_storms.duplicate():
 		storm.end_now()
-	_dawn_done = true
-	if astra_war == null: # (over Astravale the star keeps its own light)
-		_apply_sky(1.0)
+	_dawn_done = true # (and the sun comes up the rest of the way: _dawn_now)
 	if campana_war:
 		campana_war.dawn() # the Great Peal (Campanara)
 	if astra_war:

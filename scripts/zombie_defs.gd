@@ -523,18 +523,30 @@ static func roams(id: String, elapsed: float, map_id: String) -> bool:
 	return SpawnRules.allows(d, map_id)
 
 
-static func pick_roamer(elapsed: float, map_id := "village") -> String:
+## How much there is to one of a kind, beside a common walker of the dead (1): its health and its blows.
+static func strength(id: String) -> float:
+	var d: Dictionary = ALL[id]
+	return sqrt(float(d.get("hp", 75.0)) * maxf(6.0, float(d.get("damage", 10.0))) / 750.0)
+
+
+## Which kind comes. heat (NightPressure.heat): at 0 the weak ones come most, at 1 the strong come well over their share.
+const MILD := -0.6
+const FIERCE := 1.3
+static func pick_roamer(elapsed: float, map_id := "village", heat := 0.36) -> String:
+	var lean := lerpf(MILD, FIERCE, heat)
+	var ids: Array[String] = []
+	var share := PackedFloat32Array()
 	var total := 0.0
 	for id: String in ALL:
-		if roams(id, elapsed, map_id):
-			total += float(ALL[id].get("weight", 0.0))
+		var w := float(ALL[id].get("weight", 0.0))
+		if w > 0.0 and roams(id, elapsed, map_id):
+			w *= pow(strength(id), lean)
+			ids.append(id)
+			share.append(w)
+			total += w
 	var r := randf() * total
-	for id: String in ALL:
-		if roams(id, elapsed, map_id):
-			var w: float = ALL[id].get("weight", 0.0)
-			if w <= 0.0:
-				continue
-			r -= w
-			if r <= 0.0:
-				return id
+	for i in ids.size():
+		r -= share[i]
+		if r <= 0.0:
+			return ids[i]
 	return "child_of_woods" if map_id in SpawnRules.MESENLLA else "drowned_sailor" if map_id in SpawnRules.VAEL else "mutant_bee" if map_id in SpawnRules.ARCHIPELAGO else "normal"
