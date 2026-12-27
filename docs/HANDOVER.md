@@ -1,6 +1,6 @@
 # Handover
 
-**Updated:** 27 Dec 2026: **harder nights** (DEC-071 to DEC-074): enemies come for you on every map, the crowd climbs evenly, nowhere is out of reach, a card for each map, the difficulty on the map screen, a slow dawn and an ending sound for each map. On `dev`. Before it, 26 Dec, fourth round: Mario played Tornada and found it plain, its beasts ridiculous. **City and beasts are made again** (DEC-070, `docs/TORNADA.md`): trees everywhere and the Mother Fig, a canal one can walk out of, nothing on the rails, eleven sculpted beasts that hunt in packs, fewer soldiers of ours. On `dev`; 0.25.2 is what is released.
+**Updated:** 27 Dec 2026, second round: **the Magitechian as the ultimate class** (DEC-075): 211 upgrades, 199 synergies, three upgrades from each class, 18 found by winning, and no more upgrades that weaken. The maps' cards say only how the map works, last 9 s and close at a tap; the difficulty buttons say no more than their names. On `dev`. Before it, the same day: **harder nights** (DEC-071 to DEC-074): enemies come for you on every map, the crowd climbs evenly, nowhere is out of reach, a card for each map, the difficulty on the map screen, a slow dawn and an ending sound for each map. On `dev`. Before it, 26 Dec, fourth round: Mario played Tornada and found it plain, its beasts ridiculous. **City and beasts are made again** (DEC-070, `docs/TORNADA.md`): trees everywhere and the Mother Fig, a canal one can walk out of, nothing on the rails, eleven sculpted beasts that hunt in packs, fewer soldiers of ours. On `dev`; 0.25.2 is what is released.
 
 ## State
 - `main`: see `docs/PROJECT_STATE.md`, "Production".
@@ -9,9 +9,10 @@
 - Balance: `docs/GELMAR.md` and `docs/ALHORA.md`, "Balance". Three bots hold Gelmar, and beat the Queen at 13:30.
 - **Valencian** is the default. `tools/lang.py` keeps the book whole and CI checks it.
 - **Rodamón and Endins are whole and playable**, seen only in tests, bots' matches and software renders.
-- Latest decision DEC-074. Latest lesson LL-174.
+- Latest decision DEC-075. Latest lesson LL-176.
 
 ## Immediate next task
+0. **Mario plays the Magitechian again**: does every weapon and form feel worth choosing, do more shots feel like more, are the new upgrades fun and readable on a phone, is he now too strong or too weak (`tests/dps.tscn`; `HARD_PAST`, `FAST_PAST`, `BOSS_LESS`)? Is a hidden upgrade found often enough (`Magitech.FIND`), and should any class find them, as now, or only the Magitechian? Nobody has played any of the 73.
 0. **Mario plays any map on Normal and on Hard**: is it hard enough, or too much (`START`, `EACH_MORE`, `PATIENCE`, `DRIFTS` in `night_pressure.gd`; `Game.max_live_zombies`)? Does the phone keep up with 32 alive on Hard, and 42 with four? Are the cards clear and long enough (`MapBrief.TIME`)? Is sliding off a roof fair? Nobody has heard the ending sounds: they were only measured.
 0. **Mario plays Tornada again** on a development build: do the beasts frighten now, are they too many or too hard (numbers: `FERRALS`, `MARCH_*` in `tornada_war.gd`; health in `ZombieDefs`; `_my_turn` in `ferral_mind.gd`), is the city like no other, does the phone keep up with trees and a full pack? And as before: is the way home worth its 31 seconds, does he see where they march and get there in time, is the train clear, how long is a battle and is the Marshal too long with four (bots only so far)? Its frame rate aboard the ship and in the squares, and its first loading. Everyone needs the same build (`Net.PROTOCOL` 112). Not to be released until he says so.
 0. **He looks at the castle at dawn in the Village again** (0.25.2): it was wrong twice.

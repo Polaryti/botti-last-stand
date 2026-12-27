@@ -524,6 +524,8 @@ func award_doubloons(seconds: float, kills: int, reached_dawn: bool, coop: bool)
 	doubloons += earned
 	workshop.last_earned = 0
 	workshop.pay(player_class, seconds, kills, reached_dawn)
+	if reached_dawn and owns_class(Magitech.ID):
+		workshop.find(difficulty)
 	save_settings()
 	return earned
 

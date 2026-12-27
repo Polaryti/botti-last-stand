@@ -32,7 +32,18 @@ func _init(f: SparkField) -> void:
 
 # --- Firing one
 
-func fire(p: Player, what: String) -> void:
+var _k := 1.0 # how much of its damage the one at hand does (Offering, Shadow Twin): each keeps its own
+
+func fire(p: Player, what: String, k := 1.0) -> void:
+	_k = k
+	var before := going.size()
+	_let_go(p, what)
+	for i in range(before, going.size()):
+		going[i]["k"] = k
+	_k = 1.0
+
+
+func _let_go(p: Player, what: String) -> void:
 	var v: Dictionary = Magitech.GREATS[what]["v"]
 	var w := p.world
 	var way := w.assist_aim(p.camera.global_position, -p.camera.global_basis.z, 30.0)
@@ -264,9 +275,11 @@ func _physics_process(delta: float) -> void:
 				continue
 		g["left"] -= delta
 		g["wait"] -= delta
+		_k = g.get("k", 1.0)
 		if not _tick(g, delta) or g["left"] <= 0.0:
 			_end(g)
 			going.erase(g)
+		_k = 1.0
 
 
 ## One moment of it. False when it is over.
@@ -428,7 +441,7 @@ func _one_of_deadeye(p: Player, i: int, v: Dictionary) -> void:
 	elif not prey.is_empty():
 		dir = ((prey[i % mini(prey.size(), int(v["n"]))] as Zombie).centre() - eye).normalized()
 	var from := MagitechianKit.muzzle(p, ahead)
-	MagitechianKit.volley(field, p, from, dir, {"count": 1, "share": float(v["times"]), "colour": GOLD, "attack": 0, "great": true})
+	MagitechianKit.volley(field, p, from, dir, {"count": 1, "share": float(v["times"]) * _k, "colour": GOLD, "attack": 0, "great": true})
 	if not field.sparks.is_empty():
 		field.sparks.back().pierce += 1 # (through whoever stands before the one it is for)
 	field.flash(from + ahead * 0.35, 0.3, GOLD)
@@ -493,7 +506,7 @@ func _next_from(p: Player, g: Dictionary) -> Zombie:
 
 func _smite(p: Player, z: Zombie, dmg: float, dir: Vector3, knock: float) -> void:
 	struck += 1
-	MagitechianKit.smite(p, z, dmg, dir, knock)
+	MagitechianKit.smite(p, z, dmg * _k, dir, knock)
 
 
 func _hit_round(p: Player, at: Vector3, r: float, dmg: float, knock: float, also := Callable()) -> void:
@@ -508,7 +521,7 @@ func _hit_round(p: Player, at: Vector3, r: float, dmg: float, knock: float, also
 
 func _hit_rival(p: Player, t: Target, dmg: float) -> void:
 	var was := field.world.begin_act(p)
-	field.world.hit_rival(t, minf(RIVAL_MOST, dmg * RIVAL) * p.damage_multiplier(), p.global_position)
+	field.world.hit_rival(t, minf(RIVAL_MOST, dmg * _k * RIVAL) * p.damage_multiplier(), p.global_position)
 	field.world.end_act(was)
 
 

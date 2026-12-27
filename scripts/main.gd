@@ -2563,12 +2563,17 @@ func _earned_line(earned: int) -> String:
 		Game.workshop.last_earned = 0
 	elif Game.workshop.last_earned > 0:
 		# The class's own points, and what they are for once there is a Workshop to spend them in.
-		var gift := Magitech.legacy_of(Game.player_class)
 		var name: String = ClassDefs.ALL[Game.player_class]["name"]
 		_rewards.append({"class": Game.player_class, "text": "+%d %s Points" % [Game.workshop.last_earned, name]})
-		if Game.workshop.can_buy(gift) and Game.owns_class(Magitech.ID):
-			_rewards.append({"class": Magitech.ID, "text": "%s: its upgrade is ready for you in the Workshop" % name})
+		if Game.owns_class(Magitech.ID) and Game.workshop.wanted(Game.player_class).any(Game.workshop.can_buy):
+			_rewards.append({"class": Magitech.ID, "text": "%s: an upgrade is ready for you in the Workshop" % name})
 		Game.workshop.last_earned = 0
+	if Game.workshop.found != "":
+		_rewards.append({"card": Game.workshop.found, "text": "Magitechian upgrade found: %s. %s" % [Magitech.title(Game.workshop.found), Magitech.says(Game.workshop.found)]})
+		Game.workshop.found = ""
+	elif Game.workshop.windfall:
+		_rewards.append({"class": Magitech.ID, "text": "+%d Class Points: you have found every hidden upgrade" % Magitech.FIND_POINTS})
+	Game.workshop.windfall = false
 	for feat: String in Game.workshop.fresh:
 		_rewards.append({"class": Magitech.ID, "text": "Feat: %s. Opened: %s" % [Magitech.title(feat), ", ".join(Magitech.gives(feat).map(func(id: String) -> String: return Magitech.title(id)))]})
 	Game.workshop.fresh.clear()
@@ -2600,6 +2605,8 @@ func _reward_rows(box: VBoxContainer) -> void:
 			var emblem := IconView.new(ClassDefs.icon(id), ClassDefs.color(id), 44.0)
 			emblem.name = "ClassIcon"
 			row.add_child(emblem)
+		elif reward.has("card"):
+			_turn_over(row, reward["card"])
 		elif reward.has("spec"):
 			var emblem := IconView.new("spec_%s" % reward["spec"], reward["color"], 44.0)
 			emblem.name = "SpecIcon"
@@ -2615,6 +2622,28 @@ func _reward_rows(box: VBoxContainer) -> void:
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(words)
 	_rewards.clear()
+
+
+## An upgrade won by chance: face down for a moment, and then it turns.
+func _turn_over(row: HBoxContainer, id: String) -> void:
+	var place := Control.new()
+	place.custom_minimum_size = Vector2(64, 64)
+	place.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(place)
+	var back := IconView.new("mystery_flask", UiTheme.STEEL, 64.0)
+	var face := IconView.new(Magitech.icon(id), Magitech.colour(id), 64.0)
+	face.name = "CardIcon"
+	for side: IconView in [back, face]:
+		place.add_child(side)
+		side.size = Vector2(64, 64)
+		side.pivot_offset = Vector2(32, 32)
+	face.scale.x = 0.0
+	var turn := place.create_tween()
+	turn.tween_interval(0.9)
+	turn.tween_property(back, "scale:x", 0.0, 0.14).set_ease(Tween.EASE_IN)
+	turn.tween_callback(func() -> void: Sfx.play("synergy", -4.0))
+	turn.tween_property(face, "scale", Vector2(1.25, 1.25), 0.2).set_ease(Tween.EASE_OUT)
+	turn.tween_property(face, "scale", Vector2.ONE, 0.2).set_ease(Tween.EASE_OUT)
 
 
 ## Spectator Mode: the broadcast instead of the player's view and its controls.

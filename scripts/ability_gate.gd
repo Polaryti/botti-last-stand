@@ -73,6 +73,8 @@ static func _art_need(p: Player) -> String:
 		return "No fallen to raise"
 	if p.spec_id == "rift" and p.nothing_to_rift():
 		return "Nothing to jump to"
+	if p.rig and p.rig.pays("vow"):
+		return "You are silent"
 	match p.class_id:
 		"harpooner":
 			if HarpoonerKit.haul_target(p) == null:

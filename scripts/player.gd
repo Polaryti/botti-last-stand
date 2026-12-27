@@ -1111,7 +1111,10 @@ func out_of_ammo(id: String) -> bool:
 
 
 func heal(amount: float) -> void:
+	var was := hp
 	hp = minf(max_hp(), hp + amount)
+	if rig:
+		MagitechDeeds.healed(self, maxf(0.0, hp - was))
 	heal_flash = 1.0
 
 
@@ -1442,6 +1445,8 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 	dmg = PathUpgrades.soul_link(self, dmg)
 	dmg = TidecallerKit.on_hurt(self, dmg, attacker)
 	dmg = ProfessionCapstone.catch_hit(self, dmg, from, attacker, amount)
+	if rig:
+		dmg = MagitechDeeds.soften(self, dmg)
 	if dmg <= 0.0:
 		return
 	if guardian > 0 and share > 0.0 and world.now - _support_saved_at >= 2.0:
@@ -1485,7 +1490,7 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 			return
 	fire("hurt", {"attacker": attacker})
 	if rig:
-		MagitechianKit.on_hurt(self, attacker)
+		MagitechianKit.on_hurt(self, attacker, dmg)
 	_check_low()
 
 
@@ -2341,8 +2346,8 @@ func note_magitech_poison(dps: float) -> void:
 	_note_poison(dps)
 
 
-func add_magitech_buff(stat: String, val: float, secs: float) -> void:
-	_buffs["magitech_" + stat] = {"stat": stat, "val": val, "left": secs, "stacks": 1}
+func add_magitech_buff(stat: String, val: float, secs: float, from := "") -> void:
+	_buffs["magitech_" + stat + from] = {"stat": stat, "val": val, "left": secs, "stacks": 1}
 
 
 ## Blink Relay: as far ahead as there is room, over low things but never through a wall.

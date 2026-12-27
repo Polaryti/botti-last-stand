@@ -48,6 +48,25 @@ func rig(cards: Array, frame := "spark_pistol", style := "steady", core := "disc
 	return t.p.rig
 
 
+## The same with whatever a synergy needs, be it an upgrade, a weapon, what one became, an ability or a playstyle.
+## `without`: something it must not have by chance.
+func of_parts(needs: Array, without := "") -> MagitechRig:
+	var cards: Array = needs.filter(func(c: String) -> bool: return Magitech.CARDS.has(c))
+	var kit := ["spark_pistol" if without != "spark_pistol" else "coil_lance", "glass" if without == "steady" else "steady", "discharge" if without != "discharge" else "relay"]
+	var evo := ""
+	for c: String in needs:
+		if Magitech.FRAMES.has(c): kit[0] = c
+		elif Magitech.STYLES.has(c): kit[1] = c
+		elif Magitech.CORES.has(c): kit[2] = c
+		elif Magitech.EVOLUTIONS.has(c):
+			evo = c
+			kit[0] = Magitech.EVOLUTIONS[c]["of"]
+	var r := rig(cards, kit[0], kit[1], kit[2])
+	if evo != "":
+		MagitechianKit.evolve(t.p, evo)
+	return r
+
+
 ## An enemy that stands where it is put.
 func foe(ahead: float, side := 0.0, hp := 10000.0) -> Zombie:
 	var z: Zombie = t.foe("normal", ahead, side, hp)
@@ -159,7 +178,7 @@ func run() -> void:
 func _data() -> void:
 	t.check(ClassDefs.ALL.has(Magitech.ID) and ClassDefs.ALL[Magitech.ID]["name"] == "Magitechian" and ClassDefs.ALL[Magitech.ID]["earned"] == "conquest" and Game.earn_text(Magitech.ID).contains("Times of Conquest") and Game.CONQUEST_MAPS.has("astravale"), "the Magitechian is earned on any map of its expansion")
 	t.check(Avatar.MODELS.has(Magitech.ID) and ClassGear._pieces(Magitech.ID).has("chest:crystal") and ClassPresentation.COPY.has(Magitech.ID) and Icons.exists("crest_magitechian"), "dressed, seen by others, and described")
-	t.check(Magitech.CARDS.size() >= 110 and Magitech.SYNERGIES.size() >= 70 and Magitech.FORMS.size() == Magitech.TAGS.size(), "%d upgrades and %d synergies" % [Magitech.CARDS.size(), Magitech.SYNERGIES.size()])
+	t.check(Magitech.CARDS.size() >= 200 and Magitech.SYNERGIES.size() >= 190 and Magitech.FORMS.size() == Magitech.TAGS.size(), "%d upgrades and %d synergies" % [Magitech.CARDS.size(), Magitech.SYNERGIES.size()])
 	for id: String in Magitech.FRAMES.keys() + Magitech.CORES.keys() + Magitech.STYLES.keys() + Magitech.CARDS.keys() + Magitech.SYNERGIES.keys() + Magitech.FORMS.keys() + Magitech.FEATS.keys() + Magitech.EVOLUTIONS.keys() + Magitech.GREATS.keys():
 		var says := Magitech.says(id)
 		if says == "" or says.contains("{") or says.contains("—") or not says.ends_with("."):
@@ -173,8 +192,11 @@ func _data() -> void:
 				t.check(false, "%s tells its %s" % [id, k])
 	for s: String in Magitech.SYNERGIES:
 		for c: String in Magitech.SYNERGIES[s]["needs"]:
-			if not Magitech.CARDS.has(c):
-				t.check(false, "%s needs an upgrade that exists (%s)" % [s, c])
+			if Magitech.thing(c).is_empty():
+				t.check(false, "%s needs a part that exists (%s)" % [s, c])
+		var over := str(Magitech.SYNERGIES[s].get("over", ""))
+		if over != "" and (not Magitech.SYNERGIES[s]["needs"].has(over) or not (Magitech.SYNERGIES[s]["v"] as Dictionary).keys().all(func(k: String) -> bool: return (Magitech.thing(over)["v"] as Dictionary).has(k))):
+			t.check(false, "%s betters a part of its own, in numbers it has" % s)
 	for feat: String in Magitech.FEATS:
 		t.check(not Magitech.gives(feat).is_empty(), "%s opens something" % Magitech.title(feat))
 	# Every place leaves him something of its own (DEC-068): a new map without it fails here.
@@ -237,7 +259,7 @@ func _shape() -> void:
 	# Fork: two sparks, both land close by.
 	rig(["fork"])
 	attack()
-	t.check(t.w.spark_field().sparks.size() == 2 and near(t.w.spark_field().sparks[0].dmg, P * 0.7), "Fork fires two at 30% less")
+	t.check(t.w.spark_field().sparks.size() == 2 and near(t.w.spark_field().sparks[0].dmg + t.w.spark_field().sparks[1].dmg, P * (1.0 + q("fork", "share"))), "Fork fires one more, and weaker")
 	rig(["fork", "fan"])
 	attack()
 	t.check(t.w.spark_field().sparks.size() == 4, "and with Fan Coil four")
@@ -691,9 +713,14 @@ func _first_hit() -> float:
 func _pairs() -> void:
 	for s: String in Magitech.SYNERGIES:
 		var needs: Array = Magitech.SYNERGIES[s]["needs"]
-		var r := rig(needs)
+		var r := of_parts(needs)
 		t.check(r.alive(s), "%s: %s" % [Magitech.title(s), ", ".join(needs)])
-		r = rig(needs.slice(1))
+		var d: Dictionary = Magitech.SYNERGIES[s]
+		if d.has("over"): # a number of one of them is better now, as it says
+			for k: String in d["v"]:
+				if not is_equal_approx(r.v(d["over"], k), float(d["v"][k])) or is_equal_approx(float(d["v"][k]), float(Magitech.thing(d["over"])["v"][k])):
+					t.check(false, "%s makes the %s of %s %s" % [Magitech.title(s), k, d["over"], d["v"][k]])
+		r = of_parts(needs.slice(1), needs[0])
 		if r.alive(s):
 			t.check(false, "%s needs all its parts" % s)
 	rig(["ember", "rime"])
@@ -1114,7 +1141,7 @@ func _curses() -> void:
 	t.p._cooldown = 0.0
 	t.p.guard_left = 0.0
 	t.p.hurt(3.0, z.position, z)
-	t.check(near(t.p.max_hp(), 70.0) and near(t.p.m("speed"), speed) and near(r.hurt_scale(t.p, null), 1.0) and t.p._cooldown == 0.0 and r.count == 2, "Hexed pays none of it")
+	t.check(near(t.p.max_hp(), 70.0) and near(t.p.m("speed"), speed) and near(r.hurt_scale(t.p, null), 1.0) and t.p._cooldown == 0.0 and r.count == 2 + int(num("signed_in_blood", "more")), "Hexed pays none of it")
 
 
 func _attunements() -> void:
@@ -1151,14 +1178,16 @@ func _attunements() -> void:
 func _legacies() -> void:
 	var b := MagitechBench.new()
 	for cls: String in ClassDefs.ALL:
-		var card := Magitech.legacy_of(cls)
-		if (card != "") == (cls == Magitech.ID or ClassDefs.ALL[cls].get("disabled", false)):
-			t.check(false, "%s has an upgrade of its own to give" % cls)
+		var gives := Magitech.legacies_of(cls)
+		if gives.size() != (0 if cls == Magitech.ID or ClassDefs.ALL[cls].get("disabled", false) else 3):
+			t.check(false, "%s has three upgrades of its own to give (%d)" % [cls, gives.size()])
 	t.check(b.pay("monk", 600.0, 100, true) == 10 + 10 + Magitech.WIN_POINTS and b.points == 0 and b.purse("open_palm") == 35 and b.purse("ruin") == 0, "a night as a Monk earns Monk points, and no others")
 	t.check(not b.buy("open_palm"), "not enough yet")
 	b.pay("monk", 600.0, 300, true)
 	b.points = 500
-	t.check(b.purse("open_palm") == 90 and not b.buy("ruin") and b.buy("open_palm") and b.owns("open_palm") and b.points == 500 and b.purse("open_palm") == 90 - Magitech.LEGACY_COST, "its upgrade is bought with them, and only with them")
+	t.check(b.purse("open_palm") == 90 and not b.buy("ruin") and b.buy("open_palm") and b.owns("open_palm") and b.points == 500 and b.purse("open_palm") == 90 - Magitech.LEGACY_COST[3], "its upgrade is bought with them, and only with them")
+	b.pay("monk", 600.0, 900, true)
+	t.check(b.wanted("monk").size() == 2 and b.buy("inner_peace") and b.buy("pressure_points"), "and the other two the same way")
 	t.check(b.pay("monk", 600.0, 100, true) == 0, "a class with nothing left to buy earns no more")
 	var again := MagitechBench.new()
 	b.pay("ranger", 600.0, 0, false)
@@ -1370,7 +1399,9 @@ func _evolutions() -> void:
 	z._stun = 0.0
 	attack()
 	await settle()
-	t.check(near(lost(z), num("titan_fist", "dmg")) and z._stun > 0.0 or lost(z) >= num("titan_fist", "dmg") - 1.0, "Titan Fist (%.1f)" % lost(z))
+	t.check(near(lost(z), base("thunder_gauntlet") * 3.0 * q("titan_fist", "share")), "Titan Fist (%.1f)" % lost(z))
+	r = of_parts(["titan_fist", "fork", "fan", "pact"])
+	t.check(r.count == 1 and near(r.dmg, base("thunder_gauntlet") * (3.0 + q("pact", "share") + q("fork", "share") + 2.0 * q("fan", "share")) * q("titan_fist", "share")), "and every spark an upgrade gives goes into it (%.1f)" % r.dmg)
 	z = _as("hundred_hands", 3.0)
 	t.p.hp = 50.0
 	attack()
@@ -1429,7 +1460,8 @@ func _evolutions() -> void:
 	by = foe(4.0, 1.6)
 	attack()
 	await settle(900)
-	t.check(lost(z) >= num("great_pipe", "dmg") and near(lost(by), num("great_pipe", "dmg") * q("great_pipe", "share"), 0.05), "Great Pipe (%.1f, %.1f)" % [lost(z), lost(by)])
+	var whole := base("mist_pipe") * 3.0
+	t.check(lost(z) >= whole and near(lost(by), whole * q("great_pipe", "share"), 0.05), "Great Pipe (%.1f, %.1f)" % [lost(z), lost(by)])
 	z = _as("grand_harp")
 	by = foe(5.0, 2.0)
 	attack()
@@ -1634,7 +1666,7 @@ func _screens() -> void:
 	t.check(Game.workshop.deck.has("plating"), "an upgrade goes into the deck")
 	WorkshopPanel.family = "fire"
 	shop.show_page()
-	t.check(shop.find_children("Tile_*", "Button", true, false).size() == Magitech.of_family(Magitech.CARDS.keys(), "fire"), "a family on its own")
+	t.check(shop.find_children("Tile_*", "Button", true, false).size() == Magitech.CARDS.keys().filter(func(c: String) -> bool: return Magitech.CARDS[c]["tag"] == "fire").size(), "a family on its own")
 	WorkshopPanel.family = ""
 	WorkshopPanel.page = 2
 	shop.show_page()

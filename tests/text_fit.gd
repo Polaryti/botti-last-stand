@@ -106,6 +106,22 @@ func _tour(how: String) -> void:
 			p.rig.offer.assign(four)
 			m.toggle_tree(); await _look(how, "offer of " + ", ".join(four)); m.close_tree()
 			four.push_back(four.pop_front())
+	# And the longest of them with the line under it that says what it would complete.
+	var kept := p.rig.cards.duplicate()
+	var longest := Magitech.CARDS.keys().filter(func(c: String) -> bool: return not Magitech.synergies_of(c).is_empty())
+	longest.sort_custom(func(a: String, b: String) -> bool: return Magitech.says(a).length() > Magitech.says(b).length())
+	for at in range(0, 16, hand):
+		var four: Array = longest.slice(at, at + hand)
+		p.points = 1
+		p.rig.cards.clear()
+		for c: String in four:
+			for part: String in Magitech.SYNERGIES[Magitech.synergies_of(c)[0]]["needs"]:
+				if Magitech.CARDS.has(part) and not four.has(part) and not p.rig.cards.has(part):
+					p.rig.cards.append(part)
+		p.rig.deck.assign(four)
+		p.rig.offer.assign(four)
+		m.toggle_tree(); await _look(how, "the longest, " + ", ".join(four)); m.close_tree()
+	p.rig.cards.assign(kept)
 	p.points = 0
 	var had := [p.rig.frame, p.level]
 	for frame: String in Magitech.FRAMES: # (what each weapon may become)
@@ -124,6 +140,8 @@ func _tour(how: String) -> void:
 				m._rewards.append({"class": Magitech.ID, "text": "Feat: %s. Opened: %s" % [Magitech.title(feat), ", ".join(Magitech.gives(feat).map(func(id: String) -> String: return Magitech.title(id)))]})
 			for id: String in ["bandit", Magitech.ID, "tidecaller"]:
 				m._rewards.append({"class": id, "text": "%s unlocked!" % ClassDefs.ALL[id]["name"]})
+			var card: String = longest[0]
+			m._rewards.append({"card": card, "text": "Magitechian upgrade found: %s. %s" % [Magitech.title(card), Magitech.says(card)]})
 			m._rewards.append({"text": "+%d support mastery for %s (%d total)" % [12, "Heavy Infantry", 240]})
 		var line := "Slain by Child of the Woods.\nSurvived 9:59 as Woodland Cavalry: 412 kills, level 10. New best!\nSupport · 14 assists · 9 interrupts · 3 saves\nYour host can take everyone back to the room for another night."
 		m._end_card("The Great Portal has fallen", line, [["Play again", m.show_menu], ["Change class", m.show_menu], ["Menu", m.show_menu]])

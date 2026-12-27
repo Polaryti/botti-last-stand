@@ -6,7 +6,7 @@ extends RefCounted
 const FILE_KEY := "magitech"
 
 var points := 0
-var earned := {} # class -> the points it has earned and not spent: they buy that class's own upgrade (Magitech.legacy_of)
+var earned := {} # class -> the points it has earned and not spent: they buy that class's own upgrades (Magitech.legacies_of)
 var owned := {} # everything bought or earned beyond what everyone starts with
 var frame := "spark_pistol"
 var core := "discharge"
@@ -21,6 +21,9 @@ var best := 0 # the most killed in one match
 var curses := 0 # cursed upgrades on the machine now, or on the last (Worth It)
 var fresh: Array[String] = [] # feats done since the last end screen
 var last_earned := 0
+var found := "" # the upgrade the last match won brought, until it has been shown (find)
+var windfall := false # or that there was nothing left to find
+var unlucky := 0 # matches won since one did
 
 
 func _init() -> void:
@@ -33,7 +36,7 @@ func owns(id: String) -> bool:
 
 ## Can this be bought with points at all? What a feat opens cannot.
 func for_points(id: String) -> bool:
-	return not owns(id) and Magitech.feat_of(id) == ""
+	return not owns(id) and Magitech.feat_of(id) == "" and not Magitech.is_found(id)
 
 
 ## What there is to pay for it with: Class Points, or for a class's own upgrade that class's.
@@ -116,11 +119,39 @@ func pay(cls: String, seconds: float, slain: int, won: bool) -> int:
 	last_earned = match_points(seconds, slain, won)
 	if cls == Magitech.ID:
 		points += last_earned
-	elif Magitech.legacy_of(cls) != "" and not owns(Magitech.legacy_of(cls)):
+	elif not wanted(cls).is_empty():
 		earned[cls] = int(earned.get(cls, 0)) + last_earned
 	else:
 		last_earned = 0 # (nothing left to spend them on)
 	return last_earned
+
+
+## The upgrades of a class still to be bought, the cheapest first.
+func wanted(cls: String) -> Array[String]:
+	return Magitech.legacies_of(cls).filter(func(id: String) -> bool: return not owns(id))
+
+
+## The upgrades that come by chance still to be found.
+func hidden() -> Array[String]:
+	return Magitech.all_found().filter(func(id: String) -> bool: return not owns(id))
+
+
+## A match won, with whatever class: it may bring one of the upgrades nothing else gives. Never one already owned, and
+## never two matches won in a row without one. With none left it pays Class Points.
+func find(difficulty: int) -> String:
+	var left := hidden()
+	if left.is_empty():
+		points += Magitech.FIND_POINTS
+		windfall = true
+		return ""
+	if unlucky < 1 and randf() * 100.0 >= Magitech.FIND[clampi(difficulty, 0, 2)]:
+		unlucky += 1
+		return ""
+	unlucky = 0
+	found = left.pick_random()
+	owned[found] = true
+	_count()
+	return found
 
 
 func progress(feat: String) -> int:
@@ -183,7 +214,7 @@ func discover(synergy: String) -> bool:
 
 
 func to_save() -> Dictionary:
-	return {"points": points, "earned": earned, "owned": owned, "frame": frame, "core": core, "style": style, "deck": Array(deck), "feats": feats, "kills": kills, "bosses": bosses, "seen": seen, "forms": forms, "best": best}
+	return {"points": points, "earned": earned, "owned": owned, "frame": frame, "core": core, "style": style, "deck": Array(deck), "feats": feats, "kills": kills, "bosses": bosses, "seen": seen, "forms": forms, "best": best, "unlucky": unlucky}
 
 
 func from_save(d: Dictionary) -> void:
@@ -191,6 +222,7 @@ func from_save(d: Dictionary) -> void:
 	kills = maxi(0, int(d.get("kills", 0)))
 	bosses = maxi(0, int(d.get("bosses", 0)))
 	best = maxi(0, int(d.get("best", 0)))
+	unlucky = clampi(int(d.get("unlucky", 0)), 0, 1)
 	for part: String in ["owned", "feats", "seen", "forms", "earned"]:
 		var kept: Variant = d.get(part, {})
 		set(part, kept if kept is Dictionary else {})

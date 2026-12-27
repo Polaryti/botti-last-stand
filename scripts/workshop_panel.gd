@@ -173,7 +173,11 @@ func _deck_page() -> void:
 	var place := {}
 	for i in ids.size():
 		var c: String = ids[i]
-		place[c] = (0 if b.deck.has(c) else 1000 if b.owns(c) else 2000 + int(Magitech.CARDS[c]["tier"]) * 100 if b.for_points(c) else 3000) + i
+		place[c] = (0 if b.deck.has(c) else 1000 if b.owns(c) else 4000 if Magitech.is_found(c) else 2000 + int(Magitech.CARDS[c]["tier"]) * 100 if b.for_points(c) else 3000) + i
+	if family == "legacy": # (each class's three side by side)
+		var classes := ClassDefs.ALL.keys()
+		for c: String in ids:
+			place[c] = (0 if b.deck.has(c) else 1000) + classes.find(Magitech.class_of(c)) * 10 + int(Magitech.CARDS[c]["tier"])
 	ids.sort_custom(func(x: String, y: String) -> bool: return place[x] < place[y])
 	for c: String in ids:
 		grid.add_child(_tile(c, b.deck.has(c)))
@@ -185,6 +189,7 @@ func _deck_page() -> void:
 func _tile(id: String, on: bool) -> Button:
 	var b := Game.workshop
 	var mine := b.owns(id)
+	var dark := not mine and Magitech.is_found(id) # (nobody is told what it is before it is found)
 	var tile := Button.new()
 	tile.name = "Tile_" + id
 	tile.custom_minimum_size = TILE
@@ -198,10 +203,10 @@ func _tile(id: String, on: bool) -> Button:
 	box.add_theme_constant_override("separation", 2)
 	tile.add_child(box)
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
-	var medal := IconView.new(Magitech.icon(id), Magitech.colour(id), 56.0)
+	var medal := IconView.new("mystery_flask" if dark else Magitech.icon(id), UiTheme.STEEL if dark else Magitech.colour(id), 56.0)
 	medal.dim = not mine
 	box.add_child(medal)
-	var words := _text(Magitech.title(id), UiTheme.FS_TINY, UiTheme.BONE if mine else UiTheme.ASH)
+	var words := _text("Hidden" if dark else Magitech.title(id), UiTheme.FS_TINY, UiTheme.BONE if mine else UiTheme.ASH)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_theme_constant_override("line_spacing", -4)
@@ -214,7 +219,7 @@ func _tile(id: String, on: bool) -> Button:
 			tile.draw_rect(foot, UiTheme.NIGHT)
 			if far > 0.0:
 				tile.draw_rect(Rect2(foot.position, Vector2(foot.size.x * far, foot.size.y)), UiTheme.EMBER if far >= 1.0 else Magitech.colour(id)))
-	elif not mine:
+	elif not mine and not dark:
 		var cost := _text(str(Magitech.cost(id)) if b.for_points(id) else "Feat", UiTheme.FS_TINY, UiTheme.EMBER if b.can_buy(id) else UiTheme.ASH, true)
 		cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cost.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -246,6 +251,9 @@ func _pick(id: String) -> void:
 		c.queue_free()
 	var b := Game.workshop
 	var mine := b.owns(id)
+	if not mine and Magitech.is_found(id):
+		_tell_hidden()
+		return
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	_right.add_child(head)
@@ -310,6 +318,16 @@ func _pick(id: String) -> void:
 		act.disabled = b.deck.size() >= Magitech.DECK_MAX
 		act.text = "Deck full: %d of %d" % [b.deck.size(), Magitech.DECK_MAX] if act.disabled else "Add to deck"
 	act.pressed.connect(func() -> void: _act(id))
+
+
+## One of the upgrades that only come by winning.
+func _tell_hidden() -> void:
+	var b := Game.workshop
+	var medal := IconView.new("mystery_flask", UiTheme.STEEL, 84.0)
+	_right.add_child(medal)
+	_right.add_child(_text("Hidden upgrades", UiTheme.FS_HEAD, UiTheme.BONE, true))
+	_right.add_child(_text("%d of %d found" % [Magitech.all_found().size() - b.hidden().size(), Magitech.all_found().size()], UiTheme.FS_LEAD, UiTheme.EMBER, true))
+	_right.add_child(_text("Win a match with any class and you may find one, at random. The chance is %d%% on Easy, %d%% on Normal and %d%% on Hard, and never two wins in a row without one." % Magitech.FIND, UiTheme.FS_BODY))
 
 
 func _act(id: String) -> void:
@@ -387,10 +405,11 @@ func _synergy_page() -> void:
 		else:
 			# One of its upgrades is told: something to go looking with.
 			words.add_child(_text("Undiscovered", UiTheme.FS_LEAD, UiTheme.ASH, true))
-			words.add_child(_text("%d upgrades, one of them %s" % [(Magitech.SYNERGIES[s]["needs"] as Array).size(), Magitech.title(Magitech.SYNERGIES[s]["needs"][0])], UiTheme.FS_BODY, UiTheme.ASH))
+			words.add_child(_text("%d parts, one of them %s" % [(Magitech.SYNERGIES[s]["needs"] as Array).size(), Magitech.title(Magitech.SYNERGIES[s]["needs"][0])], UiTheme.FS_BODY, UiTheme.ASH))
 	_right.add_child(_text("%d of %d attunements reached" % [b.forms.size(), Magitech.FORMS.size()], UiTheme.FS_LEAD, UiTheme.EMBER, true))
 	_right.add_child(_text("%d of %d discovered" % [b.seen.size(), Magitech.SYNERGIES.size()], UiTheme.FS_HEAD, UiTheme.EMBER, true))
-	_right.add_child(_text("Some upgrades change each other. Fit them all in one match and the synergy is discovered, with an effect neither has alone.", UiTheme.FS_BODY))
+	_right.add_child(_text("Some upgrades change each other, or your weapon, your ability or your playstyle. Bring all the parts together in one match and the synergy is discovered, with an effect none has alone.", UiTheme.FS_BODY))
+	_right.add_child(_text("Everything that says \"more damage\" adds up. Past %d%% more, whatever is over counts half, and so with attack speed past %d%%." % [Magitech.HARD_PAST, Magitech.FAST_PAST], UiTheme.FS_BODY, UiTheme.ASH))
 
 
 func _feat_page() -> void:

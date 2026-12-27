@@ -13,12 +13,14 @@ const EXTRA_LEVELS := 5 # upgrades still to be had after level 10
 const EXTRA_XP := 380 # experience for each of those
 const COST := {1: 15, 2: 25, 3: 40} # Class Points for an upgrade, by its tier
 const KIT_COST := 50 # and for a weapon, an ability or a playstyle
-const LEGACY_COST := 75 # what a class's own upgrade costs, in the points earned playing that class (DEC-054)
+const LEGACY_COST := {1: 40, 2: 60, 3: 75} # and for a class's own three, in the points earned playing that class (DEC-054, 075)
 const PER_MINUTE := 1 # Class Points a match pays
 const KILLS_PER_POINT := 10
 const WIN_POINTS := 15
 const BOSS_LESS := 50 # how much less damage it does to bosses and to other players, in % (Mario, 26 Dec), and
 const MINIBOSS_LESS := 25 # to minibosses
+const FIND := [35, 55, 100] # chance in % that a match won brings one of the upgrades nothing else gives: Easy, Normal, Hard
+const FIND_POINTS := 10 # and the Class Points it brings once they have all been found
 const DRY := 65 # of its damage, what a spark does without Mist, in %
 
 const TAGS := {"shape": "Shape", "fire": "Fire", "frost": "Frost", "storm": "Storm", "rust": "Blight", "mist": "Mist", "machine": "Construct", "body": "Body", "curse": "Cursed", "legacy": "Legacy"}
@@ -29,62 +31,66 @@ const TAG_COLOURS := {"shape": Color(1.0, 0.84, 0.46), "fire": Color(1.0, 0.46, 
 ## attack draws: some 11 a second for all of them, where 8 come back (Player.MANA_REGEN).
 const FRAMES := {
 	"spark_pistol": {"name": "Spark Pistol", "say": "One quick, steady spark at a time. {dmg} damage, reaches {reach} m.",
-		"v": {"dmg": 15.0, "reach": 30.0}, "mist": 4.5, "count": 1, "spread": 7.0, "speed": 40.0, "size": 0.16, "knock": 1.2, "kick": 0.7},
+		"v": {"dmg": 17.0, "reach": 30.0}, "mist": 4.5, "count": 1, "spread": 7.0, "speed": 40.0, "size": 0.16, "knock": 1.2, "kick": 0.7},
 	"thunder_gauntlet": {"name": "Thunder Gauntlet", "say": "A punch that throws {count} short sparks through what is in front of you. {dmg} damage each, reaches {reach} m.",
 		"v": {"dmg": 11.0, "reach": 5.0, "count": 3}, "mist": 5.0, "count": 3, "spread": 17.0, "speed": 30.0, "size": 0.34, "knock": 3.2, "pierce": 1, "kick": 1.2},
 	"coil_lance": {"name": "Coil Lance", "say": "Slow and heavy. One bolt through {pierce} enemies, {dmg} damage to each, reaches {reach} m.",
 		"v": {"dmg": 43.0, "reach": 46.0, "pierce": 3}, "mist": 13.5, "count": 1, "spread": 6.0, "speed": 74.0, "size": 0.2, "knock": 3.0, "pierce": 2, "kick": 1.6},
 	"scatter_horn": {"name": "Scatter Horn", "say": "{count} sparks at once, in a wide cone. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 8.0, "reach": 12.0, "count": 6}, "mist": 10.5, "count": 6, "spread": 5.0, "speed": 34.0, "size": 0.13, "knock": 1.4, "kick": 1.5},
+		"v": {"dmg": 10.0, "reach": 12.0, "count": 6}, "mist": 10.5, "count": 6, "spread": 5.0, "speed": 34.0, "size": 0.13, "knock": 1.4, "kick": 1.5},
 	"disc_thrower": {"name": "Disc Thrower", "say": "A whirling disc that cuts through everything and comes back. {dmg} damage each way, reaches {reach} m.",
 		"v": {"dmg": 13.0, "reach": 14.0}, "mist": 9.0, "count": 1, "spread": 14.0, "speed": 24.0, "size": 0.32, "knock": 0.8, "pierce": 99, "returning": true, "kick": 0.8},
 	"burning_lens": {"name": "Burning Lens", "say": "A stream of tiny sparks, {rate} a second. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 5.5, "reach": 15.0, "rate": 6.0}, "mist": 1.8, "count": 1, "spread": 6.0, "speed": 46.0, "size": 0.1, "knock": 0.2, "kick": 0.15},
+		"v": {"dmg": 6.5, "reach": 15.0, "rate": 6.0}, "mist": 1.8, "count": 1, "spread": 6.0, "speed": 46.0, "size": 0.1, "knock": 0.2, "kick": 0.15},
 	"star_mortar": {"name": "Star Mortar", "say": "Lobs a heavy star in an arc. {dmg} damage to what it strikes, and {share}% of that to everything within {r} m of where it comes down. Reaches {reach} m.",
 		"v": {"dmg": 29.0, "share": 60, "r": 3.0, "reach": 24.0}, "mist": 11.0, "count": 1, "spread": 9.0, "speed": 19.0, "size": 0.3, "knock": 2.6, "lob": 13.0, "kick": 1.7},
 	"mist_pipe": {"name": "Mist Pipe", "say": "Blows {count} slow bubbles of light that drift after enemies. {dmg} damage each, reaches {reach} m.",
-		"v": {"dmg": 9.0, "reach": 18.0, "count": 3}, "mist": 8.0, "count": 3, "spread": 15.0, "speed": 8.0, "size": 0.3, "knock": 0.8, "homing": 3.2, "kick": 0.4},
+		"v": {"dmg": 10.5, "reach": 18.0, "count": 3}, "mist": 8.0, "count": 3, "spread": 15.0, "speed": 8.0, "size": 0.3, "knock": 0.8, "homing": 3.2, "kick": 0.4},
 	"storm_harp": {"name": "Storm Harp", "say": "A plucked string of lightning, almost at once where you aim, that leaps on to {n} more enemies. {dmg} damage, reaches {reach} m.",
-		"v": {"dmg": 14.0, "reach": 18.0, "n": 2}, "mist": 5.5, "count": 1, "spread": 8.0, "speed": 110.0, "size": 0.12, "knock": 0.6, "chain": 2, "kick": 0.5},
+		"v": {"dmg": 17.0, "reach": 18.0, "n": 2}, "mist": 5.5, "count": 1, "spread": 8.0, "speed": 110.0, "size": 0.12, "knock": 0.6, "chain": 2, "kick": 0.5},
 }
 
 ## Each weapon's big shot, on the second button (DEC-065): a great part of the Mist at once, for one great thing. Its
 ## damage grows with everything that makes sparks hit harder, and it carries their fire, frost and blight (GreatShots).
+## What makes sparks hit harder adds up, and so does what makes attacks faster: but past this much, in %, whatever is
+## over counts half (DEC-075). With two hundred upgrades somebody always finds one stack more.
+const HARD_PAST := 150
+const FAST_PAST := 75
 const GREAT_COST := 40.0
 const GREAT_CD := 8.0
 const GREATS := {
-	"deadeye": {"name": "Deadeye", "of": "spark_pistol", "icon": "target+star", "say": "{n} sparks, one after another, that find the enemies in front of you by themselves. Each does {times} times its damage.", "v": {"n": 8, "times": 1.5}},
+	"deadeye": {"name": "Deadeye", "of": "spark_pistol", "icon": "target+star", "say": "{n} sparks, one after another, that find the enemies in front of you by themselves. Each does {times} times its damage.", "v": {"n": 8, "times": 2.2}},
 	"thunderclap": {"name": "Thunderclap", "of": "thunder_gauntlet", "icon": "quake+bolt", "say": "Leap {far} m ahead and strike the ground: {dmg} damage to everything within {r} m, stunned for {secs} s.", "v": {"far": 5.0, "dmg": 76.0, "r": 5.5, "secs": 1.2}},
-	"horizon": {"name": "Horizon", "of": "coil_lance", "icon": "spear+star", "say": "A beam to the far end of the field, up to {far} m. {dmg} damage to everything it goes through.", "v": {"far": 60.0, "dmg": 153.0}},
-	"fanfare": {"name": "Fanfare", "of": "scatter_horn", "icon": "song+up", "say": "One great note: {dmg} damage to everything up to {r} m in front of you, thrown back and slowed for {secs} s.", "v": {"dmg": 72.0, "r": 10.0, "secs": 3.0}},
+	"horizon": {"name": "Horizon", "of": "coil_lance", "icon": "spear+star", "say": "A beam to the far end of the field, up to {far} m. {dmg} damage to everything it goes through.", "v": {"far": 60.0, "dmg": 190.0}},
+	"fanfare": {"name": "Fanfare", "of": "scatter_horn", "icon": "song+up", "say": "One great note: {dmg} damage to everything up to {r} m in front of you, thrown back and slowed for {secs} s.", "v": {"dmg": 115.0, "r": 10.0, "secs": 3.0}},
 	"great_saw": {"name": "Great Saw", "of": "disc_thrower", "icon": "chakram+up", "say": "A disc taller than you, that stays spinning up to {far} m ahead for {secs} s. {dmg} damage {n} times a second within {r} m.", "v": {"far": 12.0, "secs": 5.0, "dmg": 11.5, "n": 4, "r": 2.4}},
 	"noon": {"name": "Noon", "of": "burning_lens", "icon": "sun+up", "say": "A pillar of sun comes down up to {far} m ahead and walks after your enemies for {secs} s. It burns, and does {dmg} damage {n} times a second within {r} m.", "v": {"far": 14.0, "secs": 4.0, "dmg": 13.0, "n": 4, "r": 2.4}},
 	"meteor": {"name": "Meteor", "of": "star_mortar", "icon": "region_star+skull", "say": "Up to {far} m ahead, a whole star comes down: {dmg} damage within {r} m, and the ground burns.", "v": {"far": 22.0, "dmg": 144.0, "r": 5.5}},
-	"great_bubble": {"name": "Great Bubble", "of": "mist_pipe", "icon": "orb+wind", "say": "A bubble rolls ahead for {secs} s and carries off everything within {r} m, unable to fight. Then it bursts: {dmg} damage.", "v": {"secs": 2.6, "r": 2.6, "dmg": 99.0}},
-	"crescendo": {"name": "Crescendo", "of": "storm_harp", "icon": "storm+up", "say": "Lightning leaps {n} times from enemy to enemy. {dmg} damage at first, and {per}% more with each leap.", "v": {"n": 12, "dmg": 31.0, "per": 12}},
+	"great_bubble": {"name": "Great Bubble", "of": "mist_pipe", "icon": "orb+wind", "say": "A bubble rolls ahead for {secs} s and carries off everything within {r} m, unable to fight. Then it bursts: {dmg} damage.", "v": {"secs": 2.6, "r": 2.6, "dmg": 185.0}},
+	"crescendo": {"name": "Crescendo", "of": "storm_harp", "icon": "storm+up", "say": "Lightning leaps {n} times from enemy to enemy. {dmg} damage at first, and {per}% more with each leap.", "v": {"n": 12, "dmg": 42.0, "per": 12}},
 }
 
 ## What a weapon may become, once in a match: two ways for each, chosen at this level (DEC-065). `v` is what its text
 ## tells; `set` is how it is done (MagitechRig._evolve).
 const EVOLVES := 5
 const EVOLUTIONS := {
-	"twin_sparks": {"name": "Twin Sparks", "of": "spark_pistol", "badge": "swap", "say": "A second barrel. Attacks {fast}% faster, and each spark does {less}% less damage.", "v": {"fast": 90, "less": 20}, "set": {"mist": 0.55}},
+	"twin_sparks": {"name": "Twin Sparks", "of": "spark_pistol", "badge": "swap", "say": "A second barrel. Attacks {fast}% faster, and each spark does {less}% less damage.", "v": {"fast": 90, "less": 10}, "set": {"mist": 0.55}},
 	"star_rifle": {"name": "Star Rifle", "of": "spark_pistol", "badge": "target", "say": "Slower by {slow}%, but each spark does {dmg}% more damage, goes through {n} enemies and reaches {reach} m.", "v": {"slow": 40, "dmg": 130, "n": 3, "reach": 50.0}, "set": {"mist": 1.6, "pierce": 2, "speed": 1.7, "size": 1.4, "spread": 0.7}},
-	"titan_fist": {"name": "Titan Fist", "of": "thunder_gauntlet", "badge": "up", "say": "One great fist: {dmg} damage to everything it goes through, which is thrown back and stunned for {secs} s.", "v": {"dmg": 22.0, "secs": 0.3}, "set": {"count": 1, "pierce": 99, "size": 2.4, "knock": 2.2}},
+	"titan_fist": {"name": "Titan Fist", "of": "thunder_gauntlet", "badge": "up", "say": "All your sparks become one great fist, however many you have: {share}% of their damage together, to everything in its way, thrown back and stunned for {secs} s.", "v": {"share": 80, "secs": 0.3}, "set": {"pierce": 99, "size": 2.0, "knock": 2.2}},
 	"hundred_hands": {"name": "Hundred Hands", "of": "thunder_gauntlet", "badge": "flurry", "say": "Attacks {fast}% faster, and each attack that hits heals you {heal}.", "v": {"fast": 45, "heal": 1}, "set": {"mist": 0.75}},
 	"skybreaker": {"name": "Skybreaker", "of": "coil_lance", "badge": "up", "say": "{dmg}% more damage. Its bolt goes through everything, and does {per}% more for each enemy it has been through, up to {most}%.", "v": {"dmg": 30, "per": 25, "most": 150}, "set": {"pierce": 99, "size": 1.5, "speed": 1.3}},
 	"star_nail": {"name": "Star Nail", "of": "coil_lance", "badge": "anchor", "say": "What it hits is nailed to the spot for {secs} s, and takes {more}% more damage from everyone meanwhile.", "v": {"secs": 1.0, "more": 35}, "set": {}},
 	"dragon_horn": {"name": "Dragon Horn", "of": "scatter_horn", "badge": "flame", "say": "{more} more sparks every attack, and all of them set fire to what they hit.", "v": {"more": 4}, "set": {}},
 	"long_horn": {"name": "Long Horn", "of": "scatter_horn", "badge": "target", "say": "Half as wide a cone, that reaches {reach} m and does {dmg}% more damage.", "v": {"reach": 22.0, "dmg": 35}, "set": {"spread": 0.5, "speed": 1.4, "size": 1.25}},
 	"twin_discs": {"name": "Twin Discs", "of": "disc_thrower", "badge": "swap", "say": "Two discs that cross on their way out and back. Each does {less}% less damage.", "v": {"less": 10}, "set": {"count": 2, "spread": 1.1}},
-	"moon_disc": {"name": "Moon Disc", "of": "disc_thrower", "badge": "moon", "say": "The disc stops over the first enemy it strikes and hangs there for {secs} s, cutting {n} times a second with {share}% of its damage.", "v": {"secs": 1.0, "n": 3, "share": 30}, "set": {"size": 1.3}},
+	"moon_disc": {"name": "Moon Disc", "of": "disc_thrower", "badge": "moon", "say": "The disc grows, stops over the first enemy it strikes and hangs there for {secs} s, cutting everything it touches {n} times a second with {share}% of its damage.", "v": {"secs": 1.0, "n": 3, "share": 19}, "set": {"size": 1.3}},
 	"prism_lens": {"name": "Prism Lens", "of": "burning_lens", "badge": "swap", "say": "Its light parts in {n}, each with {share}% of the damage.", "v": {"n": 3, "share": 75}, "set": {"count": 3, "spread": 1.2}},
 	"sun_glass": {"name": "Sun Glass", "of": "burning_lens", "badge": "sun", "say": "Every hit in a row on the same enemy does {per}% more damage, up to {most}%.", "v": {"per": 5, "most": 80}, "set": {}},
 	"cluster_mortar": {"name": "Cluster Mortar", "of": "star_mortar", "badge": "star", "say": "Where a star comes down, {n} small ones burst around it, each with {share}% of its damage within {r} m.", "v": {"n": 4, "share": 15, "r": 2.2}, "set": {}},
 	"comet": {"name": "Comet", "of": "star_mortar", "badge": "wind", "say": "Its star flies straight and fast. It bursts for {share}% of its damage within {r} m.", "v": {"share": 85, "r": 4.2}, "set": {"lob": 0.0, "speed": 2.2}},
-	"swarm_pipe": {"name": "Swarm Pipe", "of": "mist_pipe", "badge": "flurry", "say": "{more} more bubbles, twice as fast and quick to turn.", "v": {"more": 2}, "set": {"speed": 2.0, "homing": 2.2, "size": 0.75}},
-	"great_pipe": {"name": "Great Pipe", "of": "mist_pipe", "badge": "orb", "say": "One great bubble: {dmg} damage, and it bursts for {share}% of that within {r} m.", "v": {"dmg": 26.0, "share": 60, "r": 2.6}, "set": {"count": 1, "size": 2.0}},
-	"grand_harp": {"name": "Grand Harp", "of": "storm_harp", "badge": "link", "say": "Its lightning leaps to {n} more enemies, each time with {share}% of the damage.", "v": {"n": 3, "share": 70}, "set": {}},
+	"swarm_pipe": {"name": "Swarm Pipe", "of": "mist_pipe", "badge": "flurry", "say": "{more} more bubbles, twice as fast and quick to turn. Each goes on after a second enemy.", "v": {"more": 2}, "set": {"pierce": 1, "speed": 2.0, "homing": 2.2, "size": 0.75}},
+	"great_pipe": {"name": "Great Pipe", "of": "mist_pipe", "badge": "orb", "say": "All your bubbles become one, however many you have, with their damage together. It bursts for {share}% of that within {r} m.", "v": {"share": 60, "r": 2.6}, "set": {"size": 1.7}},
+	"grand_harp": {"name": "Grand Harp", "of": "storm_harp", "badge": "link", "say": "Its lightning leaps to {n} more enemies, each time with {share}% of the damage. With nobody else in reach, it leaps back to the one it came from.", "v": {"n": 3, "share": 70}, "set": {}},
 	"war_harp": {"name": "War Harp", "of": "storm_harp", "badge": "up", "say": "Plucks {n} strings at once, each with {share}% of the damage.", "v": {"n": 3, "share": 75}, "set": {"count": 3}},
 }
 
@@ -117,8 +123,8 @@ const STYLES := {
 ## The upgrades. `tag` is its family, `tier` its price. `feat`: opened by a feat instead of with points.
 const CARDS := {
 	# --- Shape: how the sparks fly
-	"fork": {"name": "Fork", "icon": "arrows", "tag": "shape", "tier": 1, "say": "Fires {more} more spark at a time. Each does {less}% less damage.", "v": {"more": 1, "less": 30}},
-	"fan": {"name": "Fan Coil", "icon": "feather", "tag": "shape", "tier": 2, "say": "Fires {more} more sparks in a wide fan. Each does {less}% less damage.", "v": {"more": 2, "less": 40}},
+	"fork": {"name": "Fork", "icon": "arrows", "tag": "shape", "tier": 1, "say": "Fires {more} more spark at a time, with {share}% of the damage.", "v": {"more": 1, "share": 35}},
+	"fan": {"name": "Fan Coil", "icon": "feather", "tag": "shape", "tier": 2, "say": "Fires {more} more sparks, one at each side, with {share}% of the damage. They close on whatever is ahead.", "v": {"more": 2, "share": 25}},
 	"needle": {"name": "Needle Core", "icon": "spear", "tag": "shape", "tier": 1, "say": "Sparks pass through {n} more enemies.", "v": {"n": 2}},
 	"ricochet": {"name": "Ricochet", "icon": "swap", "tag": "shape", "tier": 1, "say": "Sparks bounce off walls and the ground, {n} times.", "v": {"n": 3}},
 	"boomerang": {"name": "Return Current", "icon": "chakram", "tag": "shape", "tier": 2, "say": "Sparks turn round at the end of their reach and come back, hitting again.", "v": {}},
@@ -245,7 +251,7 @@ const CARDS := {
 	"bad_penny": {"name": "Bad Penny", "icon": "coin+skull", "tag": "curse", "tier": 1, "say": "One attack in two, at random, does {times} times the damage. The others fizzle out.", "v": {"times": 2.5}},
 	"leaden": {"name": "Leaden Heart", "icon": "anchor+heart", "tag": "curse", "tier": 1, "say": "Take {less}% less damage, but move {slow}% slower.", "v": {"less": 35, "slow": 15}},
 	"open_wound": {"name": "Open Wound", "icon": "status_bleeding", "tag": "curse", "tier": 1, "say": "Attack {fast}% faster, but take {hurt}% more damage.", "v": {"fast": 30, "hurt": 25}},
-	"pact": {"name": "Black Pact", "icon": "daemon", "tag": "curse", "tier": 2, "say": "{more} more spark every attack, at full damage, but {hp} less health.", "v": {"more": 1, "hp": 40}},
+	"pact": {"name": "Black Pact", "icon": "daemon", "tag": "curse", "tier": 2, "say": "{more} more spark every attack, with {share}% of the damage, but {hp} less health.", "v": {"more": 1, "share": 60, "hp": 40}},
 	"hungry": {"name": "Hungry Rune", "icon": "claw+clock", "tag": "curse", "tier": 2, "say": "{dmg}% more damage, but you lose {hp} health every {every} s without a kill, down to half.", "v": {"dmg": 35, "hp": 2, "every": 3.0}},
 	"blindfold": {"name": "Blindfold", "icon": "eye_closed", "tag": "curse", "tier": 2, "say": "Sparks do {dmg}% more damage, but fly up to {off}° off your aim.", "v": {"dmg": 45, "off": 8}},
 	# --- Legacy: one from each of the other classes, bought with the points earned playing that class
@@ -264,6 +270,81 @@ const CARDS := {
 	"rising_tide": {"name": "Rising Tide", "icon": "crest_tidecaller+wave", "tag": "legacy", "tier": 3, "class": "tidecaller", "say": "Every {every} sparks that hit, a wave breaks ahead of you, up to {r} m: {dmg} damage, and it throws enemies back and slows them for {secs} s.", "v": {"every": 14, "r": 8.0, "dmg": 40.0, "secs": 3.0}},
 	"ruin": {"name": "Ruin-Breaker", "icon": "crest_ascendant+axe", "tag": "legacy", "tier": 3, "class": "ascendant", "say": "Every {every}th spark to hit the same enemy breaks it open: {dmg} damage to everything within {r} m.", "v": {"every": 6, "dmg": 55.0, "r": 3.0}},
 	"covering_fire": {"name": "Covering Fire", "icon": "crest_commander+standard", "tag": "legacy", "tier": 3, "class": "commander", "say": "Using your ability also calls {n} shells down up to {far} m ahead of you: {dmg} damage within {r} m of each.", "v": {"n": 3, "far": 14.0, "dmg": 45.0, "r": 3.0}},
+	# --- The second hundred (DEC-075, MagitechDeeds). `found`: only by chance, winning matches with any class (MagitechBench.find)
+	"second_try": {"name": "Second Try", "icon": "swap+arrow", "tag": "shape", "tier": 1, "say": "An attack that hits nothing makes the next one do {dmg}% more damage.", "v": {"dmg": 90}},
+	"chord": {"name": "Chord", "icon": "song+link", "tag": "shape", "tier": 2, "say": "When {n} sparks of one attack hit the same enemy, a chord rings out, once an attack: {share}% of their damage to everything within {r} m.", "v": {"n": 2, "share": 50, "r": 2.8}},
+	"held_breath": {"name": "Held Breath", "icon": "lotus+target", "tag": "shape", "tier": 1, "say": "Stand still for {secs} s: sparks fly twice as fast and do {dmg}% more damage.", "v": {"secs": 1.0, "dmg": 30}},
+	"overflow": {"name": "Overflow", "icon": "wave+skull", "tag": "shape", "tier": 2, "found": true, "say": "Whatever a killing spark had to spare goes on to the nearest enemy within {r} m.", "v": {"r": 8.0}},
+	"crank": {"name": "Crankshaft", "icon": "gear+arrows", "tag": "shape", "tier": 2, "say": "Attack {per}% faster for every spark an attack fires over the first, up to {most}%.", "v": {"per": 6, "most": 30}},
+	"unison": {"name": "Unison", "icon": "arrows+link", "tag": "shape", "tier": 2, "found": true, "say": "All the sparks of an attack fly as one, which does {share}% of their damage together.", "v": {"share": 75}},
+	"scales": {"name": "Rising Scale", "icon": "song+arrows", "tag": "shape", "tier": 2, "say": "Each attack does {per}% more damage than the one before. After {n} it begins again, and {k} sparks burst out of you.", "v": {"per": 5, "n": 8, "k": 10}},
+	"ashes": {"name": "Ashes", "icon": "log+flame", "tag": "fire", "tier": 1, "say": "An enemy that dies burning within {r} m of you gives you {mist} Mist and heals you {heal}.", "v": {"r": 8.0, "mist": 6, "heal": 1}},
+	"backdraft": {"name": "Backdraft", "icon": "flame+wind", "tag": "fire", "tier": 2, "found": true, "say": "When a fire of yours goes out on an enemy that is still alive, it flares up: {dmg} damage within {r} m.", "v": {"dmg": 42.0, "r": 3.0}},
+	"slow_burn": {"name": "Slow Burn", "icon": "sun+clock", "tag": "fire", "tier": 2, "say": "{per}% more damage for every minute of the match, up to {most}%.", "v": {"per": 3, "most": 36}},
+	"fire_ring": {"name": "Ring of Fire", "icon": "flame+orb", "tag": "fire", "tier": 1, "say": "Using your ability leaves a ring of fire round you for {secs} s.", "v": {"secs": 4.0}},
+	"icicles": {"name": "Icicles", "icon": "spear+snow", "tag": "frost", "tier": 2, "say": "An icicle forms round you every {every} s. With {n}, your next attack sends them all: {dmg} damage each, and they slow.", "v": {"every": 1.5, "n": 5, "dmg": 20.0}},
+	"frost_armour": {"name": "Rime Armour", "icon": "shield+snow", "tag": "frost", "tier": 2, "say": "Freezing an enemy covers you in ice: the next blow does {less}% less damage to you.", "v": {"less": 60}},
+	"shatter_point": {"name": "Shatter Point", "icon": "snow+hammer", "tag": "frost", "tier": 2, "found": true, "say": "The first spark to hit a frozen enemy does {times} times its damage.", "v": {"times": 3}},
+	"cold_feet": {"name": "Cold Feet", "icon": "boot+snow", "tag": "frost", "tier": 1, "say": "Move {per}% faster for every slowed enemy within {r} m, up to {most}%.", "v": {"per": 5, "r": 10.0, "most": 25}},
+	"magnetised": {"name": "Magnetised", "icon": "magnet+bolt", "tag": "storm", "tier": 2, "say": "Lightning that leaps from one enemy to another drags the second toward the first.", "v": {}},
+	"kite": {"name": "Kite", "icon": "wings+bolt", "tag": "storm", "tier": 1, "say": "{dmg}% more damage while you are off the ground, and for {secs} s after.", "v": {"dmg": 30, "secs": 1.5}},
+	"battery": {"name": "Battery", "icon": "bolt+plus", "tag": "storm", "tier": 2, "say": "Each attack whose lightning leaps charges you. After {n} of them, the next does {times} times the damage.", "v": {"n": 6, "times": 2}},
+	"cloud": {"name": "Pet Cloud", "icon": "storm+heart", "tag": "storm", "tier": 2, "found": true, "say": "A small cloud follows the last enemy you hit and strikes it every {every} s: {dmg} damage.", "v": {"every": 1.0, "dmg": 24.0}},
+	"toadstools": {"name": "Toadstools", "icon": "glowcap+trap", "tag": "rust", "tier": 2, "say": "Where a poisoned enemy dies a toadstool grows. It bursts when another comes near: {dmg} damage within {r} m, and it poisons.", "v": {"dmg": 30.0, "r": 2.6}},
+	"antidote": {"name": "Antidote", "icon": "elixir+poison", "tag": "rust", "tier": 2, "found": true, "say": "Every {every} s you are healed {heal} for each enemy you have poisoned, up to {most}.", "v": {"every": 3.0, "heal": 1, "most": 5}},
+	"slow_poison": {"name": "Slow Poison", "icon": "poison+clock", "tag": "rust", "tier": 2, "say": "An enemy that has been poisoned for {secs} s loses {share}% of its full health at once. {big}% for bosses and minibosses.", "v": {"secs": 4.0, "share": 22, "big": 2}},
+	"parasite": {"name": "Parasite", "icon": "bloodtick+heart", "tag": "rust", "tier": 2, "found": true, "say": "A parasite lives in the strongest enemy within {r} m. When that enemy dies you do {dmg}% more damage for {secs} s.", "v": {"r": 20.0, "dmg": 40, "secs": 10.0}},
+	"brim": {"name": "Brimming", "icon": "mist+star", "tag": "mist", "tier": 1, "say": "{dmg}% more damage while you have more than {above}% of your Mist.", "v": {"dmg": 30, "above": 60}},
+	"dregs": {"name": "Dregs", "icon": "mist+skull", "tag": "mist", "tier": 1, "say": "The less Mist you have, the harder you hit: up to {most}% more damage.", "v": {"most": 35}},
+	"borrowed": {"name": "Borrowed Time", "icon": "clock+heart", "tag": "mist", "tier": 3, "found": true, "say": "{share}% of every blow is taken from you little by little instead, over {secs} s, and never your last health. Each kill strikes {off} off what you owe.", "v": {"share": 60, "secs": 6.0, "off": 8}},
+	"second_bell": {"name": "Shadow Twin", "icon": "ghost+swap", "tag": "mist", "tier": 3, "found": true, "say": "Your big shot comes again {wait} s later, by itself, with {share}% of its damage.", "v": {"wait": 1.2, "share": 60}},
+	"foreman": {"name": "Foreman", "icon": "eye+gear", "tag": "machine", "tier": 2, "found": true, "say": "{n} more Seeker. Every {every}th attack, all your Seekers fire at once.", "v": {"n": 1, "every": 4}},
+	"wound_spring": {"name": "Wound Spring", "icon": "gear+boot", "tag": "machine", "tier": 1, "say": "Every {far} m you walk wind a spring: your next ability or big shot gives back all the Mist it cost.", "v": {"far": 40.0}},
+	"cuckoo": {"name": "Cuckoo Clock", "icon": "clock+feather", "tag": "machine", "tier": 3, "found": true, "say": "Every {every} s the cuckoo calls: your next attack does {times} times the damage, and is every special attack your upgrades have at once.", "v": {"every": 10.0, "times": 2}},
+	"reels": {"name": "One-Armed Bandit", "icon": "coin+swap", "tag": "machine", "tier": 2, "found": true, "say": "Every {every} kills the reels turn, and you win something: {heal} health, all your Mist, {k} falling stars of {dmg} damage, or everything within {r} m frozen for {secs} s.", "v": {"every": 12, "heal": 30, "k": 4, "dmg": 55.0, "r": 9.0, "secs": 2.0}},
+	"tin_guard": {"name": "Clockwork Guard", "icon": "nutcracker+gear", "tag": "machine", "tier": 3, "say": "Every {every} s a Mist Soldier steps out beside you and fights for {secs} s.", "v": {"every": 24.0, "secs": 14.0}},
+	"grudge": {"name": "Grudge", "icon": "claw+target", "tag": "body", "tier": 1, "say": "{dmg}% more damage to whoever hurt you last. Its death heals you {heal}.", "v": {"dmg": 45, "heal": 6}},
+	"unread": {"name": "Unread Pages", "icon": "book+star", "tag": "body", "tier": 1, "say": "{per}% more damage for every upgrade still in your deck.", "v": {"per": 1.5}},
+	"stubborn": {"name": "Stubborn", "icon": "mountain+heart", "tag": "body", "tier": 2, "found": true, "say": "No blow can take more than {most}% of your full health.", "v": {"most": 18}},
+	"purist": {"name": "Purist", "icon": "lotus+star", "tag": "body", "tier": 2, "say": "{dmg}% more damage while your upgrades are of no more than {n} families.", "v": {"dmg": 35, "n": 3}},
+	"odd": {"name": "Odd One Out", "icon": "star+plus", "tag": "body", "tier": 2, "found": true, "say": "{per}% more damage for every family you have a single upgrade of.", "v": {"per": 7}},
+	"wild_card": {"name": "Wild Card", "icon": "mask+star", "tag": "body", "tier": 3, "found": true, "say": "Counts as an upgrade of every family at once.", "v": {}},
+	"lucky": {"name": "Lucky Coin", "icon": "coin+star", "tag": "body", "tier": 3, "found": true, "say": "Each time you fit an upgrade, {chance}% chance that another from your deck fits itself too.", "v": {"chance": 35}},
+	"candle": {"name": "Candle at Both Ends", "icon": "torch+skull", "tag": "curse", "tier": 1, "say": "{dmg}% more damage, but every attack draws twice the Mist.", "v": {"dmg": 38}},
+	"overdraft": {"name": "Overdraft", "icon": "drop+skull", "tag": "curse", "tier": 1, "say": "Without Mist your sparks are as strong as ever, but each attack costs you {hp} health, never your last.", "v": {"hp": 1}},
+	"house_of_cards": {"name": "House of Cards", "icon": "book+wind", "tag": "curse", "tier": 2, "found": true, "say": "{per}% more damage with every kill, up to {most}%. One blow that hurts you, and it all falls down.", "v": {"per": 3, "most": 75}},
+	"vow": {"name": "Vow of Silence", "icon": "bell_silencer+heart", "tag": "curse", "tier": 2, "found": true, "say": "{dmg}% more damage and {fast}% faster attacks, but you cannot use your ability.", "v": {"dmg": 25, "fast": 15}},
+	# Two more from each class, the first cheaper than the second
+	"riposte": {"name": "Riposte", "icon": "crest_infantry+swap", "tag": "legacy", "tier": 1, "class": "infantry", "say": "After a blow hurts you, your next attack within {secs} s does {dmg}% more damage.", "v": {"secs": 3.0, "dmg": 130}},
+	"shoulder": {"name": "Shoulder to Shoulder", "icon": "crest_infantry+plus", "tag": "legacy", "tier": 2, "class": "infantry", "say": "{per}% more damage for every Seeker, coil, ally or friend within {r} m of you, up to {most}%.", "v": {"per": 10, "r": 10.0, "most": 50}},
+	"fletching": {"name": "Fletching", "icon": "crest_ranger+feather", "tag": "legacy", "tier": 1, "class": "ranger", "say": "Sparks that have flown {far} m go through {n} more enemies and do {dmg}% more damage.", "v": {"far": 8.0, "n": 2, "dmg": 25}},
+	"snares": {"name": "Snares", "icon": "crest_ranger+trap", "tag": "legacy", "tier": 2, "class": "ranger", "say": "Every {every} s you leave a snare of light where you stand. It holds everything within {r} m of whoever treads on it for {secs} s.", "v": {"every": 5.0, "r": 2.5, "secs": 2.0}},
+	"hammer_blow": {"name": "Hammer Blow", "icon": "crest_heavy+hammer", "tag": "legacy", "tier": 1, "class": "heavy", "say": "Every {every}th attack does {dmg}% more damage, throws enemies back and stuns them for {secs} s.", "v": {"every": 6, "dmg": 80, "secs": 0.8}},
+	"juggernaut": {"name": "Juggernaut", "icon": "crest_heavy+boot", "tag": "legacy", "tier": 2, "class": "heavy", "say": "Walk into enemies and they are thrown aside: {dmg} damage, once every {rest} s for each.", "v": {"dmg": 32.0, "rest": 1.5}},
+	"spurs": {"name": "Spurs", "icon": "crest_chivalry+boot", "tag": "legacy", "tier": 1, "class": "chivalry", "say": "A kill makes you move {move}% faster and attack {fast}% faster for {secs} s.", "v": {"move": 15, "fast": 20, "secs": 3.0}},
+	"phantom": {"name": "Phantom Riders", "icon": "crest_chivalry+ghost", "tag": "legacy", "tier": 2, "class": "chivalry", "say": "Every {every} kills, {n} riders of light charge ahead of you, through everything: {dmg} damage each.", "v": {"every": 9, "n": 3, "dmg": 48.0}},
+	"quick_study": {"name": "Quick Study", "icon": "crest_magician+clock", "tag": "legacy", "tier": 1, "class": "magician", "say": "{chance}% chance that your ability is ready again as soon as you use it.", "v": {"chance": 25}},
+	"overbrim": {"name": "Spilt Mist", "icon": "crest_magician+mist", "tag": "legacy", "tier": 2, "class": "magician", "say": "With your Mist full, a wisp forms every {every} s, up to {n}. Every attack sends one after an enemy for {dmg} damage.", "v": {"every": 1.5, "n": 8, "dmg": 24.0}},
+	"last_light": {"name": "Near Death", "icon": "crest_revenant+heart", "tag": "legacy", "tier": 1, "class": "revenant", "say": "The less health you have, the harder you hit: up to {most}% more damage.", "v": {"most": 60}},
+	"vengeful": {"name": "Vengeful Spirits", "icon": "crest_revenant+ghost", "tag": "legacy", "tier": 2, "class": "revenant", "say": "Each blow that hurts you lets out {n} spirits, that hunt enemies for {dmg} damage each.", "v": {"n": 3, "dmg": 28.0}},
+	"inner_peace": {"name": "Inner Peace", "icon": "crest_monk+lotus", "tag": "legacy", "tier": 1, "class": "monk", "say": "When nothing has hurt you for {secs} s, you heal {heal} a second.", "v": {"secs": 6.0, "heal": 2}},
+	"pressure_points": {"name": "Pressure Points", "icon": "crest_monk+target", "tag": "legacy", "tier": 2, "class": "monk", "say": "Every {n}th spark to hit the same enemy stuns it for {secs} s, and it takes {more}% more damage from everyone for {long} s.", "v": {"n": 7, "secs": 0.8, "more": 20, "long": 4.0}},
+	"footwork": {"name": "Footwork", "icon": "crest_adept+boot", "tag": "legacy", "tier": 1, "class": "adept", "say": "{dmg}% more damage to an enemy that is not the last one you hit.", "v": {"dmg": 28}},
+	"reflection": {"name": "Reflection", "icon": "crest_adept+mirror", "tag": "legacy", "tier": 2, "class": "adept", "say": "Each blow that hurts you also strikes everything within {r} m, for {times} times what it did to you.", "v": {"r": 4.5, "times": 4}},
+	"bad_medicine": {"name": "Bad Medicine", "icon": "crest_plague_doctor+flask", "tag": "legacy", "tier": 1, "class": "plague_doctor", "say": "Whenever you are healed, the nearest enemy within {r} m is poisoned, and takes {times} times what you were healed.", "v": {"r": 12.0, "times": 5}},
+	"quarantine": {"name": "Quarantine", "icon": "crest_plague_doctor+lock", "tag": "legacy", "tier": 2, "class": "plague_doctor", "say": "Your poison slows whoever has it, and they do {less}% less damage to you.", "v": {"less": 30}},
+	"blueprint": {"name": "Blueprint", "icon": "crest_artificer+turret", "tag": "legacy", "tier": 1, "class": "artificer", "say": "Your big shot also sets down a Sentry Coil for {secs} s, and you may have {n} coil more.", "v": {"secs": 10.0, "n": 1}},
+	"master_blaster": {"name": "Master Blaster", "icon": "crest_artificer+burst", "tag": "legacy", "tier": 2, "class": "artificer", "say": "All your blasts reach {wide}% further and do {dmg}% more damage.", "v": {"wide": 25, "dmg": 25}},
+	"pickpocket": {"name": "Pickpocket", "icon": "crest_bandit+coin", "tag": "legacy", "tier": 1, "class": "bandit", "say": "The first time you hit an enemy, you steal {mist} Mist from it.", "v": {"mist": 5}},
+	"smoke": {"name": "Smoke Bomb", "icon": "crest_bandit+mist", "tag": "legacy", "tier": 2, "class": "bandit", "say": "When a blow leaves you under {below}% health, you vanish for {secs} s. Once every {rest} s.", "v": {"below": 40, "secs": 3.0, "rest": 25.0}},
+	"shortcut": {"name": "Shortcut", "icon": "crest_cartographer+boot", "tag": "legacy", "tier": 1, "class": "cartographer", "say": "Every {far} m you walk make your ability and your big shot ready {secs} s sooner.", "v": {"far": 10.0, "secs": 1.0}},
+	"known_ground": {"name": "Known Ground", "icon": "crest_cartographer+mountain", "tag": "legacy", "tier": 2, "class": "cartographer", "say": "Stay within {r} m of a place and you learn it: {per}% more damage every second, up to {most}%.", "v": {"r": 5.0, "per": 4, "most": 44}},
+	"ebb_flow": {"name": "Ebb and Flow", "icon": "crest_tidecaller+swap", "tag": "legacy", "tier": 1, "class": "tidecaller", "say": "The tide turns every {secs} s: in, and you do {dmg}% more damage; out, and your Mist comes back {times} times as fast.", "v": {"secs": 6.0, "dmg": 35, "times": 3}},
+	"sea_shell": {"name": "Sea Shell", "icon": "crest_tidecaller+shell", "tag": "legacy", "tier": 2, "class": "tidecaller", "say": "Every {every} s a shell of water closes round you, and stops {hp} damage.", "v": {"every": 12.0, "hp": 25}},
+	"offering": {"name": "Offering", "icon": "crest_ascendant+star", "tag": "legacy", "tier": 1, "class": "ascendant", "say": "Your big shot does {dmg}% more damage, and heals you {heal}.", "v": {"dmg": 45, "heal": 10}},
+	"small_god": {"name": "Small God", "icon": "crest_ascendant+sun", "tag": "legacy", "tier": 2, "class": "ascendant", "say": "Every {every} kills you are a god for {secs} s: {dmg}% more damage, and sparks twice the size.", "v": {"every": 25, "secs": 8.0, "dmg": 60}},
+	"war_drums": {"name": "War Drums", "icon": "crest_commander+song", "tag": "legacy", "tier": 1, "class": "commander", "say": "For {secs} s out of every {every}, the drums beat and you attack {fast}% faster.", "v": {"secs": 5.0, "every": 10.0, "fast": 32}},
+	"reserves": {"name": "Reserves", "icon": "crest_commander+plus", "tag": "legacy", "tier": 2, "class": "commander", "say": "When a blow leaves you under {below}% health, {n} Mist Soldiers come to fight for {secs} s. Once every {rest} s.", "v": {"below": 50, "n": 2, "secs": 15.0, "rest": 40.0}},
 }
 
 ## Upgrades that change each other when they are on the same body: something neither says.
@@ -272,7 +353,7 @@ const SYNERGIES := {
 	"napalm": {"name": "Napalm", "needs": ["ember", "burst_cell"], "say": "Bursts set fire to everything they reach, and reach {r} m further.", "v": {"r": 1.0}},
 	"plague_fire": {"name": "Plague Fire", "needs": ["venom", "ember"], "say": "An enemy that dies burning and poisoned explodes: {dmg} damage within {r} m.", "v": {"dmg": 40.0, "r": 3.0}},
 	"superconductor": {"name": "Superconductor", "needs": ["arc", "rime"], "say": "Lightning leaps with {share}% of the damage, and stuns slowed enemies for {secs} s.", "v": {"share": 55, "secs": 0.5}},
-	"hornets": {"name": "Hornet Swarm", "needs": ["fan", "lodestone"], "say": "{more} more sparks every attack.", "v": {"more": 2}},
+	"hornets": {"name": "Hornet Swarm", "needs": ["fan", "lodestone"], "say": "{more} more sparks every attack, with {share}% of the damage.", "v": {"more": 2, "share": 30}},
 	"death_blossom": {"name": "Death Blossom", "needs": ["splitter", "shatter"], "say": "Split sparks shatter too.", "v": {}},
 	"planets": {"name": "Planets", "needs": ["satellites", "big_bore"], "say": "Sparks that circle you last twice as long and do twice the damage.", "v": {}},
 	"perpetual_saw": {"name": "Unending Arc", "needs": ["boomerang", "needle"], "say": "Sparks pass through everything, and do {dmg}% more on the way back.", "v": {"dmg": 35}},
@@ -351,11 +432,132 @@ const SYNERGIES := {
 	"windmill": {"name": "Windmill", "needs": ["spring_heels", "mist_cell"], "say": "Your Mist comes back {fast}% faster while you move.", "v": {"fast": 50}},
 	"bitter_cup": {"name": "Bitter Cup", "needs": ["open_wound", "siphon"], "say": "Each blow that hurts you gives back {mist} Mist.", "v": {"mist": 15}},
 	"machine_god": {"name": "Queen's Court", "needs": ["drone", "twin_drones", "master_key"], "say": "Your Seekers fire twice as fast.", "v": {}},
+	# --- With a weapon, what it became, an ability or a playstyle as one of the parts (DEC-075). `over`: the piece whose
+	# numbers these take the place of (MagitechRig.v), when that is all it does.
+	"high_noon": {"name": "High Noon", "needs": ["spark_pistol", "metronome"], "say": "With the Metronome at its highest, every attack is fired twice, the second time at {share}% of its damage.", "v": {"share": 35}},
+	"earthquake": {"name": "Earthquake", "needs": ["thunder_gauntlet", "thunder_boots"], "say": "Every {every}th punch shakes the ground as your landings do.", "v": {"every": 5}},
+	"drawn_thunder": {"name": "Drawn Thunder", "needs": ["coil_lance", "static"], "say": "Static Charge builds up {per}% every second.", "over": "static", "v": {"per": 70}},
+	"brass_band": {"name": "Brass Band", "needs": ["scatter_horn", "chord"], "say": "Chords do {share}% of the sparks' damage, and reach {r} m.", "over": "chord", "v": {"share": 85, "r": 4.0}},
+	"juggler": {"name": "Juggler", "needs": ["disc_thrower", "overclock"], "say": "Each disc that comes back to your hand makes your next attack do {dmg}% more damage.", "v": {"dmg": 25}},
+	"magnifier": {"name": "Magnifying Glass", "needs": ["burning_lens", "pyre"], "say": "Pyre does {dmg}% more damage.", "over": "pyre", "v": {"dmg": 45}},
+	"supernova": {"name": "Supernova", "needs": ["star_mortar", "big_bore"], "say": "Stars burst {more} m further.", "v": {"more": 1.4}},
+	"fizz": {"name": "Fizz", "needs": ["mist_pipe", "burst_cell"], "say": "Whatever the burst of a bubble reaches is pulled together, and slowed for {secs} s.", "v": {"secs": 2.0}},
+	"power_chord": {"name": "Power Chord", "needs": ["storm_harp", "conductor"], "say": "With nobody else in reach, your lightning leaps back to the enemy it came from.", "v": {}},
+	"gatling": {"name": "Gatling", "needs": ["twin_sparks", "forge_heat"], "say": "Forge Heat makes you attack {most}% faster.", "over": "forge_heat", "v": {"most": 70}},
+	"deep_breath": {"name": "One Shot", "needs": ["star_rifle", "held_breath"], "say": "Held Breath does {dmg}% more damage.", "over": "held_breath", "v": {"dmg": 65}},
+	"mountain_mover": {"name": "Mountain Mover", "needs": ["titan_fist", "slug"], "say": "The Titan Fist stuns for {secs} s.", "over": "titan_fist", "v": {"secs": 0.9}},
+	"healing_hands": {"name": "Healing Hands", "needs": ["hundred_hands", "siphon"], "say": "Each attack of the Hundred Hands that hits heals you {heal}.", "over": "hundred_hands", "v": {"heal": 3}},
+	"star_piercer": {"name": "Star Piercer", "needs": ["skybreaker", "needle"], "say": "Skybreaker does {per}% more for each enemy it has been through.", "over": "skybreaker", "v": {"per": 45}},
+	"coffin_nail": {"name": "Coffin Nail", "needs": ["star_nail", "rod"], "say": "The Star Nail holds for {secs} s.", "over": "star_nail", "v": {"secs": 2.0}},
+	"two_heads": {"name": "Two Heads", "needs": ["dragon_horn", "dragon_breath"], "say": "Dragon's Breath does {dmg} damage and reaches {r} m.", "over": "dragon_breath", "v": {"dmg": 65.0, "r": 9.0}},
+	"long_roll": {"name": "Drum Major", "needs": ["long_horn", "snowball"], "say": "Rolling Charge goes up to {most}%.", "over": "snowball", "v": {"most": 100}},
+	"knife_thrower": {"name": "Knife Thrower", "needs": ["twin_discs", "loose_blade"], "say": "You throw {n} loose blades at a time.", "v": {"n": 3}},
+	"tidal_moon": {"name": "Tidal Moon", "needs": ["moon_disc", "gravity"], "say": "While the Moon Disc hangs, it draws in everything within {r} m.", "v": {"r": 4.5}},
+	"rainbow": {"name": "Rainbow", "needs": ["prism_lens", "prism"], "say": "Every spark carries {n} elements.", "v": {"n": 3}},
+	"solar_flare": {"name": "Solar Flare", "needs": ["sun_glass", "kindling"], "say": "Sun Glass goes up to {most}%.", "over": "sun_glass", "v": {"most": 170}},
+	"star_festival": {"name": "Star Festival", "needs": ["cluster_mortar", "firework"], "say": "{n} small stars burst round each great one.", "over": "cluster_mortar", "v": {"n": 9}},
+	"comet_tail": {"name": "Comet's Tail", "needs": ["comet", "scorch"], "say": "Every star leaves the ground burning where it bursts.", "v": {}},
+	"beehive": {"name": "Beehive", "needs": ["swarm_pipe", "spores"], "say": "{more} more bubbles every attack, with {share}% of the damage.", "v": {"more": 2, "share": 60}},
+	"ice_bubble": {"name": "Winter Bubble", "needs": ["great_pipe", "winter"], "say": "The Great Pipe's bubble freezes everything it bursts on for {secs} s.", "v": {"secs": 1.0}},
+	"symphony": {"name": "Symphony", "needs": ["grand_harp", "late_thunder"], "say": "Late Thunder strikes for {share}% of the damage.", "over": "late_thunder", "v": {"share": 55}},
+	"battle_hymn": {"name": "Battle Hymn", "needs": ["war_harp", "chord"], "say": "Chords also heal you {heal}.", "v": {"heal": 2}},
+	"big_bang": {"name": "Big Bang", "needs": ["discharge", "shatter"], "say": "Discharge throws {n} sparks.", "over": "discharge", "v": {"n": 22}},
+	"slip_away": {"name": "Slip Away", "needs": ["relay", "afterburner"], "say": "The Blink Relay is ready {less}% sooner.", "v": {"less": 40}},
+	"meltdown": {"name": "Meltdown", "needs": ["overload", "adrenal"], "say": "Overload lasts {secs} s.", "over": "overload", "v": {"secs": 9.0}},
+	"arsenal": {"name": "Arsenal", "needs": ["coil", "master_key"], "say": "You may have {most} coils at once.", "over": "coil", "v": {"most": 4}},
+	"singularity": {"name": "Singularity", "needs": ["well", "gravity"], "say": "The Magnet Well reaches {r} m, and its burst does {dmg} damage.", "over": "well", "v": {"r": 8.0, "dmg": 120.0}},
+	"unbroken": {"name": "Unbroken", "needs": ["aegis", "kickback"], "say": "The Aegis Field lasts {secs} s.", "over": "aegis", "v": {"secs": 4.5}},
+	"yesterday": {"name": "Yesterday", "needs": ["rewind", "stolen_second"], "say": "Going back freezes everything within {r} m of where you arrive for {secs} s.", "v": {"r": 7.0, "secs": 2.0}},
+	"shooting_season": {"name": "Shooting Season", "needs": ["star_rain", "long_coil"], "say": "{n} stars come down.", "over": "star_rain", "v": {"n": 13}},
+	"double_or_nothing": {"name": "Double or Nothing", "needs": ["die", "dice"], "say": "The Die fits {n} upgrades in place of the one it takes.", "v": {"n": 2}},
+	"surgeon": {"name": "Surgeon", "needs": ["steady", "precision"], "say": "Your chance of double damage is {chance}%.", "v": {"chance": 28}},
+	"house_of_glass": {"name": "House of Glass", "needs": ["glass", "glass_lens"], "say": "{dmg}% more damage.", "v": {"dmg": 30}},
+	"never_still": {"name": "Never Still", "needs": ["motion", "spring_heels"], "say": "Standing still no longer winds you down.", "v": {}},
+	"long_shift": {"name": "Long Shift", "needs": ["overseer", "overclock"], "say": "Your Seekers fire {fast}% faster.", "v": {"fast": 50}},
+	"open_vein": {"name": "Open Vein", "needs": ["blood", "red_thirst"], "say": "Your attacks no longer cost you health.", "v": {}},
+	"chaos_theory": {"name": "Chaos Theory", "needs": ["wild", "jack"], "say": "Every level fits {n} upgrades.", "over": "wild", "v": {"n": 3}},
+	"well_read": {"name": "Well Read", "needs": ["tinker", "unread"], "say": "Unread Pages gives {per}% for each.", "over": "unread", "v": {"per": 3}},
+	"live_current": {"name": "Live Current", "needs": ["conduit", "capacitor"], "say": "The Capacitor charges {n} attacks.", "over": "capacitor", "v": {"n": 10}},
+	"signed_in_blood": {"name": "Signed in Blood", "needs": ["hexed", "pact"], "say": "{more} more spark every attack, with {share}% of the damage.", "v": {"more": 1, "share": 60}},
+	# --- Between the newer upgrades
+	"unshaken": {"name": "Unshaken", "needs": ["second_try", "metronome"], "say": "A miss no longer starts the Metronome over.", "v": {}},
+	"harmony": {"name": "Harmony", "needs": ["chord", "fork"], "say": "Every chord gives back {mist} Mist.", "v": {"mist": 5}},
+	"patience": {"name": "Hunter's Patience", "needs": ["held_breath", "far_sight"], "say": "Held Breath is ready after {secs} s.", "over": "held_breath", "v": {"secs": 0.3}},
+	"flood": {"name": "Flood", "needs": ["overflow", "slug"], "say": "What a killing spark had to spare goes on to {n} enemies.", "v": {"n": 3}},
+	"engine_room": {"name": "Engine Room", "needs": ["crank", "stutter"], "say": "The Crankshaft gives {per}% for each spark, up to {most}%.", "over": "crank", "v": {"per": 9, "most": 45}},
+	"one_voice": {"name": "One Voice", "needs": ["unison", "fan"], "say": "Unison does {share}% of the sparks' damage.", "over": "unison", "v": {"share": 90}},
+	"virtuoso": {"name": "Virtuoso", "needs": ["scales", "overclock"], "say": "The Rising Scale climbs {per}% at a time.", "over": "scales", "v": {"per": 9}},
+	"phoenix_nest": {"name": "Phoenix Nest", "needs": ["ashes", "ember"], "say": "Ashes heals you {heal}.", "over": "ashes", "v": {"heal": 3}},
+	"flashover": {"name": "Flashover", "needs": ["backdraft", "burst_cell"], "say": "Backdraft does {dmg} damage within {r} m.", "over": "backdraft", "v": {"dmg": 75.0, "r": 4.2}},
+	"long_night": {"name": "Long Night", "needs": ["slow_burn", "harvest"], "say": "Slow Burn gives {per}% for every minute, up to {most}%.", "over": "slow_burn", "v": {"per": 5, "most": 65}},
+	"walking_fire": {"name": "Walking Fire", "needs": ["fire_ring", "hot_soles"], "say": "The Ring of Fire burns for {secs} s.", "over": "fire_ring", "v": {"secs": 9.0}},
+	"frozen_rain": {"name": "Frozen Rain", "needs": ["icicles", "splitter"], "say": "An icicle forms every {every} s.", "over": "icicles", "v": {"every": 0.7}},
+	"glacier": {"name": "Glacier", "needs": ["frost_armour", "plating"], "say": "Rime Armour takes {less}% off the blow.", "over": "frost_armour", "v": {"less": 90}},
+	"broken_mirror": {"name": "Broken Mirror", "needs": ["shatter_point", "deep_freeze"], "say": "The first spark to hit a frozen enemy does {times} times its damage.", "over": "shatter_point", "v": {"times": 5}},
+	"first_snow": {"name": "First Snow", "needs": ["cold_feet", "winter"], "say": "Cold Feet goes up to {most}%.", "over": "cold_feet", "v": {"most": 50}},
+	"magnetar": {"name": "Magnetar", "needs": ["magnetised", "arc"], "say": "Whatever your lightning drags takes {dmg} damage.", "v": {"dmg": 12.0}},
+	"storm_rider": {"name": "Storm Rider", "needs": ["kite", "thunder_boots"], "say": "Kite does {dmg}% more damage, for {secs} s after you land.", "over": "kite", "v": {"dmg": 60, "secs": 3.0}},
+	"power_station": {"name": "Power Station", "needs": ["battery", "static"], "say": "The Battery is full after {n} attacks.", "over": "battery", "v": {"n": 4}},
+	"cloudburst": {"name": "Cloudburst", "needs": ["cloud", "conductor"], "say": "The Pet Cloud strikes everything within {r} m of its mark.", "v": {"r": 3.0}},
+	"enchanted_wood": {"name": "Enchanted Wood", "needs": ["toadstools", "spores"], "say": "{n} toadstools grow at a time.", "v": {"n": 2}},
+	"vaccine": {"name": "Vaccine", "needs": ["antidote", "virulence"], "say": "The Antidote heals up to {most}.", "over": "antidote", "v": {"most": 14}},
+	"dissolution": {"name": "Dissolution", "needs": ["slow_poison", "corrode"], "say": "Slow Poison takes only {secs} s.", "over": "slow_poison", "v": {"secs": 2.0}},
+	"new_host": {"name": "New Host", "needs": ["parasite", "contagion"], "say": "What the Parasite gives you lasts {secs} s.", "over": "parasite", "v": {"secs": 25.0}},
+	"high_tide": {"name": "High Water", "needs": ["brim", "mist_cell"], "say": "Brimming counts from {above}% of your Mist.", "over": "brim", "v": {"above": 30}},
+	"fumes_run": {"name": "Running on Fumes", "needs": ["dregs", "overdraft"], "say": "Dregs goes up to {most}%.", "over": "dregs", "v": {"most": 80}},
+	"half_full": {"name": "Half Full", "needs": ["brim", "dregs"], "say": "{dmg}% more damage, however much Mist you have.", "v": {"dmg": 25}},
+	"debt_forgiven": {"name": "Debt Forgiven", "needs": ["borrowed", "recycler"], "say": "Each kill strikes {off} off what you owe.", "over": "borrowed", "v": {"off": 25}},
+	"hall_of_echoes": {"name": "Hall of Echoes", "needs": ["second_bell", "echo"], "say": "The Shadow Twin does {share}% of the damage.", "over": "second_bell", "v": {"share": 110}},
+	"night_shift": {"name": "Night Shift", "needs": ["foreman", "drone"], "say": "Your Seekers all fire every {every}nd attack.", "over": "foreman", "v": {"every": 2}},
+	"never_ending": {"name": "Never-Ending Road", "needs": ["wound_spring", "spring_heels"], "say": "The spring is wound every {far} m.", "over": "wound_spring", "v": {"far": 18.0}},
+	"grandfather": {"name": "Grandfather Clock", "needs": ["cuckoo", "short_count"], "say": "The cuckoo calls every {every} s.", "over": "cuckoo", "v": {"every": 5.0}},
+	"jackpot": {"name": "Jackpot", "needs": ["reels", "lucky"], "say": "Each turn of the reels wins you {n} things.", "v": {"n": 2}},
+	"toy_box": {"name": "Toy Box", "needs": ["tin_guard", "scrap_coil"], "say": "A Mist Soldier comes every {every} s.", "over": "tin_guard", "v": {"every": 13.0}},
+	"vendetta": {"name": "Vendetta", "needs": ["grudge", "red_mist"], "say": "Grudge does {dmg}% more damage.", "over": "grudge", "v": {"dmg": 100}},
+	"whole_library": {"name": "The Whole Library", "needs": ["unread", "compound"], "say": "Compound Interest pays {per}% for each.", "over": "compound", "v": {"per": 3.5}},
+	"immovable": {"name": "Immovable", "needs": ["stubborn", "second_heart"], "say": "No blow can take more than {most}% of your full health.", "over": "stubborn", "v": {"most": 11}},
+	"one_thing_well": {"name": "One Thing Well", "needs": ["purist", "full_heart"], "say": "Purist does {dmg}% more damage.", "over": "purist", "v": {"dmg": 60}},
+	"motley": {"name": "Motley", "needs": ["odd", "jack"], "say": "Odd One Out gives {per}% for each family.", "over": "odd", "v": {"per": 13}},
+	"masquerade": {"name": "Masquerade", "needs": ["wild_card", "jack"], "say": "{n} upgrades of one family attune you instead of 4.", "v": {"n": 3}},
+	"eternal_flame": {"name": "Eternal Flame", "needs": ["candle", "mist_cell"], "say": "The Candle no longer costs you Mist.", "v": {}},
+	"steady_table": {"name": "Steady Table", "needs": ["house_of_cards", "plating"], "say": "A blow knocks down only half of the House of Cards.", "v": {}},
+	"silent_order": {"name": "Silent Order", "needs": ["vow", "held_breath"], "say": "The Vow gives {dmg}% more damage.", "over": "vow", "v": {"dmg": 45}},
+	# --- Between what the classes give
+	"veteran": {"name": "Veteran", "needs": ["riposte", "hold_the_line"], "say": "Riposte does {dmg}% more damage.", "over": "riposte", "v": {"dmg": 230}},
+	"regiment": {"name": "Regiment", "needs": ["shoulder", "drone"], "say": "Shoulder to Shoulder goes up to {most}%.", "over": "shoulder", "v": {"most": 90}},
+	"royal_archers": {"name": "Royal Archers", "needs": ["arrow_rain", "fletching"], "say": "Arrows of the Wood looses {n} arrows.", "over": "arrow_rain", "v": {"n": 7}},
+	"poacher": {"name": "Poacher", "needs": ["snares", "mines"], "say": "Your snares also do {dmg} damage.", "v": {"dmg": 55.0}},
+	"battering_ram": {"name": "Battering Ram", "needs": ["juggernaut", "shield_wall"], "say": "Juggernaut does {dmg} damage.", "over": "juggernaut", "v": {"dmg": 80.0}},
+	"anvil": {"name": "Anvil", "needs": ["hammer_blow", "slug"], "say": "The Hammer Blow comes every {every}rd attack.", "over": "hammer_blow", "v": {"every": 3}},
+	"full_gallop": {"name": "Full Gallop", "needs": ["cavalry_charge", "spurs"], "say": "A Cavalry Charge takes only {far} m of running.", "over": "cavalry_charge", "v": {"far": 4.0}},
+	"wild_hunt": {"name": "The Wild Hunt", "needs": ["phantom", "cavalry_charge"], "say": "{n} Phantom Riders charge.", "over": "phantom", "v": {"n": 6}},
+	"archmage": {"name": "Archmage", "needs": ["quick_study", "spellbook"], "say": "Quick Study has a {chance}% chance.", "over": "quick_study", "v": {"chance": 50}},
+	"will_o_wisp": {"name": "Will-o'-the-Wisp", "needs": ["overbrim", "wisps"], "say": "The wisps of your Wisp Lantern do {dmg} damage.", "over": "wisps", "v": {"dmg": 40.0}},
+	"undying": {"name": "Undying", "needs": ["not_done", "last_light"], "say": "Not Done Yet is ready again after {rest} s.", "over": "not_done", "v": {"rest": 40.0}},
+	"restless_dead": {"name": "Restless Dead", "needs": ["vengeful", "soul_jar"], "say": "{n} Vengeful Spirits come out.", "over": "vengeful", "v": {"n": 6}},
+	"five_fingers": {"name": "Five Fingers", "needs": ["pressure_points", "open_palm"], "say": "Pressure Points needs {n} sparks.", "over": "pressure_points", "v": {"n": 4}},
+	"nirvana": {"name": "Nirvana", "needs": ["inner_peace", "full_heart"], "say": "Inner Peace comes after {secs} s.", "over": "inner_peace", "v": {"secs": 3.0}},
+	"sword_saint": {"name": "Sword Saint", "needs": ["footwork", "three_stances"], "say": "Footwork does {dmg}% more damage.", "over": "footwork", "v": {"dmg": 55}},
+	"house_of_mirrors": {"name": "House of Mirrors", "needs": ["reflection", "live_casing"], "say": "Reflection gives back {times} times the blow.", "over": "reflection", "v": {"times": 8}},
+	"plague_city": {"name": "Plague City", "needs": ["quarantine", "miasma"], "say": "Quarantine takes off {less}%.", "over": "quarantine", "v": {"less": 55}},
+	"malpractice": {"name": "Malpractice", "needs": ["bad_medicine", "mender"], "say": "Bad Medicine does {times} times what you were healed.", "over": "bad_medicine", "v": {"times": 11}},
+	"demolition": {"name": "Demolition", "needs": ["master_blaster", "powder_charge"], "say": "Your blasts reach {wide}% further and do {dmg}% more damage.", "over": "master_blaster", "v": {"wide": 45, "dmg": 45}},
+	"foundry": {"name": "Foundry", "needs": ["blueprint", "scrap_coil"], "say": "Your big shot's coil stands for {secs} s.", "over": "blueprint", "v": {"secs": 24.0}},
+	"vanishing_act": {"name": "Vanishing Act", "needs": ["smoke", "in_the_back"], "say": "The Smoke Bomb hides you for {secs} s.", "over": "smoke", "v": {"secs": 6.0}},
+	"light_fingers": {"name": "Light Fingers", "needs": ["pickpocket", "siphon"], "say": "You steal {mist} Mist at a time.", "over": "pickpocket", "v": {"mist": 11}},
+	"home_ground": {"name": "Home Ground", "needs": ["known_ground", "marked_map"], "say": "Known Ground goes up to {most}%.", "over": "known_ground", "v": {"most": 80}},
+	"old_roads": {"name": "Old Roads", "needs": ["shortcut", "spring_heels"], "say": "Shortcut counts every {far} m.", "over": "shortcut", "v": {"far": 5.0}},
+	"spring_tide": {"name": "Spring Tide", "needs": ["ebb_flow", "rising_tide"], "say": "With the tide in, you do {dmg}% more damage.", "over": "ebb_flow", "v": {"dmg": 70}},
+	"nautilus": {"name": "Nautilus", "needs": ["sea_shell", "plating"], "say": "The Sea Shell stops {hp} damage.", "over": "sea_shell", "v": {"hp": 50}},
+	"titanomachy": {"name": "Titanomachy", "needs": ["small_god", "ruin"], "say": "You are a god every {every} kills.", "over": "small_god", "v": {"every": 14}},
+	"twin_altars": {"name": "Twin Altars", "needs": ["offering", "second_bell"], "say": "Offering does {dmg}% more damage.", "over": "offering", "v": {"dmg": 95}},
+	"grand_battery": {"name": "Grand Battery", "needs": ["covering_fire", "war_drums"], "say": "Covering Fire calls down {n} shells.", "over": "covering_fire", "v": {"n": 7}},
+	"levy": {"name": "Levy", "needs": ["reserves", "wake"], "say": "{n} Mist Soldiers come from your Reserves.", "over": "reserves", "v": {"n": 4}},
 }
 
 ## What a machine becomes with ATTUNE upgrades of one family on it, whichever they are.
 const FORMS := {
-	"form_shape": {"name": "Kaleidoscope", "tag": "shape", "say": "{more} more spark every attack.", "v": {"more": 1}},
+	"form_shape": {"name": "Kaleidoscope", "tag": "shape", "say": "{more} more spark every attack, with {share}% of the damage.", "v": {"more": 1, "share": 35}},
 	"form_fire": {"name": "Living Flame", "tag": "fire", "say": "Everything within {r} m of you catches fire.", "v": {"r": 3.5}},
 	"form_frost": {"name": "Heart of Winter", "tag": "frost", "say": "Enemies you have slowed or frozen do {less}% less damage to you.", "v": {"less": 40}},
 	"form_storm": {"name": "Thunderhead", "tag": "storm", "say": "Every {every} s, lightning strikes the nearest enemy within {r} m for {dmg}.", "v": {"every": 3.0, "r": 14.0, "dmg": 40.0}},
@@ -409,6 +611,12 @@ const FEAT_KITS := {"wild": "synergies", "aegis": "win_fort", "burning_lens": "w
 const START_CARDS := ["fork", "needle", "ricochet", "snowball", "sidewinder", "overclock", "long_coil", "backfire", "ember", "rime", "arc", "venom", "siphon",
 	"plating", "second_heart", "spring_heels", "spare_fuse", "burst_cell", "drone"]
 const START_DECK := ["fork", "needle", "ricochet", "snowball", "overclock", "backfire", "ember", "rime", "arc", "venom", "siphon", "second_heart", "spring_heels", "spare_fuse", "burst_cell", "drone"]
+
+
+## A sum of so much more, with what is past the mark counted half.
+static func eased(sum: float, past: int) -> float:
+	var mark := past * 0.01
+	return sum if sum <= mark else mark + (sum - mark) * 0.5
 
 
 ## What is left of the Magitechian's damage against this enemy. (World.damage_zombie, and what goes on burning or
@@ -504,21 +712,36 @@ static func shown(id: String) -> bool:
 	return class_of(id) == "" or not ClassDefs.ALL[class_of(id)].get("unavailable", false) or Game.owns_class(class_of(id))
 
 
-## The upgrade a class has to give, or "".
-static func legacy_of(cls: String) -> String:
+## The upgrades a class has to give, the cheapest first.
+static func legacies_of(cls: String) -> Array[String]:
+	var out: Array[String] = []
 	for id: String in CARDS:
 		if CARDS[id].get("class", "") == cls:
-			return id
-	return ""
+			out.append(id)
+	out.sort_custom(func(a: String, b: String) -> bool: return cost(a) < cost(b))
+	return out
+
+
+## The upgrades that only come by chance, winning matches (MagitechBench.find).
+static func is_found(id: String) -> bool:
+	return CARDS.has(id) and CARDS[id].get("found", false)
+
+
+static func all_found() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in CARDS:
+		if CARDS[id].get("found", false):
+			out.append(id)
+	return out
 
 
 static func cost(id: String) -> int:
 	if class_of(id) != "":
-		return LEGACY_COST
+		return LEGACY_COST[int(CARDS[id]["tier"])]
 	return int(COST[int(CARDS[id]["tier"])]) if CARDS.has(id) else KIT_COST
 
 
-## The synergies whole among these upgrades.
+## The synergies whole among these upgrades, with the weapon, the ability and the playstyle (MagitechRig.parts).
 static func alive(cards: Array) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in SYNERGIES:
@@ -527,16 +750,21 @@ static func alive(cards: Array) -> Array[String]:
 	return out
 
 
-## How many of these are of a family.
+## How many of these are of a family. A Wild Card is of them all.
 static func of_family(cards: Array, tag: String) -> int:
-	return cards.filter(func(c: String) -> bool: return CARDS.has(c) and CARDS[c]["tag"] == tag).size()
+	return cards.filter(func(c: String) -> bool: return CARDS.has(c) and (CARDS[c]["tag"] == tag or c == "wild_card")).size()
+
+
+## How many of one family it takes.
+static func attune_at(cards: Array) -> int:
+	return int(SYNERGIES["masquerade"]["v"]["n"]) if cards.has("wild_card") and cards.has("jack") else ATTUNE
 
 
 ## What these upgrades attune a machine to.
 static func attuned(cards: Array) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in FORMS:
-		if of_family(cards, FORMS[id]["tag"]) >= ATTUNE:
+		if of_family(cards, FORMS[id]["tag"]) >= attune_at(cards):
 			out.append(id)
 	return out
 

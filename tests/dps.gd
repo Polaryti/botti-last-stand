@@ -6,8 +6,13 @@ extends "res://tests/rework.gd"
 ##   godot --headless --path . --fixed-fps 60 res://tests/dps.tscn [-- frames=spark_pistol,mist_pipe]
 const SETS := {
 	"bare": [],
+	"shots": ["fork", "fan", "pact", "overclock"],
 	"strong": ["slug", "overclock", "glass_lens", "blindfold", "cracked_core", "metronome", "corrode", "compound", "ember", "pyre", "burst_cell", "stutter", "echo", "precision"],
-	"crowd": ["fan", "fork", "pact", "arc", "conductor", "burst_cell", "splitter", "needle", "overclock", "ember", "echo", "late_thunder", "venom", "spores"]}
+	"crowd": ["fan", "fork", "pact", "arc", "conductor", "burst_cell", "splitter", "needle", "overclock", "ember", "echo", "late_thunder", "venom", "spores"],
+	"one": ["fork", "fan", "pact", "lodestone", "unison", "overclock", "crank", "stutter", "glass_lens", "candle", "metronome", "vow", "held_breath", "scales"],
+	"tall": ["slug", "overclock", "glass_lens", "candle", "vow", "held_breath", "metronome", "scales", "dregs", "overdraft", "unread", "purist", "house_of_cards", "slow_burn"],
+	"storm": ["arc", "conductor", "battery", "static", "magnetised", "cloud", "late_thunder", "overclock", "pact", "fork", "fan", "chord", "master_blaster", "burst_cell"],
+	"class": ["riposte", "footwork", "ruin", "rising_tide", "arrow_rain", "fletching", "hammer_blow", "ebb_flow", "war_drums", "pressure_points", "master_blaster", "marked_map", "three_stances", "known_ground"]}
 ## Other classes at level 10, to set him beside: class, profession, how near they stand.
 const BESIDE := [["infantry", 0, 2.0], ["ranger", 0, 5.0], ["magician", 0, 5.0], ["bandit", 0, 2.0], ["heavy", 2, 2.0]]
 const SECS := 24.0
@@ -39,20 +44,16 @@ func _ready() -> void:
 			pawn(Magitech.ID)
 			for c: String in SETS[s]:
 				MagitechianKit.fit(p, c)
-			if s == "strong": # and as each thing it may become
+			if s in ["strong", "one"]: # and as each thing it may become
 				for evo: String in Magitech.evolutions_of(frame):
-					p.rig.evo = evo
-					p.rig.tune()
+					p.rig.change(evo)
 					await _tell(frame, "+" + evo, minf(5.0, float(Magitech.FRAMES[frame]["v"]["reach"]) * 0.65))
-				p.rig.evo = ""
-				p.rig.tune()
+				p.rig.change("")
 			if s == "bare":
 				for evo: String in Magitech.evolutions_of(frame):
-					p.rig.evo = evo
-					p.rig.tune()
+					p.rig.change(evo)
 					await _tell(frame, evo, minf(5.0, float(Magitech.FRAMES[frame]["v"]["reach"]) * 0.65))
-				p.rig.evo = ""
-				p.rig.tune()
+				p.rig.change("")
 				_greats = true
 				await _tell(frame, "big shot", minf(5.0, float(Magitech.FRAMES[frame]["v"]["reach"]) * 0.65))
 				_greats = false
