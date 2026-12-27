@@ -28,7 +28,7 @@ func _words() -> void:
 		if id == "titella":
 			continue
 		var lines: Array = MapBrief.ALL.get(id, [])
-		check(lines.size() == 3 and lines.all(func(l: Array) -> bool: return Icons.glyph(l[0]) != null and str(l[1]).length() < 48 and str(l[2]).length() < 72), "%s says what is particular to it, in three short lines" % id)
+		check(lines.size() in [1, 2, 3] and lines.all(func(l: Array) -> bool: return Icons.glyph(l[0]) != null and str(l[1]).length() < 48 and str(l[2]).length() < 72), "%s says what is particular to it, in a few short lines" % id)
 	for id: String in Places.ORDER + ["lantern_road"]:
 		if id in ["campanara", "astravale", "endins", "tornada"]:
 			continue # (the Great Peal, and the wars' own)

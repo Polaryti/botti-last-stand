@@ -285,6 +285,10 @@ func _touch_down(index: int, at: Vector2) -> void:
 			_fingers[index] = "tap:boon%d" % i
 			_taps[index] = at
 			return
+	if brief_card.has_point(at) and not _fingers.values().has("tap:brief"):
+		_fingers[index] = "tap:brief"
+		_taps[index] = at
+		return
 	var best := ""
 	var best_d := INF
 	for id: String in _buttons:
@@ -378,6 +382,8 @@ func _still_on(id: String, at: Vector2) -> bool:
 	if id.begins_with("boon"):
 		var i := int(id.trim_prefix("boon"))
 		return i < _boon_cards.size() and _boon_cards[i].grow(12.0).has_point(at)
+	if id == "brief":
+		return brief_card.grow(12.0).has_point(at)
 	if id == "watch":
 		return true
 	return _on_button(id, at, SLIDE_OFF)
@@ -393,6 +399,7 @@ func _tap(id: String) -> void:
 		return
 	match id:
 		"map": map_requested.emit()
+		"brief": close_brief()
 		"pause": pause_requested.emit()
 		"tree": tree_requested.emit()
 		"sandbox": sandbox_requested.emit()
@@ -803,6 +810,7 @@ func _draw_panel() -> void:
 	var s := size
 	var centre := s * 0.5
 	_lively = false
+	brief_card = Rect2()
 	_signs.clear()
 	_words.clear()
 	_signs_on.queue_redraw()
@@ -1314,6 +1322,14 @@ func _draw_chips(s: Vector2) -> void:
 ## What is particular to this map, once, as the match begins (MapBrief). What is said in the middle stays clear of it.
 var _brief_world: World
 var _brief_until := -1.0 # when it goes, by the world's clock; -1 while it has not come
+var brief_card := Rect2() # where it is, or Titella's, while there is one: a tap closes it
+func close_brief() -> void:
+	_brief_until = minf(_brief_until, player.world.now + MapBrief.QUICK)
+	if player.world.land is PuppetNight:
+		var night := player.world.land as PuppetNight
+		night.brief_left = minf(night.brief_left, MapBrief.QUICK)
+
+
 func _draw_brief(s: Vector2) -> void:
 	var w := player.world
 	if director == null or not director.running or player.dead:
@@ -1331,8 +1347,9 @@ func _draw_brief(s: Vector2) -> void:
 	var x := s.x * 0.5 - wide * 0.5
 	if w.astra_war: # (its buttons stand in the middle, on the right of this)
 		x = minf(x, s.x * 0.5 + 40.0 - wide)
-	MapBrief.draw(self, Rect2(x, _centre_y + 6.0, wide, MapBrief.HIGH), str(Places.ALL["lantern_road" if w.last_light else w.map_id]["name"]), lines, MapBrief.fade(left, MapBrief.TIME))
-	_centre_y += MapBrief.HIGH + 8.0
+	brief_card = Rect2(x, _centre_y + 6.0, wide, MapBrief.high(lines))
+	MapBrief.draw(self, brief_card, str(Places.ALL["lantern_road" if w.last_light else w.map_id]["name"]), lines, MapBrief.fade(left, MapBrief.TIME))
+	_centre_y += brief_card.size.y + 8.0
 
 
 func _clock(s: Vector2, t: String) -> void:

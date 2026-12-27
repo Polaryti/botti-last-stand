@@ -447,6 +447,18 @@ func _test_held_fingers(hud: Hud, p: Player) -> void:
 	p._sway = view[2]
 	p.rotation.y = p.yaw
 	p.head.rotation.x = p.pitch
+	# The card of the map closes at a tap on it, and not at a thumb that slides off it.
+	var was := [hud.brief_card, hud._brief_until]
+	hud.brief_card = Rect2(400, 80, 500, 160)
+	hud._brief_until = p.world.now + 9.0
+	hud._touch_down(5, Vector2(600, 150))
+	hud._touch_up(5, false, Vector2(900, 500))
+	check(hud._brief_until > p.world.now + 8.0, "a finger lifted elsewhere leaves the map's card open")
+	hud._touch_down(5, Vector2(600, 150))
+	hud._touch_up(5, false, Vector2(604, 152))
+	check(hud._brief_until <= p.world.now + MapBrief.QUICK, "a tap closes the map's card")
+	hud.brief_card = was[0]
+	hud._brief_until = was[1]
 
 
 func _after_0212() -> void:

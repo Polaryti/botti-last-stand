@@ -252,7 +252,7 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - "Hunted" is said only when something within 50 m is hunting.
 - **How hard is chosen with the place**, on the map screen, and is no longer a setting.
 
-**DEC-072 · A card for each map** (27 Dec). As Titella's: three things particular to it, an icon and two short lines each, 14 s under the clock (`MapBrief.ALL`). In a conquest, once landed. It takes the place of the opening banner. A new map is not finished without its card (`tests/pressure_checks.gd`).
+**DEC-072 · A card for each map** (27 Dec). As Titella's: one to three things about how the map works, an icon and two short lines each, 9 s under the clock or until it is tapped (`MapBrief.ALL`). Never who waits at the end: no bosses' names (Mario: "no spoilers"). The difficulty buttons say only Easy, Normal and Hard. In a conquest, once landed. It takes the place of the opening banner. A new map is not finished without its card (`tests/pressure_checks.gd`).
 
 **DEC-073 · The end of a night** (27 Dec). A boss killed early does not bring the day: what is left of the dawn takes what is left of the night (`World._dawn_now`), and the sun takes 7 s to finish once it is won. The burning crowd is silent then, and each map has a piece of its own (`World.ENDINGS`, `tools/make_ending_audio.py`).
 

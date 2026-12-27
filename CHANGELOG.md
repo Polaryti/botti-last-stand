@@ -25,7 +25,7 @@
 - Easy, Normal and Hard differ far more, and every other player brings more enemies.
 - Choose the difficulty with the map, before playing. It is no longer in the settings.
 - Nowhere is safe any more: enemies reach you behind a wall you lean on, jump low walls, and you slide off roofs and stalls they cannot reach.
-- As a match begins, a card says what is particular to its map.
+- As a match begins, a card says how its map works. Tap it to close it.
 - When a boss falls early the day comes little by little, until the night ends.
 - Each map ends with a sound of its own, in place of everybody's scream.
 

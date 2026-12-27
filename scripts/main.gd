@@ -917,7 +917,6 @@ func show_fort_picker() -> void:
 
 
 ## How hard the match will be, chosen with its place (Mario, 27 Dec): it was in the settings, where nobody saw it.
-const HOW_HARD := ["Fewer enemies, and weaker ones. You heal faster.", "The night as it was meant.", "More enemies and fiercer ones, sooner. You hardly heal."]
 func _difficulty_row() -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "Difficulty"
@@ -933,10 +932,6 @@ func _difficulty_row() -> VBoxContainer:
 			(fill[0] as Callable).call_deferred())
 		row.name = "Levels"
 		box.add_child(row)
-		var says := _soft(HOW_HARD[clampi(Game.difficulty, 0, 2)], UiTheme.FS_SMALL)
-		says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		says.custom_minimum_size.x = 300
-		box.add_child(says)
 	(fill[0] as Callable).call()
 	return box
 

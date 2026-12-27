@@ -892,7 +892,7 @@ func draw_state(h: Hud, s: Vector2, top: float) -> float:
 		h._bar(bar, health_of(body_of(boss)), Color(0.72, 0.16, 0.2) if away <= 0.0 else Color(0.36, 0.32, 0.36))
 		h._text("The Puppeteer" if away <= 0.0 else "Beaten back: here again in %d s" % ceili(away), bar.position + Vector2(8, 15), h.HUD_SMALL - 1, Color.WHITE)
 	_draw_brief(h, s, top + 100.0)
-	return top + (322.0 if brief_left > 0.4 and phase == Phase.PLAY else 96.0) # (what is said in the middle stays clear of it)
+	return top + (104.0 + MapBrief.high([0, 0, 0]) if brief_left > 0.4 and phase == Phase.PLAY else 96.0) # (what is said in the middle stays clear of it)
 
 
 ## What there is to do now, for whoever holds the threads or for the rest.
@@ -938,7 +938,8 @@ func _draw_brief(h: Hud, s: Vector2, top: float) -> void:
 	# The Puppeteer has a button more, high on the right: the card keeps to its left.
 	var wide := 500.0 if h.player.strings else 560.0
 	var x := minf(s.x * 0.5 - wide * 0.5, s.x - 410.0 - wide) if h.player.strings else s.x * 0.5 - wide * 0.5
-	MapBrief.draw(h, Rect2(x, top, wide, MapBrief.HIGH), said_now[0], said_now[1], MapBrief.fade(brief_left, BRIEF_TIME))
+	h.brief_card = Rect2(x, top, wide, MapBrief.high(said_now[1]))
+	MapBrief.draw(h, h.brief_card, said_now[0], said_now[1], MapBrief.fade(brief_left, BRIEF_TIME))
 
 
 ## Over their heads, always: the health of the players for the Puppeteer, and the Puppeteer's for whoever can see them.
