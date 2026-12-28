@@ -1,6 +1,6 @@
 # Changelog
 
-## Development
+## 0.25.3 — Times of Conquest (28 December 2026)
 
 ### New map: Tornada, for Conquest
 - The Empire's own capital, and the way home goes wrong: the sky tears open over it, your ship is shot down, and you climb out of the wreck into the station.
