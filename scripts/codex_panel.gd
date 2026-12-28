@@ -99,6 +99,7 @@ static func enemy_group(id: String) -> int:
 	if d.get("maps", []) == ["rodamon"]: return 14
 	if d.get("maps", []) == ["endins"]: return 15
 	if d.get("maps", []) == ["titella"]: return 16
+	if d.get("maps", []) == ["tornada"]: return 17
 	if d.get("mist_boss", false) or d.get("mesenlla_boss", false) or d.get("vael_boss", false) or d.get("god_boss", false): return 9
 	if d.get("cult", false): return 8
 	if d.get("maps", []) == ["selvaria"]: return 7
@@ -147,7 +148,7 @@ func _enemies() -> void:
 	for id: String in order:
 		var group := enemy_group(id)
 		if group != previous:
-			_section(["The undead", "Hunters and horrors", "Fallen heroes", "Creatures of The Mists", "Creatures of Mesenlla", "The drowned of Vael", "Creatures of Fontanova and Thalys", "Creatures of Selvaria", "The cult of Al'quimelea", "Bosses", "The war for Campanara", "The keepers of Astravale", "The armies under Gelmar", "The two times of Alhora", "The Drovers and their beasts", "The Sleepers of Endins", "The troupe of Titella"][group])
+			_section(["The undead", "Hunters and horrors", "Fallen heroes", "Creatures of The Mists", "Creatures of Mesenlla", "The drowned of Vael", "Creatures of Fontanova and Thalys", "Creatures of Selvaria", "The cult of Al'quimelea", "Bosses", "The war for Campanara", "The keepers of Astravale", "The armies under Gelmar", "The two times of Alhora", "The Drovers and their beasts", "The Sleepers of Endins", "The troupe of Titella", "The Ferrals"][group])
 			previous = group
 		var d: Dictionary = ZombieDefs.ALL[id]
 		var locations := PackedStringArray()

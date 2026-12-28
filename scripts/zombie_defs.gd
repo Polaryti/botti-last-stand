@@ -177,6 +177,50 @@ const ALL := {
 	"great_drover": {"loot_chance": 1.0, "loot": ["weapon", "power"], "name": "The Great Drover", "icon": "great_drover", "desc": "He chained the first of them, and wears the skull of what pulled the chain. His hook brings you to him from across the deck; near, he sweeps and stamps, and he whistles for hounds. Every chain still whole holds him up: break them, and he feels each blow.", "hp": 5200.0, "roam_speed": 1.9, "speed": 3.3, "damage": 30.0, "scale": 1.0, "xp": 480,
 		"sight": 90.0, "models": ["great_drover"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.9, "tall": 3.7, "maps": ["rodamon"], "tint": Color(0.44, 0.3, 0.2), "miniboss": true,
 		"lore": "He was a boy when he learned that they kneel if you hurt the same leg twice."},
+	# Tornada: the Ferrals (FerralMind, FerralModels). A nation of beasts with steam and black powder, and no magic at all.
+	"hyena_grenadier": {"loot_chance": 0.18, "loot": ["food", "arrows", "weapon"], "name": "Hyena Grenadier", "icon": "hyena_grenadier", "desc": "It laughs, and throws three bombs: one where you are, and one either side of where you are going. Nearer, it gathers itself and leaps, and what lands has claws. Struck, it jumps aside.", "hp": 132.0, "roam_speed": 2.0, "speed": 5.2, "damage": 17.0, "scale": 1.0, "xp": 26,
+		"sight": 40.0, "tint": Color(0.7, 0.35, 0.2), "models": ["hyena_grenadier"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.45, "tall": 2.1, "maps": ["tornada"],
+		"lore": "Nobody has ever told them a joke. They laugh at how long the fuse is."},
+	"boar_bulwark": {"loot_chance": 0.24, "loot": ["food", "weapon"], "name": "Boar Bulwark", "icon": "boar_bulwark", "desc": "As wide as a door, and carries one. From in front its shield stops 80% of any blow; it shoves with it, and the club comes after. When it lets off steam, leave the ring and then strike: for 2.4 s it takes 30% more.", "hp": 290.0, "roam_speed": 1.5, "speed": 3.3, "damage": 21.0, "scale": 1.0, "xp": 40,
+		"sight": 36.0, "tint": Color(0.5, 0.3, 0.22), "models": ["boar_bulwark"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.65, "tall": 2.2, "maps": ["tornada"],
+		"lore": "The shield is the door of the first boiler that blew up on its grandfather."},
+	"hare_marksman": {"loot_chance": 0.22, "loot": ["arrows", "weapon"], "name": "Hare Marksman", "icon": "hare_marksman", "desc": "A red thread, and 1.2 s later the shot goes down it, through whoever is in the way. It never fires twice from the same place, leaps away from whoever comes within 9 m, and keeps a bayonet for whoever does.", "hp": 85.0, "roam_speed": 2.4, "speed": 5.0, "damage": 24.0, "scale": 1.0, "xp": 32,
+		"sight": 60.0, "tint": Color(0.8, 0.3, 0.24), "models": ["hare_marksman"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.4, "tall": 2.0, "maps": ["tornada"],
+		"lore": "Hunted for a thousand years. They took notes."},
+	"badger_engineer": {"loot_chance": 0.5, "loot": ["power", "weapon"], "name": "Badger Engineer", "icon": "badger_engineer", "desc": "Puts up a gun in 2.2 s, mends dampers and guns, and burns whoever comes within 7.5 m of its torch. Always the first to go for.", "hp": 150.0, "roam_speed": 1.6, "speed": 3.4, "damage": 16.0, "scale": 1.0, "xp": 40,
+		"sight": 36.0, "tint": Color(0.7, 0.7, 0.72), "models": ["badger_engineer"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.5, "tall": 1.7, "maps": ["tornada"],
+		"lore": "It has never been introduced to anything it could not take apart."},
+	"weasel_sapper": {"loot_chance": 0.08, "loot": ["food"], "name": "Weasel Sapper", "icon": "weasel_sapper", "desc": "On all fours, very fast and never in a straight line, with a keg alight on its back. Beside you it stands up, and 0.85 s later it goes off. Kill it far from you: the keg goes off where it falls, too.", "hp": 50.0, "roam_speed": 3.0, "speed": 7.0, "damage": 29.0, "scale": 1.0, "xp": 20,
+		"sight": 44.0, "tint": Color(0.8, 0.45, 0.2), "models": ["weasel_sapper"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.35, "tall": 1.5, "maps": ["tornada"],
+		"lore": "They are paid beforehand."},
+	"ox_breacher": {"loot_chance": 0.4, "loot": ["food", "weapon"], "name": "Ox Breacher", "icon": "ox_breacher", "desc": "It lowers a ram of iron, marks its line and comes down it. Stand before a wall and step aside: it runs into it, and for 2.2 s it is giddy and takes 40% more. At close quarters it has its fists and its horns.", "hp": 480.0, "roam_speed": 1.5, "speed": 3.5, "damage": 27.0, "scale": 1.0, "xp": 70,
+		"sight": 40.0, "tint": Color(0.5, 0.28, 0.18), "models": ["ox_breacher"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.85, "tall": 2.9, "maps": ["tornada"],
+		"lore": "It has opened every gate it was ever shown. Two of them were not locked."},
+	"wolf_reaver": {"loot_chance": 0.3, "loot": ["food", "arrows"], "name": "Wolf Reaver", "icon": "wolf_reaver", "desc": "It goes round you with the rest of the pack until it sees its line, drops flat for 0.7 s, and comes down it with both blades out. Its howl makes every Ferral near it 30% faster for 6 s.", "hp": 165.0, "roam_speed": 2.4, "speed": 7.2, "damage": 18.0, "scale": 1.0, "xp": 36,
+		"sight": 50.0, "tint": Color(0.5, 0.35, 0.25), "models": ["wolf_reaver"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.6, "tall": 1.9, "maps": ["tornada"],
+		"lore": "The blades were bolted on when it was a cub. The arms grew round them."},
+	"iron_rook": {"loot_chance": 0.05, "loot": ["food"], "name": "Iron Rook", "icon": "iron_rook", "desc": "A carrion bird with a beak of iron. It stoops at you as every bird does, and as it goes over it lets a bomb fall.", "hp": 44.0, "roam_speed": 3.4, "speed": 7.8, "damage": 14.0, "scale": 1.0, "xp": 10,
+		"sight": 46.0, "tint": Color(0.3, 0.28, 0.32), "models": ["iron_rook"], "from": 9999.0, "weight": 0.0, "custom": true, "flies": true, "fly_height": 4.4, "fly_hit_width": 1.5, "radius": 0.45, "tall": 0.9, "maps": ["tornada"],
+		"lore": "The goggles are for the smoke. The scarf was a present."},
+	"ferral_gun": {"loot_chance": 0.0, "name": "Badger's Gun", "icon": "ferral_gun", "desc": "Six barrels on three legs. A thread shows its shot 0.75 s before it comes, as far as 27 m. A wall stops it.", "hp": 120.0, "roam_speed": 0.0, "speed": 0.0, "damage": 10.0, "scale": 1.0, "xp": 12,
+		"sight": 30.0, "tint": Color(0.6, 0.45, 0.3), "models": ["ferral_gun"], "from": 9999.0, "weight": 0.0, "custom": true, "rooted": true, "radius": 0.6, "tall": 1.7, "maps": ["tornada"],
+		"lore": "It comes with a guarantee. The guarantee is the gun."},
+	"ferral_pylon": {"loot_chance": 0.0, "name": "Damper", "icon": "ferral_pylon", "desc": "A fork of iron that never stops ringing, and what holds a district for the Ferrals: each has three. Within 16 m of it abilities come back at half the pace, and so does the Mist. Break all three and the standard can be raised.", "hp": 330.0, "roam_speed": 0.0, "speed": 0.0, "damage": 0.0, "scale": 1.0, "xp": 30,
+		"sight": 1.0, "tint": Color(1.0, 0.6, 0.35), "models": ["ferral_pylon"], "from": 9999.0, "weight": 0.0, "custom": true, "rooted": true, "fixture": true, "radius": 0.9, "tall": 3.4, "maps": ["tornada"],
+		"lore": "They have no quarrel with magic. They cannot hear themselves think beside it."},
+	"land_crawler": {"loot_chance": 1.0, "loot": ["weapon", "power"], "name": "Land-Crawler", "icon": "land_crawler", "desc": "An engine in the likeness of what drives it. Three shells from afar: where you are, where you are going, and where you would turn back to. It runs down whoever is in its line, and breathes fire within 10 m of its jaw. With 50% of its health left its crew gets out to fight beside it.", "hp": 2200.0, "roam_speed": 1.4, "speed": 2.4, "damage": 28.0, "scale": 1.0, "xp": 140,
+		"sight": 60.0, "tint": Color(0.4, 0.35, 0.33), "models": ["land_crawler"], "from": 9999.0, "weight": 0.0, "custom": true, "miniboss": true, "radius": 1.7, "tall": 3.0, "maps": ["tornada"],
+		"lore": "Its first driver asked where the brake was. They are still working on it."},
+	"quartermistress": {"loot_chance": 1.0, "loot": ["weapon", "power"], "name": "The Quartermistress", "icon": "quartermistress", "desc": "A she-bear with half a face of iron and a cannon for an arm. Her shells land one after another from her feet to yours and past them: go sideways, not back. She runs you down on all fours, and calls for more hands every 20 s. With 50% of her health left, she fires three ways at once.", "hp": 2400.0, "roam_speed": 1.6, "speed": 3.2, "damage": 27.0, "scale": 1.0, "xp": 150,
+		"sight": 60.0, "tint": Color(0.5, 0.3, 0.2), "models": ["quartermistress"], "from": 9999.0, "weight": 0.0, "custom": true, "miniboss": true, "radius": 1.3, "tall": 4.2, "maps": ["tornada"],
+		"lore": "She has a form for the arm. It was signed in triplicate, with the other one."},
+	"overture_boiler": {"loot_chance": 0.0, "name": "The Overture's Boiler", "icon": "overture", "desc": "One of the three that feed the train. While any of them is alight its guns shell the whole city, and its last wagon sends out more Ferrals.", "hp": 950.0, "roam_speed": 0.0, "speed": 0.0, "damage": 24.0, "scale": 1.0, "xp": 90,
+		"sight": 1.0, "tint": Color(1.0, 0.5, 0.25), "models": ["overture_boiler"], "from": 9999.0, "weight": 0.0, "custom": true, "rooted": true, "fixture": true, "radius": 1.4, "tall": 3.4, "maps": ["tornada"],
+		"lore": "An overture is what is played before the curtain goes up."},
+	"marshal_karrag": {"name": "Marshal Karrag", "icon": "marshal_karrag+crown", "desc": "What is left of an old rhinoceros, in a suit of steam. He has a hammer that was his right hand, a horn, a leap that shakes the ground, and the train's guns when he points; a wall in his way leaves him giddy. At 66% of his health he opens every valve of his suit: step between the rings of steam, for while it is open he takes 30% more; and from then on he breathes fire. At 33% the suit burns: his blows come three at a time, he charges three times running, and what he runs over burns.", "hp": 13000.0, "roam_speed": 2.2, "speed": 3.0, "damage": 33.0, "scale": 1.0, "xp": 700,
+		"sight": 90.0, "tint": Color(0.7, 0.45, 0.3), "models": ["marshal_karrag"], "from": 9999.0, "weight": 0.0, "custom": true, "god_boss": true, "radius": 1.3, "tall": 5.6, "maps": ["tornada"],
+		"first_words": "You opened the sky over my house. I have come to see about yours.",
+		"lore": "Every time the Navy went out to conquer, the Mist opened a little more. It opened over his orchard first."},
 	# Endins: those who keep it (EndinsMind, EndinsModels). Jars, tiles and brass; stone where it is day.
 	"sleeper": {"loot_chance": 0.16, "loot": ["food", "arrows", "weapon"], "name": "Sleeper", "icon": "sleeper", "desc": "The line of Endins: a jar on two legs, with the bar of a door in its hands. By day it is stone: it takes 30% less from every blow, but it stands still for them, so smash what you can. By night it wakes, walks up to you, and brings the bar down with both hands: leave the ring.", "hp": 96.0, "roam_speed": 1.5, "speed": 3.4, "damage": 15.0, "scale": 1.0, "xp": 22,
 		"sight": 32.0, "tint": Color(0.72, 0.42, 0.28), "models": ["sleeper"], "from": 9999.0, "weight": 0.0, "custom": true, "radius": 0.5, "tall": 2.4, "maps": ["endins"],
@@ -479,18 +523,30 @@ static func roams(id: String, elapsed: float, map_id: String) -> bool:
 	return SpawnRules.allows(d, map_id)
 
 
-static func pick_roamer(elapsed: float, map_id := "village") -> String:
+## How much there is to one of a kind, beside a common walker of the dead (1): its health and its blows.
+static func strength(id: String) -> float:
+	var d: Dictionary = ALL[id]
+	return sqrt(float(d.get("hp", 75.0)) * maxf(6.0, float(d.get("damage", 10.0))) / 750.0)
+
+
+## Which kind comes. heat (NightPressure.heat): at 0 the weak ones come most, at 1 the strong come well over their share.
+const MILD := -0.6
+const FIERCE := 1.3
+static func pick_roamer(elapsed: float, map_id := "village", heat := 0.36) -> String:
+	var lean := lerpf(MILD, FIERCE, heat)
+	var ids: Array[String] = []
+	var share := PackedFloat32Array()
 	var total := 0.0
 	for id: String in ALL:
-		if roams(id, elapsed, map_id):
-			total += float(ALL[id].get("weight", 0.0))
+		var w := float(ALL[id].get("weight", 0.0))
+		if w > 0.0 and roams(id, elapsed, map_id):
+			w *= pow(strength(id), lean)
+			ids.append(id)
+			share.append(w)
+			total += w
 	var r := randf() * total
-	for id: String in ALL:
-		if roams(id, elapsed, map_id):
-			var w: float = ALL[id].get("weight", 0.0)
-			if w <= 0.0:
-				continue
-			r -= w
-			if r <= 0.0:
-				return id
+	for i in ids.size():
+		r -= share[i]
+		if r <= 0.0:
+			return ids[i]
 	return "child_of_woods" if map_id in SpawnRules.MESENLLA else "drowned_sailor" if map_id in SpawnRules.VAEL else "mutant_bee" if map_id in SpawnRules.ARCHIPELAGO else "normal"

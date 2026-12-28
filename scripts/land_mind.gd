@@ -17,7 +17,7 @@ func _walk(z: Zombie, goal: Vector3, pace: float, delta: float, turn := 7.0) -> 
 	if (_route_left <= 0.0 or _route_i >= _route.size()) and z.world.now >= _route_next:
 		_route_left = REROUTE
 		_route_next = z.world.now + PathGrid.ASK_EVERY
-		z.world.grid.ask(z.position, goal, false, func(way: PackedVector3Array) -> void:
+		z.world.grid.ask(z.world.footing(z.position), goal, false, func(way: PackedVector3Array) -> void:
 			_route = way
 			_route_i = 0)
 	while _route_i < _route.size() and Vector2(_route[_route_i].x - z.position.x, _route[_route_i].z - z.position.z).length() < 1.3:

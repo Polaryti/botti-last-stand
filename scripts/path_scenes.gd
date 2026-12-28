@@ -82,7 +82,7 @@ static func _lay(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 		return
 	var dir := (b - a) / length
 	var up := Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT
-	mi.basis = Basis.looking_at(dir, up).scaled(Vector3(1, 1, length))
+	mi.basis = Basis.looking_at(dir, up) * Basis.from_scale(Vector3(1, 1, length))
 	mi.position = (a + b) * 0.5
 
 

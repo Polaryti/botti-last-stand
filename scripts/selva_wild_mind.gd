@@ -472,7 +472,7 @@ func _walk(z: Zombie, at: Vector3, speed: float, delta: float, near := 0.8) -> b
 		_route_to = at
 		_route = PackedVector3Array()
 		_route_i = 0
-		z.world.grid.ask(z.position, at, true, func(way: PackedVector3Array) -> void:
+		z.world.grid.ask(z.world.footing(z.position), at, true, func(way: PackedVector3Array) -> void:
 			if _route_to == at:
 				_route = way
 				_route_i = 0)

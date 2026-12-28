@@ -2,13 +2,10 @@ class_name Director
 extends Node
 ## Runs the night: roaming population, Beast howls, supplies, and dawn.
 
-const BASTION_CROWD := 1.6 # how many more come up the lanes of Mist Bastion than roam other maps
+const BASTION_CROWD := 1.4 # how many more come up the lanes of Mist Bastion than roam other maps
 const FIRST_BEAST := 170.0
 const BEAST_EVERY := 85.0
 const MAX_BEASTS := 2
-const LAST_STAND_BEASTS := 3
-const LAST_STAND_BEAST_EVERY := 45.0
-const LAST_STAND_HERO_EVERY := 45.0
 const FAMILIAR_EVERY := 30.0
 const FIRST_HERO := 210.0
 const HERO_EVERY := 70.0
@@ -24,10 +21,11 @@ const AMBUSH_EVERY := 35.0
 const DAWN_GLOW := 180.0 # seconds before dawn when the sky starts to change
 ## What each land sounds like when the dead sense the dawn. The Village and the Fort keep the wolf.
 const DAWN_SOUNDS := {"mists": "dawn_mists", "mesenlla": "dawn_valleys", "bastion": "dawn_bastion", "vael": "dawn_vael", "fontanova": "dawn_fontanova", "thalys": "dawn_fontanova", "selvaria": "dawn_selvaria", "campanara": "dawn_campanara", "gelmar": "dawn_gelmar", "alhora": "dawn_alhora", "rodamon": "dawn_rodamon"}
-const LAST_STAND := 480.0 # the undead sense the dawn: more of them, and they all come for you
+const LAST_STAND := 480.0 # the undead sense the dawn, and know where you are
 const LAST_STAND_CALL := 18.0
+const LAST_STAND_REACH := 60.0 # metres from which they come then
 const FAR_AWAY := 92.0
-const CAMPANA_CROWD := 1.8 # Campanara's crowd, of the usual budget
+const CAMPANA_CROWD := 1.5 # Campanara's crowd, of the usual budget
 const WOOD_EVERY := 4.0 # Defend the Fort: seconds between new pieces of wood, while short of World.wood_target()
 const FIRST_RIDER := 300.0
 const RIDER_EVERY := 75.0
@@ -77,6 +75,7 @@ const MESENLLA_BOSS := "great_revenant_elemental"
 const BASTION_BOSS := "war_wyvern"
 
 var world: World
+var pressure: NightPressure # how hard the night presses, and that it finds you
 var running := false
 var elapsed := 0.0
 var banner := ""
@@ -124,6 +123,7 @@ var _crown_washed := false
 
 func _init(owner_world: World) -> void:
 	world = owner_world
+	pressure = NightPressure.new(world)
 	_mist_boss_at = randf_range(505.0, 515.0)
 
 
@@ -182,7 +182,7 @@ func begin(with_zombies: bool) -> void:
 			if world.count_living() >= want:
 				break
 			_spawn_roamer()
-		if opening_line() != "":
+		if opening_line() != "" and MapBrief.of(world).is_empty(): # (the card says it: MapBrief)
 			show_banner(opening_line(), 4.0)
 
 
@@ -221,6 +221,7 @@ const BOSS_CARDS := {
 	VenaMind.ID: {"name": "Venadora", "line": "the Huntress comes out of the forest", "color": Color(0.78, 1.0, 0.55), "glow": Color(0.25, 0.4, 0.12), "bells": "boss_bells_venadora", "strikes": [0.0, 0.5, 1.0, 1.25, 1.5, 2.4]},
 	ALQUIMELEA: {"name": "Al'quimelea", "line": "the god of change comes down from its temple", "color": Color(0.86, 0.6, 1.0), "glow": Color(0.2, 0.5, 0.18), "bells": "boss_bells_alquimelea", "strikes": [0.0, 0.4, 0.8, 1.4, 2.06, 2.6]},
 	"astrarch": {"name": "Astrarch", "line": "the order still stands", "color": Color(1.0, 0.88, 0.62), "glow": Color(0.42, 0.22, 0.7), "bells": "boss_bells_astrarch", "strikes": [0.0, 0.9, 1.8, 2.4, 3.0, 3.6]},
+	"marshal_karrag": {"name": "Marshal Karrag", "line": "you opened the sky over his house", "color": Color(1.0, 0.66, 0.36), "glow": Color(0.42, 0.08, 0.05), "bells": "boss_bells_karrag", "strikes": [0.0, 0.55, 1.1, 1.65, 2.2, 3.1]},
 	"lidkeeper": {"name": "Lidkeeper", "line": "it is long past everyone's bedtime", "color": Color(1.0, 0.78, 0.38), "glow": Color(0.12, 0.16, 0.5), "bells": "boss_bells_lidkeeper", "strikes": [0.0, 0.7, 1.4, 2.1, 2.8, 3.5]},
 	"last_queen": {"name": "The Last Queen", "line": "the night she would not let end", "color": Color(1.0, 0.8, 0.46), "glow": Color(0.05, 0.36, 0.52), "bells": "boss_bells_queen", "strikes": [0.0, 0.6, 1.2, 1.8, 2.4, 3.2]},
 	KRAKEN: {"name": "The Kraken", "line": "the last of Vael rises from the deep", "color": Color(0.45, 1.0, 0.8), "glow": Color(0.32, 0.06, 0.2), "bells": "boss_bells_kraken", "strikes": [0.0, 0.32, 1.2, 1.86, 2.3, 3.3]},
@@ -348,41 +349,46 @@ func dawn_amount() -> float:
 ## however fast: a strong class, or a company, emptied the map and it never filled again (LL-140). Now the ranks close
 ## quicker the more of you there are, and twice as quickly while a third of them are missing.
 const GAP := 2.5
-const GAP_LAST := 1.25 # in the last stand
 const THIN := 0.7 # of the crowd there should be
-const EASY_START := 60.0 # seconds in which nobody hurries: you are looking for a weapon
+const EASY_START := 25.0 # seconds in which nobody hurries: you are looking for a weapon
 
 func spawn_gap(living: int, budget: int) -> float:
-	var gap := GAP_LAST if _last_stand else GAP
-	gap /= 1.0 + 0.35 * (world.players.size() - 1)
+	var gap := GAP * pressure.wait_share() / (1.0 + 0.3 * (world.players.size() - 1))
+	gap *= lerpf(1.2, 0.7, pressure.hour())
 	if living < budget * THIN and elapsed > EASY_START:
 		gap *= 0.5
 	return gap
 
 
-## The night starts calm and fills toward the match’s enemy budget.
+## How many there should be by now (NightPressure.crowd): the map says how big a crowd its night is, for one player, and
+## the hour, the difficulty and how many play do the rest. It climbs in a straight line, and gives way to a boss.
 func target_population() -> int:
-	var cap := Game.max_live_zombies()
-	var mists := world.map_id == "mists" and not Net.fog_rules()
-	if mists: cap += 4
-	var bastion := world.map_id == "bastion"
-	if bastion:
-		# Three lanes to fill: Mist Bastion is fought against far bigger numbers.
-		cap = int(round(cap * BASTION_CROWD))
+	var cap := float(Game.max_live_zombies())
+	if world.map_id == "mists" and not Net.fog_rules():
+		cap += 4
+	if world.map_id == "bastion":
+		cap *= BASTION_CROWD # three lanes to fill: Mist Bastion is fought against far bigger numbers
 	if world.land:
-		cap = int(round(cap * world.land.crowd()))
+		cap *= world.land.crowd()
 	if world.campana_war:
-		# Campanara is a war: the island full of the tribes, at the bells as well as round you.
-		cap = int(round(cap * CAMPANA_CROWD))
-	var start := mini(16 if world.campana_war else 12 if mists or bastion else 6, cap)
-	# A slow start while the player finds a weapon, then the crowd builds.
-	var t := pow(clampf(elapsed / (match_length() * 0.75), 0.0, 1.0), 1.3)
-	var crowd := lerpf(start, cap, t) * (1.0 + 0.35 * (world.players.size() - 1))
-	if elapsed >= match_length() - 120.0:
-		crowd *= 1.3
+		cap *= CAMPANA_CROWD # Campanara is a war: the island full of the tribes, at the bells as well as round you
 	if Net.fog_rules():
-		crowd *= 0.6 # enough to keep you busy, but the others are the danger here
-	return int(round(crowd))
+		cap *= 0.6 # enough to keep you busy, but the others are the danger here
+	return pressure.crowd(cap)
+
+
+## Whoever comes most on this map by now, for a party (NightPressure); "" if nobody may.
+func common_roamer() -> String:
+	if world.campana_war:
+		return world.campana_war.pick_roamer()
+	if world.land:
+		return world.land.roamer()
+	return _pick_roamer()
+
+
+## The next special visitor of a kind, `every` seconds from now for one player on Normal; and none while a boss is there.
+func _next_after(every: float) -> float:
+	return elapsed + every * pressure.wait_share()
 
 
 func stock(kind: int) -> void:
@@ -442,6 +448,7 @@ func _process(delta: float) -> void:
 			camp.tick(elapsed)
 	_tick_specials()
 	_tick_last_stand(delta)
+	pressure.tick(delta)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
 		var budget := target_population()
@@ -455,9 +462,9 @@ func _process(delta: float) -> void:
 				_spawn_roamer()
 				if world.zombies.size() > were or world.land or world.astra_war:
 					break
-	if world.map_id not in ["thalys", "astravale", "endins"] and world.land == null and elapsed >= _next_beast:
-		_next_beast = elapsed + (LAST_STAND_BEAST_EVERY if _last_stand else BEAST_EVERY)
-		if world.count_type("beast") < (LAST_STAND_BEASTS if _last_stand else MAX_BEASTS) and world.spawn_zombie("beast"):
+	if world.map_id not in ["thalys", "astravale", "endins", "tornada"] and world.land == null and elapsed >= _next_beast:
+		_next_beast = _next_after(BEAST_EVERY)
+		if world.count_type("beast") < MAX_BEASTS and not pressure.boss_here() and world.spawn_zombie("beast"):
 			_sound("howl", 0.0)
 			show_banner("A howl in the dark...", 3.0)
 	_far_timer -= delta
@@ -468,8 +475,6 @@ func _process(delta: float) -> void:
 	var dawned := world.astra_war.phase == AstraWar.Phase.WON if world.astra_war else world.last_light.lit if world.last_light else world.land.over() if world.land and world.land.keeps_time() else elapsed >= match_length() and not Net.fog_rules() and (world.land == null or world.land.over()) and (not requires_regent() or (_mist_boss_defeated and (world.map_id != "vael" or _kraken_fallen)))
 	if dawned:
 		_won = true
-		if world.astra_war == null: # (nothing crows on Astravale: AstraWar.dawn)
-			_sound("rooster", 0.0)
 		if Net.is_host():
 			Net.dawn()
 		world.on_dawn()
@@ -517,7 +522,7 @@ func _spawn_familiar() -> void:
 			Sfx.play("familiar", -4.0)
 
 
-## The last two minutes: the sky starts to change, and everything still standing wants you dead.
+## The last two minutes: the sky starts to change, and they know where you are. There are no more of them for it.
 func _tick_last_stand(delta: float) -> void:
 	if Net.fog_rules() or world.last_light or world.astra_war:
 		return # (no dawn to sense on the Lantern Road, only the lighthouse)
@@ -531,7 +536,8 @@ func _tick_last_stand(delta: float) -> void:
 	_call_timer -= delta
 	if _call_timer <= 0.0 and world.player:
 		_call_timer = LAST_STAND_CALL
-		world.call_all_to_players()
+		if not pressure.boss_here():
+			world.call_all_to_players(LAST_STAND_REACH)
 
 
 func minute() -> int:
@@ -544,7 +550,7 @@ const ARCHERS_MOST := 4 # Archers of the Hunt out at once (Game.SELVA_POOLS keep
 func _pick_roamer() -> String:
 	if world.map_id == "thalys":
 		return _thalys_roamer()
-	var kind := ZombieDefs.pick_roamer(elapsed, world.spawn_map())
+	var kind := ZombieDefs.pick_roamer(pressure.kinds_hour(), world.spawn_map(), pressure.heat())
 	if kind == "bristle_sow" and world.count_type("bristle_sow") >= SelvaWildMind.SOW_MOST:
 		return "trophy_thrall"
 	if kind == "white_hart" and (hart_slain or world.count_type("white_hart") > 0):
@@ -567,21 +573,22 @@ func _pick_roamer() -> String:
 ## A ground siege first, then long-range priests and flyers as the feast draws near.
 func _thalys_roamer() -> String:
 	var roll := randf()
-	if elapsed >= float(ZombieDefs.ALL["pepperwing"]["from"]) and roll < 0.13 and world.count_type("pepperwing") < 3:
+	var by := pressure.kinds_hour()
+	if by >= float(ZombieDefs.ALL["pepperwing"]["from"]) and roll < 0.13 and world.count_type("pepperwing") < 3:
 		return "pepperwing"
-	if elapsed >= float(ZombieDefs.ALL["ovenback"]["from"]) and roll < 0.27 and world.count_type("ovenback") < 5:
+	if by >= float(ZombieDefs.ALL["ovenback"]["from"]) and roll < 0.27 and world.count_type("ovenback") < 5:
 		return "ovenback"
-	if elapsed >= float(ZombieDefs.ALL["pipburst"]["from"]) and roll < 0.48 and world.count_type("pipburst") < 8:
+	if by >= float(ZombieDefs.ALL["pipburst"]["from"]) and roll < 0.48 and world.count_type("pipburst") < 8:
 		return "pipburst"
-	if elapsed >= 280.0 and roll < 0.56 and world.count_type("ember_moth") < 3:
+	if by >= 280.0 and roll < 0.56 and world.count_type("ember_moth") < 3:
 		return "ember_moth"
-	if elapsed >= 160.0 and roll < 0.64 and world.count_type("cult_priest") < 4:
+	if by >= 160.0 and roll < 0.64 and world.count_type("cult_priest") < 4:
 		return "cult_priest"
-	if elapsed >= 105.0 and roll < 0.72 and world.count_type("cult_guardian") < 9:
+	if by >= 105.0 and roll < 0.72 and world.count_type("cult_guardian") < 9:
 		return "cult_guardian"
-	if elapsed >= 72.0 and roll < 0.78 and world.count_type("battle_ostrich") < 5:
+	if by >= 72.0 and roll < 0.78 and world.count_type("battle_ostrich") < 5:
 		return "battle_ostrich"
-	if elapsed >= 42.0 and roll < 0.85 and world.count_type("mutant_snail") < 6:
+	if by >= 42.0 and roll < 0.85 and world.count_type("mutant_snail") < 6:
 		return "mutant_snail"
 	if world.count_type("cult_worshipper") < 16:
 		return "cult_worshipper"
@@ -693,7 +700,7 @@ func _raise_sovereign() -> void:
 ## A boss has fallen: the Veil Regent, the Great Revenant Elemental, the War Wyvern or the Hollow
 ## Sovereign. Dawn can come now.
 func boss_fallen(_z: Zombie) -> void:
-	if _z.type_id in ["astrarch", "lidkeeper"]:
+	if _z.type_id in ["astrarch", "lidkeeper", "marshal_karrag"]:
 		MistSeal.break_from(world, _z.net_id)
 		if world.astra_war and _z.type_id == "astrarch":
 			world.astra_war.planets_home()
@@ -721,7 +728,7 @@ func boss_fallen(_z: Zombie) -> void:
 ## What only happens beyond the Mists.
 func _tick_mesenlla() -> void:
 	if elapsed >= _next_crows:
-		_next_crows = elapsed + CROWS_EVERY
+		_next_crows = _next_after(CROWS_EVERY)
 		# A pair of eagles, and a Mist Eagle with them once the night is old.
 		for i in 2:
 			world.spawn_zombie("eagle")
@@ -729,13 +736,13 @@ func _tick_mesenlla() -> void:
 			world.spawn_zombie("mist_eagle")
 		world.sfx_at("eagle_cry", world.player.global_position + Vector3(18, 6, 0), -2.0)
 	if elapsed >= _next_rider and elapsed >= ZombieDefs.ALL["woodland_cavalry"]["from"]:
-		_next_rider = elapsed + RIDER_EVERY
-		if world.count_type("woodland_cavalry") < MAX_RIDERS + (1 if _last_stand else 0) and world.spawn_zombie("woodland_cavalry"):
+		_next_rider = _next_after(RIDER_EVERY)
+		if world.count_type("woodland_cavalry") < MAX_RIDERS and not pressure.boss_here() and world.spawn_zombie("woodland_cavalry"):
 			_sound("bear_roar", 0.0)
 			show_banner("Riders of the woods...", 3.0)
 	if elapsed >= _next_wyvern:
-		_next_wyvern = elapsed + WYVERN_EVERY
-		if world.count_type("wyvern") < MAX_WYVERNS + (1 if _last_stand else 0) and world.spawn_zombie("wyvern"):
+		_next_wyvern = _next_after(WYVERN_EVERY)
+		if world.count_type("wyvern") < MAX_WYVERNS and not pressure.boss_here() and world.spawn_zombie("wyvern"):
 			_sound("wyvern_roar", 2.0)
 			show_banner("A wyvern over the valley!", 3.0)
 
@@ -754,7 +761,7 @@ func _tick_fontanova() -> void:
 		return
 	_grow_map_hives()
 	if elapsed >= _next_spider:
-		_next_spider = elapsed + SPIDER_EVERY
+		_next_spider = _next_after(SPIDER_EVERY)
 		if world.count_type("mutant_spider") < MAX_SPIDERS:
 			world.spawn_spider()
 	_tick_cult()
@@ -785,7 +792,7 @@ func _tick_cult() -> void:
 	if Net.fog_rules():
 		return
 	if elapsed >= _next_procession:
-		_next_procession = elapsed + PROCESSION_EVERY
+		_next_procession = _next_after(PROCESSION_EVERY)
 		var pack := int(ZombieDefs.ALL["cult_worshipper"]["pack"])
 		var site := cult_site(PROCESSION_SITES)
 		if site != Vector3.INF and world.count_type("cult_worshipper") <= MAX_WORSHIPPERS - pack:
@@ -806,7 +813,7 @@ func _tick_cult() -> void:
 		if _summon("polemarch", _cult_mark("Worshippers' Village"), "phalanx_call"):
 			show_banner("The Polemarch marches out of the village: \u201c%s\u201d" % ZombieDefs.ALL["polemarch"]["first_words"], 4.5)
 	if elapsed >= _next_ostrich_rider:
-		_next_ostrich_rider = elapsed + RIDER_EVERY_ISLAND
+		_next_ostrich_rider = _next_after(RIDER_EVERY_ISLAND)
 		var site := cult_site(RIDER_SITES)
 		if site != Vector3.INF and world.count_type("ostrich_rider") < MAX_OSTRICH_RIDERS:
 			var at := world.grid.to_world(world.grid.nearest_free(world.grid.to_cell(site)))
@@ -853,7 +860,7 @@ func _site_name(at: Vector3) -> String:
 
 func _tick_vael() -> void:
 	if elapsed >= _next_rider and elapsed >= ZombieDefs.ALL["brine_hound"]["from"]:
-		_next_rider = elapsed + HOUND_PACK_EVERY
+		_next_rider = _next_after(HOUND_PACK_EVERY)
 		if world.count_type("brine_hound") <= MAX_HOUNDS - int(ZombieDefs.ALL["brine_hound"]["pack"]):
 			var pack := int(ZombieDefs.ALL["brine_hound"]["pack"])
 			var came := world.vael_sites.spawn_pack("brine_hound", pack, VaelSites.Shore.WATERLINE) if world.vael_sites else _lantern_pack("brine_hound", pack, 26.0, 40.0)
@@ -861,13 +868,13 @@ func _tick_vael() -> void:
 				_sound("hound_snarl", 0.0)
 				show_banner("Drowned hounds are coming ashore.", 3.0)
 	if elapsed >= _next_wyvern and world.tide and world.tide.high() and elapsed >= ZombieDefs.ALL["lantern_jelly"]["from"]:
-		_next_wyvern = elapsed + JELLIES_EVERY
+		_next_wyvern = _next_after(JELLIES_EVERY)
 		for i in JELLIES_AT_ONCE:
 			if world.count_type("lantern_jelly") >= MAX_JELLIES:
 				break
 			world.spawn_on_tide("lantern_jelly")
 	if elapsed >= _next_ambush and elapsed >= ZombieDefs.ALL["angler"]["from"]:
-		_next_ambush = elapsed + AMBUSH_EVERY
+		_next_ambush = _next_after(AMBUSH_EVERY)
 		if world.count_type("angler") < MAX_ANGLERS:
 			world.spawn_angler()
 	_tick_court()
@@ -911,11 +918,11 @@ func _raise_kraken() -> void:
 ## The drowned court of Port Vael (see SIREN_EVERY and what follows it).
 func _tick_court() -> void:
 	if elapsed >= _next_siren and elapsed >= ZombieDefs.ALL["siren"]["from"]:
-		_next_siren = elapsed + SIREN_EVERY
+		_next_siren = _next_after(SIREN_EVERY)
 		if world.count_type("siren") < MAX_SIRENS and world.spawn_siren():
 			_sound("siren_hum", 0.0)
 	if elapsed >= _next_press and elapsed >= ZombieDefs.ALL["press_gang"]["from"]:
-		_next_press = elapsed + PRESS_EVERY
+		_next_press = _next_after(PRESS_EVERY)
 		var gang := int(ZombieDefs.ALL["press_gang"]["pack"])
 		if world.count_type("press_gang") <= MAX_PRESS - gang:
 			var came := world.vael_sites.spawn_pack("press_gang", gang, VaelSites.Shore.DRY) if world.vael_sites else _lantern_pack("press_gang", gang, 24.0, 38.0)
@@ -1123,7 +1130,7 @@ func _tick_campanara() -> void:
 	var war := world.campana_war
 	war.direct(elapsed)
 	if elapsed >= _next_kite:
-		_next_kite = elapsed + KITE_EVERY
+		_next_kite = _next_after(KITE_EVERY)
 		if world.count_type("kite_raider") < KITES_MOST:
 			var rider: Target = CampanaMind._rider(world)[0]
 			var at := Vector3.INF
@@ -1159,11 +1166,11 @@ func _tick_selvaria() -> void:
 	if not _court_came.has("selva_master") and SelvaHunt.horn_at(elapsed) >= MASTER_HORN:
 		bring_master()
 	if elapsed >= _next_stampede:
-		_next_stampede = elapsed + STAMPEDE_EVERY
+		_next_stampede = _next_after(STAMPEDE_EVERY)
 		raise_stampede()
 	drives = drives.filter(func(d: SelvaMind.Drive) -> bool: return not d.done)
 	if elapsed >= _next_drive:
-		_next_drive = elapsed + DRIVE_EVERY
+		_next_drive = _next_after(DRIVE_EVERY)
 		if drives.size() < MAX_DRIVES:
 			var d := raise_drive()
 			if d:
@@ -1235,24 +1242,24 @@ func _tick_specials() -> void:
 	if world.astra_war or world.land:
 		return # (its guardians come when the war sends them)
 	if elapsed >= _next_rider and SpawnRules.allows(ZombieDefs.ALL["rider"], world.spawn_map()):
-		_next_rider = elapsed + RIDER_EVERY
-		if world.count_type("rider") < MAX_RIDERS + (1 if _last_stand else 0) and world.spawn_zombie("rider"):
+		_next_rider = _next_after(RIDER_EVERY)
+		if world.count_type("rider") < MAX_RIDERS and not pressure.boss_here() and world.spawn_zombie("rider"):
 			_sound("gallop", 2.0)
 			show_banner("Hooves in the dark...", 3.0)
 	if elapsed >= _next_crows and SpawnRules.allows(ZombieDefs.ALL["crow"], world.spawn_map()):
-		_next_crows = elapsed + CROWS_EVERY
+		_next_crows = _next_after(CROWS_EVERY)
 		for i in 3:
 			world.spawn_zombie("crow")
 		world.sfx_at("crow", world.player.global_position + Vector3(20, 0, 0), -4.0)
 	if elapsed >= _next_gargoyle:
-		_next_gargoyle = elapsed + GARGOYLE_EVERY
+		_next_gargoyle = _next_after(GARGOYLE_EVERY)
 		world.spawn_gargoyle()
 	if elapsed >= _next_harrier:
-		_next_harrier = elapsed + HARRIER_EVERY
+		_next_harrier = _next_after(HARRIER_EVERY)
 		if world.map_id == "mists" and world.count_type("mist_harrier") < MAX_HARRIERS:
 			world.spawn_zombie("mist_harrier")
 	if elapsed >= _next_ambush:
-		_next_ambush = elapsed + AMBUSH_EVERY
+		_next_ambush = _next_after(AMBUSH_EVERY)
 		if world.fort:
 			pass
 		elif randf() < 0.5:
@@ -1260,7 +1267,9 @@ func _tick_specials() -> void:
 		else:
 			world.spawn_scarecrow()
 	if elapsed >= _next_hero:
-		_next_hero = elapsed + (LAST_STAND_HERO_EVERY if _last_stand else HERO_EVERY)
+		_next_hero = _next_after(HERO_EVERY)
+		if pressure.boss_here():
+			return
 		# If every body of this hero's kind is out there already, the next hero takes its turn.
 		for i in ZombieDefs.HEROES.size():
 			var id: String = ZombieDefs.HEROES[_hero_index % ZombieDefs.HEROES.size()]

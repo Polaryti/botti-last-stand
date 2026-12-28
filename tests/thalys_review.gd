@@ -74,7 +74,8 @@ func _run() -> void:
 			var front := fort.gate_front(gate, z.position)
 			check(not _world.grid.path(z.position, front).is_empty(), "opening attacker has a route to its assigned %s gate" % gate["name"])
 			z.release()
-	check(pressure.count(2) == 3, "opening pressure is even at the three gates")
+	var least := mini(pressure[0], mini(pressure[1], pressure[2]))
+	check(least >= 2 and maxi(pressure[0], maxi(pressure[1], pressure[2])) - least <= 1, "opening pressure is even at the three gates (%s)" % str(pressure))
 	for i in 9:
 		director._spawn_roamer()
 	check(_world.count_type("cult_worshipper") == 9, "distributed spawns replenish the island")

@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.25.3 — Times of Conquest (28 December 2026)
+
+### New map: Tornada, for Conquest
+- The Empire's own capital, and the way home goes wrong: the sky tears open over it, your ship is shot down, and you climb out of the wreck into the station.
+- Six districts round Crown Hill, some yours and some lost. Break a district's three dampers and raise its standard to take it back; every one gives you something.
+- The Ferrals march on what you hold, from the district beside it. If Crown Hill falls the battle is lost.
+- The city shows who holds it, street by street: lit windows and blue banners, or scaffolds, iron and smoke.
+- A city of gardens: planes, oranges, palms and jacarandas in its streets, green down its walls, and over Crown Hill a fig as old as the Empire. What the Ferrals hold is burnt.
+- A canal goes through it, with steps down to the water and barges to jump onto.
+- The front stays where you leave it: the next battle begins from there. Win with all six districts and the city is free, for 150 doubloons; the next siege is harder.
+- Trams run over the streets once you hold the Works, and carry you to the front.
+- The Overture, an armoured train, comes out of the hole in the sky. Break its three boilers, and face Marshal Karrag.
+- The Ferrals, sculpted beasts that hunt in packs: eight kinds, with bombs, shields, rifles, blades and rams. They come at you from several sides, leap, dodge, run on all fours and rally one another.
+- Two minibosses, the Land-Crawler and the Quartermistress, and a boss in three acts.
+- A new weapon, the Powder Maul: every third blow that lands goes off.
+- A Map Upgrade, the Tram Drivers.
+- Two Magitechian upgrades: Black Powder, for winning there, and Damper, for freeing the whole city.
+- Its own sounds and music, an anthem and a march played against each other.
+
+### Harder nights
+- Enemies come for you on every map: those with nothing better to do make for you, light draws them from afar, and whoever is left alone too long has a party sent for them.
+- The night climbs evenly from its first minute to its last, in how many come and in which. No empty start, no swarm at the end, and room for a boss.
+- Easy, Normal and Hard differ far more, and every other player brings more enemies.
+- Choose the difficulty with the map, before playing. It is no longer in the settings.
+- Nowhere is safe any more: enemies reach you behind a wall you lean on, jump low walls, and you slide off roofs and stalls they cannot reach.
+- As a match begins, a card says how its map works. Tap it to close it.
+- When a boss falls early the day comes little by little, until the night ends.
+- Each map ends with a sound of its own, in place of everybody's scream.
+
+### The Magitechian, the ultimate class
+- 73 new upgrades, over 200 in all: a pet cloud, a cuckoo clock, borrowed time, a house of cards, a parasite that works for you.
+- 199 synergies instead of 82. Now your weapon, what it becomes, your ability and your playstyle can be part of one.
+- Each class gives three upgrades of its own instead of one, the first of them cheaper.
+- 18 hidden upgrades that you only find by winning matches, with any class. The harder the match, the better the chance.
+- An upgrade that gives more sparks never makes you weaker: your own sparks keep all their damage, and the ones at the sides close on whatever is ahead.
+- What a weapon becomes at level 5 keeps every spark you have: the Titan Fist and the Great Pipe join them all in one.
+- The weakest weapons, forms and big shots are stronger: Spark Pistol, Scatter Horn, Burning Lens, Mist Pipe, Storm Harp, Moon Disc, Swarm Pipe, Grand Harp, Great Bubble and Fanfare.
+- The level 5 choice tells you what each form would complete.
+- Damage past 150% more counts half, and attack speed past 75%.
+
 ## 0.25.2 — Times of Conquest (26 December 2026)
 
 ### New mode and map: the Puppeteer, on Titella

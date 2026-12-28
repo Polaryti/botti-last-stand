@@ -55,6 +55,9 @@ var night_map := "village"
 var conquest := false # a match alone is a Conquest, not a night (internally a Mode.NIGHT on Astravale)
 var fort_map := "fort"
 var conquest_map := "astravale" # the land a Conquest alone is for
+## Tornada's front, which is remembered from battle to battle (TornadaWar): which districts are the Empire's (bits),
+## which battle of the siege comes next, which siege it is, and whether the way home has been seen.
+var siege := {"held": siege_begins(), "battle": 1, "round": 1, "seen": false}
 ## A random place instead of a chosen one: rolled afresh each time a night or a siege begins.
 var night_random := false
 var fort_random := false
@@ -69,10 +72,11 @@ const MAPS := {"village": {"name": "The Village", "desc": "Houses, fields, a cas
 ## Where a land can be conquered (Conquest, AstraWar), with the Armada: not places to survive a night.
 ## The maps of Times of Conquest, the expansion after the Archipelagos. Any of them, played to the end, earns the Magitechian.
 const CONQUEST_MAPS := {"astravale": {"name": "Astravale", "desc": "Seven floating regions under a broken star. Take them."},
-	"endins": {"name": "Endins", "desc": "The inside of the world, under a sun with an eyelid. Take it by day."}}
+	"endins": {"name": "Endins", "desc": "The inside of the world, under a sun with an eyelid. Take it by day."},
+	"tornada": {"name": "Tornada", "desc": "The Empire's own capital, under siege. Hold what is left, and take back the rest."}}
 ## The maps of the Archipelagos of the Forgotten Gods: playing on any of them earns the Ascendant.
 ## All of the expansion: any of them, played to the end, earns the Magitechian.
-const EXPANSION_MAPS := ["astravale", "gelmar", "alhora", "rodamon", "endins"]
+const EXPANSION_MAPS := ["astravale", "gelmar", "alhora", "rodamon", "endins", "tornada"]
 const ARCHIPELAGO_MAPS := ["fontanova", "thalys", "selvaria", "campanara"]
 ## Where to defend: the Fort round the portal to the Mists, or Mist Bastion beyond them.
 const FORT_MAPS := {"fort": {"name": "The Fort", "desc": "Four gates round a keep, and the portal inside."},
@@ -222,7 +226,7 @@ func night_length() -> float:
 		"alhora": return 600.0 # and until the Queen falls
 		"rodamon": return 540.0 # its road, and until the Chained One is free (RodamonWalk)
 		"titella": return 900.0 # (PuppetNight keeps its own time)
-		"astravale", "endins": return 900.0 # (no clock ends it: what a match there is measured against)
+		"astravale", "endins", "tornada": return 900.0 # (no clock ends it: what a match there is measured against)
 	return NIGHT_LENGTH
 
 
@@ -520,6 +524,8 @@ func award_doubloons(seconds: float, kills: int, reached_dawn: bool, coop: bool)
 	doubloons += earned
 	workshop.last_earned = 0
 	workshop.pay(player_class, seconds, kills, reached_dawn)
+	if reached_dawn and owns_class(Magitech.ID):
+		workshop.find(difficulty)
 	save_settings()
 	return earned
 
@@ -542,24 +548,24 @@ func health_regeneration() -> float:
 
 ## Solo baseline. The director adds the map, mode, time and party-size adjustments.
 func max_live_zombies() -> int:
-	return [14, 16, 19][difficulty]
+	return [15, 24, 32][difficulty]
 
 
 ## Pools are identical on all peers because each pooled body has a network ID.
 ## Beyond the Mists only its own creatures roam: the Children of the Woods and the beasts of the valleys.
-const MESENLLA_POOLS := {"woods_child": 12, "bear": 3, "mist_bear": 2, "eagle": 6, "mist_eagle": 3, "shapeshifter": 2,
-	"earth_elemental": 2, "mist_elemental": 2, "storm_elemental": 2, "wyvern": 2, "great_revenant_elemental": 1, "war_wyvern": 1}
+const MESENLLA_POOLS := {"woods_child": 24, "bear": 5, "mist_bear": 3, "eagle": 6, "mist_eagle": 3, "shapeshifter": 2,
+	"earth_elemental": 3, "mist_elemental": 3, "storm_elemental": 2, "wyvern": 2, "great_revenant_elemental": 1, "war_wyvern": 1}
 
 
 ## Port Vael: the drowned and what the Mist Tide brings in, and the drowned court: two gangs of the
 ## Press Gang and one more at the Harbourmaster's bell; a Kraken's four arms; and one of each of the rest.
-const VAEL_POOLS := {"drowned": 18, "barnacle_brute": 3, "brine_hound": 6, "lantern_jelly": 6, "angler": 3,
+const VAEL_POOLS := {"drowned": 22, "barnacle_brute": 3, "brine_hound": 6, "lantern_jelly": 6, "angler": 3,
 	"wreck_gull": 3, "storm_ray": 2, "bell_wraith": 2, "siren": 2, "press_gang": 9, "tide_witch": 2, "harbourmaster": 1, "lighthouse_keeper": 1, "kraken_arm": 4, "hollow_sovereign": 1, "leviathan": 1, "kraken": 1}
 
 
 ## Fontanova: the mutants of the island, its hives and its ambushers.
 const FONTA_POOLS := {"mutant_bee": 14, "beehive": 6, "mutant_wasp": 9, "mutant_snail": 4, "wasp_hive_snail": 2, "mutant_spider": 4,
-	"battle_ostrich": 4, "ember_moth": 3, "thornback": 3, "cult_worshipper": 9, "cult_priest": 3, "cult_guardian": 5, "hierophant": 1, "polemarch": 1, "alquimelea": 1} # (Ostrich Guardians ride on Guardians' bodies)
+	"battle_ostrich": 4, "ember_moth": 3, "thornback": 3, "cult_worshipper": 12, "cult_priest": 3, "cult_guardian": 6, "hierophant": 1, "polemarch": 1, "alquimelea": 1} # (Ostrich Guardians ride on Guardians' bodies)
 
 
 ## Mist Bastion: more on foot to press the three gates, and the War Wyvern in place of the Revenant.
@@ -588,10 +594,18 @@ const RODAMON_POOLS := {"drover": 26, "hookclimber": 8, "bough_raider": 10, "ram
 const ENDINS_POOLS := {"sleeper": 22, "lampbearer": 6, "reaper": 9, "roof_runner": 9, "rice_heron": 9, "millstone": 3, "sun_stone": 15, "lidkeeper": 1}
 ## Titella: the troupe, whoever stands in for the fallen, and the knots that hold the cross up (PuppetNight).
 const TITELLA_POOLS := {"nutcracker": 12, "harlequin": 14, "ballerina": 8, "understudy": 3, "string_knot": 3}
+## Tornada: the Ferrals, their guns and dampers, one captain of each at a time, the train's boilers and the Marshal.
+const TORNADA_POOLS := {"hyena_grenadier": 16, "boar_bulwark": 12, "hare_marksman": 8, "badger_engineer": 5, "weasel_sapper": 12, "ox_breacher": 6, "wolf_reaver": 10, "iron_rook": 9,
+	"ferral_gun": 6, "ferral_pylon": 15, "land_crawler": 2, "quartermistress": 2, "overture_boiler": 3, "marshal_karrag": 1}
 const THALYS_POOLS := {"cult_worshipper": 17, "cult_guardian": 10, "cult_priest": 5, "battle_ostrich": 5,
 	"mutant_snail": 6, "thornback": 5, "ember_moth": 4,
 	"pipburst": 9, "ovenback": 6, "pepperwing": 4,
 	"polemarch": 1, "pelagros": 1, "beehive": 6, "mutant_bee": 14}
+
+
+## What of Tornada is the Empire's as a siege begins.
+static func siege_begins() -> int:
+	return TornadaLand.HELD_AT_FIRST.reduce(func(bits: int, i: int) -> int: return bits | (1 << i), 0)
 
 
 func zombie_pool_plan() -> Dictionary:
@@ -630,6 +644,8 @@ func zombie_pool_plan() -> Dictionary:
 		return ASTRA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() == "endins":
 		return ENDINS_POOLS.duplicate()
+	if mode == Mode.NIGHT and current_map() == "tornada":
+		return TORNADA_POOLS.duplicate()
 	if mode == Mode.NIGHT and current_map() in SpawnRules.ARCHIPELAGO:
 		return FONTA_POOLS.duplicate()
 	var plan := _zombie_pools()
@@ -647,7 +663,7 @@ func zombie_pool_plan() -> Dictionary:
 			plan[model] = maxi(int(plan.get(model, 0)), mini(int(CAMPANA_POOLS[model]), 4))
 		for model: String in ASTRA_POOLS:
 			plan[model] = mini(int(ASTRA_POOLS[model]), 3)
-		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS, ENDINS_POOLS, TITELLA_POOLS]:
+		for pools: Dictionary in [GELMAR_POOLS, ALHORA_POOLS, RODAMON_POOLS, ENDINS_POOLS, TITELLA_POOLS, TORNADA_POOLS]:
 			for model: String in pools:
 				plan[model] = mini(int(pools[model]), 3)
 		plan["leviathan"] = 1
@@ -758,6 +774,10 @@ func load_settings() -> void:
 	conquest_map = _saved(c, "progress", "conquest_map", "astravale")
 	if not CONQUEST_MAPS.has(conquest_map):
 		conquest_map = "astravale"
+	var kept: Variant = _saved(c, "progress", "siege", {})
+	siege = {"held": siege_begins(), "battle": 1, "round": 1, "seen": false}
+	if kept is Dictionary and not (kept as Dictionary).is_empty():
+		siege = {"held": int(kept.get("held", siege_begins())) & 63, "battle": clampi(int(kept.get("battle", 1)), 1, 99), "round": clampi(int(kept.get("round", 1)), 1, 99), "seen": bool(kept.get("seen", false))}
 	night_random = bool(_saved(c, "progress", "night_random", false))
 	fort_random = bool(_saved(c, "progress", "fort_random", false))
 	if not ShopDefs.PETS.has(pet) or (pet != "wolf" and not owned_items.has(pet)):
@@ -833,6 +853,7 @@ func _to_save() -> ConfigFile:
 	c.set_value("progress", "night_map", night_map)
 	c.set_value("progress", "fort_map", fort_map)
 	c.set_value("progress", "conquest_map", conquest_map)
+	c.set_value("progress", "siege", siege)
 	c.set_value("progress", "night_random", night_random)
 	c.set_value("progress", "fort_random", fort_random)
 	c.set_value("progress", "best_time", best_time)

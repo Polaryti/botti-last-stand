@@ -102,6 +102,7 @@ const TAG_STYLES := {
 	"map_gelmar": [Color("14283a"), Color("8fd8f0"), Color("e4f6ff")], # the sea under the ice, and the ice
 	"map_rodamon": [Color("16211a"), Color("d9a860"), Color("f7e6bd")], # a lamp on a mossy back
 	"map_endins": [Color("1b2140"), Color("e8b552"), Color("ffe9b8")], # the iron of the lid, and the sun behind it
+	"map_tornada": [Color("15203c"), Color("ffb35a"), Color("ece2cc")], # blue roofs, and the light of the hole in the sky
 	"map_alhora": [Color("2a1a12"), Color("f0c15e"), Color("ffe9bd")], # lamplight on sand
 	"map_campanara": [Color("2a1d14"), Color("e0a24a"), Color("f6e2bc")], # smoke over the battle and the bells' bronze
 }

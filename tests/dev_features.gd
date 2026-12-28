@@ -35,11 +35,11 @@ func _ready() -> void:
 		print("RESULT: %d checks, %d failures" % [checks, failures])
 		get_tree().quit()
 		return
-	if OS.get_environment("ONLY") in ["lands", "speed", "bars", "classes"]:
+	if OS.get_environment("ONLY") in ["lands", "speed", "bars", "classes", "pressure"]:
 		if OS.get_environment("ONLY") == "lands":
 			await preload("res://tests/two_lands_checks.gd").new(self).run()
 		else:
-			await load("res://tests/%s_checks.gd" % {"bars": "bar", "classes": "class", "speed": "speed"}[OS.get_environment("ONLY")]).new(self).run()
+			await load("res://tests/%s_checks.gd" % {"bars": "bar", "classes": "class", "speed": "speed", "pressure": "pressure"}[OS.get_environment("ONLY")]).new(self).run()
 		print("RESULT: %d checks, %d failures" % [checks, failures])
 		get_tree().quit()
 		return
@@ -70,6 +70,7 @@ func _ready() -> void:
 	await preload("res://tests/two_lands_checks.gd").new(self).run()
 	await preload("res://tests/speed_checks.gd").new(self).run()
 	await preload("res://tests/bar_checks.gd").new(self).run()
+	await preload("res://tests/pressure_checks.gd").new(self).run()
 	await preload("res://tests/class_checks.gd").new(self).run()
 	_grain()
 	await _selva_kept()
@@ -446,6 +447,18 @@ func _test_held_fingers(hud: Hud, p: Player) -> void:
 	p._sway = view[2]
 	p.rotation.y = p.yaw
 	p.head.rotation.x = p.pitch
+	# The card of the map closes at a tap on it, and not at a thumb that slides off it.
+	var was := [hud.brief_card, hud._brief_until]
+	hud.brief_card = Rect2(400, 80, 500, 160)
+	hud._brief_until = p.world.now + 9.0
+	hud._touch_down(5, Vector2(600, 150))
+	hud._touch_up(5, false, Vector2(900, 500))
+	check(hud._brief_until > p.world.now + 8.0, "a finger lifted elsewhere leaves the map's card open")
+	hud._touch_down(5, Vector2(600, 150))
+	hud._touch_up(5, false, Vector2(604, 152))
+	check(hud._brief_until <= p.world.now + MapBrief.QUICK, "a tap closes the map's card")
+	hud.brief_card = was[0]
+	hud._brief_until = was[1]
 
 
 func _after_0212() -> void:
@@ -1774,10 +1787,8 @@ func _requests_1116() -> void:
 			if b.text == text and b.is_visible_in_tree() and not b.is_queued_for_deletion():
 				b.pressed.emit()
 				return
-	pressed.call("Hard" if Game.difficulty != 2 else "Easy")
-	await frames(4)
 	var again := m.ui_layer.find_children("SettingsScroll", "DragScroll", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
-	check(again.size() == 1 and absf(float((again[0] as DragScroll).scroll_vertical) - settings_at) < 2.0, "a new difficulty keeps Settings where it was (%.0f)" % (float((again[0] as DragScroll).scroll_vertical) if again.size() == 1 else -1.0))
+	check(m.ui_layer.find_children("*", "Button", true, false).all(func(b: Button) -> bool: return b.text != "Hard"), "how hard a match is is not a setting")
 	var world_before := m.world
 	pressed.call("Low" if Game.quality != 0 or Game.quality_auto else "Medium")
 	await frames(4)
@@ -1785,6 +1796,13 @@ func _requests_1116() -> void:
 	check(again.size() == 1 and absf(float((again[0] as DragScroll).scroll_vertical) - settings_at) < 2.0, "a new graphics level keeps you in Settings, where you were, not back at the main menu")
 	check(m.world != world_before and m.world.mode == Game.Mode.MENU, "with the scene behind it built again at that level")
 	get_window().size = window_was
+	m.show_map_picker()
+	await frames(3)
+	pressed.call("Hard" if Game.difficulty != 2 else "Easy")
+	await frames(3)
+	check(Game.difficulty == (2 if saved_difficulty != 2 else 0) and m.panel.find_child("PlayHere", true, false) != null, "it is chosen with the place, on the map")
+	m.show_menu()
+	await frames(2)
 	Game.difficulty = saved_difficulty
 	Game.quality = saved_quality
 	Game.quality_auto = saved_auto
@@ -5586,7 +5604,7 @@ func _trophy_hall(isle: World) -> void:
 ## and the Hunter's Bolas (the first enemy hit rooted, a charging one stopped; bosses shrug them off).
 func _selva_weapons(isle: World) -> void:
 	var keys := WeaponDefs.ALL.keys()
-	check(keys.slice(keys.size() - 9) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS, "warden_glaive", "lumen_hoop", "frost_axe", "scimitar_queen", "drovers_crook", "sun_sickle"], "they are added after the older weapons (their numbers travel)")
+	check(keys.slice(keys.size() - 10) == [WeaponDefs.RECURVE, WeaponDefs.BOAR_SPEAR, WeaponDefs.HUNTER_BOLAS, "warden_glaive", "lumen_hoop", "frost_axe", "scimitar_queen", "drovers_crook", "sun_sickle", "powder_maul"], "they are added after the older weapons (their numbers travel)")
 	var picks := {}
 	for k in 600:
 		picks[WeaponDefs.pick_random("selvaria")] = true
@@ -5904,7 +5922,10 @@ func _selva_archer(isle: World) -> void:
 	for k in 45:
 		you.global_position = here
 		await frames(1) # (until the flinch has passed)
-	# Come close, and it backs away.
+	# Come close, and it backs away. (From where it first stood: it slips aside by chance, and where a thicket is between
+	# you it comes to look for you, as it should.)
+	z.position = at
+	z._stun = 0.0
 	mind.phase = ""
 	mind.cooldown = 99.0
 	var near := z.position + (here - z.position).normalized() * 5.0
@@ -8230,7 +8251,7 @@ func _graphics_round() -> void:
 	var water := FileAccess.get_file_as_string("res://assets/shaders/water_light.gdshaderinc")
 	check(water.contains("vec3(%.4f, %.4f, %.4f)" % [World.MOON_DIR.x, World.MOON_DIR.y, World.MOON_DIR.z]), "and the water's glitter lies under it")
 	# Every map: its light was baked from the map as it is now, and what stands still is merged.
-	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "rodamon", "endins", "titella"]:
+	for place: String in ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "rodamon", "endins", "tornada", "titella"]:
 		var file := "res://maps/%s.tscn" % place
 		Game.quality = 0
 		Game.mode = LightBake.mode_of(file)

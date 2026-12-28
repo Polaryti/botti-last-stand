@@ -4,6 +4,10 @@ extends CharacterBody3D
 ## searches where the player was last seen. Animation is throttled with distance.
 
 enum State { ROAM, INVESTIGATE, CHASE, SEARCH }
+const CALL_REACH := 22.0 # metres round one that sees you, from which the others come
+const ACROSS := 1.9 # metres more than its reach, over furniture
+const REACH_UP := 2.4 # metres over its feet that a blow gets to
+const DRIFT_PACE := 0.55 # of its full speed, on its way to look for you
 enum Effect { STUN, SLOW, IGNITE, MARK, DOT, FORGET, FREEZE, TAUNT, PULL, BLEED, DISARM, FLINCH, ROOT, PIN, REVEAL, HAUL, DRIFT, BLIND, UNGUARD, BREAK, TOSS } # new ones go at the end: the number travels
 
 const DIVE_WARNING := 0.6
@@ -53,6 +57,11 @@ var _court_light: OmniLight3D # the Lighthouse Keeper's great lamp
 const KEEPER_LAMP := 1.4 # its light, until he lifts it and it blazes
 var mesenlla_warning := false # a creature of Mesenlla is showing the tell of a special move
 var astra_march := -1 # Astravale: the region this one marches to take back (AstraWar.tick_march), or -1
+var drifts := false # with nothing better to do it makes for one of you (NightPressure.drift)
+var sought: Target # who it was sent for, seen or not (NightPressure.send), and for how much longer
+var sought_left := 0.0
+var _sought_next := 0.0
+var _drifting := false
 var campana_rope := -1 # Campanara: the ringing tower this one is sent against (CampanaWar)
 var campana_cut := false # ...to cut its rope (a warband); else a raid, to fight whoever holds it
 var elite := false # Campanara: one of an elite assault, bigger, gilded and much harder (make_elite)
@@ -583,6 +592,8 @@ func _build_visual() -> void:
 ## Its many pieces drawn as one for each material (RigFuse), all but those handled by themselves: eyes
 ## (hidden far off), what drops at its death or is put away, and the Mists' few-pieced creatures.
 func _fuse_parts() -> void:
+	if _visual.has_meta("beast"):
+		return # (one skin already: BeastRig)
 	var fused: Array[MeshInstance3D] = []
 	if not _custom:
 		if _skeleton == null:
@@ -679,6 +690,10 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	brought_until = -99.0
 	fort_gate = -1
 	fort_air_goal = Vector3.INF
+	sought = null
+	sought_left = 0.0
+	_drifting = false
+	drifts = randf() < float(NightPressure.DRIFTS[NightPressure.level()])
 	type_id = id
 	if stone: # it went as one (the Sun Sickle)
 		stone = false
@@ -722,6 +737,8 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 	elif model_id in EndinsModels.KINDS:
 		stone = false
 		EndinsModels.restore(_visual)
+	elif model_id in FerralModels.KINDS:
+		FerralModels.restore(_visual)
 	elif model_id in PuppetModels.KINDS:
 		PuppetModels.restore(_visual)
 	if elite:
@@ -730,7 +747,7 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		if _elite_glow:
 			_elite_glow.visible = false
 	mist_mind = MistMind.new() if id in MistModels.BORN else null
-	mesenlla_mind = PuppetMind.new(id) if PuppetMind.handles(id) else EndinsMind.new(id) if EndinsMind.handles(id) else RodamonMind.new(id) if RodamonMind.handles(id) else GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
+	mesenlla_mind = FerralMind.new(id) if FerralMind.handles(id) else PuppetMind.new(id) if PuppetMind.handles(id) else EndinsMind.new(id) if EndinsMind.handles(id) else RodamonMind.new(id) if RodamonMind.handles(id) else GelmarMind.new(id) if GelmarMind.handles(id) else AlhoraMind.new(id) if AlhoraMind.handles(id) else AstraMind.new(id) if AstraMind.handles(id) else CampanaMind.new(id) if CampanaMind.handles(id) else VenaMind.new(id) if VenaMind.handles(id) else SelvaWildMind.new(id) if SelvaWildMind.handles(id) else SelvaMind.new(id) if SelvaMind.handles(id) else HarvestMind.new(id) if id in HarvestMind.KINDS else FeastMind.new(id) if id == FeastMind.ID else GodMind.new(id) if GodMind.handles(id) else CultMind.new(id) if CultMind.handles(id) else FontaMind.new(id) if FontaMind.handles(id) else VaelSkyMind.new(id) if id in VaelSkyMind.KINDS else VaelMind.new(id) if VaelMind.handles(id) else MesenllaMind.new(id) if MesenllaMind.wants(id) else null
 	mesenlla_warning = false
 	def = ZombieDefs.def_of(id)
 	_is_dummy = def.get("dummy", false)
@@ -802,8 +819,8 @@ func spawn(id: String, at: Vector3, minute := 0) -> void:
 		hp *= might
 		_damage *= might
 		_armed_damage *= might
-	if world.astra_war and (type_id in AstraMind.KINDS or type_id in EndinsMind.KINDS) and not is_boss():
-		# Astravale and Endins: every region taken wakes the rest of it further.
+	if world.astra_war and (type_id in AstraMind.KINDS or type_id in EndinsMind.KINDS or type_id in FerralMind.KINDS) and not is_boss():
+		# Astravale and Endins: every region taken wakes the rest of it further. Tornada: every siege is harder.
 		var might := world.astra_war.might()
 		hp *= might.x
 		_damage *= might.y
@@ -1629,7 +1646,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		bar_time = 2.5
 		_flash_on()
 		world.fx_gore(hit_pos, def.get("tint", Color(0.3, 0.3, 0.3)))
-		world.sfx_at(_hurt_sound(), position, -8.0)
+		_sound_out(_hurt_sound(), -8.0)
 		Net.hit_zombie(self, amount, from_dir, knock, hit_pos, ally_strike)
 		return
 	# Your side's blows (yours, your pet's, your summons') show what they took.
@@ -1667,6 +1684,8 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		amount = (mesenlla_mind as RodamonMind).absorb(self, amount, from_dir)
 	elif mesenlla_mind is EndinsMind:
 		amount = (mesenlla_mind as EndinsMind).absorb(self, amount)
+	elif mesenlla_mind is FerralMind:
+		amount = (mesenlla_mind as FerralMind).absorb(self, amount, from_dir)
 	if dot != "":
 		_show_dot(amount, dot)
 	elif ours:
@@ -1700,7 +1719,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 		world.sfx_at("thunk", position, -8.0)
 		return
 	_check_dismount()
-	world.sfx_at(_hurt_sound(), position, -8.0)
+	_sound_out(_hurt_sound(), -8.0)
 	if type_id != "beast" and not control_immune():
 		_hurt_stun = 0.1
 	var p := world.nearest_player(position)
@@ -1710,6 +1729,7 @@ func take_damage(amount: float, from_dir: Vector3, knock: float, hit_pos: Vector
 
 ## The voices of Mesenlla: for an alert, an idle sound, and a death.
 const MESENLLA_VOICES := {"nutcracker": "puppet_voice", "harlequin": "harlequin_bells", "ballerina": "ballerina_key", "understudy": "puppet_voice", "string_knot": "knot_creak",
+	"hyena_grenadier": "hyena_laugh", "boar_bulwark": "boar_voice", "hare_marksman": "hare_voice", "badger_engineer": "badger_voice", "weasel_sapper": "weasel_squeak", "ox_breacher": "ox_bellow", "wolf_reaver": "marrow_snarl", "iron_rook": "rook_call", "ferral_gun": "ferral_clank", "ferral_pylon": "pylon_hum", "land_crawler": "crawler_run", "quartermistress": "mistress_voice", "overture_boiler": "steam_hiss", "marshal_karrag": "karrag_voice",
 	"sleeper": "sleeper_voice", "lampbearer": "lamp_voice", "reaper": "reaper_voice", "roof_runner": "runner_voice", "rice_heron": "heron_call", "millstone": "millstone_voice", "sun_stone": "sunstone_hum", "lidkeeper": "lidkeeper_voice",
 	"drover": "drover_voice", "hookclimber": "drover_voice", "bough_raider": "raider_whoop", "salt_baron": "baron_voice", "herdmistress": "mistress_voice", "ram_rider": "ram_bleat", "ibex_king": "ibex_voice", "mudback": "mudback_growl", "marrow_hound": "marrow_snarl", "thunder_bull": "bull_voice", "bonepicker": "vulture_voice", "great_drover": "great_voice",
 	"legionary": "frozen_voice", "legate": "frozen_voice", "steppe_rider": "steppe_voice", "steppe_khan": "steppe_voice", "draugr": "draugr_voice", "jarl": "draugr_voice", "frost_thrall": "frozen_voice", "frost_giant": "giant_grunt", "mammoth": "mammoth_call", "ice_borer": "borer_drill", "winter_king": "winter_king_voice", "sandbound": "sand_voice", "tile_scorpion": "scorpion_click", "mirage": "mirage_voice", "lamp_guard": "lampguard_voice", "astrologer": "astrologer_voice", "hour_eater": "hour_eater_voice", "last_queen": "queen_voice",
@@ -1730,6 +1750,7 @@ const MESENLLA_VOICES := {"nutcracker": "puppet_voice", "harlequin": "harlequin_
 
 ## How each of them sounds when struck, and when it dies.
 const MESENLLA_HURT := {"nutcracker": "puppet_hurt", "harlequin": "puppet_hurt", "ballerina": "puppet_hurt", "understudy": "puppet_hurt", "string_knot": "knot_hurt",
+	"hyena_grenadier": "hyena_hurt", "boar_bulwark": "ferral_hurt", "hare_marksman": "ferral_hurt", "badger_engineer": "ferral_hurt", "weasel_sapper": "weasel_squeak", "ox_breacher": "ox_bellow", "wolf_reaver": "iron_hurt", "iron_rook": "rook_call", "ferral_gun": "iron_hurt", "ferral_pylon": "iron_hurt", "land_crawler": "iron_hurt", "quartermistress": "ferral_hurt", "overture_boiler": "iron_hurt", "marshal_karrag": "karrag_hurt",
 	"sleeper": "clay_hurt", "lampbearer": "clay_hurt", "reaper": "clay_hurt", "roof_runner": "runner_hurt", "rice_heron": "clay_hurt", "millstone": "clay_hurt", "sun_stone": "sunstone_hurt", "lidkeeper": "lidkeeper_hurt",
 	"drover": "drover_hurt", "hookclimber": "drover_hurt", "bough_raider": "drover_hurt", "salt_baron": "baron_hurt", "herdmistress": "mistress_hurt", "ram_rider": "mram_hurt", "ibex_king": "ibex_hurt", "mudback": "mudback_hurt", "marrow_hound": "marrow_hurt", "thunder_bull": "bull_hurt", "bonepicker": "vulture_hurt", "great_drover": "great_hurt",
 	"legionary": "frozen_hurt", "legate": "frozen_hurt", "steppe_rider": "frozen_hurt", "steppe_khan": "frozen_hurt", "draugr": "frozen_hurt", "jarl": "frozen_hurt", "frost_thrall": "ice_hit", "frost_giant": "giant_hurt", "mammoth": "mammoth_hurt", "ice_borer": "borer_hurt", "winter_king": "winter_king_hurt", "sandbound": "sand_hurt", "tile_scorpion": "scorpion_hurt", "mirage": "mirage_hurt", "lamp_guard": "lampguard_hurt", "astrologer": "lampguard_hurt", "hour_eater": "hour_eater_hurt", "last_queen": "queen_hurt",
@@ -1746,6 +1767,7 @@ const MESENLLA_HURT := {"nutcracker": "puppet_hurt", "harlequin": "puppet_hurt",
 	"bell_silencer": "silencer_hurt", "kite_raider": "raider_hurt", "godsbreaker_ram": "ram_hurt",
 	"selva_beater": "beater_hurt", "trophy_thrall": "thrall_hurt", "selva_archer": "sarcher_hurt", "bristle_sow": "sow_hurt", "bloodtick": "tick_hurt", "white_hart": "hart_hurt", "venadora_hound": "vhound_hurt", "night_owl": "nightowl_hurt", "tuskling": "tuskling_hurt", "venadora": "venadora_hurt", "selva_master": "master_hurt", "springbough": "springbough_hurt", "glowcap": "glowcap_hurt", "cult_worshipper": "worshipper_hurt", "cult_priest": "priest_hurt", "cult_guardian": "guardian_hurt", "ostrich_rider": "guardian_hurt", "hierophant": "hierophant_hurt", "polemarch": "polemarch_hurt", "alquimelea": "alq_hurt", "pelagros": "pelagros_crash", "pipburst": "pipburst_hurt", "ovenback": "ovenback_hurt", "pepperwing": "pepperwing_hurt"}
 const MESENLLA_DEATHS := {"nutcracker": "puppet_break", "harlequin": "puppet_break", "ballerina": "puppet_break", "understudy": "puppet_break", "string_knot": "knot_snap",
+	"hyena_grenadier": "hyena_death", "boar_bulwark": "ferral_death", "hare_marksman": "ferral_death", "badger_engineer": "ferral_death", "weasel_sapper": "weasel_squeak", "ox_breacher": "ferral_death", "wolf_reaver": "machine_break", "iron_rook": "rook_call", "ferral_gun": "machine_break", "ferral_pylon": "pylon_break", "land_crawler": "machine_break", "quartermistress": "mistress_death", "overture_boiler": "boiler_break", "marshal_karrag": "karrag_death",
 	"sleeper": "clay_break", "lampbearer": "clay_break", "reaper": "clay_break", "roof_runner": "clay_break", "rice_heron": "heron_break", "millstone": "clay_break", "sun_stone": "sunstone_break", "lidkeeper": "lidkeeper_death",
 	"drover": "drover_death", "hookclimber": "drover_death", "bough_raider": "drover_death", "salt_baron": "baron_death", "herdmistress": "mistress_death", "ram_rider": "mram_death", "ibex_king": "ibex_death", "mudback": "mudback_death", "marrow_hound": "marrow_death", "thunder_bull": "bull_death", "bonepicker": "vulture_death", "great_drover": "great_death",
 	"legionary": "frozen_death", "legate": "frozen_death", "steppe_rider": "frozen_death", "steppe_khan": "frozen_death", "draugr": "frozen_death", "jarl": "frozen_death", "frost_thrall": "ice_shatter", "frost_giant": "giant_death", "mammoth": "mammoth_death", "ice_borer": "borer_death", "winter_king": "winter_king_death", "sandbound": "sand_fall", "tile_scorpion": "scorpion_death", "mirage": "mirage_death", "lamp_guard": "lampguard_death", "astrologer": "astrologer_death", "hour_eater": "hour_eater_death", "last_queen": "queen_death",
@@ -1773,12 +1795,19 @@ func _in_beast_form() -> bool:
 ## turn: the same voice is not raised again anywhere within VOICE_GAP (World.voiced).
 const VOICE_GAP := 2.5
 
+## What it gives voice to. Nothing once the night is won: all of them burning at once was one long scream over the end of
+## every match, and that moment has a sound of its own (World.ENDINGS).
+func _sound_out(sound: String, volume_db: float) -> void:
+	if not world._dawn_done:
+		world.sfx_at(sound, position, volume_db)
+
+
 func _say(sound: String, volume_db: float) -> void:
 	if _voice() != "" and sound == _voice():
 		if world.now - float(world.voiced.get(sound, -INF)) < VOICE_GAP:
 			return
 		world.voiced[sound] = world.now
-	world.sfx_at(sound, position, volume_db)
+	_sound_out(sound, volume_db)
 
 
 func _voice() -> String:
@@ -2208,10 +2237,10 @@ func _show_death() -> void:
 		_visual.rotation.x = -PI * 0.5
 		_visual.position.y = 0.2
 		_dying = 0.9
-	if puppet:
+	if puppet and not world._dawn_done:
 		Sfx.play_at(_death_sound(), position, world.player.global_position if world.player else position, -6.0)
-	else:
-		world.sfx_at(_death_sound(), position, -6.0)
+	elif not puppet:
+		_sound_out(_death_sound(), -6.0)
 
 
 ## Caught by an Antler Charm's vines (PowerDefs.ANTLER_ROOT), or pinned by a harpoon (pinned: no
@@ -2624,6 +2653,16 @@ func haul_to(at: Vector3) -> void:
 	_pull_left = clampf(Vector2(at.x - position.x, at.z - position.z).length() / HarpoonerKit.HAUL_SPEED + 0.1, 0.2, 2.2)
 
 
+## Sent for somebody who has been left alone: it knows where they are until it sees them, or they are beyond finding.
+func go_for(p: Target) -> void:
+	if puppet or dormant:
+		return
+	sought = p
+	sought_left = 45.0
+	_sought_next = 0.0
+	_start_chase(p.global_position)
+
+
 func hear(at: Vector3) -> void:
 	if puppet or not is_alive() or state == State.CHASE or dormant:
 		return
@@ -2680,7 +2719,7 @@ func _can_see(target: Target, to: Vector3, dist: float) -> bool:
 
 
 func _set_goal(at: Vector3) -> void:
-	_goal = at
+	_goal = at if flies or phases else world.footing(at)
 	_has_goal = true
 	_needs_path = true
 	_stuck_timer = 0.0
@@ -2752,16 +2791,25 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		_beat_from = Vector3.INF
 		if world.now - _alerted_at > 4.0:
 			_alerted_at = world.now
-			world.call_horde(self, target.global_position, 15.0)
+			world.call_horde(self, target.global_position, CALL_REACH)
 			_say(_alert_sound(), -6.0)
 	match type_id:
 		"beast":
 			# A beast tracks by scent: hiding only delays it.
 			if state != State.CHASE or fmod(world.now, 2.5) < dt:
 				_start_chase(target.global_position)
+	if sought_left > 0.0:
+		sought_left -= dt
+		if _sees or not is_instance_valid(sought) or sought.dead or sought.is_unseen():
+			sought_left = 0.0
+		else:
+			_sought_next -= dt
+			if _sought_next <= 0.0:
+				_sought_next = 2.0
+				_start_chase(sought.global_position)
 	match state:
 		State.CHASE:
-			if not _sees:
+			if not _sees and sought_left <= 0.0:
 				_lost += dt
 				# On Selvaria, someone hidden in cover and out of its sight long enough is lost: it beats
 				# through the thickets where it last saw them (SelvaStealth).
@@ -2774,7 +2822,7 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 					_set_goal(target.global_position + target.velocity * 1.3)
 				# At Vael, reaching the last opening beside a low wall still leaves time to vault.
 				var trying_vault := world.vael_sites != null and not flies and dist < 14.0
-				var pursuit_time := 17.0 if vael_roamer else 9.0
+				var pursuit_time := 17.0 if vael_roamer else 13.0
 				if _lost > pursuit_time or (_arrived() and not trying_vault):
 					state = State.SEARCH
 					_search_left = 12.0
@@ -2805,7 +2853,7 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 		_hold = true # a Banshee never comes close: she stares, and calls the others
 	# Straight at you, unless a fence or a cart is in the way: seeing you is not the same as reaching you.
 	_direct = _sees and dist < 8.0 and state == State.CHASE and not _hold and world.now >= _walk_around_until \
-			and (phases or world.grid.line_is_open(position, target.global_position))
+			and (phases or world.grid.line_is_open(position, target.global_position) or _open_to(target.global_position))
 	if flies:
 		_clear = (state == State.CHASE or _sees) and world.has_line_of_sight(position, target.eye_position())
 		return
@@ -2814,6 +2862,15 @@ func _decide(target: Target, to: Vector3, dist: float, dt: float) -> void:
 	_separation = Vector3.ZERO
 	if dist < 30.0:
 		_separation = world.crowd_separation(self)
+
+
+## Somebody stands where the grid has no way (a flower bed, the lip of a basin, right by a wall), and nothing solid is between.
+func _open_to(at: Vector3) -> bool:
+	if world.walkers_reach(world.grid.to_cell(at)) or absf(at.y - position.y) > 1.2 or world.terrain.in_water(at.x, at.z):
+		return false
+	var along := Vector3(at.x - position.x, 0, at.z - position.z)
+	along = along.limit_length(maxf(0.0, along.length() - 0.9))
+	return not test_move(global_transform.translated(Vector3.UP * 0.12), along)
 
 
 ## In the fort: a zombie goes for the players only if it can actually get to them. Otherwise it
@@ -2928,6 +2985,7 @@ func _fort_strike(gate: int, at: Vector3) -> void:
 
 
 func _roam(dt: float) -> void:
+	_drifting = _drifting and _has_goal
 	if type_id == "clever" and weapon_id == "":
 		var p := world.nearest_weapon_pickup(position, world.half_size * 2.0)
 		if p:
@@ -2942,7 +3000,12 @@ func _roam(dt: float) -> void:
 		_wait -= dt
 		if _wait <= 0.0:
 			_wait = randf_range(1.5, 6.0)
-			if type_id == "magic" and not world.pois.is_empty():
+			var ahead := world.director.pressure.drift(self) if world.director and world.director.pressure else Vector3.INF
+			if ahead != Vector3.INF:
+				_drifting = true
+				_wait = randf_range(0.3, 1.2)
+				_set_goal(ahead)
+			elif type_id == "magic" and not world.pois.is_empty():
 				_set_goal(world.pois[randi() % world.pois.size()])
 			else:
 				var next := world.vael_sites.patrol(position) if world.vael_sites else position
@@ -3016,6 +3079,14 @@ func _melee_reach() -> float:
 	if weapon_id != "" and not WeaponDefs.is_ranged(weapon_id):
 		r = maxf(r, float(WeaponDefs.ALL[weapon_id]["range"]) * 0.75)
 	return r
+
+
+## Up at somebody who stands over it, it leans in and reaches.
+## And across a bed or a table, at somebody wedged in a corner behind it where there is no ground to get to them.
+func _stretch(target: Target) -> float:
+	if _sees and _path_i >= _path.size() and _arrived() and not world.walkers_reach(world.grid.to_cell(target.global_position)):
+		return ACROSS
+	return 0.4 if target.global_position.y - position.y > 0.6 else 0.0
 
 
 func _attack_interval() -> float:
@@ -3223,7 +3294,7 @@ func _physics_process(delta: float) -> void:
 		var warning := mesenlla_warning
 		# An animation or attack already underway owns its timing. Idle enemies can reposition
 		# through the regular movement path while another creature has the opening.
-		var can_tick := mesenlla_mind.phase != "" or warning or (not _attack_hit_pending and world.attack_open(self, target))
+		var can_tick := mesenlla_mind.phase != "" or warning or (mesenlla_mind is FerralMind and not _attack_hit_pending) or (not _attack_hit_pending and world.attack_open(self, target))
 		if can_tick:
 			var busy := mesenlla_mind.tick(self, target, to, dist, delta)
 			if not warning and mesenlla_warning:
@@ -3257,11 +3328,11 @@ func _physics_process(delta: float) -> void:
 			_think_hop(target, dist)
 			if _airborne:
 				return
-	elif world.vael_sites and state == State.CHASE and dist < 18.0:
+	elif state == State.CHASE and dist < 18.0 and (world.vael_sites or _sees and not _direct and dist < 9.0):
 		_hop_cd -= delta
 		if _hop_cd <= 0.0:
 			_hop_cd = 0.55
-			if _try_vael_vault(to, dist):
+			if (world.vael_sites or _may_vault(target, dist)) and _try_vael_vault(to, dist):
 				return
 	_tick_hero(target, dist, delta)
 	_try_leap(target, dist)
@@ -3370,6 +3441,21 @@ func _tick_leap(target: Target, delta: float) -> void:
 
 ## Drowned walkers vault low obstacles in pursuit. A blocked arc leaves their route alone so they
 ## can take a nearby door or the path around a wall.
+## On other maps than Port Vael: over a low wall only when the way round it is far longer, or there is none.
+func _may_vault(target: Target, dist: float) -> bool:
+	if world.fort or _custom and _capsule.radius > 0.6 or def.get("rooted", false) or world.tide != null:
+		return false
+	var here := world.walkers_reach(world.grid.to_cell(target.global_position))
+	if here and world.grid.is_free(world.grid.to_cell(position)):
+		var way := 0.0
+		var last := position
+		for i in range(_path_i, _path.size()):
+			way += Vector2(_path[i].x - last.x, _path[i].z - last.z).length()
+			last = _path[i]
+		return _path.size() > 0 and way > dist * 2.5 + 4.0
+	return true
+
+
 func _try_vael_vault(to: Vector3, dist: float) -> bool:
 	if phases or is_boss() or dormant or _hold or _attack_left > 0.0 or root_left > 0.0 or dist < 1.6:
 		return false
@@ -3435,7 +3521,15 @@ func _think_hop(target: Target, dist: float) -> void:
 	var flat := Vector3(at.x - position.x, 0.0, at.z - position.z)
 	if dist < 2.0:
 		return
-	var dir := flat / dist
+	for turn: float in HOP_TURNS: # straight at them, or a little to one side where the far edge is no good
+		if _try_gap((flat / dist).rotated(Vector3.UP, turn), dist, at):
+			return
+
+
+const HOP_TURNS: Array[float] = [0.0, 0.22, -0.22, 0.45, -0.45]
+
+## Over the first gap that way, or up to its edge. False if there is none, or no landing beyond it that brings it nearer.
+func _try_gap(dir: Vector3, dist: float, at: Vector3) -> bool:
 	var gap_at := -1.0
 	var d := 2.0
 	var terrain := world.terrain
@@ -3446,21 +3540,26 @@ func _think_hop(target: Target, dist: float) -> void:
 			if not walkable:
 				gap_at = d
 		elif walkable:
-			var across := d + 1.5
-			if across - gap_at + 1.5 > _hop_reach:
-				return
-			var land := position + dir * across
-			if not terrain.is_walkable(land.x, land.z) or not world.grid.is_free(world.grid.to_cell(land)):
-				return
-			land.y = world.ground_at(land)
-			if land.y - position.y > _hop_up:
-				return
-			if gap_at - 1.5 > 2.0:
-				_head_for(position + dir * (gap_at - 1.5))
-			else:
-				_start_hop(land)
-			return
+			for on: float in [1.5, 2.5, 0.8]:
+				var across := d + on
+				if across - gap_at + 1.5 > _hop_reach:
+					continue
+				var land := position + dir * across
+				if not terrain.is_walkable(land.x, land.z) or not world.grid.is_free(world.grid.to_cell(land)) or Vector2(land.x - at.x, land.z - at.z).length() > dist - 1.0:
+					continue
+				land.y = world.ground_at(land)
+				if land.y - position.y > _hop_up:
+					continue
+				if gap_at - 1.5 > 2.0:
+					_head_for(position + dir * (gap_at - 1.5))
+					if _hop_walk == Vector3.INF:
+						return false # (no straight way to that edge)
+				else:
+					_start_hop(land)
+				return true
+			return false
 		d += 2.0
+	return false
 
 
 ## Straight there on foot, when the grid has no way to get to a place that is about to be jumped from.
@@ -3795,7 +3894,7 @@ func _desired_speed() -> float:
 	match state:
 		State.CHASE: return _speed * mult
 		State.SEARCH, State.INVESTIGATE: return _roam_speed * 1.5 * mult
-	return _roam_speed * mult
+	return (maxf(_roam_speed, _speed * DRIFT_PACE) if _drifting else _roam_speed) * mult
 
 
 func _move(target: Target, to: Vector3, dist: float, delta: float) -> void:
@@ -3903,7 +4002,7 @@ func _ask_way(aim: Vector3, whole: bool) -> void:
 	_way_no += 1
 	_way_due = true
 	var no := _way_no
-	world.grid.ask(position, aim, whole, func(way: PackedVector3Array) -> void:
+	world.grid.ask(world.footing(position), aim, whole, func(way: PackedVector3Array) -> void:
 		if no == _way_no:
 			_way_due = false
 			_path = way
@@ -3962,7 +4061,7 @@ func _combat(target: Target, dist: float, delta: float) -> void:
 	var ranged := _attack_style() == "ranged" and dist > 4.0
 	if ranged and dist >= _ranged_reach():
 		return
-	if not ranged and (dist >= _melee_reach() or absf(target.position.y - position.y) >= 2.4):
+	if not ranged and (dist >= _melee_reach() + _stretch(target) or absf(target.position.y - position.y) >= REACH_UP):
 		return
 	if not world.attack_open(self, target):
 		return
@@ -3982,7 +4081,7 @@ func _combat(target: Target, dist: float, delta: float) -> void:
 		_play(_blow_anim(), 1.4, 0.1)
 		if type_id in HarvestMind.KINDS:
 			_current_anim = "m_swipe"
-	world.sfx_at(_attack_sound(), position, -8.0)
+	_sound_out(_attack_sound(), -8.0)
 
 
 func _release_attack() -> void:
@@ -4007,7 +4106,7 @@ func _release_attack() -> void:
 				world.spawn_enemy_arrow(from, aim + Vector3(1.2, 0, 0), _armed_damage, reach, fire_tip, display_name())
 		return
 	var gap := target.global_position - position
-	if Vector2(gap.x, gap.z).length() >= _melee_reach() + 0.5 or absf(gap.y) >= 2.4:
+	if Vector2(gap.x, gap.z).length() >= _melee_reach() + _stretch(target) + 0.5 or absf(gap.y) >= REACH_UP:
 		return
 	if not phases and not world.has_line_of_sight(centre(), target.eye_position()):
 		return

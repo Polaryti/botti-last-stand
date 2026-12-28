@@ -11,6 +11,8 @@ static func clock_words(w: World) -> String:
 	var war := w.astra_war
 	match war.phase:
 		AstraWar.Phase.FLIGHT:
+			if war is TornadaWar: # (nobody chooses where, and nobody leaps)
+				return "Going down" if war.elapsed() > TornadaWar.FALL_AT else "Hold the deck" if war.elapsed() > TornadaWar.HIT_AT else "Home again"
 			if war.chosen < 0:
 				return "Landing chosen in %d" % maxi(0, ceili(AstraWar.CHOOSE_BY - war.elapsed()))
 			var left := war.chosen_at + AstraWar.TURN_IN - war.elapsed()

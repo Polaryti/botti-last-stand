@@ -50,6 +50,9 @@ class Spark:
 	var whim: Array[String] = [] # the elements a Fickle Prism gave it
 	var hunts := false # turns on its prey wherever that is
 	var wisp := false # waits, circling, to be sent
+	var kind := "wisp" # and what it is: a wisp, or an icicle
+	var hammer := false # a Hammer Blow
+	var fledged := false # has flown far enough for Fletching
 	var traps := 0 # Trapdoors it has been through
 	var shell := false # a mortar's: bursts where it ends
 	var hang := 0.0 # a Moon Disc at the end of its reach: seconds it still hangs there
@@ -202,13 +205,19 @@ func _step(s: Spark, delta: float, looks: bool) -> bool:
 			s.hit.clear()
 			_strike(s, world.now)
 			s.hit.clear()
+			if s.p != null and s.rig.alive("tidal_moon"):
+				for z: Zombie in world.zombies_near(s.at - Vector3.UP * 0.9, s.rig.v("tidal_moon", "r"), 16):
+					if not z.is_boss() and not z.is_miniboss():
+						z.pull_to(Vector3(s.at.x, z.position.y, s.at.z))
 		if s.hang <= 0.0:
-			s.size /= 1.5
+			s.size /= MOON
 		return true
 	var pace := s.vel.length()
 	if s.homeward and s.p != null:
 		var home := s.p.eye_position() + Vector3.DOWN * 0.3 - s.at
 		if home.length() < 1.0:
+			if s.disc and s.gen == 0 and s.rig.alive("juggler"):
+				s.rig.caught = true
 			return _over(s, false)
 		s.vel = s.vel.lerp(home.normalized() * maxf(pace, 18.0), minf(1.0, delta * 9.0))
 	elif s.homing > 0.0 and looks and s.p != null:
@@ -231,6 +240,9 @@ func _step(s: Spark, delta: float, looks: bool) -> bool:
 	var step := pace * delta
 	s.flown += step
 	s.left -= step
+	if s.p != null and not s.fledged and s.gen == 0 and s.rig.has("fletching") and s.flown >= s.rig.v("fletching", "far"):
+		s.fledged = true
+		s.pierce += int(s.rig.v("fletching", "n"))
 	if looks or s.left <= 0.0:
 		if not s.ghost and not _walls(s):
 			return false
@@ -244,13 +256,15 @@ func _step(s: Spark, delta: float, looks: bool) -> bool:
 	return true
 
 
+const MOON := 2.4 # how much a Moon Disc grows where it hangs
+
 ## A Moon Disc stops, once, over the first thing it strikes, or where its reach ends. Then it goes home.
 func _hangs(s: Spark) -> bool:
 	if not s.disc or s.hung or s.gen > 0 or s.rig == null or s.rig.evo != "moon_disc":
 		return false
 	s.hung = true
 	s.hang = s.rig.v("moon_disc", "secs")
-	s.size *= 1.5
+	s.size *= MOON
 	s.vel = Vector3.ZERO
 	s.left = 0.0
 	s.from = s.at
@@ -416,7 +430,7 @@ func _tick_knots(delta: float) -> void:
 ## A Sentry Coil. On other phones it only stands there: its sparks come from its owner's.
 func set_coil(p: Player, at: Vector3, secs: float, share: float) -> void:
 	var mine := coils.filter(func(c: Dictionary) -> bool: return c["p"] == p and p != null)
-	if mine.size() >= int(Magitech.CORES["coil"]["v"]["most"]):
+	if p != null and mine.size() >= int(p.rig.v("coil", "most")) + (int(p.rig.v("blueprint", "n")) if p.rig.has("blueprint") else 0):
 		(mine[0]["node"] as Node3D).queue_free()
 		coils.erase(mine[0])
 	var node := MeshInstance3D.new()
@@ -470,11 +484,12 @@ func _tick_later(delta: float) -> void:
 
 const MOST_MINES := 10
 
-## A mine of light on the ground: it waits for the first enemy to come near.
-func lay_mine(p: Player, at: Vector3, r: float, dmg: float, secs: float) -> void:
+## A mine of light on the ground: it waits for the first enemy to come near. What it returns may be told more about
+## it: "toxic", or "snare" and for how long. Nothing if there is no ground to lie on.
+func lay_mine(p: Player, at: Vector3, r: float, dmg: float, secs: float) -> Dictionary:
 	var ground := world.ground_at(at + Vector3.UP * 0.4)
 	if ground < at.y - 5.0 or ground < -20.0:
-		return
+		return {}
 	var mine := mines.filter(func(m: Dictionary) -> bool: return m["p"] == p)
 	if mine.size() >= MOST_MINES:
 		(mine[0]["node"] as Node3D).queue_free()
@@ -485,6 +500,7 @@ func lay_mine(p: Player, at: Vector3, r: float, dmg: float, secs: float) -> void
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	mines.append({"at": node.position, "r": r, "dmg": dmg, "left": secs, "arm": 0.4, "p": p, "node": node, "look": randf() * 0.2})
+	return mines.back()
 
 
 func _tick_mines(delta: float) -> void:
@@ -500,7 +516,15 @@ func _tick_mines(delta: float) -> void:
 		if not gone and m["arm"] <= 0.0 and m["look"] <= 0.0:
 			m["look"] = 0.12
 			if not world.zombies_near(m["at"], float(m["r"]) * 0.6, 1).is_empty():
-				MagitechianKit.burst(self, p, (m["at"] as Vector3) + Vector3.UP * 0.7, m["r"], float(m["dmg"]) * p.rig.helper_dmg * p.damage_multiplier(), Color(1.0, 0.85, 0.5))
+				var was := world.begin_act(p)
+				for z: Zombie in world.zombies_near(m["at"], float(m["r"]) + 0.6, 20):
+					if m.has("toxic"):
+						MagitechianKit.poison(p, z)
+					if m.has("snare"):
+						z.root(m["snare"], true)
+						MagitechianKit.daze(p, z, m["snare"])
+				world.end_act(was)
+				MagitechianKit.burst(self, p, (m["at"] as Vector3) + Vector3.UP * 0.7, m["r"], float(m["dmg"]) * p.rig.helper_dmg * p.damage_multiplier(), Magitech.TAG_COLOURS["rust"] if m.has("toxic") else Color(1.0, 0.85, 0.5))
 				world.sfx_here("spark_burst", m["at"], -6.0)
 				gone = true
 		if gone:
@@ -509,10 +533,10 @@ func _tick_mines(delta: float) -> void:
 
 
 ## The wisps of a lantern, waiting round their owner.
-func wisps_of(p: Player) -> Array[Spark]:
+func wisps_of(p: Player, kind := "wisp") -> Array[Spark]:
 	var out: Array[Spark] = []
 	for s in sparks:
-		if s.p == p and s.wisp:
+		if s.p == p and s.wisp and s.kind == kind:
 			out.append(s)
 	return out
 

@@ -1,6 +1,7 @@
 class_name VaelVault
 extends RefCounted
-## A short jump over an obstacle in Port Vael, with room for the whole body throughout.
+## A short jump over an obstacle, with room for the whole body throughout: always in Port Vael, and on any map by an
+## enemy whose way round is far longer, or that has none (Zombie._may_vault).
 
 const TIME := 0.72
 const RISE := 1.85
@@ -34,7 +35,7 @@ static func landing(body: CharacterBody3D, world: World, heading: Vector3) -> Ve
 		if reach < min_run:
 			continue
 		var to := from + dir * reach
-		if not world.vael_sites.accessible(to):
+		if not _may_land(world, to, from + heading):
 			continue
 		to.y = world.ground_at(to) + 0.055
 		if absf(to.y - from.y) > 0.85:
@@ -42,6 +43,15 @@ static func landing(body: CharacterBody3D, world: World, heading: Vector3) -> Ve
 		if _clear_arc(body, world, from, to):
 			return to
 	return Vector3.INF
+
+
+static func _may_land(world: World, to: Vector3, aim: Vector3) -> bool:
+	if world.vael_sites:
+		return world.vael_sites.accessible(to)
+	if not world.terrain.is_walkable(to.x, to.z) or world.terrain.in_water(to.x, to.z):
+		return false
+	# On open ground, or right beside whoever stands where the grid has none (the basin of a fountain, a flower bed).
+	return world.grid.is_free(world.grid.to_cell(to)) or Vector2(to.x - aim.x, to.z - aim.z).length() < 2.5
 
 
 static func _clear_arc(body: CharacterBody3D, world: World, from: Vector3, to: Vector3) -> bool:

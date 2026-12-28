@@ -4,7 +4,7 @@ extends Node
 ## and kills in the same ten minutes tell professions apart with far fewer nights than the time of a first fall.
 ##
 ## godot --headless --fixed-fps 60 --path . res://tests/trial.tscn -- class=ranger spec=0 nights=3 [seed=1] [difficulty=1]
-##     [map=village] [from=0] [level=1] [secs=600] [items=rain_of_arrows]
+##     [map=village] [company=1] [from=0] [level=1] [secs=600] [items=rain_of_arrows]
 ## One "TRIAL {json}" line per night. docs/BALANCE_REVIEW.md says how it is read; tools/balance.py runs them all.
 
 var cls := "infantry"
@@ -15,6 +15,7 @@ var from := 0.0
 var level := 1
 var secs := 600.0
 var map := "village"
+var company := 1 # how many the night thinks there are (the phone's own player is out of it)
 
 ## Decks to hold a Magitechian to: what somebody who wants to win would pack, and what comes to hand.
 const DECKS := {
@@ -33,6 +34,7 @@ var _hp := 0.0
 var _taken := 0.0
 var _healed := 0.0
 var _first := -1.0
+var _minutes: Array = [] # each minute's [falls, damage taken, kills, living at its end]
 
 
 func _ready() -> void:
@@ -50,6 +52,7 @@ func _ready() -> void:
 			"level": level = int(kv[1])
 			"secs": secs = float(kv[1])
 			"map": map = kv[1]
+			"company": company = int(kv[1])
 			"difficulty": Game.difficulty = int(kv[1])
 			"frame", "core", "style": MagitechRig.bot_wants[kv[0]] = kv[1]
 			"deck": # (a Magitechian's: strong, or strong-echo-stutter: all of it but those)
@@ -76,6 +79,7 @@ func _night(number: int) -> void:
 	_taken = 0.0
 	_healed = 0.0
 	_first = -1.0
+	_minutes = []
 	_living = 0.0
 	_wanted = 0.0
 	_dry = 0.0
@@ -102,6 +106,7 @@ func _night(number: int) -> void:
 	_bot._smart = BotPlayer.SMARTS[2]
 	_bot.wants_spec = spec
 	w.director.elapsed = from
+	w.director.pressure.company = company
 	w.player.set_physics_process(false)
 	if _m.hud: # (nobody is looking)
 		_m.hud.process_mode = Node.PROCESS_MODE_DISABLED
@@ -112,9 +117,21 @@ func _night(number: int) -> void:
 	_hp = _bot.pawn.hp
 	while w.director.elapsed < from + secs and not _m._run_over:
 		await get_tree().physics_frame
+		if OS.has_environment("SPY") and Engine.get_physics_frames() % 900 == 0:
+			var pp := _bot.pawn.global_position
+			var ds := []
+			for z: Zombie in w.zombies:
+				if z.is_alive():
+					ds.append([snappedf(z.position.distance_to(pp), 0.1), z.type_id, "RICS"[z.state], w.grid.path(z.position, pp).size(), int(z.sought_left), z.position.round(), z._goal.round(), z._path.size(), snappedf(z.velocity.length(), 0.1) if "velocity" in z else 0])
+			ds.sort_custom(func(a, b): return a[0] < b[0])
+			var q = w.players.filter(func(o): return not o.dead)
+			print("SPY %d at %s true %s free %s hp %d quiet %s near %s" % [w.director.elapsed, pp.snappedf(0.1), q.map(func(o): return o.global_position.snappedf(0.1)), w.grid.is_free(w.grid.to_cell(pp)), _bot.pawn.hp, w.director.pressure.quiet.values(), ds.slice(0, 6)])
+		if w.director.elapsed >= from + 60.0 * (_minutes.size() + 1):
+			var so := [_falls, int(_taken), _bot.pawn.kills, w.count_living()]
+			_minutes.append(so)
 	var p := _bot.pawn
 	print("TRIAL ", JSON.stringify({"class": p.class_id, "spec": p.spec_id, "seed": number, "map": map, "difficulty": Game.difficulty, "falls": _falls,
-		"first_fall": snappedf(_first, 1.0), "kills": p.kills, "level": p.level, "taken": int(_taken), "healed": int(_healed), "end": int(w.director.elapsed), "weapons": p.slots,
+		"first_fall": snappedf(_first, 1.0), "kills": p.kills, "level": p.level, "taken": int(_taken), "healed": int(_healed), "end": int(w.director.elapsed), "weapons": p.slots, "minutes": _minutes,
 		"full": snappedf(_living / maxf(1.0, _wanted), 0.01), "dry": snappedf(_dry / secs, 0.01), "build": [p.rig.frame, p.rig.core, p.rig.style, p.rig.cards.size()] if p.rig else []}))
 	_bot = null
 	Net.leave()

@@ -3662,6 +3662,9 @@ msgstr "No hi ha caiguts per a alçar"
 msgid "Nothing to jump to"
 msgstr "Res on saltar"
 
+msgid "You are silent"
+msgstr "Has jurat silenci"
+
 msgid "Nothing in reach"
 msgstr "Res a l'abast"
 
@@ -3887,6 +3890,15 @@ msgid "a hammer of light"
 msgstr "un martell de llum"
 
 # --- scripts/astra_hud.gd
+
+msgid "Going down"
+msgstr "Caiem"
+
+msgid "Hold the deck"
+msgstr "Aguanta la coberta"
+
+msgid "Home again"
+msgstr "Per fi a casa"
 
 msgid "Landing chosen in %d"
 msgstr "Desembarcament triat en %d"
@@ -4145,6 +4157,9 @@ msgstr "Alta"
 
 msgid "Endins"
 msgstr "Endins"
+
+msgid "Tornada"
+msgstr "Tornada"
 
 msgid "The Fort"
 msgstr "El Fort"
@@ -4839,6 +4854,9 @@ msgstr "Els Adormits d'Endins"
 msgid "The troupe of Titella"
 msgstr "La companyia de Titella"
 
+msgid "The Ferrals"
+msgstr "Els Ferrals"
+
 msgid "The Mists"
 msgstr "Les Boires"
 
@@ -5062,6 +5080,12 @@ msgstr "Astrarca"
 
 msgid "the order still stands"
 msgstr "l'orde encara es manté"
+
+msgid "Marshal Karrag"
+msgstr "Mariscal Karrag"
+
+msgid "you opened the sky over his house"
+msgstr "vas obrir el cel damunt de sa casa"
 
 msgid "Lidkeeper"
 msgstr "Guardaparpella"
@@ -5374,6 +5398,14 @@ msgstr "Pelagros crida reforços a les portes."
 msgid "You interrupted Pelagros’s offering."
 msgstr "Has interromput l'ofrena de Pelagros."
 
+# --- scripts/ferral_mind.gd
+
+msgid "[danger]Its crew gets out to fight[/danger]"
+msgstr "[danger]La tripulació ix a lluitar[/danger]"
+
+msgid "[danger]The Quartermistress has stopped counting[/danger]"
+msgstr "[danger]La Intendenta ha deixat de comptar[/danger]"
+
 # --- scripts/ferryman_kit.gd
 
 msgid "Crossing"
@@ -5431,6 +5463,9 @@ msgstr "Encara cap: cada nivell te n'oferix tres."
 
 msgid "Weapon, ability and playstyle"
 msgstr "Arma, habilitat i estil de joc"
+
+msgid "Your deck has %s for it"
+msgstr "La teua baralla té %s per a ella"
 
 msgid "Attunement"
 msgstr "Afinació"
@@ -5589,6 +5624,9 @@ msgstr "Set regions flotants davall d'un estel trencat. Conquerix-les."
 
 msgid "The inside of the world, under a sun with an eyelid. Take it by day."
 msgstr "L'interior del món, davall d'un sol amb parpella. Conquerix-lo de dia."
+
+msgid "The Empire's own capital, under siege. Hold what is left, and take back the rest."
+msgstr "La capital de l'Imperi, assetjada. Aguanta el que queda i recupera la resta."
 
 msgid "Four gates round a keep, and the portal inside."
 msgstr "Quatre portes al voltant d'una torre, i el portal a dins."
@@ -6159,8 +6197,8 @@ msgstr "Un {slow}% més lent, però cada espurna fa un {dmg}% més de dany, trav
 msgid "Titan Fist"
 msgstr "Puny de Tità"
 
-msgid "One great fist: {dmg} damage to everything it goes through, which is thrown back and stunned for {secs} s."
-msgstr "Un gran puny: {dmg} de dany a tot el que travessa, que ix cap arrere i queda atordit durant {secs} s."
+msgid "All your sparks become one great fist, however many you have: {share}% of their damage together, to everything in its way, thrown back and stunned for {secs} s."
+msgstr "Totes les teues espurnes es fan un sol gran puny, en tingues les que en tingues: el {share}% del seu dany junt, a tot el que troba al seu pas, que ix llançat i queda atordit {secs} s."
 
 msgid "Attacks {fast}% faster, and each attack that hits heals you {heal}."
 msgstr "Ataca un {fast}% més ràpid, i cada atac que encerta et cura {heal}."
@@ -6198,8 +6236,8 @@ msgstr "Dos discos que es creuen a l'anada i a la tornada. Cada un fa un {less}%
 msgid "Moon Disc"
 msgstr "Disc de Lluna"
 
-msgid "The disc stops over the first enemy it strikes and hangs there for {secs} s, cutting {n} times a second with {share}% of its damage."
-msgstr "El disc es para damunt del primer enemic que toca i s'hi queda {secs} s, tallant {n} vegades per segon amb el {share}% del seu dany."
+msgid "The disc grows, stops over the first enemy it strikes and hangs there for {secs} s, cutting everything it touches {n} times a second with {share}% of its damage."
+msgstr "El disc creix, es para damunt del primer enemic que toca i es queda allí {secs} s, tallant tot el que toca {n} voltes per segon amb el {share}% del seu dany."
 
 msgid "Prism Lens"
 msgstr "Lent de Prisma"
@@ -6228,20 +6266,20 @@ msgstr "L'estel vola recte i ràpid. Esclata amb el {share}% del seu dany a meny
 msgid "Swarm Pipe"
 msgstr "Pipa d'Eixam"
 
-msgid "{more} more bubbles, twice as fast and quick to turn."
-msgstr "{more} bambolles més, el doble de ràpides i que giren de pressa."
+msgid "{more} more bubbles, twice as fast and quick to turn. Each goes on after a second enemy."
+msgstr "{more} bambolles més, el doble de ràpides i de gir àgil. Cadascuna continua darrere d'un segon enemic."
 
 msgid "Great Pipe"
 msgstr "Gran Pipa"
 
-msgid "One great bubble: {dmg} damage, and it bursts for {share}% of that within {r} m."
-msgstr "Una gran bambolla: {dmg} de dany, i esclata amb el {share}% d'això a menys de {r} m."
+msgid "All your bubbles become one, however many you have, with their damage together. It bursts for {share}% of that within {r} m."
+msgstr "Totes les teues bambolles es fan una, en tingues les que en tingues, amb tot el seu dany junt. Esclata amb el {share}% d'això a menys de {r} m."
 
 msgid "Grand Harp"
 msgstr "Gran Arpa"
 
-msgid "Its lightning leaps to {n} more enemies, each time with {share}% of the damage."
-msgstr "El llamp bota a {n} enemics més, cada vegada amb el {share}% del dany."
+msgid "Its lightning leaps to {n} more enemies, each time with {share}% of the damage. With nobody else in reach, it leaps back to the one it came from."
+msgstr "El seu llamp bota a {n} enemics més, cada vegada amb el {share}% del dany. Si no hi ha ningú més a l'abast, torna al que venia."
 
 msgid "War Harp"
 msgstr "Arpa de Guerra"
@@ -6354,14 +6392,14 @@ msgstr "No pagues el preu de les millores maleïdes. Tens un {hp}% menys de vida
 msgid "Fork"
 msgstr "Forca"
 
-msgid "Fires {more} more spark at a time. Each does {less}% less damage."
-msgstr "Dispara {more} espurna més cada vegada. Cada una fa un {less}% menys de dany."
+msgid "Fires {more} more spark at a time, with {share}% of the damage."
+msgstr "Dispara {more} espurna més cada vegada, amb el {share}% del dany."
 
 msgid "Fan Coil"
 msgstr "Bobina Ventall"
 
-msgid "Fires {more} more sparks in a wide fan. Each does {less}% less damage."
-msgstr "Dispara {more} espurnes més en un ventall ample. Cada una fa un {less}% menys de dany."
+msgid "Fires {more} more sparks, one at each side, with {share}% of the damage. They close on whatever is ahead."
+msgstr "Dispara {more} espurnes més, una a cada costat, amb el {share}% del dany. Es tanquen sobre el que tens davant."
 
 msgid "Needle Core"
 msgstr "Nucli Agulla"
@@ -7011,6 +7049,18 @@ msgstr "Fils Enredats"
 msgid "Every {every} s, threads tie together the {n} enemies nearest you within {r} m, for {secs} s. Of whatever your sparks do to one, the others take {share}%."
 msgstr "Cada {every} s, uns fils lliguen entre si els {n} enemics més pròxims a menys de {r} m, durant {secs} s. Del dany que les teues espurnes fan a un, els altres en reben el {share}%."
 
+msgid "Black Powder"
+msgstr "Pólvora Negra"
+
+msgid "Each spark that hits leaves powder on an enemy. Every {every} s it all goes off: {dmg} damage within {r} m for each, up to {most} an enemy."
+msgstr "Cada espurna que encerta deixa pólvora en l'enemic. Cada {every} s esclata tota: {dmg} de dany a menys de {r} m per cada una, fins a {most} per enemic."
+
+msgid "Damper"
+msgstr "Sordina"
+
+msgid "Every {every} s, if anything within {r} m is about to strike, it is broken off: stunned for {secs} s, and you get {mist} Mist back. Not on bosses."
+msgstr "Cada {every} s, si algú a menys de {r} m està a punt de pegar, se li talla: queda atordit {secs} s i recuperes {mist} de Boira. No val amb els caps."
+
 msgid "Cracked Core"
 msgstr "Nucli Badat"
 
@@ -7038,8 +7088,8 @@ msgstr "Ataca un {fast}% més ràpid, però rep un {hurt}% més de dany."
 msgid "Black Pact"
 msgstr "Pacte Negre"
 
-msgid "{more} more spark every attack, at full damage, but {hp} less health."
-msgstr "{more} espurna més en cada atac, amb tot el dany, però {hp} menys de vida."
+msgid "{more} more spark every attack, with {share}% of the damage, but {hp} less health."
+msgstr "{more} espurna més en cada atac, amb el {share}% del dany, però {hp} menys de vida."
 
 msgid "Hungry Rune"
 msgstr "Runa Famolenca"
@@ -7134,6 +7184,435 @@ msgstr "Foc de Cobertura"
 msgid "Using your ability also calls {n} shells down up to {far} m ahead of you: {dmg} damage within {r} m of each."
 msgstr "Usar l'habilitat fa caure també {n} projectils fins a {far} m davant de tu: {dmg} de dany a menys de {r} m de cada un."
 
+msgid "Second Try"
+msgstr "Segon Intent"
+
+msgid "An attack that hits nothing makes the next one do {dmg}% more damage."
+msgstr "Un atac que no toca res fa que el següent faça un {dmg}% més de dany."
+
+msgid "Chord"
+msgstr "Acord"
+
+msgid "When {n} sparks of one attack hit the same enemy, a chord rings out, once an attack: {share}% of their damage to everything within {r} m."
+msgstr "Quan {n} espurnes d'un atac toquen el mateix enemic sona un acord, una vegada per atac: el {share}% del seu dany a tot el que hi ha a menys de {r} m."
+
+msgid "Held Breath"
+msgstr "Alé Contingut"
+
+msgid "Stand still for {secs} s: sparks fly twice as fast and do {dmg}% more damage."
+msgstr "Queda't quiet {secs} s: les espurnes volen el doble de ràpid i fan un {dmg}% més de dany."
+
+msgid "Overflow"
+msgstr "Desbordament"
+
+msgid "Whatever a killing spark had to spare goes on to the nearest enemy within {r} m."
+msgstr "El que li sobra a una espurna que mata passa a l'enemic més pròxim a menys de {r} m."
+
+msgid "Crankshaft"
+msgstr "Cigonyal"
+
+msgid "Attack {per}% faster for every spark an attack fires over the first, up to {most}%."
+msgstr "Ataca un {per}% més ràpid per cada espurna de més que dispara un atac, fins a un {most}%."
+
+msgid "Unison"
+msgstr "Uníson"
+
+msgid "All the sparks of an attack fly as one, which does {share}% of their damage together."
+msgstr "Totes les espurnes d'un atac volen com una de sola, que fa el {share}% del dany de totes juntes."
+
+msgid "Rising Scale"
+msgstr "Escala Ascendent"
+
+msgid "Each attack does {per}% more damage than the one before. After {n} it begins again, and {k} sparks burst out of you."
+msgstr "Cada atac fa un {per}% més de dany que l'anterior. Després de {n} torna a començar, i ixen de tu {k} espurnes."
+
+msgid "Ashes"
+msgstr "Cendres"
+
+msgid "An enemy that dies burning within {r} m of you gives you {mist} Mist and heals you {heal}."
+msgstr "Un enemic que mor cremant a menys de {r} m de tu et dona {mist} de Boira i et cura {heal}."
+
+msgid "Backdraft"
+msgstr "Revifada"
+
+msgid "When a fire of yours goes out on an enemy that is still alive, it flares up: {dmg} damage within {r} m."
+msgstr "Quan un foc teu s'apaga en un enemic que encara viu, esclata: {dmg} de dany a menys de {r} m."
+
+msgid "Slow Burn"
+msgstr "Foc Lent"
+
+msgid "{per}% more damage for every minute of the match, up to {most}%."
+msgstr "{per}% més de dany per cada minut de partida, fins a un {most}%."
+
+msgid "Ring of Fire"
+msgstr "Anell de Foc"
+
+msgid "Using your ability leaves a ring of fire round you for {secs} s."
+msgstr "Usar l'habilitat deixa un anell de foc al teu voltant durant {secs} s."
+
+msgid "Icicles"
+msgstr "Caramells"
+
+msgid "An icicle forms round you every {every} s. With {n}, your next attack sends them all: {dmg} damage each, and they slow."
+msgstr "Es forma un caramell de gel al teu voltant cada {every} s. Amb {n}, el teu pròxim atac els envia tots: {dmg} de dany cadascun, i alentixen."
+
+msgid "Rime Armour"
+msgstr "Armadura de Gebre"
+
+msgid "Freezing an enemy covers you in ice: the next blow does {less}% less damage to you."
+msgstr "Congelar un enemic et cobrix de gel: el pròxim colp et fa un {less}% menys de dany."
+
+msgid "Shatter Point"
+msgstr "Punt de Trencament"
+
+msgid "The first spark to hit a frozen enemy does {times} times its damage."
+msgstr "La primera espurna que toca un enemic congelat fa {times} voltes el seu dany."
+
+msgid "Cold Feet"
+msgstr "Peus Freds"
+
+msgid "Move {per}% faster for every slowed enemy within {r} m, up to {most}%."
+msgstr "Mou-te un {per}% més ràpid per cada enemic alentit a menys de {r} m, fins a un {most}%."
+
+msgid "Magnetised"
+msgstr "Magnetitzat"
+
+msgid "Lightning that leaps from one enemy to another drags the second toward the first."
+msgstr "El llamp que bota d'un enemic a un altre arrossega el segon cap al primer."
+
+msgid "Kite"
+msgstr "Catxirulo"
+
+msgid "{dmg}% more damage while you are off the ground, and for {secs} s after."
+msgstr "{dmg}% més de dany mentre no toques terra, i durant {secs} s després."
+
+msgid "Battery"
+msgstr "Bateria"
+
+msgid "Each attack whose lightning leaps charges you. After {n} of them, the next does {times} times the damage."
+msgstr "Cada atac amb un llamp que bota et carrega. Després de {n}, el següent fa {times} voltes el dany."
+
+msgid "Pet Cloud"
+msgstr "Núvol de Companyia"
+
+msgid "A small cloud follows the last enemy you hit and strikes it every {every} s: {dmg} damage."
+msgstr "Un nuvolet seguix l'últim enemic que has tocat i li llança un llamp cada {every} s: {dmg} de dany."
+
+msgid "Toadstools"
+msgstr "Bolets"
+
+msgid "Where a poisoned enemy dies a toadstool grows. It bursts when another comes near: {dmg} damage within {r} m, and it poisons."
+msgstr "On mor un enemic enverinat creix un bolet. Esclata quan un altre s'hi acosta: {dmg} de dany a menys de {r} m, i enverina."
+
+msgid "Every {every} s you are healed {heal} for each enemy you have poisoned, up to {most}."
+msgstr "Cada {every} s et cures {heal} per cada enemic que tens enverinat, fins a {most}."
+
+msgid "Slow Poison"
+msgstr "Verí Lent"
+
+msgid "An enemy that has been poisoned for {secs} s loses {share}% of its full health at once. {big}% for bosses and minibosses."
+msgstr "Un enemic que porta {secs} s enverinat perd de colp el {share}% de tota la seua vida. El {big}% si és un cap o un cap menor."
+
+msgid "Parasite"
+msgstr "Paràsit"
+
+msgid "A parasite lives in the strongest enemy within {r} m. When that enemy dies you do {dmg}% more damage for {secs} s."
+msgstr "Un paràsit viu en l'enemic més fort a menys de {r} m. Quan eixe enemic mor, fas un {dmg}% més de dany durant {secs} s."
+
+msgid "Brimming"
+msgstr "A Vessar"
+
+msgid "{dmg}% more damage while you have more than {above}% of your Mist."
+msgstr "{dmg}% més de dany mentre tens més del {above}% de la Boira."
+
+msgid "Dregs"
+msgstr "Pòsit"
+
+msgid "The less Mist you have, the harder you hit: up to {most}% more damage."
+msgstr "Com menys Boira tens, més fort pegues: fins a un {most}% més de dany."
+
+msgid "Borrowed Time"
+msgstr "Temps Prestat"
+
+msgid "{share}% of every blow is taken from you little by little instead, over {secs} s, and never your last health. Each kill strikes {off} off what you owe."
+msgstr "El {share}% de cada colp se't lleva a poc a poc, en {secs} s, i mai l'última vida. Cada baixa descompta {off} del que deus."
+
+msgid "Shadow Twin"
+msgstr "Bessó d'Ombra"
+
+msgid "Your big shot comes again {wait} s later, by itself, with {share}% of its damage."
+msgstr "El teu gran tret torna tot sol {wait} s després, amb el {share}% del seu dany."
+
+msgid "Foreman"
+msgstr "Capatàs"
+
+msgid "{n} more Seeker. Every {every}th attack, all your Seekers fire at once."
+msgstr "{n} Cercador més. Cada {every} atacs, tots els teus Cercadors disparen alhora."
+
+msgid "Wound Spring"
+msgstr "Molla de Corda"
+
+msgid "Every {far} m you walk wind a spring: your next ability or big shot gives back all the Mist it cost."
+msgstr "Cada {far} m que camines donen corda a una molla: la teua pròxima habilitat o gran tret et torna tota la Boira que costa."
+
+msgid "Cuckoo Clock"
+msgstr "Rellotge de Cucut"
+
+msgid "Every {every} s the cuckoo calls: your next attack does {times} times the damage, and is every special attack your upgrades have at once."
+msgstr "Cada {every} s canta el cucut: el teu pròxim atac fa {times} voltes el dany, i és alhora tots els atacs especials de les teues millores."
+
+msgid "One-Armed Bandit"
+msgstr "Escurabutxaques"
+
+msgid "Every {every} kills the reels turn, and you win something: {heal} health, all your Mist, {k} falling stars of {dmg} damage, or everything within {r} m frozen for {secs} s."
+msgstr "Cada {every} baixes giren els rodets i guanyes una cosa: {heal} de vida, tota la Boira, {k} estreles que cauen amb {dmg} de dany, o tot el que hi ha a menys de {r} m congelat {secs} s."
+
+msgid "Clockwork Guard"
+msgstr "Guàrdia de Corda"
+
+msgid "Every {every} s a Mist Soldier steps out beside you and fights for {secs} s."
+msgstr "Cada {every} s un Soldat de la Boira ix al teu costat i lluita {secs} s."
+
+msgid "Grudge"
+msgstr "Rancor"
+
+msgid "{dmg}% more damage to whoever hurt you last. Its death heals you {heal}."
+msgstr "{dmg}% més de dany a qui t'ha ferit l'últim. La seua mort et cura {heal}."
+
+msgid "Unread Pages"
+msgstr "Pàgines per Llegir"
+
+msgid "{per}% more damage for every upgrade still in your deck."
+msgstr "{per}% més de dany per cada millora que encara queda a la teua baralla."
+
+msgid "Stubborn"
+msgstr "Cabut"
+
+msgid "No blow can take more than {most}% of your full health."
+msgstr "Cap colp pot llevar-te més del {most}% de tota la teua vida."
+
+msgid "Purist"
+msgstr "Purista"
+
+msgid "{dmg}% more damage while your upgrades are of no more than {n} families."
+msgstr "{dmg}% més de dany mentre les teues millores siguen de {n} famílies com a molt."
+
+msgid "Odd One Out"
+msgstr "La Rara"
+
+msgid "{per}% more damage for every family you have a single upgrade of."
+msgstr "{per}% més de dany per cada família de la qual només tens una millora."
+
+msgid "Wild Card"
+msgstr "Comodí"
+
+msgid "Counts as an upgrade of every family at once."
+msgstr "Compta com una millora de totes les famílies alhora."
+
+msgid "Lucky Coin"
+msgstr "Moneda de la Sort"
+
+msgid "Each time you fit an upgrade, {chance}% chance that another from your deck fits itself too."
+msgstr "Cada vegada que muntes una millora, hi ha un {chance}% de possibilitats que se'n munte una altra de la baralla."
+
+msgid "Candle at Both Ends"
+msgstr "Ciri per Dos Caps"
+
+msgid "{dmg}% more damage, but every attack draws twice the Mist."
+msgstr "{dmg}% més de dany, però cada atac gasta el doble de Boira."
+
+msgid "Overdraft"
+msgstr "Descobert"
+
+msgid "Without Mist your sparks are as strong as ever, but each attack costs you {hp} health, never your last."
+msgstr "Sense Boira les teues espurnes són igual de fortes, però cada atac et costa {hp} de vida, mai l'última."
+
+msgid "House of Cards"
+msgstr "Castell de Cartes"
+
+msgid "{per}% more damage with every kill, up to {most}%. One blow that hurts you, and it all falls down."
+msgstr "{per}% més de dany amb cada baixa, fins a un {most}%. Un colp que et ferisca, i cau tot."
+
+msgid "Vow of Silence"
+msgstr "Vot de Silenci"
+
+msgid "{dmg}% more damage and {fast}% faster attacks, but you cannot use your ability."
+msgstr "{dmg}% més de dany i atacs un {fast}% més ràpids, però no pots usar l'habilitat."
+
+msgid "After a blow hurts you, your next attack within {secs} s does {dmg}% more damage."
+msgstr "Quan un colp et ferix, el teu pròxim atac abans de {secs} s fa un {dmg}% més de dany."
+
+msgid "Shoulder to Shoulder"
+msgstr "Colze a Colze"
+
+msgid "{per}% more damage for every Seeker, coil, ally or friend within {r} m of you, up to {most}%."
+msgstr "{per}% més de dany per cada Cercador, bobina, aliat o amic a menys de {r} m de tu, fins a un {most}%."
+
+msgid "Fletching"
+msgstr "Emplomat"
+
+msgid "Sparks that have flown {far} m go through {n} more enemies and do {dmg}% more damage."
+msgstr "Les espurnes que han volat {far} m travessen {n} enemics més i fan un {dmg}% més de dany."
+
+msgid "Snares"
+msgstr "Llaços"
+
+msgid "Every {every} s you leave a snare of light where you stand. It holds everything within {r} m of whoever treads on it for {secs} s."
+msgstr "Cada {every} s deixes un llaç de llum on estàs. Subjecta tot el que hi ha a menys de {r} m de qui el xafa durant {secs} s."
+
+msgid "Hammer Blow"
+msgstr "Colp de Martell"
+
+msgid "Every {every}th attack does {dmg}% more damage, throws enemies back and stuns them for {secs} s."
+msgstr "Cada {every} atacs, un fa un {dmg}% més de dany, llança arrere els enemics i els atordix {secs} s."
+
+msgid "Juggernaut"
+msgstr "Imparable"
+
+msgid "Walk into enemies and they are thrown aside: {dmg} damage, once every {rest} s for each."
+msgstr "Camina contra els enemics i ixen llançats: {dmg} de dany, una vegada cada {rest} s per a cadascun."
+
+msgid "Spurs"
+msgstr "Esperons"
+
+msgid "A kill makes you move {move}% faster and attack {fast}% faster for {secs} s."
+msgstr "Una baixa fa que et mogues un {move}% més ràpid i ataques un {fast}% més ràpid durant {secs} s."
+
+msgid "Phantom Riders"
+msgstr "Genets Fantasma"
+
+msgid "Every {every} kills, {n} riders of light charge ahead of you, through everything: {dmg} damage each."
+msgstr "Cada {every} baixes, {n} genets de llum carreguen davant de tu i ho travessen tot: {dmg} de dany cadascun."
+
+msgid "Quick Study"
+msgstr "Estudi Ràpid"
+
+msgid "{chance}% chance that your ability is ready again as soon as you use it."
+msgstr "{chance}% de possibilitats que l'habilitat torne a estar llesta només usar-la."
+
+msgid "Spilt Mist"
+msgstr "Boira Vessada"
+
+msgid "With your Mist full, a wisp forms every {every} s, up to {n}. Every attack sends one after an enemy for {dmg} damage."
+msgstr "Amb la Boira plena, es forma un follet cada {every} s, fins a {n}. Cada atac n'envia un darrere d'un enemic amb {dmg} de dany."
+
+msgid "Near Death"
+msgstr "Prop de la Mort"
+
+msgid "The less health you have, the harder you hit: up to {most}% more damage."
+msgstr "Com menys vida tens, més fort pegues: fins a un {most}% més de dany."
+
+msgid "Vengeful Spirits"
+msgstr "Esperits Venjatius"
+
+msgid "Each blow that hurts you lets out {n} spirits, that hunt enemies for {dmg} damage each."
+msgstr "Cada colp que et ferix deixa eixir {n} esperits, que cacen enemics amb {dmg} de dany cadascun."
+
+msgid "Inner Peace"
+msgstr "Pau Interior"
+
+msgid "When nothing has hurt you for {secs} s, you heal {heal} a second."
+msgstr "Quan fa {secs} s que res no et ferix, et cures {heal} per segon."
+
+msgid "Pressure Points"
+msgstr "Punts de Pressió"
+
+msgid "Every {n}th spark to hit the same enemy stuns it for {secs} s, and it takes {more}% more damage from everyone for {long} s."
+msgstr "Cada {n} espurnes que toquen el mateix enemic, l'última l'atordix {secs} s, i rep un {more}% més de dany de tots durant {long} s."
+
+msgid "{dmg}% more damage to an enemy that is not the last one you hit."
+msgstr "{dmg}% més de dany a un enemic que no siga l'últim que has tocat."
+
+msgid "Reflection"
+msgstr "Reflex"
+
+msgid "Each blow that hurts you also strikes everything within {r} m, for {times} times what it did to you."
+msgstr "Cada colp que et ferix colpeja també tot el que hi ha a menys de {r} m, amb {times} voltes el que t'ha fet."
+
+msgid "Bad Medicine"
+msgstr "Mala Medicina"
+
+msgid "Whenever you are healed, the nearest enemy within {r} m is poisoned, and takes {times} times what you were healed."
+msgstr "Sempre que et cures, l'enemic més pròxim a menys de {r} m queda enverinat i rep {times} voltes el que t'has curat."
+
+msgid "Quarantine"
+msgstr "Quarantena"
+
+msgid "Your poison slows whoever has it, and they do {less}% less damage to you."
+msgstr "El teu verí alentix qui el té, i et fa un {less}% menys de dany."
+
+msgid "Blueprint"
+msgstr "Plànol"
+
+msgid "Your big shot also sets down a Sentry Coil for {secs} s, and you may have {n} coil more."
+msgstr "El teu gran tret també planta una Bobina Sentinella durant {secs} s, i en pots tindre {n} més."
+
+msgid "Master Blaster"
+msgstr "Mestre Artificier"
+
+msgid "All your blasts reach {wide}% further and do {dmg}% more damage."
+msgstr "Totes les teues explosions arriben un {wide}% més lluny i fan un {dmg}% més de dany."
+
+msgid "Pickpocket"
+msgstr "Carterista"
+
+msgid "The first time you hit an enemy, you steal {mist} Mist from it."
+msgstr "La primera vegada que toques un enemic, li furtes {mist} de Boira."
+
+msgid "Smoke Bomb"
+msgstr "Bomba de Fum"
+
+msgid "When a blow leaves you under {below}% health, you vanish for {secs} s. Once every {rest} s."
+msgstr "Quan un colp et deixa per davall del {below}% de vida, desapareixes {secs} s. Una vegada cada {rest} s."
+
+msgid "Shortcut"
+msgstr "Drecera"
+
+msgid "Every {far} m you walk make your ability and your big shot ready {secs} s sooner."
+msgstr "Cada {far} m que camines, l'habilitat i el gran tret estan llestos {secs} s abans."
+
+msgid "Known Ground"
+msgstr "Terreny Conegut"
+
+msgid "Stay within {r} m of a place and you learn it: {per}% more damage every second, up to {most}%."
+msgstr "Queda't a menys de {r} m d'un lloc i te l'aprens: {per}% més de dany cada segon, fins a un {most}%."
+
+msgid "Ebb and Flow"
+msgstr "Flux i Reflux"
+
+msgid "The tide turns every {secs} s: in, and you do {dmg}% more damage; out, and your Mist comes back {times} times as fast."
+msgstr "La marea gira cada {secs} s: quan puja, fas un {dmg}% més de dany; quan baixa, la Boira et torna {times} voltes més ràpid."
+
+msgid "Sea Shell"
+msgstr "Petxina"
+
+msgid "Every {every} s a shell of water closes round you, and stops {hp} damage."
+msgstr "Cada {every} s es tanca al teu voltant una petxina d'aigua, que para {hp} de dany."
+
+msgid "Offering"
+msgstr "Ofrena"
+
+msgid "Your big shot does {dmg}% more damage, and heals you {heal}."
+msgstr "El teu gran tret fa un {dmg}% més de dany i et cura {heal}."
+
+msgid "Small God"
+msgstr "Déu Menut"
+
+msgid "Every {every} kills you are a god for {secs} s: {dmg}% more damage, and sparks twice the size."
+msgstr "Cada {every} baixes eres un déu durant {secs} s: {dmg}% més de dany, i espurnes el doble de grans."
+
+msgid "War Drums"
+msgstr "Tambors de Guerra"
+
+msgid "For {secs} s out of every {every}, the drums beat and you attack {fast}% faster."
+msgstr "Durant {secs} s de cada {every} sonen els tambors i ataques un {fast}% més ràpid."
+
+msgid "Reserves"
+msgstr "Reserves"
+
+msgid "When a blow leaves you under {below}% health, {n} Mist Soldiers come to fight for {secs} s. Once every {rest} s."
+msgstr "Quan un colp et deixa per davall del {below}% de vida, {n} Soldats de la Boira venen a lluitar {secs} s. Una vegada cada {rest} s."
+
 msgid "Steam Burst"
 msgstr "Esclat de Vapor"
 
@@ -7161,8 +7640,8 @@ msgstr "El llamp salta amb el {share}% del dany, i atordix {secs} s els enemics 
 msgid "Hornet Swarm"
 msgstr "Eixam de Vespots"
 
-msgid "{more} more sparks every attack."
-msgstr "{more} espurnes més en cada atac."
+msgid "{more} more sparks every attack, with {share}% of the damage."
+msgstr "{more} espurnes més en cada atac, amb el {share}% del dany."
 
 msgid "Death Blossom"
 msgstr "Flor de la Mort"
@@ -7614,11 +8093,683 @@ msgstr "Cort de la Reina"
 msgid "Your Seekers fire twice as fast."
 msgstr "Els teus Cercadors disparen el doble de ràpid."
 
+msgid "High Noon"
+msgstr "Sol de Migdia"
+
+msgid "With the Metronome at its highest, every attack is fired twice, the second time at {share}% of its damage."
+msgstr "Amb el Metrònom al màxim, cada atac es dispara dues vegades, la segona amb el {share}% del seu dany."
+
+msgid "Earthquake"
+msgstr "Terratrémol"
+
+msgid "Every {every}th punch shakes the ground as your landings do."
+msgstr "Cada {every} punyades, una sacseja la terra com quan caus d'un bot."
+
+msgid "Drawn Thunder"
+msgstr "Tro Desembeinat"
+
+msgid "Static Charge builds up {per}% every second."
+msgstr "La Càrrega Estàtica puja un {per}% cada segon."
+
+msgid "Brass Band"
+msgstr "Banda de Metall"
+
+msgid "Chords do {share}% of the sparks' damage, and reach {r} m."
+msgstr "Els acords fan el {share}% del dany de les espurnes, i arriben a {r} m."
+
+msgid "Juggler"
+msgstr "Malabarista"
+
+msgid "Each disc that comes back to your hand makes your next attack do {dmg}% more damage."
+msgstr "Cada disc que torna a la teua mà fa que el pròxim atac faça un {dmg}% més de dany."
+
+msgid "Magnifying Glass"
+msgstr "Lupa"
+
+msgid "Pyre does {dmg}% more damage."
+msgstr "La Pira fa un {dmg}% més de dany."
+
+msgid "Supernova"
+msgstr "Supernova"
+
+msgid "Stars burst {more} m further."
+msgstr "Les estreles esclaten {more} m més lluny."
+
+msgid "Fizz"
+msgstr "Efervescència"
+
+msgid "Whatever the burst of a bubble reaches is pulled together, and slowed for {secs} s."
+msgstr "Tot el que toca l'esclat d'una bambolla s'ajunta, i queda alentit {secs} s."
+
+msgid "Power Chord"
+msgstr "Acord de Potència"
+
+msgid "With nobody else in reach, your lightning leaps back to the enemy it came from."
+msgstr "Si no hi ha ningú més a l'abast, el teu llamp torna a l'enemic d'on venia."
+
+msgid "Gatling"
+msgstr "Metralladora"
+
+msgid "Forge Heat makes you attack {most}% faster."
+msgstr "La Calor de Farga et fa atacar un {most}% més ràpid."
+
+msgid "One Shot"
+msgstr "Un Sol Tret"
+
+msgid "Held Breath does {dmg}% more damage."
+msgstr "L'Alé Contingut fa un {dmg}% més de dany."
+
+msgid "Mountain Mover"
+msgstr "Moumuntanyes"
+
+msgid "The Titan Fist stuns for {secs} s."
+msgstr "El Puny de Tità atordix {secs} s."
+
+msgid "Each attack of the Hundred Hands that hits heals you {heal}."
+msgstr "Cada atac dels Cent Mans que encerta et cura {heal}."
+
+msgid "Star Piercer"
+msgstr "Foradaestreles"
+
+msgid "Skybreaker does {per}% more for each enemy it has been through."
+msgstr "El Trencacels fa un {per}% més per cada enemic que ha travessat."
+
+msgid "Coffin Nail"
+msgstr "Clau de Taüt"
+
+msgid "The Star Nail holds for {secs} s."
+msgstr "El Clau Estelar subjecta {secs} s."
+
+msgid "Two Heads"
+msgstr "Dos Caps"
+
+msgid "Dragon's Breath does {dmg} damage and reaches {r} m."
+msgstr "L'Alé de Drac fa {dmg} de dany i arriba a {r} m."
+
+msgid "Drum Major"
+msgstr "Tambor Major"
+
+msgid "Rolling Charge goes up to {most}%."
+msgstr "La Càrrega Rodant puja fins al {most}%."
+
+msgid "Knife Thrower"
+msgstr "Llançador de Ganivets"
+
+msgid "You throw {n} loose blades at a time."
+msgstr "Llances {n} fulles soltes cada vegada."
+
+msgid "Tidal Moon"
+msgstr "Lluna de Marea"
+
+msgid "While the Moon Disc hangs, it draws in everything within {r} m."
+msgstr "Mentre el Disc de Lluna es queda quiet, atrau tot el que hi ha a menys de {r} m."
+
+msgid "Rainbow"
+msgstr "Arc de Sant Martí"
+
+msgid "Every spark carries {n} elements."
+msgstr "Cada espurna porta {n} elements."
+
+msgid "Solar Flare"
+msgstr "Flamarada Solar"
+
+msgid "Sun Glass goes up to {most}%."
+msgstr "El Vidre de Sol puja fins al {most}%."
+
+msgid "Star Festival"
+msgstr "Festival d'Estreles"
+
+msgid "{n} small stars burst round each great one."
+msgstr "{n} estreles menudes esclaten al voltant de cada gran."
+
+msgid "Comet's Tail"
+msgstr "Cua de Cometa"
+
+msgid "Every star leaves the ground burning where it bursts."
+msgstr "Cada estrela deixa la terra cremant on esclata."
+
+msgid "Beehive"
+msgstr "Bresquer"
+
+msgid "{more} more bubbles every attack, with {share}% of the damage."
+msgstr "{more} bambolles més en cada atac, amb el {share}% del dany."
+
+msgid "Winter Bubble"
+msgstr "Bambolla d'Hivern"
+
+msgid "The Great Pipe's bubble freezes everything it bursts on for {secs} s."
+msgstr "La bambolla de la Gran Pipa congela tot el que toca en esclatar durant {secs} s."
+
+msgid "Symphony"
+msgstr "Simfonia"
+
+msgid "Late Thunder strikes for {share}% of the damage."
+msgstr "El Tro Tardà colpeja amb el {share}% del dany."
+
+msgid "Battle Hymn"
+msgstr "Himne de Batalla"
+
+msgid "Chords also heal you {heal}."
+msgstr "Els acords també et curen {heal}."
+
+msgid "Big Bang"
+msgstr "Big Bang"
+
+msgid "Discharge throws {n} sparks."
+msgstr "La Descàrrega llança {n} espurnes."
+
+msgid "The Blink Relay is ready {less}% sooner."
+msgstr "El Relé de Salt està llest un {less}% abans."
+
+msgid "Meltdown"
+msgstr "Fusió"
+
+msgid "Overload lasts {secs} s."
+msgstr "La Sobrecàrrega dura {secs} s."
+
+msgid "Arsenal"
+msgstr "Arsenal"
+
+msgid "You may have {most} coils at once."
+msgstr "Pots tindre {most} bobines alhora."
+
+msgid "Singularity"
+msgstr "Singularitat"
+
+msgid "The Magnet Well reaches {r} m, and its burst does {dmg} damage."
+msgstr "El Pou Magnètic arriba a {r} m, i el seu esclat fa {dmg} de dany."
+
+msgid "Unbroken"
+msgstr "Indestructible"
+
+msgid "The Aegis Field lasts {secs} s."
+msgstr "El Camp Ègida dura {secs} s."
+
+msgid "Yesterday"
+msgstr "Ahir"
+
+msgid "Going back freezes everything within {r} m of where you arrive for {secs} s."
+msgstr "Tornar arrere congela tot el que hi ha a menys de {r} m d'on arribes durant {secs} s."
+
+msgid "Shooting Season"
+msgstr "Pluja de Setembre"
+
+msgid "{n} stars come down."
+msgstr "Cauen {n} estreles."
+
+msgid "Double or Nothing"
+msgstr "Doble o Res"
+
+msgid "The Die fits {n} upgrades in place of the one it takes."
+msgstr "El Dau munta {n} millores en lloc de la que lleva."
+
+msgid "Surgeon"
+msgstr "Cirurgià"
+
+msgid "Your chance of double damage is {chance}%."
+msgstr "La teua possibilitat de fer dany doble és del {chance}%."
+
+msgid "House of Glass"
+msgstr "Casa de Vidre"
+
+msgid "{dmg}% more damage."
+msgstr "{dmg}% més de dany."
+
+msgid "Never Still"
+msgstr "Mai Quiet"
+
+msgid "Standing still no longer winds you down."
+msgstr "Estar quiet ja no et lleva la corda."
+
+msgid "Long Shift"
+msgstr "Torn Llarg"
+
+msgid "Your Seekers fire {fast}% faster."
+msgstr "Els teus Cercadors disparen un {fast}% més ràpid."
+
+msgid "Open Vein"
+msgstr "Vena Oberta"
+
+msgid "Your attacks no longer cost you health."
+msgstr "Els teus atacs ja no et costen vida."
+
+msgid "Chaos Theory"
+msgstr "Teoria del Caos"
+
+msgid "Every level fits {n} upgrades."
+msgstr "Cada nivell munta {n} millores."
+
+msgid "Well Read"
+msgstr "Molt Llegit"
+
+msgid "Unread Pages gives {per}% for each."
+msgstr "Les Pàgines per Llegir donen un {per}% per cada una."
+
+msgid "Live Current"
+msgstr "Corrent Viu"
+
+msgid "The Capacitor charges {n} attacks."
+msgstr "El Condensador carrega {n} atacs."
+
+msgid "Signed in Blood"
+msgstr "Signat amb Sang"
+
+msgid "{more} more spark every attack, with {share}% of the damage."
+msgstr "{more} espurna més en cada atac, amb el {share}% del dany."
+
+msgid "Unshaken"
+msgstr "Impertorbable"
+
+msgid "A miss no longer starts the Metronome over."
+msgstr "Fallar ja no torna el Metrònom al principi."
+
+msgid "Harmony"
+msgstr "Harmonia"
+
+msgid "Every chord gives back {mist} Mist."
+msgstr "Cada acord et torna {mist} de Boira."
+
+msgid "Hunter's Patience"
+msgstr "Paciència de Caçador"
+
+msgid "Held Breath is ready after {secs} s."
+msgstr "L'Alé Contingut està llest als {secs} s."
+
+msgid "Flood"
+msgstr "Riuada"
+
+msgid "What a killing spark had to spare goes on to {n} enemies."
+msgstr "El que li sobra a una espurna que mata passa a {n} enemics."
+
+msgid "Engine Room"
+msgstr "Sala de Màquines"
+
+msgid "The Crankshaft gives {per}% for each spark, up to {most}%."
+msgstr "El Cigonyal dona un {per}% per cada espurna, fins a un {most}%."
+
+msgid "One Voice"
+msgstr "Una Sola Veu"
+
+msgid "Unison does {share}% of the sparks' damage."
+msgstr "L'Uníson fa el {share}% del dany de les espurnes."
+
+msgid "Virtuoso"
+msgstr "Virtuós"
+
+msgid "The Rising Scale climbs {per}% at a time."
+msgstr "L'Escala Ascendent puja un {per}% cada vegada."
+
+msgid "Phoenix Nest"
+msgstr "Niu de Fènix"
+
+msgid "Ashes heals you {heal}."
+msgstr "Les Cendres et curen {heal}."
+
+msgid "Flashover"
+msgstr "Combustió Sobtada"
+
+msgid "Backdraft does {dmg} damage within {r} m."
+msgstr "La Revifada fa {dmg} de dany a menys de {r} m."
+
+msgid "Slow Burn gives {per}% for every minute, up to {most}%."
+msgstr "El Foc Lent dona un {per}% per cada minut, fins a un {most}%."
+
+msgid "Walking Fire"
+msgstr "Foc que Camina"
+
+msgid "The Ring of Fire burns for {secs} s."
+msgstr "L'Anell de Foc crema {secs} s."
+
+msgid "Frozen Rain"
+msgstr "Pluja Gelada"
+
+msgid "An icicle forms every {every} s."
+msgstr "Es forma un caramell cada {every} s."
+
+msgid "Glacier"
+msgstr "Glacera"
+
+msgid "Rime Armour takes {less}% off the blow."
+msgstr "L'Armadura de Gebre lleva un {less}% del colp."
+
+msgid "Broken Mirror"
+msgstr "Espill Trencat"
+
+msgid "First Snow"
+msgstr "Primera Neu"
+
+msgid "Cold Feet goes up to {most}%."
+msgstr "Els Peus Freds pugen fins al {most}%."
+
+msgid "Magnetar"
+msgstr "Magnetar"
+
+msgid "Whatever your lightning drags takes {dmg} damage."
+msgstr "El que arrossega el teu llamp rep {dmg} de dany."
+
+msgid "Storm Rider"
+msgstr "Genet de Tempesta"
+
+msgid "Kite does {dmg}% more damage, for {secs} s after you land."
+msgstr "El Catxirulo fa un {dmg}% més de dany, i durant {secs} s després de tocar terra."
+
+msgid "Power Station"
+msgstr "Central Elèctrica"
+
+msgid "The Battery is full after {n} attacks."
+msgstr "La Bateria està plena als {n} atacs."
+
+msgid "Cloudburst"
+msgstr "Xàfec"
+
+msgid "The Pet Cloud strikes everything within {r} m of its mark."
+msgstr "El Núvol de Companyia toca tot el que hi ha a menys de {r} m de la seua presa."
+
+msgid "Enchanted Wood"
+msgstr "Bosc Encantat"
+
+msgid "{n} toadstools grow at a time."
+msgstr "Creixen {n} bolets cada vegada."
+
+msgid "Vaccine"
+msgstr "Vacuna"
+
+msgid "The Antidote heals up to {most}."
+msgstr "L'Antídot cura fins a {most}."
+
+msgid "Dissolution"
+msgstr "Dissolució"
+
+msgid "Slow Poison takes only {secs} s."
+msgstr "El Verí Lent només necessita {secs} s."
+
+msgid "New Host"
+msgstr "Nou Hoste"
+
+msgid "What the Parasite gives you lasts {secs} s."
+msgstr "El que et dona el Paràsit dura {secs} s."
+
+msgid "High Water"
+msgstr "Aigües Altes"
+
+msgid "Brimming counts from {above}% of your Mist."
+msgstr "A Vessar compta des del {above}% de la Boira."
+
+msgid "Running on Fumes"
+msgstr "Amb la Reserva"
+
+msgid "Dregs goes up to {most}%."
+msgstr "El Pòsit puja fins al {most}%."
+
+msgid "Half Full"
+msgstr "Mig Ple"
+
+msgid "{dmg}% more damage, however much Mist you have."
+msgstr "{dmg}% més de dany, tingues la Boira que tingues."
+
+msgid "Debt Forgiven"
+msgstr "Deute Perdonat"
+
+msgid "Each kill strikes {off} off what you owe."
+msgstr "Cada baixa descompta {off} del que deus."
+
+msgid "Hall of Echoes"
+msgstr "Sala dels Ecos"
+
+msgid "The Shadow Twin does {share}% of the damage."
+msgstr "El Bessó d'Ombra fa el {share}% del dany."
+
+msgid "Night Shift"
+msgstr "Torn de Nit"
+
+msgid "Your Seekers all fire every {every}nd attack."
+msgstr "Els teus Cercadors disparen tots alhora cada {every} atacs."
+
+msgid "Never-Ending Road"
+msgstr "Camí sense Fi"
+
+msgid "The spring is wound every {far} m."
+msgstr "La molla té corda cada {far} m."
+
+msgid "Grandfather Clock"
+msgstr "Rellotge de Peu"
+
+msgid "The cuckoo calls every {every} s."
+msgstr "El cucut canta cada {every} s."
+
+msgid "Jackpot"
+msgstr "La Grossa"
+
+msgid "Each turn of the reels wins you {n} things."
+msgstr "Cada tirada dels rodets et dona {n} coses."
+
+msgid "Toy Box"
+msgstr "Caixa de Joguets"
+
+msgid "A Mist Soldier comes every {every} s."
+msgstr "Ve un Soldat de la Boira cada {every} s."
+
+msgid "Vendetta"
+msgstr "Venjança"
+
+msgid "Grudge does {dmg}% more damage."
+msgstr "El Rancor fa un {dmg}% més de dany."
+
+msgid "The Whole Library"
+msgstr "La Biblioteca Sencera"
+
+msgid "Immovable"
+msgstr "Inamovible"
+
+msgid "One Thing Well"
+msgstr "Una Cosa Ben Feta"
+
+msgid "Purist does {dmg}% more damage."
+msgstr "El Purista fa un {dmg}% més de dany."
+
+msgid "Motley"
+msgstr "De Tots els Colors"
+
+msgid "Odd One Out gives {per}% for each family."
+msgstr "La Rara dona un {per}% per cada família."
+
+msgid "Masquerade"
+msgstr "Ball de Màscares"
+
+msgid "{n} upgrades of one family attune you instead of 4."
+msgstr "{n} millores d'una família t'afinen, en lloc de 4."
+
+msgid "Eternal Flame"
+msgstr "Flama Eterna"
+
+msgid "The Candle no longer costs you Mist."
+msgstr "El Ciri ja no et costa Boira."
+
+msgid "Steady Table"
+msgstr "Taula Ferma"
+
+msgid "A blow knocks down only half of the House of Cards."
+msgstr "Un colp només tomba la meitat del Castell de Cartes."
+
+msgid "Silent Order"
+msgstr "Orde del Silenci"
+
+msgid "The Vow gives {dmg}% more damage."
+msgstr "El Vot dona un {dmg}% més de dany."
+
+msgid "Veteran"
+msgstr "Veterà"
+
+msgid "Riposte does {dmg}% more damage."
+msgstr "La Resposta fa un {dmg}% més de dany."
+
+msgid "Regiment"
+msgstr "Regiment"
+
+msgid "Shoulder to Shoulder goes up to {most}%."
+msgstr "Colze a Colze puja fins al {most}%."
+
+msgid "Royal Archers"
+msgstr "Arquers Reials"
+
+msgid "Arrows of the Wood looses {n} arrows."
+msgstr "Les Fletxes del Bosc en llancen {n}."
+
+msgid "Poacher"
+msgstr "Furtiu"
+
+msgid "Your snares also do {dmg} damage."
+msgstr "Els teus llaços també fan {dmg} de dany."
+
+msgid "Battering Ram"
+msgstr "Ariet"
+
+msgid "Juggernaut does {dmg} damage."
+msgstr "Imparable fa {dmg} de dany."
+
+msgid "Anvil"
+msgstr "Enclusa"
+
+msgid "The Hammer Blow comes every {every}rd attack."
+msgstr "El Colp de Martell ix cada {every} atacs."
+
+msgid "Full Gallop"
+msgstr "A Galop Tirat"
+
+msgid "A Cavalry Charge takes only {far} m of running."
+msgstr "La Càrrega de Cavalleria només necessita {far} m de carrera."
+
+msgid "The Wild Hunt"
+msgstr "La Cacera Salvatge"
+
+msgid "{n} Phantom Riders charge."
+msgstr "Carreguen {n} Genets Fantasma."
+
+msgid "Archmage"
+msgstr "Arximag"
+
+msgid "Quick Study has a {chance}% chance."
+msgstr "L'Estudi Ràpid té un {chance}% de possibilitats."
+
+msgid "Will-o'-the-Wisp"
+msgstr "Focs Follets"
+
+msgid "The wisps of your Wisp Lantern do {dmg} damage."
+msgstr "Els follets del teu Fanal fan {dmg} de dany."
+
+msgid "Not Done Yet is ready again after {rest} s."
+msgstr "Encara No He Acabat torna a estar llest als {rest} s."
+
+msgid "{n} Vengeful Spirits come out."
+msgstr "Ixen {n} Esperits Venjatius."
+
+msgid "Five Fingers"
+msgstr "Cinc Dits"
+
+msgid "Pressure Points needs {n} sparks."
+msgstr "Els Punts de Pressió necessiten {n} espurnes."
+
+msgid "Nirvana"
+msgstr "Nirvana"
+
+msgid "Inner Peace comes after {secs} s."
+msgstr "La Pau Interior arriba als {secs} s."
+
+msgid "Sword Saint"
+msgstr "Sant de l'Espasa"
+
+msgid "Footwork does {dmg}% more damage."
+msgstr "El Joc de peus fa un {dmg}% més de dany."
+
+msgid "House of Mirrors"
+msgstr "Casa dels Espills"
+
+msgid "Reflection gives back {times} times the blow."
+msgstr "El Reflex torna {times} voltes el colp."
+
+msgid "Plague City"
+msgstr "Ciutat Empestada"
+
+msgid "Quarantine takes off {less}%."
+msgstr "La Quarantena lleva un {less}%."
+
+msgid "Malpractice"
+msgstr "Negligència"
+
+msgid "Bad Medicine does {times} times what you were healed."
+msgstr "La Mala Medicina fa {times} voltes el que t'has curat."
+
+msgid "Demolition"
+msgstr "Demolició"
+
+msgid "Your blasts reach {wide}% further and do {dmg}% more damage."
+msgstr "Les teues explosions arriben un {wide}% més lluny i fan un {dmg}% més de dany."
+
+msgid "Your big shot's coil stands for {secs} s."
+msgstr "La bobina del teu gran tret aguanta {secs} s."
+
+msgid "Vanishing Act"
+msgstr "Número de Desaparició"
+
+msgid "The Smoke Bomb hides you for {secs} s."
+msgstr "La Bomba de Fum t'amaga {secs} s."
+
+msgid "Light Fingers"
+msgstr "Dits Lleugers"
+
+msgid "You steal {mist} Mist at a time."
+msgstr "Furtes {mist} de Boira cada vegada."
+
+msgid "Home Ground"
+msgstr "En Casa"
+
+msgid "Known Ground goes up to {most}%."
+msgstr "El Terreny Conegut puja fins al {most}%."
+
+msgid "Old Roads"
+msgstr "Camins Vells"
+
+msgid "Shortcut counts every {far} m."
+msgstr "La Drecera compta cada {far} m."
+
+msgid "Spring Tide"
+msgstr "Marea Viva"
+
+msgid "With the tide in, you do {dmg}% more damage."
+msgstr "Quan puja la marea, fas un {dmg}% més de dany."
+
+msgid "Nautilus"
+msgstr "Nàutil"
+
+msgid "The Sea Shell stops {hp} damage."
+msgstr "La Petxina para {hp} de dany."
+
+msgid "Titanomachy"
+msgstr "Titanomàquia"
+
+msgid "You are a god every {every} kills."
+msgstr "Eres un déu cada {every} baixes."
+
+msgid "Twin Altars"
+msgstr "Altars Bessons"
+
+msgid "Offering does {dmg}% more damage."
+msgstr "L'Ofrena fa un {dmg}% més de dany."
+
+msgid "Grand Battery"
+msgstr "Gran Bateria"
+
+msgid "Covering Fire calls down {n} shells."
+msgstr "El Foc de Cobertura fa caure {n} projectils."
+
+msgid "Levy"
+msgstr "Lleva"
+
+msgid "{n} Mist Soldiers come from your Reserves."
+msgstr "De les teues Reserves venen {n} Soldats de la Boira."
+
 msgid "Kaleidoscope"
 msgstr "Calidoscopi"
-
-msgid "{more} more spark every attack."
-msgstr "{more} espurna més en cada atac."
 
 msgid "Living Flame"
 msgstr "Flama Viva"
@@ -7758,6 +8909,18 @@ msgstr "Apagueu els llums"
 msgid "Take Endins."
 msgstr "Conquerix Endins."
 
+msgid "Home Again"
+msgstr "A Casa"
+
+msgid "Win a battle for Tornada."
+msgstr "Guanya una batalla per Tornada."
+
+msgid "Every Street"
+msgstr "Tots els Carrers"
+
+msgid "Win on Tornada with all six districts yours, whatever your class."
+msgstr "Guanya a Tornada amb els sis districtes teus, siga quina siga la teua classe."
+
 msgid "Cut Loose"
 msgstr "Sense Fils"
 
@@ -7823,6 +8986,32 @@ msgstr "Paga la Pena"
 
 msgid "Win a match with {goal} cursed upgrades fitted."
 msgstr "Guanya una partida amb {goal} millores maleïdes muntades."
+
+# --- scripts/magitech_deeds.gd
+
+msgid "The Parasite has fed"
+msgstr "El Paràsit ja ha menjat"
+
+msgid "For a moment, a god"
+msgstr "Per un moment, un déu"
+
+msgid "The reels: health"
+msgstr "Els rodets: vida"
+
+msgid "The reels: Mist"
+msgstr "Els rodets: Boira"
+
+msgid "The reels: falling stars"
+msgstr "Els rodets: estreles que cauen"
+
+msgid "The reels: frozen"
+msgstr "Els rodets: congelats"
+
+msgid "Ready again"
+msgstr "Llesta una altra vegada"
+
+msgid "Lucky: %s too"
+msgstr "Sort: també %s"
 
 # --- scripts/magitechian_kit.gd
 
@@ -7918,8 +9107,8 @@ msgstr "Les bèsties seguixen el rastre. Amagar-te només les entreté."
 msgid "A chime means a familiar has appeared close by. Look for its light."
 msgstr "Un dringueig vol dir que un familiar ha aparegut prop. Busca'n la llum."
 
-msgid "In the last two minutes, everything comes for you. Save your strength."
-msgstr "En els últims dos minuts, tot ve a per tu. Guarda forces."
+msgid "In the last two minutes they know where you are. Save your strength."
+msgstr "Els dos últims minuts saben on estàs. Guarda forces."
 
 msgid "Out of arrows or mana? You can still hit with what you hold."
 msgstr "Sense fletxes o sense mana? Encara pots pegar amb el que portes."
@@ -8110,18 +9299,6 @@ msgstr "Bescanvia un codi"
 msgid "Redeem"
 msgstr "Bescanvia"
 
-msgid "Difficulty"
-msgstr "Dificultat"
-
-msgid "Easy"
-msgstr "Fàcil"
-
-msgid "Normal"
-msgstr "Normal"
-
-msgid "Hard"
-msgstr "Difícil"
-
 msgid "Graphics (Auto: %s now)"
 msgstr "Gràfics (Auto: %s ara)"
 
@@ -8181,6 +9358,15 @@ msgstr "Este codi no funciona. Comprova com està escrit."
 
 msgid "Conquests of the Magitechian Navy"
 msgstr "Conquestes de l'Armada Magitechiana"
+
+msgid "Easy"
+msgstr "Fàcil"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Hard"
+msgstr "Difícil"
 
 msgid "Where will you hold the line?"
 msgstr "On aguantaràs la línia?"
@@ -8440,8 +9626,14 @@ msgstr "+%d Punts de Classe per al Taller"
 msgid "+%d %s Points"
 msgstr "+%d Punts de %s"
 
-msgid "%s: its upgrade is ready for you in the Workshop"
-msgstr "%s: la seua millora t'espera al Taller"
+msgid "%s: an upgrade is ready for you in the Workshop"
+msgstr "%s: tens una millora a punt al Taller"
+
+msgid "Magitechian upgrade found: %s. %s"
+msgstr "Millora de Magitechià trobada: %s. %s"
+
+msgid "+%d Class Points: you have found every hidden upgrade"
+msgstr "+%d Punts de Classe: has trobat totes les millores amagades"
 
 msgid "Feat: %s. Opened: %s"
 msgstr "Proesa: %s. Obri: %s"
@@ -8950,6 +10142,245 @@ msgstr "Alts del Bosc"
 
 msgid "Trophy Hall gate"
 msgstr "Porta del Saló dels Trofeus"
+
+# --- scripts/map_brief.gd
+
+msgid "The bell counts the minutes"
+msgstr "La campana compta els minuts"
+
+msgid "Every stroke draws the dead to the church."
+msgstr "Cada colp atrau els morts cap a l'església."
+
+msgid "Corn hides you, light gives you away"
+msgstr "La dacsa t'amaga, la llum et delata"
+
+msgid "They see you from afar by a fire or with a torch."
+msgstr "Prop d'un foc o amb una torxa et veuen de lluny."
+
+msgid "Cross the river by a bridge or the ford"
+msgstr "Creua el riu per un pont o pel gual"
+
+msgid "Anywhere else it carries you downstream."
+msgstr "Per qualsevol altre lloc se t'emporta el corrent."
+
+msgid "Keep the four gates standing"
+msgstr "Mantín en peu les quatre portes"
+
+msgid "Whatever gets in goes for the heart of the fort."
+msgstr "El que entra va a pel cor del fort."
+
+msgid "Mend the gates with wood"
+msgstr "Repara les portes amb fusta"
+
+msgid "Carry it to a damaged gate and stand there."
+msgstr "Porta-la a una porta danyada i queda't allí."
+
+msgid "Only you fit through the small doors"
+msgstr "Per les portes xicotetes només caps tu"
+
+msgid "You can also drop off the walls unhurt."
+msgstr "També pots botar de la muralla sense fer-te mal."
+
+msgid "Cross between islands by the portals"
+msgstr "Passa d'una illa a una altra pels portals"
+
+msgid "They open and close in turn: look at the map."
+msgstr "S'obrin i es tanquen per torns: mira el mapa."
+
+msgid "Get off an island when a Mist Storm gathers"
+msgstr "Ix de l'illa quan s'hi forma una tempesta"
+
+msgid "It covers the whole island and hurts all the while."
+msgstr "La cobrix tota i et fa mal tota l'estona."
+
+msgid "Step out of the marks on the ground"
+msgstr "Ix de les marques de terra"
+
+msgid "Rock and lightning come down where they show."
+msgstr "Hi cauen roques i llamps on apareixen."
+
+msgid "Don't stay in the camp"
+msgstr "No et quedes al campament"
+
+msgid "It is shelled, more and more, until it falls."
+msgstr "El bombardegen cada vegada més, fins que cau."
+
+msgid "Three lanes, three gates, one Great Portal"
+msgstr "Tres camins, tres portes i un Gran Portal"
+
+msgid "Lose the Portal and you lose the match."
+msgstr "Si perds el Portal, perds la partida."
+
+msgid "Mist Soldiers hold each lane with you."
+msgstr "Els Soldats de la Boira defenen cada camí amb tu."
+
+msgid "Leave the flats before the tide comes in"
+msgstr "Ix de la platja abans que puge la marea"
+
+msgid "Bells warn you. High water slows you down."
+msgstr "Les campanes t'avisen. L'aigua alta et frena."
+
+msgid "Open the wreck chests at low tide"
+msgstr "Obri els cofres dels naufragis amb marea baixa"
+
+msgid "They lie out on the flats."
+msgstr "Són a la platja que l'aigua descobrix."
+
+msgid "Hold an altar when it wakes"
+msgstr "Defén un altar quan es desperte"
+
+msgid "It gives you its god's blessing."
+msgstr "Et dona la benedicció del seu déu."
+
+msgid "Mind the tide and the Ravine"
+msgstr "Compte amb la marea i amb el Barranc"
+
+msgid "Deep water drowns you, and the Ravine kills."
+msgstr "L'aigua fonda t'ofega, i el Barranc mata."
+
+msgid "Defend the Golden Cornucopia"
+msgstr "Defén la Cornucòpia Daurada"
+
+msgid "Three roads lead to it. Lose it and all is lost."
+msgstr "Tres camins hi porten. Si la perds, tot està perdut."
+
+msgid "Hide in the thickets"
+msgstr "Amaga't entre els matolls"
+
+msgid "A blow from hiding does far more harm."
+msgstr "Un colp des de l'amagatall fa molt més mal."
+
+msgid "When the horn sounds, run for the lit lodge"
+msgstr "Quan sone el corn, corre al refugi encés"
+
+msgid "Kindle its fire: nothing rises near it."
+msgstr "Aviva'n el foc: res no apareix a prop."
+
+msgid "Hang trophies on the gate of the Trophy Hall"
+msgstr "Penja trofeus a la porta del Saló dels Trofeus"
+
+msgid "Some Thralls drop one. When the gate is full, it opens."
+msgstr "Alguns Serfs en deixen un. Quan la porta és plena, s'obri."
+
+msgid "Ring the bell towers and keep them ringing"
+msgstr "Fes sonar els campanars i que no callen"
+
+msgid "Stand alone in the red ring. The bell heals and strengthens you."
+msgstr "Posa't sol al cercle roig. La campana et cura i t'enfortix."
+
+msgid "Take the bell-lifts and the ladders"
+msgstr "Usa els ascensors campana i les escales"
+
+msgid "They carry you up to the bells and over the roofs."
+msgstr "Et pugen a les campanes i damunt dels terrats."
+
+msgid "Board the airships"
+msgstr "Puja als dirigibles"
+
+msgid "At the beach and at the Boarding Stage."
+msgstr "A la platja i a l'Embarcador."
+
+msgid "Break a region's ward-stones"
+msgstr "Trenca les pedres de guarda d'una regió"
+
+msgid "Then hold its standard, and it is yours."
+msgstr "Després defén l'estendard, i és teua."
+
+msgid "Every region gives you something"
+msgstr "Cada regió et dona alguna cosa"
+
+msgid "And makes those that are left stronger."
+msgstr "I fa més fortes les que queden."
+
+msgid "Break the ice with the great guns"
+msgstr "Trenca el gel amb els grans canons"
+
+msgid "Stand by a loaded one, best with an army before it."
+msgstr "Posa't al costat d'un de carregat, millor amb un exèrcit davant."
+
+msgid "Cut the ropes on the walls"
+msgstr "Talla les cordes de les muralles"
+
+msgid "Whoever is climbing them falls."
+msgstr "Qui hi estiga pujant, cau."
+
+msgid "Keep the Star Splinter until dawn"
+msgstr "Guarda l'Estella d'Estel fins a l'alba"
+
+msgid "Lose it and you lose the match."
+msgstr "Si la perds, perds la partida."
+
+msgid "The clock turns the city: ruins, then streets"
+msgstr "El rellotge gira la ciutat: ruïnes i després carrers"
+
+msgid "Its hands show what is about to be there."
+msgstr "Les agulles mostren el que hi haurà a punt d'aparéixer."
+
+msgid "Do the four deeds in the living city"
+msgstr "Fes les quatre gestes a la ciutat viva"
+
+msgid "Each makes the end of the night easier."
+msgstr "Cadascuna fa més fàcil el final de la nit."
+
+msgid "Keep the beast's legs safe"
+msgstr "Protegix les potes de la bèstia"
+
+msgid "The gong shakes off climbers. Fodder mends it."
+msgstr "El gong espolsa els que hi pugen. El farratge la cura."
+
+msgid "Choose the road from the prow"
+msgstr "Tria el camí des de la proa"
+
+msgid "Stand left or right. Short roads are harder."
+msgstr "Posa't a l'esquerra o a la dreta. Els camins curts són més durs."
+
+msgid "Throw off the wagons that catch up"
+msgstr "Desenganxa els carros que t'atrapen"
+
+msgid "Stand by a wagon's bridge to throw it off."
+msgstr "Posa't al costat del pont d'un carro per a tirar-lo avall."
+
+msgid "Take regions by day"
+msgstr "Pren les regions de dia"
+
+msgid "By day the guardians are stone, and break easily."
+msgstr "De dia els guardians són de pedra, i es trenquen fàcilment."
+
+msgid "By night every statue wakes"
+msgstr "De nit es desperten totes les estàtues"
+
+msgid "Lampbearers make a night of their own: go for the lamp."
+msgstr "Els Portafanals fan la seua pròpia nit: ves a pel fanal."
+
+msgid "Take back the city, district by district"
+msgstr "Recupera la ciutat, districte a districte"
+
+msgid "What you hold is still yours in the next battle."
+msgstr "El que conserves continua sent teu en la pròxima batalla."
+
+msgid "Stand by a standard when they march on it"
+msgstr "Queda't a l'estendard quan hi marxen"
+
+msgid "Lose Crown Hill and you lose the battle."
+msgstr "Si perds el Tossal de la Corona, perds la batalla."
+
+msgid "Stay in the barge's light"
+msgstr "Queda't a la llum de la barcassa"
+
+msgid "Outside it the tide drowns you."
+msgstr "Fora d'ella, la marea t'ofega."
+
+msgid "Keep the barge moving"
+msgstr "Fes que la barcassa no pare"
+
+msgid "It stops while anything clings to it."
+msgstr "Es para mentre alguna cosa s'hi agarra."
+
+msgid "Reach the lighthouse"
+msgstr "Arriba al far"
+
+msgid "At each waystation, choose a boon."
+msgstr "A cada parada, tria un do."
 
 # --- scripts/map_panel.gd
 
@@ -9761,9 +11192,6 @@ msgstr "El gong li lleva els escaladors de les potes, i fa girar un ramat."
 msgid "A bale of fodder in the trough mends its legs."
 msgstr "Una bala de farratge a la menjadora li cura les potes."
 
-msgid "Stand by a wagon's bridge to throw it off."
-msgstr "Posa't al costat del pont d'un carro per a tirar-lo avall."
-
 msgid "The short roads are harder. The long ones have supplies."
 msgstr "Els camins curts són més durs. Als llargs hi ha provisions."
 
@@ -9787,6 +11215,27 @@ msgstr "Tota estàtua que quede dreta s'alça quan se'n va el dia."
 
 msgid "The Lidkeeper is fought in the dark. In the light nothing hurts it."
 msgstr "Contra el Guardaparpella es lluita a la foscor. A la llum res li fa mal."
+
+msgid "Your own capital has six districts, and some are lost. Take back what you can, then stop the train."
+msgstr "La teua capital té sis districtes i alguns s'han perdut. Recupera els que pugues i després para el tren."
+
+msgid "The Empire's capital, and the only place its Navy ever meant to come home to. Every land it took opened the Mist a little wider, and in the end it opened over this one. What came through had been hunted for a thousand years and had learnt to make guns. They call themselves the Ferrals. They have no quarrel with magic: they only want it to stop."
+msgstr "La capital de l'Imperi, i l'únic lloc on la seua Marina pensava tornar. Cada terra que prenia obria la Boira una mica més, i al final es va obrir damunt d'esta. Als que en van eixir els havien caçat durant mil anys, i havien aprés a fer armes. Es diuen a si mateixos els Ferrals. No tenen res contra la màgia: només volen que pare."
+
+msgid "The front stays where you leave it: the next battle begins from there."
+msgstr "El front es queda on el deixes: la batalla següent comença des d'ací."
+
+msgid "They march on yours from the district beside it. Somebody has to be at its standard."
+msgstr "Marxen contra els teus des del districte del costat. Algú ha d'estar al seu estendard."
+
+msgid "Near a damper your abilities come back at half the pace: break it first."
+msgstr "Prop d'una sordina les teues habilitats tornen a la mitat de ritme: trenca-la primer."
+
+msgid "If Crown Hill falls the battle is lost, and nothing else."
+msgstr "Si cau el Tossal de la Corona es perd la batalla, i res més."
+
+msgid "With five districts, or after 10 minutes, the Overture comes. Break its three boilers."
+msgstr "Amb cinc districtes, o als 10 minuts, arriba l'Obertura. Trenca-li les tres calderes."
 
 msgid "The Puppeteer, with friends or bots"
 msgstr "El Titellaire, amb amics o amb bots"
@@ -9826,9 +11275,6 @@ msgstr "Fora de la llum de la barcassa, la marea comença a ofegar-te."
 
 msgid "The barge stops while anything clings to it."
 msgstr "La barcassa es para mentre alguna cosa s'hi aferra."
-
-msgid "At each waystation, choose a boon."
-msgstr "A cada parada, tria un do."
 
 # --- scripts/player.gd
 
@@ -10083,6 +11529,9 @@ msgstr "Ràfega de Fulles!"
 
 msgid "You struggle free!"
 msgstr "T'has soltat!"
+
+msgid "You cannot stay up here"
+msgstr "No et pots quedar ací dalt"
 
 msgid "You climb down"
 msgstr "Baixes"
@@ -11742,6 +13191,36 @@ msgstr "Els Fanalers mantenen obert el raig de dia."
 msgid "The Lamplighters have loosened the sun-stones."
 msgstr "Els Fanalers han afluixat les pedres de sol."
 
+msgid "The Tram Drivers"
+msgstr "Els Tramviaires"
+
+msgid "On Tornada, whoever drove the trams will not hear of stopping. They run from the start, whoever holds the Works, and are ready again in 12 s instead of 25. It works for the whole match, and it stacks: each player in the match who owns it and has it On adds a level, up to Level 4. Level 2: two more soldiers hold each standard the Ferrals march on. Level 3: a ride gives back 40% of your health. Level 4: the Overture comes in with one of its three boilers out already."
+msgstr "A Tornada, els que portaven els tramvies no volen ni sentir parlar de parar. Circulen des del principi, tinga qui tinga la Cristalleria, i tornen a estar a punt en 12 s en lloc de 25. Funciona tota la partida, i s'acumula: cada jugador de la partida que la té i la porta Activada afig un nivell, fins al nivell 4. Nivell 2: dos soldats més defenen cada estendard contra el qual marxen els Ferrals. Nivell 3: un viatge et torna el 40% de la vida. Nivell 4: l'Obertura arriba amb una de les tres calderes ja apagada."
+
+msgid "The trams run from the start, ready again in 12 s"
+msgstr "Els tramvies circulen des del principi, a punt una altra vegada en 12 s"
+
+msgid "Two more soldiers hold each standard they march on"
+msgstr "Dos soldats més defenen cada estendard contra el qual marxen"
+
+msgid "A ride gives back 40% of your health"
+msgstr "Un viatge et torna el 40% de la vida"
+
+msgid "The Overture comes in with a boiler out already"
+msgstr "L'Obertura arriba amb una caldera ja apagada"
+
+msgid "The Tram Drivers have their trams out."
+msgstr "Els Tramviaires han tret els tramvies."
+
+msgid "The Tram Drivers have brought soldiers down the line."
+msgstr "Els Tramviaires han portat soldats per la línia."
+
+msgid "The Tram Drivers carry a doctor aboard."
+msgstr "Els Tramviaires porten un metge a bord."
+
+msgid "The Tram Drivers have left something on the Overture's rails."
+msgstr "Els Tramviaires han deixat alguna cosa als rails de l'Obertura."
+
 msgid "Your horse comes as a white stag of the Valleys, the shape the Shapeshifter takes, antlers and all. It rides exactly as the horse does; only its look changes, for you and everyone you play with."
 msgstr "El teu cavall ve com un cérvol blanc de les Valls, la forma que pren el Canviaformes, amb banyes i tot. Es cavalca igual que el cavall; només en canvia l'aspecte, per a tu i per a tots els que juguen amb tu."
 
@@ -12006,6 +13485,156 @@ msgstr "Remolí!"
 
 msgid "Unbroken Sea!"
 msgstr "Mar Indomable!"
+
+# --- scripts/tornada_land.gd
+
+msgid "The Avenue of Triumph"
+msgstr "L'Avinguda del Triomf"
+
+msgid "The Glass Market"
+msgstr "El Mercat de Vidre"
+
+msgid "The Crystal Works"
+msgstr "La Cristalleria"
+
+msgid "The Air Docks"
+msgstr "El Moll de l'Aire"
+
+msgid "The Arsenal"
+msgstr "L'Arsenal"
+
+msgid "The Academy"
+msgstr "L'Acadèmia"
+
+msgid "Crown Hill"
+msgstr "El Tossal de la Corona"
+
+msgid "Avenue"
+msgstr "Avinguda"
+
+msgid "Glass Market"
+msgstr "Mercat de Vidre"
+
+msgid "Crystal Works"
+msgstr "Cristalleria"
+
+msgid "Air Docks"
+msgstr "Moll de l'Aire"
+
+msgid "Academy"
+msgstr "Acadèmia"
+
+# --- scripts/tornada_plan.gd
+
+msgid "Tornada holds"
+msgstr "Tornada resistix"
+
+msgid "%s held Tornada for %s"
+msgstr "%s va mantindre Tornada durant %s"
+
+msgid "[objective]Break its three dampers[/objective]\nThen hold the ring at its standard"
+msgstr "[objective]Trenca-li les tres sordines[/objective]\nDesprés aguanta el cercle de l'estendard"
+
+msgid "[objective]A damper breaks[/objective]\n%d left"
+msgstr "[objective]Una sordina es trenca[/objective]\nEn queden %d"
+
+msgid "[objective]Its dampers are down: raise the standard[/objective]\nHold the ring %d s"
+msgstr "[objective]Ja no té sordines: alça l'estendard[/objective]\nAguanta el cercle %d s"
+
+msgid "%s: %d dampers stand"
+msgstr "%s: queden %d sordines"
+
+msgid "%s: 1 damper stands"
+msgstr "%s: queda 1 sordina"
+
+msgid "[objective]Aboard the Lauds, home from five conquests[/objective]\nThe whole city is out to see you"
+msgstr "[objective]A bord de la Laudes, a casa després de cinc conquestes[/objective]\nTota la ciutat ha eixit a veure't"
+
+msgid "The Overture is in the station"
+msgstr "L'Obertura és a l'estació"
+
+# --- scripts/tornada_war.gd
+
+msgid "You heal %s%% of your health a second in any district of yours"
+msgstr "Cures un %s%% de la vida cada segon en qualsevol districte teu"
+
+msgid "Everyone hits %d%% harder, and the tram runs"
+msgstr "Tots pegueu un %d%% més fort, i el tramvia circula"
+
+msgid "%d more soldiers go with you"
+msgstr "T'acompanyen %d soldats més"
+
+msgid "[danger]The sky is tearing open[/danger]"
+msgstr "[danger]El cel s'esgarra[/danger]"
+
+msgid "[danger]They have hit the Lauds[/danger]\nMan the deck guns"
+msgstr "[danger]Han tocat la Laudes[/danger]\nServix els canons de coberta"
+
+msgid "[danger]She is going down: hold on![/danger]"
+msgstr "[danger]Caiem: agarra't![/danger]"
+
+msgid "[objective]Battle %d for Tornada[/objective]\n%d of its six districts are yours"
+msgstr "[objective]Batalla %d per Tornada[/objective]\n%d dels sis districtes són teus"
+
+msgid "Skip"
+msgstr "Salta"
+
+msgid "Ride the tram"
+msgstr "Agafa el tramvia"
+
+msgid "[danger]A Land-Crawler[/danger]\nStep out of its line, and strike it while it stands"
+msgstr "[danger]Una Eruga de Terra[/danger]\nIx de la seua línia i pega-li mentre està parada"
+
+msgid "[danger]The Quartermistress[/danger]\nHer shells walk up to you: go sideways"
+msgstr "[danger]La Intendenta[/danger]\nEls seus obusos vénen cap a tu: aparta't de costat"
+
+msgid "[objective]All six districts are yours[/objective]\nSend the Overture back, and the city is free"
+msgstr "[objective]Els sis districtes són teus[/objective]\nFes tornar arrere l'Obertura i la ciutat serà lliure"
+
+msgid "[danger]Crown Hill has fallen[/danger]"
+msgstr "[danger]El Tossal de la Corona ha caigut[/danger]"
+
+msgid "[danger]They are marching on %s[/danger]\n%d s"
+msgstr "[danger]Marxen contra %s[/danger]\n%d s"
+
+msgid "[danger]They are at %s[/danger]"
+msgstr "[danger]Ja han arribat: %s[/danger]"
+
+msgid "A damper near: abilities come back slower"
+msgstr "Una sordina prop: les habilitats tornen més a poc a poc"
+
+msgid "The Overture in %s"
+msgstr "L'Obertura en %s"
+
+msgid "Boilers left: %d"
+msgstr "Calderes que queden: %d"
+
+msgid "[danger]A whistle, out of the hole in the sky[/danger]\nThe Overture is coming into the station"
+msgstr "[danger]Un xiulit, des del forat del cel[/danger]\nL'Obertura entra a l'estació"
+
+msgid "[objective]Break the Overture's three boilers[/objective]\nIts guns can reach the whole city"
+msgstr "[objective]Trenca les tres calderes de l'Obertura[/objective]\nEls seus canons arriben a tota la ciutat"
+
+msgid "[danger]The Overture is out of steam[/danger]\nSomebody is getting down from the engine"
+msgstr "[danger]L'Obertura s'ha quedat sense vapor[/danger]\nAlgú baixa de la màquina"
+
+msgid "[objective]A boiler bursts[/objective]\n%d left"
+msgstr "[objective]Una caldera rebenta[/objective]\nEn queden %d"
+
+msgid "[danger]He opens the valves of his suit[/danger]\nStep between the rings of steam, and strike while it is open"
+msgstr "[danger]Obri les vàlvules de l'armadura[/danger]\nPosa't entre els anells de vapor i pega-li mentre està oberta"
+
+msgid "[danger]His suit is burning[/danger]\nWhat he runs over burns too"
+msgstr "[danger]Li crema l'armadura[/danger]\nPer on passa també crema"
+
+msgid "[objective]Tornada is free[/objective]\nAll of it"
+msgstr "[objective]Tornada és lliure[/objective]\nTota sencera"
+
+msgid "[objective]The Overture goes back where it came from[/objective]\n%d of six districts are yours: the front holds here"
+msgstr "[objective]L'Obertura se'n torna per on ha vingut[/objective]\n%d dels sis districtes són teus: el front es queda ací"
+
+msgid "the Overture"
+msgstr "l'Obertura"
 
 # --- scripts/trappers_guild.gd
 
@@ -12627,6 +14256,18 @@ msgstr "Els crema. Els que mata esclaten en pedra."
 msgid "They harvested by day, slept by night, and wasted neither."
 msgstr "Segaven de dia, dormien de nit i no malgastaven ni una cosa ni l'altra."
 
+msgid "Powder Maul"
+msgstr "Maça de Pólvora"
+
+msgid "A Ferral's hammer with a chamber in its head. Heavy blows on up to two. Every 3rd blow that lands sets off its charge: 40 damage more to every enemy within 3.5 m of it."
+msgstr "Un martell dels Ferrals amb una recambra al cap. Colps pesants a dos enemics com a màxim. Cada 3r colp que encerta fa esclatar la càrrega: 40 de dany més a tots els enemics a menys de 3,5 m."
+
+msgid "Every 3rd blow that lands goes off."
+msgstr "Cada 3r colp que encerta esclata."
+
+msgid "The instructions are one drawing long. It shows somebody standing well back."
+msgstr "Les instruccions són un sol dibuix. S'hi veu algú que s'ho mira de lluny."
+
 msgid "Melee"
 msgstr "Cos a cos"
 
@@ -12730,6 +14371,15 @@ msgstr "Baralla plena: %d de %d"
 msgid "Add to deck"
 msgstr "Afig a la baralla"
 
+msgid "Hidden upgrades"
+msgstr "Millores amagades"
+
+msgid "%d of %d found"
+msgstr "%d de %d trobades"
+
+msgid "Win a match with any class and you may find one, at random. The chance is %d%% on Easy, %d%% on Normal and %d%% on Hard, and never two wins in a row without one."
+msgstr "Guanya una partida amb qualsevol classe i potser en trobes una, a l'atzar. La possibilitat és del %d%% en Fàcil, del %d%% en Normal i del %d%% en Difícil, i mai guanyes dues voltes seguides sense cap."
+
 msgid " So far: %d."
 msgstr " De moment: %d."
 
@@ -12745,8 +14395,8 @@ msgstr "%d a la baralla"
 msgid "Undiscovered"
 msgstr "Per descobrir"
 
-msgid "%d upgrades, one of them %s"
-msgstr "%d millores, una d'elles %s"
+msgid "%d parts, one of them %s"
+msgstr "%d parts, una d'elles %s"
 
 msgid "%d of %d attunements reached"
 msgstr "%d de %d afinacions aconseguides"
@@ -12754,8 +14404,11 @@ msgstr "%d de %d afinacions aconseguides"
 msgid "%d of %d discovered"
 msgstr "%d de %d descobertes"
 
-msgid "Some upgrades change each other. Fit them all in one match and the synergy is discovered, with an effect neither has alone."
-msgstr "Algunes millores es canvien entre elles. Munta-les totes en una partida i descobriràs la sinergia, amb un efecte que cap té a soles."
+msgid "Some upgrades change each other, or your weapon, your ability or your playstyle. Bring all the parts together in one match and the synergy is discovered, with an effect none has alone."
+msgstr "Algunes millores es canvien entre elles, o canvien la teua arma, la teua habilitat o el teu estil de joc. Ajunta totes les parts en una partida i descobriràs la sinergia, amb un efecte que cap té per separat."
+
+msgid "Everything that says \"more damage\" adds up. Past %d%% more, whatever is over counts half, and so with attack speed past %d%%."
+msgstr "Tot el que diu «més de dany» se suma. Més enllà d'un %d%% més, el que passa compta la meitat, i igual amb la velocitat d'atac més enllà d'un %d%%."
 
 msgid "Opened: "
 msgstr "Ha obert: "
@@ -12919,9 +14572,6 @@ msgstr "Una abella com un gos, canviada pel déu de l'illa. Volta baix, després
 
 msgid "The worshippers kept bees on the terraces and offered the god their honey. The god kept the bees."
 msgstr "Els adoradors criaven abelles als bancals i oferien la mel al déu. El déu es va quedar les abelles."
-
-msgid "Beehive"
-msgstr "Bresquer"
 
 msgid "A great comb grown over an old olive stump, its cells glowing where the god touched it. It neither moves nor strikes, but every blow sends 2 bees out of it, no more than 6 at once. Broken, it spills 4 Honey."
 msgstr "Una gran bresca crescuda sobre una vella soca d'olivera, amb les cel·les lluint on la va tocar el déu. Ni es mou ni pega, però cada colp en fa eixir 2 abelles, mai més de 6 alhora. Quan es trenca, solta 4 de Mel."
@@ -13324,6 +14974,129 @@ msgstr "Va encadenar la primera, i porta al cap la calavera del que tirava de la
 
 msgid "He was a boy when he learned that they kneel if you hurt the same leg twice."
 msgstr "Era un xiquet quan va aprendre que s'agenollen si els fas mal dos vegades a la mateixa pota."
+
+msgid "Hyena Grenadier"
+msgstr "Hiena Granadera"
+
+msgid "It laughs, and throws three bombs: one where you are, and one either side of where you are going. Nearer, it gathers itself and leaps, and what lands has claws. Struck, it jumps aside."
+msgstr "Riu, i tira tres bombes: una on estàs i una a cada costat d'on vas. Més de prop s'arronsa i salta, i el que cau té urpes. Si la ferixes, s'aparta d'un bot."
+
+msgid "Nobody has ever told them a joke. They laugh at how long the fuse is."
+msgstr "Ningú els ha contat mai un acudit. Riuen de com és de llarga la metxa."
+
+msgid "Boar Bulwark"
+msgstr "Senglar Baluard"
+
+msgid "As wide as a door, and carries one. From in front its shield stops 80% of any blow; it shoves with it, and the club comes after. When it lets off steam, leave the ring and then strike: for 2.4 s it takes 30% more."
+msgstr "Ample com una porta, i en porta una. De cara, el seu escut para el 80% de qualsevol colp; espenta amb ell, i després ve la porra. Quan solte vapor, ix del cercle i llavors pega: durant 2,4 s rep un 30% més."
+
+msgid "The shield is the door of the first boiler that blew up on its grandfather."
+msgstr "L'escut és la porta de la primera caldera que li va esclatar al seu iaio."
+
+msgid "Hare Marksman"
+msgstr "Llebre Tiradora"
+
+msgid "A red thread, and 1.2 s later the shot goes down it, through whoever is in the way. It never fires twice from the same place, leaps away from whoever comes within 9 m, and keeps a bayonet for whoever does."
+msgstr "Un fil roig, i 1,2 s després el tret el seguix i travessa qui estiga enmig. No dispara mai dos vegades des del mateix lloc, s'allunya d'un salt de qui se li acosta a menys de 9 m, i li guarda una baioneta."
+
+msgid "Hunted for a thousand years. They took notes."
+msgstr "Les han caçades durant mil anys. Prenien apunts."
+
+msgid "Badger Engineer"
+msgstr "Teixó Enginyer"
+
+msgid "Puts up a gun in 2.2 s, mends dampers and guns, and burns whoever comes within 7.5 m of its torch. Always the first to go for."
+msgstr "Munta un canó en 2,2 s, arregla sordines i canons, i crema qui s'acosta a menys de 7,5 m del seu bufador. Sempre el primer a qui cal anar."
+
+msgid "It has never been introduced to anything it could not take apart."
+msgstr "No li han presentat mai res que no poguera desmuntar."
+
+msgid "Weasel Sapper"
+msgstr "Mostela Sapadora"
+
+msgid "On all fours, very fast and never in a straight line, with a keg alight on its back. Beside you it stands up, and 0.85 s later it goes off. Kill it far from you: the keg goes off where it falls, too."
+msgstr "A quatre potes, molt ràpida i mai en línia recta, amb un barril encés a l'esquena. Al teu costat s'alça, i 0,85 s després esclata. Mata-la lluny de tu: el barril també esclata on cau."
+
+msgid "They are paid beforehand."
+msgstr "Cobren per avançat."
+
+msgid "Ox Breacher"
+msgstr "Bou Rebentador"
+
+msgid "It lowers a ram of iron, marks its line and comes down it. Stand before a wall and step aside: it runs into it, and for 2.2 s it is giddy and takes 40% more. At close quarters it has its fists and its horns."
+msgstr "Abaixa un ariet de ferro, marca la seua línia i ve per ella. Posa't davant d'una paret i aparta't: xocarà, i durant 2,2 s estarà marejat i rebrà un 40% més. De prop té els punys i les banyes."
+
+msgid "It has opened every gate it was ever shown. Two of them were not locked."
+msgstr "Ha obert totes les portes que li han ensenyat. Dos no estaven tancades."
+
+msgid "Wolf Reaver"
+msgstr "Llop Segador"
+
+msgid "It goes round you with the rest of the pack until it sees its line, drops flat for 0.7 s, and comes down it with both blades out. Its howl makes every Ferral near it 30% faster for 6 s."
+msgstr "Et rodeja amb la resta de la bandada fins que veu la seua línia, s'ajup durant 0,7 s i ve per ella amb les dos fulles fora. El seu udol fa que tots els Ferrals que té prop siguen un 30% més ràpids durant 6 s."
+
+msgid "The blades were bolted on when it was a cub. The arms grew round them."
+msgstr "Li van cargolar les fulles quan era un cadell. Els braços van créixer al seu voltant."
+
+msgid "Iron Rook"
+msgstr "Graula de Ferro"
+
+msgid "A carrion bird with a beak of iron. It stoops at you as every bird does, and as it goes over it lets a bomb fall."
+msgstr "Un ocell carronyer amb el bec de ferro. Es llança contra tu com tots els ocells, i quan et passa per damunt deixa caure una bomba."
+
+msgid "The goggles are for the smoke. The scarf was a present."
+msgstr "Les ulleres són pel fum. La bufanda va ser un regal."
+
+msgid "Badger's Gun"
+msgstr "Metralladora del Teixó"
+
+msgid "Six barrels on three legs. A thread shows its shot 0.75 s before it comes, as far as 27 m. A wall stops it."
+msgstr "Sis canons sobre tres potes. Un fil mostra el tret 0,75 s abans, fins a 27 m. Una paret el para."
+
+msgid "It comes with a guarantee. The guarantee is the gun."
+msgstr "Porta garantia. La garantia és la metralladora."
+
+msgid "A fork of iron that never stops ringing, and what holds a district for the Ferrals: each has three. Within 16 m of it abilities come back at half the pace, and so does the Mist. Break all three and the standard can be raised."
+msgstr "Una forqueta de ferro que no deixa mai de sonar, i el que manté un districte per als Ferrals: cada un en té tres. A menys de 16 m les habilitats tornen a la mitat de ritme, i la Boira també. Trenca-les totes tres i es podrà alçar l'estendard."
+
+msgid "They have no quarrel with magic. They cannot hear themselves think beside it."
+msgstr "No tenen res contra la màgia. Al seu costat no se senten ni pensar."
+
+msgid "Land-Crawler"
+msgstr "Eruga de Terra"
+
+msgid "An engine in the likeness of what drives it. Three shells from afar: where you are, where you are going, and where you would turn back to. It runs down whoever is in its line, and breathes fire within 10 m of its jaw. With 50% of its health left its crew gets out to fight beside it."
+msgstr "Una màquina feta a semblança de qui la porta. Tres projectils des de lluny: on estàs, on vas i on tornaries arrere. Atropella qui té en la seua línia, i trau foc a menys de 10 m de la mandíbula. Quan li queda el 50% de la vida, la tripulació ix a lluitar al seu costat."
+
+msgid "Its first driver asked where the brake was. They are still working on it."
+msgstr "El primer conductor va preguntar on era el fre. Encara hi treballen."
+
+msgid "The Quartermistress"
+msgstr "La Intendenta"
+
+msgid "A she-bear with half a face of iron and a cannon for an arm. Her shells land one after another from her feet to yours and past them: go sideways, not back. She runs you down on all fours, and calls for more hands every 20 s. With 50% of her health left, she fires three ways at once."
+msgstr "Una ossa amb mitja cara de ferro i un canó per braç. Els seus projectils cauen l'un darrere de l'altre des dels seus peus fins als teus i més enllà: ves de costat, no cap arrere. Et perseguix a quatre potes, i crida més gent cada 20 s. Quan li queda el 50% de la vida, dispara en tres direccions alhora."
+
+msgid "She has a form for the arm. It was signed in triplicate, with the other one."
+msgstr "Té un formulari pel braç. El va firmar per triplicat, amb l'altre."
+
+msgid "The Overture's Boiler"
+msgstr "Caldera de l'Obertura"
+
+msgid "One of the three that feed the train. While any of them is alight its guns shell the whole city, and its last wagon sends out more Ferrals."
+msgstr "Una de les tres que alimenten el tren. Mentre en quede una d'encesa, els seus canons bombardegen tota la ciutat i de l'últim vagó ixen més Ferrals."
+
+msgid "An overture is what is played before the curtain goes up."
+msgstr "Una obertura és el que es toca abans que s'alce el teló."
+
+msgid "What is left of an old rhinoceros, in a suit of steam. He has a hammer that was his right hand, a horn, a leap that shakes the ground, and the train's guns when he points; a wall in his way leaves him giddy. At 66% of his health he opens every valve of his suit: step between the rings of steam, for while it is open he takes 30% more; and from then on he breathes fire. At 33% the suit burns: his blows come three at a time, he charges three times running, and what he runs over burns."
+msgstr "El que queda d'un vell rinoceront, dins d'una armadura de vapor. Té un martell que era la seua mà dreta, una banya, un salt que fa tremolar el sòl, i els canons del tren quan assenyala; una paret enmig del seu camí el deixa marejat. Al 66% de la vida obri totes les vàlvules de l'armadura: posa't entre els cercles de vapor, perquè mentre està oberta rep un 30% més; i des de llavors trau foc per la boca. Al 33% l'armadura crema: els seus colps venen de tres en tres, carrega tres vegades seguides, i el que trepitja crema."
+
+msgid "You opened the sky over my house. I have come to see about yours."
+msgstr "Vau obrir el cel damunt de ma casa. He vingut a veure què passa amb la vostra."
+
+msgid "Every time the Navy went out to conquer, the Mist opened a little more. It opened over his orchard first."
+msgstr "Cada vegada que la Marina eixia a conquerir, la Boira s'obria una mica més. Primer es va obrir damunt del seu hort."
 
 msgid "Sleeper"
 msgstr "Adormit"
@@ -14360,6 +16133,111 @@ msgid "Ford"
 msgstr "Gual"
 
 # --- CHANGELOG.md
+
+msgid "New map: Tornada, for Conquest"
+msgstr "Mapa nou: Tornada, per a Conquesta"
+
+msgid "The Empire's own capital, and the way home goes wrong: the sky tears open over it, your ship is shot down, and you climb out of the wreck into the station."
+msgstr "La capital de l'Imperi, i la tornada a casa ix malament: el cel s'esgarra damunt d'ella, abaten la teua nau i ixes de les restes dins de l'estació."
+
+msgid "Six districts round Crown Hill, some yours and some lost. Break a district's three dampers and raise its standard to take it back; every one gives you something."
+msgstr "Sis districtes al voltant del Tossal de la Corona, uns teus i altres perduts. Trenca les tres sordines d'un districte i alça-hi l'estendard per a recuperar-lo; cada un et dona alguna cosa."
+
+msgid "The Ferrals march on what you hold, from the district beside it. If Crown Hill falls the battle is lost."
+msgstr "Els Ferrals marxen contra el que tens, des del districte del costat. Si cau el Tossal de la Corona es perd la batalla."
+
+msgid "The city shows who holds it, street by street: lit windows and blue banners, or scaffolds, iron and smoke."
+msgstr "La ciutat mostra de qui és, carrer a carrer: finestres enceses i banderes blaves, o bastides, ferro i fum."
+
+msgid "A city of gardens: planes, oranges, palms and jacarandas in its streets, green down its walls, and over Crown Hill a fig as old as the Empire. What the Ferrals hold is burnt."
+msgstr "Una ciutat de jardins: plàtans, tarongers, palmeres i xicrandes als carrers, verd que baixa per les parets, i damunt del Tossal de la Corona una figuera tan vella com l'Imperi. El que tenen els Ferrals està cremat."
+
+msgid "A canal goes through it, with steps down to the water and barges to jump onto."
+msgstr "La travessa un canal, amb escales que baixen a l'aigua i barcasses on saltar."
+
+msgid "The front stays where you leave it: the next battle begins from there. Win with all six districts and the city is free, for 150 doubloons; the next siege is harder."
+msgstr "El front es queda on el deixes: la batalla següent comença des d'ací. Guanya amb els sis districtes i la ciutat serà lliure, per 150 doblons; el setge següent és més difícil."
+
+msgid "Trams run over the streets once you hold the Works, and carry you to the front."
+msgstr "Quan tens la Cristalleria els tramvies passen per damunt dels carrers, i et porten al front."
+
+msgid "The Overture, an armoured train, comes out of the hole in the sky. Break its three boilers, and face Marshal Karrag."
+msgstr "L'Obertura, un tren blindat, ix del forat del cel. Trenca-li les tres calderes i enfronta't al mariscal Karrag."
+
+msgid "The Ferrals, sculpted beasts that hunt in packs: eight kinds, with bombs, shields, rifles, blades and rams. They come at you from several sides, leap, dodge, run on all fours and rally one another."
+msgstr "Els Ferrals, bèsties esculpides que cacen en bandada: huit classes, amb bombes, escuts, rifles, fulles i ariets. Venen per diversos costats, salten, esquiven, corren a quatre potes i s'animen entre ells."
+
+msgid "Two minibosses, the Land-Crawler and the Quartermistress, and a boss in three acts."
+msgstr "Dos caps menors, l'Eruga de Terra i la Intendenta, i un cap en tres actes."
+
+msgid "A new weapon, the Powder Maul: every third blow that lands goes off."
+msgstr "Una arma nova, la Maça de Pólvora: cada tercer colp que encerta esclata."
+
+msgid "A Map Upgrade, the Tram Drivers."
+msgstr "Una Millora de Mapa, els Tramviaires."
+
+msgid "Two Magitechian upgrades: Black Powder, for winning there, and Damper, for freeing the whole city."
+msgstr "Dos millores del Magitecnià: Pólvora Negra, per guanyar allí, i Sordina, per alliberar tota la ciutat."
+
+msgid "Its own sounds and music, an anthem and a march played against each other."
+msgstr "Sons i música propis: un himne i una marxa que es toquen l'un contra l'altra."
+
+msgid "Harder nights"
+msgstr "Nits més dures"
+
+msgid "Enemies come for you on every map: those with nothing better to do make for you, light draws them from afar, and whoever is left alone too long has a party sent for them."
+msgstr "Els enemics venen a per tu en tots els mapes: els que no tenen res millor a fer es dirigixen cap a tu, la llum els atrau de lluny, i a qui es queda sol massa estona li envien una bandada."
+
+msgid "The night climbs evenly from its first minute to its last, in how many come and in which. No empty start, no swarm at the end, and room for a boss."
+msgstr "La nit puja a poc a poc del primer minut a l'últim, tant en quants venen com en quins. Ni un començament buit ni una allau al final, i amb lloc per a un cap."
+
+msgid "Easy, Normal and Hard differ far more, and every other player brings more enemies."
+msgstr "Fàcil, Normal i Difícil es diferencien molt més, i cada jugador de més porta més enemics."
+
+msgid "Choose the difficulty with the map, before playing. It is no longer in the settings."
+msgstr "Tria la dificultat amb el mapa, abans de jugar. Ja no és a la configuració."
+
+msgid "Nowhere is safe any more: enemies reach you behind a wall you lean on, jump low walls, and you slide off roofs and stalls they cannot reach."
+msgstr "Ja no hi ha cap lloc segur: els enemics t'arriben encara que t'arrimes a una paret, boten els murs baixos, i rellisques dels sostres i les parades on no arriben."
+
+msgid "As a match begins, a card says how its map works. Tap it to close it."
+msgstr "Quan comença una partida, una targeta diu com funciona el mapa. Toca-la per a tancar-la."
+
+msgid "When a boss falls early the day comes little by little, until the night ends."
+msgstr "Quan un cap cau prompte, el dia arriba a poc a poc, fins que acaba la nit."
+
+msgid "Each map ends with a sound of its own, in place of everybody's scream."
+msgstr "Cada mapa acaba amb un so propi, en lloc del crit de tots alhora."
+
+msgid "The Magitechian, the ultimate class"
+msgstr "El Magitechià, la classe definitiva"
+
+msgid "73 new upgrades, over 200 in all: a pet cloud, a cuckoo clock, borrowed time, a house of cards, a parasite that works for you."
+msgstr "73 millores noves, més de 200 en total: un núvol de companyia, un rellotge de cucut, temps prestat, un castell de cartes, un paràsit que treballa per a tu."
+
+msgid "199 synergies instead of 82. Now your weapon, what it becomes, your ability and your playstyle can be part of one."
+msgstr "199 sinergies en lloc de 82. Ara la teua arma, el que esdevé, la teua habilitat i el teu estil de joc poden formar-ne part."
+
+msgid "Each class gives three upgrades of its own instead of one, the first of them cheaper."
+msgstr "Cada classe dona tres millores pròpies en lloc d'una, la primera més barata."
+
+msgid "18 hidden upgrades that you only find by winning matches, with any class. The harder the match, the better the chance."
+msgstr "18 millores amagades que només trobes guanyant partides, amb qualsevol classe. Com més difícil és la partida, més possibilitats."
+
+msgid "An upgrade that gives more sparks never makes you weaker: your own sparks keep all their damage, and the ones at the sides close on whatever is ahead."
+msgstr "Una millora que dona més espurnes mai no et fa més dèbil: les teues espurnes conserven tot el dany, i les dels costats es tanquen sobre el que tens davant."
+
+msgid "What a weapon becomes at level 5 keeps every spark you have: the Titan Fist and the Great Pipe join them all in one."
+msgstr "El que esdevé una arma al nivell 5 conserva totes les espurnes que tens: el Puny de Tità i la Gran Pipa les ajunten totes en una."
+
+msgid "The weakest weapons, forms and big shots are stronger: Spark Pistol, Scatter Horn, Burning Lens, Mist Pipe, Storm Harp, Moon Disc, Swarm Pipe, Grand Harp, Great Bubble and Fanfare."
+msgstr "Les armes, les formes i els grans trets més dèbils són més forts: Pistola d'Espurnes, Corn Dispersor, Lent Ardent, Pipa de Boira, Arpa de Tempesta, Disc de Lluna, Pipa d'Eixam, Gran Arpa, Gran Bambolla i Fanfàrria."
+
+msgid "The level 5 choice tells you what each form would complete."
+msgstr "La tria del nivell 5 et diu què completaria cada forma."
+
+msgid "Damage past 150% more counts half, and attack speed past 75%."
+msgstr "El dany que passa d'un 150% més compta la meitat, i la velocitat d'atac que passa d'un 75%, també."
 
 msgid "New mode and map: the Puppeteer, on Titella"
 msgstr "Mode i mapa nous: el Titellaire, en Titella"

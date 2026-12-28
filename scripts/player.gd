@@ -270,6 +270,7 @@ var riding_left := 0.0
 var _shot_count := 0
 var _flail_stacks := 0
 var _flail_idle := 0.0
+var _keg_blows := 0 # landed since its charge last went off
 var _cleave_count := 0 # Battleaxe blows in a row
 var _cleave_idle := 0.0
 var _axe_out := false
@@ -433,7 +434,7 @@ func _init(owner_world: World, as_bot := 0) -> void:
 	camera.fov = BASE_FOV
 	camera.near = 0.06
 	# The Mists and Mesenlla have islands far off in the sky; elsewhere the fog ends the view.
-	camera.far = 620.0 if owner_world.map_id == "endins" else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 250.0 if owner_world.map_id == "titella" else 480.0 if owner_world.map_id == "rodamon" else 100.0
+	camera.far = 620.0 if owner_world.map_id in ["endins", "tornada"] else 460.0 if owner_world.terrain.has_islands() else 240.0 if owner_world.map_id in SpawnRules.MESENLLA else 300.0 if owner_world.map_id in SpawnRules.VAEL or owner_world.map_id in SpawnRules.ARCHIPELAGO else 320.0 if owner_world.map_id in ["gelmar", "alhora"] else 250.0 if owner_world.map_id == "titella" else 480.0 if owner_world.map_id == "rodamon" else 100.0
 	head.add_child(camera)
 	_vm_root = Node3D.new()
 	camera.add_child(_vm_root)
@@ -791,6 +792,8 @@ func readiness() -> Array[Dictionary]:
 	if d.has("crescent"):
 		var n := int(d["crescent"])
 		every.call("crescent", {"name": "Crescent", "icon": "warden_glaive+up", "color": Color(0.62, 0.92, 1.0)}, "fire", n, (_cleave_count % n) if _cleave_idle < 2.0 else 0)
+	if d.has("keg"):
+		every.call("keg", {"name": "Charge", "icon": "powder_maul+up", "color": Color(1.0, 0.62, 0.25)}, "fire", int((d["keg"] as Vector3).x), _keg_blows)
 	if has_flag("bo_master") and d.get("swing", "") == "bo":
 		var n := 2 if has_flag("hundred_hands") else 3
 		every.call("bo_sweep", _ability_look("bo_master"), "fire", n, _bo_hits % n)
@@ -1108,7 +1111,10 @@ func out_of_ammo(id: String) -> bool:
 
 
 func heal(amount: float) -> void:
+	var was := hp
 	hp = minf(max_hp(), hp + amount)
+	if rig:
+		MagitechDeeds.healed(self, maxf(0.0, hp - was))
 	heal_flash = 1.0
 
 
@@ -1439,6 +1445,8 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 	dmg = PathUpgrades.soul_link(self, dmg)
 	dmg = TidecallerKit.on_hurt(self, dmg, attacker)
 	dmg = ProfessionCapstone.catch_hit(self, dmg, from, attacker, amount)
+	if rig:
+		dmg = MagitechDeeds.soften(self, dmg)
 	if dmg <= 0.0:
 		return
 	if guardian > 0 and share > 0.0 and world.now - _support_saved_at >= 2.0:
@@ -1482,7 +1490,7 @@ func _take_hurt(amount: float, from: Vector3, attacker: Zombie = null) -> void:
 			return
 	fire("hurt", {"attacker": attacker})
 	if rig:
-		MagitechianKit.on_hurt(self, attacker)
+		MagitechianKit.on_hurt(self, attacker, dmg)
 	_check_low()
 
 
@@ -2338,8 +2346,8 @@ func note_magitech_poison(dps: float) -> void:
 	_note_poison(dps)
 
 
-func add_magitech_buff(stat: String, val: float, secs: float) -> void:
-	_buffs["magitech_" + stat] = {"stat": stat, "val": val, "left": secs, "stacks": 1}
+func add_magitech_buff(stat: String, val: float, secs: float, from := "") -> void:
+	_buffs["magitech_" + stat + from] = {"stat": stat, "val": val, "left": secs, "stacks": 1}
 
 
 ## Blink Relay: as far ahead as there is room, over low things but never through a wall.
@@ -4943,6 +4951,7 @@ func _physics_step(delta: float) -> void:
 		if world.astra_war.hazards:
 			world.astra_war.hazards.move(self, delta)
 	floor_snap_length = _snap_reach()
+	_keep_off_perches(delta)
 	move_and_slide()
 	if canopy and is_on_floor():
 		canopy = false # down (Campanara)
@@ -5007,6 +5016,49 @@ func _snap_reach() -> float:
 
 
 ## On the floating islands: gates to step through, and a long way down.
+## Nobody stays on top of what is out of every blow's reach (World.out_of_reach; Mario, 27 Dec): a moment to catch their
+## breath, and they slide off it, towards where the enemy walks. Leaping over a roof is still leaping over it.
+const PERCH_TIME := 0.7 # seconds of grace
+const PERCH_LOOK := 0.2
+const SLIDE_PACE := 5.5
+var _perch_wait := 0.0
+var _perched := 0.0
+var _slide := Vector3.ZERO
+var _slid_from := Vector3.ZERO
+func _keep_off_perches(delta: float) -> void:
+	if not is_on_floor():
+		return
+	_perch_wait -= delta
+	if _perch_wait <= 0.0:
+		_perch_wait = PERCH_LOOK
+		var out := not _carried_by_floor() and not world.may_perch(global_position) and world.out_of_reach(global_position)
+		_perched = _perched + PERCH_LOOK if out else 0.0
+		if _perched < PERCH_TIME:
+			_slide = Vector3.ZERO
+		elif _slide == Vector3.ZERO:
+			_slide = world.way_down(global_position)
+			if _slide != Vector3.ZERO and bot_peer == 0 and world.player == self:
+				say("You cannot stay up here")
+		elif global_position.distance_to(_slid_from) < SLIDE_PACE * PERCH_LOOK * 0.3: # held by something: round it
+			_slide = world.way_down(global_position).rotated(Vector3.UP, randf_range(-1.6, 1.6))
+		_slid_from = global_position
+	if _slide != Vector3.ZERO:
+		velocity.x = _slide.x * SLIDE_PACE
+		velocity.z = _slide.z * SLIDE_PACE
+		velocity.y = minf(velocity.y, 0.0)
+
+
+## On something that moves: a lift, a barge, a ship's deck.
+func _carried_by_floor() -> bool:
+	if get_platform_velocity().length_squared() > 0.01:
+		return true
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		if hit.get_normal().y > 0.6 and hit.get_collider() is AnimatableBody3D:
+			return true
+	return false
+
+
 func _tick_islands(delta: float) -> void:
 	_gate_wait -= delta
 	if is_on_floor() and world.terrain.height(global_position.x, global_position.z) > 0.0:
@@ -5054,6 +5106,15 @@ func quicken(delta: float) -> void:
 	path_art_cd_left = maxf(0.0, path_art_cd_left - delta)
 	if class_def().get("mana", false):
 		mana = minf(max_mana(), mana + MANA_REGEN * m("mana_regen") * delta)
+
+
+## And later: what is on its way back comes slower, and so does the Mist (a Ferral damper, TornadaWar).
+func dampen(delta: float) -> void:
+	for clock: StringName in [&"burst_cd_left", &"art_cd_left", &"path_art_cd_left"]:
+		if float(get(clock)) > 0.0:
+			set(clock, float(get(clock)) + delta)
+	if class_def().get("mana", false):
+		mana = maxf(0.0, mana - MANA_REGEN * m("mana_regen") * delta)
 
 
 ## Riding behind a friend: their horse goes where they go. You can look around and fight.
@@ -5566,6 +5627,11 @@ func _do_melee_hit() -> void:
 			sfx("censer_ready", -4.0)
 	if d.has("quake") and d != BASH:
 		hits += _anchor_quake(d, stats)
+	if d.has("keg") and hits > 0: # the Powder Maul: every so many that land
+		_keg_blows += 1
+		if _keg_blows >= int((d["keg"] as Vector3).x):
+			_keg_blows = 0
+			world.keg_off(self, world.last_melee[0].centre() if not world.last_melee.is_empty() else eye_position() - camera.global_basis.z * 1.8, d["keg"])
 	if hits > 0 and d != BASH:
 		fire("melee_swing", {})
 	_next_hit_mult = 1.0

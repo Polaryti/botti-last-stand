@@ -39,6 +39,7 @@ LOOKS = {
     "alhora": {"top": (22, 20, 66), "low": (232, 140, 86), "sun": (255, 224, 160), "at": (0.24, 0.22), "size": 0.05, "cloud": 0.4, "air": 0.45, "seed": 39, "shafts": 0.3},
     "rodamon": {"top": (18, 24, 66), "low": (226, 138, 104), "sun": (255, 222, 170), "at": (0.62, 0.3), "size": 0.07, "cloud": 0.6, "air": 0.6, "air_far": 170.0, "seed": 42, "shafts": 0.35, "tint": 0.2},
     "endins": {"sky": False, "low": (150, 150, 110), "sun": (255, 232, 160), "at": (0.5, 0.1), "size": 0.0, "air": 0.3, "air_far": 260.0, "seed": 45, "shafts": 0.45, "tint": 0.1},
+    "tornada": {"sky": False, "low": (150, 78, 60), "sun": (255, 190, 110), "at": (0.49, 0.32), "size": 0.0, "air": 0.42, "air_far": 260.0, "seed": 51, "shafts": 0.25, "tint": 0.2},
     "titella": {"top": (10, 6, 26), "low": (92, 40, 66), "sun": (255, 214, 150), "at": (0.62, 0.12), "size": 0.045, "cloud": 0.6, "air": 0.4, "air_far": 90.0, "seed": 48, "shafts": 0.5},
 }
 

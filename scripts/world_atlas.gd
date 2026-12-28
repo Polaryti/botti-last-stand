@@ -21,7 +21,7 @@ const SPOTS := {"village": Vector2(0.16, 0.7), "fort": Vector2(0.37, 0.82), "mis
 ## the first island out, its beach (where the crossing lands) on its south side.
 const SEA_SPOTS := {"vael": Vector2(0.14, 0.2), "fontanova": Vector2(0.42, 0.55), "thalys": Vector2(0.72, 0.64), "selvaria": Vector2(0.9, 0.79), "campanara": Vector2(0.78, 0.3)}
 ## And the Navy's chart of the sky, which shows only what it means to take.
-const SKY_SPOTS := {"astravale": Vector2(0.55, 0.4), "gelmar": Vector2(0.85, 0.2), "alhora": Vector2(0.82, 0.7), "rodamon": Vector2(0.47, 0.83), "endins": Vector2(0.27, 0.2)}
+const SKY_SPOTS := {"astravale": Vector2(0.55, 0.4), "gelmar": Vector2(0.85, 0.2), "alhora": Vector2(0.82, 0.7), "rodamon": Vector2(0.47, 0.83), "endins": Vector2(0.27, 0.2), "tornada": Vector2(0.135, 0.53)}
 const WORLD := "world"
 const ARCHIPELAGO := "archipelago"
 const CONQUESTS := "conquests"
@@ -381,7 +381,7 @@ const GILT := Color(0.93, 0.76, 0.42)
 func _conquests(w: float, h: float) -> void:
 	var rose := Vector2(w * 0.1, h * 0.84)
 	_sheet(w, h, rose, Color(0.05, 0.1, 0.2), Color(0.08, 0.19, 0.3))
-	_home_port(Vector2(w * 0.09, h * 0.56))
+	_tornada(spot("tornada"), minf(h * 0.135, w * 0.074))
 	_gelmar(spot("gelmar"), minf(h * 0.2, w * 0.13))
 	_alhora(spot("alhora"), minf(h * 0.2, w * 0.14))
 	_rodamon(spot("rodamon"), minf(h * 0.17, w * 0.13))
@@ -403,6 +403,10 @@ func _conquests(w: float, h: float) -> void:
 	elif selected == "endins":
 		land = spot("endins") + Vector2(-w * 0.02, h * 0.2)
 		bend = Vector2(w * 0.24, h * 0.62)
+	elif selected == "tornada": # and the way back
+		from = spot("astravale") + Vector2(-minf(h * 0.215, w * 0.135) * 1.5, h * 0.06)
+		land = spot("tornada") + Vector2(minf(h * 0.15, w * 0.085) * 1.7, h * 0.02)
+		bend = Vector2(w * 0.33, h * 0.66)
 	var course := PackedVector2Array()
 	for i in 41:
 		var f := i / 40.0
@@ -518,23 +522,6 @@ func _ship(at: Vector2, s: float) -> void:
 	draw_line(at + Vector2(-13, -1) * s, at + Vector2(14, -2) * s, Color(0.93, 0.72, 0.32), 1.5 * s)
 	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-9, -4) * s, at + Vector2(-2, -19) * s, at + Vector2(0, -4) * s]), Color(0.94, 0.89, 0.78))
 	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(1, -4) * s, at + Vector2(2, -22) * s, at + Vector2(12, -5) * s]), Color(0.99, 0.96, 0.88))
-
-
-## Where the fleet sails from: Campanara's bell tower on its rock, and its masts.
-func _home_port(at: Vector2) -> void:
-	_glow(at, 70.0, GILT, 0.16)
-	var rock := PackedVector2Array()
-	for i in 22:
-		var a := TAU * i / 22.0
-		rock.append(at + Vector2(cos(a) * 46.0, sin(a) * 24.0) * (1.0 + 0.12 * sin(a * 4.0 + 1.0)))
-	Ink.colored_polygon(self, rock, Color("b79c68"))
-	Ink.polyline(self, rock + PackedVector2Array([rock[0]]), Color(GILT, 0.9), 1.6, true)
-	for k in 5:
-		draw_rect(Rect2(at + Vector2(-30 + k * 12, -2 - (k % 2) * 5), Vector2(9, 9)), Color("e9dcc0"))
-		Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-32 + k * 12, -2 - (k % 2) * 5), at + Vector2(-25.5 + k * 12, -8 - (k % 2) * 5), at + Vector2(-19 + k * 12, -2 - (k % 2) * 5)]), Color("a8553a"))
-	draw_rect(Rect2(at + Vector2(-5, -34), Vector2(10, 34)), Color("efe4cb"))
-	Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-7, -34), at + Vector2(0, -48), at + Vector2(7, -34)]), Color("5f9a86"))
-	Ink.circle(self, at + Vector2(0, -26), 3.2, GILT)
 
 
 ## Astravale: seven plates of a broken continent round their star, over a hole in the chart's sea.
@@ -716,6 +703,60 @@ func _endins(c: Vector2, ar: float) -> void:
 	_glow(c, r * 0.9, Color(1.0, 0.86, 0.5), 0.4)
 	Ink.circle(self, c, r * 0.17, Color(1.0, 0.94, 0.76))
 	Ink.arc(self, c, r * 0.24, lid, lid + PI, 18, Color("2c3350"), 5.0, true)
+
+
+## Tornada, where every course on this chart begins: a round city on its rock, three levels of it one on another, its
+## harbour in the air; and over it, since the last voyage, a hole in the sky.
+func _tornada(c: Vector2, ar: float) -> void:
+	_glow(c, ar * 2.0, GILT, 0.16)
+	const SIDES := 40
+	const TIERS := [[1.5, 0.84, 0.0, Color("8f7c58"), Color("c9b184")], [1.02, 0.56, 0.2, Color("9a8662"), Color("dcc79c")], [0.52, 0.28, 0.42, Color("a8926c"), Color("eadcb8")]]
+	for tier in 3:
+		var t: Array = TIERS[tier]
+		var up := Vector2(0, -ar * float(t[2]))
+		var top := PackedVector2Array()
+		var side := PackedVector2Array()
+		for i in SIDES:
+			var d := Vector2(cos(TAU * i / SIDES) * ar * float(t[0]), sin(TAU * i / SIDES) * ar * float(t[1])) * (1.0 + (0.05 * sin(TAU * i / SIDES * 5.0 + 1.0) if tier == 0 else 0.0))
+			top.append(c + up + d)
+			side.append(c + up + d + Vector2(0, ar * (0.2 if tier else 0.34)))
+		Ink.colored_polygon(self, side, t[3])
+		Ink.colored_polygon(self, top, t[4])
+		Ink.polyline(self, top + PackedVector2Array([top[0]]), Color("efe4cb"), 1.4, true)
+		var many: int = [22, 14, 0][tier]
+		for k in many: # its streets, blue and red, half of them alight
+			var a := TAU * (k + 0.5) / many
+			var r := (float(t[0]) + float(TIERS[tier + 1][0])) * 0.5
+			var ry := (float(t[1]) + float(TIERS[tier + 1][1])) * 0.5
+			var at := c + up + Vector2(cos(a) * ar * r, sin(a) * ar * ry)
+			var s := ar * 0.085
+			var hurt := k % 5 == 2
+			draw_rect(Rect2(at + Vector2(-s, -s * 1.4), Vector2(s * 2.0, s * 1.7)), Color("5b4a44") if hurt else Color("f0e6cf"))
+			Ink.colored_polygon(self, PackedVector2Array([at + Vector2(-s * 1.25, -s * 1.4), at + Vector2(0, -s * 2.7), at + Vector2(s * 1.25, -s * 1.4)]), Color("3a2c2c") if hurt else Color("2f5f9f") if tier else Color("a8553a"))
+			if hurt:
+				_glow(at + Vector2(0, -s), s * 3.0, Color(1.0, 0.5, 0.2), 0.3 + 0.08 * sin(_t * 3.0 + k))
+	var hall := c + Vector2(0, -ar * 0.42)
+	draw_rect(Rect2(hall + Vector2(-ar * 0.24, -ar * 0.3), Vector2(ar * 0.48, ar * 0.34)), Color("f4ead2"))
+	for k in 4:
+		draw_rect(Rect2(hall + Vector2(-ar * 0.2 + k * ar * 0.115, -ar * 0.24), Vector2(ar * 0.05, ar * 0.22)), Color("b9a37c"))
+	Ink.colored_polygon(self, _dome(hall + Vector2(0, -ar * 0.3), ar * 0.2), Color("2f62a6"))
+	Ink.colored_polygon(self, PackedVector2Array([hall + Vector2(-ar * 0.03, -ar * 0.48), hall + Vector2(0, -ar * 0.78), hall + Vector2(ar * 0.03, -ar * 0.48)]), GILT)
+	var hole := c + Vector2(ar * 1.0, -ar * 1.06) # the hole
+	_glow(hole, ar * 0.95, Color(1.0, 0.5, 0.2), 0.5 + 0.06 * sin(_t * 1.3))
+	var torn := PackedVector2Array()
+	for i in 22:
+		var a := TAU * i / 22.0
+		torn.append(hole + Vector2(cos(a) * ar * 0.42, sin(a) * ar * 0.34) * (1.0 + (0.2 if i % 2 else -0.08) + 0.05 * sin(_t * 1.7 + i)))
+	Ink.colored_polygon(self, torn, Color("ff9a3c"))
+	Ink.circle(self, hole, ar * 0.27, Color("5a1c16"))
+	Ink.colored_polygon(self, PackedVector2Array([hole + Vector2(-ar * 0.2, ar * 0.12), hole + Vector2(-ar * 0.2, -ar * 0.02), hole + Vector2(-ar * 0.1, -ar * 0.02), hole + Vector2(-ar * 0.1, -ar * 0.16), hole + Vector2(-ar * 0.04, -ar * 0.16), hole + Vector2(-ar * 0.04, ar * 0.02), hole + Vector2(ar * 0.1, -ar * 0.08), hole + Vector2(ar * 0.1, ar * 0.02), hole + Vector2(ar * 0.2, -ar * 0.04), hole + Vector2(ar * 0.2, ar * 0.12)]), Color("1c0a0c"))
+
+
+static func _dome(at: Vector2, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 13:
+		out.append(at + Vector2(-cos(PI * i / 12.0) * r, -sin(PI * i / 12.0) * r * 1.05))
+	return out
 
 
 ## A compass rose, eight points.

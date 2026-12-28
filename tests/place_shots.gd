@@ -21,6 +21,7 @@ const VIEWS := {
 	"alhora": {"from": [0.5, 4.6, 23], "at": [0, 9.5, -40], "fov": 56, "light": [1.0, 1.0, 0.3], "cast": [["sandbound", -4, 11], ["sandbound", 3.5, 8], ["sandbound", 6, 0], ["sandbound", -5, -3]]},
 	"rodamon": {"from": [31, 2, -101], "at": [-1, 1, -32], "fov": 56, "light": [2.4, 2.0, 0.3], "abs": true},
 	"endins": {"from": [64, 14, -34], "at": [0, 37, 0], "fov": 80, "light": [1.1, 1.0, 0.3]},
+	"tornada": {"from": [-52, 15, -80], "at": [6, 19, 14], "fov": 56, "light": [0.8, 0.85, 0.3], "faces": 24, "cast": [["hyena_grenadier", -33, -52], ["boar_bulwark", -37, -53], ["hyena_grenadier", -30, -49], ["ox_breacher", -33, -46], ["hyena_grenadier", -37, -48], ["weasel_sapper", -35, -57]]},
 	"titella": {"from": [0.5, 3.4, 11.5], "at": [0, 6.4, -12], "fov": 66, "light": [1.6, 1.5, 0.3], "cast": [["nutcracker", 0, -10], ["harlequin", -5, -8.5], ["ballerina", 5, -8.5], ["nutcracker", -9, -13], ["nutcracker", 9, -13]]},
 }
 const DEPTH_FAR := 420.0
@@ -104,6 +105,15 @@ func _shoot(place: String, out: String) -> void:
 			var z: Zombie = w.zombies.back()
 			z.position = at
 			z.rotation.y = atan2(cam.global_position.x - at.x, cam.global_position.z - at.z) + (float(one[3]) if one.size() > 3 else 0.0)
+	if place == "tornada": # some of it lost, the hole open over it, and a tram going by
+		var war := w.astra_war as TornadaWar
+		war.set_physics_process(false)
+		war.flagship.visible = false
+		for i in TornadaLand.COUNT:
+			w.faces.stand(i, TornadaFaces.THEIRS if int(v["faces"]) & (1 << i) else TornadaFaces.OURS)
+		war.train.wide = 1.0
+		war.train.open_ = 1.0
+		war.trams.tick(9.0, func(i: int) -> bool: return i > 1)
 	if place == "titella": # and whoever pulls the threads
 		var master := PuppetModels.build("puppeteer")
 		w.add_child(master)

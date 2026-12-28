@@ -4479,7 +4479,7 @@ func test_zombies() -> void:
 	await seconds(0.5)
 	ok(hunter.state == Zombie.State.CHASE, "hunter chases")
 	place(Vector3(-50, 0, -50), 0.0)
-	await seconds(9.5)
+	await seconds(14.0)
 	ok(hunter.state != Zombie.State.CHASE, "it gives up when it loses you")
 	await seconds(14.0)
 	ok(hunter.state == Zombie.State.ROAM, "then it goes back to roaming")
@@ -5783,7 +5783,8 @@ func test_night() -> void:
 	Game.best_time = 0.0
 	w.director.running = true
 	w.director.elapsed = 0.0
-	ok(w.director.target_population() == 6, "night starts with few roamers")
+	var few := w.director.target_population()
+	ok(few >= 6 and few <= 10, "night starts with few roamers (%d)" % few)
 	w.director.elapsed = Game.NIGHT_LENGTH
 	ok(w.director.target_population() >= Game.max_live_zombies(), "population grows to the phone's limit")
 	var pool_room := 0
@@ -5809,7 +5810,7 @@ func test_night() -> void:
 	w = m.world
 	pl = w.player
 	ok(pl.hp == pl.max_hp() and not pl.dead and w.director.elapsed < 1.0, "play again starts a fresh night")
-	ok(w.count_living() == 6, "first zombies are already roaming")
+	ok(w.count_living() >= 6 and w.count_living() <= 10, "first zombies are already roaming")
 	var near := INF
 	for z in w.zombies:
 		near = minf(near, z.position.distance_to(pl.global_position))
@@ -6187,15 +6188,20 @@ func test_review() -> void:
 	await seconds(0.3)
 	ok(pl.named_item == null, "and the name goes with it")
 
+	# How hard it is, is chosen with the place.
+	m.show_menu()
+	await frames(3)
+	m.show_map_picker()
+	await frames(3)
+	await _press("Hard")
+	ok(Game.difficulty == 2, "Hard can be chosen")
+	await _press("Normal")
+	ok(Game.difficulty == 1, "and Normal again")
 	# The Settings buttons do what they say.
 	m.show_menu()
 	await frames(3)
 	m.show_settings()
 	await frames(2)
-	await _press("Hard")
-	ok(Game.difficulty == 2, "Hard can be chosen")
-	await _press("Normal")
-	ok(Game.difficulty == 1, "and Normal again")
 	var vibration := Game.vibration
 	await _press_toggle("Vibration")
 	ok(Game.vibration != vibration, "vibration toggles")

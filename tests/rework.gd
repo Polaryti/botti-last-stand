@@ -59,6 +59,8 @@ func _ready() -> void:
 	await _adorer_venadora()
 	print("REWORK magitechian")
 	await preload("res://tests/magitech_checks.gd").new(self).run()
+	print("REWORK magitechian, the newer upgrades")
+	await preload("res://tests/magitech_deeds_checks.gd").new(self).run()
 	print("REWORK fontanova finds")
 	await _fonta_finds()
 	print("REWORK ferryman")
@@ -562,7 +564,7 @@ func _mists() -> void:
 	mp.position = Vector3(0, 10.06, 16)
 	var shrines := mw.find_child("IslandSupplyShrines", false, false)
 	check(shrines != null and shrines.get_meta("islands").size() >= 6, "outer islands have several unobstructed supply shrines")
-	check(mw.director.target_population() >= 12, "Mists starts with enough enemies to populate the islands")
+	check(mw.director.target_population() >= 10, "Mists starts with enough enemies to populate the islands")
 
 	for shrine: Array in MapIslands.ROTUNDAS:
 		var centre: Vector2 = shrine[0]

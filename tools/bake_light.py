@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAPS = ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "alhora_then", "rodamon", "endins", "titella"]
+MAPS = ["village", "fort", "mists", "mesenlla", "bastion", "vael", "lantern_road", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "alhora_then", "rodamon", "endins", "titella", "tornada"]
 
 
 def godot(binary: str, folder: str, step: str, name: str) -> None:

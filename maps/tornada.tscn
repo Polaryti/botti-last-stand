@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://scripts/map/map_tornada.gd" id="2_tornada"]
+
+[node name="Tornada" type="Node3D"]
+script = ExtResource("1_root")
+play_half = 131.0
+land_half = 160
+forest_wall = false
+grass = 0.0
+look = "tornada"
+
+[node name="Districts" type="Node3D" parent="."]
+script = ExtResource("2_tornada")

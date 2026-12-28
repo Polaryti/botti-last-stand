@@ -18,6 +18,7 @@ var extra := 0 # upgrades earned after level 10
 # --- What each attack is (tune)
 var dmg := 17.0
 var count := 1
+var weights: Array[float] = [1.0] # what each of them does of `dmg`: the weapon's own all of it, those an upgrade adds maybe less
 var spread := 7.0
 var reach := 30.0
 var speed := 40.0
@@ -105,6 +106,44 @@ var breath_rest := 0.0
 var clocks := {} # what comes round every so many seconds -> seconds left (see due)
 var trail: Array = [] # Rewind: [when, where, health]
 var globe := false # Snow Globe closed round it
+# (The newer upgrades', in MagitechDeeds.)
+var over := {} # a piece -> the numbers a synergy puts in place of its own
+var all_now := false # this attack is every special attack at once (Cuckoo Clock), and
+var cuckoo := false # the next one will be
+var missed := false # Second Try
+var caught := false # Juggler
+var scale_step := 0
+var leaps := 0 # Battery: attacks whose lightning leapt, and the last of them
+var leapt_on := -1
+var chord_of := -1
+var chord_on := {}
+var chord_rang := -1
+var met := {} # Pickpocket: whom it has stolen from
+var last_hit := 0 # Footwork: an enemy's id, and
+var hated := 0 # Grudge's
+var stung_left := 0.0 # Riposte
+var gift_left := 0.0 # Parasite, and the enemy it lives in
+var host: Zombie = null
+var spurred_left := 0.0
+var god_left := 0.0
+var flown_left := 0.0
+var smoke_rest := 0.0
+var reserves_rest := 0.0
+var iced := false # Rime Armour
+var owed := 0.0 # Borrowed Time: health, and how much of it a second
+var owed_pace := 0.0
+var calm := 0.0
+var dose := 0.0 # Bad Medicine
+var tower := 0.0 # House of Cards, in %
+var company := 0
+var home := Vector3.INF # Known Ground: the place, and for how long
+var known := 0.0
+var sprung := false # Wound Spring, and the metres it has been wound
+var wound := 0.0
+var road := 0.0
+var twin_left := 0.0
+var tide_was := false
+var cloud_on: Zombie = null
 var told := 1.0 # seconds until the other phones hear of this machine again
 
 
@@ -115,7 +154,7 @@ static func from_bench(bench: Dictionary) -> MagitechRig:
 	r.core = bench["core"]
 	r.style = bench["style"]
 	r.deck.assign(bench["deck"])
-	r.tune()
+	r._add_up()
 	return r
 
 
@@ -129,7 +168,7 @@ static func for_bot() -> MagitechRig:
 	var all: Array = Magitech.CARDS.keys()
 	all.shuffle()
 	r.deck.assign(bot_wants.get("deck", all.slice(0, Magitech.DECK_MAX)))
-	r.tune()
+	r._add_up()
 	return r
 
 
@@ -141,8 +180,35 @@ func alive(synergy: String) -> bool:
 	return synergies.has(synergy)
 
 
+## A number of a piece's, or what a synergy has made of it.
 func v(id: String, key: String) -> float:
+	var better: Variant = over.get(id)
+	if better != null and (better as Dictionary).has(key):
+		return better[key]
 	return float(Magitech.thing(id)["v"][key])
+
+
+## Everything it is made of: a synergy may need any of it.
+func parts() -> Array[String]:
+	var out := cards.duplicate()
+	out.append_array([frame, core, style])
+	if evo != "":
+		out.append(evo)
+	return out
+
+
+## What its parts have become together.
+func _add_up() -> void:
+	synergies = Magitech.alive(parts())
+	forms = Magitech.attuned(cards)
+	over.clear()
+	for s: String in synergies:
+		var d: Dictionary = Magitech.SYNERGIES[s]
+		if d.has("over"):
+			var to: Dictionary = over.get_or_add(d["over"], {})
+			for k: String in d["v"]:
+				to[k] = float(d["v"][k])
+	tune()
 
 
 func choices() -> int:
@@ -168,7 +234,7 @@ func every(what: String, sooner := "") -> int:
 
 
 func comes(what: String, sooner := "") -> bool:
-	return has(what) and attacks % every(what, sooner) == 0
+	return has(what) and (all_now or attacks % every(what, sooner) == 0)
 
 
 func attuned(form: String) -> bool:
@@ -195,7 +261,7 @@ func deal() -> Array[String]:
 ## Part of a synergy not made yet, some of which is already fitted.
 func goes_with(card: String) -> bool:
 	return Magitech.synergies_of(card).any(func(s: String) -> bool:
-		return not synergies.has(s) and (Magitech.SYNERGIES[s]["needs"] as Array).any(func(c: String) -> bool: return cards.has(c)))
+		return not synergies.has(s) and (Magitech.SYNERGIES[s]["needs"] as Array).any(func(c: String) -> bool: return cards.has(c) or c == evo or c == frame or c == core or c == style))
 
 
 ## Fits an upgrade, and says which synergies it completed.
@@ -206,9 +272,19 @@ func fit(card: String) -> Array[String]:
 		cards.append(card)
 	var before := synergies.duplicate()
 	var were := forms.duplicate()
-	synergies = Magitech.alive(cards)
-	forms = Magitech.attuned(cards)
-	tune()
+	_add_up()
+	return _since(before, were)
+
+
+## The weapon becomes something else, and says which synergies that completed.
+func change(to: String) -> Array[String]:
+	var before := synergies.duplicate()
+	evo = to
+	_add_up()
+	return _since(before, forms)
+
+
+func _since(before: Array[String], were: Array[String]) -> Array[String]:
 	var fresh: Array[String] = []
 	for s: String in synergies:
 		if not before.has(s):
@@ -224,9 +300,7 @@ func unfit(card: String) -> void:
 	cards.erase(card)
 	deck.append(card)
 	offer.clear()
-	synergies = Magitech.alive(cards)
-	forms = Magitech.attuned(cards)
-	tune()
+	_add_up()
 
 
 ## The machine worked out anew. What makes sparks hit harder adds up, here and in `more_now` and `more_against`: 70% and
@@ -256,17 +330,21 @@ func tune() -> void:
 		shell_r = f["v"]["r"]
 		shell_share = f["v"]["share"] * 0.01
 		shell_size = size
+		if alive("supernova"):
+			shell_r += v("supernova", "more")
 	if evo != "":
 		_evolve()
+	var own_arc := spread * (count - 1)
+	weights.clear()
+	for i in count:
+		weights.append(1.0)
 	if has("fork"):
-		count += int(v("fork", "more"))
-		dmg *= 1.0 - v("fork", "less") * 0.01
+		_more_sparks(v("fork", "more"), v("fork", "share") * 0.01)
 	if has("fan"):
-		count += int(v("fan", "more"))
-		dmg *= 1.0 - v("fan", "less") * 0.01
+		_more_sparks(v("fan", "more"), v("fan", "share") * 0.01)
 		spread *= 1.7
 	if alive("hornets"):
-		count += int(v("hornets", "more"))
+		_more_sparks(v("hornets", "more"), v("hornets", "share") * 0.01)
 	if has("needle"):
 		pierce += int(v("needle", "n"))
 	if alive("perpetual_saw"):
@@ -299,28 +377,53 @@ func tune() -> void:
 	if has("glass_lens"):
 		gain += v("glass_lens", "dmg") * 0.01
 	if attuned("form_shape"):
-		count += int(v("form_shape", "more"))
+		_more_sparks(v("form_shape", "more"), v("form_shape", "share") * 0.01)
 	if has("pact"):
-		count += int(v("pact", "more"))
+		_more_sparks(v("pact", "more"), v("pact", "share") * 0.01)
+	if alive("signed_in_blood"):
+		_more_sparks(v("signed_in_blood", "more"), v("signed_in_blood", "share") * 0.01)
+	if alive("beehive"):
+		_more_sparks(v("beehive", "more"), v("beehive", "share") * 0.01)
+	if has("crank"):
+		haste += minf(v("crank", "most"), (count - 1) * v("crank", "per")) * 0.01
 	if has("hook"):
 		gain += v("hook", "dmg") * 0.01
 		knock = -maxf(2.0, knock * 1.5) * (2.0 if alive("knife_fight") else 1.0)
 	if has("open_wound"):
 		haste += v("open_wound", "fast") * 0.01
-	for c: String in ["cracked_core", "hungry", "blindfold"]:
+	if has("vow"):
+		haste += v("vow", "fast") * 0.01
+	if has("candle") and pays("candle") and not alive("eternal_flame"):
+		thirst *= 2.0
+	if alive("house_of_glass"):
+		gain += v("house_of_glass", "dmg") * 0.01
+	for c: String in ["cracked_core", "hungry", "blindfold", "candle", "vow"]:
 		if has(c):
 			gain += v(c, "dmg") * 0.01
 	if style == "glass":
 		gain += v("glass", "dmg") * 0.01
 	if style == "blood":
 		gain += v("blood", "dmg") * 0.01
-	dmg *= 1.0 + gain
+	dmg *= 1.0 + Magitech.eased(gain, Magitech.HARD_PAST)
+	if count > 1: # more sparks fly closer together, and not in a wider and wider fan
+		spread = minf(spread, maxf(own_arc * 1.3, 13.0 if evo == "long_horn" else 26.0) / (count - 1))
+	# Many sparks made one: none of them is lost, whatever gave it.
+	var as_one := maxf(v("unison", "share") * 0.01 if has("unison") else 0.0, v("titan_fist", "share") * 0.01 if evo == "titan_fist" else 1.0 if evo == "great_pipe" else 0.0)
+	weights.sort()
+	weights.reverse()
+	if as_one > 0.0 and count > 1:
+		dmg *= weights.reduce(func(sum: float, x: float) -> float: return sum + x, 0.0) * as_one
+		size *= minf(2.0, 1.0 + 0.12 * (count - 1))
+		count = 1
+		weights.assign([1.0])
 	if style == "overseer":
 		drones += int(v("overseer", "n"))
 	if has("drone"):
 		drones += 1
 	if has("twin_drones"):
 		drones += int(v("twin_drones", "n"))
+	if has("foreman"):
+		drones += int(v("foreman", "n"))
 	if attuned("form_machine"):
 		drones += int(v("form_machine", "n"))
 	helper_dmg = 1.0 + v("master_key", "dmg") * 0.01 if has("master_key") else 1.0
@@ -328,6 +431,8 @@ func tune() -> void:
 	drone_every = 0.7 if style == "overseer" else 1.4
 	if alive("machine_god"):
 		drone_every *= 0.5
+	if alive("long_shift"):
+		drone_every /= 1.0 + v("long_shift", "fast") * 0.01
 	saws = int(v("saw_halo", "n")) if has("saw_halo") else 0
 	if alive("grand_design"):
 		saws += int(v("grand_design", "n"))
@@ -344,6 +449,19 @@ func tune() -> void:
 		chain_share = maxf(chain_share, v("grand_harp", "share") * 0.01)
 	colours = _palette()
 	colour = colours[colours.size() - 1]
+
+
+func _more_sparks(many: float, share := 1.0) -> void:
+	count += int(many)
+	for i in int(many):
+		weights.append(share)
+
+
+## What the spark at this place in a fan of so many does: those nearest the middle are the weapon's own.
+func weight(i: int, of: int) -> float:
+	var out := absf(i - (of - 1) * 0.5) * 2.0 # 0, 2, 4… or 1, 3, 5…: two at each, but for the one in the middle
+	var rank := int(out) - (1 if i < (of - 1) * 0.5 else 0) if of % 2 == 1 else int(out) - (1 if i * 2 < of - 1 else 0)
+	return weights[clampi(rank, 0, weights.size() - 1)]
 
 
 ## The colours of its sparks, one after another: one for each family of elements it has been given.
@@ -386,14 +504,12 @@ func _evolve() -> void:
 	dmg *= 1.0 - float(says.get("less", 0)) * 0.01
 	match evo:
 		"star_rifle", "skybreaker", "long_horn": dmg *= 1.0 + float(says["dmg"]) * 0.01
-		"titan_fist": dmg = says["dmg"]
 		"prism_lens", "war_harp": dmg *= float(says["share"]) * 0.01
 		"dragon_horn", "swarm_pipe": count += int(says["more"])
 		"comet":
 			shell_r = says["r"]
 			shell_share = float(says["share"]) * 0.01
 		"great_pipe":
-			dmg = says["dmg"]
 			shell_r = says["r"]
 			shell_share = float(says["share"]) * 0.01
 			shell_size = size
@@ -401,7 +517,7 @@ func _evolve() -> void:
 
 ## How hard a spark hits, over what it carries: all there is to add, with what it was made with.
 func whole(p: Player, z: Zombie, besides := 0.0) -> float:
-	return (1.0 + gain + besides + more_now(p) + (more_against(p, z) if z else 0.0)) / (1.0 + gain)
+	return (1.0 + Magitech.eased(gain + besides + more_now(p) + (more_against(p, z) if z else 0.0), Magitech.HARD_PAST)) / (1.0 + Magitech.eased(gain, Magitech.HARD_PAST))
 
 
 ## Mist an attack draws, and whether there was enough. Without it the weapon still fires, but its sparks are weak
@@ -410,6 +526,11 @@ func whole(p: Player, z: Zombie, besides := 0.0) -> float:
 func draw_mist(p: Player) -> bool:
 	var cost: float = Magitech.FRAMES[frame]["mist"] * thirst
 	dry = p.mana < cost
+	if dry and has("overdraft"): # it is paid in blood
+		dry = false
+		if pays("overdraft"):
+			p.hp = maxf(minf(1.0, p.hp), p.hp - v("overdraft", "hp"))
+		return true
 	if not dry:
 		p.mana -= cost
 		if alive("clean_through"):
@@ -441,6 +562,8 @@ func spring(p: Player) -> float:
 		more += minf(v("boiler", "most"), burning * v("boiler", "per")) * 0.01
 	if alive("windmill") and Vector2(p.velocity.x, p.velocity.z).length() > 1.0:
 		more += v("windmill", "fast") * 0.01
+	if has("ebb_flow") and not MagitechDeeds.tide_in(self):
+		more += v("ebb_flow", "times") - 1.0
 	if alive("dynamo") and charge >= v("dynamo", "secs"):
 		more += v("dynamo", "times") - 1.0
 	var out := Player.MANA_REGEN * p.m("mana_regen") * more
@@ -451,7 +574,7 @@ func spring(p: Player) -> float:
 
 ## How hard it hits altogether just now, for what is not a spark of its own weapon.
 func scale_now(p: Player) -> float:
-	return 1.0 + more_now(p)
+	return 1.0 + Magitech.eased(more_now(p), Magitech.HARD_PAST)
 
 
 ## How much harder it hits this enemy just now.
@@ -485,7 +608,7 @@ func more_against(p: Player, z: Zombie) -> float:
 		k += v("horsemen", "dmg") * 0.01
 	if has("corrode"):
 		k += minf(corrode_most(), v("corrode", "per") * int((touched.get(id, {}) as Dictionary).get("rust", 0))) * 0.01
-	return k
+	return k + MagitechDeeds.more_against(p, z)
 
 
 func corrode_most() -> float:
@@ -523,7 +646,7 @@ func more_now(p: Player) -> float:
 		k += v("three_stances", "dmg") * 0.01
 	if alive("trailblazer") and Vector2(p.velocity.x, p.velocity.z).length() > 1.5:
 		k += v("trailblazer", "dmg") * 0.01
-	return k
+	return k + MagitechDeeds.more_now(p)
 
 
 ## Three Stances: which it stands in now. It begins in Wind.
@@ -537,7 +660,15 @@ func families() -> int:
 	var seen := {}
 	for c: String in cards:
 		seen[Magitech.CARDS[c]["tag"]] = true
-	return seen.size()
+	return Magitech.TAGS.size() if has("wild_card") and has("jack") else seen.size()
+
+
+## Families there is only one upgrade of.
+func lonely() -> int:
+	var many := {}
+	for c: String in cards:
+		many[Magitech.CARDS[c]["tag"]] = int(many.get(Magitech.CARDS[c]["tag"], 0)) + 1
+	return many.values().count(1)
 
 
 func metronome_most() -> float:
@@ -565,6 +696,8 @@ func hurt_scale(p: Player, attacker: Zombie) -> float:
 		k *= 1.0 - v("shield_wall", "less") * 0.01
 	if alive("death_wish") and p.hp < p.max_hp() * v("adrenal", "below") * 0.01:
 		k *= 1.0 - v("death_wish", "less") * 0.01
+	if has("quarantine") and attacker and marked(attacker.get_instance_id(), "venom"):
+		k *= 1.0 - v("quarantine", "less") * 0.01
 	if attacker and attuned("form_frost") and (marked(attacker.get_instance_id(), "slow") or marked(attacker.get_instance_id(), "frozen")):
 		k *= 1.0 - v("form_frost", "less") * 0.01
 	return k
@@ -583,7 +716,7 @@ static func behind(p: Player, z: Zombie) -> bool:
 
 ## How fast it attacks just now.
 func pace(p: Player) -> float:
-	var k := 1.0 + haste
+	var k := haste
 	if has("adrenal") and p.hp < p.max_hp() * v("adrenal", "below") * 0.01:
 		k += v("adrenal", "fast") * 0.01
 	if has("forge_heat"):
@@ -592,11 +725,20 @@ func pace(p: Player) -> float:
 		k += v("form_legacy", "all") * 0.01
 	if stance() == Stance.WIND:
 		k += v("three_stances", "fast") * 0.01
-	return k * rate * (2.0 if overload_left > 0.0 else 1.0)
+	k += MagitechDeeds.faster(self)
+	return (1.0 + Magitech.eased(k, Magitech.FAST_PAST)) * rate * (2.0 if overload_left > 0.0 else 1.0)
 
 
 func crit_bonus() -> float:
-	return (v("perfect_rhythm", "chance") - v("precision", "chance")) * 0.01 if alive("perfect_rhythm") and streak * v("metronome", "per") >= metronome_most() else 0.0
+	var chance := v("perfect_rhythm", "chance") if alive("perfect_rhythm") and in_time() else 0.0
+	if alive("surgeon"):
+		chance = maxf(chance, v("surgeon", "chance"))
+	return maxf(0.0, chance - v("precision", "chance")) * 0.01
+
+
+## The Metronome at its highest.
+func in_time() -> bool:
+	return has("metronome") and streak * v("metronome", "per") >= metronome_most()
 
 
 func great_every() -> int:

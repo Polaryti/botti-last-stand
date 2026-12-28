@@ -1,6 +1,6 @@
 # Botti's Last Stand
 
-**0.25.2 — Times of Conquest** brings the Navy's fleet and five maps: a broken continent to take region by region, a fort on the ice, a city in two times, a town on the back of a beast and a land inside the world where the day goes round. With them comes the Magitechian, a class you build yourself, and the game speaks Valencian. On Titella, one of your friends turns out to be the Puppeteer. Read the [release notes](CHANGELOG.md).
+**0.25.3 — Times of Conquest** brings the Navy's fleet and six maps: a broken continent to take region by region, a fort on the ice, a city in two times, a town on the back of a beast, a land inside the world where the day goes round and the Empire's own capital under siege. With them comes the Magitechian, a class you build yourself, and the game speaks Valencian. On Titella, one of your friends turns out to be the Puppeteer. Read the [release notes](CHANGELOG.md).
 
 A first-person, low-poly medieval zombie survival game built with **Godot 4.8**, designed for landscape play on Android phones. Fight through a ten-minute night, defend a fort, or compete with friends while the undead hunt everyone. Touch controls support moving, looking and attacking at the same time; keyboard and mouse are available for desktop development.
 

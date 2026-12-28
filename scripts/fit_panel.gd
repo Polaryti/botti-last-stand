@@ -161,6 +161,16 @@ func _evolution_card(evo: String) -> Button:
 	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(says)
+	var hint := hint_of(evo, player.rig.parts())
+	if hint == "": # or what it could still make, of what is known and still to come
+		for s: String in Magitech.synergies_of(evo):
+			var others := (Magitech.SYNERGIES[s]["needs"] as Array).filter(func(c: String) -> bool: return c != evo)
+			if Game.workshop.seen.has(s) and others.all(func(c: String) -> bool: return player.rig.deck.has(c)):
+				hint = "Your deck has %s for it" % " and ".join(others.map(func(c: String) -> String: return Magitech.title(c)))
+	if hint != "":
+		var line := _words(hint, UiTheme.FS_BODY, UiTheme.EMBER)
+		line.name = "Hint"
+		box.add_child(line)
 	return b
 
 
@@ -298,15 +308,17 @@ func _offer_card(card: String, count: int) -> Button:
 	inside.add_child(box)
 	box.add_child(IconView.new(Magitech.icon(card), col, 104.0))
 	var tag: String = Magitech.CARDS[card]["tag"]
-	box.add_child(_words("%s, %d of %d" % [Magitech.TAGS[tag], mini(Magitech.ATTUNE, Magitech.of_family(player.rig.cards, tag) + 1), Magitech.ATTUNE] if Magitech.of_family(player.rig.cards, tag) < Magitech.ATTUNE else str(Magitech.TAGS[tag]), UiTheme.FS_SMALL, col))
+	var needs := Magitech.attune_at(player.rig.cards)
+	box.add_child(_words("%s, %d of %d" % [Magitech.TAGS[tag], mini(needs, Magitech.of_family(player.rig.cards, tag) + 1), needs] if Magitech.of_family(player.rig.cards, tag) < needs else str(Magitech.TAGS[tag]), UiTheme.FS_SMALL, col))
 	var name_label := _words(Magitech.title(card), UiTheme.FS_HEAD if count < 4 else UiTheme.FS_LEAD, UiTheme.BONE)
 	name_label.add_theme_font_override("font", UiTheme.bold_font())
 	box.add_child(name_label)
-	var says := EffectText.label(Magitech.says(card), UiTheme.FS_LEAD if count < 4 else UiTheme.FS_BODY, UiTheme.BONE, true)
+	var hint := hint_of(card, player.rig.parts())
+	var long := Lingo.say(Magitech.says(card)).length() + (30 if hint != "" else 0) > 150 # (the longest go a size smaller)
+	var says := EffectText.label(Magitech.says(card), (UiTheme.FS_BODY if long else UiTheme.FS_LEAD) if count < 4 else UiTheme.FS_SMALL if long else UiTheme.FS_BODY, UiTheme.BONE, true)
 	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(says)
-	var hint := hint_of(card, player.rig.cards)
 	if hint != "":
 		var line := _words(hint, UiTheme.FS_BODY, UiTheme.EMBER)
 		line.name = "Hint"
@@ -329,7 +341,7 @@ func _words(text: String, size: int, col: Color) -> Label:
 static func hint_of(card: String, cards: Array) -> String:
 	var after := cards + [card]
 	for f: String in Magitech.FORMS:
-		if Magitech.FORMS[f]["tag"] == Magitech.CARDS[card]["tag"] and Magitech.of_family(after, Magitech.FORMS[f]["tag"]) == Magitech.ATTUNE:
+		if Magitech.CARDS.has(card) and Magitech.FORMS[f]["tag"] == Magitech.CARDS[card]["tag"] and Magitech.of_family(after, Magitech.FORMS[f]["tag"]) == Magitech.attune_at(after):
 			return "Attunes you: %s" % Magitech.title(f)
 	for s: String in Magitech.synergies_of(card):
 		if (Magitech.SYNERGIES[s]["needs"] as Array).all(func(c: String) -> bool: return after.has(c)):

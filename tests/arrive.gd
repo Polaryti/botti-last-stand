@@ -23,6 +23,9 @@ func _run() -> void:
 	var map := ev("MAP", "village")
 	Game.night_map = map
 	Game.fort_map = map
+	Game.conquest = Game.CONQUEST_MAPS.has(map)
+	if Game.conquest:
+		Game.conquest_map = map
 	Game.player_class = "infantry"
 	Game.quality = 0
 	Game.mode = LightBake.mode_of("res://maps/%s.tscn" % map)
@@ -39,6 +42,7 @@ func _run() -> void:
 		w.astra_war.set_physics_process(false)
 		w.astra_war.phase = AstraWar.Phase.WAR
 		w.player.aboard = -1
+		w.player.global_position = w.astra_war.standard_at(w.astra_war.land.landfall[0])
 	if w.inner_sun:
 		w.inner_sun.be(InnerSun.SHUT)
 	w.player.guard_left = INF

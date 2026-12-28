@@ -3,7 +3,7 @@ class_name Places
 ## screen and the world atlas. Each has a name, an icon, a colour, its goal (what to do there, in a line or
 ## two: the pickers and the loading screen), its lore (the Codex), what is played there and a few short hints.
 
-const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins", "titella"]
+const ORDER := ["village", "fort", "mists", "mesenlla", "bastion", "vael", "fontanova", "thalys", "selvaria", "campanara", "astravale", "gelmar", "alhora", "rodamon", "endins", "tornada", "titella"]
 
 const ALL := {
 	"village": {"name": "The Village", "icon": "map_village", "color": Color("efe8d8"), "plays": "Survive the Night, Co-op, All vs All and Teams",
@@ -107,6 +107,14 @@ const ALL := {
 			"A Lampbearer's lamp makes a night of its own: break it first.",
 			"Every statue left standing gets up when the day goes.",
 			"The Lidkeeper is fought in the dark. In the light nothing hurts it."]},
+	"tornada": {"name": "Tornada", "icon": "map_tornada", "color": Color("4f86d6"), "plays": "Conquest, alone or in Co-op",
+		"goal": "Your own capital has six districts, and some are lost. Take back what you can, then stop the train.",
+		"lore": "The Empire's capital, and the only place its Navy ever meant to come home to. Every land it took opened the Mist a little wider, and in the end it opened over this one. What came through had been hunted for a thousand years and had learnt to make guns. They call themselves the Ferrals. They have no quarrel with magic: they only want it to stop.",
+		"tips": ["The front stays where you leave it: the next battle begins from there.",
+			"They march on yours from the district beside it. Somebody has to be at its standard.",
+			"Near a damper your abilities come back at half the pace: break it first.",
+			"If Crown Hill falls the battle is lost, and nothing else.",
+			"With five districts, or after 10 minutes, the Overture comes. Break its three boilers."]},
 	"titella": {"name": "Titella", "icon": "map_titella", "color": Color("e0566a"), "plays": "The Puppeteer, with friends or bots",
 		"goal": "One of you, at random, is the Puppeteer. The rest cut three knots, then kill them before the time is up.",
 		"lore": "The great house of the Navy's home port. On its last night they gave a play about a puppet that cut its own threads, and the one who held them would not let it end. The roof fell in, and still nobody was allowed to leave. The cross that worked the puppets hangs over the ruin yet, as long as a ship, and every night it takes somebody new to hold it.",

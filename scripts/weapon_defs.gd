@@ -149,6 +149,11 @@ const ALL := {
 		"desc": "A reaper's sickle, its edge a sliver of the inner sun. Quick cuts through up to two, and everything it cuts burns. Whatever you kill with it turns to stone and flies to pieces: 45 damage to every enemy within 4 m.", "brief": "Burns them. Those it kills burst as stone.",
 		"lore": "They harvested by day, slept by night, and wasted neither.", "kind": Kind.MELEE, "rate": 0.55, "range": 3.0, "cone": 100.0, "max_hits": 2,
 		"knock": 1.4, "swing": "slash", "weight": 1.2, "pos": Vector3(0.3, -0.4, -0.52), "scale": 0.42},
+	# Tornada's: what the Ferrals open a door with.
+	"powder_maul": {"maps": ["tornada"], "power": 1.1, "name": "Powder Maul", "keg": Vector3(3, 3.5, 40.0),
+		"desc": "A Ferral's hammer with a chamber in its head. Heavy blows on up to two. Every 3rd blow that lands sets off its charge: 40 damage more to every enemy within 3.5 m of it.", "brief": "Every 3rd blow that lands goes off.",
+		"lore": "The instructions are one drawing long. It shows somebody standing well back.", "kind": Kind.MELEE, "rate": 0.85, "range": 3.1, "cone": 90.0, "max_hits": 2,
+		"knock": 3.4, "swing": "overhead", "weight": 1.35, "pos": Vector3(0.28, -0.4, -0.5), "scale": 0.5},
 }
 
 const STEEL := Color(0.62, 0.66, 0.72)
@@ -296,6 +301,7 @@ static func mesh(id: String) -> Mesh:
 		"scimitar_queen": m = _scimitar_queen()
 		"drovers_crook": m = _drovers_crook()
 		"sun_sickle": m = _sun_sickle()
+		"powder_maul": m = _powder_maul()
 		"lumen_hoop": m = _lumen_hoop()
 		_:
 			if id in Smithy.IDS:
@@ -684,6 +690,42 @@ static func _drovers_crook() -> Mesh:
 	l.gable(Vector3(-0.03, 0.86, 0), Vector3(-0.03, 0.74, 0), Vector3(-0.3, 0.6, 0.03), red)
 	l.gable(Vector3(-0.03, 0.78, 0), Vector3(-0.03, 0.68, 0), Vector3(-0.24, 0.46, -0.03), red.darkened(0.2))
 	return l.commit()
+
+
+## The Powder Maul: a boiler tube for a haft, wound in red leather; a drum of a head bound in brass, with a chamber that
+## glows in the middle of it, a lock over it like a pistol's, and a pipe to let the smoke out.
+static func _powder_maul() -> Mesh:
+	var l := MagitechLook.fine()
+	var c := MagitechLook.fine()
+	var iron := Color(0.27, 0.26, 0.3)
+	var steel := Color(0.52, 0.52, 0.58)
+	var brass := Color(0.82, 0.58, 0.24)
+	var red := Color(0.55, 0.14, 0.1)
+	l.prism(Vector3(0, -0.92, 0), Vector3(0, 0.7, 0), 0.03, 0.028, 8, iron)
+	for k in 8:
+		l.prism(Vector3(0, -0.52 + k * 0.06, 0), Vector3(0, -0.475 + k * 0.06, 0), 0.038, 0.037, 8, red.darkened(0.16 * (k % 2)))
+	l.prism(Vector3(0, -0.92, 0), Vector3(0, -1.02, 0), 0.04, 0.02, 8, brass)
+	for y: float in [0.1, 0.4, 0.62]:
+		l.prism(Vector3(0, y, 0), Vector3(0, y + 0.05, 0), 0.042, 0.042, 8, brass)
+	var y0 := 0.84
+	l.prism(Vector3(-0.27, y0, 0), Vector3(0.27, y0, 0), 0.15, 0.15, 10, iron) # the drum
+	for x: float in [-0.27, -0.12, 0.09, 0.24]:
+		l.prism(Vector3(x, y0, 0), Vector3(x + 0.035, y0, 0), 0.166, 0.166, 10, brass if x < 0.0 else brass.darkened(0.12))
+	for s: float in [-1.0, 1.0]: # its two faces: a ring of teeth round a plate
+		l.prism(Vector3(s * 0.3, y0, 0), Vector3(s * 0.37, y0, 0), 0.17, 0.15, 10, steel)
+		for k in 6:
+			var a := TAU * k / 6.0
+			var at := Vector3(s * 0.365, y0 + cos(a) * 0.1, sin(a) * 0.1)
+			l.prism(at, at + Vector3(s * 0.05, 0, 0), 0.026, 0.01, 5, steel.darkened(0.2))
+	for s: float in [-1.0, 1.0]: # the chamber, seen through a slot on either side
+		c.prism(Vector3(-0.055, y0, s * 0.146), Vector3(0.065, y0, s * 0.146), 0.034, 0.034, 6, Color(1.0, 0.55, 0.16))
+		l.prism(Vector3(-0.085, y0 + 0.04, s * 0.15), Vector3(0.095, y0 + 0.04, s * 0.15), 0.014, 0.014, 5, brass)
+		l.prism(Vector3(-0.085, y0 - 0.04, s * 0.15), Vector3(0.095, y0 - 0.04, s * 0.15), 0.014, 0.014, 5, brass)
+	l.prism(Vector3(0.02, y0 + 0.13, 0), Vector3(0.02, y0 + 0.25, 0), 0.035, 0.028, 7, brass) # the pipe
+	l.prism(Vector3(0.02, y0 + 0.25, 0), Vector3(0.02, y0 + 0.28, 0), 0.042, 0.042, 7, iron)
+	l.prism(Vector3(-0.1, y0 + 0.14, 0), Vector3(-0.17, y0 + 0.25, 0), 0.02, 0.014, 5, steel) # and the lock
+	l.prism(Vector3(-0.17, y0 + 0.25, 0), Vector3(-0.09, y0 + 0.28, 0), 0.018, 0.008, 5, steel)
+	return MagitechLook.join(l.commit(), c.commit())
 
 
 ## The Sun Sickle: a grip of olive wood bound in the blue of the town's tiles, a neck of the old lid's iron, and a great

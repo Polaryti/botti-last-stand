@@ -92,6 +92,11 @@ func gift(i: int) -> String:
 
 # --- The eyelid ------------------------------------------------------------------------------------------------------
 
+## By day only a Lampbearer walks, in the night it carries: one comes, unless there is one about already.
+func patrols(i: int, p: Target) -> bool:
+	return not day_there(p.global_position) or _lamps_in(i) == 0
+
+
 ## The way it is open at a moment of the match.
 func lid_at(t: float) -> float:
 	return fposmod(lid_from + lid_pace * maxf(0.0, t - maxf(lid_since, lid_held)), TAU)
@@ -405,15 +410,6 @@ func take(i: int) -> void:
 	for z: Zombie in bodies.keys(): # its statues are yours to walk among
 		if is_instance_valid(z) and z.is_alive() and int(statues.places[bodies[z]]["region"]) == i:
 			z.release()
-
-
-## All of it can be walked: no bridge opens anything, and nobody is ever cut off.
-func apart(_from: Vector3, _to: Vector3) -> bool:
-	return false
-
-
-func waypoint(_from: Vector3, to: Vector3) -> Vector3:
-	return to
 
 
 ## Where to go next: as in Astravale, but the nearest sun-stone that is open, or soon will be; and a region with none is only

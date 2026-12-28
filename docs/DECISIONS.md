@@ -231,3 +231,37 @@ Active. Balance untested by players: damage, prices and `RIVAL_MOST` are first g
 - **Dawn** takes three minutes (`Director.DAWN_GLOW`): the moon goes down, a blue hour, the sun. The one light is turned while it gives nothing. What no fog hides by night takes the haze by day (`dawn_air`), and every wall gets light back (`dawn_back`, `day_fill`). In Endins the evening is some 25 s wide (`InnerSun.EDGE`).
 - **The Magitechian** does 25% less to minibosses, 50% less to bosses and other players (`Magitech.against`, in `World.damage_zombie`), and his weapons, abilities and big shots a tenth less.
 - **The next map**, *Tornada*, is proposed in `docs/TORNADA.md`. Not to be begun without his word.
+
+**DEC-069 · Coming home: Tornada, and a front that is remembered** (26 Dec). Mario approved the design with "1. Your suggestion 2. Yes 3. Match lost". `docs/TORNADA.md`.
+- **The front carries over** from battle to battle (`Game.siege`), on the phone of whoever hosts, or yours alone. A guest's own siege is not touched. A battle lost changes nothing of it.
+- **Its beasts are our own** (the Ferrals): a nation with trades, guns and steam, and no magic. No likeness to anybody else's.
+- **They come for you.** Districts change hands both ways, and the city shows whose each is.
+- **Everything can be walked to** (`ConquestLand.walked`): `AstraWar.apart` and `waypoint` say so for any such land, not each land for itself.
+- **What moves over the streets is placed by the clock** (trams, train), so that nothing of it has to be sent.
+
+**DEC-070 · Beasts are sculpted, not assembled; and the last city is a garden** (26 Dec). Mario, having played Tornada: "it doesn't look unique and lacks vegetation… the enemy models are ridiculous; they aren't scary, and their animations and attacks are simplistic… Fewer allies and more enemies."
+- **New beasts are made as the Ferrals are:** one skin over a skeleton, sculpted in `tools/beasts/` and moved by `BeastRig`. Bodies put together from pieces (`BigRig`) stay where they are. The baked meshes are committed: the tools are needed only to change them.
+- **A pack, not a queue:** places round the player, turns to strike, and signs before every blow. More of them, but never all at once.
+- **The capital of a people who live by growing things:** a fig older than the Empire over Crown Hill, trees in every street, and all of it burnt where the Ferrals are. That is what tells whose a street is, and what makes the city like no other here.
+- **Fewer of ours:** one soldier follows you, and one or two hold a standard; six more Ferrals at a time than other lands allow.
+
+**DEC-071 · The night climbs, and it finds you** (27 Dec). Mario: "even if you set it to Hard, everything is far too easy: very few enemies appear and they hardly move at all… A player can't just stand still in one spot and expect no enemies to come within a minute."
+- **One place for all maps:** `NightPressure`. The crowd grows in a straight line from the first minute to the last (`START`, `Game.max_live_zombies`: 15, 24 or 32 for one player), 40% more for each other player (`EACH_MORE`), never over `MOST` (42). No rush in the last two minutes, and 60% of it while a boss lives (`BOSS_ROOM`).
+- **Kinds as well as numbers:** `heat()` (the hour, the difficulty, how many play) leans the choice towards the strong (`ZombieDefs.strength`, `MILD`, `FIERCE`); on Hard each kind also comes sooner (`HOUR`).
+- **The drift, the light, the watch:** who roams makes for you; light draws them from 30 to 50 m; and whoever is alone for 40, 28 or 20 s has a party sent (`PATIENCE`). In a conquest it steps out of the light where you are (`AstraWar.patrol`); in a fort they come for the gates. It never finds the unseen, nor who is by Selvaria's lit lodge or in its thickets: hiding is that map's game.
+- "Hunted" is said only when something within 50 m is hunting.
+- **How hard is chosen with the place**, on the map screen, and is no longer a setting.
+
+**DEC-072 · A card for each map** (27 Dec). As Titella's: one to three things about how the map works, an icon and two short lines each, 9 s under the clock or until it is tapped (`MapBrief.ALL`). Never who waits at the end: no bosses' names (Mario: "no spoilers"). The difficulty buttons say only Easy, Normal and Hard. In a conquest, once landed. It takes the place of the opening banner. A new map is not finished without its card (`tests/pressure_checks.gd`).
+
+**DEC-073 · The end of a night** (27 Dec). A boss killed early does not bring the day: what is left of the dawn takes what is left of the night (`World._dawn_now`), and the sun takes 7 s to finish once it is won. The burning crowd is silent then, and each map has a piece of its own (`World.ENDINGS`, `tools/make_ending_audio.py`).
+
+**DEC-074 · Nowhere out of reach** (27 Dec). Mario: "places where, if you climb up, enemies can't hit you; such possibilities shouldn't exist." On top of something where no blow arrives (`World.out_of_reach`) you have 0.7 s, and then you slide off, towards open ground. No invisible walls: leaping over a roof is still allowed. It holds on every map without a list. Left alone: the walls of a fort, the Mists' stepping stones (they come over them), Campanara's towers, and what moves. `tests/perches.tscn` finds every such place on a map, and says if anything of the game lies on one.
+
+
+**DEC-075 · The Magitechian as the ultimate class** (27 Dec). Mario: "this will be the 'ultimate class': some weapons are useless, and some level 5 upgrades serve no purpose and strip you of the upgrades (such as extra shots) you had previously. I want far more cards, and far more synergies between them. More cards to unlock using points from each class. Some cards that can be obtained at random by winning matches."
+- **More sparks are never less** (LL-175). The weapon's own sparks keep all their damage; those an upgrade adds do a share of it (`MagitechRig.weights`), and those at the sides turn toward what is ahead (`MagitechDeeds.BEND`) in a fan of limited width. A form that makes one of many (Titan Fist, Great Pipe) and Unison add up every spark there is. `tests/magitech_deeds_checks.gd` `_never_less` goes through every weapon and form.
+- **A part of a synergy can be anything on the machine**: an upgrade, a weapon, what it became, an ability, a playstyle (`MagitechRig.parts`). Every weapon, form, ability and playstyle has one of its own. A synergy with `over` only betters numbers of one of its parts: `MagitechRig.v` reads them, and there is no code to write.
+- **73 new upgrades** in `MagitechDeeds`, called by `MagitechianKit` at each moment. Three to a class, at 40, 60 and 75 of its points.
+- **18 are found by winning** (`"found": true`, `MagitechBench.find`): any class, 35, 55 or 100% by difficulty (`Magitech.FIND`), never two wins in a row without one, never one twice, and then 10 Class Points. The Workshop shows them as Hidden. The numbers and who may find them are mine: Mario has not been asked.
+- **Past +150% damage and +75% speed what is over counts half** (`Magitech.eased`), and the Workshop says so. With so many upgrades somebody finds one stack more than any test. The best builds of before do what they did (Spark Pistol 443 a second to one, now 424, `tests/dps.tscn`). New ones go further: every spark in one, standing still, does 600 to 800, and up to some 1,300 with the right form, half of that to a boss; the Ranger does 250. The Disc Thrower with all of Storm does 8,000 to six packed together (the others 2,000 to 5,000).
